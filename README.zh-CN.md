@@ -80,9 +80,7 @@ flowchart TD
 <details>
 <summary>可选组件</summary>
 
-- **macOS agent 接入**包括 WorkBuddy、Qoder、OpenCode 和 Qwen Code。见 [Agent 名录](docs/design/agent-catalog.md)。
 - **aiw** 可将任务交给已配置的执行方，**agent-use** 可接入更多助手供应商和适配器。
-- **chrome-use** 可提供浏览器集成，例如为工作复盘添加可选的浏览器数据来源。
 - **云端中转**在起步配置中默认关闭。后台和 Mac 客户端通过 `HEYA_CLOUD_NODES` 配置 HTTPS 节点，iOS 使用同名构建设置，Android 使用 Gradle 属性 `heyaCloudCN` 和 `heyaCloudINTL`。手机 App 通过 Heya 账号登录。独立的主机中转可通过 `app.relay.url` 配置，见[部署指南](docs/deploy.md)。节点和打包设置见[开源版可选配置](docs/oss-configuration.md)。
 
 </details>

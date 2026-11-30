@@ -80,9 +80,7 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
 <details>
 <summary>Optional components</summary>
 
-- **Additional macOS connectors** include WorkBuddy, Qoder, OpenCode, and Qwen Code. See the [agent catalog](docs/design/agent-catalog.md).
 - **aiw** adds dispatch to configured workers, and **agent-use** connects additional agent providers and adapters.
-- **chrome-use** can supply browser integrations, such as an optional browser-based source for work review.
 - **Cloud relay** is off in the starter configuration. Configure your HTTPS cloud nodes with `HEYA_CLOUD_NODES` on the backend and Mac client, the iOS build setting of the same name, or the Android Gradle properties `heyaCloudCN` and `heyaCloudINTL`. The phone apps use Heya account sign-in. For the separate host relay configuration using `app.relay.url`, see the [deployment guide](docs/deploy.md). See [optional configuration](docs/oss-configuration.md) for node and packaging settings.
 
 </details>
