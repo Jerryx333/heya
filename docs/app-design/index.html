@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heya 视觉设计</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap">
+<style>
+:root { --bg: #f3ede5; --panel: #fffdf9; --text: #2b2420; --strong: #1f1a17; --text2: #76695e; --sep: rgba(110,80,50,.13); --link: #c4512f; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1a1512; --panel: #231d19; --text: #ece3d9; --strong: #f5ede4; --text2: #b3a497; --sep: rgba(255,235,215,.09); --link: #df7a55; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 "Geist", "PingFang SC", -apple-system, sans-serif; letter-spacing: .01em; -webkit-font-smoothing: antialiased; }
+main { max-width: 1240px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 24px; margin: 0 0 4px; color: var(--strong); font-weight: 600; }
+.sub { color: var(--text2); margin: 0 0 24px; }
+h2 { font-size: 16px; margin: 36px 0 12px; color: var(--strong); font-weight: 600; }
+.dir { background: var(--panel); border-radius: 14px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--sep); }
+.dir h3 { margin: 0 0 4px; font-size: 15px; color: var(--strong); font-weight: 600; }
+.dir p { margin: 0 0 12px; color: var(--text2); font-size: 14px; }
+.dir p:last-child { margin-bottom: 0; }
+.dir ul { margin: 0 0 14px; padding-left: 20px; color: var(--text2); font-size: 14px; }
+.dir img { width: 100%; border-radius: 10px; display: block; background: var(--bg); min-height: 60px; }
+.dir img.small { width: auto; max-width: 100%; }
+.wait { display: grid; place-items: center; min-height: 160px; border-radius: 10px; background: var(--bg); color: var(--text2); font-size: 14px; }
+a { color: var(--link); text-underline-offset: 3px; }
+code { font: 13px "Geist Mono", ui-monospace, monospace; }
+.go { display: inline-block; font-weight: 600; font-size: 15px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--sep); background: var(--panel); text-decoration: none; }
+.note2 { color: var(--text2); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Heya 视觉设计</h1>
+  <p class="sub">布局和交互照原型不变，这里只定视觉风格；决定以 <code>docs/design.md</code>「自研 App 前端」一章为准。浏览器直接打开就能看；在仓库根目录运行 <code>node docs/app-design/server.mjs</code>，再打开 http://127.0.0.1:5178/ ，改了文件页面会自动刷新。</p>
+  <p><a class="go" href="prototype.html">打开可交互设计稿 →</a></p>
+
+  <h2>选定：B 温暖（精修版）</h2>
+  <div class="dir">
+    <p>界面采用米色底和陶土色，卡片与按钮沿用统一配色。</p>
+    <ul>
+      <li>卡片：去掉彩色侧条，暖白底加一圈细线，圆角从 22 收到 14，阴影只留一丝。pal 做事的过程不再套卡片，只有要你回答的那张是卡片。</li>
+      <li>按钮：主要动作（允许、去回复、发送）陶土色实心；拒绝、二选一、停止任务都是透明底加细边框，不用粉色、绿色。</li>
+      <li>陶土色只用在主要按钮、发送键、选中的标签和角标上；卡片来源、「查看命令」这些小字改成暖灰。</li>
+      <li>你的消息气泡从陶土色实心改成浅沙色，大块颜色少了，看着更安静。</li>
+      <li>字体从圆体换成 Geist（中文还是苹方），时间和编号用等宽字。</li>
+    </ul>
+    <p>左起：聊天、等你回清单、任务详情、任务列表（以上浅色）、聊天（夜间）。</p>
+    <div data-img="img/b-final.png"></div>
+  </div>
+  <div class="dir">
+    <h3>头像（替换包子）</h3>
+    <p>陶土色圆底加米色线条，矢量绘制，App 图标也用同一个。老板 2026-10-22 定为字母 p；设计稿左边「头像」一栏还能看两个备选：双环（陪伴）和对话气泡。</p>
+    <div data-img="img/marks-check.png" data-small="1"></div>
+  </div>
+
+  <h2>看过没选的</h2>
+  <p class="note2">gpt-image 概念图没放进仓库，这里只留文字；能切换的几种在可交互稿里还能看。</p>
+  <div class="dir">
+    <h3>O · 参照 Orca（中性灰）</h3>
+    <p>颜色取自 Orca 的设计变量，按钮只用黑白灰。看完还是选了 B。<a href="prototype.html?skin=o">看可交互稿</a></p>
+    <div data-img="img/o-final.png"></div>
+  </div>
+  <div class="dir">
+    <h3>P1–P3 · 暖色里的高级感（概念图）</h3>
+    <p>墨与纸、石与陶、写作工具风，没有采用。</p>
+  </div>
+  <div class="dir">
+    <h3>G1–G3 · 深色极客风</h3>
+    <p>纯黑 Mono、紫色玻璃、荧光绿终端：颜色多、有光晕，眼睛看着很花。<a href="prototype.html?skin=g1">G1</a> · <a href="prototype.html?skin=g2">G2</a> · <a href="prototype.html?skin=g3">G3</a></p>
+  </div>
+  <div class="dir">
+    <h3>最早的三个方向</h3>
+    <p>A 原生、B 温暖（最早的样子，有包子和绿色按钮）、C 夜间控制台。<a href="prototype.html?skin=a">A</a> · <a href="prototype.html?skin=c">C</a></p>
+  </div>
+</main>
+<script>
+document.querySelectorAll('[data-img]').forEach(box => {
+  const img = new Image();
+  img.onload = () => { if (box.dataset.small) img.className = 'small'; box.replaceWith(img); };
+  img.onerror = () => { box.innerHTML = '<div class="wait">图片没找到</div>'; };
+  img.alt = '';
+  img.src = box.dataset.img + '?t=' + Date.now();
+});
+</script>
+</body>
+</html>

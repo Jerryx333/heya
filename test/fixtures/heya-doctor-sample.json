@@ -1,0 +1,127 @@
+{
+  "at": "2023-11-14T22:13:20.000Z",
+  "version": "0.1.0",
+  "appVersion": "0.3.25",
+  "checks": [
+    {
+      "id": "daemon",
+      "status": "warn",
+      "title": "后台",
+      "detail": "后台在跑，但启动项不在运行；现在这一份可能是手动起的。",
+      "fix": "在终端运行 pal daemon，或运行 pal setup --start 装好启动项并启动。",
+      "action": "terminal",
+      "data": {
+        "launchAgent": "installed"
+      }
+    },
+    {
+      "id": "herdr",
+      "status": "ok",
+      "title": "Agent 用的终端",
+      "detail": "Agent 用的终端在跑，版本 0.5.1。",
+      "data": {
+        "path": "/bin/ls",
+        "version": "0.5.1"
+      }
+    },
+    {
+      "id": "account",
+      "status": "ok",
+      "title": "Heya 账号",
+      "detail": "已登录，许可有效，刚刚连上过服务器。",
+      "data": {
+        "daysSinceContact": 0
+      }
+    },
+    {
+      "id": "agent-cli",
+      "status": "warn",
+      "title": "Agent 程序",
+      "detail": "Codex 这次找到的是 0.166.0，Heya 版本检查记的是 0.160.0；两个不是同一个程序。",
+      "fix": "把 PATH 里靠前那个和 Heya 记下的那个升到同一版，或让它们指向同一个程序。",
+      "action": "terminal",
+      "data": {
+        "whence": [
+          "/bin/ls",
+          "/bin/cat"
+        ],
+        "version": "0.166.0",
+        "recordedVersion": "0.160.0",
+        "minVersion": "0.165.0",
+        "agent": "codex"
+      }
+    },
+    {
+      "id": "agent-login",
+      "status": "ok",
+      "title": "Agent 登录",
+      "detail": "Codex 已登录。",
+      "data": {
+        "signedIn": true,
+        "agent": "codex",
+        "version": "0.166.0"
+      }
+    },
+    {
+      "id": "agent-start",
+      "status": "fail",
+      "title": "真实启动",
+      "detail": "一启动就退出了（退出码 2）。\n屏幕最后几行：\n<user>@<host> demo\nANTHROPIC_AUTH_TOKEN=***\nAuthorization: ***\nhex ***\n\"token\": \"***\"",
+      "fix": "在终端里运行 codex 看看它报什么错；修好后再试。",
+      "action": "terminal",
+      "data": {
+        "launch": "exec 'codex' '--dangerously-bypass-hook-trust' '--ask-for-approval' 'never' '--sandbox' 'danger-full-access' '-c' 'projects.\"/tmp/pal-doctor/agent/doctor-start\".trust_level=\"trusted\"'",
+        "launchCwd": "/tmp/pal-doctor/agent/doctor-start",
+        "exit_code": 2,
+        "reason": "process_exited",
+        "screen": [
+          "<user>@<host> demo",
+          "ANTHROPIC_AUTH_TOKEN=***",
+          "Authorization: ***",
+          "hex ***",
+          "\"token\": \"***\""
+        ]
+      }
+    },
+    {
+      "id": "agent-answer",
+      "status": "skip",
+      "title": "试答一句",
+      "detail": "没跑：这是单独的按钮，会花 token。"
+    },
+    {
+      "id": "tasks-stuck",
+      "status": "warn",
+      "title": "卡住的任务",
+      "detail": "排队 1 个、卡住 1 个、出错 1 个；最近一小时 Agent 一启动就退出 1 次，最后一次退出码 2。",
+      "fix": "打开任务页看看；反复一启动就退出的话，点任务页的「体检」和「发送反馈」。",
+      "action": "tasks",
+      "data": {
+        "queued": 1,
+        "stuck": 1,
+        "errored": 1,
+        "exitsLastHour": 1,
+        "lastExitCode": 2,
+        "taskId": 7
+      }
+    },
+    {
+      "id": "network",
+      "status": "ok",
+      "title": "网络",
+      "detail": "Heya 账号的服务器连得上，中转站连得上，更新地址连得上。"
+    },
+    {
+      "id": "permissions",
+      "status": "warn",
+      "title": "权限",
+      "detail": "任务会话：完全磁盘访问还没开；Heya 后台：都开了。",
+      "fix": "在系统设置 → 隐私与安全性里给列出的程序打开这些权限。",
+      "action": "privacy",
+      "data": {
+        "read": 2,
+        "denied": 1
+      }
+    }
+  ]
+}

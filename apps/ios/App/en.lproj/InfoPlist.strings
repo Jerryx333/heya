@@ -1,0 +1,5 @@
+/* What iOS shows in permission prompts. Follows the language the iPhone gives Heya, not the one picked in the app. */
+"NSLocalNetworkUsageDescription" = "Heya looks for your home and office computers on Wi-Fi to tell whether you are at home, at the office or out. It only tries to connect; nothing is sent.";
+"NSLocationWhenInUseUsageDescription" = "Heya uses your current location to set it as home or the office. The coordinates stay on this iPhone and are never sent to your computer.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Heya tells your computer when you arrive at or leave home and the office (only that you arrived or left, never coordinates), so it knows where you are without the app open.";
+"NSPhotoLibraryAddUsageDescription" = "Heya saves pictures from a chat to your photo library. It only adds; it never reads your photos.";

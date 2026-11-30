@@ -1,0 +1,7 @@
+{"tasks":[{"id":1,"title":"a","status":"idle","dir":"x","displayState":"done","latestReport":"task:1:1","unseen":true,
+                       "background":[{"kind":"agent","label":"查代码","startedAt":1}]},
+                      {"id":2,"title":"b","status":"idle","dir":"x","displayState":"done","latestReport":"task:2:1","unseen":true,"decide":true,
+                       "background":[{"kind":"agent","label":"查代码","startedAt":1}]},
+                      {"id":3,"title":"c","status":"idle","dir":"x","displayState":"done","latestReport":"task:3:1","unseen":true,
+                       "background":[{"label":"dev server","startedAt":1,"service":true}]},
+                      {"id":4,"title":"d","status":"idle","dir":"x","displayState":"done","latestReport":"task:4:1","unseen":true}]}

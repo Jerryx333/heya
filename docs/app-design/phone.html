@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heya 手机版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* 配色照 apps/mac/ui_theme.go 的 Warm 主题 */
+:root {
+  --page: #e9e2d8;
+  --ground: #FAF6F0; --nav: #F3EDE5; --card: #FFFDF9; --card2: #F3ECE3;
+  --ink: #2B2420; --strong: #1F1A17; --ink2: #6B5E53; --ink3: #6F6256;
+  --line: rgba(110,80,50,.13); --btnline: rgba(70,45,25,.20);
+  --accent: #BA4A2A; --accent-ink: #A8432A; --accent-soft: rgba(186,74,42,.08); --accent-line: rgba(186,74,42,.35); --on-accent: #FFFAF4;
+  --sand: #F1E7DC; --online: #4A7356; --amber: #8A5A1A; --danger: #A33F2B; --pressed: #E6DCD0;
+}
+.dark {
+  --ground: #1A1512; --nav: #16120F; --card: #231D19; --card2: #2C2520;
+  --ink: #ECE3D9; --strong: #F5EDE4; --ink2: #B3A497; --ink3: #A09184;
+  --line: rgba(255,235,215,.09); --btnline: rgba(255,235,215,.18);
+  --accent: #DF7A55; --accent-ink: #DF7A55; --accent-soft: rgba(223,122,85,.12); --accent-line: rgba(223,122,85,.40); --on-accent: #1A1512;
+  --sand: #2E2621; --online: #8FB79A; --amber: #E0A85A; --danger: #D9826E; --pressed: #33291F;
+}
+@media (prefers-color-scheme: dark) { :root { --page: #0f0c0a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: #2B2420; font: 15px/1.5 "Geist", "PingFang SC", -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+@media (prefers-color-scheme: dark) { body { color: #ECE3D9; } }
+header.top { max-width: 1500px; margin: 0 auto; padding: 28px 16px 8px; }
+header.top h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+header.top p { margin: 0 0 6px; opacity: .75; max-width: 900px; }
+.wall { max-width: 1500px; margin: 0 auto; padding: 16px 16px 60px; display: flex; flex-wrap: wrap; gap: 28px; }
+figure { margin: 0; }
+figcaption { font-size: 13px; opacity: .7; margin-top: 8px; max-width: 390px; }
+
+/* 手机外框 */
+.phone { width: 390px; height: 844px; border-radius: 48px; padding: 10px; background: #1b1714; box-shadow: 0 20px 50px rgba(40,25,10,.25); flex: none; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: var(--nav); color: var(--ink); display: flex; flex-direction: column; }
+.status { height: 50px; flex: none; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 6px 34px; font: 600 15px "Geist", sans-serif; color: var(--strong); }
+.status .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 120px; height: 34px; border-radius: 20px; background: #000; }
+.status .bat { display: flex; gap: 5px; align-items: center; font-size: 12px; }
+.home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--strong); opacity: .85; }
+
+/* 导航栏 */
+.bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 10px 8px; min-height: 48px; }
+.bar .back { display: flex; align-items: center; gap: 2px; color: var(--ink); font-size: 16px; min-width: 44px; min-height: 44px; padding: 0 6px; background: none; border: 0; font-family: inherit; cursor: pointer; }
+.bar .title { flex: 1; text-align: center; font-weight: 600; font-size: 16px; color: var(--strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .act { min-width: 44px; min-height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--ink2); cursor: pointer; }
+.big { padding: 2px 18px 10px; display: flex; align-items: center; justify-content: space-between; }
+.big h2 { margin: 0; font-size: 30px; font-weight: 600; color: var(--strong); letter-spacing: -.01em; }
+.round { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); color: var(--ink2); cursor: pointer; }
+
+.scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 14px 24px; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.ground { background: var(--ground); }
+
+/* 首页（Mac 左栏） */
+.newtask { display: flex; align-items: center; gap: 10px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 16px; color: var(--ink); cursor: pointer; margin-bottom: 14px; min-height: 52px; }
+.group { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; min-height: 60px; cursor: pointer; position: relative; }
+.group > * + * { border-top: 1px solid var(--line); }
+.group > * > .opt:first-child { border-top: 0; }
+.row:active { background: var(--pressed); }
+.row.needs { background: var(--accent-soft); }
+.ico { width: 36px; height: 36px; flex: none; border-radius: 9px; border: 1px solid var(--line); background: var(--nav); display: grid; place-items: center; color: var(--ink2); }
+.rbody { flex: 1; min-width: 0; }
+.rtop { display: flex; align-items: baseline; gap: 8px; }
+.rtitle { flex: 1; min-width: 0; font-size: 16px; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rtitle b { font-weight: 600; color: var(--strong); }
+.num { font: 500 14px "Geist Mono", ui-monospace, monospace; color: var(--ink2); margin-right: 6px; }
+.time { font-size: 13px; color: var(--ink3); flex: none; }
+.rsub { font-size: 14px; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; }
+.pill { display: inline-block; font-size: 12.5px; font-weight: 500; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--btnline); color: var(--ink2); margin-top: 5px; }
+.pill.hot { color: var(--accent-ink); border-color: var(--accent-line); background: var(--accent-soft); }
+.pill.warn { color: var(--danger); border-color: var(--danger); }
+.pill + .tag { margin-left: 6px; font-size: 13px; color: var(--ink3); }
+.chev { color: var(--ink3); align-self: center; flex: none; }
+.heading { display: flex; align-items: center; gap: 8px; padding: 22px 4px 8px; font-size: 15px; color: var(--ink2); }
+.heading b { color: var(--strong); font-weight: 600; font-size: 16px; }
+.heading .n { color: var(--ink3); }
+.heading .sp { flex: 1; }
+.dirhead { display: flex; gap: 6px; align-items: center; padding: 7px 14px; background: var(--card2); font-size: 14px; font-weight: 500; color: var(--ink2); border-top: 1px solid var(--line); }
+.group > .dirhead:first-child { border-top: 0; }
+.fold { display: flex; align-items: center; padding: 12px 14px; font-size: 14px; color: var(--ink3); border-top: 1px solid var(--line); min-height: 44px; cursor: pointer; }
+.fold .sp { flex: 1; }
+.closed { display: flex; align-items: center; gap: 8px; padding: 18px 4px 6px; color: var(--ink2); cursor: pointer; }
+.closed b { font-weight: 600; font-size: 16px; }
+.closed .sp { flex: 1; }
+.tabs { flex: none; display: flex; border-top: 1px solid var(--line); background: var(--nav); padding: 6px 0 24px; }
+.tabs button { flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 11.5px; color: var(--ink2); background: none; border: 0; cursor: pointer; }
+.tabs button svg { width: 24px; height: 24px; }
+.tabs button.on { color: var(--accent-ink); font-weight: 600; }
+.conn { flex: none; padding: 10px 18px 26px; font-size: 13px; color: var(--ink2); display: flex; align-items: center; gap: 7px; border-top: 1px solid var(--line); background: var(--nav); }
+.dot { width: 8px; height: 8px; border-radius: 4px; background: var(--online); }
+.spin { animation: sp 1.4s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* 详情（Mac 右栏） */
+.dhead { padding: 4px 18px 12px; border-bottom: 1px solid var(--line); flex: none; }
+.dhead h3 { margin: 0; font-size: 21px; line-height: 1.3; font-weight: 600; color: var(--strong); }
+.dhead .meta { margin-top: 4px; font-size: 14px; color: var(--ink2); }
+.dhead .model { margin-top: 2px; font-size: 13px; color: var(--ink3); }
+.feed { padding: 14px 4px 16px; }
+.stamp { text-align: right; font: 12.5px "Geist Mono", monospace; color: var(--ink3); margin: 10px 2px 6px; display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+.bubble { margin-left: 40px; background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 13px; font-size: 16px; color: var(--ink); }
+.label { font-size: 13px; color: var(--ink2); margin: 16px 0 4px; }
+.label span { font-family: "Geist Mono", monospace; color: var(--ink3); margin-left: 6px; }
+.prose { font-size: 16px; line-height: 1.6; color: var(--ink); }
+.prose p { margin: 0 0 10px; }
+.prose ul { margin: 0 0 10px; padding-left: 18px; }
+.prose li { margin-bottom: 6px; }
+.prose b { font-weight: 600; color: var(--strong); }
+.working-tag { font-family: "Geist", sans-serif; font-size: 12.5px; font-weight: 500; color: var(--accent-ink); border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: 6px; padding: 0 6px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
+.card .k { font-size: 13px; color: var(--amber); font-weight: 500; display: flex; gap: 6px; align-items: center; }
+.card .q { font-size: 16px; color: var(--strong); margin: 6px 0 8px; font-weight: 500; }
+.card pre { margin: 0 0 12px; padding: 10px; border-radius: 9px; background: var(--card2); font: 13px/1.45 "Geist Mono", monospace; color: var(--ink); white-space: pre-wrap; }
+.btns { display: flex; gap: 8px; }
+.btn { flex: 1; min-height: 44px; border-radius: 11px; border: 1px solid var(--btnline); background: transparent; color: var(--ink); font: 500 15px "Geist", "PingFang SC", sans-serif; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.note { text-align: center; font-size: 13.5px; color: var(--ink3); margin: 12px 0; }
+
+.now { flex: none; display: flex; gap: 7px; align-items: flex-start; padding: 8px 16px 6px; font-size: 13.5px; color: var(--ink2); background: var(--ground); }
+.now svg { flex: none; margin-top: 2px; }
+.composer { flex: none; margin: 0 10px 26px; border: 1px solid var(--btnline); border-radius: 18px; background: var(--card); padding: 10px 12px 8px; }
+.composer .ph { font-size: 16px; color: var(--ink3); min-height: 26px; }
+.ctools { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.ctools .chip { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink2); padding: 0 8px; min-height: 44px; border-radius: 9px; }
+.ctools .chip.mono { font-family: "Geist Mono", monospace; }
+.ctools .sp { flex: 1; }
+.iconbtn { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink2); cursor: pointer; }
+.send { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.closebtn { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--btnline); background: var(--card); color: var(--ink); font: 500 15px "Geist", sans-serif; cursor: pointer; }
+
+/* 新任务 */
+.nt { padding: 6px 2px; }
+.nt .box { min-height: 180px; border: 1px solid var(--btnline); border-radius: 16px; background: var(--card); padding: 14px; font-size: 17px; color: var(--ink3); }
+.opt { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: 52px; border-top: 1px solid var(--line); font-size: 16px; }
+.opt:first-child { border-top: 0; }
+.opt .v { margin-left: auto; color: var(--ink2); font-size: 15px; display: flex; gap: 4px; align-items: center; }
+.hint { font-size: 13.5px; color: var(--ink3); padding: 8px 4px 0; line-height: 1.5; }
+.wide { width: 100%; min-height: 50px; border-radius: 14px; border: 0; background: var(--accent); color: var(--on-accent); font: 600 17px "Geist", "PingFang SC", sans-serif; margin-top: 16px; cursor: pointer; }
+
+/* 座位 */
+.switch { width: 51px; height: 31px; border-radius: 16px; background: var(--btnline); position: relative; flex: none; margin-left: auto; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.switch.on { background: var(--accent); }
+.switch.on::after { left: 22px; }
+
+/* 主聊天 */
+.tasklines { border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin: 10px 0; }
+.tl { display: flex; gap: 10px; padding: 9px 12px; font-size: 14.5px; color: var(--ink2); align-items: baseline; }
+.tl + .tl { border-top: 1px solid var(--line); }
+.tl .num { flex: none; }
+.tl .t { flex: 1; min-width: 0; }
+.tl.wait { color: var(--ink); }
+.tl.wait .t::after { content: " · 等你批准"; color: var(--amber); }
+
+.slide { animation: sl .22s ease-out; }
+@keyframes sl { from { transform: translateX(30%); opacity: .4; } }
+.toggle { display: inline-flex; gap: 6px; margin-top: 6px; }
+.toggle button { font: 500 13px "Geist", sans-serif; padding: 6px 12px; border-radius: 9px; border: 1px solid rgba(70,45,25,.25); background: transparent; color: inherit; cursor: pointer; }
+.toggle button.on { background: #BA4A2A; color: #fff; border-color: #BA4A2A; }
+
+/* 评审后加的 */
+.qbtn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font: 600 15px "Geist", "PingFang SC", sans-serif; cursor: pointer; flex: none; }
+.obtn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--btnline); background: transparent; color: var(--ink); font: 500 15px "Geist", "PingFang SC", sans-serif; cursor: pointer; flex: none; }
+.typed { font-size: 16px; color: var(--ink); min-height: 26px; }
+.ctx { font-size: 13px; color: var(--ink2); margin: -2px 0 10px; }
+.banner { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); font-size: 14.5px; color: var(--ink); }
+.banner small { display: block; color: var(--ink2); font-size: 13px; margin-top: 2px; }
+.empty { padding: 22px 16px; text-align: center; color: var(--ink2); font-size: 15px; line-height: 1.55; }
+.skel { height: 12px; border-radius: 6px; background: var(--card2); margin: 6px 0; }
+.sheet { position: absolute; inset: 0; background: rgba(20,12,6,.35); display: flex; flex-direction: column; justify-content: flex-end; padding: 0 10px 30px; }
+.sheet .grp { background: var(--card); border-radius: 14px; overflow: hidden; margin-top: 8px; }
+.sheet .it { min-height: 56px; display: grid; place-items: center; font-size: 17px; color: var(--accent-ink); border-top: 1px solid var(--line); }
+.sheet .it:first-child { border-top: 0; }
+.sheet .it.red { color: var(--danger); }
+.sheet .it.b { font-weight: 600; }
+.swatch { width: 20px; height: 20px; border-radius: 10px; flex: none; }
+.check { margin-left: auto; color: var(--accent-ink); }
+.dot.amber { background: var(--amber); }
+.pill.err { color: var(--danger); border-color: var(--danger); }
+.pnote { display: flex; gap: 10px; align-items: flex-start; padding: 10px 2px; min-height: 44px; font-size: 13.5px; line-height: 1.5; color: var(--ink2); border-bottom: 1px solid var(--line); }
+.pnote .t { flex: 1; min-width: 0; }
+.pnote .cause { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.pnote .at { flex: none; font: 12px "Geist Mono", monospace; color: var(--ink3); padding-top: 2px; }
+.ring { box-shadow: 0 0 0 2px var(--accent); animation: ringfade 1.8s ease-out .6s forwards; }
+@keyframes ringfade { to { box-shadow: 0 0 0 2px transparent; } }
+.wall .ring { animation: none; }
+.acts { display: flex; justify-content: flex-end; gap: 0; margin: 0 -6px 4px 0; color: var(--ink2); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Heya 手机版</h1>
+  <p>按五个座位评审改过的版本：首页先放 Needs you 和 New reports，界面文字照 Mac 用英文（任务名、pal 的话这些内容还是中文），字和按钮按看得清的要求加深加大，补了断线、排队、空、加载、出错这些状态。第一台手机能点，返回键写上一页的名字。改了这个文件，页面会自动刷新。</p>
+  <div class="toggle" id="mode"><button data-m="light" class="on">浅色</button><button data-m="dark">夜间</button></div>
+</header>
+<div class="wall" id="wall"></div>
+
+<script>
+const I = {
+  plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  chat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12a8 7 0 1 1 3.5 5.8L4 19l1.2-3.2A6.8 6.8 0 0 1 4 12z"/></svg>',
+  seat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4M4 11h16v5H4zM6 16v3M18 16v3"/></svg>',
+  inbox: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5"/></svg>',
+  term: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7l5 5-5 5M12 18h8"/></svg>',
+  list: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  folder: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg>',
+  check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  spin: '<svg class="spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" opacity=".9"/></svg>',
+  chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+  down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  house: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></svg>',
+  gear: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+  clip: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/></svg>',
+  stop: '<svg width="14" height="14" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>',
+  up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  dots: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
+  search: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  book: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
+  qr: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>',
+  file: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>',
+  copy: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  pen: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',
+  warn: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>',
+};
+
+// 假数据：照老板 Mac 上此刻的样子
+const tasks = [
+  { id: 23, t: '按 Mac 版重做手机版 Heya iOS', s: 'Running', dir: 'tasks', at: '2m ago', run: 1 },
+  { id: 172, t: '分析小红书 Agent 账号的爆款', s: 'Running', dir: 'tasks', at: '3m ago', run: 1 },
+  { id: 31, t: '查 12 月 18 日雅加达飞广深', s: 'Done', dir: 'tasks', at: '3h ago' },
+  { id: 148, t: '查广深 1 月 3 日飞雅加达', s: 'Done', dir: 'tasks', at: '4h ago' },
+  { id: 29, t: '合约纸账户只留高胜率信号', s: 'Running', dir: '模拟交易', at: '3m ago', run: 1 },
+  { id: 50, t: '调研抖音直播送礼打赏机制', s: 'Done', dir: 'pal', at: '1h ago' },
+];
+const need = { id: 17, t: 'daemon 重启不丢派单', s: 'Needs you', dir: 'pal', at: '6m ago', ask: 'Run: npm test -- test/outbox.test.ts' };
+const fresh = { id: 97, t: '仿做 1in8b.life 并部署到 Pages', s: 'New report', dir: 'tasks', at: '2h ago', say: '已部署，链接在任务里' };
+
+// 页面名，用来写返回键
+const NAMES = { home: 'Home', chat: 'Main chat', 'chat:hl': 'Main chat', new: 'New task', seats: 'Seats', settings: 'Settings', session: 'Session', more: 'More', todos: 'To-do', search: 'Search', projects: 'Projects', research: 'Research', report: 'Report', memory: 'Memory', status: 'Status', terminal: 'Terminal', closed: 'Closed', earlier: 'Earlier', pair: 'Pairing', 'pick:dir': 'Choose folder', 'pick:project': 'Add project', browse: '~/code/ai', task: 'Task' };
+let BACK = 'Home';
+
+const status = () => `<div class="status"><span>13:34</span><span class="island"></span><span class="bat">
+<svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".6"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6"/><rect x="10" y="3" width="3" height="9" rx=".6"/><rect x="15" y="0" width="3" height="12" rx=".6"/></svg>
+<svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="9" rx="2" fill="currentColor"/><rect x="23.5" y="4" width="2" height="5" rx="1" fill="currentColor" opacity=".4"/></svg></span></div>`;
+
+function taskRow(t, nav) {
+  const icon = t.run ? I.spin : t.s === 'Needs you' ? I.inbox : t.s === 'Failed' ? I.warn : I.check;
+  const pill = t.s === 'Needs you' || t.s === 'New report' ? `<span class="pill hot">${t.s}</span>` : t.s === 'Failed' ? '<span class="pill err">Failed</span>' : `<span class="pill">${t.s}</span>`;
+  const sub = t.ask || t.say ? `<div class="rsub">${t.ask || t.say}</div>` : '';
+  return `<div class="row${t.s === 'Needs you' ? ' needs' : ''}" ${nav ? `data-go="task:${t.id}"` : ''}>
+    <div class="ico">${icon}</div>
+    <div class="rbody"><div class="rtop"><div class="rtitle"><span class="num">#${t.id}</span><b>${t.t}</b></div><span class="time">${t.at}</span></div>
+    ${sub}<div>${pill}${t.s === 'Needs you' || t.s === 'New report' ? `<span class="tag">${t.dir}</span>` : ''}</div></div></div>`;
+}
+const navRow = (go, nav, icon, title, sub, time) => `<div class="row" ${nav ? `data-go="${go}"` : ''}><div class="ico">${icon}</div><div class="rbody"><div class="rtop"><div class="rtitle">${title}</div>${time ? `<span class="time">${time}</span>` : ''}</div>${sub ? `<div class="rsub">${sub}</div>` : ''}</div><span class="chev">${I.chev}</span></div>`;
+
+function homeScreen(nav, mode = '') {
+  const byDir = {};
+  tasks.forEach(t => (byDir[t.dir] ||= []).push(t));
+  let groups = '';
+  for (const d in byDir) groups += `<div class="dirhead">${I.folder}${d}</div>` + byDir[d].map(t => taskRow(t, nav)).join('');
+  const offline = mode === 'offline', empty = mode === 'empty', loading = mode === 'loading';
+  const banner = offline ? `<div class="banner"><span class="dot amber" style="margin-top:6px;flex:none"></span><div>Can't reach example-mac-a — it may be asleep. Reconnecting…<small>Showing what synced at 13:20. Anything you send now waits and goes out when it's back.</small></div></div>` : '';
+  const top = empty || loading ? '' : `
+    <div class="heading" style="padding-top:4px">${I.inbox}<b>Needs you</b><span class="n">2</span></div>
+    <div class="group">${taskRow(need, nav)}<div class="row needs" ${nav ? 'data-go="chat"' : ''}><div class="ico">${I.chat}</div><div class="rbody"><div class="rtop"><div class="rtitle"><b>Main chat</b></div><span class="time">9m ago</span></div><div class="rsub">pal asks: 12 月 18 日的机票要不要先锁春秋 ¥1357？</div><div><span class="pill hot">Needs you</span></div></div></div></div>
+    <div class="heading">${I.book}<b>New reports</b><span class="n">1</span></div>
+    <div class="group">${taskRow(fresh, nav)}</div>`;
+  const list = loading ? `<div class="group">${[1, 2, 3].map(() => `<div class="row"><div class="ico"></div><div class="rbody"><div class="skel" style="width:70%"></div><div class="skel" style="width:40%"></div></div></div>`).join('')}</div>`
+    : empty ? `<div class="group"><div class="empty">No tasks yet.<br>Tap New task above to give pal something to do.</div></div>`
+    : `<div class="group">${groups}<div class="fold" ${nav ? 'data-go="earlier"' : ''}>Earlier · 2<span class="sp"></span>${I.chev}</div></div>`;
+  return `${status()}
+  <div class="big"><h2>Heya</h2><span style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2)">${offline ? '<span class="dot amber"></span>Reconnecting' : '<span class="dot"></span>Online · example-mac-a'}</span></div>
+  <div class="scroll">${banner}${top}
+    <div class="group" style="margin-top:16px">
+      ${navRow('chat', nav, I.chat, 'Main chat', empty ? 'No messages yet' : '会丢一部分：重启时还在排队的单只在内存里…', empty ? '' : '2h ago')}
+    </div>
+    ${empty || loading ? '' : `<div class="heading">${I.term}<b>Sessions</b><span class="n">1</span></div>
+    <div class="group">${navRow('session', nav, I.term, '<b>修 SSE 断线续传</b>', 'pal · Claude Code · Working', '8m ago')}</div>`}
+    <div class="heading">${I.list}<b>Tasks</b>${loading ? '<span class="n">Loading…</span>' : `<span class="n">${empty ? 0 : tasks.length}</span>`}</div>
+    ${list}
+    <div class="group" style="margin-top:14px">${navRow('closed', nav, I.check, 'Closed', '32')}${navRow('more', nav, I.dots, 'More', 'To-do, Search, Projects, Research')}</div>
+  </div>
+  ${tabs('home')}`;
+}
+
+function bar(title, right = '') {
+  return `<div class="bar"><button class="back" data-back>${I.back}<span>${BACK}</span></button><div class="title">${title}</div>${right || '<span style="width:44px"></span>'}</div>`;
+}
+const more = `<button class="act" data-go="menu" aria-label="Task actions">${I.dots}</button>`;
+
+
+// 输入框：在跑且没打字时是停止；打了字是「排队发送」；空闲且 pal 有建议时多一个「按建议做」（同 Mac）
+function composer(state, place = 'Message this task…', chips = true) {
+  const tools = chips ? `<span class="chip mono">${I.folder}tasks</span><span class="chip">Opus 5.5 · medium</span>` : '';
+  if (state === 'typed') return `<div class="composer"><div class="typed">Also take a dark-mode shot</div>
+    <div class="ctools"><button class="iconbtn" aria-label="Attach">${I.clip}</button><span class="chip mono">${I.folder}tasks</span><span class="sp"></span><button class="qbtn">Queue</button></div></div>`;
+  if (state === 'queued') return `<div class="composer"><div class="ph">${place}</div>
+    <div class="ctools"><button class="iconbtn" aria-label="Attach">${I.clip}</button><span class="sp"></span><button class="send" aria-label="Send">${I.up}</button></div></div>`;
+  if (state === 'running') return `<div class="composer"><div class="ph">${place}</div>
+    <div class="ctools"><button class="iconbtn" aria-label="Attach">${I.clip}</button>${tools}<span class="sp"></span><button class="send" aria-label="Interrupt this turn">${I.stop}</button></div></div>`;
+  if (state === 'suggest') return `<div class="composer"><div class="ph">${place}</div>
+    <div class="ctools"><button class="iconbtn" aria-label="Attach">${I.clip}</button><span class="sp"></span><button class="obtn">Do as suggested</button><button class="send" aria-label="Send">${I.up}</button></div></div>`;
+  return `<div class="composer"><div class="ph">${place}</div>
+    <div class="ctools"><button class="iconbtn" aria-label="Attach">${I.clip}</button>${tools}<span class="sp"></span><button class="send" aria-label="Send">${I.up}</button></div></div>`;
+}
+const card = (k, q, ctx, cmd, no, yes) => `<div class="card"><div class="k">${I.warn}${k}</div><div class="q">${q}</div>${ctx ? `<div class="ctx">${ctx}</div>` : ''}${cmd ? `<pre>${cmd}</pre>` : ''}<div class="btns"><button class="btn">${no}</button><button class="btn primary">${yes}</button></div></div>`;
+
+// pal 往任务里补的话：灰色提示行，不当成一条消息（同 Mac 的 palNoteLine）；有来源时点了跳到主聊天那句并亮框
+function palNote(note, text, at, cause) {
+  const lead = note === 'allow' ? 'pal 改了派单名单：' : 'pal 补充：';
+  const link = cause ? ` · <span class="cause" data-go="chat:hl">你在聊天 ${cause} 说的</span>` : '';
+  return `<div class="pnote"><div class="t">${lead}${text}${link}</div><span class="at">${at}</span></div>`;
+}
+
+const cardHtml = (...a) => card(...a);
+// 任务详情，照 Mac 的 taskDetail：标题和 Close，往来记录，下面是等你的卡片、步骤、后台、输入框和座位行
+const closeBtn = '<button class="obtn" style="min-height:36px;padding:0 14px">Close</button>';
+const owner = (at, text, state, last) => `<div class="stamp">${state ? `<span class="${state === 'Working on this' ? 'working-tag' : 'pill'}" style="margin:0">${state}</span>` : ''}${at}</div><div class="bubble">${text}</div><div class="acts"><button class="iconbtn" aria-label="Copy">${I.copy}</button>${last ? `<button class="iconbtn" data-go="edit" aria-label="Stop and edit">${I.pen}</button>` : ''}</div>`;
+const said = (label, took, at, body, replies) => `<div class="label">${label}${took ? `<span style="font-family:Geist,sans-serif">用时 ${took}</span>` : ''}<span>${at}</span></div><div class="prose">${body}</div>${replies ? `<div class="btns" style="flex-wrap:wrap;margin:-2px 0 8px">${replies.map(r => `<button class="obtn">${r}</button>`).join('')}</div>` : ''}`;
+
+// 输入框，照 Mac 的 composerView：上面一行目录和模型，下面左附件；在跑时 Working 和停止（打了字变 Queue）；
+// 空闲时 Continue、How's it going?，有建议时 Do as suggested，最后 Send
+function taskBox(o) {
+  const typed = o.typed ? `<div class="typed">${o.typed}</div>` : '<div class="ph">Message this task…</div>';
+  if (o.editing) return `<div class="composer" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:8px">${I.pen}<span style="flex:1">Editing your 14:40 message · this turn is stopped</span><button class="obtn" style="min-height:36px" data-back>Cancel</button></div><div class="typed">会话详情内容要跟 mac 一致，Sessions 那页也要</div>
+    <div class="ctools"><button class="iconbtn" aria-label="Attach">${I.clip}</button><span class="sp"></span><button class="qbtn" data-back>Send</button></div></div>
+    <div style="padding:0 18px 26px;font-size:12.5px;color:var(--ink2)">座位：Opus 5.5 │ 禁止派单</div>`;
+  const chips = `<div class="ctools" style="margin-top:4px"><span class="chip mono" style="padding-left:0">${I.folder}tasks</span><span class="chip">Opus 5.5 · medium</span></div>`;
+  let right;
+  if (o.working && !o.typed) right = `<span class="chip">${I.spin}Working</span><button class="send" aria-label="Interrupt">${I.stop}</button>`;
+  else if (o.working) right = `<span class="chip">${I.spin}Working</span><button class="qbtn">Queue</button>`;
+  else right = `<button class="obtn">Continue</button><button class="obtn">How's it going?</button>${o.suggest ? '<button class="obtn">Do as suggested</button>' : ''}<button class="qbtn" ${o.typed ? '' : 'disabled style="opacity:.45"'}>Send</button>`;
+  const queue = o.queued ? `<div class="group" style="margin:0 10px 8px;padding:8px 12px;font-size:14px">
+    <div style="display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:13px;padding-bottom:6px"><b style="color:var(--strong);font-weight:600">Queued · 1</b><span>Not sent yet · goes in after this turn</span></div>
+    <div style="display:flex;align-items:center;gap:8px;border-top:0"><span style="flex:1;min-width:0">顺便把夜间也截一张</span><button class="obtn" style="min-height:36px">Edit</button><button class="obtn" style="min-height:36px">Delete</button></div></div>` : '';
+  return `${queue}<div class="composer" style="margin-bottom:6px">${typed}${chips}
+    <div class="ctools" style="flex-wrap:wrap;row-gap:6px"><button class="iconbtn" aria-label="Attach">${I.clip}</button><span class="sp"></span>${right}</div></div>
+    <div style="padding:0 18px 26px;font-size:12.5px;color:var(--ink2)">座位：Opus 5.5 │ 禁止派单</div>`;
+}
+
+function taskScreen(o = {}) {
+  const decide = o.state === 'decide';
+  const working = !decide;
+  const head = decide
+    ? `<h3>daemon 重启不丢派单</h3><div class="meta">Done · #17 · 6m ago</div>`
+    : `<h3>按 Mac 版重做手机版 Heya iOS</h3><div class="meta">Running · #23 · 2m ago</div>`;
+  const feed = decide ? `
+    ${owner('13:12', '派单在 daemon 重启后会丢，改成落盘', '', true)}
+    ${said('Report', '4 分钟', '13:20', '<p>派单改成先落盘再交给座位，重启后从盘上接着派，测试都过了。</p><p>要你定：合入前要不要再跑一遍真机重启？推荐跑，十分钟，能确认 launchd 拉起后真的接着派。直接回「跑真机」或「直接合」就行。</p>', ['跑真机', '直接合'])}
+    <div class="btns" style="margin:4px 0 10px"><button class="qbtn">按建议做</button></div>`
+  : `
+    ${owner('13:32', '我们 iOS app 我觉得体验还是不太好。按照我们现在 mac app 做一版 ios app 可以吗？只是设计成手机版的就行了。')}
+    ${said('Report', '56 秒', '13:33', '<p>可以做。手机版照 Mac 的左栏来做，点一行进详情。</p>')}
+    ${owner('13:34', '你先设计页面，html 热更新，给我看看效果。')}
+    ${palNote('relay', '用户要所有座位一起评审挑刺，集中找出方案的问题并给改进建议。', '14:16', '14:16')}
+    ${palNote('allow', '写代码 不用；评审 codex-sol、qoder；起草 sample-assistant、opencode、qoder、sample-assistant-b。', '14:18')}
+    ${owner('14:40', '会话详情内容要跟 mac 一致', o.editing ? 'Interrupted' : 'Working on this', true)}`;
+  const card = o.card ? `<div style="padding:0 14px">${cardHtml('Approve command', 'Run the outbox tests', 'In pal · asked by codex · read-only, changes no files', 'npm test -- test/outbox.test.ts', 'Deny', 'Approve')}</div>` : '';
+  const step = working && !o.editing ? `<div class="now">${I.spin}<span>还在做（已 1 分 12 秒）· 最近：改任务详情的设计稿</span></div>
+    <div class="now" style="padding-top:0;display:block"><div>● 后台在跑 2 个</div>
+      <div style="display:flex;gap:8px;padding-left:14px;font-size:13px"><span style="width:40px;color:var(--ink3);font-size:12px">子代理</span><span style="flex:1">座位评审设计稿</span><span style="color:var(--ink3);font-size:12px">3 分</span></div>
+      <div style="display:flex;gap:8px;padding-left:14px;font-size:13px"><span style="width:40px;color:var(--ink3);font-size:12px">命令</span><span style="flex:1">截图核对</span><span style="color:var(--ink3);font-size:12px">20 秒</span></div></div>` : '';
+  return `${status()}${bar('', closeBtn)}
+  <div class="dhead ground">${head}</div>
+  <div class="scroll ground"><div class="feed">${feed}</div></div>
+  <div class="ground" style="flex:none;padding-top:4px;border-top:1px solid var(--line)">${card}${step}${taskBox({ working: working && !o.editing, typed: o.typed, queued: o.queued, suggest: decide, editing: o.editing })}</div>`;
+}
+
+function chatScreen(hl) {
+  return `${status()}${bar('Main chat', `<button class="act" aria-label="More">${I.dots}</button>`)}
+  <div class="scroll ground" style="border-top:1px solid var(--line)"><div class="feed">
+    <div class="stamp">11:20</div>
+    <div class="bubble">daemon 重启后派出去的单会不会丢？</div>
+    <div class="label">pal<span>11:21</span></div>
+    <div class="prose"><p>会丢一部分：重启时还在排队、没交给座位的单只在内存里。我开了 #17 去改成落盘，做完回你。</p></div>
+    <div class="tasklines">
+      <div class="tl" data-go="task:17"><span class="num">#17</span><span class="t">daemon 重启不丢派单 · 测试都过了，等你批</span><span class="time">11:58</span></div>
+      <div class="tl" data-go="task:97"><span class="num">#97</span><span class="t">仿做 1in8b.life · 已部署，链接在任务里</span><span class="time">11:40</span></div>
+    </div>
+    <div class="label">pal<span>13:25</span></div>
+    ${card('pal asks', '12 月 18 日的机票要不要先锁春秋 ¥1357？', 'Price checked at 13:10 — it may have changed', '', '再等等', '锁这张')}
+    <div class="note">#31 approval · Approved</div>
+    <div class="stamp">14:16</div>
+    <div class="bubble${hl ? ' ring' : ''}" id="cause-msg">你让所有座位参与评审挑刺，集中找出方案中的问题，并给出改进建议。</div>
+    <div class="label">pal<span>14:16</span></div>
+    <div class="prose"><p>好，我转给 #23，让它派给能评审的座位。</p></div>
+  </div></div>
+  <div class="ground" style="flex:none;padding-top:6px">${composer('idle', 'Message pal…', false)}</div>`;
+}
+
+function tabs(on) {
+  const b = (k, icon, name) => `<button data-tab="${k}" class="${on === k ? 'on' : ''}">${icon}<span>${name}</span></button>`;
+  return `<nav class="tabs">${b('home', I.house, 'Home')}${b('new', I.plus, 'New task')}${b('settings', I.gear, 'Settings')}</nav>`;
+}
+
+function newScreen() {
+  return `${status()}<div class="big"><h2>New task</h2></div>
+  <div class="scroll ground" style="border-top:1px solid var(--line)"><div class="nt">
+    <div class="box">What should pal do?</div>
+    <div class="group" style="margin-top:14px">
+      <div data-go="pick:dir">${line(I.folder + '&nbsp;Folder', 'Default', 1)}</div>
+      ${line(I.seat + '&nbsp;Lead seat', 'Opus 5.5 · medium', 1)}
+      ${line(I.list + '&nbsp;Can dispatch to', 'Per Seats', 1)}
+    </div>
+    <div class="hint">Dispatch follows Seats by default; changes here apply to this task only.</div>
+    <button class="wide">Start task</button>
+  </div></div>${tabs('new')}`;
+}
+
+function seatsScreen() {
+  const s = (n, d, on) => `<div class="opt" style="cursor:pointer"><div><div>${n}</div><div style="font-size:13px;color:var(--ink2)">${d}</div></div><span class="switch${on ? ' on' : ''}" role="switch" aria-checked="${on}"></span><span style="width:34px;text-align:right;font-size:13px;color:var(--ink2)">${on ? 'On' : 'Off'}</span></div>`;
+  return `${status()}${bar('Seats')}
+  <div class="scroll ground" style="border-top:1px solid var(--line)"><div class="nt">
+    <div class="group">${s('Dispatch', 'Off: tasks hand nothing out until you turn it on', false)}</div>
+    <div class="heading" style="padding-top:18px"><b>Seats that take work</b></div>
+    <div class="group">${s('codex', 'Write · gpt-6.1-sol', true)}${s('codex-sol', 'Review, read-only · gpt-6.1-sol', true)}${s('Qoder', 'Review / Draft · free', true)}${s('示例助手', 'Draft · free', true)}${s('示例助手 CN', 'Draft · free', true)}${s('OpenCode', 'Draft · free', true)}${s('Doubao', 'Text only · free', true)}${s('Qianwen', 'Text only · free', true)}${s('Xiaohuanxiong', 'DeepSeek V4.1 Flash', true)}</div>
+    <div class="heading" style="padding-top:18px"><b>Main chat</b></div>
+    <div class="group">${line('Seat', 'Opus 5.5 · medium', 1)}</div>
+    <div class="hint">Text-only seats can only take dispatched work; seats with sessions (Opus, Sonnet, local Qwen) can run Main chat or lead a task.</div>
+  </div></div>`;
+}
+
+const pg = (title, body, right) => `${status()}${bar(title, right)}<div class="scroll ground" style="border-top:1px solid var(--line)"><div class="nt">${body}</div></div>`;
+const line = (k, v, chev, extra) => `<div class="opt"${extra || ''}>${k}<span class="v">${v || ''}${chev ? ' ' + I.chev : ''}</span></div>`;
+const sub2 = (t, d, right, go) => `<div class="row" ${go ? `data-go="${go}"` : ''}><div class="rbody"><div class="rtop"><div class="rtitle">${t}</div>${right ? `<span class="time">${right}</span>` : ''}</div><div class="rsub">${d}</div></div>${go ? `<span class="chev">${I.chev}</span>` : ''}</div>`;
+
+function pairScreen() {
+  return `${status()}<div class="scroll ground" style="display:flex;flex-direction:column;justify-content:center;padding:0 28px">
+    <div style="width:64px;height:64px;border-radius:18px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:600 32px Geist">p</div>
+    <h2 style="font-size:28px;margin:22px 0 8px;color:var(--strong);font-weight:600">Connect your Mac</h2>
+    <p style="color:var(--ink2);font-size:16px;margin:0 0 6px">Scan the QR code from Settings → Add phone in Heya on your Mac, or from <code style="font-family:Geist Mono">pal app pair</code> in Terminal.</p>
+    <button class="wide" style="display:flex;align-items:center;justify-content:center;gap:8px">${I.qr}Scan QR code</button>
+    <button class="btn" style="width:100%;margin-top:10px;flex:none">Paste pairing code</button>
+    <p style="color:var(--ink2);font-size:14px;margin-top:22px">Then confirm this phone on your Mac. If the code expired, the fingerprint doesn't match or the Mac said no, the reason shows here — scan again. Without camera access, this says where to turn it on in Settings.</p>
+  </div>`;
+}
+function sessionScreen() {
+  return `${status()}${bar('', `<button class="act" data-go="terminal" aria-label="Terminal">${I.term}</button>`)}
+  <div class="dhead ground"><h3>修 SSE 断线续传</h3><div class="meta"><span class="dot" style="display:inline-block;margin-right:6px"></span>pal · Claude Code · Working · 8m ago</div></div>
+  <div class="scroll ground"><div class="feed">
+    <div class="stamp">13:21</div><div class="bubble">SSE 断线后 Last-Event-ID 没带上，帮我查一下</div>
+    <div class="label">Claude Code<span>13:24</span></div>
+    <div class="prose"><p>找到了：重连时用的是新建的 EventSource，没把上次的事件号传过去。我改成在 URL 上带 <code>lastEventId</code>，正在跑测试。</p></div>
+    ${card('Approve command', 'Run the SSE tests', 'In pal · your own Claude Code session', 'npm test -- test/sse.test.ts', 'Deny', 'Approve')}
+  </div></div>
+  <div class="ground" style="flex:none;padding-top:6px">${composer('idle', 'Reply in this session…', false)}</div>`;
+}
+function moreScreen() {
+  return pg('More', `<div class="group">${navRow('todos', 1, I.check, 'To-do', '3 open')}${navRow('search', 1, I.search, 'Search', 'Work records')}${navRow('projects', 1, I.list, 'Projects', 'Where things live')}${navRow('research', 1, I.book, 'Research', 'Reports you asked for')}</div>`);
+}
+function todosScreen() {
+  return pg('To-do', `<div class="heading" style="padding-top:10px"><b>example-mac-a</b><span class="n">2</span></div>
+    <div class="group">${sub2('给 Research 站加 RSS', 'From example-mac-a · Claude Code · pal', '1d ago', 'todo')}${sub2('Heya iOS 字号第二档再查一遍截断', 'From example-mac-a · Codex · pal', '2d ago', 'todo')}</div>
+    <div class="heading"><b>Other</b><span class="n">1</span></div>
+    <div class="group">${sub2('续订 Cloudflare 域名', 'From Main chat', '5d ago', 'todo')}</div>
+    <div class="group" style="margin-top:14px">${line('Done', '14', 1)}</div>`);
+}
+function todoScreen() {
+  return pg('', `<h3 style="font-size:21px;margin:6px 2px 4px;color:var(--strong)">给 Research 站加 RSS</h3><div class="hint" style="padding-top:0">From example-mac-a · Claude Code · pal · 1d ago</div>
+    <div class="group" style="margin-top:14px;padding:12px 14px;font-size:15px;line-height:1.6">站点现在只有首页列表，订阅不了。想让新报告发布后能在阅读器里收到。</div>
+    <div class="heading"><b>How do you know it is done?</b></div>
+    <div class="box" style="min-height:90px;border:1px solid var(--btnline);border-radius:14px;background:var(--card);padding:12px;color:var(--ink2)">e.g. subscribing to /rss.xml in a reader shows the latest post</div>
+    <button class="wide">Mark done</button>`);
+}
+function searchScreen(none) {
+  return pg('Search', `<div class="opt" style="border:1px solid var(--btnline);border-radius:12px;background:var(--card);gap:8px;color:var(--ink)">${I.search}<span>${none ? 'websocket 心跳' : 'SSE 重连'}</span><span class="v">30 days ${I.down}</span></div>
+    <div class="hint">Searches what you asked Claude Code and Codex on example-mac-a. Today's records become searchable after 04:30 tomorrow.</div>
+    ${none ? `<div class="group" style="margin-top:14px"><div class="empty">No matches in 30 days.<br>Try fewer or other words, or more days.</div></div>`
+    : `<div class="heading"><b>3 results</b></div>
+    <div class="group">${sub2('SSE 断线后怎么续传', 'Claude Code · 10-28 · pal/src/channels/app', '')}${sub2('EventSource 重连会不会带 Last-Event-ID', 'Codex · 10-21 · heya-ios', '')}${sub2('iOS 后台 SSE 被杀怎么办', 'Claude Code · 10-12 · pal', '')}</div>`}`);
+}
+function projectsScreen() {
+  return pg('Projects', `<div class="group">${sub2('pal', '~/code/ai/pal · 助手本体、daemon、Heya 两端', '', 'project')}${sub2('模拟交易', '~/code/trading · 问财、母池、模拟盘', '', 'project')}${sub2('aiw', '~/code/ai/aiw · 派单和座位', '', 'project')}</div>
+    <button class="btn" data-go="pick:project" style="width:100%;margin-top:14px">＋ Add project</button>
+    <div class="hint">Pick a repo on your Mac that has no profile yet; pal reads it and writes what it is and where its things live.</div>`);
+}
+function projectScreen() {
+  return pg('', `<h3 style="font-size:21px;margin:6px 2px 4px;color:var(--strong)">pal</h3><div class="hint" style="padding-top:0;font-family:'Geist Mono',monospace">~/code/ai/pal</div>
+    <div class="group" style="margin-top:14px;padding:12px 14px;font-size:15px;line-height:1.6">助手本体：daemon、Discord 通道、App 接口，Heya 的 Mac 和 iPhone 两端也在这个仓库。</div>
+    <div class="heading"><b>Where things live</b></div>
+    <div class="group" style="padding:12px 14px;font-size:14px;line-height:1.7;font-family:'Geist Mono',monospace">src/ 本体<br>apps/mac/ Heya Mac<br>apps/ios/ Heya iPhone<br>docs/design.md 已定决策</div>
+    <div class="group" style="margin-top:14px">${line('Have pal rewrite it', '', 1)}${line('<span style="color:var(--danger)">Delete this profile</span>', '')}</div>`);
+}
+function researchScreen() {
+  return pg('Research', `<div class="newtask" style="margin-bottom:6px">${I.plus}<span style="flex:1">New research</span>${I.chev}</div>
+    <div class="hint" style="padding-bottom:6px">A background task researches it, often for an hour or more and a few percent of the week's quota. The report shows up here; nothing is published.</div>
+    <div class="group">${sub2('<b>抖音直播送礼打赏机制</b>', 'Draft · started 10-31', '', 'report')}${sub2('<b>多机派活的几种做法</b>', 'Published · 10-29 · multi-mac-dispatch', '', 'report')}${sub2('<b>AI 终端会话管理工具对比</b>', 'Published · 10-24', '', 'report')}</div>`);
+}
+function reportScreen() {
+  return `${status()}${bar('', '<button class="obtn">Edit</button>')}
+  <div class="dhead ground"><h3>多机派活的几种做法</h3><div class="meta">Published · 10-29 · multi-mac-dispatch</div></div>
+  <div class="scroll ground"><div class="feed prose"><p><b>结论</b>：小规模用 SSH relay 最省事，过了三台再上队列……</p><p>正文按 Markdown 排，表格横向可滑，链接点了用 Safari 打开。</p></div></div>`;
+}
+function memoryScreen() {
+  return pg('Memory', `<div class="opt" style="border:1px solid var(--btnline);border-radius:12px;background:var(--card);gap:8px;color:var(--ink2)">${I.search}Search memory</div>
+    <div class="group" style="margin-top:12px">${sub2('本机时区是 WIB', '比北京时间晚 1 小时；报时间要换算', '')}${sub2('老板订酒店要新店', '只要 2025 年及以后开的', '')}${sub2('Heya Mac 改完就换版', '合入后直接 update-local.sh', '')}</div>
+    <div class="hint">Tap to edit; swipe left to delete.</div>`);
+}
+function statusScreen() {
+  return pg('Status', `<div class="group">${line('daemon', 'Online')}${line('Main session', 'Opus 5.5 · medium')}${line('Context', '41%')}<div style="padding:0 14px 12px"><div style="height:4px;border-radius:2px;background:var(--card2)"><div style="width:41%;height:4px;border-radius:2px;background:var(--ink2)"></div></div></div>${line('Running tasks', '3')}${line('Queued dispatches', '0')}${line('Discord', 'Connected')}${line('Notifications', 'On')}</div>`);
+}
+function terminalScreen() {
+  return `${status()}${bar('Terminal')}<div class="scroll" style="background:#16120F;color:#ECE3D9;font:13px/1.55 'Geist Mono',monospace;padding:12px;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere">Read-only, live from the Mac; long lines wrap.
+
+$ node docs/app-design/server.mjs 5178
+http://127.0.0.1:5178/
+
+● Writing the phone design page…
+  ⎿ Wrote 412 lines to phone.html</div>`;
+}
+function imageScreen() {
+  return `<div style="flex:1;background:#000;display:flex;flex-direction:column">${status().replace('class="status"', 'class="status" style="color:#fff"')}
+  <div style="display:flex;justify-content:space-between;padding:6px 14px"><button class="round" style="background:rgba(255,255,255,.12);color:#fff;border:0" aria-label="Close">✕</button><button class="round" style="background:rgba(255,255,255,.12);color:#fff;border:0" aria-label="Save to Photos">⤓</button></div>
+  <div style="flex:1;display:grid;place-items:center"><div style="width:330px;height:420px;border-radius:6px;background:linear-gradient(135deg,#e9d8c4,#c9a98a)"></div></div>
+  <div style="color:#bbb;text-align:center;font-size:14px;padding:0 0 40px">Pinch to zoom · swipe down to close</div></div>`;
+}
+function closedScreen(title = 'Closed') {
+  const r = [{ id: 158, t: '查 12 月去广州的酒店', s: 'Closed', dir: 'tasks', at: '1d ago' }, { id: 151, t: '整理推特关注名单', s: 'Closed', dir: 'tasks', at: '2d ago' }, { id: 149, t: 'Discord 引用任务行直送', s: 'Closed', dir: 'pal', at: '2d ago' }];
+  return pg(title, `<div class="group"><div class="dirhead">${I.folder}tasks</div>${taskRow(r[0], 1)}${taskRow(r[1], 1)}<div class="dirhead">${I.folder}pal</div>${taskRow(r[2], 1)}</div><div class="hint">Opens read-only: the thread and reports, no more messages.</div>`);
+}
+
+const fold = (name, path, tags, go, dim) => `<div class="row" style="min-height:56px;align-items:center${dim ? ';opacity:.55' : ''}" ${go ? `data-go="${go}"` : ''}><div class="ico">${I.folder}</div><div class="rbody"><div class="rtitle">${name}${tags || ''}</div>${path ? `<div class="rsub" style="font-family:'Geist Mono',monospace;font-size:13px">${path}</div>` : ''}</div>${go ? `<span class="chev">${I.chev}</span>` : ''}</div>`;
+const gtag = t => `<span class="pill" style="margin:0 0 0 6px;vertical-align:1px;font-size:12px">${t}</span>`;
+// 两种用途：新任务选目录（选完回到新任务）、加项目（点了就去建档）
+function pickScreen(mode) {
+  const dir = mode === 'dir';
+  const search = `<div class="opt" style="border:1px solid var(--btnline);border-radius:12px;background:var(--card);gap:8px;color:var(--ink2)">${I.search}Search folder names, e.g. trading</div>`;
+  return pg(dir ? 'Choose folder' : 'Add project', dir ? `${search}
+    <div class="group" style="margin-top:14px">${fold('Default task folder', '~/.pal/agent/tasks', '<span class="check" style="margin-left:8px">✓</span>')}</div>
+    <div class="heading"><b>Used by recent tasks</b></div>
+    <div class="group">${fold('pal', '~/code/ai/pal', gtag('git'))}${fold('模拟交易', '~/code/trading', gtag('git'))}${fold('blog', '~/code/blog', gtag('git'))}</div>
+    <div class="group" style="margin-top:14px">${fold('Browse from home folder', '', '', 'browse')}</div>
+    <div class="hint">Tap one to use it and go back to New task.</div>`
+  : `${search}
+    <div class="heading" style="padding-top:16px"><b>Repos without a profile</b><span class="n">3 in ~/code</span></div>
+    <div class="group">${fold('heya-web', '~/code/ai/heya-web', gtag('git'))}${fold('tomoro-admin', '~/code/tomoro/admin', gtag('git'))}${fold('ikaga', '~/code/ai/ikaga', gtag('git'))}</div>
+    <div class="group" style="margin-top:14px">${fold('Browse from home folder', '', '', 'browse')}</div>
+    <div class="hint">Tap one and confirm; pal reads the folder and writes what it is and where its things live. Repos with a profile aren't listed — rewrite those from the project page.</div>`);
+}
+function browseScreen() {
+  const crumb = `<div style="display:flex;gap:4px;align-items:center;font:14px 'Geist Mono',monospace;color:var(--ink2);padding:6px 2px 10px;flex-wrap:wrap"><span>~</span>${I.chev}<span>code</span>${I.chev}<b style="color:var(--strong);font-weight:500">ai</b></div>`;
+  return `${status()}${bar('~/code/ai')}<div class="scroll ground" style="border-top:1px solid var(--line)"><div class="nt">${crumb}
+    <div class="group">${fold('aiw', 'Has profile', gtag('git'), 'browse')}${fold('heya-web', '', gtag('git'), 'browse')}${fold('ikaga', '', gtag('git'), 'browse')}${fold('pal', 'Has profile', gtag('git'), 'browse')}${fold('scratch', '', '', 'browse')}</div>
+    <div class="hint">Folders only; no dot folders or Library. pal's private folders are greyed out when adding a project.</div></div></div>
+    <div class="ground" style="flex:none;padding:8px 16px 30px;border-top:1px solid var(--line)"><button class="wide" style="margin:0">Use this folder · ~/code/ai</button></div>`;
+}
+
+function settingsScreen() {
+  const r = (k, v, chev, cls) => `<div class="opt"${cls ? ` style="color:var(--${cls})"` : ''}>${k}<span class="v"${v && v.mono ? ' style="font-family:\'Geist Mono\',monospace;font-size:13.5px"' : ''}>${v ? (v.t || v) : ''}${chev ? ' ' + I.chev : ''}</span></div>`;
+  const th = (c, n, on) => `<div class="opt"><span class="swatch" style="background:${c}"></span>${n}${on ? '<span class="check">✓</span>' : ''}</div>`;
+  return `${status()}<div class="big"><h2>Settings</h2></div>
+  <div class="scroll ground" style="border-top:1px solid var(--line)"><div class="nt">
+    <div class="heading" style="padding-top:12px"><b>pal</b></div>
+    <div class="group"><div data-go="status">${r('<span class="dot"></span>&nbsp;Status', 'Online', 1)}</div><div data-go="seats">${r('Seats', 'Dispatch off', 1)}</div><div data-go="terminal">${r('Main chat terminal', {t: 'main', mono: 1}, 1)}</div><div data-go="memory">${r('Memory', '', 1)}</div></div>
+    <div class="group" style="margin-top:12px">${r('Start pal fresh', '', 0, 'accent-ink')}</div>
+    <div class="hint">pal notes what it's doing now and carries on in a clean session.</div>
+    <div class="heading" style="padding-top:18px"><b>Theme</b></div>
+    <div class="group">${th('#BA4A2A', 'Warm', 1)}${th('#4B55D6', 'Indigo')}${th('#6E8C99', 'Mist')}${th('#56606E', 'Slate')}${th('#3A3A3A', 'Mono')}${r('Appearance', 'System', 1)}</div>
+    <div class="heading" style="padding-top:18px"><b>This iPhone</b></div>
+    <div class="group">${r('Device', 'iPhone 17 Pro')}${r('Fingerprint', {t: '3F9A·C21E·77B0', mono: 1})}${r('Address', {t: 'pal.example.dev', mono: 1})}${r('Version', '2.0 (214)')}</div>
+    <div class="group" style="margin-top:12px"><div data-go="pair">${r('Pair again', '', 1)}</div>${r('Unpair', '', 0, 'danger')}</div>
+    <div class="hint">Unpair only deletes this phone's keys. To revoke it on pal's side, run pal app revoke in Terminal on your Mac.</div>
+  </div></div>${tabs('settings')}`;
+}
+
+// 状态：断线排队、出错、已在别处处理
+function offlineTaskScreen() {
+  return `${status()}${bar('', closeBtn)}
+  <div class="banner" style="margin:4px 14px 0"><span class="dot amber" style="margin-top:6px;flex:none"></span><div>Can't reach example-mac-a. Reconnecting…<small>Last synced 13:20</small></div></div>
+  <div class="dhead ground" style="margin-top:8px"><h3>daemon 重启不丢派单</h3><div class="meta">Needs you · #17</div></div>
+  <div class="scroll ground"><div class="feed">
+    <div class="label">Report<span>13:20</span></div>
+    <div class="prose"><p>派单改成先落盘再交给座位，重启后从盘上接着派。</p></div>
+    <div class="card"><div class="k">${I.warn}Approve command</div><div class="q">Run the outbox tests</div><pre>npm test -- test/outbox.test.ts</pre><div class="note" style="margin:0;text-align:left;color:var(--ink2)">You tapped Approve · queued, sends when back online · <u>Undo</u></div></div>
+    <div class="stamp">13:31</div>
+    <div class="bubble">合入前把 spec 也更新一下</div>
+    <div class="stamp" style="margin-top:4px"><span style="font-family:Geist,sans-serif;color:var(--ink2)">Queued, sends when back online · <u>Undo</u></span></div>
+  </div></div>
+  <div class="ground" style="flex:none;padding-top:2px">${composer('queued')}</div>`;
+}
+function errorScreen() {
+  return `${status()}${bar('', closeBtn)}
+  <div class="dhead ground"><h3>合约纸账户只留高胜率信号</h3><div class="meta" style="color:var(--danger)">Failed · #29 · 1m ago</div></div>
+  <div class="scroll ground"><div class="feed">
+    <div class="card" style="border-color:var(--danger)"><div class="k" style="color:var(--danger)">${I.warn}Task stopped</div><div class="q">问财登录过期，拉不到行情</div><div class="ctx">pal was last: fetching today's signal list</div><div class="btns"><button class="btn">Terminal</button><button class="btn primary">Have pal retry</button></div></div>
+    <div class="card"><div class="k" style="color:var(--ink2)">${I.check}Already handled</div><div class="q" style="color:var(--ink2)">Run: python sim.py --dry-run</div><div class="ctx">You approved this on your Mac at 13:28; nothing to do here</div></div>
+    <div class="card"><div class="k" style="color:var(--danger)">${I.warn}Couldn't send</div><div class="q">「明天开盘前提醒我」</div><div class="btns"><button class="btn">Delete</button><button class="btn primary">Send again</button></div></div>
+  </div></div>
+  <div class="ground" style="flex:none;padding-top:2px">${composer('idle')}</div>`;
+}
+
+// 详情页打开时停在页底（同现在的 iPhone 版），最新的回报和等你的卡片在眼前
+function toBottom(el) { el.querySelectorAll('.feed').forEach(f => { const s = f.closest('.scroll'); if (s) s.scrollTop = s.scrollHeight; });  const r = el.querySelector('.ring'); if (r) { const s = r.closest('.scroll'); s.scrollTop = r.offsetTop - s.offsetTop - 140; } }
+
+const screens = {
+  home: () => homeScreen(true), chat: () => chatScreen(), 'chat:hl': () => chatScreen(true), new: newScreen, seats: seatsScreen, settings: settingsScreen,
+  'pick:dir': () => pickScreen('dir'), 'pick:project': () => pickScreen('project'), browse: browseScreen,
+  session: sessionScreen, more: moreScreen, todos: todosScreen, todo: todoScreen, search: () => searchScreen(), projects: projectsScreen, project: projectScreen,
+  research: researchScreen, report: reportScreen, memory: memoryScreen, status: statusScreen, terminal: terminalScreen,
+  closed: () => closedScreen(), earlier: () => closedScreen('Earlier'), pair: pairScreen, image: imageScreen, edit: () => taskScreen({ editing: true }),
+};
+function live(el) {
+  const stack = ['home'];
+  const draw = anim => {
+    const top = stack[stack.length - 1];
+    const prev = stack[stack.length - 2] || stack[0];
+    BACK = top === 'edit' ? 'Home' : prev.startsWith('task:') ? 'Task' : NAMES[prev] || 'Back';
+    let html;
+    if (top.startsWith('task:')) {
+      const id = top.slice(5);
+      html = id === '17' ? taskScreen({ state: 'decide' }) : taskScreen({ queued: id === '23' });
+    } else html = screens[top]();
+    el.innerHTML = `<div class="screen-inner${anim ? ' slide' : ''}" style="display:flex;flex-direction:column;height:100%;position:relative">${html}</div><div class="home-ind"></div>`;
+    toBottom(el);
+  };
+  el.addEventListener('click', e => {
+    const tab = e.target.closest('[data-tab]');
+    if (tab) { stack.length = 0; stack.push(tab.dataset.tab); draw(false); return; }
+    const go = e.target.closest('[data-go]'); const back = e.target.closest('[data-back]');
+    if (back) { if (stack.length > 1) { stack.pop(); draw(false); } return; }
+    if (go && (screens[go.dataset.go] || go.dataset.go.startsWith('task:'))) { stack.push(go.dataset.go); draw(true); }
+  });
+  draw(false);
+}
+
+const wall = document.getElementById('wall');
+// 每台：[画法, 说明, 夜间?, 返回键写什么]
+const frames = [
+  ['live', '首页（能点）。底部三个标签：Home、New task、Settings，点了直接切换；点进详情页时标签栏收起，返回后再出现。首页最上面是 Needs you 和 New reports，没有就不占地方；下面是 Main chat、Sessions、Tasks（按目录）、Closed 和 More。连接状态挪到标题右边。'],
+  [() => homeScreen(false), '首页往下翻：会话、按目录分组的任务、更早；最底下是 Closed 和 More（To-do、Search、Projects、Research）。', '', '', 560],
+  [() => taskScreen({ queued: true }), '任务详情，照 Mac：标题下是 Running · #23 · 时间，右上 Close。往来记录里你的话在右边（正在处理的带 Working on this），Report 带用时，pal 的补充是灰色提示行。底下依次是还在做、后台在跑、排队栏（Queued · 1，可 Edit / Delete）、输入框（目录、模型，Working 和停止），最下一行座位和派单开关。', '', 'Home'],
+  [() => taskScreen({ typed: '顺便把夜间也截一张' }), '任务在跑时打了字：停止键换成 Queue，这一轮做完接着送进去（同 Mac）。', '', 'Home'],
+  [() => taskScreen({ state: 'decide' }), '任务交回来要你定：回报里写的「回「…」」变成按钮（跑真机、直接合），点了就当你回了这句；下面一个「按建议做」。输入框空闲时有 Continue、How\'s it going?、Do as suggested 和 Send（同 Mac）。', '', 'Home'],
+  [() => taskScreen({ editing: true }), '停下重新编辑：点你最后那句下面的笔，这一轮停下（那句标 Interrupted），原话放回输入框，可 Cancel。改完点 Send，作为一条新消息发出去；原来那句不删、不改，照旧留在记录里。', '', 'Home'],
+  [() => taskScreen({ card: true }), '任务等你批准：卡片在输入框上方，和 Mac 一样不在往来记录里，不会被翻走。', '', 'Home'],
+  [() => taskScreen(), 'pal 往任务里补的话（时间线 note）：灰色提示行「pal 补充：…」「pal 改了派单名单：…」，和 Mac 同字；有来源时后面带「你在聊天 14:16 说的」，点了跳到主聊天那句。', '', 'Home'],
+  [() => chatScreen(true), '点「你在聊天 14:16 说的」跳过来：停在那句话，框亮一下（约 1.8 秒淡掉）。', '', 'Task'],
+  [() => chatScreen(), '主聊天。任务回报每个一行，点了进那个任务；pal 自己问你的卡片在这里答。', '', 'Home'],
+  [newScreen, 'New task 标签：目录默认是默认任务目录，点进去换。发出后跳到这个任务的详情。', '', ''],
+  [() => pickScreen('dir'), '新任务选目录：点一个就选上回去，不会去建档。默认任务目录在这里能选。', '', 'New task'],
+  [() => pickScreen('project'), '加项目：只列 ~/code 下还没建档的仓库，点了确认再建档。', '', 'Projects'],
+  [browseScreen, '一层层往下找：顶上是路径，底下按钮选当前这一层。', '', 'Add project'],
+  [seatsScreen, '座位（从 Settings 进）：真实的座位名单；开关整行可点，旁边写 On / Off，不靠颜色。', '', 'Settings'],
+  [settingsScreen, 'Settings 标签：Status、Seats、终端、Memory，主题列表，这台 iPhone 的信息。', '', ''],
+  [sessionScreen, '会话详情：你自己开的 Claude Code / Codex 会话，右上看终端。', '', 'Home'],
+  [moreScreen, '更多：待办、搜索、项目、调研收在这里，首页少一大块。', '', 'Home'],
+  [todosScreen, '待办：按来源分组，点一条进去。', '', 'More'],
+  [todoScreen, '待办详情：写怎么算做完，标为做完。', '', 'To-do'],
+  [() => searchScreen(), '搜索。', '', 'More'],
+  [projectsScreen, '项目列表。', '', 'More'],
+  [projectScreen, '项目详情：重写档案、删掉档案在这里。', '', 'Projects'],
+  [researchScreen, '调研列表，每篇都能点开。', '', 'More'],
+  [memoryScreen, '记忆（设置里进）。', '', 'Settings'],
+  [statusScreen, '状态（设置里进），多了通知开没开。', '', 'Settings'],
+  [terminalScreen, '只读终端，长行自动换行，不用横着滑。', '', 'Task'],
+  [() => closedScreen(), '已关闭：点开只读。', '', 'Home'],
+  [pairScreen, '没配对时的首屏，失败原因直接写在这里。'],
+  [imageScreen, '看大图。'],
+  [() => homeScreen(false, 'offline'), '状态 · 断线：顶上一条写连不上哪台 Mac、上次同步时间；底下一行写重连中。'],
+  [offlineTaskScreen, '状态 · 断线时的操作：点了允许、发了追问都显示「Queued, sends when back online」，能 Undo。', '', 'Home'],
+  [errorScreen, '状态 · 出错：任务停了写原因和重试；在 Mac 上已经批过的卡片变灰写明；没发出去的话能再发。', '', 'Home'],
+  [() => homeScreen(false, 'empty'), '状态 · 空：没有 Needs you 和 New reports 时那两块不出现；没有任务时写一句下一步做什么。'],
+  [() => homeScreen(false, 'loading'), '状态 · 加载：任务列表先出灰条。'],
+  [() => searchScreen(true), '状态 · 搜不到：告诉你怎么放宽。', '', 'More'],
+  [() => homeScreen(false), '夜间', 'dark'],
+  [() => taskScreen({ state: 'decide' }), '夜间', 'dark', 'Home'],
+];
+for (const [draw, cap, cls, back, scroll] of frames) {
+  const f = document.createElement('figure');
+  f.innerHTML = `<div class="phone"><div class="screen ${cls || ''}"></div></div><figcaption>${cap}</figcaption>`;
+  const sc = f.querySelector('.screen');
+  BACK = back || 'Home';
+  if (draw === 'live') live(sc); else sc.innerHTML = `<div style="display:flex;flex-direction:column;height:100%;position:relative">${draw()}</div><div class="home-ind"></div>`;
+  wall.appendChild(f);
+  toBottom(sc);
+  if (typeof scroll === 'string') { const t = sc.querySelector(scroll), sv = t.closest('.scroll'); sv.scrollTop = t.offsetTop - sv.offsetTop - 200; }
+  else if (scroll) sc.querySelector('.scroll').scrollTop = scroll;
+}
+document.getElementById('mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#mode button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.screen').forEach((s, i) => { if (frames[i][2] !== 'dark') s.classList.toggle('dark', b.dataset.m === 'dark'); });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+#!/bin/sh
+# Load, unload and replace pal's LaunchAgents without leaving a job unregistered.
+# On 11-26 a hand-written switch booted ai.pal.peer-daemon out and bootstrapped it again at
+# once; launchd answered "Bootstrap failed: 5: Input/output error" (the old job was still
+# going), nothing registered it again, and that Mac's pal was gone until someone looked.
+# KeepAlive restarts a process, never a job that is not registered. Every bootout/bootstrap
+# of a pal job goes through here: unload waits until the job is gone, ensure retries the
+# bootstrap and checks it took, reload puts the old plist back when the new one will not load.
+# POSIX sh without node: launchd scripts and `ssh <host> sh -s` run it too.
+#
+#   launchd-safe unload <label>                 bootout, then wait until the job and its pid are gone
+#   launchd-safe ensure <label> <plist> [--automatic]  clear standby yield unless automatic, then ensure registration
+#   launchd-safe reload <label> <plist> <new> [--if-loaded]   replace and reload, restoring on failure; with the flag an unloaded job stays off
+#   launchd-safe stop <label>                   a stop meant to last: disable, then unload (ensure skips it)
+#   launchd-safe start <label> <plist>          clear standby yield, enable, then ensure (75 while paused)
+#   launchd-safe ensure-all                     ensure the pal daemons whose plists are in ~/Library/LaunchAgents
+#
+# ensure prints one of: running | started | skipped:<why> | failed. Exit 0 for running,
+# started and skipped. Tests point LAUNCHD_SAFE_LAUNCHCTL / _PLUTIL at fakes and set
+# LAUNCHD_SAFE_WAIT (seconds per wait, default 20) and LAUNCHD_SAFE_STEP (sleep, default 1).
+set -u
+umask 077
+
+LAUNCHCTL=${LAUNCHD_SAFE_LAUNCHCTL:-/bin/launchctl}
+PLUTIL=${LAUNCHD_SAFE_PLUTIL:-/usr/bin/plutil}
+WAIT=${LAUNCHD_SAFE_WAIT:-20}
+STEP=${LAUNCHD_SAFE_STEP:-1}
+DOMAIN=gui/$(id -u)
+AGENTS=${LAUNCHD_SAFE_AGENTS:-$HOME/Library/LaunchAgents}
+
+# The watchdog and deploy-host use the same per-instance lock and pause file.
+# Resolve from the installed plist first, since remote ensure-all visits both instances.
+lock_daemon() {
+  state=
+  case $1 in ai.pal.daemon) default=$HOME/.pal;; ai.pal.peer-daemon) default=$HOME/.pal-peer;; *) return 0;; esac
+  state=$("$PLUTIL" -extract EnvironmentVariables.PAL_HOME raw -o - "${2:-$AGENTS/$1.plist}" 2>/dev/null) || state=
+  case $state in /*) ;; *) state=${PAL_HOME:-$default};; esac
+  mkdir -p "$state" || return 1
+  exec 8>> "$state/watchdog.pause.lock"
+  lockf -s -t "$WAIT" 8 || { say "$1 有其他维护操作正在执行"; return 1; }
+}
+
+# 0 when maintenance may proceed, 75 for a live pause, 78 for invalid configuration.
+check_pause() {
+  [ -n "$state" ] && [ -e "$state/watchdog.pause" ] || return 0
+  expiry=$(cat "$state/watchdog.pause") || expiry=
+  case $expiry in
+    ''|*[!0-9]*|0*|?????????????*) say "$state/watchdog.pause 格式无效，暂停自动恢复"; return 78;;
+  esac
+  [ "$expiry" -gt "$(date +%s)" ] || return 0
+  if [ "${1:-}" = allow-deploy ] && [ "$expiry" = "${LAUNCHD_SAFE_DEPLOY_PAUSE:-}" ]; then return 0; fi
+  return 75
+}
+
+# Keep the previous PID across a timeout or a killed reload. A later ensure
+# must also wait for it, even when launchd already forgot the old registration.
+old_alive() {
+  [ -n "$state" ] || return 1
+  for identity in "$state/.launchd-$1.pid" "$state/.watchdog-$1.last-pid"; do
+    [ -f "$identity" ] || continue
+    read -r saved birth < "$identity" || continue
+    case $saved in ''|0*|*[!0-9]*) continue;; esac
+    # Match the process start time as well, since PIDs can be reused.
+    current=$(LC_ALL=C TZ=UTC ps -p "$saved" -o lstart=) || continue
+    birth=$(printf '%s\n' "$birth" | sed 's/ *$//')
+    current=$(printf '%s\n' "$current" | sed 's/ *$//')
+    if [ -n "$birth" ] && [ "$birth" = "$current" ]; then return 0; fi
+  done
+  return 1
+}
+
+say() { printf 'launchd-safe: %s\n' "$*" >&2; }
+registered() { "$LAUNCHCTL" print "$DOMAIN/$1" >/dev/null 2>&1; }
+parse_pid() { sed -n 's/^[[:space:]]*pid = \([1-9][0-9]*\)$/\1/p' | head -n 1; }
+job_pid() { "$LAUNCHCTL" print "$DOMAIN/$1" 2>/dev/null | parse_pid; }
+alive() { [ -n "$1" ] && kill -0 "$1" 2>/dev/null; }
+# `launchctl print-disabled` lists `"label" => disabled` (older macOS: `=> true`).
+disabled() { "$LAUNCHCTL" print-disabled "$DOMAIN" 2>/dev/null | grep -Eq "\"$1\" => (disabled|true)"; }
+
+# Retry `cmd` every STEP seconds for WAIT seconds; 0 once it succeeds.
+within() {
+  n=0
+  while :; do
+    "$@" && return 0
+    [ "$n" -ge "$WAIT" ] && return 1
+    sleep "$STEP"; n=$((n + STEP))
+  done
+}
+gone() { ! registered "$1" && ! alive "$2" && ! old_alive "$1"; }
+
+unload() {
+  label=$1; pid=
+  if output=$("$LAUNCHCTL" print "$DOMAIN/$label" 2>/dev/null); then
+    pid=$(printf '%s\n' "$output" | parse_pid)
+    if [ -n "$state" ] && [ -n "$pid" ]; then
+      if birth=$(LC_ALL=C TZ=UTC ps -p "$pid" -o lstart=) && [ -n "$birth" ]; then
+        printf '%s %s\n' "$pid" "$birth" > "$state/.launchd-$label.pid" || return 1
+      fi
+    fi
+    "$LAUNCHCTL" bootout "$DOMAIN/$label" >/dev/null 2>&1
+  fi
+  if within gone "$label" "$pid"; then
+    [ -z "$state" ] || rm -f "$state/.launchd-$label.pid"
+    return 0
+  fi
+  say "$label 卸下 ${WAIT} 秒后还在（pid ${pid:-无}）"
+  return 1
+}
+
+# Bootstrap until it is registered. "5: Input/output error" while the old job winds down is
+# the case this exists for; a bootstrap that fails because it is already loaded counts too.
+load() {
+  label=$1 plist=$2
+  try() {
+    registered "$label" && return 0
+    old_alive "$label" && return 1
+    "$LAUNCHCTL" bootstrap "$DOMAIN" "$plist" >/dev/null
+    registered "$label"
+  }
+  within try
+}
+
+clear_yield() { [ -z "$state" ] || rm -f "$state/standby.yielded"; }
+
+ensure() {
+  label=$1 plist=$2
+  if [ -n "${LAUNCHD_SAFE_DEPLOY_PAUSE:-}" ]; then
+    actual=$(cat "$state/watchdog.pause" 2>/dev/null) || actual=
+    if [ "$actual" != "$LAUNCHD_SAFE_DEPLOY_PAUSE" ]; then
+      say "$label 部署暂停已变更"; echo failed; return 1
+    fi
+  fi
+  if [ "${3:-}" != --automatic ]; then clear_yield || { echo failed; return 1; }; fi
+  if registered "$label"; then echo running; return 0; fi
+  check_pause allow-deploy || case $? in
+    75) echo "skipped:watchdog-pause"; return 0 ;;
+    78) echo failed; return 78 ;;
+  esac
+  [ -f "$plist" ] || { echo "skipped:no-plist"; return 0; }
+  if disabled "$label"; then echo "skipped:disabled"; return 0; fi
+  if [ "${3:-}" = --automatic ] && [ -n "$state" ] && [ -e "$state/standby.yielded" ] && [ -f "$state/standby.json" ]; then
+    echo "skipped:standby-yielded"; return 0
+  fi
+  # The other Mac runs this Mac's pal now (private repo's standby.sh); its own stays off.
+  case $label in ai.pal.peer-*) [ ! -e "$HOME/.pal-standby/ACTIVE" ] || { echo "skipped:standby-active"; return 0; } ;; esac
+  if load "$label" "$plist"; then echo started; return 0; fi
+  say "$label 装不上（${plist}）"
+  echo failed; return 1
+}
+
+reload() {
+  label=$1 plist=$2 new=$3
+  "$PLUTIL" -lint "$new" >/dev/null 2>&1 || { say "$new 不是合法的 plist，没动"; return 1; }
+  if [ "${4:-}" = --if-loaded ] && ! registered "$label"; then
+    mv -f "$new" "$plist" && echo updated
+    return
+  fi
+  backup=
+  if [ -f "$plist" ]; then backup="$plist.launchd-safe.$$"; cp -p "$plist" "$backup" || { say "备份 $plist 失败，没动"; return 1; }; fi
+  restore() {
+    if [ -n "$backup" ]; then mv -f "$backup" "$plist" || { say "$plist 没能换回原配置（备份在 $backup）"; return; }
+    else rm -f "$plist" || say "$plist 新配置没删掉"; fi
+    if [ -n "$backup" ]; then
+      if unload "$label" >/dev/null 2>&1 && load "$label" "$plist"; then say "$label 已按原配置装回"; else say "$label 原配置也装不上，要人工处理：launchctl bootstrap $DOMAIN $plist"; fi
+    fi
+  }
+  if ! unload "$label"; then
+    [ -z "$backup" ] || rm -f "$backup"
+    say "$label 卸不下，新配置没换上"; return 1
+  fi
+  mv -f "$new" "$plist" || { restore; return 1; }
+  if load "$label" "$plist"; then [ -z "$backup" ] || rm -f "$backup"; echo reloaded; return 0; fi
+  say "$label 按新配置装不上，换回原配置"
+  restore; return 1
+}
+
+case ${1:-} in
+  unload) [ $# -eq 2 ] || exit 64; lock_daemon "$2" && unload "$2" ;;
+  ensure)
+    { [ $# -eq 3 ] || { [ $# -eq 4 ] && [ "$4" = --automatic ]; }; } || exit 64
+    lock_daemon "$2" "$3" && ensure "$2" "$3" "${4:-}" ;;
+  reload)
+    { [ $# -eq 4 ] || { [ $# -eq 5 ] && [ "$5" = --if-loaded ]; }; } || exit 64
+    lock_daemon "$2" "$3" || exit 1
+    check_pause || case $? in
+      75) say "$2 watchdog.pause 有效，稍后再换配置"; exit 1 ;;
+      78) exit 78 ;;
+    esac
+    reload "$2" "$3" "$4" "${5:-}" ;;
+  stop) [ $# -eq 2 ] || exit 64; lock_daemon "$2" || exit 1; "$LAUNCHCTL" disable "$DOMAIN/$2" >/dev/null 2>&1; unload "$2" ;;
+  start) [ $# -eq 3 ] || exit 64; lock_daemon "$2" "$3" || exit 1
+    clear_yield || exit 1
+    pid=
+    if [ -n "$state" ]; then pid=$(job_pid "$2"); fi
+    if [ -z "$pid" ]; then
+      check_pause || case $? in
+        75) echo "skipped:watchdog-pause"; exit 75 ;;
+        78) exit 78 ;;
+      esac
+    fi
+    "$LAUNCHCTL" enable "$DOMAIN/$2" >/dev/null 2>&1 || exit 1
+    if [ -n "$pid" ]; then echo running; exit 0; fi
+    result=$(ensure "$2" "$3") || { rc=$?; printf '%s\n' "$result"; exit "$rc"; }
+    printf '%s\n' "$result"
+    [ "$result" != skipped:watchdog-pause ] || exit 75
+    if [ -n "$state" ] && [ "$result" = running ] && [ -z "$(job_pid "$2")" ] && ! old_alive "$2"; then
+      "$LAUNCHCTL" kickstart "$DOMAIN/$2"
+    fi ;;
+  ensure-all)
+    # The daemons only: each starts what else it needs. A standby's own jobs live in ~/.pal-standby.
+    status=0
+    for label in ai.pal.daemon ai.pal.peer-daemon; do
+      [ -f "$AGENTS/$label.plist" ] || continue
+      result=$(unset PAL_HOME LAUNCHD_SAFE_DEPLOY_PAUSE; lock_daemon "$label" "$AGENTS/$label.plist" && ensure "$label" "$AGENTS/$label.plist" --automatic) || {
+        rc=$?
+        [ "$status" -eq 78 ] || status=$rc
+      }
+      printf '%s %s\n' "$label" "$result"
+    done
+    exit $status ;;
+  *) say "用法见脚本开头"; exit 64 ;;
+esac

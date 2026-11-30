@@ -1,0 +1,25 @@
+<resources>
+    <string name="demo_mac">演示 Mac</string>
+    <string name="demo_phone">演示手机</string>
+    <string name="demo_task_approval">核对发布说明</string>
+    <string name="demo_task_question">安排下一次更新</string>
+    <string name="demo_task_multiple">整理项目指南</string>
+    <string name="demo_task_plan">整理照片集</string>
+    <string name="demo_task_running">检查报告</string>
+    <string name="demo_step">正在核对变更</string>
+    <string name="demo_task_done">本周摘要已整理好</string>
+    <string name="demo_task_waiting">等待定时检查</string>
+    <string name="demo_task_closed">归档上月笔记</string>
+    <string name="demo_approval">发布这份说明吗？</string>
+    <string name="demo_approval_detail">草稿已准备好，等你确认。</string>
+    <string name="demo_question">什么时候开始？</string>
+    <string name="demo_today">今天</string>
+    <string name="demo_tomorrow">明天</string>
+    <string name="demo_multiple">指南要包含哪些内容？</string>
+    <string name="demo_summary">摘要</string>
+    <string name="demo_examples">例子</string>
+    <string name="demo_plan">1. 检查文件\n2. 按日期分组\n3. 给你看预览</string>
+    <string name="demo_prompt">帮我核对这份草稿，列出改动。</string>
+    <string name="demo_markdown">**草稿已经准备好。**\n\n- 已核对改动\n- 已补充示例\n\n用 `check` 验证。\n\n```\n检查通过\n```\n\n[参考资料](https://example.com)</string>
+    <string name="demo_failed_message">请把最新的照片补进这份总结。</string>
+</resources>

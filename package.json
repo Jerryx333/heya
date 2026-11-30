@@ -1,0 +1,35 @@
+{
+  "name": "pal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "bin": {
+    "pal": "bin/pal"
+  },
+  "//": "scripts.typecheck 仅用 && 连接 tsc（可带长标志）和 node <脚本路径>，详见 docs/design/merge-queue.md。",
+  "scripts": {
+    "typecheck": "tsc --noEmit && node scripts/settings-check.ts && node scripts/line-limit.ts && node scripts/prompt-limit.ts && node scripts/feature-boundary.ts && node scripts/relay-boundary.ts && node scripts/feature-map.ts && node scripts/ui-text.ts && node scripts/triage-boundary.ts && node scripts/platform-boundary.ts",
+    "prompts": "node scripts/prompt-limit.ts",
+    "lines": "node scripts/line-limit.ts",
+    "settings": "node scripts/settings-check.ts",
+    "hooks": "node scripts/install-hooks.ts",
+    "prepare": "node scripts/install-hooks.ts",
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.1.0",
+    "@earendil-works/pi-ai": "1.1.0",
+    "@earendil-works/pi-durable": "1.1.0",
+    "discord.js": "14.27.0",
+    "smol-toml": "1.6.0",
+    "undici": "8.12.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  },
+  "license": "Apache-2.0"
+}

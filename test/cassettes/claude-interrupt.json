@@ -1,0 +1,958 @@
+{
+ "schema": "pal.cassette.v1",
+ "name": "claude-interrupt",
+ "kind": "claude",
+ "cli": "2.1.326 (Claude Code)",
+ "recorded": "2026-11-17",
+ "agent": {
+  "kind": "claude",
+  "runtime": "hc"
+ },
+ "frames": [
+  {
+   "t": "owner",
+   "id": "m1",
+   "content": "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。",
+   "seen": 0
+  },
+  {
+   "t": "call",
+   "method": "terminal.rm",
+   "params": {
+    "terminal": "<AGENT0>"
+   },
+   "error": {
+    "code": -32000,
+    "data": {
+     "hint": "see `hc ls --all`",
+     "kind": "not_found"
+    },
+    "message": "no terminal \"<AGENT0>\""
+   }
+  },
+  {
+   "t": "call",
+   "method": "terminal.run",
+   "params": {
+    "name": "<AGENT0>",
+    "cwd": "<PAL_HOME>/agent/home",
+    "env": {
+     "PAL_HOME": "<PAL_HOME>",
+     "PAL_AGENT_TOKEN": "<HEX64>",
+     "PAL_NODE": "<NODE>",
+     "DISABLE_AUTO_UPDATE": "true",
+     "AIW_CONFIG": "<PAL_HOME>/runtime/aiw-seats.json"
+    },
+    "no_parent": true,
+    "labels": {
+     "pal": "agent"
+    },
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:<HEX32>]'",
+     "pal-agent"
+    ],
+    "settings": {
+     "env": {
+      "ANTHROPIC_BASE_URL": "",
+      "ANTHROPIC_API_KEY": "",
+      "ANTHROPIC_AUTH_TOKEN": "",
+      "ANTHROPIC_CUSTOM_HEADERS": "",
+      "CLAUDE_CODE_USE_BEDROCK": "",
+      "CLAUDE_CODE_USE_VERTEX": "",
+      "CLAUDE_CODE_USE_FOUNDRY": ""
+     },
+     "statusLine": {
+      "type": "command",
+      "command": "'<REPO>/bin/pal-statusline'",
+      "padding": 0
+     },
+     "skipDangerousModePermissionPrompt": true,
+     "claudeMdExcludes": [
+      "<HOME>/.claude/CLAUDE.md",
+      "<HOME>/.claude/rules/**"
+     ],
+     "hooks": {
+      "SessionStart": [
+       {
+        "hooks": [
+         {
+          "type": "command",
+          "command": "'<REPO>/bin/pal-hook' SessionStart 1",
+          "timeout": 30
+         }
+        ]
+       }
+      ],
+      "UserPromptSubmit": [
+       {
+        "hooks": [
+         {
+          "type": "command",
+          "command": "'<REPO>/bin/pal-hook' UserPromptSubmit 1",
+          "timeout": 30
+         }
+        ]
+       }
+      ],
+      "Stop": [
+       {
+        "hooks": [
+         {
+          "type": "command",
+          "command": "'<REPO>/bin/pal-hook' Stop 1",
+          "timeout": 30
+         }
+        ]
+       }
+      ],
+      "StopFailure": [
+       {
+        "hooks": [
+         {
+          "type": "command",
+          "command": "'<REPO>/bin/pal-hook' StopFailure 1",
+          "timeout": 30
+         }
+        ]
+       }
+      ],
+      "Notification": [
+       {
+        "hooks": [
+         {
+          "type": "command",
+          "command": "'<REPO>/bin/pal-hook' Notification 1",
+          "timeout": 30
+         }
+        ]
+       }
+      ],
+      "SessionEnd": [
+       {
+        "hooks": [
+         {
+          "type": "command",
+          "command": "'<REPO>/bin/pal-hook' SessionEnd 1",
+          "timeout": 30
+         }
+        ]
+       }
+      ],
+      "PreToolUse": [
+       {
+        "matcher": "Bash",
+        "hooks": [
+         {
+          "type": "command",
+          "command": "command -v rtk >/dev/null 2>&1 || exit 0; exec rtk hook claude"
+         }
+        ]
+       },
+       {
+        "matcher": "*",
+        "hooks": [
+         {
+          "type": "command",
+          "command": "'<REPO>/bin/pal-hook' PreToolUse 1 3605000",
+          "timeout": 3665
+         }
+        ]
+       }
+      ],
+      "PermissionRequest": [
+       {
+        "matcher": "*",
+        "hooks": [
+         {
+          "type": "command",
+          "command": "'<REPO>/bin/pal-hook' PermissionRequest 1 3605000",
+          "timeout": 3665
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "result": {
+    "address": "t1x",
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+     "pal-agent"
+    ],
+    "cols": 200,
+    "created_ms": 1794898905551,
+    "cwd": "<PAL_HOME>/agent/home",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+     "pal": "agent"
+    },
+    "name": "<AGENT0>",
+    "notify": true,
+    "parent": null,
+    "pid": 7785,
+    "reason": null,
+    "reported": false,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": null,
+    "status_ms": null,
+    "template": null,
+    "title": "",
+    "turn": 0
+   }
+  },
+  {
+   "t": "state",
+   "method": "terminal.get",
+   "params": {
+    "terminal": "<AGENT0>"
+   },
+   "result": {
+    "address": "t1x",
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+     "pal-agent"
+    ],
+    "cols": 200,
+    "created_ms": 1794898905551,
+    "cwd": "<PAL_HOME>/agent/home",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+     "pal": "agent"
+    },
+    "name": "<AGENT0>",
+    "notify": true,
+    "parent": null,
+    "pid": 7785,
+    "reason": null,
+    "reported": false,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": null,
+    "status_ms": null,
+    "template": null,
+    "title": "",
+    "turn": 0
+   }
+  },
+  {
+   "t": "state",
+   "method": "terminal.get",
+   "params": {
+    "terminal": "<AGENT0>"
+   },
+   "result": {
+    "address": "t1x",
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+     "pal-agent"
+    ],
+    "cols": 200,
+    "created_ms": 1794898905551,
+    "cwd": "<PAL_HOME>/agent/home",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "foreground": {
+     "argv": [
+      "/bin/zsh",
+      "-l",
+      "-i",
+      "-c",
+      "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+      "pal-agent"
+     ],
+     "cwd": "<PAL_HOME>/agent/home",
+     "name": "zsh",
+     "pid": 7785
+    },
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+     "pal": "agent"
+    },
+    "name": "<AGENT0>",
+    "notify": true,
+    "parent": null,
+    "pid": 7785,
+    "reason": null,
+    "reported": false,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": null,
+    "status_ms": null,
+    "template": null,
+    "title": "",
+    "turn": 0
+   }
+  },
+  {
+   "t": "state",
+   "method": "terminal.get",
+   "params": {
+    "terminal": "<AGENT0>"
+   },
+   "result": {
+    "address": "t1x",
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+     "pal-agent"
+    ],
+    "cols": 200,
+    "created_ms": 1794898905551,
+    "cwd": "<PAL_HOME>/agent/home",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "foreground": {
+     "argv": [
+      "/bin/zsh",
+      "-l",
+      "-i",
+      "-c",
+      "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+      "pal-agent"
+     ],
+     "cwd": "<PAL_HOME>/agent/home",
+     "name": "zsh",
+     "pid": 7785
+    },
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+     "pal": "agent"
+    },
+    "name": "<AGENT0>",
+    "notify": true,
+    "parent": null,
+    "pid": 7785,
+    "reason": null,
+    "reported": false,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": null,
+    "status_ms": null,
+    "template": null,
+    "title": "✳ Claude Code",
+    "turn": 0
+   }
+  },
+  {
+   "t": "state",
+   "method": "terminal.get",
+   "params": {
+    "terminal": "<AGENT0>"
+   },
+   "result": {
+    "address": "t1x",
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+     "pal-agent"
+    ],
+    "cols": 200,
+    "created_ms": 1794898905551,
+    "cwd": "<PAL_HOME>/agent/home",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "foreground": {
+     "argv": [
+      "claude",
+      "--dangerously-skip-permissions",
+      "--setting-sources",
+      "project,local",
+      "--settings",
+      "<PAL_HOME>/agent/claude-settings-1.json",
+      "--plugin-dir",
+      "<PAL_HOME>/agent/plugin",
+      "--",
+      "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]"
+     ],
+     "cwd": "<PAL_HOME>/agent/home",
+     "name": "2.1.326",
+     "pid": 7785
+    },
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+     "pal": "agent"
+    },
+    "name": "<AGENT0>",
+    "notify": true,
+    "parent": null,
+    "pid": 7785,
+    "reason": null,
+    "reported": true,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": {
+     "app": "claude-code",
+     "state": "working"
+    },
+    "status_ms": 1794898906713,
+    "template": null,
+    "title": "Claude Code",
+    "turn": 0
+   }
+  },
+  {
+   "t": "hook",
+   "n": 1,
+   "argv": [
+    "SessionStart",
+    "1"
+   ],
+   "payload": {
+    "session_id": "ac45d24e-c600-411c-9608-36d746876ac8",
+    "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
+    "cwd": "<PAL_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/ac45d24e-c600-411c-9608-36d746876ac8/scratchpad",
+    "hook_event_name": "SessionStart",
+    "source": "startup",
+    "model": "claude-fable-5-2"
+   }
+  },
+  {
+   "t": "hook-end",
+   "n": 1,
+   "stdout": "",
+   "code": 0
+  },
+  {
+   "t": "hook",
+   "n": 2,
+   "argv": [
+    "UserPromptSubmit",
+    "1"
+   ],
+   "payload": {
+    "session_id": "ac45d24e-c600-411c-9608-36d746876ac8",
+    "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
+    "cwd": "<PAL_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/ac45d24e-c600-411c-9608-36d746876ac8/scratchpad",
+    "prompt_id": "5c494747-08fe-43b6-911c-ba4929a8d9c5",
+    "permission_mode": "bypassPermissions",
+    "hook_event_name": "UserPromptSubmit",
+    "prompt": "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:<HEX32>]"
+   }
+  },
+  {
+   "t": "hook-end",
+   "n": 2,
+   "stdout": "",
+   "code": 0
+  },
+  {
+   "t": "transcript",
+   "file": "<TRANSCRIPTS>/t0.jsonl",
+   "append": "{\"type\":\"mode\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"session-owner\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"file-history-snapshot\"}\n{\"type\":\"file-history-snapshot\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"promptId\":\"5c494747-08fe-43b6-911c-ba4929a8d9c5\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\\n（下一行是传输记号，不用回应，也不要复述）\\n[pal-delivery:v1:<HEX32>]\"},\"uuid\":\"4a86d510-5064-44e1-9457-691b555c2ab9\",\"timestamp\":\"2026-11-17T07:01:47.355Z\",\"permissionMode\":\"bypassPermissions\",\"origin\":{\"kind\":\"human\"},\"promptSource\":\"typed\",\"turnOrigin\":\"human\",\"turnPosition\":{\"promptIndex\":1,\"turnIndex\":1},\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"71dcabf9-3e34-486a-9e40-5671a74d67a0\",\"parentUuid\":\"4a86d510-5064-44e1-9457-691b555c2ab9\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.354Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"environment\"}}\n{\"type\":\"attachment\",\"uuid\":\"53078ab8-3da8-46b1-bea3-48746d5a54de\",\"parentUuid\":\"71dcabf9-3e34-486a-9e40-5671a74d67a0\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.355Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"model\"}}\n{\"type\":\"attachment\",\"uuid\":\"7b5e2062-de5a-4010-8fa5-e7869c6eba44\",\"parentUuid\":\"53078ab8-3da8-46b1-bea3-48746d5a54de\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.355Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"deferred_tools_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"b8aafeec-f51c-472b-a5ea-60564ef85cd6\",\"parentUuid\":\"7b5e2062-de5a-4010-8fa5-e7869c6eba44\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.355Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"agent_listing_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"c5e0305b-45b7-49da-8ba7-03a932872996\",\"parentUuid\":\"b8aafeec-f51c-472b-a5ea-60564ef85cd6\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.355Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"mcp_instructions_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"081c67f6-b8d1-4764-a492-44e1be28bf97\",\"parentUuid\":\"c5e0305b-45b7-49da-8ba7-03a932872996\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.355Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"skill_listing\"}}\n{\"type\":\"attachment\",\"uuid\":\"846038ec-8992-4da3-8385-55ca6050b948\",\"parentUuid\":\"081c67f6-b8d1-4764-a492-44e1be28bf97\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.586Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"instructions\"}}\n{\"type\":\"attachment\",\"uuid\":\"e8228432-eee0-4865-b8f6-fd6e4e2b6cb0\",\"parentUuid\":\"846038ec-8992-4da3-8385-55ca6050b948\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.586Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"session_context\"}}\n{\"type\":\"attachment\",\"uuid\":\"fcac8c0d-2a0a-4d81-9443-0a8cb905b10b\",\"parentUuid\":\"e8228432-eee0-4865-b8f6-fd6e4e2b6cb0\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.586Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"date\"}}\n{\"type\":\"attachment\",\"uuid\":\"7d90ce31-a9f2-43ae-855a-7ddca8553f70\",\"parentUuid\":\"fcac8c0d-2a0a-4d81-9443-0a8cb905b10b\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.587Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"credential_org\"}}\n{\"type\":\"attachment\",\"uuid\":\"0ea6761b-09f9-42fb-9cec-7bf3d6c2ecfb\",\"parentUuid\":\"7d90ce31-a9f2-43ae-855a-7ddca8553f70\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.588Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"remote_session_change\"}}\n{\"type\":\"attachment\",\"uuid\":\"96d5e3cf-7bef-4f0f-9bf7-265f1cb3c6ab\",\"parentUuid\":\"0ea6761b-09f9-42fb-9cec-7bf3d6c2ecfb\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:47.589Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"api-request-shape\",\"timestamp\":\"2026-11-17T07:01:47.600Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"api-request\",\"timestamp\":\"2026-11-17T07:01:47.600Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"mode\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"session-owner\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n"
+  },
+  {
+   "t": "hook",
+   "n": 3,
+   "argv": [
+    "PreToolUse",
+    "1",
+    "3605000"
+   ],
+   "payload": {
+    "session_id": "ac45d24e-c600-411c-9608-36d746876ac8",
+    "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
+    "cwd": "<PAL_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/ac45d24e-c600-411c-9608-36d746876ac8/scratchpad",
+    "prompt_id": "5c494747-08fe-43b6-911c-ba4929a8d9c5",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+     "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo pal-replay-guarded",
+     "description": "Print the replay test string"
+    },
+    "tool_use_id": "toolu_013WrMj9yr2BJ2gPAAxXsVfH"
+   }
+  },
+  {
+   "t": "owner",
+   "id": "m2",
+   "content": "录制回放测试：不用跑了，只回复「已停下」三个字，不要用任何工具。",
+   "seen": 1
+  },
+  {
+   "t": "transcript",
+   "file": "<TRANSCRIPTS>/t0.jsonl",
+   "append": "{\"type\":\"tools-used\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"parentUuid\":\"96d5e3cf-7bef-4f0f-9bf7-265f1cb3c6ab\",\"isSidechain\":false,\"message\":{\"model\":\"claude-fable-5-2\",\"id\":\"msg_011Ch854ipqDTr753HjNciZW\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_013WrMj9yr2BJ2gPAAxXsVfH\",\"name\":\"Bash\",\"input\":{\"command\":\"echo pal-replay-guarded\",\"description\":\"Print the replay test string\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":19165,\"cache_read_input_tokens\":27277,\"output_tokens\":84,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":19165,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[{\"input_tokens\":2,\"output_tokens\":84,\"cache_read_input_tokens\":27277,\"cache_creation_input_tokens\":19165,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":19165},\"type\":\"message\"}],\"speed\":\"standard\",\"fallback_credit\":null},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"toolInputStreamMs\":562,\"wireToolInputs\":{\"toolu_013WrMj9yr2BJ2gPAAxXsVfH\":{\"command\":\"echo pal-replay-guarded\",\"description\":\"Print the replay test string\"}},\"apiBlockIndex\":0,\"requestId\":\"req_011Ch854igemuAcXADM8wj3v\",\"requestRef\":\"43f9128b-3536-4dd5-988d-3c2706da434f\",\"requestedModel\":\"claude-fable-5-2\",\"promptCacheRequested\":\"1h\",\"type\":\"assistant\",\"uuid\":\"93940447-9160-4898-97e4-98a0b0de5e12\",\"timestamp\":\"2026-11-17T07:01:48.825Z\",\"advisorModel\":\"claude-fable-5-2\",\"effort\":\"medium\",\"perTurnEffort\":\"medium\",\"madeBy\":\"model\",\"session_id\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n"
+  },
+  {
+   "t": "call",
+   "method": "terminal.keys",
+   "params": {
+    "terminal": "<AGENT0>",
+    "keys": [
+     "esc"
+    ]
+   },
+   "result": {
+    "status": "working",
+    "turn": 0
+   }
+  },
+  {
+   "t": "state",
+   "method": "terminal.get",
+   "params": {
+    "terminal": "<AGENT0>"
+   },
+   "result": {
+    "address": "t1x",
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+     "pal-agent"
+    ],
+    "cols": 200,
+    "created_ms": 1794898905551,
+    "cwd": "<PAL_HOME>/agent/home",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "foreground": {
+     "argv": [
+      "claude",
+      "--dangerously-skip-permissions",
+      "--setting-sources",
+      "project,local",
+      "--settings",
+      "<PAL_HOME>/agent/claude-settings-1.json",
+      "--plugin-dir",
+      "<PAL_HOME>/agent/plugin",
+      "--",
+      "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]"
+     ],
+     "cwd": "<PAL_HOME>/agent/home",
+     "name": "2.1.326",
+     "pid": 7785
+    },
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+     "pal": "agent"
+    },
+    "name": "<AGENT0>",
+    "notify": true,
+    "parent": null,
+    "pid": 7785,
+    "reason": null,
+    "reported": true,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": {
+     "app": "claude-code",
+     "state": "idle"
+    },
+    "status_ms": 1794898909138,
+    "template": null,
+    "title": "Claude Code",
+    "turn": 1
+   }
+  },
+  {
+   "t": "transcript",
+   "file": "<TRANSCRIPTS>/t0.jsonl",
+   "append": "{\"parentUuid\":\"93940447-9160-4898-97e4-98a0b0de5e12\",\"isSidechain\":false,\"promptId\":\"5c494747-08fe-43b6-911c-ba4929a8d9c5\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.\",\"is_error\":true,\"tool_use_id\":\"toolu_013WrMj9yr2BJ2gPAAxXsVfH\"}]},\"uuid\":\"bbf5c6a1-c230-4283-8f1e-271cad37b05c\",\"timestamp\":\"2026-11-17T07:01:49.162Z\",\"toolUseResult\":\"User rejected tool use\",\"toolDenialKind\":\"user-rejected\",\"sourceToolAssistantUUID\":\"93940447-9160-4898-97e4-98a0b0de5e12\",\"session_id\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"b624c9d8-b57d-4b1d-bb83-cd9a396bea1e\",\"parentUuid\":\"bbf5c6a1-c230-4283-8f1e-271cad37b05c\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:49.163Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"parentUuid\":\"b624c9d8-b57d-4b1d-bb83-cd9a396bea1e\",\"isSidechain\":false,\"promptId\":\"5c494747-08fe-43b6-911c-ba4929a8d9c5\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"[Request interrupted by user for tool use]\"}]},\"uuid\":\"08611455-8db4-4101-8081-44eadbb0436f\",\"timestamp\":\"2026-11-17T07:01:49.163Z\",\"interruptedMessageId\":\"msg_011Ch854ipqDTr753HjNciZW\",\"session_id\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"mode\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"session-owner\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"ai-title\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n"
+  },
+  {
+   "t": "state",
+   "method": "terminal.get",
+   "params": {
+    "terminal": "<AGENT0>"
+   },
+   "result": {
+    "address": "t1x",
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+     "pal-agent"
+    ],
+    "cols": 200,
+    "created_ms": 1794898905551,
+    "cwd": "<PAL_HOME>/agent/home",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "foreground": {
+     "argv": [
+      "claude",
+      "--dangerously-skip-permissions",
+      "--setting-sources",
+      "project,local",
+      "--settings",
+      "<PAL_HOME>/agent/claude-settings-1.json",
+      "--plugin-dir",
+      "<PAL_HOME>/agent/plugin",
+      "--",
+      "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]"
+     ],
+     "cwd": "<PAL_HOME>/agent/home",
+     "name": "2.1.326",
+     "pid": 7785
+    },
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+     "pal": "agent"
+    },
+    "name": "<AGENT0>",
+    "notify": true,
+    "parent": null,
+    "pid": 7785,
+    "reason": null,
+    "reported": true,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": {
+     "app": "claude-code",
+     "state": "idle"
+    },
+    "status_ms": 1794898909138,
+    "template": null,
+    "title": "pal-replay-guarded 录制回放测试",
+    "turn": 1
+   }
+  },
+  {
+   "t": "call",
+   "method": "terminal.send",
+   "params": {
+    "terminal": "<AGENT0>",
+    "text": "录制回放测试：不用跑了，只回复「已停下」三个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:<HEX32>]"
+   },
+   "result": {
+    "started": true,
+    "status": "idle",
+    "turn": 1
+   }
+  },
+  {
+   "t": "hook",
+   "n": 4,
+   "argv": [
+    "UserPromptSubmit",
+    "1"
+   ],
+   "payload": {
+    "session_id": "ac45d24e-c600-411c-9608-36d746876ac8",
+    "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
+    "cwd": "<PAL_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/ac45d24e-c600-411c-9608-36d746876ac8/scratchpad",
+    "prompt_id": "f35a6bfd-e5ff-44f1-ab8e-6abd82529431",
+    "permission_mode": "bypassPermissions",
+    "hook_event_name": "UserPromptSubmit",
+    "prompt": "录制回放测试：不用跑了，只回复「已停下」三个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:<HEX32>]"
+   }
+  },
+  {
+   "t": "state",
+   "method": "terminal.get",
+   "params": {
+    "terminal": "<AGENT0>"
+   },
+   "result": {
+    "address": "t1x",
+    "argv": [
+     "/bin/zsh",
+     "-l",
+     "-i",
+     "-c",
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]'",
+     "pal-agent"
+    ],
+    "cols": 200,
+    "created_ms": 1794898905551,
+    "cwd": "<PAL_HOME>/agent/home",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "foreground": {
+     "argv": [
+      "claude",
+      "--dangerously-skip-permissions",
+      "--setting-sources",
+      "project,local",
+      "--settings",
+      "<PAL_HOME>/agent/claude-settings-1.json",
+      "--plugin-dir",
+      "<PAL_HOME>/agent/plugin",
+      "--",
+      "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:58fd9c7a90825387c244f6b10ff53698]"
+     ],
+     "cwd": "<PAL_HOME>/agent/home",
+     "name": "2.1.326",
+     "pid": 7785
+    },
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+     "pal": "agent"
+    },
+    "name": "<AGENT0>",
+    "notify": true,
+    "parent": null,
+    "pid": 7785,
+    "reason": null,
+    "reported": true,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": {
+     "app": "claude-code",
+     "state": "working"
+    },
+    "status_ms": 1794898910392,
+    "template": null,
+    "title": "pal-replay-guarded 录制回放测试",
+    "turn": 1
+   }
+  },
+  {
+   "t": "hook-end",
+   "n": 4,
+   "stdout": "",
+   "code": 0
+  },
+  {
+   "t": "transcript",
+   "file": "<TRANSCRIPTS>/t0.jsonl",
+   "append": "{\"type\":\"file-history-snapshot\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"api-request\",\"timestamp\":\"2026-11-17T07:01:50.617Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"parentUuid\":\"08611455-8db4-4101-8081-44eadbb0436f\",\"isSidechain\":false,\"promptId\":\"f35a6bfd-e5ff-44f1-ab8e-6abd82529431\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"录制回放测试：不用跑了，只回复「已停下」三个字，不要用任何工具。\\n（下一行是传输记号，不用回应，也不要复述）\\n[pal-delivery:v1:<HEX32>]\"},\"uuid\":\"371778cf-048e-4039-aacd-f726e8fb3ec6\",\"timestamp\":\"2026-11-17T07:01:50.386Z\",\"permissionMode\":\"bypassPermissions\",\"origin\":{\"kind\":\"human\"},\"promptSource\":\"typed\",\"turnOrigin\":\"human\",\"turnPosition\":{\"promptIndex\":2,\"turnIndex\":2},\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"6e81161a-b56f-400e-a5a8-5e20f653b44b\",\"parentUuid\":\"371778cf-048e-4039-aacd-f726e8fb3ec6\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:50.386Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"deferred_tools_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"a2e2c3e3-2ab7-4559-b582-6e5f69aa0a52\",\"parentUuid\":\"6e81161a-b56f-400e-a5a8-5e20f653b44b\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:50.386Z\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"attachment\":{\"type\":\"mcp_instructions_delta\"}}\n"
+  },
+  {
+   "t": "hook",
+   "n": 5,
+   "argv": [
+    "Stop",
+    "1"
+   ],
+   "payload": {
+    "session_id": "ac45d24e-c600-411c-9608-36d746876ac8",
+    "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
+    "cwd": "<PAL_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/ac45d24e-c600-411c-9608-36d746876ac8/scratchpad",
+    "prompt_id": "f35a6bfd-e5ff-44f1-ab8e-6abd82529431",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+     "level": "medium"
+    },
+    "hook_event_name": "Stop",
+    "stop_hook_active": false,
+    "last_assistant_message": "已停下",
+    "background_tasks": [],
+    "session_crons": []
+   }
+  },
+  {
+   "t": "hook-end",
+   "n": 5,
+   "stdout": "",
+   "code": 0
+  },
+  {
+   "t": "transcript",
+   "file": "<TRANSCRIPTS>/t0.jsonl",
+   "append": "{\"parentUuid\":\"a2e2c3e3-2ab7-4559-b582-6e5f69aa0a52\",\"isSidechain\":false,\"message\":{\"model\":\"claude-fable-5-2\",\"id\":\"msg_011Ch854wQNUQud54i69NMJX\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"已停下\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":2055,\"cache_read_input_tokens\":46442,\"output_tokens\":5,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":2055,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[{\"input_tokens\":2,\"output_tokens\":5,\"cache_read_input_tokens\":46442,\"cache_creation_input_tokens\":2055,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":2055},\"type\":\"message\"}],\"speed\":\"standard\",\"fallback_credit\":null},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"apiBlockIndex\":0,\"requestId\":\"req_011Ch854wFgjU913NcJjPRk7\",\"requestRef\":\"ecab6f90-a183-4fcf-ba85-ec08242957e5\",\"requestedModel\":\"claude-fable-5-2\",\"promptCacheRequested\":\"1h\",\"type\":\"assistant\",\"uuid\":\"cad039d3-0729-45e1-b51f-afd42991e94f\",\"timestamp\":\"2026-11-17T07:01:51.486Z\",\"advisorModel\":\"claude-fable-5-2\",\"effort\":\"medium\",\"perTurnEffort\":\"medium\",\"madeBy\":\"model\",\"session_id\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"parentUuid\":\"cad039d3-0729-45e1-b51f-afd42991e94f\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"hookCount\":1,\"hookInfos\":[{\"command\":\"'<PAL_HOME>/rec/pal-hook' Stop 1\",\"durationMs\":219}],\"hookErrors\":[],\"hookAdditionalContext\":[],\"preventedContinuation\":false,\"stopReason\":\"\",\"hasOutput\":false,\"level\":\"suggestion\",\"timestamp\":\"2026-11-17T07:01:51.717Z\",\"uuid\":\"32eab3db-7548-49c3-92c1-5ef4d24293c8\",\"toolUseID\":\"24c39615-856b-485e-bf96-bc02a1b885f2\",\"session_id\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"parentUuid\":\"32eab3db-7548-49c3-92c1-5ef4d24293c8\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"turn_duration\",\"durationMs\":1338,\"messageCount\":22,\"timestamp\":\"2026-11-17T07:01:51.719Z\",\"uuid\":\"3fffe113-bdbe-4cb8-a360-36e6a70f0deb\",\"isMeta\":false,\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n{\"type\":\"cost-state\",\"sessionId\":\"ac45d24e-c600-411c-9608-36d746876ac8\"}\n"
+  },
+  {
+   "t": "hook",
+   "n": 6,
+   "argv": [
+    "SessionEnd",
+    "1"
+   ],
+   "payload": {
+    "session_id": "ac45d24e-c600-411c-9608-36d746876ac8",
+    "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
+    "cwd": "<PAL_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/ac45d24e-c600-411c-9608-36d746876ac8/scratchpad",
+    "prompt_id": "f35a6bfd-e5ff-44f1-ab8e-6abd82529431",
+    "hook_event_name": "SessionEnd",
+    "reason": "other"
+   }
+  },
+  {
+   "t": "hook-end",
+   "n": 6,
+   "stdout": "",
+   "code": 0
+  }
+ ],
+ "expect": {
+  "agent_requests": [
+   {
+    "requestId": "discord:m1",
+    "logical": "main",
+    "destination": "111",
+    "replyTo": "m1",
+    "status": "interrupted",
+    "origin": "pal"
+   },
+   {
+    "requestId": "discord:m2",
+    "logical": "main",
+    "destination": "111",
+    "replyTo": "m2",
+    "status": "answered",
+    "origin": "pal"
+   }
+  ],
+  "outbox": [
+   {
+    "toUser": "111",
+    "replyTo": "approval:<HEX32>",
+    "content": "pal：Print the replay test string\n为什么要批：命中「回放探针」，录制回放用的审批，只回显一行字\n```bash\necho pal-replay-guarded\n```\n60 分钟内有效，过期自动拒绝。点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。",
+    "chunk": 0,
+    "chunks": 1,
+    "status": "sent",
+    "approval": 1
+   },
+   {
+    "toUser": "111",
+    "replyTo": "m2",
+    "content": "已停下",
+    "chunk": 0,
+    "chunks": 1,
+    "status": "sent",
+    "approval": 0
+   }
+  ],
+  "agent_sessions": [
+   {
+    "logical": "main",
+    "kind": "claude",
+    "status": "active",
+    "sessionId": "ac45d24e-c600-411c-9608-36d746876ac8",
+    "startGen": 1,
+    "transcriptPath": "<TRANSCRIPTS>/t0.jsonl",
+    "seat": "claude-code/claude:%40default",
+    "pendingAction": null
+   }
+  ],
+  "approvals": [
+   {
+    "tool": "Bash",
+    "preview": "echo pal-replay-guarded",
+    "status": "expired",
+    "decidedBy": null
+   }
+  ],
+  "agent_interrupts": [
+   {
+    "logical": "main",
+    "requestId": "discord:m2",
+    "keys": 1
+   }
+  ],
+  "agent_tasks": [],
+  "conversation_events": [
+   {
+    "kind": "in",
+    "outlet": "111",
+    "requestId": "discord:m1",
+    "text": "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。"
+   },
+   {
+    "kind": "session",
+    "outlet": "",
+    "requestId": null,
+    "text": ""
+   },
+   {
+    "kind": "out",
+    "outlet": "111",
+    "requestId": null,
+    "text": "pal：Print the replay test string\n为什么要批：命中「回放探针」，录制回放用的审批，只回显一行字\n```bash\necho pal-replay-guarded\n```\n60 分钟内有效，过期自动拒绝。点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。"
+   },
+   {
+    "kind": "in",
+    "outlet": "111",
+    "requestId": "discord:m2",
+    "text": "录制回放测试：不用跑了，只回复「已停下」三个字，不要用任何工具。"
+   },
+   {
+    "kind": "decision",
+    "outlet": "111",
+    "requestId": null,
+    "text": "没回答，这条命令没有执行"
+   },
+   {
+    "kind": "out",
+    "outlet": "111",
+    "requestId": null,
+    "text": "已停下"
+   }
+  ]
+ },
+ "sha256": "6597ac2d1b1003e929114e2f83d7c5819a01726b00f919279571e36421963aaf"
+}

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "capabilities": [
+    "dispatch-contract-v1",
+    "named-chain-v1"
+  ],
+  "commands": [
+    "board",
+    "capabilities",
+    "doctor",
+    "enable",
+    "errand",
+    "findings",
+    "flow",
+    "freecheck",
+    "gc",
+    "goal",
+    "handoff",
+    "help",
+    "map",
+    "note",
+    "off",
+    "on",
+    "panel",
+    "rate",
+    "route",
+    "slot",
+    "snapshot",
+    "status",
+    "statusline",
+    "sync",
+    "tokens",
+    "track",
+    "triage",
+    "tui",
+    "tui-status",
+    "weekly"
+  ],
+  "dispatch": {
+    "values": [
+      "--attach",
+      "--effort",
+      "--chain",
+      "--verify",
+      "--verify-timeout",
+      "--deliver"
+    ],
+    "flags": [
+      "--ro",
+      "--text",
+      "--worktree",
+      "--net",
+      "--no-fallback",
+      "--no-findings",
+      "--allow-nested",
+      "--require-no-tools"
+    ]
+  }
+}

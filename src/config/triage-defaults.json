@@ -1,0 +1,8 @@
+{
+  "triage": {
+    "duty": {
+      "default": "example-mac-a",
+      "staleMinutes": 120
+    }
+  }
+}

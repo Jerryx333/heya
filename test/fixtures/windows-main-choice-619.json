@@ -1,0 +1,248 @@
+{
+  "before": {
+    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 pal 说。"]},
+    "accounts": {
+      "main": {"kind": "chatgpt", "label": "ChatGPT 订阅"},
+      "api": {
+        "kind": "api",
+        "agent": "claude",
+        "provider": "deepseek",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "label": "DeepSeek · Claude Code"
+      },
+      "api-2": {
+        "kind": "api",
+        "agent": "codex",
+        "provider": "deepseek",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "label": "DeepSeek · Codex"
+      },
+      "api-3": {
+        "kind": "api",
+        "agent": "claude",
+        "provider": "duplicate",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "label": "DeepSeek 官方 · Claude Code",
+        "smallModel": "deepseek-flash"
+      }
+    },
+    "agentCatalogVersion": 1,
+    "agents": {
+      "codex": {
+        "label": "Codex",
+        "runner": "codex",
+        "accounts": {
+          "main": {
+            "label": "ChatGPT 订阅",
+            "credential": "main",
+            "cost": "subscription",
+            "private": true,
+            "modelSource": "codex",
+            "models": [{"id": "@default", "label": "工具默认"}]
+          },
+          "api-2": {
+            "label": "DeepSeek · Codex",
+            "credential": "api-2",
+            "private": true,
+            "cost": "metered",
+            "models": [{"id": "@default", "label": "工具默认"}]
+          }
+        }
+      },
+      "claude-code": {
+        "runner": "claude",
+        "label": "Claude Code",
+        "accounts": {
+          "api": {
+            "label": "DeepSeek · Claude Code",
+            "credential": "api",
+            "private": true,
+            "cost": "metered",
+            "models": [{"id": "@default", "label": "工具默认"}]
+          },
+          "api-3": {
+            "label": "DeepSeek 官方 · Claude Code",
+            "credential": "api-3",
+            "private": true,
+            "cost": "metered",
+            "models": [{"id": "deepseek-flash", "label": "DeepSeek V4.1 Flash", "efforts": ["low", "high", "max"], "defaultEffort": "low", "maker": "deepseek"}, {"id": "deepseek-v4-pro", "label": "DeepSeek V4 Pro", "efforts": ["low", "high", "max"], "defaultEffort": "high", "maker": "deepseek"}]
+          }
+        }
+      }
+    },
+    "agent": {"kind": "codex", "runtime": "hc", "account": "main"},
+    "app": {"port": 54149},
+    "providers": {
+      "deepseek": {
+        "name": "DeepSeek",
+        "keyMasked": "***",
+        "endpoints": {
+          "chat": "https://api.deepseek.com/v1",
+          "responses": "https://api.deepseek.com/v1",
+          "anthropic": "https://api.deepseek.com/anthropic"
+        },
+        "preset": "deepseek"
+      },
+      "duplicate": {"name": "DeepSeek 官方", "keyMasked": "***", "endpoints": {"anthropic": "https://api.deepseek.com/anthropic"}}
+    }
+  },
+  "after": {
+    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 pal 说。"]},
+    "accounts": {
+      "main": {"kind": "chatgpt", "label": "ChatGPT 订阅"},
+      "api": {
+        "kind": "api",
+        "agent": "claude",
+        "provider": "deepseek",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "label": "DeepSeek · Claude Code"
+      },
+      "api-2": {
+        "kind": "api",
+        "agent": "codex",
+        "provider": "deepseek",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "label": "DeepSeek · Codex"
+      },
+      "api-3": {
+        "kind": "api",
+        "agent": "claude",
+        "provider": "deepseek",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "label": "DeepSeek 官方 · Claude Code",
+        "smallModel": "deepseek-flash"
+      }
+    },
+    "agentCatalogVersion": 1,
+    "agents": {
+      "codex": {
+        "label": "Codex",
+        "runner": "codex",
+        "accounts": {
+          "main": {
+            "label": "ChatGPT 订阅",
+            "credential": "main",
+            "cost": "subscription",
+            "private": true,
+            "modelSource": "codex",
+            "models": [{"id": "@default", "label": "工具默认"}]
+          },
+          "api-2": {
+            "label": "DeepSeek · Codex",
+            "credential": "api-2",
+            "private": true,
+            "cost": "metered",
+            "models": [{"id": "@default", "label": "工具默认"}]
+          }
+        }
+      },
+      "claude-code": {
+        "runner": "claude",
+        "label": "Claude Code",
+        "accounts": {
+          "api": {
+            "label": "DeepSeek · Claude Code",
+            "credential": "api",
+            "private": true,
+            "cost": "metered",
+            "models": [{"id": "@default", "label": "工具默认"}]
+          },
+          "api-3": {
+            "label": "DeepSeek 官方 · Claude Code",
+            "credential": "api-3",
+            "private": true,
+            "cost": "metered",
+            "models": [{"id": "deepseek-flash", "label": "DeepSeek V4.1 Flash", "efforts": ["low", "high", "max"], "defaultEffort": "low", "maker": "deepseek"}, {"id": "deepseek-v4-pro", "label": "DeepSeek V4 Pro", "efforts": ["low", "high", "max"], "defaultEffort": "high", "maker": "deepseek"}]
+          }
+        }
+      }
+    },
+    "agent": {"kind": "codex", "runtime": "hc", "account": "main"},
+    "app": {"port": 54149},
+    "providers": {
+      "deepseek": {
+        "name": "DeepSeek",
+        "keyMasked": "***",
+        "endpoints": {
+          "anthropic": "https://api.deepseek.com/anthropic",
+          "chat": "https://api.deepseek.com/v1",
+          "responses": "https://api.deepseek.com/v1"
+        },
+        "preset": "deepseek"
+      }
+    }
+  },
+  "onboarded": {
+    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 pal 说。"]},
+    "accounts": {
+      "main": {"kind": "chatgpt", "label": "ChatGPT 订阅"},
+      "api": {
+        "kind": "api",
+        "agent": "claude",
+        "provider": "deepseek",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "label": "DeepSeek · Claude Code",
+        "smallModel": "deepseek-flash"
+      },
+      "api-2": {
+        "kind": "api",
+        "agent": "codex",
+        "provider": "deepseek",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "label": "DeepSeek · Codex"
+      }
+    },
+    "agentCatalogVersion": 1,
+    "agents": {
+      "codex": {
+        "label": "Codex",
+        "runner": "codex",
+        "accounts": {
+          "main": {
+            "label": "ChatGPT 订阅",
+            "credential": "main",
+            "cost": "subscription",
+            "private": true,
+            "modelSource": "codex",
+            "models": [{"id": "@default", "label": "工具默认"}]
+          },
+          "api-2": {
+            "label": "DeepSeek · Codex",
+            "credential": "api-2",
+            "private": true,
+            "cost": "metered",
+            "models": [{"id": "@default", "label": "工具默认"}]
+          }
+        }
+      },
+      "claude-code": {
+        "runner": "claude",
+        "label": "Claude Code",
+        "accounts": {
+          "api": {
+            "label": "DeepSeek · Claude Code",
+            "credential": "api",
+            "private": true,
+            "cost": "metered",
+            "models": [{"id": "deepseek-flash", "label": "DeepSeek V4.1 Flash", "efforts": ["low", "high", "max"], "defaultEffort": "low", "maker": "deepseek"}, {"id": "deepseek-v4-pro", "label": "DeepSeek V4 Pro", "efforts": ["low", "high", "max"], "defaultEffort": "high", "maker": "deepseek"}, {"id": "@default", "label": "工具默认"}],
+            "aliases": ["api-3"]
+          }
+        }
+      }
+    },
+    "agent": {"kind": "codex", "runtime": "hc", "account": "main"},
+    "app": {"port": 54149},
+    "providers": {
+      "deepseek": {
+        "name": "DeepSeek",
+        "keyMasked": "***",
+        "endpoints": {
+          "anthropic": "https://api.deepseek.com/anthropic",
+          "chat": "https://api.deepseek.com/v1",
+          "responses": "https://api.deepseek.com/v1"
+        },
+        "preset": "deepseek"
+      }
+    }
+  }
+}

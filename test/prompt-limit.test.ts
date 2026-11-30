@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import baseline from '../scripts/prompt-baseline.json' with { type: 'json' };
+
+test('提示词超长失败，更新只允许降低基线', t => {
+  const root = mkdtempSync(join(tmpdir(), 'pal-prompt-baseline-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'));
+  const path = join(root, 'scripts/prompt-baseline.json');
+  const write = (owner: number) => writeFileSync(path, JSON.stringify({ ...baseline, owner }));
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
+  write(baseline.owner + 1);
+  git('init', '-q');
+  git('add', path);
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'baseline');
+  const run = (...args: string[]) => spawnSync(process.execPath, ['scripts/prompt-limit.ts', '--root', root, ...args], { encoding: 'utf8' });
+  write(baseline.owner - 1);
+  assert.equal(run().status, 1);
+  assert.match(run('--update').stderr, /超过基线/);
+  assert.equal(JSON.parse(readFileSync(path, 'utf8')).owner, baseline.owner - 1);
+  write(baseline.owner + 1);
+  assert.equal(run('--update').status, 0);
+  assert.equal(JSON.parse(readFileSync(path, 'utf8')).owner, baseline.owner);
+  write(baseline.owner + 2);
+  assert.match(run('--update').stderr, /基线不得调高/);
+  assert.equal(JSON.parse(readFileSync(path, 'utf8')).owner, baseline.owner + 2);
+});

@@ -1,0 +1,5 @@
+/* iOS 在权限弹窗里显示的说明。跟 iPhone 给 Heya 定的语言走，不跟 App 里选的语言；和 project.yml 里那几句一样。 */
+"NSLocalNetworkUsageDescription" = "用来在 Wi-Fi 里找一下家里和公司的电脑，判断你现在在家、在公司还是在外面。只试着连一下，不传任何内容。";
+"NSLocationWhenInUseUsageDescription" = "用来把你现在的位置设成家或公司。坐标只存在手机上，不会发给电脑。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "进出家和公司附近时告诉 Heya 一声（只说进了还是离开了，不传坐标），这样不开 App 也知道你在哪。";
+"NSPhotoLibraryAddUsageDescription" = "用来把聊天里的图片存进相册。只会添加，不会读取相册里的照片。";

@@ -1,0 +1,219 @@
+{
+  "node": "v26.12.1",
+  "elapsedMs": 60001.273875000006,
+  "cpuMs": {
+    "user": 813.528,
+    "system": 87.726,
+    "total": 901.254
+  },
+  "compiles": 83,
+  "prepareMs": 2.5995440000096153,
+  "methodsByTime": [
+    {
+      "name": "latestAppTaskReport",
+      "calls": 5400,
+      "ms": 364.918
+    },
+    {
+      "name": "inFlightAgentRequests",
+      "calls": 780,
+      "ms": 150.407
+    },
+    {
+      "name": "openAgentTasks",
+      "calls": 87,
+      "ms": 108.915
+    },
+    {
+      "name": "queuedAgentRequests",
+      "calls": 1131,
+      "ms": 93.04
+    },
+    {
+      "name": "agentTask",
+      "calls": 6120,
+      "ms": 92.54
+    },
+    {
+      "name": "dispatchableAgentRequests",
+      "calls": 780,
+      "ms": 88.945
+    },
+    {
+      "name": "agentQueueHeld",
+      "calls": 6531,
+      "ms": 58.001
+    },
+    {
+      "name": "eventsAfter",
+      "calls": 120,
+      "ms": 31.861
+    },
+    {
+      "name": "agentTasksSince",
+      "calls": 27,
+      "ms": 31.579
+    },
+    {
+      "name": "scheduleRuns",
+      "calls": 60,
+      "ms": 30.742
+    }
+  ],
+  "methodsByCalls": [
+    {
+      "name": "agentQueueHeld",
+      "calls": 6531,
+      "ms": 58.001
+    },
+    {
+      "name": "agentTask",
+      "calls": 6120,
+      "ms": 92.54
+    },
+    {
+      "name": "latestAppTaskReport",
+      "calls": 5400,
+      "ms": 364.918
+    },
+    {
+      "name": "queuedAgentRequests",
+      "calls": 1131,
+      "ms": 93.04
+    },
+    {
+      "name": "currentAgentSession",
+      "calls": 1104,
+      "ms": 22.495
+    },
+    {
+      "name": "inFlightAgentRequests",
+      "calls": 780,
+      "ms": 150.407
+    },
+    {
+      "name": "dispatchableAgentRequests",
+      "calls": 780,
+      "ms": 88.945
+    },
+    {
+      "name": "readMetadata",
+      "calls": 182,
+      "ms": 4.989
+    },
+    {
+      "name": "appPending",
+      "calls": 120,
+      "ms": 22.214
+    },
+    {
+      "name": "changeToken",
+      "calls": 120,
+      "ms": 7.738
+    }
+  ],
+  "sqlByTime": [
+    {
+      "name": "SELECT * FROM agent_requests WHERE logical=? AND status IN ('sending','sent') AND batchId=( SELECT batchId FROM agent_requests WHERE logical=? AND status IN ('sending','sent') ORDER BY rowid LIMIT 1) ORDER BY rowid",
+      "calls": 780,
+      "ms": 148.382
+    },
+    {
+      "name": "SELECT * FROM agent_tasks WHERE status NOT IN ('closed','stopped') ORDER BY id",
+      "calls": 87,
+      "ms": 108.534
+    },
+    {
+      "name": "SELECT * FROM agent_requests WHERE logical=? AND status='queued' ORDER BY rowid",
+      "calls": 1131,
+      "ms": 91.319
+    },
+    {
+      "name": "SELECT * FROM agent_tasks WHERE id=?",
+      "calls": 6120,
+      "ms": 86.733
+    },
+    {
+      "name": "SELECT 1 FROM agent_queue_holds WHERE logical=?",
+      "calls": 6531,
+      "ms": 49.677
+    },
+    {
+      "name": "SELECT * FROM agent_tasks WHERE status NOT IN ('closed','stopped') OR closedAt>=? ORDER BY id",
+      "calls": 27,
+      "ms": 31.412
+    },
+    {
+      "name": "SELECT * FROM conversation_events WHERE id>? ORDER BY id LIMIT ?",
+      "calls": 120,
+      "ms": 30.79
+    },
+    {
+      "name": "SELECT jobId,date FROM schedule_runs",
+      "calls": 60,
+      "ms": 30.544
+    },
+    {
+      "name": "SELECT * FROM agent_sessions WHERE logical=? AND status!='ended'",
+      "calls": 1104,
+      "ms": 20.171
+    },
+    {
+      "name": "SELECT * FROM agent_requests WHERE logical='main' AND replyTo=? ORDER BY createdAt DESC,rowid DESC",
+      "calls": 5400,
+      "ms": 19.075
+    }
+  ],
+  "sqlByCalls": [
+    {
+      "name": "SELECT 1 FROM agent_queue_holds WHERE logical=?",
+      "calls": 6531,
+      "ms": 49.677
+    },
+    {
+      "name": "SELECT * FROM agent_tasks WHERE id=?",
+      "calls": 6120,
+      "ms": 86.733
+    },
+    {
+      "name": "SELECT * FROM agent_requests WHERE logical='main' AND replyTo=? ORDER BY createdAt DESC,rowid DESC",
+      "calls": 5400,
+      "ms": 19.075
+    },
+    {
+      "name": "SELECT * FROM agent_requests WHERE logical=? AND status='queued' ORDER BY rowid",
+      "calls": 1131,
+      "ms": 91.319
+    },
+    {
+      "name": "SELECT * FROM agent_sessions WHERE logical=? AND status!='ended'",
+      "calls": 1104,
+      "ms": 20.171
+    },
+    {
+      "name": "SELECT * FROM agent_requests WHERE logical=? AND status IN ('sending','sent') AND batchId=( SELECT batchId FROM agent_requests WHERE logical=? AND status IN ('sending','sent') ORDER BY rowid LIMIT 1) ORDER BY rowid",
+      "calls": 780,
+      "ms": 148.382
+    },
+    {
+      "name": "SELECT value FROM metadata WHERE key=?",
+      "calls": 182,
+      "ms": 3.376
+    },
+    {
+      "name": "SELECT id FROM approvals WHERE status='pending' AND expiresAt>?",
+      "calls": 120,
+      "ms": 6.733
+    },
+    {
+      "name": "SELECT id,questions FROM agent_questions WHERE status='pending' AND expiresAt>?",
+      "calls": 120,
+      "ms": 0.67
+    },
+    {
+      "name": "SELECT total_changes() AS changes, data_version AS version FROM pragma_data_version",
+      "calls": 120,
+      "ms": 6.084
+    }
+  ]
+}

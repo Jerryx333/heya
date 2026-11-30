@@ -1,0 +1,3 @@
+{"items":[{"target":"question","id":"q","index":0,"task":7,"question":{"id":"q","index":0,"kind":"ask","item":{"question":"选哪个？","options":[]}}},
+                      {"target":"approval","id":"a","approval":{"id":"a","tool":"Bash","preview":"rm","task":9}},
+                      {"target":"approval","id":"b","approval":{"id":"b","tool":"Bash","preview":"ls"}}]}

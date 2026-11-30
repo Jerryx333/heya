@@ -1,0 +1,87 @@
+{
+  "skills": [
+    {
+      "name": "frontend-rails",
+      "title": "网页样式与验收",
+      "description": "用主题和组件搭页面，再用浏览器检查布局、交互与深色模式。",
+      "version": 1,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "需要 Node.js 和 npm，首次设置联网把 Playwright 和 Chromium 下载到用户缓存。",
+        "生成的页面可能从 Google Fonts 联网加载字体。",
+        "走查会在后台起浏览器和仅监听本机的控制服务；运行 stop 或空闲 15 分钟后退出。",
+        "把走查或评审交给别的模型或别人时，可能要发出页面简介、截图、相关源码和测试输出；每次发之前都会先告诉你发给谁、具体发哪些文件、要直接贴出哪些文字和提示词，你同意才发。"
+      ],
+      "en": {
+        "title": "Frontend Rails",
+        "description": "Build with themes and components, then check layout, interactions and dark mode in a browser.",
+        "notes": [
+          "Requires Node.js and npm. First-time setup downloads Playwright and Chromium into the user cache.",
+          "Generated pages may fetch fonts from Google Fonts.",
+          "The walkthrough starts a background browser and a loopback-only control service. Run stop or wait for 15 minutes of idleness to close them.",
+          "Handing the walkthrough or review to another model or person may mean sending the page brief, screenshots, relevant source code and test output. Each time, you are first told the recipient and every file, text and prompt to be sent, and nothing goes out without your OK."
+        ]
+      }
+    },
+    {
+      "name": "logo-design",
+      "title": "设计标志",
+      "description": "从品牌简报出发设计标志，并检查小尺寸和反白效果。",
+      "version": 1,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "脚本需要 Python 3，部分图片导出需要本地 SVG 渲染工具。",
+        "包内有参考分类数据，图片可由你提供或联网查找。"
+      ],
+      "en": {
+        "title": "Logo Design",
+        "description": "Design a brand mark from a brief and test it at small sizes and in reverse.",
+        "notes": [
+          "Scripts require Python 3. Some image exports require a local SVG renderer.",
+          "The package includes reference classifications. Supply images yourself or find them online."
+        ]
+      }
+    },
+    {
+      "name": "design-app-icons",
+      "title": "设计应用图标",
+      "description": "设计应用图标，检查不同尺寸和外观下的识别度。",
+      "version": 1,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "可用任意出图工具，也可只交付提示词，线上出图工具会联网。",
+        "本地图片检查需要 Python 3 和 Pillow，按需用 Xcode 和 Icon Composer 打包。"
+      ],
+      "en": {
+        "title": "Design App Icons",
+        "description": "Design app icons and check recognition across sizes and appearances.",
+        "notes": [
+          "Use an available image tool or receive prompts only. Online image tools use the network.",
+          "Local image checks require Python 3 and Pillow. Use Xcode and Icon Composer for packaging when applicable."
+        ]
+      }
+    },
+    {
+      "name": "creative-ideation",
+      "title": "想创意",
+      "description": "用具体限制和创意练习，把空白页变成可试的点子。",
+      "version": 1,
+      "network": "no",
+      "secrets": "no",
+      "notes": [
+        "只有说明文字，里面的来源链接可选打开。"
+      ],
+      "en": {
+        "title": "Creative Ideation",
+        "description": "Use constraints and creative exercises to turn a blank page into ideas you can try.",
+        "notes": [
+          "Instructions only, with optional links to sources."
+        ]
+      }
+    }
+  ],
+  "withdrawn": []
+}

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heya 在线体验</title>
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: light dark; --ground: #f7f3ec; --ink: #2a2622; --ink2: #6b635a; --accent: #b23a22; --line: #e6dfd4; }
+  @media (prefers-color-scheme: dark) { :root { --ground: #1f1c19; --ink: #ece6dd; --ink2: #a59b8f; --line: #3a342e; --accent: #f08a6f; } }
+  html, body { margin: 0; height: 100%; background: var(--ground); color: var(--ink); font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; }
+  #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .card { max-width: 420px; width: 100%; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; color: var(--ink2); }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #what { margin-top: 10px; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; text-decoration: none; }
+  button, .btn { font: inherit; padding: 10px 18px; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+  button:active, .btn:active { opacity: .7; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  #close-settings { position: fixed; top: 12px; right: 16px; z-index: 2147483000; background: var(--ground); box-shadow: 0 4px 16px rgb(0 0 0 / .12); }
+</style>
+</head>
+<body>
+<div id="boot">
+  <div class="card" id="loading">
+    <h1>正在打开 Heya</h1>
+    <p>这是真的 Heya，接的是编好的演示数据，不连你的电脑，也不连任何服务器。第一次打开要下载约 __SIZE__ MB。</p>
+    <div class="bar" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div>
+    <div id="what" aria-live="polite">正在下载…</div>
+  </div>
+  <div class="card" id="small" hidden>
+    <h1>请在电脑上打开</h1>
+    <p>在线体验是 Mac 版 Heya 的完整界面，要在电脑的浏览器里才看得全。手机上可以先看看<a href="../../">官网介绍</a>。</p>
+    <button id="anyway" type="button">还是在这里打开</button>
+  </div>
+  <div class="card" id="failed" hidden>
+    <h1>没能打开</h1>
+    <p id="why">下载中断了，网络好一点时再试一次。</p>
+    <a class="btn" href="./">重试</a>
+  </div>
+</div>
+<button id="close-settings" type="button" hidden onclick="heyaCloseSettings()">关闭设置</button>
+<script src="english-demo.js"></script>
+<script src="wasm_exec.js"></script>
+<script>
+(() => {
+  const WASM = '__WASM__', BYTES = __BYTES__;
+  const $ = id => document.getElementById(id);
+  function fail(text) {
+    document.querySelectorAll('body > .mygo-window').forEach(el => el.remove()); $('loading').hidden = $('small').hidden = true; $('failed').hidden = false; if (text) $('why').textContent = text; }
+  async function start() {
+    $('small').hidden = true; $('loading').hidden = false;
+    if (typeof DecompressionStream === 'undefined' || typeof WebAssembly === 'undefined') return fail('这个浏览器太旧了，换最新版的 Chrome、Edge 或 Safari 再试。');
+    if (!window.heyaEnglish) return fail();
+    try {
+      const res = await fetch(WASM);
+      if (!res.ok) throw new Error(res.status);
+      let got = 0;
+      const counted = res.body.pipeThrough(new TransformStream({ transform(chunk, c) {
+        got += chunk.length;
+        const pct = Math.min(100, Math.round(got / BYTES * 100));
+        $('fill').style.width = pct + '%';
+        document.querySelector('.bar').setAttribute('aria-valuenow', pct);
+        $('what').textContent = `正在下载 ${(got / 1048576).toFixed(1)} / ${(BYTES / 1048576).toFixed(1)} MB`;
+        c.enqueue(chunk);
+      } }));
+      const wasm = new Response(counted.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
+      const go = new Go();
+      const done = wasm.arrayBuffer().then(buf => { $('what').textContent = '下载好了，正在启动…'; return WebAssembly.instantiate(buf, go.importObject); });
+      const { instance } = await done;
+      const boot = $('boot');
+      boot.hidden = true;
+      // Settings opens as a second window over the first: show the way back.
+      new MutationObserver(() => { $('close-settings').hidden = document.querySelectorAll('body > .mygo-window').length < 2; })
+        .observe(document.body, { childList: true });
+      // go.run settles only when the App ends: on a page that is never, so either way it failed.
+      go.run(instance).then(() => fail('Heya 意外退出了，刷新再试一次。'), () => fail()).finally(() => { boot.hidden = false; });
+    } catch (e) { $('boot').hidden = false; fail(); }
+  }
+  $('anyway').onclick = start;
+  if (Math.min(screen.width, innerWidth) < 760) { $('loading').hidden = true; $('small').hidden = false; } else start();
+})();
+</script>
+</body>
+</html>

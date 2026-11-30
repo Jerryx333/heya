@@ -1,0 +1,51 @@
+package cloud
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"time"
+)
+
+// Invite codes ( on heya-relay cloud/admin_api.go): only an
+// account in the node's HEYA_ADMINS may make or list them; anyone else is
+// refused with "forbidden", which is how Heya knows not to show the page.
+
+// Invite is one invite as the node lists it. The node keeps only the code's
+// hash, so the code itself is not here: it is shown once, when made.
+type Invite struct {
+	Note    string `json:"note"`
+	Expires int64  `json:"expires"`          // unix seconds
+	Added   int64  `json:"added"`            // ms
+	UsedBy  string `json:"usedBy,omitempty"` // the account it let in
+	UsedAt  int64  `json:"usedAt,omitempty"` // ms
+}
+
+// NewInvite is a code just made: "XXXXX-XXXXX", one account, until Expires.
+type NewInvite struct {
+	Code    string
+	Expires time.Time
+}
+
+// MakeInvite asks for a new invite code good for days (1–90; 0 is the node's default, 14) with a note
+// (who it is for, up to 60 characters).
+func (c *Client) MakeInvite(ctx context.Context, s Signer, days int, note string) (NewInvite, error) {
+	var out struct {
+		Code    string `json:"code"`
+		Expires int64  `json:"expires"`
+	}
+	_, err := c.call(ctx, c.order(), request{method: http.MethodPost, path: "/v1/admin/invites", body: map[string]any{"days": days, "note": note}, signer: &s}, &out)
+	if err == nil && out.Code == "" {
+		err = errors.New("cloud: no invite code")
+	}
+	return NewInvite{Code: out.Code, Expires: time.Unix(out.Expires, 0)}, err
+}
+
+// Invites lists every invite made, newest first.
+func (c *Client) Invites(ctx context.Context, s Signer) ([]Invite, error) {
+	var out struct {
+		Invites []Invite `json:"invites"`
+	}
+	_, err := c.call(ctx, c.order(), request{method: http.MethodGet, path: "/v1/admin/invites", signer: &s}, &out)
+	return out.Invites, err
+}

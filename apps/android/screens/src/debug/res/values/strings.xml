@@ -1,0 +1,25 @@
+<resources>
+    <string name="demo_mac">Demo Mac</string>
+    <string name="demo_phone">Demo phone</string>
+    <string name="demo_task_approval">Review the release notes</string>
+    <string name="demo_task_question">Plan the next update</string>
+    <string name="demo_task_multiple">Prepare the project guide</string>
+    <string name="demo_task_plan">Organize the photo collection</string>
+    <string name="demo_task_running">Check the report</string>
+    <string name="demo_step">Comparing the changes</string>
+    <string name="demo_task_done">Your weekly summary is ready</string>
+    <string name="demo_task_waiting">Waiting for the scheduled check</string>
+    <string name="demo_task_closed">Archive last month’s notes</string>
+    <string name="demo_approval">Publish these release notes?</string>
+    <string name="demo_approval_detail">The draft is ready for your review.</string>
+    <string name="demo_question">When should we start?</string>
+    <string name="demo_today">Today</string>
+    <string name="demo_tomorrow">Tomorrow</string>
+    <string name="demo_multiple">What should the guide include?</string>
+    <string name="demo_summary">Summary</string>
+    <string name="demo_examples">Examples</string>
+    <string name="demo_plan">1. Review the files\n2. Group by date\n3. Show you a preview</string>
+    <string name="demo_prompt">Please check this draft and show me what changed.</string>
+    <string name="demo_markdown">**The draft is ready.**\n\n- Changes checked\n- Examples included\n\nRun `check` to verify.\n\n```\nAll checks passed\n```\n\n[Reference](https://example.com)</string>
+    <string name="demo_failed_message">Please add the latest photo to this summary.</string>
+</resources>

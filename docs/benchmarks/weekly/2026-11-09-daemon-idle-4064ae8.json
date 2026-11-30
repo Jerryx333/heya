@@ -1,0 +1,317 @@
+{
+ "date": "2026-11-09",
+ "commit": "4064ae8b",
+ "baselineCommits": {
+  "2026-11-03": "2abb610",
+  "2026-11-08": "94428b3"
+ },
+ "node": "v26.12.1",
+ "note": "nice -n 19，HEAD/94428b3/2abb610 三版本交替各跑 2 次，机器负载 3.7–8.5、CPU 空闲 68–75%。",
+ "runs": {
+  "4064ae8b": [
+   {
+    "cpuMsTotal": 676.4,
+    "compiles": 95
+   },
+   {
+    "cpuMsTotal": 756.7,
+    "compiles": 95
+   }
+  ],
+  "94428b3": [
+   {
+    "cpuMsTotal": 1093.5,
+    "compiles": 100
+   },
+   {
+    "cpuMsTotal": 1052.4,
+    "compiles": 100
+   }
+  ],
+  "2abb610": [
+   {
+    "cpuMsTotal": 975.8,
+    "compiles": 83
+   },
+   {
+    "cpuMsTotal": 1200.2,
+    "compiles": 83
+   }
+  ]
+ },
+ "live": {
+  "daemon": {
+   "cpuSecPer60s": [
+    4.57,
+    4.51,
+    4.3,
+    4.59,
+    4.63
+   ],
+   "rssMB": [
+    184,
+    187,
+    187,
+    185,
+    181,
+    183,
+    184
+   ],
+   "uptime": "约 3 小时"
+  },
+  "heyaMac": {
+   "frontCpuSecPer60s": [
+    2.58,
+    2.7,
+    2.11
+   ],
+   "backgroundCpuSecPer60s": [
+    0.24,
+    0.3
+   ],
+   "footprintMB": {
+    "front": 108,
+    "background": 70
+   }
+  },
+  "db": {
+   "palDbMB": 22.8,
+   "palDbWalMB": 3.9,
+   "stateDbMB": 4.6,
+   "agentRequests": 7039,
+   "oldestRequest": "2026-10-21",
+   "archiveDbExists": false
+  },
+  "outputsQueryMs": {
+   "nativeLike": 14.4,
+   "viaJsFunction": 43.3,
+   "caseFix": 15.4
+  },
+  "daemonSample10s": {
+   "mainThreadSamples": 6071,
+   "idleKevent": 5631,
+   "httpRead": 113,
+   "sqliteUserFunction": 60,
+   "timers": 289
+  }
+ },
+ "detail": {
+  "node": "v26.12.1",
+  "elapsedMs": 60000.672584,
+  "cpuMs": {
+   "user": 703.077,
+   "system": 53.646,
+   "total": 756.723
+  },
+  "compiles": 95,
+  "prepareMs": 6.659920000023703,
+  "methodsByTime": [
+   {
+    "name": "changeToken",
+    "calls": 5306,
+    "ms": 100.698
+   },
+   {
+    "name": "queuedAgentRequests",
+    "calls": 422,
+    "ms": 24.07
+   },
+   {
+    "name": "agentTasksSince",
+    "calls": 26,
+    "ms": 22.103
+   },
+   {
+    "name": "inFlightAgentRequests",
+    "calls": 84,
+    "ms": 19.579
+   },
+   {
+    "name": "scheduleRuns",
+    "calls": 60,
+    "ms": 17.766
+   },
+   {
+    "name": "eventsAfter",
+    "calls": 120,
+    "ms": 16.255
+   },
+   {
+    "name": "appPending",
+    "calls": 120,
+    "ms": 11.635
+   },
+   {
+    "name": "dispatchableAgentRequests",
+    "calls": 84,
+    "ms": 7.729
+   },
+   {
+    "name": "claudeAlert",
+    "calls": 120,
+    "ms": 7.008
+   },
+   {
+    "name": "latestAppTaskReport",
+    "calls": 212,
+    "ms": 5.167
+   }
+  ],
+  "methodsByCalls": [
+   {
+    "name": "changeToken",
+    "calls": 5306,
+    "ms": 100.698
+   },
+   {
+    "name": "agentQueueHeld",
+    "calls": 622,
+    "ms": 3.205
+   },
+   {
+    "name": "queuedAgentRequests",
+    "calls": 422,
+    "ms": 24.07
+   },
+   {
+    "name": "agentTask",
+    "calls": 212,
+    "ms": 1.156
+   },
+   {
+    "name": "latestAppTaskReport",
+    "calls": 212,
+    "ms": 5.167
+   },
+   {
+    "name": "readMetadata",
+    "calls": 182,
+    "ms": 4.832
+   },
+   {
+    "name": "currentAgentSession",
+    "calls": 144,
+    "ms": 4.648
+   },
+   {
+    "name": "claudeAlert",
+    "calls": 120,
+    "ms": 7.008
+   },
+   {
+    "name": "appPending",
+    "calls": 120,
+    "ms": 11.635
+   },
+   {
+    "name": "eventsAfter",
+    "calls": 120,
+    "ms": 16.255
+   }
+  ],
+  "sqlByTime": [
+   {
+    "name": "SELECT total_changes() AS changes, data_version AS version FROM pragma_data_version",
+    "calls": 5306,
+    "ms": 82.353
+   },
+   {
+    "name": "SELECT * FROM agent_requests WHERE logical=? AND status='queued' ORDER BY rowid",
+    "calls": 422,
+    "ms": 23.498
+   },
+   {
+    "name": "SELECT * FROM agent_tasks WHERE status NOT IN ('closed','stopped') OR closedAt>=? ORDER BY id",
+    "calls": 26,
+    "ms": 21.71
+   },
+   {
+    "name": "SELECT * FROM agent_requests WHERE logical=? AND status IN ('sending','sent') AND batchId=( SELECT batchId FROM agent_requests WHERE logical=? AND status IN ('sending','sent') ORDER BY rowid LIMIT 1) ORDER BY rowid",
+    "calls": 84,
+    "ms": 19.145
+   },
+   {
+    "name": "SELECT jobId,date FROM schedule_runs",
+    "calls": 60,
+    "ms": 17.403
+   },
+   {
+    "name": "SELECT * FROM conversation_events WHERE id>? ORDER BY id LIMIT ?",
+    "calls": 120,
+    "ms": 15.061
+   },
+   {
+    "name": "SELECT id FROM approvals WHERE status='pending' AND expiresAt>?",
+    "calls": 120,
+    "ms": 8.135
+   },
+   {
+    "name": "SELECT kind,detail,since,updatedAt FROM agent_alerts WHERE key='claude'",
+    "calls": 120,
+    "ms": 5.619
+   },
+   {
+    "name": "SELECT * FROM agent_sessions WHERE logical=? AND status!='ended'",
+    "calls": 144,
+    "ms": 4.196
+   },
+   {
+    "name": "SELECT value FROM metadata WHERE key=?",
+    "calls": 182,
+    "ms": 3.591
+   }
+  ],
+  "sqlByCalls": [
+   {
+    "name": "SELECT total_changes() AS changes, data_version AS version FROM pragma_data_version",
+    "calls": 5306,
+    "ms": 82.353
+   },
+   {
+    "name": "SELECT 1 FROM agent_queue_holds WHERE logical=?",
+    "calls": 622,
+    "ms": 2.399
+   },
+   {
+    "name": "SELECT * FROM agent_requests WHERE logical=? AND status='queued' ORDER BY rowid",
+    "calls": 422,
+    "ms": 23.498
+   },
+   {
+    "name": "SELECT root, since, holder FROM task_dir_waits WHERE taskId=?",
+    "calls": 312,
+    "ms": 1.95
+   },
+   {
+    "name": "SELECT * FROM agent_tasks WHERE id=?",
+    "calls": 212,
+    "ms": 1.022
+   },
+   {
+    "name": "SELECT * FROM agent_requests WHERE logical='main' AND replyTo=? ORDER BY createdAt DESC,rowid DESC",
+    "calls": 212,
+    "ms": 0.25
+   },
+   {
+    "name": "SELECT value FROM metadata WHERE key=?",
+    "calls": 182,
+    "ms": 3.591
+   },
+   {
+    "name": "SELECT * FROM agent_sessions WHERE logical=? AND status!='ended'",
+    "calls": 144,
+    "ms": 4.196
+   },
+   {
+    "name": "SELECT kind,detail,since,updatedAt FROM agent_alerts WHERE key='claude'",
+    "calls": 120,
+    "ms": 5.619
+   },
+   {
+    "name": "SELECT id FROM approvals WHERE status='pending' AND expiresAt>?",
+    "calls": 120,
+    "ms": 8.135
+   }
+  ]
+ }
+}

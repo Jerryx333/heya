@@ -1,0 +1,26 @@
+{
+  "tasks": [
+    {
+      "id": 1,
+      "title": "任务",
+      "status": "idle",
+      "createdAt": 1000000,
+      "endedAt": null,
+      "dir": "work",
+      "kind": "claude",
+      "seat": null,
+      "model": null,
+      "effort": null,
+      "latestReport": null,
+      "reportedAt": null,
+      "unseen": false,
+      "displayState": "done",
+      "decide": false,
+      "pinned": false,
+      "later": false,
+      "column": "done",
+      "columnReason": "done",
+      "background": []
+    }
+  ]
+}

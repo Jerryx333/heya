@@ -1,0 +1,215 @@
+#!/bin/bash
+# Keeps the owner's copies of a repository on his Macs in step with GitHub
+#
+#   repo-sync check <dir> [--peer <ssh host>]...
+#       Before a task works in <dir>: fetch; only behind and clean, fast-forward;
+#       otherwise say what is off (uncommitted changes, diverged, commits not
+#       pushed here or on a peer Mac). Prints lines starting「同步检查：」; exit 0.
+#   repo-sync pull-all [<root>]...
+#       Every 15 minutes (launchd): each repository under the roots (~/code by
+#       default) that is clean, on a branch with an upstream and only behind
+#       it is fast-forwarded. Anything else is left alone and logged.
+#   repo-sync install-launchd
+#       Runs pull-all every 15 minutes from where this file is, at low priority.
+#   repo-sync peer-state <path under ~>
+#       What a peer runs over SSH: "<ahead> [<untracked files>] <changed files>", or nothing.
+#       New files sit in the middle so an older check, which reads the first and
+#       last fields, still gets ahead and changed right.
+#
+# Never merges, rebases, stashes, resets or pushes: a fast-forward of a clean
+# tree is the only change it makes. ~/.config/repo-sync/skip lists directories
+# (absolute or ~/…, one per line) pull-all never touches.
+set -u
+# Most stalls end by themselves: over HTTPS after 60 s below 1 KB/s, over SSH once the connection
+# leaves keepalives unanswered for about a minute. Not every one (a server that answers keepalives
+# but sends nothing, DNS, a credential helper): the time limits below remain the backstop.
+export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=60
+export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4'
+export LC_ALL=en_US.UTF-8
+# check runs while a task waits, so it stays short. pull-all runs in the background and gets long
+# enough for a big catch-up download to finish: at 30 s a large upstream was cut off every run,
+# never caught up, and left a half-received pack each time. Once caught up, a fetch takes
+# a second.
+FETCH_SECONDS=${REPO_SYNC_FETCH_SECONDS:-30}
+PULL_FETCH_SECONDS=${REPO_SYNC_PULL_FETCH_SECONDS:-900}
+
+say() { printf '同步检查：%s\n' "$*"; }
+# A command, killed after $1 seconds (macOS has no timeout(1)).
+limited() { local s=$1; shift; /usr/bin/perl -e 'alarm shift; exec @ARGV or exit 127' "$s" "$@"; }
+
+# The state of the repository at $1, into globals: TOP, BRANCH, UPSTREAM, CHANGED, BUSY.
+inspect() {
+  TOP=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || return 1
+  BRANCH=$(git -C "$TOP" symbolic-ref -q --short HEAD 2>/dev/null) || BRANCH=
+  UPSTREAM=$(git -C "$TOP" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null) || UPSTREAM=
+  CHANGED=$(git -C "$TOP" status --porcelain --untracked-files=no 2>/dev/null | wc -l | tr -d ' ')
+  local gitdir; gitdir=$(git -C "$TOP" rev-parse --absolute-git-dir 2>/dev/null)
+  BUSY=
+  for f in index.lock MERGE_HEAD rebase-merge rebase-apply CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG; do
+    [ -e "$gitdir/$f" ] && BUSY=$f
+  done
+  return 0
+}
+# New files that are not ignored, into UNTRACKED. Apart from inspect: only check and peer-state
+# report them (pull-all would walk every work tree every 15 minutes for nothing), and they never
+# block a fast-forward.
+count_untracked() { UNTRACKED=$(git -C "$TOP" ls-files --others --exclude-standard --exclude='.pal-order-*' 2>/dev/null | wc -l | tr -d ' '); }
+# Fetch the upstream's remote, killed after $1 seconds. A fetch cut off mid-download leaves its
+# half-received pack behind as objects/pack/tmp_pack_* (the index-pack child writes it; TERM
+# leaves it as well as ALRM), one per run: 23 GB in a week from a large upstream that never
+# finished inside the limit. Only ones untouched for an hour go, and only if no process
+# has them open: a stalled fetch elsewhere may hold an old one and still finish (codex-sol 评审).
+# Without lsof nothing is removed.
+fetch_upstream() {
+  local status=0 pack file
+  limited "$1" git -C "$TOP" fetch --quiet --no-tags "${UPSTREAM%%/*}" >/dev/null 2>&1 || status=1
+  if [ -x /usr/sbin/lsof ] &&
+    pack=$(git -C "$TOP" rev-parse --path-format=absolute --git-path objects/pack 2>/dev/null); then
+    find "$pack" -maxdepth 1 -type f -name 'tmp_pack_*' -mmin +60 2>/dev/null | while IFS= read -r file; do
+      /usr/sbin/lsof -- "$file" >/dev/null 2>&1 || rm -f -- "$file"
+    done
+  fi
+  return $status
+}
+# Fetch the upstream's remote (within $1 seconds, default FETCH_SECONDS); then AHEAD and BEHIND against it.
+fetch_counts() {
+  FETCHED=1
+  fetch_upstream "${1:-$FETCH_SECONDS}" || FETCHED=
+  local counts; counts=$(git -C "$TOP" rev-list --left-right --count "HEAD...$UPSTREAM" 2>/dev/null) || return 1
+  AHEAD=${counts%%[[:space:]]*}; BEHIND=${counts##*[[:space:]]}
+}
+# --no-overwrite-ignore: an ignored file of the owner's (a local .env, a config) that the
+# remote now tracks stops the fast-forward instead of being replaced (codex-sol 评审).
+fast_forward() { git -C "$TOP" merge --ff-only --no-overwrite-ignore --quiet "$UPSTREAM" >/dev/null 2>&1; }
+
+# $1 in single quotes for the remote shell.
+sq() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+rel_home() { case "$1" in "$HOME"/*) printf '%s' "${1#"$HOME"/}";; *) return 1;; esac; }
+
+peer_state() {
+  local dir="$HOME/$1"
+  case "$1" in ''|/*|*..*) exit 0;; esac
+  [ -d "$dir" ] || exit 0
+  inspect "$dir" || exit 0
+  [ "$(cd "$TOP" && pwd -P)" = "$(cd "$dir" && pwd -P)" ] || exit 0
+  count_untracked
+  local ahead=0
+  # Its remote-tracking branch may be days old: fetch first, or pushed commits count as unpushed.
+  [ -n "$UPSTREAM" ] && fetch_upstream 20
+  [ -n "$UPSTREAM" ] && ahead=$(git -C "$TOP" rev-list --count "$UPSTREAM..HEAD" 2>/dev/null || echo 0)
+  printf '%s %s %s\n' "$ahead" "$UNTRACKED" "$CHANGED"
+}
+
+check() {
+  local dir=$1; shift
+  local peers=()
+  while [ $# -gt 0 ]; do
+    case "$1" in --peer) if [ $# -ge 2 ]; then peers+=("$2"); shift 2; else shift; fi;; *) shift;; esac
+  done
+  inspect "$dir" || { say "$dir 不是 git 仓库，不用对齐。"; return 0; }
+  count_untracked
+  local name; name=$(basename "$TOP")
+  if [ -z "$BRANCH" ]; then say "$name 现在不在分支上（游离状态），没自动拉；提醒老板。"
+  elif [ -z "$UPSTREAM" ]; then say "$name 的 $BRANCH 分支没有对应的远端分支，没法和 GitHub 对齐。"
+  elif ! fetch_counts; then say "$name 和远端比不了（$UPSTREAM 不存在？），没自动拉。"
+  else
+    [ -z "$FETCHED" ] && say "$name 这次没连上远端，下面按上次取到的远端状态说。"
+    if [ "$BEHIND" -gt 0 ] && [ "$AHEAD" -eq 0 ] && [ "$CHANGED" -eq 0 ] && [ -z "$BUSY" ]; then
+      if fast_forward; then say "$name 比远端旧 $BEHIND 个提交，已自动拉到最新。"
+      else say "$name 比远端旧 $BEHIND 个提交，自动拉失败（多半是没跟踪或被忽略的文件挡住了），先别动手，告诉老板。"; fi
+    elif [ "$BEHIND" -gt 0 ] && [ "$AHEAD" -gt 0 ]; then
+      say "$name 和远端分叉了：这台有 $AHEAD 个提交没推，远端有 $BEHIND 个这台没有。没自动拉，先告诉老板再动手。"
+    elif [ "$BEHIND" -gt 0 ]; then
+      say "$name 比远端旧 $BEHIND 个提交，但${BUSY:+有没做完的 git 操作（${BUSY}）}${BUSY:-有 $CHANGED 个文件改了没提交}，没自动拉。先告诉老板再动手。"
+    else
+      [ -n "$BUSY" ] && say "${name} 有没做完的 git 操作（${BUSY}），先告诉老板再动手。"
+      [ "$AHEAD" -gt 0 ] && say "$name 这台有 $AHEAD 个提交还没推。"
+      [ "$CHANGED" -gt 0 ] && say "$name 这台有 $CHANGED 个文件改了没提交（开工前就有的，不是你改的）。"
+      [ "$AHEAD" -eq 0 ] && [ "$CHANGED" -eq 0 ] && [ "$UNTRACKED" -eq 0 ] && [ -z "$BUSY" ] && say "$name 和远端一致。"
+    fi
+  fi
+  [ "$UNTRACKED" -gt 0 ] && say "$name 这台有 $UNTRACKED 个新文件还没加进 git（开工前就有的，不是你建的）。"
+  local rel; rel=$(rel_home "$TOP") || return 0
+  local peer state
+  for peer in ${peers[@]+"${peers[@]}"}; do
+    state=$(limited 40 /usr/bin/ssh -o BatchMode=yes -o ConnectTimeout=5 "$peer" \
+      "~/.pal-remote/bin/repo-sync peer-state $(sq "$rel") 2>/dev/null || ~/code/ai/pal/bin/repo-sync peer-state $(sq "$rel") 2>/dev/null" 2>/dev/null) || { say "连不上 ${peer}，没查那台的 ${name}。"; continue; }
+    [ -z "$state" ] && continue
+    # Older peers emit only "ahead changed"; newer ones "ahead untracked changed".
+    local format='^[0-9]+ [0-9]+( [0-9]+)?$' pa pc pu
+    [[ $state =~ $format ]] || continue
+    read -r pa pu pc <<< "$state"
+    [ -z "$pc" ] && { pc=$pu; pu=0; }
+    [ "$pa" -gt 0 ] && say "$peer 上那份 $name 有 $pa 个提交没推到远端：两边可能对不上，先告诉老板。"
+    [ "$pc" -gt 0 ] && say "$peer 上那份 $name 有 $pc 个文件改了没提交。"
+    [ "$pu" -gt 0 ] && say "$peer 上那份 $name 有 $pu 个新文件还没加进 git，先告诉老板。"
+  done
+  return 0
+}
+
+skipped() {
+  local file="$HOME/.config/repo-sync/skip" line
+  [ -f "$file" ] || return 1
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue;; '~/'*) line="$HOME/${line#'~/'}";; esac
+    [ "${1%/}" = "${line%/}" ] && return 0
+  done <"$file"
+  return 1
+}
+
+pull_all() {
+  [ $# -eq 0 ] && set -- "$HOME/code"
+  local log="$HOME/Library/Logs/repo-sync.log" gitdir dir stamp
+  mkdir -p "$(dirname "$log")"
+  stamp=$(date '+%F %T')
+  # Logs over 1 MB start over.
+  [ -f "$log" ] && [ "$(wc -c <"$log")" -gt 1048576 ] && : >"$log"
+  find "$@" -maxdepth 4 -name .git -type d -prune 2>/dev/null | while IFS= read -r gitdir; do
+    dir=${gitdir%/.git}
+    skipped "$dir" && continue
+    inspect "$dir" || continue
+    [ -n "$BRANCH" ] && [ -n "$UPSTREAM" ] || continue
+    fetch_counts "$PULL_FETCH_SECONDS" || continue
+    [ "$BEHIND" -gt 0 ] || continue
+    if [ "$AHEAD" -eq 0 ] && [ "$CHANGED" -eq 0 ] && [ -z "$BUSY" ]; then
+      if fast_forward; then echo "$stamp 拉到最新 ${dir}（$BEHIND 个提交）"
+      else echo "$stamp 拉取失败 ${dir}（多半是没跟踪的文件挡住了）"; fi
+    elif [ "$AHEAD" -gt 0 ]; then echo "$stamp 分叉没拉 ${dir}（这台多 ${AHEAD}，远端多 ${BEHIND}）"
+    else echo "$stamp 有改动没拉 ${dir}（旧 $BEHIND 个提交，${BUSY:-$CHANGED 个文件没提交}）"; fi
+  done >>"$log"
+}
+
+LABEL=com.pal.repo-sync
+install_launchd() {
+  local self plist="$HOME/Library/LaunchAgents/$LABEL.plist"
+  self=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
+  mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+  cat >"$plist.tmp" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$self</string><string>pull-all</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin</string></dict>
+  <key>StartInterval</key><integer>900</integer>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>Nice</key><integer>15</integer>
+  <key>LowPriorityIO</key><true/>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/repo-sync.err.log</string>
+</dict></plist>
+PLIST
+  mv "$plist.tmp" "$plist"
+  launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
+  launchctl bootstrap "gui/$(id -u)" "$plist" && echo "repo-sync: 已装好，每 15 分钟拉一次（${plist}）"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+case "${1:-}" in
+  check) [ $# -ge 2 ] || { echo 'usage: repo-sync check <dir> [--peer <host>]...' >&2; exit 2; }; shift; check "$@";;
+  pull-all) shift; pull_all "$@";;
+  install-launchd) install_launchd;;
+  peer-state) [ $# -ge 2 ] || exit 0; peer_state "$2";;
+  *) echo 'usage: repo-sync check <dir> [--peer <host>]... | pull-all [<root>]... | install-launchd | peer-state <path under ~>' >&2; exit 2;;
+esac
+fi

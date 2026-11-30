@@ -1,0 +1,280 @@
+[
+  {
+    "id": "vendors",
+    "label": "vendors",
+    "items": [
+      {
+        "id": "anthropic",
+        "name": "Anthropic"
+      },
+      {
+        "id": "openai",
+        "name": "OpenAI"
+      },
+      {
+        "id": "google",
+        "name": "Google Gemini"
+      },
+      {
+        "id": "google-vertex",
+        "name": "Google Vertex AI"
+      },
+      {
+        "id": "xai",
+        "name": "xAI"
+      },
+      {
+        "id": "moonshot",
+        "name": "Kimi"
+      },
+      {
+        "id": "moonshot-cn",
+        "name": "Kimi (China)"
+      },
+      {
+        "id": "kimi-code",
+        "name": "Kimi Code"
+      },
+      {
+        "id": "kimi-code-cn",
+        "name": "Kimi Code (China)"
+      },
+      {
+        "id": "zhipu",
+        "name": "Zhipu GLM"
+      },
+      {
+        "id": "zai",
+        "name": "Z.ai"
+      },
+      {
+        "id": "minimax",
+        "name": "MiniMax"
+      },
+      {
+        "id": "minimax-cn",
+        "name": "MiniMax (China)"
+      },
+      {
+        "id": "stepfun",
+        "name": "StepFun"
+      },
+      {
+        "id": "stepfun-cn",
+        "name": "StepFun (China)"
+      },
+      {
+        "id": "xiaomi",
+        "name": "Xiaomi MiMo"
+      },
+      {
+        "id": "longcat",
+        "name": "LongCat"
+      },
+      {
+        "id": "baidu-qianfan",
+        "name": "Baidu Qianfan"
+      },
+      {
+        "id": "tencent-cloud",
+        "name": "Tencent Cloud"
+      },
+      {
+        "id": "huaweicloud",
+        "name": "Huawei Cloud MaaS"
+      },
+      {
+        "id": "volcengine",
+        "name": "Volcengine Ark"
+      },
+      {
+        "id": "qwen",
+        "name": "Qwen"
+      },
+      {
+        "id": "qwen-cn",
+        "name": "Qwen (China)"
+      },
+      {
+        "id": "qwen-token-plan",
+        "name": "Qwen Token Plan"
+      },
+      {
+        "id": "bailian-token-plan",
+        "name": "Bailian Token Plan"
+      },
+      {
+        "id": "alibaba-token-plan",
+        "name": "Alibaba Cloud Token Plan"
+      },
+      {
+        "id": "qwencloud-token-plan",
+        "name": "Qwen Cloud Token Plan"
+      },
+      {
+        "id": "qwencloud",
+        "name": "Qwen Cloud"
+      },
+      {
+        "id": "mistral",
+        "name": "Mistral"
+      },
+      {
+        "id": "voyage",
+        "name": "Voyage AI"
+      },
+      {
+        "id": "groq",
+        "name": "Groq"
+      },
+      {
+        "id": "bedrock",
+        "name": "Amazon Bedrock"
+      },
+      {
+        "id": "bedrock-mantle",
+        "name": "Amazon Bedrock (Mantle)"
+      },
+      {
+        "id": "azure",
+        "name": "Azure OpenAI"
+      },
+      {
+        "id": "ollama-cloud",
+        "name": "Ollama Cloud"
+      },
+      {
+        "id": "nous",
+        "name": "Nous Portal"
+      }
+    ]
+  },
+  {
+    "id": "relays",
+    "label": "relays",
+    "items": [
+      {
+        "id": "openrouter",
+        "name": "OpenRouter"
+      },
+      {
+        "id": "vercel",
+        "name": "Vercel AI Gateway"
+      },
+      {
+        "id": "gmicloud",
+        "name": "GMI Cloud"
+      },
+      {
+        "id": "opencode-go",
+        "name": "OpenCode Go"
+      },
+      {
+        "id": "clinepass",
+        "name": "ClinePass"
+      },
+      {
+        "id": "opencode-zen",
+        "name": "OpenCode Zen"
+      },
+      {
+        "id": "kilo",
+        "name": "Kilo Gateway"
+      },
+      {
+        "id": "commandcode",
+        "name": "Command Code"
+      },
+      {
+        "id": "together",
+        "name": "Together AI"
+      },
+      {
+        "id": "fireworks",
+        "name": "Fireworks"
+      },
+      {
+        "id": "fireworks-nexus",
+        "name": "Fireworks Nexus"
+      },
+      {
+        "id": "siliconflow",
+        "name": "SiliconFlow"
+      },
+      {
+        "id": "nvidia",
+        "name": "NVIDIA NIM"
+      },
+      {
+        "id": "modelscope",
+        "name": "ModelScope"
+      },
+      {
+        "id": "aihubmix",
+        "name": "AiHubMix"
+      },
+      {
+        "id": "pipellm",
+        "name": "PipeLLM"
+      },
+      {
+        "id": "302ai",
+        "name": "302.AI"
+      },
+      {
+        "id": "cherryin",
+        "name": "CherryIN"
+      },
+      {
+        "id": "yylx",
+        "name": "鱼鱼连线"
+      },
+      {
+        "id": "aigocode",
+        "name": "AIGoCode"
+      }
+    ]
+  },
+  {
+    "id": "vendors",
+    "label": "vendors",
+    "items": [
+      {
+        "id": "typesafe",
+        "name": "TypeSafe Jev"
+      }
+    ]
+  },
+  {
+    "id": "relays",
+    "label": "relays",
+    "items": [
+      {
+        "id": "vercel-jev",
+        "name": "Jev · Vercel AI Gateway"
+      },
+      {
+        "id": "cloudflare-jev",
+        "name": "Cloudflare Workers AI · Jev, Clef"
+      }
+    ]
+  },
+  {
+    "id": "vendors",
+    "label": "vendors",
+    "items": [
+      {
+        "id": "bailian-decision",
+        "name": "Bailian Decision Model"
+      },
+      {
+        "id": "qwen-decision",
+        "name": "Qwen Decision Model"
+      },
+      {
+        "id": "volcengine-decision",
+        "name": "Volcengine Ark Decision"
+      }
+    ]
+  }
+]

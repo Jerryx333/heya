@@ -1,0 +1,19 @@
+{
+  "name": "Heya",
+  "identifier": "ai.heya.mac",
+  "version": "0.3.41",
+  "out": "build",
+  "i18n": {
+    "dir": "locales",
+    "source": "zh-Hans"
+  },
+  "macos": {
+    "entitlements": "Heya.entitlements",
+    "infoPlist": {
+      "NSAppleEventsUsageDescription": "Heya opens task terminals in Ghostty."
+    }
+  },
+  "urlSchemes": [
+    "heya"
+  ]
+}

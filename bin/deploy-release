@@ -1,0 +1,335 @@
+#!/bin/sh
+# Functions sourced locally or prepended to deploy-host over stdin.
+release_setup() {
+  releases=${PAL_RELEASES_ROOT:-$HOME/code/ai/pal-releases}
+  release_repo=$releases/repo.git
+  ios_link=${PAL_IOS_LINK:-$HOME/code/ai/pal-ios-main}
+  legacy_dir=$live.legacy
+}
+
+release_metadata() {
+  "$PAL_NODE" --input-type=module - "$@" <<'JS'
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+
+const [action, root, commit, liveLink, expected] = process.argv.slice(2);
+const manifest = '.pal-release.json';
+const hash = value => createHash('sha256').update(value).digest('hex');
+const problems = new Set();
+let m;
+if (action !== 'write') {
+  try {
+    if (!fs.lstatSync(path.join(root, manifest)).isFile()) throw Error();
+    m = JSON.parse(fs.readFileSync(path.join(root, manifest), 'utf8'));
+    if (m.version !== 1 || m.commit !== commit || m.liveLink !== liveLink
+      || !/^sha256:[a-f0-9]{64}$/.test(m.digest) || !Number.isSafeInteger(m.files)
+      || typeof m.node !== 'string' || !Number.isFinite(Date.parse(m.createdAt))) throw Error();
+  } catch { problems.add('manifest'); m = undefined; }
+}
+const files = [];
+function walk(relative) {
+  const file = path.join(root, relative);
+  const stat = fs.lstatSync(file);
+  if (action !== 'write' && !stat.isSymbolicLink() && stat.mode & 0o222) problems.add('writable');
+  if (stat.isDirectory()) {
+    for (const child of fs.readdirSync(file)) walk(path.join(relative, child));
+  } else if (relative !== manifest && action !== 'quick') {
+    const value = stat.isSymbolicLink() ? fs.readlinkSync(file, { encoding: 'buffer' }) : fs.readFileSync(file);
+    files.push([relative, `${stat.mode.toString(8)} ${stat.size} ${hash(value)} ${relative}\n`]);
+  }
+}
+try {
+  if (!fs.lstatSync(root).isDirectory()) throw Error();
+  walk('');
+  if (action !== 'write') {
+    const flags = execFileSync('/usr/bin/find', [root, '!', '-flags', '-uchg', '-print'], { encoding: 'utf8', maxBuffer: 1024 * 1024 });
+    if (flags) problems.add('flags');
+  }
+} catch {
+  if (action === 'write') throw Error('无法生成版本清单');
+  problems.add('manifest');
+}
+const digest = action === 'quick' ? m?.digest :
+  'sha256:' + hash(files.sort(([a], [b]) => Buffer.compare(Buffer.from(a), Buffer.from(b))).map(([, line]) => line).join(''));
+if (action === 'write') {
+  fs.writeFileSync(path.join(root, manifest), JSON.stringify({ version: 1, commit, createdAt: new Date().toISOString(),
+    node: process.version, digest, files: files.length, liveLink }) + '\n', { mode: 0o400 });
+} else {
+  if ((m && action !== 'quick' && (m.digest !== digest || m.files !== files.length)) || (expected && m?.digest !== expected)) problems.add('digest');
+  console.log('intact=' + (problems.size ? '0' : '1'));
+  console.log('problems=' + [...problems].join(','));
+  if (m) console.log('releaseDigest=' + m.digest);
+  process.exitCode = problems.size ? 1 : 0;
+}
+JS
+}
+
+release_head() {
+  if [ -L "$live" ]; then
+    "$PAL_NODE" -e '
+      const fs = require("node:fs"), p = require("node:path");
+      const [link, releases] = process.argv.slice(1);
+      const dir = p.resolve(p.dirname(link), fs.readlinkSync(link));
+      if (p.dirname(dir) === p.resolve(releases) && /^[a-f0-9]{40}$/.test(p.basename(dir))) console.log(p.basename(dir));
+    ' "$live" "$releases"
+  elif [ -d "$live" ]; then git_live rev-parse HEAD
+  fi
+}
+
+release_state() {
+  head=$(release_head) || head=
+  if [ -d "$live" ] && [ ! -L "$live" ]; then
+    printf 'legacy=1\nrelease=\nhead=%s\nintact=1\nproblems=\n' "$head"
+    return
+  fi
+  printf 'legacy=0\nrelease=%s\nhead=%s\n' "$head" "$head"
+  if [ "${1:-quick}" = deep ] && [ -n "${2:-}" ]; then
+    release_metadata deep "$releases/$2" "$2" "$live" "${3:-}" || :
+  elif [ -n "$head" ]; then
+    digest=
+    if [ "${2:-}" = "$head" ]; then digest=${3:-}; fi
+    release_metadata "${1:-quick}" "$releases/$head" "$head" "$live" "$digest" || :
+  elif [ -L "$live" ]; then printf 'intact=0\nproblems=link-foreign\n'
+  else printf 'intact=0\nproblems=link-missing\n'
+  fi
+}
+
+release_lock() {
+  mkdir -p "$releases"
+  exec 7>> "$releases/.lock"
+  lockf -s -t 60 7 || fail '版本目录正被另一操作使用'
+}
+
+release_prepare_repo() {
+  if [ ! -d "$release_repo" ]; then
+    source=$HOME/code/ai/pal
+    if [ -d "$live" ] && [ ! -L "$live" ]; then source=$live; fi
+    origin=$(git -C "$source" remote get-url origin) || return 1
+    case "$origin" in /*|*:*|*://*) ;; *) origin=$source/$origin ;; esac
+    if [ ! -e "$release_repo" ]; then
+      bare=$(mktemp -d "$releases/.repo.XXXXXX") || return 1
+      # Local clone first (hard links), origin pointed back after: the fetch below only adds what is missing.
+      repo_common=$(git -C "$source" rev-parse --path-format=absolute --git-common-dir) &&
+        git clone -q --bare -- "$repo_common" "$bare" &&
+        git -C "$bare" remote set-url origin "$origin" &&
+        mv "$bare" "$release_repo" || { rm -rf "$bare"; return 1; }
+    fi
+  fi
+  git -C "$release_repo" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*' || return 1
+  git -C "$release_repo" fetch -q origin
+}
+
+release_flags() {
+  chflags -RP "$1" "$2" && find "$2" -type l -exec chflags -h "$1" {} +
+}
+
+release_remove() {
+  if [ -L "$1" ]; then chflags -h nouchg "$1" && rm -f -- "$1"; return; fi
+  release_flags nouchg "$1" && chmod -R u+w "$1" && rm -rf -- "$1"
+}
+
+# Put a sealed staging tree at releases/<commit>. An existing (damaged) entry moves to .quarantine in the same node
+# process, back to back with the publish rename, so releases/<commit> is missing only between two rename(2) calls.
+# Only the root is unsealed for the renames; a crash before the final chflags leaves it without uchg, which the next
+# preflight reports as damaged and heals.
+release_publish() {
+  staging_dir=$1; name=$2; dest=$releases/$name; moved=
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    mkdir -p "$releases/.quarantine" || return 1
+    quarantine=$(mktemp -d "$releases/.quarantine/$(date +%s)-$name.XXXXXX") || return 1
+    chflags -h nouchg "$dest" || return 1
+    if [ -d "$dest" ] && [ ! -L "$dest" ]; then chmod u+w "$dest" || return 1; fi
+    moved=$quarantine/$name
+  fi
+  "$PAL_NODE" -e '
+    const fs = require("node:fs");
+    const [staging, dest, moved] = process.argv.slice(1);
+    if (moved) fs.renameSync(dest, moved);
+    fs.renameSync(staging, dest);
+  ' "$staging_dir" "$dest" "$moved" || return 1
+  chflags uchg "$dest" || return 1
+  if [ -n "$moved" ] && [ -d "$moved" ] && [ ! -L "$moved" ]; then chmod a-w "$moved" && chflags uchg "$moved"; fi
+}
+
+release_stage() (
+  commit=$1
+  expected=${2:-}
+  find "$releases" -type d -name '.staging.*' -maxdepth 1 -mmin +60 -print |
+    while IFS= read -r stale; do release_remove "$stale" || exit 1; done || return 1
+  if [ -e "$releases/$commit" ] || [ -L "$releases/$commit" ]; then
+    if release_metadata deep "$releases/$commit" "$commit" "$live" "$expected"; then
+      printf 'npmCi=0\n'; return
+    fi
+  fi
+  release_prepare_repo || return 1
+  git -C "$release_repo" cat-file -e "$commit^{commit}" || {
+    git -C "$release_repo" fetch -q origin "$commit" && git -C "$release_repo" cat-file -e "$commit^{commit}" || return 1
+  }
+  if ! git -C "$release_repo" cat-file -e "$commit:src/release.ts" 2>/dev/null; then
+    printf 'legacyTarget=1\nnpmCi=0\n'; return
+  fi
+  staging=$(mktemp -d "$releases/.staging.XXXXXX") || return 1
+  trap 'if [ -d "$staging" ]; then release_remove "$staging"; fi' EXIT
+  git -C "$release_repo" archive --output="$staging/source.tar" "$commit" &&
+    tar -xf "$staging/source.tar" -C "$staging" && rm "$staging/source.tar" || return 1
+  # Same lock file: clone the live release's installed packages (APFS clone, no network), as checkout skipped npm ci before.
+  npm_ci=1
+  # Reuse only from a worktree (as checkout always did) or from a release that passes the deep check: never clone the
+  # packages of a damaged release, which is exactly what a heal of that release is replacing.
+  reuse=0
+  if [ -d "$live" ] && [ ! -L "$live" ]; then reuse=1
+  elif live_commit=$(release_head) && [ -n "$live_commit" ] &&
+    release_metadata deep "$releases/$live_commit" "$live_commit" "$live" >/dev/null; then reuse=1; fi
+  if [ "$reuse" = 1 ] && [ -d "$live/node_modules" ] && cmp -s "$live/package-lock.json" "$staging/package-lock.json"; then
+    if cp -cR "$live/node_modules" "$staging/node_modules"; then
+      release_flags nouchg "$staging/node_modules" && chmod -R u+w "$staging/node_modules" || return 1
+      npm_ci=0
+    elif [ -d "$staging/node_modules" ]; then release_remove "$staging/node_modules" || return 1; fi
+  fi
+  if [ "$npm_ci" = 1 ]; then
+    (cd "$staging" && PATH="/opt/homebrew/bin:$PATH" HUSKY=0 nice -n 10 npm ci --no-audit --no-fund) || return 1
+  fi
+  find "$staging" -mindepth 1 -maxdepth 1 -exec chmod -R a-w {} + &&
+    release_metadata write "$staging" "$commit" "$live" && chmod a-w "$staging" || return 1
+  # A rebuild from the ledger commit is trusted even when its digest differs from the ledger's (npm ci is not
+  # byte-reproducible); the new digest is reported back and recorded.
+  # The owner can create the manifest only while the staging root is writable.
+  find "$staging" -mindepth 1 -maxdepth 1 ! -type l -exec chflags -RP uchg {} + &&
+    find "$staging" -type l -exec chflags -h uchg {} + || return 1
+  release_publish "$staging" "$commit" || return 1
+  release_metadata deep "$releases/$commit" "$commit" "$live" &&
+    printf 'npmCi=%s\n' "$npm_ci"
+)
+
+release_link() {
+  "$PAL_NODE" - "$1" "$2" <<'JS'
+const fs = require('node:fs'), path = require('node:path');
+const [dest, target] = process.argv.slice(2);
+const next = dest + '.new.' + process.pid;
+fs.symlinkSync(path.relative(path.dirname(dest), target), next);
+try { fs.renameSync(next, dest); }
+finally { try { fs.unlinkSync(next); } catch (error) { if (error.code !== 'ENOENT') throw error; } }
+JS
+}
+
+# Swap the worktree and the link in one node process, back to back: pal-live is missing only between two rename(2)
+# calls, never across a git or shell step. migrate: worktree -> pal-live.legacy, link -> pal-live. restore: the reverse.
+release_swap() {
+  "$PAL_NODE" - "$1" "$live" "$legacy_dir" "${2:-}" <<'JS'
+const fs = require('node:fs'), path = require('node:path');
+const [mode, live, legacy, target] = process.argv.slice(2);
+const next = live + '.new.' + process.pid;
+if (mode === 'migrate') {
+  if (fs.existsSync(legacy)) throw new Error('迁移备份已经存在');
+  fs.symlinkSync(path.relative(path.dirname(live), target), next);
+  try { fs.renameSync(live, legacy); fs.renameSync(next, live); }
+  catch (error) { try { fs.unlinkSync(next); } catch {} throw error; }
+} else {
+  if (!fs.lstatSync(live).isSymbolicLink() || !fs.statSync(legacy).isDirectory()) throw new Error('无法恢复旧工作树');
+  fs.renameSync(live, next);
+  fs.renameSync(legacy, live);
+  fs.unlinkSync(next);
+}
+JS
+}
+
+release_switch() (
+  from=$1; to=$2; force_ci=${3:-0}
+  current=$(release_head) || return 1
+  if [ "${RELEASE_RESTORE_LEGACY:-0}" != 1 ] && git -C "$release_repo" cat-file -e "$to:src/release.ts" 2>/dev/null; then
+    [ -d "$releases/$to" ] || fail '目标版本目录缺失'
+    metadata=$(release_metadata quick "$releases/$to" "$to" "$live") || return 1
+    printf '%s\n' "$metadata"
+    if [ "$current" != "$to" ] || [ ! -L "$live" ]; then
+      if [ -z "$current" ] && [ ! -e "$live" ] && [ ! -L "$live" ] && [ -d "$legacy_dir" ]; then
+        current=$(git -C "$legacy_dir" rev-parse HEAD) || return 1
+        common=$(git -C "$legacy_dir" rev-parse --path-format=absolute --git-common-dir) || return 1
+        git --git-dir="$common" worktree repair "$legacy_dir" || return 1
+      fi
+      [ "$current" = "$from" ] || fail '切换前线上版本已变化'
+      if [ -d "$live" ] && [ ! -L "$live" ]; then
+        clean
+        [ ! -e "$legacy_dir" ] || fail '迁移备份已经存在'
+        common=$(git_live rev-parse --path-format=absolute --git-common-dir) || return 1
+        git_live push -q "$release_repo" "+HEAD:refs/legacy/$label" &&
+          release_swap migrate "$releases/$to" || return 1
+        if ! git --git-dir="$common" worktree repair "$legacy_dir"; then
+          release_swap restore && git --git-dir="$common" worktree repair "$live"
+          return 1
+        fi
+      else release_link "$live" "$releases/$to" || return 1; fi
+    fi
+    printf 'head=%s\nnpmCi=0\n' "$to"
+  else
+    if [ -L "$live" ]; then
+      [ "$current" = "$from" ] && [ -d "$legacy_dir" ] || fail '无法恢复旧工作树'
+      common=$(git -C "$legacy_dir" rev-parse --path-format=absolute --git-common-dir) || return 1
+      git -C "$legacy_dir" fetch -q "$release_repo" "$to" || return 1
+      release_swap restore && git --git-dir="$common" worktree repair "$live" || return 1
+      from=$(git_live rev-parse HEAD) || return 1
+    fi
+    change_git_code "$from" "$to" "$force_ci"
+  fi
+)
+
+release_heal() (
+  ledger=$1; expected=${2:-}
+  if [ -d "$live" ] && [ ! -L "$live" ]; then
+    from=$(release_head) || return 1
+    if [ "$from" != "$ledger" ]; then
+      release_prepare_repo &&
+        git_live fetch -q "$release_repo" "$ledger" &&
+        change_git_code "$from" "$ledger" 0 || return 1
+    fi
+  else
+    release_stage "$ledger" "$expected" || return 1
+    [ -d "$releases/$ledger" ] || fail '账本版本无法装成版本目录'
+    release_link "$live" "$releases/$ledger" || return 1
+  fi
+  printf 'healed=%s\n' "$ledger"
+)
+
+release_prune() (
+  live_target=$(release_head) || return 1
+  ios_target=$(readlink "$ios_link" 2>/dev/null || :)
+  in_use=$(lsof -n -P -F n 2>/dev/null) || fail '无法确认在用版本'
+  obsolete=$(printf '%s\n' "$in_use" | "$PAL_NODE" -e '
+const fs = require("node:fs"), path = require("node:path");
+const [root, ...keep] = process.argv.slice(1);
+const actual = fs.realpathSync(root);
+for (const line of fs.readFileSync(0, "utf8").split("\n")) {
+  for (const base of new Set([root, actual])) {
+    if (line.startsWith("n" + base + "/")) keep.push(line.slice(base.length + 2).split("/")[0]);
+  }
+}
+const versions = fs.readdirSync(root, { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && /^[a-f0-9]{40}$/.test(entry.name))
+  .map(entry => [entry.name, fs.statSync(path.join(root, entry.name)).mtimeMs])
+  .sort((a, b) => b[1] - a[1]);
+// Five old releases besides the one the link points at (keep[0]); other protected ones count toward the five.
+const current = keep[0];
+const protectedSet = new Set(versions.filter(([name]) => keep.includes(name)).map(([name]) => name));
+const old = () => [...protectedSet].filter(name => name !== current).length;
+for (const [name] of versions) {
+  if (protectedSet.has(name)) continue;
+  if (old() < 5) protectedSet.add(name);
+  else console.log(name);
+}
+  ' "$releases" "$live_target" "${ios_target##*/}" "$@") || return 1
+  # Move each out of the <sha> namespace first (one rename), so a crash mid-delete never leaves a half-removed,
+  # unsealed tree where stage or the link would take it for a release.
+  printf '%s\n' "$obsolete" | while IFS= read -r old; do
+    [ -n "$old" ] || continue
+    trash=$releases/.trash.$old.$$
+    chflags nouchg "$releases/$old" && chmod u+w "$releases/$old" && mv "$releases/$old" "$trash" &&
+      release_remove "$trash" || exit 1
+  done || return 1
+  find "$releases" -mindepth 1 -maxdepth 1 -name '.trash.*' -print |
+    while IFS= read -r stale; do release_remove "$stale" || exit 1; done || return 1
+  if [ -d "$releases/.quarantine" ]; then
+    find "$releases/.quarantine" -mindepth 1 -maxdepth 1 -mtime +7 -print |
+      while IFS= read -r old; do release_remove "$old" || exit 1; done
+  fi
+)

@@ -1,0 +1,1374 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="b" data-mark="p">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heya 设计稿</title>
+<style>
+:root {
+  --page: #e4e4ea;
+  --panel: #ffffff;
+  --phone-bg: #f2f2f7;
+  --card: #ffffff;
+  --card2: #f2f2f7;
+  --text: #000000;
+  --text2: #6c6c70;
+  --text3: #aeaeb2;
+  --sep: rgba(60, 60, 67, .16);
+  --accent: #007aff;
+  --accent-soft: rgba(0, 122, 255, .1);
+  --green: #34c759;
+  --green-soft: rgba(52, 199, 89, .14);
+  --red: #ff3b30;
+  --red-soft: rgba(255, 59, 48, .1);
+  --orange: #ff9500;
+  --orange-soft: rgba(255, 149, 0, .14);
+  --purple: #5856d6;
+  --purple-soft: rgba(88, 86, 214, .12);
+  --me: #007aff;
+  --me-text: #ffffff;
+  --pal: #ffffff;
+  --term-bg: #16161a;
+  --term-text: #d4d4d8;
+  --bar: rgba(249, 249, 249, .94);
+  --frame: #1b1b1f;
+  --shadow: 0 24px 60px rgba(0, 0, 0, .22);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0b0b0d;
+    --panel: #1c1c1e;
+    --phone-bg: #000000;
+    --card: #1c1c1e;
+    --card2: #2c2c2e;
+    --text: #ffffff;
+    --text2: #98989f;
+    --text3: #636366;
+    --sep: rgba(84, 84, 88, .55);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, .18);
+    --green: #30d158;
+    --green-soft: rgba(48, 209, 88, .18);
+    --red: #ff453a;
+    --red-soft: rgba(255, 69, 58, .16);
+    --orange: #ff9f0a;
+    --orange-soft: rgba(255, 159, 10, .18);
+    --purple: #5e5ce6;
+    --purple-soft: rgba(94, 92, 230, .2);
+    --me: #0a84ff;
+    --pal: #1c1c1e;
+    --term-bg: #0e0e10;
+    --bar: rgba(22, 22, 24, .94);
+    --frame: #2a2a2e;
+    --shadow: 0 24px 60px rgba(0, 0, 0, .6);
+  }
+}
+:root[data-theme="dark"] {
+  --page: #0b0b0d;
+  --panel: #1c1c1e;
+  --phone-bg: #000000;
+  --card: #1c1c1e;
+  --card2: #2c2c2e;
+  --text: #ffffff;
+  --text2: #98989f;
+  --text3: #636366;
+  --sep: rgba(84, 84, 88, .55);
+  --accent: #0a84ff;
+  --accent-soft: rgba(10, 132, 255, .18);
+  --green: #30d158;
+  --green-soft: rgba(48, 209, 88, .18);
+  --red: #ff453a;
+  --red-soft: rgba(255, 69, 58, .16);
+  --orange: #ff9f0a;
+  --orange-soft: rgba(255, 159, 10, .18);
+  --purple: #5e5ce6;
+  --purple-soft: rgba(94, 92, 230, .2);
+  --me: #0a84ff;
+  --pal: #1c1c1e;
+  --term-bg: #0e0e10;
+  --bar: rgba(22, 22, 24, .94);
+  --frame: #2a2a2e;
+  --shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--page);
+  color: var(--text);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+input, textarea { font: inherit; color: var(--text); }
+code, pre, .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+
+.layout { display: flex; gap: 40px; justify-content: center; align-items: flex-start; padding: 32px 16px 48px; min-height: 100%; }
+.side { width: 340px; flex: none; position: sticky; top: 32px; }
+.side h1 { font-size: 22px; margin: 0 0 4px; }
+.side .lead { color: var(--text2); margin: 0 0 20px; font-size: 14px; }
+.side h2 { font-size: 13px; text-transform: none; color: var(--text2); font-weight: 600; margin: 22px 0 8px; }
+.scen { display: flex; flex-direction: column; gap: 8px; }
+.scen button { text-align: left; background: var(--panel); border-radius: 12px; padding: 10px 14px; border: 1px solid var(--sep); }
+.scen button:hover { border-color: var(--accent); }
+.scen b { display: block; font-size: 14px; }
+.scen span { display: block; color: var(--text2); font-size: 12.5px; margin-top: 2px; }
+.note { background: var(--panel); border: 1px solid var(--sep); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--text2); }
+.note b { color: var(--text); }
+.note ul { margin: 6px 0 0; padding-left: 18px; }
+.theme-row { display: flex; gap: 6px; margin-top: 8px; }
+.theme-row button { padding: 5px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--sep); font-size: 12.5px; }
+.theme-row button.on { border-color: var(--accent); color: var(--accent); }
+
+.phone {
+  width: 393px; height: 852px; flex: none; border-radius: 56px; border: 12px solid var(--frame);
+  background: var(--phone-bg); position: relative; overflow: hidden; box-shadow: var(--shadow);
+}
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.statusbar { height: 50px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font-weight: 600; font-size: 15px; position: relative; z-index: 3; }
+.island { position: absolute; left: 50%; top: 10px; width: 120px; height: 34px; margin-left: -60px; background: #000; border-radius: 20px; }
+.sb-icons { display: flex; gap: 6px; align-items: center; }
+.sb-icons svg { display: block; }
+
+.header { flex: none; padding: 4px 16px 10px; background: var(--phone-bg); border-bottom: .5px solid var(--sep); display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.header .title { font-size: 17px; font-weight: 600; flex: 1; min-width: 0; }
+.header .title small { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 400; color: var(--text2); }
+.header .big { font-size: 30px; font-weight: 700; flex: 1; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; flex: none; }
+.dot.warn { background: var(--orange); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.hbtn { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }
+.back { color: var(--accent); display: flex; align-items: center; gap: 2px; font-size: 17px; }
+
+.content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 12px 16px; scroll-behavior: auto; }
+.content::-webkit-scrollbar { width: 0; }
+
+.tabbar { flex: none; display: flex; background: var(--bar); border-top: .5px solid var(--sep); padding: 6px 4px 26px; backdrop-filter: blur(20px); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; color: var(--text3); position: relative; }
+.tab.on { color: var(--accent); }
+.tab .badge { position: absolute; top: -3px; left: 50%; margin-left: 6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; padding: 0 5px; }
+
+/* chat */
+.day { text-align: center; color: var(--text2); font-size: 12px; margin: 6px 0 10px; }
+.msg { display: flex; flex-direction: column; margin: 6px 0; }
+.msg.me { align-items: flex-end; }
+.msg .meta { font-size: 11px; color: var(--text3); margin: 0 8px 3px; display: flex; gap: 6px; align-items: center; }
+.src { font-size: 10.5px; padding: 1px 6px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); font-weight: 600; }
+.bubble { max-width: 84%; padding: 8px 12px; border-radius: 18px; background: var(--pal); word-wrap: break-word; }
+.me .bubble { background: var(--me); color: var(--me-text); border-bottom-right-radius: 6px; }
+.pal .bubble { border-bottom-left-radius: 6px; }
+.bubble p { margin: 0 0 6px; } .bubble p:last-child { margin: 0; }
+.bubble ol, .bubble ul { margin: 2px 0 6px; padding-left: 20px; }
+.bubble code { font-size: 12.5px; background: var(--card2); padding: 1px 4px; border-radius: 4px; }
+.me .bubble code { background: rgba(255,255,255,.2); }
+.bubble pre { background: var(--term-bg); color: var(--term-text); padding: 10px; border-radius: 10px; font-size: 11.5px; overflow-x: auto; margin: 6px 0; line-height: 1.5; }
+.bubble pre .k { color: #ff7ab2; } .bubble pre .s { color: #fc6a5d; } .bubble pre .f { color: #67b7a4; } .bubble pre .c { color: #7f8c98; }
+.bubble table { border-collapse: collapse; font-size: 12.5px; margin: 6px 0; width: 100%; }
+.bubble th, .bubble td { border-bottom: .5px solid var(--sep); padding: 4px 6px; text-align: left; vertical-align: top; }
+.bubble th { color: var(--text2); font-weight: 600; }
+.img-bubble { width: 200px; border-radius: 16px; overflow: hidden; background: var(--card); }
+.img-bubble .ph { height: 130px; background: linear-gradient(135deg, #5b8def, #9b6dff 60%, #f093a9); position: relative; }
+.img-bubble .ph::after { content: ""; position: absolute; left: 14px; right: 14px; top: 16px; height: 70px; border-radius: 8px; background: rgba(255,255,255,.85); box-shadow: 0 10px 0 -2px rgba(255,255,255,.4); }
+.img-bubble .cap { font-size: 12px; padding: 6px 10px; color: var(--text2); }
+
+.card { background: var(--card); border-radius: 16px; padding: 12px 14px; margin: 6px 0; max-width: 92%; }
+.card.wide { max-width: 100%; }
+.card .kind { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.kind.appr { color: var(--orange); } .kind.q { color: var(--accent); } .kind.plan { color: var(--purple); } .kind.stat { color: var(--green); }
+.card h4 { margin: 0 0 4px; font-size: 15px; }
+.card .cmd { font-size: 12px; background: var(--card2); border-radius: 8px; padding: 7px 9px; margin: 6px 0; overflow-x: auto; white-space: pre; }
+.card .why { font-size: 12.5px; color: var(--text2); }
+.card ol { margin: 4px 0 6px; padding-left: 20px; font-size: 14px; }
+.row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 11px; font-weight: 600; font-size: 14.5px; text-align: center; }
+.btn.pri { background: var(--accent); color: #fff; }
+.btn.ok { background: var(--green); color: #fff; }
+.btn.no { background: var(--red-soft); color: var(--red); }
+.btn.sec { background: var(--card2); color: var(--accent); }
+.btn.opt { background: var(--accent-soft); color: var(--accent); flex-basis: 100%; text-align: left; font-weight: 500; }
+.done { margin-top: 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 10px; }
+.done.ok { background: var(--green-soft); color: var(--green); }
+.done.no { background: var(--red-soft); color: var(--red); }
+.late { margin-top: 8px; font-size: 12.5px; color: var(--text2); }
+.bubble .quote { font-size: 12.5px; opacity: .85; border-left: 2px solid currentColor; padding-left: 8px; margin-bottom: 5px; }
+.done.info { background: var(--accent-soft); color: var(--accent); }
+.hl { animation: hl 1.6s ease-out 2; }
+@keyframes hl { 0% { box-shadow: 0 0 0 3px var(--orange); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.progress { background: var(--card); border-radius: 16px; padding: 10px 14px; margin: 6px 0; max-width: 92%; font-size: 13px; }
+.progress .top { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.progress .top .t { margin-left: auto; color: var(--text2); font-weight: 400; font-variant-numeric: tabular-nums; }
+.progress ul { list-style: none; padding: 0; margin: 8px 0 0; color: var(--text2); }
+.progress li { display: flex; gap: 6px; padding: 2px 0; }
+.progress li .ck { color: var(--green); width: 14px; flex: none; }
+.progress li.cur { color: var(--text); }
+.progress li.cur .ck { color: var(--accent); }
+.progress .wait { margin-top: 8px; color: var(--orange); font-weight: 600; }
+
+.composer { flex: none; background: var(--bar); border-top: .5px solid var(--sep); padding: 8px 10px 8px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+.chips::-webkit-scrollbar { height: 0; }
+.chip { flex: none; padding: 5px 11px; border-radius: 14px; background: var(--card); border: .5px solid var(--sep); font-size: 13px; color: var(--accent); }
+.inputrow { display: flex; gap: 8px; align-items: flex-end; }
+.plus { width: 34px; height: 34px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--text2); flex: none; }
+.field { flex: 1; min-height: 34px; border-radius: 18px; border: .5px solid var(--sep); background: var(--card); padding: 6px 14px; outline: none; }
+.send { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+.send:disabled { background: var(--text3); }
+.hint { font-size: 11.5px; color: var(--text2); padding: 0 4px 6px; }
+
+/* list groups */
+.seg { display: flex; background: var(--card2); border-radius: 9px; padding: 2px; margin: 0 0 12px; }
+.seg button { flex: 1; padding: 5px; border-radius: 7px; font-size: 13px; font-weight: 500; }
+.seg button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.group { background: var(--card); border-radius: 14px; overflow: hidden; margin-bottom: 16px; }
+.group-title { font-size: 12.5px; color: var(--text2); margin: 0 6px 6px; }
+.cell { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: .5px solid var(--sep); text-align: left; width: 100%; }
+.cell:last-child { border-bottom: 0; }
+.cell .main { flex: 1; min-width: 0; }
+.cell .main b { display: block; font-weight: 500; }
+.cell .main span { display: block; font-size: 12.5px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell .val { color: var(--text2); font-size: 14px; }
+.chev { color: var(--text3); }
+.pill { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 10px; flex: none; }
+.pill.running { background: var(--accent-soft); color: var(--accent); }
+.pill.idle { background: var(--orange-soft); color: var(--orange); }
+.pill.done { background: var(--green-soft); color: var(--green); }
+.pill.failed { background: var(--red-soft); color: var(--red); }
+.pill.closed { background: var(--card2); color: var(--text2); }
+.empty { text-align: center; color: var(--text2); padding: 40px 20px; }
+
+.task { background: var(--card); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; display: block; width: 100%; text-align: left; }
+.task .l1 { display: flex; align-items: center; gap: 8px; }
+.task .no { color: var(--text2); font-variant-numeric: tabular-nums; font-size: 13px; }
+.task .name { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task .l2 { font-size: 12.5px; color: var(--text2); margin-top: 4px; display: flex; gap: 10px; }
+.task .bar { height: 4px; border-radius: 2px; background: var(--card2); margin-top: 8px; overflow: hidden; }
+.task .bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+.term { background: var(--term-bg); color: var(--term-text); border-radius: 14px; padding: 12px; font-size: 11px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; min-height: 380px; }
+.term .g { color: #4ade80; } .term .y { color: #facc15; } .term .d { color: #71717a; } .term .b { color: #60a5fa; } .term .m { color: #e879f9; }
+.term-meta { font-size: 12px; color: var(--text2); display: flex; justify-content: space-between; margin: 0 4px 8px; }
+.report { background: var(--card); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+.report .rt { font-size: 11.5px; color: var(--text2); margin-bottom: 3px; display: flex; gap: 6px; align-items: center; }
+.report.owner { border-left: 3px solid var(--purple); }
+.tag-owner { font-size: 10.5px; padding: 1px 6px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); font-weight: 600; }
+
+.search { display: flex; align-items: center; gap: 6px; background: var(--card2); border-radius: 10px; padding: 7px 10px; margin-bottom: 12px; color: var(--text2); }
+.search input { border: 0; background: none; outline: none; flex: 1; }
+.mem { background: var(--card); border-radius: 14px; padding: 11px 14px; margin-bottom: 8px; display: block; width: 100%; text-align: left; }
+.mem p { margin: 0; font-size: 14.5px; }
+.mem small { color: var(--text2); font-size: 12px; }
+mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
+
+/* overlays */
+.banner { position: absolute; left: 10px; right: 10px; top: 52px; z-index: 20; background: var(--bar); backdrop-filter: blur(24px); border-radius: 20px; padding: 11px 14px; display: flex; gap: 10px; align-items: center; box-shadow: 0 8px 30px rgba(0,0,0,.2); transform: translateY(-160px); opacity: 0; pointer-events: none; transition: transform .35s cubic-bezier(.2,.9,.3,1.2), opacity .2s; text-align: left; width: calc(100% - 20px); }
+.banner.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+.appicon { width: 38px; height: 38px; border-radius: 9px; flex: none; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; background: linear-gradient(145deg, #3a7bfd, #7b5cff); }
+.appicon.bark { background: linear-gradient(145deg, #ff6b4a, #ff2d55); }
+.banner .bt { flex: 1; min-width: 0; }
+.banner .bt b { display: flex; justify-content: space-between; font-size: 14px; }
+.banner .bt b small { font-weight: 400; color: var(--text2); font-size: 12px; }
+.banner .bt span { font-size: 13.5px; display: block; }
+
+.lock { position: absolute; inset: 0; z-index: 30; background: linear-gradient(170deg, #1d2b4f 0%, #4b2e6b 55%, #b2577a 100%); color: #fff; display: none; flex-direction: column; align-items: center; }
+.lock.show { display: flex; }
+.lock .ltime { font-size: 84px; font-weight: 700; line-height: 1; margin-top: 70px; letter-spacing: -2px; }
+.lock .ldate { font-size: 18px; margin-top: 18px; opacity: .9; }
+.lock .stack { width: calc(100% - 20px); margin-top: auto; margin-bottom: 120px; display: flex; flex-direction: column; gap: 8px; }
+.lnotif { background: rgba(255,255,255,.22); backdrop-filter: blur(20px); border-radius: 20px; padding: 11px 14px; display: flex; gap: 10px; align-items: center; color: #fff; text-align: left; width: 100%; }
+.lnotif .bt { flex: 1; min-width: 0; }
+.lnotif .bt b { display: flex; justify-content: space-between; font-size: 14px; }
+.lnotif .bt b small { font-weight: 400; opacity: .75; font-size: 12px; }
+.lnotif .bt span { font-size: 13.5px; display: block; }
+.lnotif.old { opacity: .75; transform: scale(.97); }
+.lock .lhint { position: absolute; bottom: 52px; font-size: 13px; opacity: .8; }
+.lock .home { position: absolute; bottom: 10px; width: 134px; height: 5px; border-radius: 3px; background: #fff; }
+
+.sheet-wrap { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,.35); display: none; align-items: flex-end; }
+.sheet-wrap.show { display: flex; }
+.sheet { background: var(--phone-bg); width: 100%; border-radius: 14px 14px 0 0; padding: 8px 16px 34px; max-height: 88%; overflow-y: auto; }
+.sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--text3); margin: 0 auto 10px; }
+.sheet .sh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; position: sticky; top: -8px; z-index: 1; background: var(--phone-bg); padding: 8px 0; }
+.sheet .sh b { font-size: 17px; }
+.sheet textarea { width: 100%; min-height: 150px; border-radius: 12px; border: .5px solid var(--sep); background: var(--card); padding: 10px 12px; outline: none; resize: none; line-height: 1.5; }
+.sheet .cnt { font-size: 12px; color: var(--text2); text-align: right; margin-top: 4px; }
+
+.pair { position: absolute; inset: 0; z-index: 28; background: #000; color: #fff; display: none; flex-direction: column; align-items: center; padding: 70px 24px 40px; text-align: center; }
+.pair.show { display: flex; }
+.pair h3 { font-size: 22px; margin: 18px 0 6px; }
+.pair p { color: #a1a1aa; font-size: 14px; margin: 0; }
+.finder { width: 240px; height: 240px; margin-top: 40px; position: relative; border-radius: 28px; background: radial-gradient(circle at 50% 50%, #27272a, #0a0a0a); display: grid; place-items: center; }
+.finder::before { content: ""; position: absolute; inset: 0; border-radius: 28px; border: 3px solid #fff; clip-path: polygon(0 0, 22% 0, 22% 3%, 3% 3%, 3% 22%, 0 22%, 0 78%, 3% 78%, 3% 97%, 22% 97%, 22% 100%, 78% 100%, 78% 97%, 97% 97%, 97% 78%, 100% 78%, 100% 22%, 97% 22%, 97% 3%, 78% 3%, 78% 0, 100% 0, 100% 100%, 0 100%); }
+.qr { width: 150px; height: 150px; background:
+  conic-gradient(#fff 25%, #000 0 50%, #fff 0 75%, #000 0) 0 0 / 18.75px 18.75px; border-radius: 6px; opacity: .85; filter: contrast(1.2); }
+.qr.scan { animation: scanp .9s ease-in-out infinite; }
+@keyframes scanp { 50% { opacity: .35; } }
+.psteps { margin-top: 30px; text-align: left; font-size: 14px; color: #d4d4d8; min-height: 90px; }
+.psteps div { padding: 3px 0; }
+.psteps .okk { color: #4ade80; }
+.pair .btn { flex: none; width: 100%; margin-top: auto; }
+
+.toast { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%) translateY(20px); background: rgba(40,40,44,.95); color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 13.5px; z-index: 40; opacity: 0; transition: all .25s; pointer-events: none; white-space: nowrap; display: flex; gap: 12px; align-items: center; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+.toast button { color: #64d2ff; font-weight: 600; }
+
+@media (max-width: 860px) {
+  .layout { flex-direction: column-reverse; align-items: center; gap: 24px; padding: 0 0 32px; }
+  .side { position: static; width: 100%; max-width: 420px; padding: 0 16px; }
+  .phone { width: 100%; max-width: 430px; height: 100vh; height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }
+}
+</style>
+<style>
+.pinwrap { position: sticky; top: -12px; z-index: 2; margin: -12px -12px 10px; background: var(--phone-bg); }
+.pinbar { padding: 10px 16px; background: var(--card); border-bottom: .5px solid var(--sep); color: var(--orange); font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; }
+.send.stop { background: var(--red); }
+.send.stop i { width: 11px; height: 11px; border-radius: 2px; background: #fff; display: block; }
+.linkbtn { color: var(--accent); font-size: 13px; margin-top: 6px; }
+.divider { text-align: center; color: var(--text2); font-size: 12px; margin: 16px 0; display: flex; align-items: center; gap: 10px; }
+.divider::before, .divider::after { content: ""; flex: 1; height: .5px; background: var(--sep); }
+.card .sub { font-size: 13px; color: var(--text2); }
+.sheet .card { max-width: 100%; margin: 0 0 10px; }
+.card .from.pal { color: var(--accent); }
+.sheet .card[data-goitem] { cursor: pointer; }
+.sheet .card[data-goitem]:active { background: var(--card2); }
+.sheet .msgtext { color: var(--text2); font-size: 14px; margin: 0 0 16px; }
+.turn { background: var(--card); border-radius: 16px; padding: 11px 14px 12px; max-width: 92%; }
+.turn .ttop { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+.turn .ttop .t { margin-left: auto; color: var(--text2); font-weight: 400; font-variant-numeric: tabular-nums; }
+.turn .steps { list-style: none; padding: 0; margin: 6px 0 0; color: var(--text2); font-size: 13px; }
+.turn .steps li { display: flex; gap: 6px; padding: 1px 0; }
+.turn .steps .ck { color: var(--green); width: 14px; flex: none; }
+.turn .steps li.cur { color: var(--text); } .turn .steps li.cur .ck { color: var(--accent); }
+.turn .inner { border: 1px solid var(--sep); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.turn .inner h4 { margin: 0 0 4px; font-size: 15px; }
+.turn .inner ol { margin: 4px 0 6px; padding-left: 20px; font-size: 14px; }
+.turn .treply { margin-top: 10px; padding-top: 10px; border-top: .5px solid var(--sep); }
+.turn .treply p { margin: 0 0 6px; } .turn .treply p:last-child { margin: 0; }
+.turn .treply table { border-collapse: collapse; font-size: 12.5px; margin: 6px 0; width: 100%; }
+.turn .treply th, .turn .treply td { border-bottom: .5px solid var(--sep); padding: 4px 6px; text-align: left; }
+.turn .treply th { color: var(--text2); font-weight: 600; }
+.turn .treply code { font-size: 12.5px; background: var(--card2); padding: 1px 4px; border-radius: 4px; }
+.turn .sub { font-size: 13px; color: var(--text2); }
+.turn .cmd { font-size: 12px; background: var(--card2); border-radius: 8px; padding: 7px 9px; margin: 6px 0; overflow-x: auto; white-space: pre; }
+.card.taskreq { border-left: 3px solid var(--purple); }
+.card .from { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--purple); margin-bottom: 6px; }
+.other { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+.other input { flex: 1; min-width: 0; border: .5px solid var(--sep); background: var(--card2); border-radius: 10px; padding: 7px 10px; outline: none; font-size: 14px; }
+.other button.att { background: var(--card2); color: var(--text2); }
+.other button.att svg { width: 16px; height: 16px; }
+.atts { display: flex; gap: 6px; margin-top: 8px; }
+.atts.tray { margin: 2px 4px 8px; }
+.atts.tray .th { width: 56px; height: 56px; }
+.imgs { display: grid; gap: 4px; margin-bottom: 4px; }
+.imgs .ph { width: 96px; height: 96px; border-radius: 12px; background: linear-gradient(135deg, #5b8def, #a06bff 60%, #f093a6); }
+.imgs.one .ph { width: 200px; height: 130px; border-radius: 16px; }
+.atts .th { width: 46px; height: 46px; border-radius: 8px; background: linear-gradient(135deg, #5b8def, #a06bff 60%, #f093a6); position: relative; }
+.atts .th button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
+.other button { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+
+/* ---------- 交互动效：轻、短、不闪；系统开了「减少动态效果」就全关 ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes hlwarm { 0%, 35% { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }
+.enter { animation: rise .26s cubic-bezier(.2, .8, .2, 1) both; }
+.steps li.enter { animation: rise .22s ease-out both; }
+.done.enter { animation: fade .3s ease-out both; }
+.sheet-wrap.show { animation: fade .2s ease-out both; }
+.sheet-wrap.show .sheet { animation: sheetUp .3s cubic-bezier(.2, .8, .2, 1) both; }
+:is(.btn, .send, .plus, .pinbar, .other button, .tab, .task, .cell, .chip) { transition: transform .12s ease, opacity .12s ease; }
+:is(.btn, .send, .plus, .pinbar, .other button, .task, .cell, .chip):active, .pressing { transform: scale(.97); opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .enter, .steps li.enter, .done.enter, .sheet-wrap.show, .sheet-wrap.show .sheet, .hl { animation: none !important; } }
+
+/* ---------- 自动演示：手指 + 左边的说明 ---------- */
+#finger { position: fixed; z-index: 1000; left: -60px; top: -60px; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(43, 36, 32, .2); border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 2px 10px rgba(0, 0, 0, .2); pointer-events: none; opacity: 0; transition: left .5s cubic-bezier(.3, .7, .3, 1), top .5s cubic-bezier(.3, .7, .3, 1), opacity .25s, transform .15s, background-color .15s; }
+#finger.on { opacity: 1; }
+#finger.down { transform: scale(.78); background: rgba(196, 81, 47, .35); }
+.democap { display: none; margin-top: 10px; background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; }
+.democap.on { display: block; }
+.democap .dn { font-size: 12px; color: var(--text2); display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.democap .dn button { color: var(--accent); font-size: 12.5px; flex: none; }
+.democap .dt { font-size: 15px; line-height: 1.55; min-height: 48px; }
+.scen.demo button.run { border-color: var(--accent); }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="skins.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <h1>Heya 原型</h1>
+    <p class="lead">可以点。数据是假的。</p>
+
+    <h2>看交互（自动演示）</h2>
+    <div class="democap" style="margin:0 0 10px" id="democap"><div class="dn"><span id="demostep"></span><button id="demostop">停止</button></div><div class="dt" id="demotext"></div></div>
+    <div class="scen demo">
+      <button data-demo="all"><b>全部连着看</b><span>七段，两分钟左右；随时可以停</span></button>
+      <button data-demo="answer"><b>pal 问你，点一下就行</b><span>卡片作答、收起，pal 接着做</span></button>
+      <button data-demo="inbox"><b>找到所有等你的事</b><span>提醒条 → 清单 → 就地回 → 跳回原处</span></button>
+      <button data-demo="cut"><b>没回答就聊别的</b><span>卡片标「被打断」，之后还能补答</span></button>
+      <button data-demo="image"><b>发图片</b><span>选的图先放着，和文字一起发</span></button>
+      <button data-demo="lock"><b>手机锁着时</b><span>点通知，直接到那件事</span></button>
+      <button data-demo="task"><b>看后台任务</b><span>汇报、屏幕、去回复</span></button>
+      <button data-demo="restart"><b>让 pal 重新开始</b><span>换会话不用等，消息先排队</span></button>
+    </div>
+
+    <h2>试试这些情况</h2>
+    <div class="scen">
+      <button data-scen="fg"><b>正开着 App，任务请求允许</b><span>顶部弹出提醒</span></button>
+      <button data-scen="bark"><b>手机锁着，任务请求允许</b><span>锁屏收到通知，点开直接到那件事</span></button>
+      <button data-scen="discord"><b>你在 Discord 里先回了</b><span>App 里那件事自动变成「已允许」</span></button>
+      <button data-scen="many"><b>一下来了很多事</b><span>点顶部「N 件事等你回」，清单可以上下滑</span></button>
+      <button data-scen="close"><b>pal 要关掉一个任务</b><span>先问你，允许了才关</span></button>
+      <button data-scen="relay"><b>你让 pal 转告任务</b><span>回复里写明转告了什么，任务汇报里也看得到</span></button>
+      <button data-scen="net"><b>出门换了网络</b><span>自动重连，不用管</span></button>
+      <button data-scen="pair"><b>第一次打开 App</b><span>扫一下 Mac 上的二维码</span></button>
+      <button data-scen="reset"><b>重来</b><span>回到初始数据</span></button>
+    </div>
+
+    <h2>这一页</h2>
+    <div class="note" id="note"></div>
+
+    <h2>风格</h2>
+    <div class="theme-row">
+      <button data-skin-set="b" class="on">B 温暖（选定）</button>
+    </div>
+    <h2>头像</h2>
+    <div class="theme-row">
+      <button data-mark-set="p" class="on">字母 p（选定）</button>
+      <button data-mark-set="rings">双环</button>
+      <button data-mark-set="bubble">气泡</button>
+    </div>
+    <h2>看过没选的</h2>
+    <div class="theme-row">
+      <button data-skin-set="o">O</button>
+      <button data-skin-set="a">A</button>
+      <button data-skin-set="c">C</button>
+      <button data-skin-set="g1">G1</button>
+      <button data-skin-set="g2">G2</button>
+      <button data-skin-set="g3">G3</button>
+    </div>
+    <h2>外观</h2>
+    <div class="theme-row">
+      <button data-theme-set="auto" class="on">跟随系统</button>
+      <button data-theme-set="light">浅色</button>
+      <button data-theme-set="dark">深色</button>
+    </div>
+  </aside>
+
+  <div class="phone" id="phone">
+    <div class="screen">
+      <div class="statusbar">
+        <span>9:41</span><div class="island"></div>
+        <span class="sb-icons">
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .4C5.2.4 2.7 1.5.8 3.3L2 4.6a8.6 8.6 0 0 1 6-2.4zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.7 6.7 0 0 0 8 4c-1.8 0-3.4.7-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3zm0 3.5c-.6 0-1.1.2-1.5.6L8 11.6l1.5-1.7c-.4-.4-.9-.6-1.5-.6z"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><rect x="24.5" y="4.5" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".4"/></svg>
+        </span>
+      </div>
+      <div class="header" id="header"></div>
+      <div class="content" id="content"></div>
+      <div id="footer"></div>
+      <div class="tabbar" id="tabbar"></div>
+    </div>
+
+    <button class="banner" id="banner"></button>
+
+    <div class="lock" id="lock">
+      <div class="ltime">9:41</div>
+      <div class="ldate">10月22日 星期四</div>
+      <div class="stack" id="lockstack"></div>
+      <div class="lhint">点通知打开</div>
+      <div class="home"></div>
+    </div>
+
+    <div class="sheet-wrap" id="sheetwrap"><div class="sheet" id="sheet"></div></div>
+
+    <div class="pair" id="pair">
+      <div class="appicon" style="width:64px;height:64px;border-radius:15px;font-size:26px">p</div>
+      <h3>连接你的 pal</h3>
+      <p>在 Mac 上运行 <code>pal app pair</code>，<br>扫一下出现的二维码</p>
+      <div class="finder"><div class="qr" id="qr"></div></div>
+      <div class="psteps" id="psteps"></div>
+      <button class="btn pri" id="pairbtn">模拟扫到二维码</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const I = {
+    chat: '<svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.7 2 11.2c0 2.5 1.4 4.8 3.6 6.3L5 21l3.9-2.2c1 .3 2 .4 3.1.4 5.5 0 10-3.7 10-8.2S17.5 3 12 3z"/></svg>',
+    tasks: '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6M7 17h8"/></svg>',
+    gear: '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
+    send: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+    sendSm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+    plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    back: '<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"/></svg>',
+    chev: '<svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 1.5l5 5-5 5"/></svg>',
+    search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
+  };
+
+  // ---------- data ----------
+  // 聊天里只有两种 pal 的东西：pal 自己的「一轮回复」（turn，一整块），和任务发来的请求（带紫色任务标头）。
+  function initialData() {
+    return {
+      items: {
+        p1: { id: 'p1', type: 'plan', title: '分三步做，可以吗？', steps: ['整理消息发送的代码', '让 Discord 和 App 能同时收消息', '长消息不再按 2000 字切开'], status: 'done', result: '已同意' },
+        a3: { id: 'a3', type: 'approval', task: 13, t: '08:47', title: '允许上传修好的代码？', sub: '修好了串号的问题，要推送到 GitHub。', cmd: 'git push origin fix/codex-hook-token', status: 'open' },
+        a1: { id: 'a1', type: 'approval', task: 14, t: '09:20', title: '允许删除旧的编译文件？', sub: '清掉上次编译留下的文件，再跑一遍检查。', cmd: 'rm -rf dist/ .cache/tsbuild', status: 'open' },
+        q1: { id: 'q1', type: 'question', title: '要把 /ask 从命令列表里删掉吗？', sub: '它是旧版留下的，现在用不到。', options: ['删掉', '先留着'], status: 'open' },
+        a5: { id: 'a5', type: 'approval', title: '允许重启 pal？', sub: '改完要重启一下 Discord 才会刷新命令列表，大约 5 秒。', cmd: 'launchctl kickstart -k gui/$UID/<label>.pal', status: 'open' }
+      },
+      turns: {
+        t1: { id: 't1', state: 'done', start: '08:41', took: '0:20', steps: ['开了任务 #13 去查'], items: [], reply: '<p>好，我开了任务 #13 去查，查到了告诉你。</p>' },
+        t2: { id: 't2', state: 'done', start: '09:12', took: '1:05', steps: ['读了 App 方案', '拆成三步'], items: ['p1'], reply: '<p>第一步交给任务 #14 了，进度在「任务」里。</p><table><tr><th>步骤</th><th>状态</th></tr><tr><td>整理消息发送的代码</td><td>任务 #14 在做</td></tr><tr><td>Discord 和 App 同时收消息</td><td>等第一步</td></tr><tr><td>长消息不再切开</td><td>等第一步</td></tr></table>' },
+        t3: { id: 't3', state: 'wait', startMs: Date.now() - 78000, start: '09:24', steps: ['看了截图', '找到旧版留下的 /ask'], items: ['q1'], reply: '' }
+      },
+      messages: [
+        { id: 'm0', kind: 'divider', text: 'pal 换了个新会话（昨天聊的已经记下）' },
+        { id: 'm1', who: 'me', src: 'discord', t: '08:41', html: '<p>帮我查一下两个任务同时跑会串号的问题</p>' },
+        { id: 'm2', kind: 'turn', turn: 't1', src: 'discord' },
+        { id: 'm3', kind: 'req', item: 'a3' },
+        { id: 'm4', who: 'me', t: '09:12', html: '<p>App 的准备工作可以开始了</p>' },
+        { id: 'm5', kind: 'turn', turn: 't2' },
+        { id: 'm6', kind: 'req', item: 'a1' },
+        { id: 'm7', who: 'me', kind: 'image', t: '09:24', cap: '截图.png' },
+        { id: 'm8', who: 'me', t: '09:24', html: '<p>Discord 的命令列表里还有多余的，看下</p>' },
+        { id: 'm9', kind: 'turn', turn: 't3' }
+      ],
+      tasks: [
+        { no: 14, name: '整理消息发送的代码', status: 'waiting', item: 'a1', since: Date.now() - 16 * 60000, now: '等你允许删除旧的编译文件',
+          reports: [{ t: '09:15', text: '开始了。' }, { t: '09:20', text: '代码改好了，要先清掉旧的编译文件再检查，等你允许。' }] },
+        { no: 13, name: '修两个任务同时跑会串号的问题', status: 'waiting', item: 'a3', since: Date.now() - 53 * 60000, now: '等你允许上传',
+          reports: [{ t: '08:44', text: '开始查。' }, { t: '08:46', text: '找到原因了：两个任务同时跑时，会拿错对方的身份凭证。已经改好，等你允许上传。' }] },
+        { no: 12, name: '写每日复盘的方案', status: 'done', end: '昨天 21:10', now: '写完了，等你看',
+          reports: [{ t: '昨天 21:10', text: '写完了，等你看。' }] },
+        { no: 11, name: '下载 Ikaga 的更新说明', status: 'failed', end: '昨天 19:02', now: '网络不通，没下成',
+          reports: [{ t: '昨天 19:02', text: '网络不通，试了 3 次都没成功，先停了。' }] }
+      ],
+      memory: [
+        { id: 1, text: '汇报用中文，先说结论和要我做的事，再说细节。', t: '10月14日' },
+        { id: 2, text: '公开仓库里不放私人信息：域名、设备号、局域网地址都用占位符；密钥存 Bitwarden。', t: '10月14日' },
+        { id: 3, text: 'pal 跑测试和部署用 Node 25。', t: '10月16日' },
+        { id: 4, text: '提交用 UTC 时间；推送前先问我。', t: '10月18日' },
+        { id: 5, text: '手机通知只发需要我允许、要我回答的事。', t: '10月21日' },
+        { id: 6, text: '班车 App 每 30 分钟检查一次，快过期就自动重装。', t: '10月21日' }
+      ],
+      nextMem: 7, nextTurn: 4,
+      model: 'claude-opus-5-5', effort: 'high'
+    };
+  }
+
+  let D = initialData();
+  const S = { tab: 'chat', task: null, taskSeg: 'rep', page: null, conn: 'home', memQ: '', highlight: null, footer: null, scrollBottom: true, cmdOpen: {}, stepsOpen: {}, att: {}, draft: {}, chatAtt: 0 };
+
+  const $ = sel => document.querySelector(sel);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const now = () => '09:' + String(40 + (new Date().getSeconds() % 19)).padStart(2, '0');
+  const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const ago = ms => { const m = Math.floor(ms / 60000); return m < 60 ? m + ' 分钟' : Math.floor(m / 60) + ' 小时'; };
+  const openItems = () => Object.values(D.items).filter(i => i.status === 'open' && shown(i.id));
+  const shown = id => D.messages.some(m => m.item === id) || Object.values(D.turns).some(t => t.items.includes(id));
+  const curTurn = () => Object.values(D.turns).find(t => t.state !== 'done');
+  const working = () => { const t = curTurn(); return !!t && t.state === 'run'; };
+  const task = no => D.tasks.find(x => x.no === no);
+  const live = t => t.status === 'running' || t.status === 'waiting';
+
+  const NOTES = {
+    chat: '<b>聊天</b><ul><li>pal 的每次回复是一整块：上面是状态和做过的步骤，要你回答的问题就在块里，做完回复也在块里。</li><li>带紫色「任务 #…」标头的，是任务发来的请求，点标头看那个任务。</li><li>选项都不合适，就在「其他回答…」里自己写。</li><li>聊天框发的话只给 pal，不会替你回答卡片上的事；pal 在等你回答时发新消息，那一轮就结束，问题留着可以补答，补的回答作为新消息发给 pal。</li><li>顶部「几件事等你回」点开是一张清单，列出所有等你的事，可以就地回；点卡片其他地方跳到聊天里的原处。</li><li>pal 在忙时，发送键变成停止键。</li><li>灰色分隔线是 pal 换了新会话：每天第一次聊、或聊得太长时自动换，之前的事它记下了。想手动换，在「设置 → 让 pal 重新开始」。</li></ul>',
+    tasks: '<b>任务</b><ul><li>pal 交出去单独做的活儿，分「等你 / 在做 / 结束」。</li><li>点进去看汇报或屏幕，也能直接跟它说话。</li></ul>',
+    gear: '<b>设置</b>：记忆、连接、通知、模型。平时不用来。'
+  };
+
+  // ---------- render ----------
+  function render() {
+    const content = $('#content');
+    const keep = content.scrollTop;
+    renderHeader();
+    content.innerHTML = renderContent();
+    renderFooter();
+    renderTabbar();
+    $('#note').innerHTML = NOTES[S.tab];
+    if (S.inbox) renderInbox();
+    if (S.scrollBottom) { content.scrollTop = content.scrollHeight; S.scrollBottom = false; }
+    else content.scrollTop = keep;
+    if (S.highlight) {
+      const el = content.querySelector('[data-card="' + S.highlight + '"]');
+      // 只滚手机里的列表，不带着整页滚
+      if (el) { const r = el.getBoundingClientRect(), c = content.getBoundingClientRect(); content.scrollTop += r.top - c.top - (c.height - r.height) / 2; el.classList.add('hl'); }
+      S.highlight = null;
+    }
+  }
+
+  function renderHeader() {
+    const h = $('#header');
+    if (S.tab === 'chat') {
+      const st = S.conn === 'switching' ? '<span class="dot warn"></span>重新连接中…' : D.switching ? '<span class="dot warn"></span>正在换新会话…' : '<span class="dot"></span>在线';
+      h.innerHTML = '<div class="appicon" style="width:34px;height:34px;border-radius:50%;font-size:14px">p</div><div class="title">pal<small>' + st + '</small></div>';
+    } else if (S.tab === 'tasks' && S.task !== null) {
+      h.innerHTML = '<button class="back" data-act="back">' + I.back + ' 任务</button>';
+    } else if (S.tab === 'gear' && S.page === 'mem') {
+      h.innerHTML = '<button class="back" data-act="back">' + I.back + ' 设置</button><div class="title" style="text-align:center">记忆</div><div style="width:58px"></div>';
+    } else {
+      h.innerHTML = '<div class="big">' + { tasks: '任务', gear: '设置' }[S.tab] + '</div>';
+    }
+  }
+
+  function renderTabbar() {
+    const n = openItems().length;
+    $('#tabbar').innerHTML = [['chat', '聊天', I.chat], ['tasks', '任务', I.tasks], ['gear', '设置', I.gear]].map(([k, label, icon]) =>
+      '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-tab="' + k + '">' + icon + label +
+      (k === 'chat' && n ? '<span class="badge">' + n + '</span>' : '') + '</button>').join('');
+  }
+
+  function renderFooter() {
+    let kind = null;
+    if (S.tab === 'chat') kind = 'chat-' + (working() ? 'busy' : 'idle') + '-' + S.chatAtt;
+    else if (S.tab === 'tasks' && S.task !== null) kind = 'task-' + S.task + '-' + (live(task(S.task)) ? 'live' : 'end');
+    if (kind === S.footer) return;
+    const old = $('#chatin') ? $('#chatin').value : '';
+    S.footer = kind;
+    const f = $('#footer');
+    if (kind && kind.startsWith('chat')) {
+      // 选的图先放在输入框上面，和文字一起发
+      const tray = S.chatAtt ? '<div class="atts tray">' + Array.from({ length: S.chatAtt }, () => '<span class="th"><button data-act="imgdel" title="去掉">×</button></span>').join('') + '</div>' : '';
+      f.innerHTML = '<div class="composer">' + tray + '<div class="inputrow"><button class="plus" data-act="img" title="加图片">' + I.plus + '</button><input class="field" id="chatin" placeholder="跟 pal 说…" autocomplete="off">' +
+        (working() ? '<button class="send stop" data-act="stop" title="停下"><i></i></button>' : '<button class="send" data-act="send">' + I.send + '</button>') + '</div></div>';
+      $('#chatin').value = old;
+    } else if (kind && kind.endsWith('live')) {
+      f.innerHTML = '<div class="composer"><div class="inputrow"><input class="field" id="taskin" placeholder="跟这个任务说…" autocomplete="off"><button class="send" data-act="tasksend">' + I.send + '</button></div></div>';
+    } else f.innerHTML = '';
+  }
+
+  function renderContent() {
+    if (S.tab === 'chat') return renderChat();
+    if (S.tab === 'tasks') return S.task === null ? renderTasks() : renderTask();
+    return S.page === 'mem' ? renderMem() : renderGear();
+  }
+
+  // ---------- chat ----------
+  // 进场动画只给新出现的东西：记住已经画过的消息、步骤数和结果
+  const SEEN = new Set(), DONE_SEEN = new Set(), STEPS_SEEN = {};
+  let seenReady = false, inSheet = false;
+  function fresh(id) { const n = seenReady && !SEEN.has(id); SEEN.add(id); return n; }
+  function freshDone(id) { const k = (inSheet ? 's' : 'c') + id, n = seenReady && !DONE_SEEN.has(k); DONE_SEEN.add(k); return n; }
+  function renderChat() {
+    const open = openItems();
+    let out = open.length ? '<div class="pinwrap"><button class="pinbar" data-act="jump"><span>' + open.length + ' 件事等你回</span>' + I.chev + '</button></div>' : '';
+    out += '<div class="day">今天</div>';
+    for (const m of D.messages) {
+      const nw = fresh(m.id) ? ' enter' : '';
+      const where = m.src === 'discord' ? '在 Discord · ' : '';
+      if (m.kind === 'divider') { out += '<div class="divider' + nw + '">' + (m.busy ? '<span class="spin"></span>' : '') + esc(m.text) + '</div>'; continue; }
+      // 还没做事就被打断的一轮不显示
+      if (m.kind === 'turn') { const t = D.turns[m.turn]; if (t.cut && !t.steps.length && !t.items.length) continue; out += '<div class="msg pal' + nw + '"><div class="meta">' + where + t.start + '</div>' + renderTurn(t) + '</div>'; continue; }
+      if (m.kind === 'req') { const it = D.items[m.item]; out += '<div class="msg pal' + nw + '"><div class="meta">' + it.t + '</div>' + renderReq(it) + '</div>'; continue; }
+      if (m.kind === 'image') { out += '<div class="msg me' + nw + '"><div class="meta">' + where + m.t + '</div><div class="img-bubble"><div class="ph"></div><div class="cap">' + esc(m.cap) + '</div></div></div>'; continue; }
+      if (m.imgs) { out += '<div class="msg me' + nw + '"><div class="meta">' + m.t + '</div><div class="imgs' + (m.imgs === 1 ? ' one' : '') + '" style="grid-template-columns:repeat(' + Math.min(m.imgs, 2) + ',auto)">' + '<div class="ph"></div>'.repeat(m.imgs) + '</div>' + (m.html ? '<div class="bubble">' + m.html + '</div>' : '') + '</div>'; continue; }
+      out += '<div class="msg me' + nw + '"><div class="meta">' + where + m.t + (m.queued ? ' · 等 pal 换好再处理' : '') + '</div><div class="bubble">' + m.html + '</div></div>';
+    }
+    seenReady = true;
+    return out;
+  }
+
+  // pal 自己的一轮：一整块
+  function renderTurn(t) {
+    // 状态文字包一层 .lbl、图标包 .ic，各风格可以单独改样式
+    let top, st;
+    if (t.state === 'run') { st = 'run'; top = '<span class="spin"></span><span class="lbl">处理中</span><span class="t" data-elapsed="' + t.startMs + '">' + mmss(Date.now() - t.startMs) + '</span>'; }
+    else if (t.state === 'wait') { st = 'wait'; top = '<span class="dot warn"></span><span class="lbl">等你回答</span><span class="t" data-elapsed="' + t.startMs + '">' + mmss(Date.now() - t.startMs) + '</span>'; }
+    else if (t.cut) { st = 'cut'; top = '<span class="ic" style="color:var(--text2)">■</span><span class="lbl">' + t.cut + '</span><span class="t">用时 ' + t.took + '</span>'; }
+    else { st = 'done'; top = '<span class="ic" style="color:var(--green)">✓</span><span class="lbl">完成</span><span class="t">用时 ' + t.took + '</span>'; }
+    const showSteps = t.state !== 'done' || S.stepsOpen[t.id];
+    let out = '<div class="turn st-' + st + '"><div class="ttop">' + top + '</div>';
+    if (showSteps) out += '<ul class="steps">' + t.steps.map((s, i) => '<li class="' + (t.state === 'run' && i === t.steps.length - 1 ? 'cur' : '') + (seenReady && i >= (STEPS_SEEN[t.id] || 0) ? ' enter' : '') + '"><span class="ck">' + (t.state === 'run' && i === t.steps.length - 1 ? '›' : '✓') + '</span>' + esc(s) + '</li>').join('') + '</ul>';
+    else if (t.steps.length) {
+      // 动到任务的步骤（转告、关掉）折叠后也留着
+      const keep = t.steps.filter(x => /^(已转告|关掉任务)/.test(x));
+      if (keep.length) out += '<ul class="steps">' + keep.map(x => '<li><span class="ck">✓</span>' + esc(x) + '</li>').join('') + '</ul>';
+      out += '<button class="linkbtn" data-steps="' + t.id + '">做了 ' + t.steps.length + ' 步 ›</button>';
+    }
+    out += t.items.map(id => renderAsk(D.items[id], true)).join('');
+    if (t.reply) out += '<div class="treply' + (seenReady && !STEPS_SEEN[t.id + 'r'] ? ' enter' : '') + '">' + t.reply + '</div>';
+    STEPS_SEEN[t.id] = t.steps.length; if (t.reply) STEPS_SEEN[t.id + 'r'] = 1;
+    return out + '</div>';
+  }
+
+  // 任务发来的请求：紫色任务标头
+  function renderReq(it) {
+    const tk = task(it.task);
+    return '<div class="card taskreq" data-card="' + it.id + '"><button class="from" data-task="' + it.task + '">任务 #' + it.task + ' · ' + esc(tk ? tk.name : '') + ' ' + I.chev + '</button>' + renderAsk(it, false) + '</div>';
+  }
+
+  // 卡片里的「其他回答」：可以附图（最多 4 张），只有文字也行，只有图也行
+  function otherRow(it) {
+    const n = S.att[it.id] || 0;
+    let b = n ? '<div class="atts">' + Array.from({ length: n }, (_, i) => '<span class="th"><button data-attdel="' + it.id + '" title="去掉">×</button></span>').join('') + '</div>' : '';
+    return b + '<div class="other">' + (n < 4 ? '<button class="att" data-att="' + it.id + '" title="附图">' + I.plus + '</button>' : '') +
+      '<input id="other-' + it.id + '" placeholder="' + (it.type === 'plan' ? '要改什么…' : '其他回答…') + '" value="' + esc(S.draft[it.id] || '') + '" autocomplete="off"><button data-other="' + it.id + '" title="发送">' + I.sendSm + '</button></div>';
+  }
+
+  function renderAsk(it, inner) {
+    let b = inner ? '<div class="inner" data-card="' + it.id + '">' : '';
+    b += '<h4>' + esc(it.title) + '</h4>';
+    if (it.type === 'plan') b += '<ol>' + it.steps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>';
+    else b += '<div class="sub">' + esc(it.sub) + '</div>';
+    if (it.cmd) b += S.cmdOpen[it.id] ? '<div class="cmd mono">' + esc(it.cmd) + '</div>' : '<button class="linkbtn" data-cmdopen="' + it.id + '">查看命令</button>';
+    if (it.status === 'open') {
+      if (it.type === 'approval') b += '<div class="row"><button class="btn no" data-ans="' + it.id + ':no">拒绝</button><button class="btn ok" data-ans="' + it.id + ':yes">允许</button></div>';
+      else {
+        b += it.type === 'question'
+          ? '<div class="row">' + it.options.map((o, i) => '<button class="btn sec" data-ans="' + it.id + ':' + i + '">' + esc(o) + '</button>').join('') + '</div>'
+          : '<div class="row"><button class="btn pri" data-ans="' + it.id + ':yes">同意</button></div>';
+        b += otherRow(it);
+      }
+    } else if (it.status === 'late') {
+      // 这一轮已经结束，问题还能补答：补的回答作为一条新消息发给 pal
+      b += '<div class="late">这轮已经结束，现在回答会作为新消息发给 pal</div>';
+      b += it.type === 'question'
+        ? '<div class="row">' + it.options.map((o, i) => '<button class="btn sec" data-ans="' + it.id + ':' + i + '">' + esc(o) + '</button>').join('') + '</div>'
+        : '<div class="row"><button class="btn sec" data-ans="' + it.id + ':yes">同意</button></div>';
+      b += otherRow(it);
+    } else {
+      const bad = it.result.startsWith('已拒绝') || it.result.startsWith('没回答');
+      b += '<div class="done ' + (bad ? 'no' : 'ok') + (freshDone(it.id) ? ' enter' : '') + '">' + (bad ? '✕ ' : '✓ ') + esc(it.result) + '</div>';
+    }
+    return b + (inner ? '</div>' : '');
+  }
+
+  // ---------- tasks ----------
+  const TLABEL = { running: '在做', waiting: '等你', done: '做完了', failed: '没做成', closed: '已关掉' };
+  const tline = t => t.status === 'running' ? esc(t.now) + ' · ' + ago(Date.now() - t.since) : t.status === 'waiting' ? esc(t.now) : t.end + ' · ' + esc(t.now);
+  const pill = t => '<span class="pill ' + (t.status === 'waiting' ? 'idle' : t.status) + '">' + TLABEL[t.status] + '</span>';
+
+  function renderTasks() {
+    const groups = [['等你', t => t.status === 'waiting'], ['在做', t => t.status === 'running'], ['结束', t => !live(t)]];
+    let out = '';
+    for (const [title, f] of groups) {
+      const list = D.tasks.filter(f);
+      if (!list.length) continue;
+      out += '<div class="group-title">' + title + '</div>' + list.map(t =>
+        '<button class="task" data-task="' + t.no + '"><div class="l1"><span class="no">#' + t.no + '</span><span class="name">' + esc(t.name) + '</span>' + pill(t) + '</div><div class="l2"><span>' + tline(t) + '</span></div></button>').join('');
+    }
+    return out;
+  }
+
+  function renderTask() {
+    const t = task(S.task);
+    let out = '<div class="card wide" style="margin-top:0"><div style="display:flex;align-items:center;gap:8px"><span class="no" style="color:var(--text2)">#' + t.no + '</span><b style="flex:1;font-size:17px">' + esc(t.name) + '</b>' + pill(t) + '</div>' +
+      '<div class="sub" style="margin-top:4px">' + tline(t) + '</div>';
+    if (live(t)) out += '<div class="row">' + (t.status === 'waiting' ? '<button class="btn pri" data-act="goitem" data-id="' + t.item + '">去回复</button>' : '') + '<button class="btn no" data-act="taskstop">停止任务</button></div>';
+    out += '</div><div class="seg" style="margin-top:12px"><button class="' + (S.taskSeg === 'rep' ? 'on' : '') + '" data-tseg="rep">汇报</button><button class="' + (S.taskSeg === 'screen' ? 'on' : '') + '" data-tseg="screen">屏幕</button></div>';
+    if (S.taskSeg === 'screen') out += '<div class="term mono" id="term">' + termText(t) + '</div>';
+    else out += t.reports.map(r => '<div class="report' + (r.me ? ' owner' : '') + '"><div class="rt">' + r.t + (r.me ? ' <span class="tag-owner">你说的</span>' : r.pal ? ' <span class="tag-owner">pal 转告</span>' : '') + '</div>' + esc(r.text) + '</div>').join('');
+    return out;
+  }
+
+  let termFrame = 0;
+  const SPIN = ['✻', '✶', '✳', '✢', '·', '✢', '✳', '✶'];
+  function termText(t) {
+    if (t.status === 'waiting') return t.no === 13
+      ? '<span class="g">•</span> 找到原因：第二个任务拿到了第一个的凭证\n<span class="g">•</span> 改好了 src/agent/session.ts\n<span class="g">•</span> 测试 812 个全过\n\n<span class="y">⏸ 等你允许：git push origin fix/codex-hook-token</span>\n\n<span class="d">▌</span>'
+      : '<span class="g">●</span> Write(src/agent/outlet.ts)\n  <span class="d">⎿</span> Wrote 86 lines\n<span class="g">●</span> Update(src/agent/router.ts)\n\n<span class="y">⏸ 等你允许：rm -rf dist/ .cache/tsbuild</span>\n\n<span class="d">▌</span>';
+    if (!live(t)) return '<span class="d">已经结束，这是最后的样子</span>\n\n' + (t.status === 'failed' ? '<span class="y">✗ 停了</span>' : '<span class="g">✓ 做完了</span>');
+    const sp = SPIN[termFrame % SPIN.length];
+    const more = (termFrame > 3 ? '\n  <span class="d">⎿</span> outlet.test.ts <span class="g">✓ 9</span>' : '') + (termFrame > 6 ? '\n  <span class="d">⎿</span> router.test.ts <span class="g">✓ 41</span>' : '');
+    return '<span class="g">●</span> Bash(npm run typecheck)\n  <span class="d">⎿</span> 0 errors\n<span class="g">●</span> Bash(npm test)' + more + '\n\n<span class="y">' + sp + ' Running tests… (' + (38 + termFrame * 2) + 's)</span>';
+  }
+
+  // ---------- settings ----------
+  function renderGear() {
+    const cell = (b, s, v, act) => '<' + (act ? 'button data-act="' + act + '"' : 'div') + ' class="cell"><div class="main"><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</div>' + (v ? '<span class="val">' + v + '</span>' : '') + (act ? '<span class="chev">' + I.chev + '</span>' : '') + '</' + (act ? 'button' : 'div') + '>';
+    return '<div class="group">' + cell('记忆', 'pal 长期记住的事', D.memory.length + ' 条', 'mem') + cell('让 pal 重新开始', 'pal 会记下现在在做的事，换个干净的会话接着聊', D.restartPending ? '等这一轮做完' : '', D.restartPending ? '' : 'newtopic') + '</div>' +
+      '<div class="group">' + cell('连接', S.conn === 'away' ? '外网（Cloudflare）' : '家里网络（Tailscale）', '<span style="color:var(--green)">在线</span>') +
+      cell('通知', 'App 没开时，需要你允许或回答的事会推送到手机', '') + '</div>' +
+      '<div class="group">' + cell('模型', '', esc(D.model), 'model') + cell('思考深度', '', esc(D.effort), 'effort') + '</div>' +
+      '<div class="group">' + cell('这台手机', '已配对', '') + cell('重新配对', '', '', 'pair') + cell('App 有效期', 'Mac 会自动续签', '还有 5 天') + '</div>';
+  }
+
+  function renderMem() {
+    const q = S.memQ.trim();
+    const list = D.memory.filter(m => !q || m.text.includes(q));
+    const mark = s => q ? esc(s).split(esc(q)).join('<mark>' + esc(q) + '</mark>') : esc(s);
+    let out = '<div class="search">' + I.search + '<input id="memq" placeholder="搜索" value="' + esc(S.memQ) + '"></div>';
+    if (!list.length) out += '<div class="empty">没找到</div>';
+    out += list.map(m => '<button class="mem" data-mem="' + m.id + '"><p>' + mark(m.text) + '</p><small>' + m.t + '</small></button>').join('');
+    return out + '<button class="btn sec" data-act="memnew" style="width:100%;margin-top:6px">＋ 新增</button>';
+  }
+
+  // ---------- turn engine ----------
+  let turnTimer = null;
+  // 让当前这一轮往下走：依次加步骤，然后要么停下来问（ask），要么给出回复（reply）。
+  function advance(t, steps, end) {
+    clearTimeout(turnTimer);
+    t.state = 'run';
+    t.startMs = t.startMs || Date.now();
+    render();
+    let i = 0;
+    const next = () => {
+      if (i < steps.length) { t.steps.push(steps[i++]); if (S.tab === 'chat') { S.scrollBottom = true; render(); } turnTimer = setTimeout(next, 1100); return; }
+      if (end.ask) { t.state = 'wait'; t.items.push(end.ask); }
+      else finish(t, end.reply);
+      if (S.tab === 'chat') S.scrollBottom = true;
+      render();
+    };
+    turnTimer = setTimeout(next, 1100);
+  }
+  function finish(t, reply) {
+    clearTimeout(turnTimer);
+    t.state = 'done'; t.reply = reply; t.took = mmss(Date.now() - t.startMs);
+    for (const id of t.items) if (D.items[id].status === 'open') { D.items[id].status = 'done'; D.items[id].result = '没回答'; }
+    if (D.restartPending) restart();
+  }
+  // 换新会话：加一条分隔线；之前没答的问题收起，不再能补答
+  function restart() {
+    D.restartPending = false;
+    for (const it of Object.values(D.items)) if (it.status === 'late') { it.status = 'done'; it.result = '没回答'; }
+    // 换会话要一会儿（先写交接，再起新会话）；期间照样能发，消息排队，换好后由新会话处理
+    const div = { id: 'd' + Date.now(), kind: 'divider', text: 'pal 正在换新会话…', busy: true };
+    D.messages.push(div);
+    D.switching = true;
+    clearTimeout(switchTimer);
+    switchTimer = setTimeout(() => {
+      div.text = 'pal 重新开始了（之前在做的事已经记下）'; div.busy = false; D.switching = false;
+      const q = D.messages.filter(m => m.queued);
+      q.forEach(m => { m.queued = false; });
+      if (q.length) newTurn(['看你的消息'], { reply: '<p>收到：「' + esc(q.map(m => m.text).join(' / ').slice(0, 60)) + '」。（新会话接着聊，之前在做的事它知道。）</p>' });
+      else render();
+    }, 8000);
+  }
+  let switchTimer = null;
+  // 这一轮没正常结束：提问、计划留着可以补答；审批作废（命令没跑，要做就重新说）
+  function cut(t, why) {
+    clearTimeout(turnTimer);
+    t.state = 'done'; t.cut = why; t.took = mmss(Date.now() - t.startMs);
+    for (const id of t.items) {
+      const it = D.items[id];
+      if (it.status !== 'open') continue;
+      if (it.type === 'approval') { it.status = 'done'; it.result = '没回答，这条命令没有执行'; }
+      else it.status = 'late';
+    }
+    if (D.restartPending) restart();
+  }
+  function newTurn(steps, end) {
+    const cur = curTurn();
+    if (cur) cut(cur, '被新消息打断');
+    const id = 't' + D.nextTurn++;
+    D.turns[id] = { id, state: 'run', startMs: Date.now(), start: now(), steps: [], items: [], reply: '' };
+    D.messages.push({ id: 'm' + id, kind: 'turn', turn: id });
+    S.scrollBottom = true;
+    advance(D.turns[id], steps, end);
+  }
+
+  function lateAnswer(it, text) {
+    it.status = 'done'; it.result = '你补答：' + text;
+    D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), html: '<div class="quote">' + esc(it.title) + '</div><p>' + esc(text) + '</p>' });
+    if (it.id === 'q1' && text === '删掉') newTurn(['看了你补的回答', '从命令列表里删掉 /ask'], { ask: 'a5' });
+    else newTurn(['看了你补的回答'], { reply: '<p>好，按你说的「' + esc(text.slice(0, 40)) + '」办。</p>' });
+  }
+
+  function answer(id, v, free) {
+    const it = D.items[id];
+    if (it && it.status === 'late') return lateAnswer(it, free || (it.type === 'plan' ? '同意' : it.options[+v]));
+    if (!it || it.status !== 'open') return;
+    let text;
+    if (free) text = '你回答：' + free;
+    else if (it.type === 'approval') text = v === 'yes' ? '已允许' : '已拒绝';
+    else if (it.type === 'plan') text = '已同意';
+    else text = '你选了：' + it.options[+v];
+    settle(id, text);
+  }
+
+  function settle(id, text, from) {
+    const it = D.items[id];
+    it.status = 'done'; it.result = text + (from ? '（在 ' + from + '）' : '');
+    const ok = !text.startsWith('已拒绝');
+    if (it.task) {
+      const t = task(it.task);
+      if (t && t.status === 'waiting') {
+        if (ok) { t.status = 'running'; t.since = Date.now(); t.now = it.task === 13 ? '在上传代码' : '在跑测试，检查有没有改坏'; t.reports.push({ t: now(), text: '收到允许，接着做。' }); }
+        else { t.status = 'failed'; t.end = now(); t.now = '你拒绝了，停了'; }
+      }
+      render();
+      if (!from) toast(ok ? '已允许，任务 #' + it.task + ' 接着做' : '已拒绝，任务 #' + it.task + ' 停下');
+      return;
+    }
+    const t = Object.values(D.turns).find(x => x.items.includes(id));
+    if (!t) return render();
+    if (id === 'q1') {
+      if (text.includes('删掉')) advance(t, ['从命令列表里删掉 /ask'], { ask: 'a5' });
+      else advance(t, ['记下了'], { reply: '<p>好，先留着。</p>' });
+    } else if (id === 'a6') {
+      if (ok) { const k = task(12); k.status = 'closed'; k.end = now(); k.now = '你允许后 pal 关掉了'; advance(t, ['关掉任务 #12'], { reply: '<p>任务 #12 关掉了。</p>' }); }
+      else { finish(t, '<p>好，先留着，之后还能追问它。</p>'); render(); }
+    } else if (id === 'a5') {
+      if (ok) advance(t, ['重启 pal', '检查 Discord 命令列表'], { reply: '<p>删掉了，Discord 里现在只剩六个命令，<code>/ask</code> 不见了。</p>' });
+      else { finish(t, '<p>好，先不重启。改动已经保存，下次 pal 重启后 <code>/ask</code> 就会消失。</p>'); render(); }
+    } else render();
+  }
+
+  function sendChat() {
+    const inp = $('#chatin');
+    const text = inp.value.trim();
+    const n = S.chatAtt;
+    if (!text && !n) return;
+    inp.value = '';
+    if (n) {
+      // 图文一条消息发出
+      S.chatAtt = 0;
+      const cur = curTurn(); if (cur) cut(cur, '被新消息打断');
+      D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), imgs: n, html: text ? '<p>' + esc(text) + '</p>' : '' });
+      return newTurn(['看了 ' + n + ' 张图'], { reply: '<p>看到了' + (n > 1 ? '这 ' + n + ' 张图' : '') + (text ? '，按你说的「' + esc(text.slice(0, 40)) + '」来' : '') + '。（原型里只会这样回。）</p>' });
+    }
+    const cur = curTurn(); if (cur) cut(cur, '被新消息打断'); // 先结束上一轮（要换会话就先换），再放你的消息
+    if (D.switching) { D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), html: '<p>' + esc(text) + '</p>', text, queued: true }); S.scrollBottom = true; return render(); }
+    D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), html: '<p>' + esc(text) + '</p>' });
+    newTurn(['看你的消息', '查一下相关记录'], { reply: '<p>收到：「' + esc(text.slice(0, 60)) + '」。</p><p>（原型里只会这样回，真的 App 里是 pal 的完整回复。）</p>' });
+  }
+
+  function sendTask() {
+    const inp = $('#taskin');
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    const t = task(S.task);
+    t.reports.push({ t: now(), text, me: true });
+    S.taskSeg = 'rep'; S.scrollBottom = true; render();
+    setTimeout(() => {
+      t.reports.push({ t: now(), text: '收到，照做。' });
+      if (S.tab === 'tasks' && S.task === t.no && S.taskSeg === 'rep') { S.scrollBottom = true; render(); }
+    }, 1400);
+  }
+
+  // ---------- overlays ----------
+  let toastTimer = null;
+  function toast(text, undo) {
+    const el = $('#toast');
+    el.innerHTML = esc(text) + (undo ? '<button id="undo">撤销</button>' : '');
+    el.classList.add('show');
+    if (undo) $('#undo').onclick = () => { undo(); el.classList.remove('show'); };
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), undo ? 4000 : 2200);
+  }
+  let bannerTimer = null;
+  function banner(title, body, onTap) {
+    const el = $('#banner');
+    el.innerHTML = '<div class="appicon">h</div><div class="bt"><b>Heya<small>现在</small></b><span><b style="display:inline;font-size:13.5px">' + esc(title) + '</b></span><span style="color:var(--text2)">' + esc(body) + '</span></div>';
+    el.onclick = () => { el.classList.remove('show'); onTap(); };
+    el.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => el.classList.remove('show'), 4500);
+  }
+  function openSheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#sheetwrap').classList.add('show'); }
+  function closeSheet() { $('#sheetwrap').classList.remove('show'); S.inbox = null; }
+  // 等你回的事：一张表列全，就地回；回过的留着打勾，全回完自动收起
+  function openInbox() {
+    const list = openItems().sort((a, b) => (a.task ? 1 : 0) - (b.task ? 1 : 0));
+    if (!list.length) return;
+    openSheet('');
+    S.inbox = list.map(i => i.id);
+    renderInbox();
+  }
+  function renderInbox() {
+    for (const it of openItems()) if (!S.inbox.includes(it.id)) S.inbox.push(it.id); // 回答后冒出来的新问题也列进来
+    const left = S.inbox.filter(id => D.items[id].status === 'open').length;
+    inSheet = true;
+    $('#sheet').innerHTML = '<div class="grab"></div><div class="sh"><span style="width:40px"></span><b>' + (left ? left + ' 件事等你回' : '都回完了') + '</b><button style="color:var(--accent)" data-act="sheetclose">完成</button></div>' +
+      S.inbox.map(id => {
+        const it = D.items[id], tk = task(it.task);
+        // 点卡片空白处跳到聊天里的原处；按钮、输入框照常作答
+        const from = it.task ? '<div class="from">任务 #' + it.task + ' · ' + esc(tk ? tk.name : '') + '</div>' : '<div class="from pal">pal 问你</div>';
+        return '<div class="card" data-goitem="' + id + '">' + from + renderAsk(it, false) + '</div>';
+      }).join('');
+    inSheet = false;
+    if (!left) setTimeout(() => { if (S.inbox) closeSheet(); }, 900);
+  }
+  function goItem(id) { S.tab = 'chat'; S.task = null; S.page = null; S.highlight = id; render(); }
+
+  function memSheet(m) {
+    openSheet('<div class="sh"><button style="color:var(--accent)" data-act="sheetclose">取消</button><b>' + (m ? '修改' : '新增') + '</b><button style="color:var(--accent);font-weight:600" data-act="memsave" data-id="' + (m ? m.id : '') + '">保存</button></div>' +
+      '<textarea id="memtext" placeholder="要 pal 一直记得的事">' + (m ? esc(m.text) : '') + '</textarea>' +
+      (m ? '<button class="btn no" data-act="memdel" data-id="' + m.id + '" style="width:100%;margin-top:14px">删除</button>' : ''));
+    setTimeout(() => $('#memtext').focus(), 50);
+  }
+  function pickSheet(key, title, opts) {
+    openSheet('<div class="sh"><span style="width:40px"></span><b>' + title + '</b><button style="color:var(--accent)" data-act="sheetclose">完成</button></div><div class="group">' +
+      opts.map(o => '<button class="cell" data-act="pick" data-k="' + key + '" data-v="' + o + '"><div class="main"><b>' + o + '</b></div>' + (D[key] === o ? '<span style="color:var(--accent)">✓</span>' : '') + '</button>').join('') + '</div>');
+  }
+
+  // ---------- scenarios ----------
+  let netTimer = null;
+  function taskRequest(id, no, title, sub, cmd) {
+    D.items[id] = { id, type: 'approval', task: no, t: now(), title, sub, cmd, status: 'open' };
+    D.messages.push({ id: 'm' + id, kind: 'req', item: id });
+    const t = task(no);
+    if (t) { t.status = 'waiting'; t.item = id; t.now = '等你允许'; }
+  }
+  const SCEN = {
+    fg() {
+      if (D.items.a2) return toast('演示过了，先点「重来」');
+      if (task(14).status === 'waiting') settle('a1', '已允许');
+      taskRequest('a2', 14, '允许访问网络？', '要下载一个测试用的依赖包。', 'npm install --no-save undici@7.1.0');
+      if (S.tab === 'chat') S.scrollBottom = true;
+      render();
+      banner('任务 #14 请求允许', '允许访问网络？', () => goItem('a2'));
+    },
+    bark() {
+      if (D.items.a4) return toast('演示过了，先点「重来」');
+      if (task(13).status === 'waiting') settle('a3', '已允许', 'Discord');
+      taskRequest('a4', 13, '允许删除 GitHub 上的旧分支？', '旧分支已经被新的取代了。', 'git push origin --delete fix/codex-hook-token-old');
+      render();
+      $('#lockstack').innerHTML = '<button class="lnotif" id="barknotif"><div class="appicon bark">B</div><div class="bt"><b>pal<small>现在</small></b><span><b style="display:inline">任务 #13 请求允许</b></span><span style="opacity:.85">允许删除 GitHub 上的旧分支？</span></div></button>';
+      $('#lock').classList.add('show');
+      $('#barknotif').onclick = () => { $('#lock').classList.remove('show'); goItem('a4'); };
+    },
+    discord() {
+      if (D.items.a3.status !== 'open') return toast('这件已经回过了，先点「重来」');
+      settle('a3', '已允许', 'Discord');
+      toast('你在 Discord 里允许了，App 里也跟着变了');
+    },
+    many() {
+      if (D.items.x0) return toast('演示过了，先点「重来」');
+      const reqs = [
+        [14, '允许访问网络？', '要下载一个测试用的依赖包。', 'npm install --no-save undici@7.1.0'],
+        [13, '允许改 GitHub 上的分支说明？', '把分支描述改成修好后的说法。', 'gh api -X PATCH repos/<owner>/pal/…'],
+        [14, '允许删掉旧的测试快照？', '快照和新格式对不上，要重新生成。', 'rm -rf test/__snapshots__'],
+        [13, '允许重跑一遍 CI？', '上次失败是网络超时，不是代码问题。', 'gh run rerun <id>'],
+        [14, '允许改 package-lock.json？', '新加的依赖要写进锁文件。', 'npm install'],
+        [13, '允许推送修好的代码？', '又改了一处测试，要再推一次。', 'git push origin fix/codex-hook-token'],
+        [14, '允许清掉本机的编译缓存？', '缓存里有旧版本的类型信息。', 'rm -rf node_modules/.cache'],
+        [13, '允许在 issue 下留言？', '告诉提问的人问题已经修好了。', 'gh issue comment <n> --body …']
+      ];
+      reqs.forEach(([no, title, sub, cmd], i) => taskRequest('x' + i, no, title, sub, cmd));
+      Object.assign(S, { tab: 'chat', task: null, page: null, scrollBottom: true });
+      render();
+      toast('来了 8 件，点顶部的「等你回」看清单');
+    },
+    close() {
+      if (D.items.a6) return toast('演示过了，先点「重来」');
+      D.items.a6 = { id: 'a6', type: 'approval', title: '允许关掉任务 #12？', sub: '每日复盘的方案写完了，你也说没问题。关掉后就不能再追问它。', status: 'open' };
+      Object.assign(S, { tab: 'chat', task: null, page: null });
+      D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), html: '<p>复盘方案我看过了，没问题</p>' });
+      newTurn(['看了任务 #12 的汇报'], { ask: 'a6' });
+    },
+    relay() {
+      if (D.relayed) return toast('演示过了，先点「重来」');
+      D.relayed = true;
+      Object.assign(S, { tab: 'chat', task: null, page: null });
+      D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), html: '<p>让 #14 顺便把注释改成中文</p>' });
+      task(14).reports.push({ t: now(), text: '顺便把注释改成中文。', pal: true });
+      newTurn(['已转告任务 #14：顺便把注释改成中文'], { reply: '<p>转告了，任务 #14 会在这一步里一起改。</p>' });
+    },
+    net() {
+      clearTimeout(netTimer);
+      S.conn = 'switching'; render();
+      netTimer = setTimeout(() => { S.conn = 'away'; render(); toast('已经重新连上'); }, 1800);
+    },
+    pair() {
+      $('#psteps').innerHTML = '';
+      $('#qr').classList.remove('scan');
+      $('#pairbtn').textContent = '模拟扫到二维码';
+      $('#pairbtn').onclick = startPair;
+      $('#pair').classList.add('show');
+    },
+    reset() {
+      clearTimeout(turnTimer); clearTimeout(netTimer); clearTimeout(switchTimer);
+      D = initialData();
+      SEEN.clear(); DONE_SEEN.clear(); for (const k in STEPS_SEEN) delete STEPS_SEEN[k]; seenReady = false;
+      Object.assign(S, { tab: 'chat', task: null, taskSeg: 'rep', page: null, conn: 'home', memQ: '', highlight: null, footer: null, scrollBottom: true, cmdOpen: {}, stepsOpen: {}, att: {}, draft: {}, chatAtt: 0 });
+      $('#lock').classList.remove('show'); $('#pair').classList.remove('show'); closeSheet();
+      render();
+    }
+  };
+
+  function startPair() {
+    const steps = ['读到二维码', '在手机里生成这台设备的密钥', '把公钥交给 pal', '配对完成'];
+    const box = $('#psteps');
+    $('#qr').classList.add('scan');
+    $('#pairbtn').textContent = '配对中…'; $('#pairbtn').onclick = null;
+    let i = 0;
+    const tick = () => {
+      if (i < steps.length) { box.innerHTML += '<div><span class="okk">✓</span> ' + esc(steps[i++]) + '</div>'; setTimeout(tick, 650); return; }
+      $('#qr').classList.remove('scan');
+      $('#pairbtn').textContent = '开始用';
+      $('#pairbtn').onclick = () => $('#pair').classList.remove('show');
+    };
+    setTimeout(tick, 500);
+  }
+
+  // ---------- events ----------
+  function sendOther(id, inp) {
+    let v = inp ? inp.value.trim() : '';
+    const n = S.att[id] || 0;
+    if (!v && !n) return inp && inp.focus();
+    if (n) v = (v ? v + ' ' : '') + '（附 ' + n + ' 张图）';
+    delete S.att[id]; delete S.draft[id];
+    const it = D.items[id];
+    if (it.status === 'late') return lateAnswer(it, v);
+    const text = (it.type === 'plan' ? '你要求修改：' : '你回答：') + v;
+    if (it.task) return settle(id, text);
+    it.status = 'done'; it.result = text;
+    const t = Object.values(D.turns).find(x => x.items.includes(id));
+    if (t && t.state === 'wait') advance(t, ['按你的回答处理'], { reply: '<p>好，按你说的「' + esc(v.slice(0, 40)) + '」办。</p>' });
+    else render();
+  }
+
+  // 风格切换：记在本机浏览器里，刷新后保持
+  function setSkin(k) {
+    document.documentElement.dataset.skin = k;
+    document.querySelectorAll('[data-skin-set]').forEach(x => x.classList.toggle('on', x.dataset.skinSet === k));
+    try { localStorage.setItem('pal-skin-v4', k); } catch (_) {}
+  }
+  const SKINS = ['b', 'o', 'a', 'c', 'g1', 'g2', 'g3'];
+  try { const k = localStorage.getItem('pal-skin-v4'); if (SKINS.includes(k)) setSkin(k); } catch (_) {}
+  { const k = new URLSearchParams(location.search).get('skin'); if (SKINS.includes(k)) setSkin(k); }
+  // 头像标志（替换包子）
+  function setMark(k) {
+    document.documentElement.dataset.mark = k;
+    document.querySelectorAll('[data-mark-set]').forEach(x => x.classList.toggle('on', x.dataset.markSet === k));
+    try { localStorage.setItem('pal-mark', k); } catch (_) {}
+  }
+  const MARKS = ['p', 'rings', 'bubble'];
+  try { const k = localStorage.getItem('pal-mark'); if (MARKS.includes(k)) setMark(k); } catch (_) {}
+  { const k = new URLSearchParams(location.search).get('mark'); if (MARKS.includes(k)) setMark(k); }
+
+  // ---------- 自动演示：手指点屏幕，左边一步步说明 ----------
+  // 每段先「重来」到初始数据；tap = 移过去点一下，point = 只指着，type = 打字，until = 等到条件成立
+  const DEMOS = {
+    answer: { name: 'pal 问你，点一下就行', steps: [
+      { say: 'pal 做事时遇到要你拿主意的事，会在聊天里放一张卡片。', point: '[data-card="q1"]', wait: 2600 },
+      { say: '点一下就答完了，卡片收起成一行结果。', tap: '[data-ans="q1:0"]', wait: 1800 },
+      { say: 'pal 接着做。下一步要重启它自己，影响大，所以先问你允许。', point: '[data-ans="a5:yes"]', wait: 2800 },
+      { say: '允许以后它做完，给出结果。', tap: '[data-ans="a5:yes"]', until: () => !curTurn(), wait: 2600 },
+    ] },
+    inbox: { name: '找到所有等你的事', steps: [
+      { say: '顶部这条是所有在等你的事，点开是一张清单。', tap: '[data-act="jump"]', wait: 2200 },
+      { say: '在清单里就能直接回，回过的打勾留着。', tap: '#sheet [data-ans="a3:yes"]', wait: 2600 },
+      { say: '想看前因后果，点卡片空白处，就跳回聊天里它原来的位置。', tap: '#sheet [data-goitem="a1"] h4', wait: 3200 },
+    ] },
+    cut: { name: '没回答就聊别的', steps: [
+      { say: 'pal 在等你回答时，你也可以直接聊别的。', type: ['#chatin', '先帮我看下昨晚的报错日志'], wait: 500 },
+      { tap: '[data-act="send"]', until: () => !curTurn(), wait: 800 },
+      { say: '没答的那张卡片标成「被新消息打断」，pal 先处理你的新消息。', point: '[data-card="q1"]', wait: 3000 },
+      { say: '想起来再补答也行：补的回答引用原来的问题，作为一条新消息发给 pal。', tap: '[data-ans="q1:0"]', wait: 2000 },
+      { say: 'pal 按补的回答接着做，要重启时照样先问你。', tap: '[data-ans="a5:yes"]', until: () => !curTurn(), wait: 2400 },
+    ] },
+    image: { name: '发图片', steps: [
+      { say: '点输入框左边的 +，选图。选好的图先放在输入框上面，不会马上发出去。', tap: '[data-act="img"]', wait: 900 },
+      { tap: '[data-act="img"]', wait: 1500 },
+      { say: '再写几句话，图和字作为一条消息一起发。', type: ['#chatin', '这两个页面哪里不一样？'], wait: 500 },
+      { tap: '[data-act="send"]', wait: 600 },
+      { say: 'pal 看完图回复你。', until: () => !curTurn(), wait: 2600 },
+    ] },
+    lock: { name: '手机锁着时', steps: [
+      { say: '手机锁着时，后台任务请求允许，会推一条通知。', do: () => SCEN.bark(), wait: 2600 },
+      { say: '点通知直接打开 App，跳到那件事。', tap: '#barknotif', wait: 2600 },
+      { say: '在这里允许，任务接着做。', tap: '[data-ans="a4:yes"]', wait: 2600 },
+    ] },
+    task: { name: '看后台任务', steps: [
+      { say: '后台任务都在「任务」里，等你的排在最上面。', tap: '[data-tab="tasks"]', wait: 2200 },
+      { say: '点进去看它在做什么。', tap: '[data-task="14"]', wait: 1800 },
+      { say: '「屏幕」是任务此刻的画面。', tap: '[data-tseg="screen"]', wait: 2800 },
+      { say: '「汇报」是它说过的话。', tap: '[data-tseg="rep"]', wait: 1800 },
+      { say: '它在等你时，点「去回复」回到聊天里那张卡片。', tap: '[data-act="goitem"]', wait: 3000 },
+    ] },
+    restart: { name: '让 pal 重新开始', setup: async () => { answer('q1', '1'); await until(() => !curTurn()); }, steps: [
+      { say: '设置里有「让 pal 重新开始」，相当于开一个新会话。', tap: '[data-tab="gear"]', wait: 1200 },
+      { tap: '[data-act="newtopic"]', wait: 2600, say: 'pal 会先记下在做的事；聊天记录和任务都不受影响。' },
+      { tap: '[data-act="newtopicgo"]', wait: 1400, say: '聊天里插一条分隔线，pal 开始换会话。' },
+      { say: '换的时候不用等，照样发，消息先排队。', type: ['#chatin', '继续看 Discord 命令的事'], wait: 400 },
+      { tap: '[data-act="send"]', wait: 2600 },
+      { say: '换好后，新会话接着处理排队的消息。', until: () => !D.switching && !curTurn(), wait: 2600 },
+    ] },
+  };
+  const DEMO_ORDER = ['answer', 'inbox', 'cut', 'image', 'lock', 'task', 'restart'];
+  let demoRun = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function until(test, ms = 12000) {
+    const t0 = Date.now();
+    for (;;) {
+      const v = typeof test === 'string' ? document.querySelector(test) : test();
+      if (v) return v;
+      if (Date.now() - t0 > ms) return null;
+      await sleep(100);
+    }
+  }
+  // 目标不在可见区域就先把手机里的列表滚过去
+  function reveal(el) {
+    const box = el.closest('.content, .sheet');
+    if (!box) return;
+    const r = el.getBoundingClientRect(), c = box.getBoundingClientRect();
+    if (r.top < c.top + 70 || r.bottom > c.bottom - 30) box.scrollBy({ top: r.top - c.top - c.height / 2 + r.height / 2, behavior: 'smooth' });
+  }
+  async function fingerTo(el) {
+    reveal(el); await sleep(420);
+    const r = el.getBoundingClientRect(), f = $('#finger');
+    f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + r.height / 2) + 'px';
+    f.classList.add('on');
+    await sleep(560);
+  }
+  async function runDemo(name) {
+    const my = ++demoRun, alive = () => my === demoRun;
+    const list = name === 'all' ? DEMO_ORDER : [name];
+    document.querySelectorAll('[data-demo]').forEach(x => x.classList.toggle('run', x.dataset.demo === name));
+    $('#democap').classList.add('on');
+    for (const [k, key] of list.entries()) {
+      const demo = DEMOS[key];
+      $('#demostep').textContent = (list.length > 1 ? (k + 1) + '/' + list.length + ' · ' : '') + demo.name;
+      $('#demotext').textContent = '';
+      SCEN.reset();
+      await sleep(600); if (!alive()) return;
+      if (demo.setup) { await demo.setup(); if (!alive()) return; }
+      for (const st of demo.steps) {
+        if (st.say) $('#demotext').textContent = st.say;
+        if (st.do) st.do();
+        const sel = st.tap || st.point || (st.type && st.type[0]);
+        if (sel) {
+          const el = await until(sel); if (!alive()) return;
+          if (!el) { $('#demotext').textContent = '演示卡住了（找不到 ' + sel + '），点「停止」后再试一次。'; return; }
+          await fingerTo(el); if (!alive()) return;
+          if (st.type) { el.focus(); for (const ch of st.type[1]) { el.value += ch; await sleep(75); if (!alive()) return; } }
+          if (st.tap) {
+            const f = $('#finger');
+            f.classList.add('down'); el.classList.add('pressing'); await sleep(170);
+            f.classList.remove('down'); el.classList.remove('pressing'); el.click();
+          }
+        }
+        if (st.until) { await until(st.until); if (!alive()) return; }
+        await sleep(st.wait || 1200); if (!alive()) return;
+      }
+      $('#finger').classList.remove('on');
+      await sleep(800); if (!alive()) return;
+    }
+    $('#demostep').textContent = '演示完了';
+    $('#demotext').textContent = '手机里的按钮都能自己点；想再看一遍就点上面任意一段。';
+    document.querySelectorAll('[data-demo]').forEach(x => x.classList.remove('run'));
+  }
+  function stopDemo() {
+    demoRun++;
+    $('#finger').classList.remove('on'); $('#democap').classList.remove('on');
+    document.querySelectorAll('[data-demo]').forEach(x => x.classList.remove('run'));
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) {
+      const c = e.target.closest('[data-goitem]');
+      if (c && !e.target.closest('input, .atts')) { closeSheet(); goItem(c.dataset.goitem); }
+      return;
+    }
+    const d = b.dataset;
+    if (b.id === 'demostop') return stopDemo();
+    if (d.demo) return runDemo(d.demo);
+    if (d.scen) { stopDemo(); return SCEN[d.scen](); }
+    if (d.skinSet) { setSkin(d.skinSet); return; }
+    if (d.markSet) { setMark(d.markSet); return; }
+    if (d.themeSet) {
+      if (d.themeSet === 'auto') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', d.themeSet);
+      document.querySelectorAll('[data-theme-set]').forEach(x => x.classList.toggle('on', x.dataset.themeSet === d.themeSet));
+      return;
+    }
+    if (d.tab) { S.tab = d.tab; S.task = null; S.page = null; S.scrollBottom = d.tab === 'chat'; render(); if (d.tab !== 'chat') $('#content').scrollTop = 0; return; }
+    if (d.ans) { const [id, v] = d.ans.split(':'); return answer(id, v); }
+    if (d.other) return sendOther(d.other, b.previousElementSibling);
+    if (d.att || d.attdel) {
+      const id = d.att || d.attdel, inp = $('#sheet').contains(b) ? $('#sheet #other-' + id) : $('#content #other-' + id);
+      if (inp) S.draft[id] = inp.value;
+      S.att[id] = Math.max(0, Math.min(4, (S.att[id] || 0) + (d.att ? 1 : -1)));
+      return render();
+    }
+    if (d.cmdopen) { S.cmdOpen[d.cmdopen] = true; return render(); }
+    if (d.steps) { S.stepsOpen[d.steps] = true; return render(); }
+    if (d.tseg) { S.taskSeg = d.tseg; termFrame = 0; return render(); }
+    if (d.task) { closeSheet(); S.tab = 'tasks'; S.task = +d.task; S.taskSeg = 'rep'; render(); $('#content').scrollTop = 0; return; }
+    if (d.mem) return memSheet(D.memory.find(m => m.id === +d.mem));
+    switch (d.act) {
+      case 'send': return sendChat();
+      case 'stop': { const t = curTurn(); if (t) { cut(t, '已停下'); render(); } return toast('已停下'); }
+      case 'tasksend': return sendTask();
+      case 'img':
+        if (S.chatAtt >= 4) return toast('一次最多 4 张');
+        S.chatAtt++; renderFooter(); return $('#chatin').focus();
+      case 'imgdel': S.chatAtt = Math.max(0, S.chatAtt - 1); return renderFooter();
+      case 'jump': return openInbox();
+      case 'newtopic':
+        return openSheet('<div class="sh"><span style="width:40px"></span><b>让 pal 重新开始？</b><span style="width:40px"></span></div><p class="msgtext">pal 会记下现在在做的事，换个干净的会话接着聊。聊天记录还在，任务不受影响。' + (curTurn() ? '<br>pal 正在忙，会等这一轮做完再换。' : '') + '</p><div class="row"><button class="btn sec" data-act="sheetclose">取消</button><button class="btn pri" data-act="newtopicgo">重新开始</button></div>');
+      case 'newtopicgo': {
+        closeSheet();
+        if (curTurn()) { D.restartPending = true; render(); return toast('这一轮做完后重新开始'); }
+        restart();
+        Object.assign(S, { tab: 'chat', page: null, scrollBottom: true });
+        return render();
+      }
+      case 'back': S.task = null; S.page = null; return render();
+      case 'goitem': closeSheet(); return goItem(d.id);
+      case 'taskstop': { const t = task(S.task); t.status = 'failed'; t.end = now(); t.now = '你停止了它'; t.reports.push({ t: now(), text: '已停止。' }); if (t.item && D.items[t.item].status === 'open') { D.items[t.item].status = 'done'; D.items[t.item].result = '已拒绝（任务已停止）'; } render(); return toast('已停止任务 #' + t.no); }
+      case 'sheetclose': return closeSheet();
+      case 'mem': S.page = 'mem'; render(); $('#content').scrollTop = 0; return;
+      case 'model': return pickSheet('model', '模型', ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-1']);
+      case 'effort': return pickSheet('effort', '思考深度', ['low', 'medium', 'high', 'xhigh', 'max']);
+      case 'pick': D[d.k] = d.v; closeSheet(); return render();
+      case 'pair': return SCEN.pair();
+      case 'memnew': return memSheet(null);
+      case 'memsave': {
+        const v = $('#memtext').value.trim();
+        closeSheet();
+        if (!v) return;
+        if (d.id) { const m = D.memory.find(x => x.id === +d.id); m.text = v; m.t = '刚刚'; }
+        else D.memory.unshift({ id: D.nextMem++, text: v, t: '刚刚' });
+        render(); return toast('已保存');
+      }
+      case 'memdel': {
+        const idx = D.memory.findIndex(x => x.id === +d.id);
+        const [gone] = D.memory.splice(idx, 1);
+        closeSheet(); render();
+        return toast('已删除', () => { D.memory.splice(idx, 0, gone); render(); });
+      }
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    const id = e.target.id || '';
+    if (id === 'chatin') { e.preventDefault(); if (!working()) sendChat(); }
+    else if (id === 'taskin') { e.preventDefault(); sendTask(); }
+    else if (id.startsWith('other-')) { e.preventDefault(); sendOther(id.slice(6)); }
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'memq') return;
+    S.memQ = e.target.value;
+    const pos = e.target.selectionStart;
+    render();
+    const n = $('#memq'); n.focus(); n.setSelectionRange(pos, pos);
+  });
+  $('#sheetwrap').addEventListener('click', e => { if (e.target.id === 'sheetwrap') closeSheet(); });
+
+  setInterval(() => document.querySelectorAll('[data-elapsed]').forEach(el => { el.textContent = mmss(Date.now() - +el.dataset.elapsed); }), 1000);
+  setInterval(() => {
+    const term = $('#term');
+    if (!term) return;
+    termFrame++;
+    term.innerHTML = termText(task(S.task));
+  }, 2000);
+
+  // #tasks #gear #mem #task13 直接打开某一页（截图核对用）
+  const h = location.hash.slice(1);
+  if (h === 'tasks' || h === 'gear') S.tab = h;
+  else if (h === 'mem') { S.tab = 'gear'; S.page = 'mem'; }
+  else if (/^task\d+$/.test(h)) { S.tab = 'tasks'; S.task = +h.slice(4); }
+  S.scrollBottom = S.tab === 'chat';
+  render();
+})();
+</script>
+<div id="finger"></div>
+</body>
+</html>

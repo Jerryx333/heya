@@ -1,0 +1,88 @@
+# 借鉴台账：移植或参考过的上游代码。
+# kind = "dep"（npm 依赖） | "port"（照着改写，需跟踪上游变化） | "idea"（只借思路，不跟踪）
+# 新增 port 时填移植当时的上游 sha；跟进上游改动后更新 sha。
+
+[[dep]]
+id = "pi-durable"
+package = "@earendil-works/pi-durable"
+upstream = "earendil-works/pi"
+path = "packages/durable"
+version = "1.1.0"
+license = "MIT"
+
+[[dep]]
+id = "pi-ai"
+package = "@earendil-works/pi-ai"
+upstream = "earendil-works/pi"
+path = "packages/ai"
+version = "1.1.0"
+license = "MIT"
+
+[[dep]]
+id = "chord"
+package = "@earendil-works/chord"
+upstream = "earendil-works/pi"
+path = "packages/chord"
+version = "1.1.0"
+license = "MIT"
+
+# 以下为 M1 计划参考的 nanobot 实现（审查时的 commit a27f294）。
+# 实际移植时把 kind 改成 "port"，填 ours，并在移植的文件头保留 MIT 版权声明。
+
+[[ref]]
+id = "channel-allowlist"
+kind = "idea"
+upstream = "HKUDS/nanobot"
+path = "nanobot/channels/base.py"
+sha = "a27f294"
+note = "默认拒绝、稳定 ID 白名单、区分 sender 与授权主体"
+
+[[ref]]
+id = "message-split"
+kind = "idea"
+upstream = "HKUDS/nanobot"
+path = "nanobot/channels/telegram/runtime.py"
+sha = "a27f294"
+note = "切分时保持代码围栏平衡"
+
+[[ref]]
+id = "send-ordering"
+kind = "idea"
+upstream = "HKUDS/nanobot"
+path = "nanobot/channels/manager.py"
+sha = "a27f294"
+note = "每个目的地 FIFO、全局并发受限、尊重 RetryAfter"
+
+# 以下为 DeepSeek Harness（MIT，审查时的 commit 22ddee3）里借的思路。
+
+[[ref]]
+id = "task-report-spill"
+kind = "idea"
+upstream = "deepseek-ai/deepseek-harness"
+path = "packages/spill/spill-policy"
+sha = "22ddee3"
+note = "超长结果全文落盘，模型只看首尾和文件路径（pal：src/agent/tasks.ts 的 saveReport）"
+
+[[ref]]
+id = "task-workspace-changes"
+kind = "idea"
+upstream = "deepseek-ai/deepseek-harness"
+path = "packages/deliverables/workspace-changes/src/git.ts"
+sha = "22ddee3"
+note = "私有 GIT_INDEX_FILE + GIT_OBJECT_DIRECTORY（原库作 alternates）写树快照，diff-tree --numstat 出改动，不动原仓库（pal：src/agent/changes.ts）"
+
+[[ref]]
+id = "agent-created-schedule"
+kind = "idea"
+upstream = "deepseek-ai/deepseek-harness"
+path = "packages/schedule/schedule/src/runtime.ts"
+sha = "22ddee3"
+note = "模型建的一次性/周期提醒绑定会话持久化，到期作为消息送回原会话（pal：src/agent/schedules.ts，每条创建要老板审批、投递一个事务内去重）"
+
+[[ref]]
+id = "auto-review-escalation"
+kind = "idea"
+upstream = "deepseek-ai/deepseek-harness"
+path = "packages/experimental/auto-review/src/index.ts"
+sha = "22ddee3"
+note = "风险三级+按来源定权威（工具输出只是事实），复核输入只含用户消息和工具调用；pal 只用于加严 chrome-use 操作、不放行守卫命中项（src/agent/review.ts）"

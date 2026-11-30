@@ -1,0 +1,620 @@
+[
+  {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "anthropic": "https://api.anthropic.com/",
+    "keysUrl": "https://console.anthropic.com/settings/keys"
+  },
+  {
+    "id": "openai",
+    "name": "OpenAI",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.openai.com/v1",
+    "responses": "https://api.openai.com/v1",
+    "keysUrl": "https://platform.openai.com/api-keys"
+  },
+  {
+    "id": "google",
+    "name": "Google Gemini",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "keysUrl": "https://aistudio.google.com/apikey"
+  },
+  {
+    "id": "google-vertex",
+    "name": "Google Vertex AI",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23"
+  },
+  {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.deepseek.com/v1",
+    "responses": "https://api.deepseek.com/v1",
+    "anthropic": "https://api.deepseek.com/anthropic",
+    "keysUrl": "https://platform.deepseek.com/api_keys"
+  },
+  {
+    "id": "xai",
+    "name": "xAI",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.x.ai/v1",
+    "responses": "https://api.x.ai/v1",
+    "anthropic": "https://api.x.ai/",
+    "keysUrl": "https://console.x.ai/"
+  },
+  {
+    "id": "moonshot",
+    "name": "Kimi",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.moonshot.ai/v1",
+    "anthropic": "https://api.moonshot.ai/anthropic",
+    "keysUrl": "https://platform.kimi.ai/console/api-keys"
+  },
+  {
+    "id": "moonshot-cn",
+    "name": "Kimi (China)",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.moonshot.cn/v1",
+    "anthropic": "https://api.moonshot.cn/anthropic",
+    "keysUrl": "https://platform.kimi.com/console/api-keys"
+  },
+  {
+    "id": "kimi-code",
+    "name": "Kimi Code",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.kimi.ai/coding/v1",
+    "anthropic": "https://api.kimi.ai/coding",
+    "keysUrl": "https://www.kimi.ai/code/console"
+  },
+  {
+    "id": "kimi-code-cn",
+    "name": "Kimi Code (China)",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.kimi.com/coding/v1",
+    "anthropic": "https://api.kimi.com/coding",
+    "keysUrl": "https://www.kimi.com/code/console"
+  },
+  {
+    "id": "zhipu",
+    "name": "Zhipu GLM",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://open.bigmodel.cn/api/paas/v4",
+    "anthropic": "https://open.bigmodel.cn/api/anthropic",
+    "keysUrl": "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"
+  },
+  {
+    "id": "zai",
+    "name": "Z.ai",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.z.ai/api/paas/v4",
+    "anthropic": "https://api.z.ai/api/anthropic",
+    "keysUrl": "https://z.ai/manage-apikey/apikey-list"
+  },
+  {
+    "id": "minimax",
+    "name": "MiniMax",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.minimax.io/v1",
+    "anthropic": "https://api.minimax.io/anthropic",
+    "keysUrl": "https://platform.minimax.io/user-center/basic-information/interface-key"
+  },
+  {
+    "id": "minimax-cn",
+    "name": "MiniMax (China)",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.minimaxi.com/v1",
+    "anthropic": "https://api.minimaxi.com/anthropic",
+    "keysUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key"
+  },
+  {
+    "id": "stepfun",
+    "name": "StepFun",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.stepfun.ai/step_plan/v1",
+    "anthropic": "https://api.stepfun.ai/step_plan",
+    "keysUrl": "https://platform.stepfun.ai/interface-key"
+  },
+  {
+    "id": "stepfun-cn",
+    "name": "StepFun (China)",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.stepfun.com/step_plan/v1",
+    "anthropic": "https://api.stepfun.com/step_plan",
+    "keysUrl": "https://platform.stepfun.com/interface-key"
+  },
+  {
+    "id": "xiaomi",
+    "name": "Xiaomi MiMo",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://token-plan-cn.xiaomimimo.com/v1",
+    "responses": "https://token-plan-cn.xiaomimimo.com/v1",
+    "anthropic": "https://token-plan-cn.xiaomimimo.com/anthropic",
+    "keysUrl": "https://platform.xiaomimimo.com/token-plan"
+  },
+  {
+    "id": "longcat",
+    "name": "LongCat",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.longcat.chat/openai/v1",
+    "responses": "https://api.longcat.chat/openai/v1",
+    "anthropic": "https://api.longcat.chat/anthropic",
+    "keysUrl": "https://longcat.chat/platform/api_keys"
+  },
+  {
+    "id": "baidu-qianfan",
+    "name": "Baidu Qianfan",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+    "responses": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+    "anthropic": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+    "keysUrl": "https://console.bce.baidu.com/qianfan/resource/token-plan"
+  },
+  {
+    "id": "tencent-cloud",
+    "name": "Tencent Cloud",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://tokenhub.tencentmaas.com/plan/v3",
+    "responses": "https://tokenhub.tencentmaas.com/plan/v3",
+    "anthropic": "https://tokenhub.tencentmaas.com/plan/anthropic",
+    "keysUrl": "https://console.cloud.tencent.com/tokenhub/tokenplan"
+  },
+  {
+    "id": "huaweicloud",
+    "name": "Huawei Cloud MaaS",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.modelarts-maas.com/plan/v2",
+    "anthropic": "https://api.modelarts-maas.com/plan/anthropic",
+    "keysUrl": "https://console.huaweicloud.com/modelarts/?#/model-studio/authmanage"
+  },
+  {
+    "id": "volcengine",
+    "name": "Volcengine Ark",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://ark.cn-beijing.volces.com/api/coding/v3",
+    "responses": "https://ark.cn-beijing.volces.com/api/coding/v3",
+    "anthropic": "https://ark.cn-beijing.volces.com/api/coding",
+    "keysUrl": "https://ark.volcengine.com/region:cn-beijing/apikey"
+  },
+  {
+    "id": "qwen",
+    "name": "Qwen",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    "anthropic": "https://dashscope-intl.aliyuncs.com/apps/anthropic",
+    "keysUrl": "https://modelstudio.console.alibabacloud.com/?tab=playground#/api-key"
+  },
+  {
+    "id": "qwen-cn",
+    "name": "Qwen (China)",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "anthropic": "https://dashscope.aliyuncs.com/apps/anthropic",
+    "keysUrl": "https://bailian.console.aliyun.com/?tab=model#/api-key"
+  },
+  {
+    "id": "qwen-token-plan",
+    "name": "Qwen Token Plan",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
+    "anthropic": "https://token-plan.maas.qianwenaiapi.com/apps/anthropic",
+    "keysUrl": "https://platform.qianwenai.com/home/analytics/token-plan/individual"
+  },
+  {
+    "id": "bailian-token-plan",
+    "name": "Bailian Token Plan",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "anthropic": "https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic",
+    "keysUrl": "https://bailian.console.aliyun.com/cn-beijing/subscription/token-plan/personal"
+  },
+  {
+    "id": "alibaba-token-plan",
+    "name": "Alibaba Cloud Token Plan",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+    "anthropic": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic",
+    "keysUrl": "https://modelstudio.console.alibabacloud.com/ap-southeast-1/?tab=globalset#/efm/token_plan"
+  },
+  {
+    "id": "qwencloud-token-plan",
+    "name": "Qwen Cloud Token Plan",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+    "anthropic": "https://token-plan.maas.qwencloudapi.com/apps/anthropic",
+    "keysUrl": "https://home.qwencloud.com/analytics/token-plan/individual"
+  },
+  {
+    "id": "qwencloud",
+    "name": "Qwen Cloud",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1",
+    "anthropic": "https://ap-southeast-1.maas.qwencloudapi.com/apps/anthropic",
+    "keysUrl": "https://home.qwencloud.com/api-keys"
+  },
+  {
+    "id": "mistral",
+    "name": "Mistral",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.mistral.ai/v1",
+    "keysUrl": "https://console.mistral.ai/api-keys"
+  },
+  {
+    "id": "voyage",
+    "name": "Voyage AI",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.voyageai.com/v1",
+    "keysUrl": "https://dashboard.voyageai.com/organization/api-keys"
+  },
+  {
+    "id": "groq",
+    "name": "Groq",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.groq.com/openai/v1",
+    "responses": "https://api.groq.com/openai/v1",
+    "keysUrl": "https://console.groq.com/keys"
+  },
+  {
+    "id": "bedrock",
+    "name": "Amazon Bedrock",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
+    "responses": "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
+    "anthropic": "https://bedrock-runtime.us-east-1.amazonaws.com/anthropic",
+    "keysUrl": "https://console.aws.amazon.com/bedrock/home#/api-keys"
+  },
+  {
+    "id": "bedrock-mantle",
+    "name": "Amazon Bedrock (Mantle)",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://bedrock-mantle.us-east-1.api.aws/v1",
+    "responses": "https://bedrock-mantle.us-east-1.api.aws/v1",
+    "anthropic": "https://bedrock-mantle.us-east-1.api.aws/anthropic",
+    "keysUrl": "https://console.aws.amazon.com/bedrock/home#/api-keys"
+  },
+  {
+    "id": "azure",
+    "name": "Azure OpenAI",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "keysUrl": "https://portal.azure.com/#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub/~/OpenAI"
+  },
+  {
+    "id": "ollama-cloud",
+    "name": "Ollama Cloud",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://ollama.com/v1",
+    "anthropic": "https://ollama.com/",
+    "keysUrl": "https://ollama.com/settings/keys"
+  },
+  {
+    "id": "nous",
+    "name": "Nous Portal",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://inference-api.nousresearch.com/v1",
+    "keysUrl": "https://portal.nousresearch.com/"
+  },
+  {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://openrouter.ai/api/v1",
+    "anthropic": "https://openrouter.ai/api",
+    "keysUrl": "https://openrouter.ai/keys"
+  },
+  {
+    "id": "vercel",
+    "name": "Vercel AI Gateway",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://ai-gateway.vercel.sh/v1",
+    "responses": "https://ai-gateway.vercel.sh/v1",
+    "anthropic": "https://ai-gateway.vercel.sh/",
+    "keysUrl": "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys"
+  },
+  {
+    "id": "gmicloud",
+    "name": "GMI Cloud",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.gmi-serving.com/v1",
+    "keysUrl": "https://console.gmicloud.ai/"
+  },
+  {
+    "id": "opencode-go",
+    "name": "OpenCode Go",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://opencode.ai/inference/go/openai/v1",
+    "responses": "https://opencode.ai/inference/go/openai/v1",
+    "anthropic": "https://opencode.ai/inference/go/anthropic",
+    "keysUrl": "https://opencode.ai/auth"
+  },
+  {
+    "id": "clinepass",
+    "name": "ClinePass",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.cline.bot/api/v1",
+    "keysUrl": "https://app.cline.bot/"
+  },
+  {
+    "id": "opencode-zen",
+    "name": "OpenCode Zen",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://opencode.ai/zen/v1",
+    "responses": "https://opencode.ai/zen/v1",
+    "anthropic": "https://opencode.ai/zen",
+    "keysUrl": "https://opencode.ai/auth"
+  },
+  {
+    "id": "kilo",
+    "name": "Kilo Gateway",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.kilo.ai/api/openrouter",
+    "keysUrl": "https://app.kilo.ai/"
+  },
+  {
+    "id": "commandcode",
+    "name": "Command Code",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.commandcode.ai/provider/v1",
+    "responses": "https://api.commandcode.ai/provider/v1",
+    "anthropic": "https://api.commandcode.ai/provider",
+    "keysUrl": "https://commandcode.ai/settings/keys"
+  },
+  {
+    "id": "together",
+    "name": "Together AI",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.together.xyz/v1",
+    "keysUrl": "https://api.together.ai/settings/api-keys"
+  },
+  {
+    "id": "fireworks",
+    "name": "Fireworks",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.fireworks.ai/inference/v1",
+    "keysUrl": "https://app.fireworks.ai/settings/users/api-keys"
+  },
+  {
+    "id": "fireworks-nexus",
+    "name": "Fireworks Nexus",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.fireworks.ai/inference/v1",
+    "responses": "https://api.fireworks.ai/inference/v1",
+    "anthropic": "https://api.fireworks.ai/inference",
+    "keysUrl": "https://nexus.fireworks.ai/settings/api-keys"
+  },
+  {
+    "id": "siliconflow",
+    "name": "SiliconFlow",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.siliconflow.cn/v1",
+    "keysUrl": "https://cloud.siliconflow.cn/account/ak"
+  },
+  {
+    "id": "nvidia",
+    "name": "NVIDIA NIM",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://integrate.api.nvidia.com/v1",
+    "keysUrl": "https://build.nvidia.com/settings/api-keys"
+  },
+  {
+    "id": "modelscope",
+    "name": "ModelScope",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api-inference.modelscope.cn/v1",
+    "responses": "https://api-inference.modelscope.cn/v1",
+    "keysUrl": "https://modelscope.cn/my/myaccesstoken"
+  },
+  {
+    "id": "aihubmix",
+    "name": "AiHubMix",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://aihubmix.com/v1",
+    "anthropic": "https://aihubmix.com/",
+    "keysUrl": "https://console.aihubmix.com/token"
+  },
+  {
+    "id": "pipellm",
+    "name": "PipeLLM",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.pipellm.ai/openai/v1",
+    "responses": "https://api.pipellm.ai/v1",
+    "anthropic": "https://api.pipellm.ai/",
+    "keysUrl": "https://console.pipellm.ai/"
+  },
+  {
+    "id": "302ai",
+    "name": "302.AI",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.302.ai/v1",
+    "anthropic": "https://api.302.ai/",
+    "keysUrl": "https://302.ai/api-keys/list"
+  },
+  {
+    "id": "cherryin",
+    "name": "CherryIN",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://open.cherryin.ai/v1",
+    "responses": "https://open.cherryin.ai/v1",
+    "anthropic": "https://open.cherryin.ai/",
+    "keysUrl": "https://open.cherryin.ai/console/token"
+  },
+  {
+    "id": "yylx",
+    "name": "鱼鱼连线",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://app.yylx.io/v1",
+    "anthropic": "https://app.yylx.io/",
+    "keysUrl": "https://app.yylx.io/keys"
+  },
+  {
+    "id": "aigocode",
+    "name": "AIGoCode",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "chat": "https://api.aigocode.dev/v1",
+    "responses": "https://api.aigocode.dev/v1",
+    "anthropic": "https://api.aigocode.dev/",
+    "keysUrl": "https://www.aigocode.net/dashboard/keys"
+  },
+  {
+    "id": "typesafe",
+    "name": "TypeSafe Jev",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "keysUrl": "https://console.typesafe.ai/keys"
+  },
+  {
+    "id": "vercel-jev",
+    "name": "Jev · Vercel AI Gateway",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "keysUrl": "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys"
+  },
+  {
+    "id": "cloudflare-jev",
+    "name": "Cloudflare Workers AI · Jev, Clef",
+    "group": "relays",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "keysUrl": "https://dash.cloudflare.com/profile/api-tokens"
+  },
+  {
+    "id": "bailian-decision",
+    "name": "Bailian Decision Model",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "keysUrl": "https://bailian.console.aliyun.com/?tab=model#/api-key"
+  },
+  {
+    "id": "qwen-decision",
+    "name": "Qwen Decision Model",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "keysUrl": "https://platform.qianwenai.com/home/api-keys"
+  },
+  {
+    "id": "volcengine-decision",
+    "name": "Volcengine Ark Decision",
+    "group": "vendors",
+    "source": "magpie presets.go",
+    "checked": "2026-11-23",
+    "keysUrl": "https://ark.volcengine.com/region:cn-beijing/apikey"
+  }
+]

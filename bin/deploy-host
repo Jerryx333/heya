@@ -1,0 +1,909 @@
+#!/bin/sh
+# Fixed deployment operations, locally or through ssh sh -s --.
+set -eu
+umask 077
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_CONFIG_COUNT
+fail() { printf '%s\n' "$*" >&2; exit 2; }
+sha() { [ "${#1}" -eq 40 ] && case $1 in *[!0-9a-f]*) return 1;; *) return 0;; esac; }
+number() { case $1 in ''|*[!0-9]*) return 1;; esac; }
+[ "$#" -ge 3 ] || fail 'deploy-host: 缺参数'
+case "$1:$2" in
+  .pal:ai.pal.daemon|.pal-peer:ai.pal.peer-daemon) ;;
+  *) fail 'deploy-host: HOME 与标签不匹配';;
+esac
+PAL_HOME=$HOME/$1; PAL_NODE=/opt/homebrew/bin/node; export PAL_HOME PAL_NODE
+label=$2; op=$3; shift 3
+live=${PAL_LIVE:-$HOME/code/ai/pal-live}
+if ! command -v release_setup >/dev/null 2>&1; then
+  . "$(dirname "$0")/deploy-release"
+fi
+release_setup
+pal=$live/bin/pal
+job=gui/$(id -u)/$label
+pause=$PAL_HOME/watchdog.pause
+journal=$PAL_HOME/deploy-host
+git_live() { git --no-optional-locks -C "$live" "$@"; }
+job_pid() { launchctl print "$job" 2>/dev/null | sed -n 's/^[[:space:]]*pid = \([0-9][0-9]*\)$/\1/p' | head -n 1; }
+clean() {
+  changes=$(git_live status --porcelain=v1 --untracked-files=no) || fail '不能读取 git status'
+  gitdir=$(git_live rev-parse --absolute-git-dir) || fail '不能定位 git 目录'
+  [ -z "$changes" ] && [ ! -e "$gitdir/index.lock" ] && [ ! -e "$gitdir/MERGE_HEAD" ] &&
+    [ ! -e "$gitdir/rebase-merge" ] && [ ! -e "$gitdir/rebase-apply" ] || fail '线上目录有改动、合并、变基或 git 锁'
+}
+standby() { [ ! -e "$HOME/.pal-standby/ACTIVE" ] || fail '备机标记有效'; }
+pause_value() { cat "$pause" 2>/dev/null || :; }
+free_pause() {
+  if [ -e "$pause" ]; then
+    expiry=$(pause_value)
+    number "$expiry" && [ "$expiry" -le "$(date +%s)" ] || fail '已有未过期或无效的 watchdog.pause'
+  fi
+}
+owned_pause() {
+  [ -f "$journal/pause-$1" ] && [ "$(cat "$journal/pause-$1")" = "$(pause_value)" ] || fail '部署暂停已被其他维护操作接管'
+}
+lock_owned_pause() {
+  exec 9>> "$pause.lock"
+  lockf -s -t 20 9 || fail '已有后台维护操作正在执行'
+  owned_pause "$1"; standby
+}
+record() {
+  id=$1; name=$2; shift 2
+  mkdir -p "$journal"
+  file=$journal/$id-$name
+  # Hold an OS lock across mutating commands, including to the end of npm ci after SSH drops.
+  exec 8>> "$journal/operations.lock"
+  lockf -s -t 20 8 || fail '已有部署操作正在执行，需先核对对端日志'
+  if [ -f "$file.done" ]; then
+    if [ "$name" != heal ]; then cat "$file.done"; return; fi
+    rm -f "$file.done" || return 1
+  fi
+  case "$name" in stage|switch|heal|prune) rm -f "$file.log" "$file.failed";; esac
+  [ ! -e "$file.log" ] || fail '该步骤已有执行记录，状态不明或已失败'
+  if (set -C; : > "$file.log") 2>/dev/null; then
+    if ( "$@" ) >> "$file.log" 2>&1; then cp "$file.log" "$file.tmp" && mv "$file.tmp" "$file.done" || return 1; cat "$file.done"
+    else cp "$file.log" "$file.tmp" && mv "$file.tmp" "$file.failed"; cat "$file.log" >&2; return 1; fi
+  else fail '该步骤正在执行'; fi
+}
+change_git_code() {
+  previous=$1; target=$2; force_ci=$3
+  clean
+  [ "$(git_live rev-parse HEAD)" = "$previous" ] || fail '预检后线上 HEAD 已变化'
+  # A heal has just fetched the ledger commit from repo.git: no network needed then.
+  [ "$previous" = "$target" ] || [ "$op" = rollback ] || { [ "$op" = heal ] && git_live cat-file -e "$target^{commit}" 2>/dev/null; } ||
+    git_live fetch -q origin || return 1
+  changed=0
+  git_live diff --quiet "$previous" "$target" -- package-lock.json || changed=$?
+  [ "$changed" -le 1 ] || fail '无法比较 lock 文件'
+  [ "$previous" = "$target" ] || git_live checkout -q --detach "$target" || return 1
+  if [ "$changed" -eq 1 ] || [ "$force_ci" -eq 1 ]; then
+    printf 'npmCi=1\n'
+    (cd "$live" && nice -n 10 npm ci --no-audit --no-fund) || return 1
+  else printf 'npmCi=0\n'; fi
+  [ "$(git_live rev-parse HEAD)" = "$target" ] || fail '切换后 HEAD 校验失败'
+  clean
+  printf 'head=%s\n' "$target"
+}
+change_code() {
+  # A git worktree stays one on rollback, even with a leftover release dir for the commit (only --migrate moves a Mac),
+  # unless this very deploy turned the release link back into the worktree (-restored): then undo that.
+  if [ -L "$live" ] || { [ "$op" = rollback ] && [ -f "$journal/$rollback_id-restored" ] && [ -d "$releases/$2" ]; }; then
+    release_lock
+    if [ "$op" = checkout ]; then release_stage "$2" || return 1; fi
+    if [ "$op" = rollback ] && [ -f "$journal/$rollback_id-migrated" ]; then
+      RELEASE_RESTORE_LEGACY=1 release_switch "$@"
+    else release_switch "$@"; fi
+  else change_git_code "$@"; fi
+}
+status_pal() {
+  if [ -x "$pal" ]; then printf '%s\n' "$pal"; return; fi
+  for root in "$legacy_dir" "$HOME/code/ai/pal" "$releases"/????????????????????????????????????????; do
+    if [ -x "$root/bin/pal" ]; then printf '%s\n' "$root/bin/pal"; return; fi
+  done
+  return 1
+}
+# Active startup-migrated files. Migration backups and SQLite are managed separately.
+migration_files='config.json provider-sync.json provider-migration.json provider-identity-cleanup.json agent-tools.json runtime/aiw-seats.json backup/config.agents-last-good.json'
+regular_or_absent() {
+  [ ! -L "$1" ] && { [ -f "$1" ] || [ ! -e "$1" ]; }
+}
+migration_paths() {
+  [ ! -L "$PAL_HOME/runtime" ] && [ ! -L "$PAL_HOME/backup" ] || fail '启动迁移目录不能是软链接'
+  for path in $migration_files; do regular_or_absent "$PAL_HOME/$path" || fail "启动迁移路径异常：$path"; done
+}
+same_migration_files() {
+  for path in $migration_files; do
+    if [ -f "$1/$path" ]; then
+      cmp -s "$1/$path" "$PAL_HOME/$path" || return 1
+    elif [ -e "$PAL_HOME/$path" ]; then return 1; fi
+  done
+}
+# The guard rules file config.json names under ~, relative to $HOME; empty when none is configured or it
+# is an absolute path (read as is). Checked before anything is read, failing loudly on anything off: a
+# non-string value, characters beyond plain path ones (a newline included), empty, . or .. segments, a
+# symlink anywhere on the way (the config reader refuses them too), a name the drill copy already uses,
+# and a missing, non-regular or over 1 MiB file.
+guard_rules_rel() {
+  # -type fails only when the key is absent; null and other non-strings fail the -expect below.
+  plutil -type agent.guard.rulesFile "$PAL_HOME/config.json" >/dev/null 2>&1 || return 0
+  plutil -extract agent.guard.rulesFile raw -expect string -o - "$PAL_HOME/config.json" >/dev/null 2>&1 ||
+    fail '守卫规则文件配置不是字符串'
+  # plutil ends raw output with one newline; the x keeps any the value itself ends with.
+  rules=$(plutil -extract agent.guard.rulesFile raw -expect string -o - "$PAL_HOME/config.json"; printf x)
+  rules=${rules%x}; rules=${rules%"
+"}
+  case $rules in '~/'*) ;; /*) return 0;; *) fail '守卫规则文件路径无效';; esac
+  rel=${rules#\~/}
+  case $rel in ''|/*|*//*|*/|*[!A-Za-z0-9._/-]*) fail '守卫规则文件路径无效';; esac
+  case /$rel/ in */../*|*/./*) fail '守卫规则文件路径无效';; esac
+  # Compared by first segment and without case: the volume may be case-insensitive.
+  first=$(printf '%s' "${rel%%/*}" | tr '[:upper:]' '[:lower:]')
+  case $first in pal.db*) fail '守卫规则文件路径和启动迁移文件重名';; esac
+  for path in $migration_files; do
+    [ "$first" != "${path%%/*}" ] || fail '守卫规则文件路径和启动迁移文件重名'
+  done
+  part=$HOME rest=$rel
+  while :; do
+    part=$part/${rest%%/*}
+    [ ! -L "$part" ] || fail '守卫规则文件路径不能经过软链接'
+    case $rest in */*) rest=${rest#*/};; *) break;; esac
+  done
+  [ -f "$HOME/$rel" ] || fail '守卫规则文件不存在或不是普通文件'
+  [ "$(wc -c < "$HOME/$rel" | tr -d ' ')" -le 1048576 ] || fail '守卫规则文件超过 1 MiB'
+  printf '%s' "$rel"
+}
+save_migration_files() {
+  migration_paths
+  [ ! -d "$journal/$1-files" ] || return 0
+  temporary=$(mktemp -d "$journal/$1-files.XXXXXXXX") || return 1
+  (
+    trap 'rm -rf "$temporary"' EXIT
+    mkdir "$temporary/runtime" "$temporary/backup" || exit 1
+    for path in $migration_files; do
+      if [ -f "$PAL_HOME/$path" ]; then cp "$PAL_HOME/$path" "$temporary/$path" && chmod 600 "$temporary/$path" || exit 1; fi
+    done
+    same_migration_files "$temporary" || fail '启动迁移文件在备份期间发生变化'
+    [ ! -e "$journal/$1-files" ] && mv "$temporary" "$journal/$1-files"
+  )
+}
+restore_migration_files() {
+  (migration_paths) || return 3
+  if [ ! -d "$journal/$1-files" ]; then
+    printf '%s\n' '缺少启动迁移文件快照，需人工处理' >&2
+    return 3
+  fi
+  guard_rules=$(guard_rules_rel) || return 3
+  (cd "$live" && GUARD_RULES="$guard_rules" OWNER_HOME="$HOME" HOME="$PAL_HOME" "$PAL_NODE" --input-type=module - "$journal/$1-files" $migration_files <<'JS'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
+import { DatabaseSync, backup } from 'node:sqlite';
+const load = createRequire(join(process.cwd(), 'package.json'));
+const [snapshot, ...paths] = process.argv.slice(2);
+const state = process.env.PAL_HOME;
+let home;
+const copy = (from, to, name) => {
+  const path = join(from, name), destination = join(to, name);
+  if (existsSync(path)) {
+    mkdirSync(dirname(destination), { recursive: true });
+    copyFileSync(path, destination);
+  } else rmSync(destination, { force: true });
+};
+let file = 'pal.db', rehearsing = true;
+const reportError = error => {
+  let detail = '错误详情已隐藏';
+  try {
+    detail = error instanceof SyntaxError ? '解析失败'
+      : load('./src/security/redact.ts').redact(String(error?.message ?? error)).slice(0, 400);
+  } catch { /* Older versions may lack the redactor. */ }
+  console.error(file + '：' + detail);
+};
+try {
+  file = '启动迁移文件演练目录';
+  home = mkdtempSync(join(tmpdir(), 'pal-deploy-rollback-'));
+  process.env.HOME = process.env.PAL_HOME = home;
+  for (file of paths) copy(state, home, file);
+  // The guard rules file config.json names under ~, where this rehearsal's HOME expects it.
+  if (process.env.GUARD_RULES) { file = process.env.GUARD_RULES; copy(process.env.OWNER_HOME, home, file); }
+  file = 'pal.db';
+  const db = new DatabaseSync(join(state, 'pal.db'), { readOnly: true });
+  try { await backup(db, join(home, 'pal.db')); } finally { db.close(); }
+  file = 'config.json';
+  const { readConfig } = load('./src/config/index.ts');
+  readConfig(home);
+  const readers = {
+    'provider-migration.json': () => load('./src/providers/migrate.ts').migrationState(home, true),
+    'provider-sync.json': () => new (load('./src/providers/sync.ts').ProviderSync)(home),
+  };
+  const restore = [], covered = ['config.json', 'pal.db'];
+  for (const [name, read] of Object.entries(readers)) {
+    const module = name === 'provider-sync.json' ? 'sync' : 'migrate';
+    if (!existsSync(join(process.cwd(), 'src/providers', module + '.ts'))) continue;
+    // Read each file on the temporary home. A successful reader may normalize its copy.
+    file = name;
+    try { read(); } catch (error) {
+      reportError(error);
+      copy(snapshot, home, name);
+      read();
+      restore.push(name);
+    }
+    covered.push(name);
+  }
+  file = 'config.json';
+  readConfig(home);
+  rehearsing = false;
+  // Stage all replacements before publishing any of them.
+  file = '启动迁移文件暂存目录';
+  const staged = mkdtempSync(join(state, '.deploy-restore-'));
+  try {
+    for (file of restore) copy(snapshot, staged, file);
+    for (file of restore) {
+      const path = join(staged, file), destination = join(state, file);
+      if (existsSync(path)) renameSync(path, destination);
+      else rmSync(destination, { force: true });
+    }
+  } finally { rmSync(staged, { recursive: true, force: true }); }
+  console.log('migrationFiles=' + covered.join(', '));
+} catch (error) {
+  process.exitCode = rehearsing ? 3 : 1;
+  reportError(error);
+  console.error('旧版无法验证或恢复启动迁移文件与当前数据库，需人工处理配置和数据；钥匙串不回滚');
+} finally {
+  if (home) {
+    file = '启动迁移文件演练目录';
+    try { rmSync(home, { recursive: true, force: true }); }
+    catch (error) { reportError(error); }
+  }
+}
+JS
+  )
+}
+ensure_daemon() (
+  automatic=
+  if grep -Fq -e --automatic "$live/bin/launchd-safe"; then automatic=--automatic; fi
+  if ! grep -q LAUNCHD_SAFE_DEPLOY_PAUSE "$live/bin/launchd-safe"; then lock_owned_pause "$1"; fi
+  if [ -z "$automatic" ] && [ -e "$PAL_HOME/standby.yielded" ] && [ -f "$PAL_HOME/standby.json" ]; then
+    printf '%s\n' skipped:standby-yielded
+    return 1
+  fi
+  result=$(LAUNCHD_SAFE_DEPLOY_PAUSE=$(cat "$journal/pause-$1") "$live/bin/launchd-safe" ensure "$label" "$HOME/Library/LaunchAgents/$label.plist" ${automatic:+"$automatic"}) || return 1
+  printf '%s\n' "$result"
+  case $result in started|running) return 0;; *) return 1;; esac
+)
+prune_migration_files() {
+  if [ "$2" = success ]; then rm -rf "$journal/$1-files" || return 1; fi
+  snapshots=$(
+    cd "$journal" || exit 1
+    for path in *-files; do
+      [ "$path" != "$1-files" ] || continue
+      [ -d "$path" ] && [ ! -L "$path" ] && number "${path%-files}" || continue
+      printf '%s\n' "$path"
+    done
+  ) || return 1
+  sorted=$(printf '%s\n' "$snapshots" | sort -t- -k1,1nr) || return 1
+  keep=3
+  if [ -d "$journal/$1-files" ]; then keep=2; fi
+  expired=$(printf '%s\n' "$sorted" | sed "1,${keep}d") || return 1
+  printf '%s\n' "$expired" | (
+    [ -n "$expired" ] || exit 0
+    while IFS= read -r path; do rm -rf "$journal/$path" || exit 1; done
+  )
+}
+read_migration_files() {
+  migration_paths
+  for path in $migration_files; do
+    [ -f "$PAL_HOME/$path" ] || continue
+    encoded=$(base64 < "$PAL_HOME/$path") || fail '无法读取启动迁移文件'
+    key=$(printf '%s' "$path" | tr '/-' '__')
+    printf 'migration.%s=%s\n' "$key" "$(printf '%s' "$encoded" | tr -d '\n')"
+  done
+  # config.json may point at a guard rules file under ~; the drill runs with HOME set to its
+  # copy, so it needs that file too or every new or old version fails to read the config.
+  rules=$(guard_rules_rel)
+  [ -n "$rules" ] || return 0
+  encoded=$(base64 < "$HOME/$rules") || fail '无法读取守卫规则文件'
+  printf 'migration.guard_rules_path=%s\n' "$rules"
+  printf 'migration.guard_rules=%s\n' "$(printf '%s' "$encoded" | tr -d '\n')"
+}
+heya_version() {
+  app=${HEYA_APP:-$HOME/Applications/Heya.app}
+  [ -d "$app" ] || return 0
+  version=$(sed -n '/msg=start /h; ${x;s/.*msg=start build=.* (\([a-f0-9]\{7,40\}\)[ )].*/\1/p;}' \
+    "$HOME/Library/Application Support/Heya/heya.log" 2>/dev/null) || version=
+  printf 'heyaCommit=%s\n' "$version"
+}
+ios_setting() {
+  key=$1
+  value=$(printenv "$key") || {
+    value=$(sed -n "s/^[[:space:]]*$key=//p" "$config" 2>/dev/null | head -n 1)
+    case $value in
+      \"*\") value=${value#\"}; value=${value%\"};;
+      \'*\') value=${value#\'}; value=${value%\'};;
+    esac
+  }
+  printf '%s' "$value"
+}
+ios_settings() {
+  config=${PAL_IOS_CONFIG:-$HOME/.config/pal/ios.env}
+  ios=$(ios_setting PAL_IOS_STATE)
+  ios=${ios:-$HOME/.local/state/pal/ios-autoresign}
+}
+# The renewal job the deploy relies on: registered in the GUI domain and running the live checkout's script.
+# Signing needs that session's login keychain; over ssh codesign fails with errSecInternalComponent.
+ios_job_info() {
+  ios_prefix=$(ios_setting PAL_IOS_LABEL_PREFIX)
+  ios_prefix=${ios_prefix:-local.pal}
+  case $ios_prefix in *[!a-zA-Z0-9.-]*) fail 'iOS LaunchAgent 标签无效';; esac
+  ios_label=$ios_prefix.ios-autoresign
+  ios_job=gui/$(id -u)/$ios_label
+  ios_plist=$HOME/Library/LaunchAgents/$ios_label.plist
+  ios_script=$live/apps/ios/scripts/autoresign.sh
+  # What launchd actually runs, not the plist on disk: a plist edited without reloading changes nothing.
+  ios_loaded_script= ios_loaded_env=
+  if launchctl print-disabled "gui/$(id -u)" 2>/dev/null | grep -Eq "\"$ios_label\" => (disabled|true)"; then
+    ios_job_state=disabled
+  elif loaded=$(launchctl print "$ios_job" 2>/dev/null); then
+    ios_loaded_script=$(printf '%s\n' "$loaded" | awk '/^\targuments = \{/{a=1;n=0;next} a&&/^\t\}/{a=0} a&&++n==2{sub(/^[ \t]+/,"");print}')
+    ios_loaded_env=$(printf '%s\n' "$loaded" | awk '/^\tenvironment = \{/{e=1;next} e&&/^\t\}/{e=0} e&&/PAL_IOS_[A-Z_]+ => /{sub(/^[ \t]+/,"");print}' | sort)
+    if [ "$ios_loaded_script" = "$ios_script" ]; then ios_job_state=ok; else ios_job_state=stale; fi
+  else
+    ios_job_state=missing
+  fi
+}
+phone_rows() {
+  ios_settings
+  devices=$(ios_setting PAL_IOS_DEVICES)
+  [ -n "$devices" ] || { printf 'phoneConfig=empty\n'; return; }
+  desired=$(cat "$ios/target" 2>/dev/null) || desired=
+  blocked=$(cat "$ios/target-status" 2>/dev/null) || blocked=
+  ios_job_info
+  case $ios_job_state in
+    missing) job_reason='续签任务没装上（要在图形登录会话里装）';;
+    disabled) job_reason='续签任务被停用（launchctl disable）';;
+    stale) job_reason='续签任务用的是旧脚本，没有换版逻辑';;
+    *) job_reason=;;
+  esac
+  running=
+  if [ -d "$ios/lock.d" ]; then running=1; fi
+  # last-run is "<epoch> <target that run read>"; a run that read another target has not seen this one.
+  never_ran=
+  last_run=$(cat "$ios/last-run" 2>/dev/null) || last_run=
+  if sha "$desired"; then
+    case $last_run in *" $desired") ;; *) never_ran=1;; esac
+    printf 'phoneTarget=%s\n' "$desired"
+  fi
+  set -f
+  for device in $devices; do
+    key=$(printf '%s' "$device" | shasum -a 256 | cut -c1-16)
+    installed=$(cat "$ios/installed-commit-$key" 2>/dev/null) || installed=
+    offline_file="$ios/offline-since-$key"
+    if sha "$desired" && [ "$installed" = "$desired" ]; then
+      rm -f "$offline_file" || fail '无法清除已满足目标版本的离线记录'
+      printf 'phone.%s=%s|已装\n' "$key" "$installed"
+      continue
+    fi
+    # Only an outcome recorded while working towards this target counts; older lines told stale stories.
+    reason=等候安装
+    outcome=$(cat "$ios/result-$key" 2>/dev/null) || outcome=
+    case $outcome in
+      *"|$desired") case $outcome in
+        *'|offline|'*) reason=离线;;
+        *'|tools|'*) reason='Mac 上找不到 Xcode 的 devicectl';;
+        *'|signing|'*) reason='签名失败（钥匙串、证书或描述文件）';;
+        *'|build|'*) reason=构建失败;;
+        *'|install|'*) reason='安装失败（可能锁屏）';;
+      esac;;
+    esac
+    case $blocked in
+      "$desired|dirty") reason='检出有改动，目标版本待安装';;
+      "$desired|location") reason='检出位置不符，目标版本待安装';;
+      "$desired|fetch"|"$desired|checkout") reason='目标提交拉取或切换失败';;
+      "$desired|release-missing") reason='目标版本目录缺失或校验失败，等待重新部署';;
+      "$desired|status") reason='目标版本无法核实';;
+    esac
+    if [ -n "$never_ran" ]; then reason='续签任务还没按新目标运行'; fi
+    if [ -n "$running" ]; then reason='正在构建或安装'; fi
+    if [ -n "$job_reason" ]; then reason=$job_reason; fi
+    offline=
+    if [ "$reason" = 离线 ]; then offline=$(cat "$offline_file" 2>/dev/null) || offline=; fi
+    case $offline in
+      ''|*[!0-9]*|0*) ;;
+      *)
+        now=$(date +%s)
+        if [ "${#offline}" -le "${#now}" ] && [ "$offline" -le "$now" ]; then
+          days=$(( (now - offline) / 86400 ))
+          if [ "$days" -gt 0 ]; then reason="手机离线 $days 天"; fi
+        fi
+        ;;
+    esac
+    sha "$installed" || installed=
+    printf 'phone.%s=%s|%s\n' "$key" "$installed" "$reason"
+  done
+}
+relay_job=gui/$(id -u)/ai.pal.relay
+relay_pid() {
+  launchctl print "$relay_job" 2>/dev/null | sed -n 's/^[[:space:]]*pid = \([0-9][0-9]*\)$/\1/p' | head -n 1
+}
+relay_status() {
+  pid=$(relay_pid)
+  if [ -n "$pid" ]; then
+    printf 'relay=运行中\nrelayPid=%s\n' "$pid"
+  else printf 'relay=未运行\nrelayPid=\n'; fi
+}
+relay_identity() {
+  relay_status
+  [ -n "$pid" ] || return 0
+  /opt/homebrew/bin/node --input-type=module - "$live" "$pid" <<'JS'
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [root, pid] = process.argv.slice(2);
+const { relayCode } = await import(pathToFileURL(join(root, 'src/relay/owner.ts')).href);
+console.log('relayExpected=' + relayCode(root));
+try {
+  const state = JSON.parse(readFileSync(join(process.env.PAL_HOME, 'relay-service.json'), 'utf8'));
+  if (state.pid === Number(pid) && /^[a-f0-9]{16}$/.test(state.code)) console.log('relayCode=' + state.code);
+} catch {}
+JS
+}
+
+status_pid() {
+  printf '%s' "$status" | "$PAL_NODE" -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).pid'
+}
+
+case "$op" in
+  merge-submit)
+    [ "$label" = ai.pal.daemon ] && { [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && number "$3"; }; } &&
+      printf '%s\n' "$1" | grep -Eq '^refs/heads/merge/[a-zA-Z0-9_-]{1,64}-[0-9]{1,29}$' || fail '合入提交参数错误'
+    sha "$2" || fail '合入提交号错误'
+    submitted=$("$pal" merge --submit-only "$@") || exit "$?"
+    printf 'id=%s\n' "$(printf '%s' "$submitted" | "$PAL_NODE" -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).id')"
+    ;;
+  merge-status)
+    [ "$label" = ai.pal.daemon ] && { [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && number "$1"; }; } || fail '合入状态参数错误'
+    row=$("$pal" merge status --json "$@") || exit "$?"
+    printf 'merge=%s\n' "$row"
+    ;;
+  merge-report)
+    [ "$label" = ai.pal.peer-daemon ] && [ "$#" -eq 3 ] && number "$1" && number "$2" || fail '合入回报参数错误'
+    case "$3" in ''|*[!a-zA-Z0-9_-]*) fail '合入回报格式错误';; esac
+    "$pal" merge --receive-report "$@"
+    ;;
+  preflight)
+    { [ "$#" -eq 0 ] || { [ "$#" -le 2 ] && sha "$1"; }; } || fail 'preflight 参数错误'
+    standby; free_pause
+    pid=$(job_pid); number "$pid" || fail 'launchd daemon 没在运行'
+    status_bin=$(status_pal) || fail '找不到状态命令'
+    status=$(cd "$HOME" && "$status_bin" status --json)
+    if [ "$(status_pid)" != "$pid" ]; then
+      sleep 3
+      pid=$(job_pid); number "$pid" || fail 'launchd daemon 没在运行'
+      status_bin=$(status_pal) || fail '找不到状态命令'
+      status=$(cd "$HOME" && "$status_bin" status --json)
+      [ "$(status_pid)" = "$pid" ] || fail 'pal status 与 launchd PID 不一致'
+    fi
+    if [ -d "$live" ] && [ ! -L "$live" ]; then
+      cwd=$(cd "$live" && pwd -P)
+      lsof_rc=0
+      busy=$(lsof -n -P -a -d cwd -c node -c git -c npm -F pn 2>&1) || lsof_rc=$?
+      busy=$(printf '%s\n' "$busy" | sed '/^lsof: WARNING:/d')
+      [ "$lsof_rc" -le 1 ] || fail '无法检查线上目录是否被占用'
+      printf '%s\n' "$busy" | awk 'NF && !/^(p[0-9]+$|fcwd$|n.+)/ { exit 1 }' || fail '无法检查线上目录是否被占用'
+      if [ -n "$busy" ]; then
+        processes=$(ps -axo pid=,ppid=) || fail '无法检查部署进程的祖先'
+        ancestors=$(printf '%s\n' "$processes" | awk -v self="$$" '
+          { parent[$1]=$2 }
+          END {
+            for (pid=self; pid>0 && !seen[pid]; pid=parent[pid]) {
+              printf "%s,", pid
+              seen[pid]=1
+            }
+          }')
+        printf '%s\n' "$busy" | awk -v daemon="$pid" -v root="$cwd" -v ancestors="$ancestors" '
+          BEGIN {
+            count=split(ancestors, chain, ",")
+            for (i=1; i<=count; i++) own[chain[i]]=1
+          }
+          /^p/ { pid=substr($0,2) }
+          /^n/ { path=substr($0,2); if(pid!=daemon && !(pid in own) && (path==root || index(path,root "/")==1)) bad=1 }
+          END { exit bad }' || fail '有其他进程在使用线上目录'
+      fi
+      git_live grep -q "'sourceCommit'" HEAD -- src/daemon/index.ts || {
+        [ "$?" -eq 1 ] || fail '无法核实启动提交支持'
+        printf 'commitSupport=legacy\n'
+      }
+    fi
+    release_state deep "${1:-}" "${2:-}"
+    printf 'launchPid=%s\ndaemon=%s\n' "$pid" "$status"
+    relay_status; heya_version ;;
+  stage|switch|heal|prune)
+    [ "$#" -ge 1 ] && number "$1" || fail '版本操作参数错误'
+    release_id=$1; shift
+    standby
+    case "$op" in
+      stage) [ "$#" -eq 1 ] && sha "$1" || fail 'stage 参数错误';;
+      switch) [ "$#" -eq 2 ] && sha "$1" && sha "$2" || fail 'switch 参数错误';;
+      heal) { [ "$#" -eq 1 ] || [ "$#" -eq 2 ]; } && sha "$1" || fail 'heal 参数错误';;
+      prune) for protect do sha "$protect" || fail 'prune 参数错误'; done;;
+    esac
+    release_operation() {
+      release_lock
+      if [ "$op" = switch ]; then
+        owned_pause "$release_id"
+        save_migration_files "$release_id" || return 1
+        if [ -d "$live" ] && [ ! -L "$live" ] && [ -d "$releases/$2" ]; then
+          : > "$journal/$release_id-migrated" || return 1
+        elif [ -L "$live" ] && ! git -C "$release_repo" cat-file -e "$2:src/release.ts" 2>/dev/null; then
+          : > "$journal/$release_id-restored" || return 1
+        fi
+      fi
+      PAL_DEPLOY=1; export PAL_DEPLOY
+      "release_$op" "$@"
+    }
+    record "$release_id" "$op" release_operation "$@" ;;
+  checkout|rollback)
+    { { [ "$op" = checkout ] && [ "$#" -eq 4 ]; } ||
+      { [ "$op" = rollback ] && [ "$#" -eq 5 ] && number "$5"; }; } &&
+      number "$1" && sha "$2" && sha "$3" && { [ "$4" = 0 ] || [ "$4" = 1 ]; } || fail '切换参数错误'
+    owned_pause "$1"; standby
+    [ "$op" != rollback ] || {
+      checkout=$journal/$1-checkout
+      if [ -e "$checkout.log" ] && [ ! -e "$checkout.done" ] && [ ! -e "$checkout.failed" ]; then
+        fail 'checkout 执行结果未知，需人工确认后回滚'
+      fi
+    }
+    PAL_DEPLOY=1; export PAL_DEPLOY
+    if [ "$op" = rollback ]; then
+      rollback_id=$1
+      previous=$(release_head)
+      [ "$previous" = "$2" ] || [ "$previous" = "$3" ] || fail '回滚时 HEAD 不符合部署记录'
+    else previous=$2; fi
+    switch_with_files() {
+      if [ "$op" = checkout ]; then save_migration_files "$1" || return 1
+      else
+        if [ ! -L "$live" ]; then clean; fi
+        [ "$(release_head)" = "$previous" ] || fail '回滚确认后线上 HEAD 已变化'
+        # A host whose checkout never ran, or whose original daemon is still
+        # running, has no startup migration from this deployment to undo.
+        if [ "$previous" = "$3" ] && [ ! -f "$journal/$rollback_id-migrated" ]; then
+          change_code "$previous" "$3" "$4"
+          return
+        fi
+        if [ "$(job_pid)" = "$5" ]; then
+          change_code "$previous" "$3" "$4" || return 1
+          [ "$(job_pid)" = "$5" ] && return 0
+          fail '恢复代码时原后台 PID 已变化，需人工核对启动迁移文件'
+        fi
+        # Always attempt to re-register the job if an error follows unload.
+        # A successful rollback is restarted and observed by the orchestrator.
+        # Check the guard rules file the rehearsal needs before unloading (and before the trap that
+        # re-registers the job), so a bad one changes nothing and is not reported as the old version
+        # failing to read the data.
+        (guard_rules_rel >/dev/null) || fail '守卫规则文件不合规，没有回滚'
+        rollback_id=$1
+        trap 'rc=$?; if [ "$rc" -ne 0 ]; then
+          if ensure_daemon "$rollback_id"; then printf "%s\n" "回滚未完成，已请求恢复后台，需人工核对";
+          else printf "%s\n" "回滚未完成，后台恢复也失败，需人工启动" >&2; fi;
+        fi' EXIT
+        "$live/bin/launchd-safe" unload "$label" || return 1
+        change_code "$previous" "$3" "$4" || return 1
+        restored=0
+        restore_migration_files "$1" || restored=$?
+        [ "$restored" -ne 0 ] || return 0
+        # Exit 3 means the rehearsal failed before it could publish any files.
+        if [ "$restored" -eq 3 ]; then
+          trap - EXIT
+          if ! (change_code "$3" "$2" "$4"); then
+            fail '旧版无法读取当前数据，切回新版失败，需人工处理代码、依赖和后台'
+          fi
+          if ensure_daemon "$rollback_id"; then
+            fail '旧版无法读取当前数据，已退回新版并请求恢复后台，需人工处理'
+          fi
+          fail '旧版无法读取当前数据，已退回新版，后台恢复失败，需人工处理'
+        fi
+        return 1
+      fi
+      change_code "$previous" "$3" "$4"
+    }
+    record "$1" "$op" switch_with_files "$@" ;;
+  restart)
+    [ "$#" -eq 2 ] && number "$1" || fail 'restart 参数错误'
+    owned_pause "$1"; standby
+    case $2 in
+      idle) record "$1" restart-idle "$pal" deploy --request-restart "$1" "$label" idle;;
+      now)
+        PAL_LESSON_OK=daemon-restart-now; export PAL_LESSON_OK
+        record "$1" restart-now "$pal" deploy --request-restart "$1" "$label" now;;
+      recover)
+        recover() {
+          if ! launchctl print "$job" >/dev/null 2>&1; then
+            result=$(ensure_daemon "$1") || { printf '%s\n' "$result"; return 1; }
+            printf '%s\n' "$result"
+            [ "$result" != started ] || return 0
+          fi
+          lock_owned_pause "$1"
+          launchctl kickstart -k "$job"
+        }
+        record "$1" restart-recover recover "$1";;
+      *) fail '未知 restart 模式';;
+    esac ;;
+  status)
+    case ${1:-} in
+      '') [ "$#" -eq 0 ] || fail 'status 参数错误'
+          value=$("$(status_pal)" status --json) || {
+            [ -z "$(job_pid)" ] || fail '后台状态暂时无法读取'
+            value=null
+          }
+          release_state quick "${2:-}" "${3:-}"
+          printf 'launchPid=%s\ndaemon=%s\n' "$(job_pid)" "$value"
+          relay_status ;;
+      release)
+        { [ "$#" -eq 1 ] || { [ "$#" -le 3 ] && sha "$2"; }; } || fail 'status release 参数错误'
+        release_state quick "${2:-}" "${3:-}" ;;
+      relay)
+        [ "$#" -eq 1 ] || fail 'status 参数错误'
+        relay_identity ;;
+      phones) [ "$#" -eq 1 ] || fail 'status 参数错误'; phone_rows ;;
+      migration-files) [ "$#" -eq 1 ] || fail 'status 参数错误'; read_migration_files ;;
+      heya) [ "$#" -eq 1 ] || fail 'status 参数错误'; heya_version ;;
+      snapshot)
+        [ "$#" -eq 1 ] || fail 'status 参数错误'
+        exec "$PAL_NODE" --input-type=module -e '
+          import {spawn} from "node:child_process";
+          import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+          import {tmpdir} from "node:os";
+          import {join} from "node:path";
+          let dir, child, cancellation;
+          const clean = () => { if (dir) rmSync(dir,{recursive:true,force:true}); };
+          const finish = ([code,diagnostic]) => {
+            clean();
+            if (diagnostic) console.error(diagnostic);
+            process.exit(code);
+          };
+          const stop = (code,diagnostic) => {
+            if (cancellation) return;
+            cancellation=[code,diagnostic];
+            if (child) child.kill("SIGKILL");
+            else finish(cancellation);
+          };
+          process.once("SIGTERM",()=>stop(143));
+          process.stdout.on("error",()=>stop(1,"快照传输失败"));
+          let stage="SQLite 一致性备份失败";
+          try {
+            dir=mkdtempSync(join(tmpdir(),"pal-deploy-db-"));
+            const file=join(dir,"pal.db"), compressed=file+".gz";
+            child=spawn(process.execPath,["--input-type=module","-e",`
+              import {DatabaseSync,backup} from "node:sqlite";
+              import {createReadStream,createWriteStream} from "node:fs";
+              import {join} from "node:path";
+              import {pipeline} from "node:stream/promises";
+              import {createGzip} from "node:zlib";
+              const [file,compressed]=process.argv.slice(1);
+              const db=new DatabaseSync(join(process.env.PAL_HOME,"pal.db"),{readOnly:true});
+              // Use the largest signed page count to copy in one SQLite backup step.
+              try { await backup(db,file,{rate:0x7fffffff}); } finally { db.close(); }
+              try { await pipeline(createReadStream(file),createGzip(),createWriteStream(compressed)); }
+              catch { process.exit(3); }
+            `,file,compressed],{stdio:"ignore"});
+            // Leave time for host cleanup before the client preparation deadline.
+            const timeout=setTimeout(()=>stop(124,"备份或压缩超时"),170000);
+            const code=await new Promise(resolve=>{
+              child.on("error",()=>{});
+              child.once("close",resolve);
+            });
+            child=undefined;
+            clearTimeout(timeout);
+            if (cancellation) finish(cancellation);
+            if (code===3) stage="快照压缩失败";
+            if (code!==0) throw new Error();
+            stage="快照压缩失败";
+            const payload=readFileSync(compressed).toString("base64");
+            clean();
+            dir=undefined;
+            stage="快照传输失败";
+            await new Promise((resolve,reject)=>{
+              process.stdout.write("snapshot-gzip="+payload.length+"\n");
+              process.stdout.write(payload,error=>error?reject(error):resolve());
+            });
+          } catch {
+            console.error(stage);
+            process.exitCode=1;
+          } finally { clean(); }' ;;
+      journal)
+        [ "$#" -eq 3 ] && number "$2" || fail 'journal 参数错误'
+        case $3 in checkout|rollback|restart-idle|restart-now|restart-recover|ios-target|relay-reload|stage|switch|heal|prune) ;; *) fail '未知日志步骤';; esac
+        journal_result() {
+          if [ -f "$journal/$2-$3.done" ]; then cat "$journal/$2-$3.done"; exit 0; fi
+          if [ -f "$journal/$2-$3.failed" ]; then cat "$journal/$2-$3.failed" >&2; exit 1; fi
+        }
+        journal_result "$@"
+        [ -f "$journal/operations.lock" ] || exit 77
+        exec 8< "$journal/operations.lock"
+        lockf -s -t 0 8 || exit 75
+        journal_result "$@"
+        if [ -e "$journal/$2-$3.log" ]; then
+          printf '%s\n' '操作锁已释放，但执行结果未知' >&2; exit 76
+        fi
+        exit 77 ;;
+
+
+      pause)
+        number "${2:-}" && { [ "$#" -eq 3 ] ||
+          { [ "$#" -eq 4 ] && [ "$3" = end ] && { [ "$4" = success ] || [ "$4" = failure ]; }; }; } || fail 'pause 参数错误'
+        if [ "$#" -eq 4 ]; then
+          exec 8>> "$journal/operations.lock"
+          lockf -s -t 20 8 || fail '已有部署操作正在执行，无法清理快照'
+        fi
+        exec 9>> "$PAL_HOME/watchdog.pause.lock"
+        lockf -s -t 20 9 || fail '已有后台维护操作正在执行'
+        case $3 in
+          begin|renew)
+            standby
+            if [ "$3" = begin ]; then free_pause; else owned_pause "$2"; fi
+            mkdir -p "$journal"
+            printf '%s\n' "$(($(date +%s) + 1200))" > "$journal/pause-$2"
+            cp "$journal/pause-$2" "$pause.$2.tmp" && mv "$pause.$2.tmp" "$pause" ;;
+          end)
+            owned_pause "$2"
+            rm -f "$pause" "$journal/pause-$2" || fail '无法删除部署暂停记录'
+            if [ "$#" -eq 4 ] && ! prune_migration_files "$2" "$4" >&2; then
+              printf '%s\n' 'snapshotPrune=启动迁移文件快照清理失败'
+            fi ;;
+          *) fail '未知 pause 动作';;
+        esac ;;
+      *) fail '未知 status 子命令';;
+    esac ;;
+  relay-reload)
+    [ "$#" -eq 1 ] && number "$1" || fail 'relay-reload 参数错误'
+    owned_pause "$1"; standby
+    relay_reload() {
+      lock_owned_pause "$1"
+      for attempt in 1 2 3 4 5 6; do
+        if identity=$(relay_identity); then
+          running=$(printf '%s\n' "$identity" | sed -n 's/^relayCode=//p')
+          expected=$(printf '%s\n' "$identity" | sed -n 's/^relayExpected=//p')
+          if [ -n "$running" ] && [ -n "$expected" ]; then break; fi
+        fi
+        [ "$attempt" -lt 6 ] || fail 'relay PID 无法和本实例对账'
+        sleep 2
+      done
+      [ "$running" != "$expected" ] || return 0
+      launchctl kickstart -k "$relay_job"
+    }
+    record "$1" relay-reload relay_reload "$1" ;;
+  ios-target)
+    [ "$#" -eq 2 ] && number "$1" && sha "$2" || fail 'ios-target 参数错误'
+    owned_pause "$1"; standby
+    # Take a renewal's own lock (autoresign.sh's lock.d), waiting for a running build; 1 after 10 minutes.
+    take_renew_lock() {
+      waited=0
+      until mkdir "$1/lock.d" 2>/dev/null; do
+        # Same rule as autoresign.sh: a lock older than an hour belongs to a run that died.
+        if [ -n "$(find "$1/lock.d" -maxdepth 0 -mmin +60 2>/dev/null)" ] && rmdir "$1/lock.d" 2>/dev/null; then continue; fi
+        [ "$waited" -lt 600 ] || return 1
+        sleep 5; waited=$((waited + 5))
+      done
+      held_locks="$held_locks$1/lock.d
+"
+    }
+    # One path per line: state directories may contain spaces.
+    release_renew_locks() {
+      printf '%s' "$held_locks" | while IFS= read -r held; do
+        [ -z "$held" ] || rmdir "$held" 2>/dev/null || printf '无法释放续签锁 %s\n' "$held" >&2
+      done
+      held_locks=
+    }
+    ios_target() {
+      ios_settings
+      ios_job_info
+      mkdir -p "$ios" || return 1
+      # pal-ios-main follows pal-live: a Mac still on the git worktree (not yet --migrate'd) keeps its iOS checkout.
+      if [ -L "$live" ] && [ -d "$releases/$1" ]; then
+        (
+          release_lock
+          release_metadata quick "$releases/$1" "$1" "$live" || exit 1
+          if [ -d "$ios_link" ] && [ ! -L "$ios_link" ]; then
+            [ ! -e "$ios_link.legacy" ] || exit 1
+            common=$(git -C "$ios_link" rev-parse --path-format=absolute --git-common-dir) || exit 1
+            mv "$ios_link" "$ios_link.legacy" &&
+              git --git-dir="$common" worktree repair "$ios_link.legacy" || exit 1
+          fi
+          release_link "$ios_link" "$releases/$1" || exit 1
+          build=$(git -C "$release_repo" rev-list --count "$1") || exit 1
+          printf '%s\n' "$build" > "$ios/target-build.tmp" &&
+            printf '%s %s\n' "$1" "$build" > "$ios/target-version.tmp" &&
+            mv "$ios/target-build.tmp" "$ios/target-build" &&
+            mv "$ios/target-version.tmp" "$ios/target-version"
+        ) || return 1
+      fi
+      printf '%s\n' "$1" > "$ios/target.tmp" && mv "$ios/target.tmp" "$ios/target" || return 1
+      [ -n "$(ios_setting PAL_IOS_DEVICES)" ] || { printf 'iosMode=未配置手机，跳过\n'; return 0; }
+      if [ "$ios_job_state" = disabled ]; then
+        printf '续签任务被停用（launchctl disable %s），没换也没触发\n' "$ios_job" >&2; return 1
+      fi
+      # Point the job at this checkout's script.
+      app_dir=$(ios_setting PAL_IOS_APP_DIR)
+      app_dir=${app_dir:-$ios_link/apps/ios}
+      mkdir -p "$HOME/Library/LaunchAgents" || return 1
+      new=$ios_plist.deploy.$$
+      PAL_IOS_CONFIG="$config" PAL_IOS_STATE="$ios" /bin/bash "$live/apps/ios/scripts/install-autoresign.sh" \
+        --label "$ios_prefix" --app-dir "$app_dir" --print > "$new" || { rm -f "$new"; return 1; }
+      want_env=$(printf 'PAL_IOS_APP_DIR => %s\nPAL_IOS_CONFIG => %s\nPAL_IOS_STATE => %s\n' "$app_dir" "$config" "$ios" | sort)
+      # Right means launchd runs the live script with this deploy's environment.
+      job_right() { [ "$ios_job_state" = ok ] && [ "$ios_loaded_env" = "$want_env" ]; }
+      replaced=
+      if job_right && cmp -s "$new" "$ios_plist"; then
+        rm -f "$new" || return 1
+      else
+        # Hold the renewal locks while the job is swapped: unloading mid-build would strand the profiles it
+        # moved aside. A loaded job with another state directory builds under that directory's lock.
+        # The job started by RunAtLoad meanwhile sees the lock and exits.
+        held_locks=
+        trap release_renew_locks EXIT
+        # The state directory the loaded job really uses: its own environment, else what autoresign.sh
+        # would read from the config it sees, else the default (plists from older installers carry neither).
+        old_state=
+        if [ "$ios_job_state" != missing ]; then
+          old_state=$(printf '%s\n' "$ios_loaded_env" | sed -n 's/^PAL_IOS_STATE => //p')
+          if [ -z "$old_state" ]; then
+            old_config=$(printf '%s\n' "$ios_loaded_env" | sed -n 's/^PAL_IOS_CONFIG => //p')
+            old_state=$(config=${old_config:-$HOME/.config/pal/ios.env}; PAL_IOS_STATE=; unset PAL_IOS_STATE; ios_setting PAL_IOS_STATE)
+            old_state=${old_state:-$HOME/.local/state/pal/ios-autoresign}
+          fi
+        fi
+        for dir in "$ios" "$old_state"; do
+          [ -n "$dir" ] && [ -d "$dir" ] || continue
+          [ "$dir" != "$ios" ] || [ -z "$held_locks" ] || continue
+          take_renew_lock "$dir" || {
+            release_renew_locks; rm -f "$new"
+            printf '续签正在运行超过 10 分钟，没换任务，目标已登记，下次续签或上线再换\n' >&2; return 1; }
+        done
+        why=
+        if [ "$ios_job_state" = missing ]; then
+          prev=
+          if [ -f "$ios_plist" ]; then
+            prev=$ios_plist.prev.$$
+            cp -p "$ios_plist" "$prev" || why='备份原有配置失败，没装'
+          fi
+          if [ -z "$why" ] && ! mv -f "$new" "$ios_plist"; then why='写入任务配置失败'; fi
+          if [ -z "$why" ]; then
+            result=$("$live/bin/launchd-safe" ensure "$ios_label" "$ios_plist" 2>&1) || true
+            case $result in
+              *started|*running) [ -z "$prev" ] || rm -f "$prev";;
+              *)
+                # Leave no RunAtLoad plist behind that the next GUI login would load unchecked.
+                why="没装上（$(printf '%s' "$result" | tr '\n' ' ')）"
+                if [ -n "$prev" ]; then mv -f "$prev" "$ios_plist" || why="$why，原有配置没恢复（$prev）"
+                else rm -f "$ios_plist" || why="$why，新配置没删掉"; fi;;
+            esac
+          fi
+          rm -f "$new"
+        else
+          if ! result=$("$live/bin/launchd-safe" reload "$ios_label" "$ios_plist" "$new" 2>&1); then
+            rm -f "$new"
+            why="换成线上脚本失败（$(printf '%s' "$result" | tr '\n' ' ')）"
+          fi
+        fi
+        # Check what launchd now runs while still holding the locks, then let renewals in again.
+        ios_job_info
+        release_renew_locks
+        trap - EXIT
+        replaced='已换成线上脚本，'
+        if [ -n "$why" ]; then
+          printf '续签任务%s；状态：%s。要在图形登录会话里装（%s）\n' "$why" "$ios_job_state" "$ios_label" >&2; return 1
+        fi
+      fi
+      if ! job_right; then
+        printf '续签任务换装后核对不符（%s，环境 %s），要在图形登录会话里装（%s）\n' "$ios_job_state" \
+          "$(printf '%s' "$ios_loaded_env" | tr '\n' ' ')" "$ios_label" >&2; return 1
+      fi
+      if launchctl kickstart "$ios_job" || launchctl print "$ios_job" 2>/dev/null | grep -q 'state = running'; then
+        printf 'iosMode=LaunchAgent %s已触发\n' "$replaced"
+      else
+        printf '续签任务%s触发失败（launchctl kickstart %s）\n' "$replaced" "$ios_job" >&2; return 1
+      fi
+    }
+    record "$1" ios-target ios_target "$2" ;;
+  *) fail '未知 deploy-host 操作';;
+esac

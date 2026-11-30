@@ -1,0 +1,4 @@
+{"seats":[{"name":"codex","state":"working","working":2,"error":null,"errorAt":null,"until":null,"future":1},
+                      {"name":"qoder","state":"error","working":0,"error":"503","errorAt":1792690000000,"until":null},
+                      {"name":"doubao","state":"paused","working":"x","until":1792693600000},
+                      {"name":"next","state":"sleeping"},{"state":"working"}],"dispatch":{"off":false,"until":null}}

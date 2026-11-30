@@ -1,0 +1,387 @@
+# Third-party notices
+
+External tools are installed separately. The upstream register distinguishes dependencies from design references.
+
+## UPSTREAM.toml
+
+# 借鉴台账：移植或参考过的上游代码。
+# kind = "dep"（npm 依赖） | "port"（照着改写，需跟踪上游变化） | "idea"（只借思路，不跟踪）
+# 新增 port 时填移植当时的上游 sha；跟进上游改动后更新 sha。
+
+[[dep]]
+id = "pi-durable"
+package = "@earendil-works/pi-durable"
+upstream = "earendil-works/pi"
+path = "packages/durable"
+version = "1.1.0"
+license = "MIT"
+
+[[dep]]
+id = "pi-ai"
+package = "@earendil-works/pi-ai"
+upstream = "earendil-works/pi"
+path = "packages/ai"
+version = "1.1.0"
+license = "MIT"
+
+[[dep]]
+id = "chord"
+package = "@earendil-works/chord"
+upstream = "earendil-works/pi"
+path = "packages/chord"
+version = "1.1.0"
+license = "MIT"
+
+# 以下为 M1 计划参考的 nanobot 实现（审查时的 commit a27f294）。
+# 实际移植时把 kind 改成 "port"，填 ours，并在移植的文件头保留 MIT 版权声明。
+
+[[ref]]
+id = "channel-allowlist"
+kind = "idea"
+upstream = "HKUDS/nanobot"
+path = "nanobot/channels/base.py"
+sha = "a27f294"
+note = "默认拒绝、稳定 ID 白名单、区分 sender 与授权主体"
+
+[[ref]]
+id = "message-split"
+kind = "idea"
+upstream = "HKUDS/nanobot"
+path = "nanobot/channels/telegram/runtime.py"
+sha = "a27f294"
+note = "切分时保持代码围栏平衡"
+
+[[ref]]
+id = "send-ordering"
+kind = "idea"
+upstream = "HKUDS/nanobot"
+path = "nanobot/channels/manager.py"
+sha = "a27f294"
+note = "每个目的地 FIFO、全局并发受限、尊重 RetryAfter"
+
+# 以下为 DeepSeek Harness（MIT，审查时的 commit 22ddee3）里借的思路。
+
+[[ref]]
+id = "task-report-spill"
+kind = "idea"
+upstream = "deepseek-ai/deepseek-harness"
+path = "packages/spill/spill-policy"
+sha = "22ddee3"
+note = "超长结果全文落盘，模型只看首尾和文件路径（pal：src/agent/tasks.ts 的 saveReport）"
+
+[[ref]]
+id = "task-workspace-changes"
+kind = "idea"
+upstream = "deepseek-ai/deepseek-harness"
+path = "packages/deliverables/workspace-changes/src/git.ts"
+sha = "22ddee3"
+note = "私有 GIT_INDEX_FILE + GIT_OBJECT_DIRECTORY（原库作 alternates）写树快照，diff-tree --numstat 出改动，不动原仓库（pal：src/agent/changes.ts）"
+
+[[ref]]
+id = "agent-created-schedule"
+kind = "idea"
+upstream = "deepseek-ai/deepseek-harness"
+path = "packages/schedule/schedule/src/runtime.ts"
+sha = "22ddee3"
+note = "模型建的一次性/周期提醒绑定会话持久化，到期作为消息送回原会话（pal：src/agent/schedules.ts，每条创建要老板审批、投递一个事务内去重）"
+
+[[ref]]
+id = "auto-review-escalation"
+kind = "idea"
+upstream = "deepseek-ai/deepseek-harness"
+path = "packages/experimental/auto-review/src/index.ts"
+sha = "22ddee3"
+note = "风险三级+按来源定权威（工具输出只是事实），复核输入只含用户消息和工具调用；pal 只用于加严 chrome-use 操作、不放行守卫命中项（src/agent/review.ts）"
+
+## docs/key-effects-licenses.md
+
+# 按键特效移植与许可
+
+两端代码：`apps/mac/internal/features/english/key_effect_*.go`、`apps/ios/Features/English/EnglishSparkParticles.swift`、`EnglishKeySpark.swift`；冲击波参数及绘制拆在 `key_shockwave*.go` / `EnglishShockwave*.swift`。
+
+- dsh-power-type：火星、冲击波环、余烬、单个字形残影；保留物理，按 Heya 的 1–5 强度重新映射数量。不引入文本变红、连击计数、输入框震动和声音。v2 保留浅色固定配色、heat ramp、十字、当前行热纹、25 连击爆发；残影使用原生旋转描边与模糊光晕，余烬使用原生阴影发光。热纹尾迹最多 2.4 秒，随最后一次按键衰减；不启动原版独立计数；补余烬按固定 60Hz 预排（计入 500 总量），换行/新键取消旧行尚未出生的余烬，不依赖设备帧率。
+- activate-power-mode：3×3 方点、速度、重力、透明度衰减、HSL 色彩；数量与速度按强度放大，页内轻抖保持 75ms。参考副本 package.json 声明 MIT，作者 JongChan Choi；副本无独立 LICENSE 文件，以下保留作者和 MIT 许可文本。
+- canvas-confetti：`randomPhysics`、`updateFetti` 纸片四角投影与默认色板；每帧随机 2–3 的微抖改成确定性相位函数，保证按时间取样一致。只使用纸片形状，缩到 scalar 0.55、70 ticks。
+- fireworks：仅参考 vscode-power-mode 的观感，原创代码绘制放射光点、拖尾、闪烁和下坠。没有复制任何 GIF 或其他图片素材。
+
+## dsh-power-type — MIT
+
+MIT License
+
+Copyright (c) 2026 huangzhilin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## activate-power-mode — MIT
+
+MIT License
+
+Copyright (c) JongChan Choi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## canvas-confetti — ISC
+
+ISC License
+
+Copyright (c) 2020, Kiril Vatev
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+## src/providers/MAGPIE-LICENSE
+
+MIT License
+
+Copyright (c) 2026 yetone
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## apps/ios/App/Fonts/OFL.txt
+
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+## store/skills/creative-ideation/LICENSE.txt
+
+MIT License
+
+Copyright (c) 2025 Nous Research
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## store/skills/design-app-icons/LICENSE.txt
+
+MIT License
+
+Copyright (c) 2026 Francesco Giannicola
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## store/skills/frontend-rails/LICENSE.txt
+
+MIT License
+
+Copyright (c) 2026 sorrycc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## store/skills/logo-design/LICENSE.txt
+
+MIT License
+
+Copyright (c) 2026 kaankiziltug
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

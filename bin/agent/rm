@@ -1,0 +1,93 @@
+#!/bin/zsh -f
+# Recoverable rm for agent sessions. Metadata lives beside data/<original name>.
+# After staging, move oldest entries to macOS Trash only above the capacity limit.
+opts=() operands=()
+recursive=0 end=0
+for arg in "$@"; do
+  # Like /bin/rm, options end at `--` or the first operand.
+  if (( end )) || [[ $arg != -?* ]]; then end=1; operands+=("$arg"); continue; fi
+  if [[ $arg == -- ]]; then end=1; continue; fi
+  opts+=("$arg")
+  if [[ $arg == --recursive ]] || [[ $arg != --* && $arg == *[rR]* ]]; then recursive=1; fi
+done
+(( ${#operands} )) || exec /bin/rm "$@"
+
+home=${HOME:A}
+bin=${${PAL_HOME:-$HOME/.pal}:A}/trash
+temporary=(/private/tmp /private/var/folders "$bin")
+[[ $TMPDIR == /?* ]] && temporary+=("${TMPDIR:A}")
+
+# What rm would remove, as an absolute path with symlinks resolved: a symlink named
+# without a trailing slash is the link itself.
+target() {
+  local p=$1 q=$1
+  while [[ $q == ?*/ ]]; do q=${q%/}; done
+  if [[ -L $q && $p != */ ]]; then print -r -- "${q:h:A}/${q:t}"; else print -r -- "${q:A}"; fi
+}
+
+inside_temporary() {
+  local root
+  for root in "${temporary[@]}"; do [[ $1 == "$root"/?* ]] && return 0; done
+  return 1
+}
+
+# Directories no task means to lose: the root and its children, mounted volumes, home
+# and its children, ~/code/<group>, the children of ~/Library, iCloud and its first
+# level, and a git repository or worktree outside the temporary directories.
+protected() {
+  local a=$1 parent=${1:h} icloud="$home/Library/Mobile Documents" cloud="$home/Library/CloudStorage"
+  [[ $a == / || $parent == / || $parent == /Volumes ]] && return 0
+  [[ $a == "$home" || $parent == "$home" || $parent == "$home/code" || $parent == "$home/Library" ]] && return 0
+  [[ $a == "$icloud" || $parent == "$icloud" || $a == "$cloud" || $parent == "$cloud" ]] && return 0
+  [[ -e $a/.git ]] && ! inside_temporary "$a" && return 0
+  return 1
+}
+
+real=() trash=() refused=()
+for operand in "${operands[@]}"; do
+  # `.` and `..`, and what does not exist, are left to /bin/rm and its messages.
+  if [[ ${operand:t} == (.|..) ]] || [[ ! -e $operand && ! -L $operand ]]; then real+=("$operand"); continue; fi
+  a=$(target "$operand")
+  # Without -r a real directory must still fail as rm does, rather than be moved.
+  if (( ! recursive )) && [[ -d $operand && ! -L $operand ]]; then real+=("$operand"); continue; fi
+  if [[ -d $operand && ! -L $operand ]] && protected "$a"; then refused+=("$a")
+  elif [[ $a == "$bin" || $a == */(node_modules|.build|dist|build)(/*|) ]] || inside_temporary "$a"; then real+=("$operand")
+  else trash+=("$a"); fi
+done
+
+if (( ${#refused} )); then
+  print -u2 -r -- "rm: 拒绝删除受保护的目录，这条命令什么都没删：${(j:、:)refused}"
+  print -u2 -r -- "rm: 根目录、家目录和它下一级、~/code 下一级、~/Library 下一级、iCloud、git 仓库根目录不许递归删除；不要换写法绕过，确实要删请用文字问老板"
+  exit 1
+fi
+
+code=0
+if (( ${#real} )); then /bin/rm "${opts[@]}" -- "${real[@]}" || code=$?; fi
+(( ${#trash} )) || exit $code
+
+mkdir -p -m 700 "$bin" || { print -u2 -r -- "rm: 建不了 $bin，没有删除：${(j:、:)trash}"; exit 1; }
+device=$(/usr/bin/stat -f %d "$bin")
+stamp=$(/bin/date +%Y%m%d-%H%M%S) n=0 kept=()
+for a in "${trash[@]}"; do
+  if [[ $(/usr/bin/stat -f %d "${a:h}") != $device ]]; then
+    /usr/bin/trash "$a" || { print -u2 -r -- "rm: 移到废纸篓失败，没有删除：$a"; code=1; }
+    continue
+  fi
+  entry=$bin/$stamp-$$-$((n++))
+  if mkdir -m 700 "$entry" && touch "$entry/.pending" && mkdir -m 700 "$entry/data" && print -r -- "$a" > "$entry/origin" && print -r -- "$(/bin/date +%s)" > "$entry/deleted-at" && print -r -- "${PAL_TASK:-${PAL_TASK_ID:-}}" > "$entry/task" && /bin/mv -- "$a" "$entry/data/${a:t}"; then
+    print -r -- "$(/usr/bin/du -sk "$entry/data/${a:t}" | cut -f1)" > "$entry/size"
+    /bin/rm -f -- "$entry/.pending"
+    kept+=("$entry")
+  else
+    # Never recursively remove an entry after a failed move.
+    /bin/rmdir -- "$entry/data" 2>/dev/null
+    /bin/rm -f -- "$entry/origin" "$entry/deleted-at" "$entry/task" "$entry/.pending"
+    /bin/rmdir -- "$entry" 2>/dev/null
+    print -u2 -r -- "rm: 移进 pal 回收站失败，没有删除：$a"
+    code=1
+  fi
+done
+
+# Keep entries staged by this call; failed moves to macOS Trash stay recoverable.
+PAL_TRASH_KEEP="${(j:|:)kept}" /bin/zsh -f "${0:A:h}/trash-cleanup"
+exit $code

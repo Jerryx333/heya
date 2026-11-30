@@ -1,0 +1,12 @@
+node_modules/
+.pal-test/
+*.log
+.DS_Store
+.provider
+.workbuddy-ai/
+
+# iOS app: generated Xcode project, private signing values, build output
+apps/ios/*.xcodeproj/
+apps/ios/Config/Local.xcconfig
+apps/ios/build/
+.node-compile-cache/

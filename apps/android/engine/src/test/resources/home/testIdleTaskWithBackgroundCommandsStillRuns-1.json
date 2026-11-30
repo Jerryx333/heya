@@ -1,0 +1,2 @@
+{"tasks":[{"id":5,"title":"s","status":"idle","background":[{"kind":"command","label":"开发服务","startedAt":1000,"service":true}]},
+                      {"id":4,"title":"b","status":"idle","background":[{"kind":"command","label":"开发服务","startedAt":1000,"service":true},{"label":"tsc","startedAt":2000}]}]}

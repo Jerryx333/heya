@@ -1,0 +1,18 @@
+#!/bin/zsh -f
+# Only move intact entries to macOS Trash. Failure always keeps the entry.
+bin=${${PAL_HOME:-$HOME/.pal}:A}/trash
+[[ -d $bin && ! -L $bin ]] || exit 0
+limit=${PAL_TRASH_MAX_KB:-20971520}
+[[ $limit == <-> ]] || exit 1
+kept=("${(@s:|:)PAL_TRASH_KEEP}")
+entries=("$bin"/*(N/Om)) total=0
+kb() { local s; s=$(<"$1/size") 2>/dev/null; [[ $s == <-> ]] && print -r -- $s || /usr/bin/du -sk "$1" | /usr/bin/cut -f1; }
+for entry in "${entries[@]}"; do (( total += $(kb "$entry") )); done
+for entry in "${entries[@]}"; do
+  (( total > limit )) || break
+  [[ -e $entry/.pending ]] && continue
+  (( ${kept[(Ie)$entry]} )) && continue
+  size=$(kb "$entry")
+  if "${PAL_TRASH_COMMAND:-/usr/bin/trash}" "$entry"; then (( total -= size )); fi
+done
+exit 0
