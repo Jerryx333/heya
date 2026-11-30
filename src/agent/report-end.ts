@@ -32,7 +32,7 @@ function lastWords(lines: readonly string[]): { last: number; inFence: boolean }
 
 // The report as the screen shows it, and whether it ends 「收工」. A 「收工」 line last, outside a code block, goes
 // and sets `done`; an old 「念：」 line last (above 「收工」 if any) goes too. Only those lines and the blank lines
-// around them go: everything above stays as written (a command handed to pal keeps its blank lines).
+// around them go: everything above stays as written (a command handed to heya keeps its blank lines).
 // The files a report names on 「成果：」 lines (outputs.ts) go first: they may come after either.
 export function reportEnd(report: string): { text: string; done?: true } {
   const text = outputLines(report).text;

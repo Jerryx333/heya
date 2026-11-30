@@ -30,9 +30,9 @@ const nativeConfig = () => parseConfig({ app: { port: 19234 }, model: { provider
 });
 
 test('real router handles native chat and task reports without starting or prompting any CLI', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-route-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), config = nativeConfig();
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-route-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), config = nativeConfig();
   const gate = new AgentHookServer({ store, ownerUserId: 'app:owner', destination: () => 'app:owner', guard: buildGuard({}, [], 1000), now: Date.now, log: () => {} });
   const native = await NativeRuntime.open({ home, store, config, repoRoot: process.cwd(), now: Date.now, log: () => {}, gate: () => gate,
     model: () => ({ provider: 'faux', tokensPerSecond: 10000, responses: ['第一轮', '第二轮'] }) });
@@ -49,11 +49,11 @@ test('real router handles native chat and task reports without starting or promp
     await until(async () => { await router.pump(); return store.agentRequest(`task:${task.id}:1`)?.status === 'answered'; });
     assert.equal(store.agentTask(task.id)?.status, 'idle');
     assert.match(taskHistory(store, task.id, { timezone: 'UTC' }), /直接完成|第一轮/);
-  } finally { router.close(); await router.drain(); await native.close(); store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; rmSync(home, { recursive: true, force: true }); }
+  } finally { router.close(); await router.drain(); await native.close(); store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; rmSync(home, { recursive: true, force: true }); }
 });
 
 test('unknown remains blocked across a seat change, rejected recovery and a new owner attempt', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-recover-')), store = new Store(join(home, 'pal.db')), config = nativeConfig();
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-recover-')), store = new Store(join(home, 'heya.db')), config = nativeConfig();
   config.seats!.cli = { adapter: 'claude', label: '旧入口', cost: 'paid', private: true, canMain: true, canLead: true };
   let now = Date.now();
   const gate = new AgentHookServer({ store, ownerUserId: 'app:owner', destination: () => 'app:owner', guard: buildGuard({}, [], 1000), now: () => now, log: () => {} });
@@ -85,7 +85,7 @@ test('unknown remains blocked across a seat change, rejected recovery and a new 
 });
 
 test('sending request survives reopen with its stable batch and missing history is refused', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-sending-')), store = new Store(join(home, 'pal.db')), config = nativeConfig();
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-sending-')), store = new Store(join(home, 'heya.db')), config = nativeConfig();
   const gate = new AgentHookServer({ store, ownerUserId: 'app:owner', destination: () => 'app:owner', guard: buildGuard({}, [], 1000), now: Date.now, log: () => {} });
   const deps = { home, store, config, repoRoot: process.cwd(), now: Date.now, log: () => {}, gate: () => gate,
     model: () => ({ provider: 'faux' as const, responses: ['恢复后完成'], tokensPerSecond: 10000 }) };
@@ -104,7 +104,7 @@ test('sending request survives reopen with its stable batch and missing history 
 });
 
 test('chat changes engines only after the previous engine completes its handoff', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-switch-')), store = new Store(join(home, 'pal.db')), config = nativeConfig();
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-switch-')), store = new Store(join(home, 'heya.db')), config = nativeConfig();
   config.seats!.cli = { adapter: 'claude', label: '旧入口', cost: 'paid', private: true, canMain: true, canLead: true };
   const gate = new AgentHookServer({ store, ownerUserId: 'app:owner', destination: () => 'app:owner', guard: buildGuard({}, [], 1000), now: Date.now, log: () => {} });
   const native = await NativeRuntime.open({ home, store, config, repoRoot: process.cwd(), now: Date.now, log: () => {}, gate: () => gate,
@@ -151,7 +151,7 @@ test('chat changes engines only after the previous engine completes its handoff'
 
 test('native API preserves multi-turn context and executes a side effect once', async () => {
   const home = mkdtempSync(join(tmpdir(), 'heya-native-'));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   const state = new NativeState(store);
   const session = store.createAgentSession({ logical: 'main', kind: 'native-api', agentName: 'native-test', cwd: home, tokenHash: 'a'.repeat(64) });
   state.create(session.id, 'test');
@@ -179,7 +179,7 @@ test('native API preserves multi-turn context and executes a side effect once', 
 
 test('an unknown side effect blocks all new call IDs and ordinary continue', () => {
   const home = mkdtempSync(join(tmpdir(), 'heya-native-'));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const state = new NativeState(store);
     state.create(1, 'test');
@@ -192,7 +192,7 @@ test('an unknown side effect blocks all new call IDs and ordinary continue', () 
 });
 
 test('native approvals preserve allow, reject and expiry before side effects', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-gate-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-gate-')), store = new Store(join(home, 'heya.db'));
   const session = store.createAgentSession({ logical: 'main', kind: 'native-api', agentName: 'native-gate', cwd: home, tokenHash: 'b'.repeat(64) });
   store.updateAgentSessionIds(session.id, { sessionId: 'native-gate' }); store.setAgentSessionStatus(session.id, 'active');
   const state = new NativeState(store); state.create(session.id, 'test');
@@ -226,7 +226,7 @@ test('native approvals preserve allow, reject and expiry before side effects', a
 });
 
 test('request-hook failure cannot reach the provider and unknown command cannot report success', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-boundary-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-boundary-')), store = new Store(join(home, 'heya.db'));
   const state = new NativeState(store);
   const session = store.createAgentSession({ logical: 'main', kind: 'native-api', agentName: 'boundary', cwd: home, tokenHash: 'a'.repeat(64) });
   state.create(session.id, 'test');
@@ -255,7 +255,7 @@ test('SIGKILL after side effect leaves unknown and the command supervisor preven
   const storeURL = new URL('../src/store/index.ts', import.meta.url).href, stateURL = new URL('../src/store/native-state.ts', import.meta.url).href;
   writeFileSync(entry, `import { NativeCore } from ${JSON.stringify(coreURL)};
 import { Store } from ${JSON.stringify(storeURL)}; import { NativeState } from ${JSON.stringify(stateURL)};
-const store = new Store(${JSON.stringify(join(home, 'pal.db'))}), state = new NativeState(store);
+const store = new Store(${JSON.stringify(join(home, 'heya.db'))}), state = new NativeState(store);
 const session = store.createAgentSession({logical:'main',kind:'native-api',agentName:'crash',cwd:${JSON.stringify(home)},tokenHash:'${'b'.repeat(64)}'});
 state.create(session.id,'test');
 const core=await NativeCore.open(${JSON.stringify(join(home, 'agent-api.db'))},{state,session:id=>store.agentSession(id),authorize:async()=>({decision:'allow'}),environment:()=>({PATH:'/usr/bin:/bin'})});
@@ -266,7 +266,7 @@ await core.submit(session.id,'crash','开始'); await core.idle(session.id);`);
   try {
     await until(() => existsSync(join(home, 'counter')));
     const exited = once(child, 'exit'); child.kill('SIGKILL'); await exited;
-    store = new Store(join(home, 'pal.db')); const state = new NativeState(store), session = store.currentAgentSession('main')!;
+    store = new Store(join(home, 'heya.db')); const state = new NativeState(store), session = store.currentAgentSession('main')!;
     core = await NativeCore.open(join(home, 'agent-api.db'), { state, session: id => store!.agentSession(id)!, authorize: async () => ({ decision: 'allow' }), environment: () => ({ PATH: '/usr/bin:/bin' }) });
     assert.equal(state.get(session.id)?.blocked, 1); await core.recover();
     await delay(2200);
@@ -277,7 +277,7 @@ await core.submit(session.id,'crash','开始'); await core.idle(session.id);`);
 });
 
 test('native restart keeps history and completed tools are not repeated', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-restart-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-restart-')), store = new Store(join(home, 'heya.db'));
   const session = store.createAgentSession({ logical: 'main', kind: 'native-api', agentName: 'native-restart', cwd: home, tokenHash: 'c'.repeat(64) });
   const state = new NativeState(store); state.create(session.id, 'test');
   const deps = { state, session: (id: number) => store.agentSession(id)!, authorize: async () => ({ decision: 'allow' }), environment: () => ({ PATH: '/usr/bin:/bin' }) };
@@ -298,7 +298,7 @@ test('native restart keeps history and completed tools are not repeated', async 
 });
 
 test('stopping an executing command blocks continuation and kills its process group', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-stop-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-stop-')), store = new Store(join(home, 'heya.db'));
   const session = store.createAgentSession({ logical: 'main', kind: 'native-api', agentName: 'native-stop', cwd: home, tokenHash: 'd'.repeat(64) });
   const state = new NativeState(store); state.create(session.id, 'test');
   const core = await NativeCore.open(join(home, 'agent-api.db'), { state, session: id => store.agentSession(id)!, authorize: async () => ({ decision: 'allow' }), environment: () => ({ PATH: '/usr/bin:/bin' }) });

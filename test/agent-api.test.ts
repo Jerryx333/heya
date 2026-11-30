@@ -15,9 +15,9 @@ import type { StartClaudeOptions, StartCodexOptions } from '../src/agent/herdr.t
 import { AgentSessionManager } from '../src/agent/session.ts';
 import { Store } from '../src/store/index.ts';
 
-const API = { baseUrl: 'https://relay.example.com/api', apiKeyCommand: ['/bin/cat', "/Users/o'neil/.pal/agent-api-key"] };
-// What pal handed codex the key in before: no session or probe has it now.
-const KEY_ENV = 'PAL_AGENT_API_KEY';
+const API = { baseUrl: 'https://relay.example.com/api', apiKeyCommand: ['/bin/cat', "/Users/o'neil/.heya/agent-api-key"] };
+// What heya handed codex the key in before: no session or probe has it now.
+const KEY_ENV = 'HEYA_AGENT_API_KEY';
 
 function tempDir(t: TestContext, name: string): string {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), name)));
@@ -25,9 +25,9 @@ function tempDir(t: TestContext, name: string): string {
   return dir;
 }
 
-// The agent's api is its relay account's (accounts.main): written there, as pal init does.
+// The agent's api is its relay account's (accounts.main): written there, as heya init does.
 function configWith(t: TestContext, agent: Record<string, unknown>, extra: Record<string, unknown> = {}) {
-  const home = tempDir(t, 'pal-api-config-');
+  const home = tempDir(t, 'heya-api-config-');
   const { api, ...rest } = agent;
   const accounts = api === undefined ? {} : { accounts: { main: { kind: 'api', label: '中转站', agent: rest.kind, ...api as object } } };
   writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['x'] }, app: { port: 18790 }, ...accounts,
@@ -56,7 +56,7 @@ test('a relay account: an http(s) address and a key command', t => {
 
 test('Claude Code gets the address, its key by a helper, and blanks for what a shell may export', () => {
   const { env, apiKeyHelper } = claudeApiSettings({ ...API, smallModel: 'small-1' }, 'model-1');
-  assert.equal(apiKeyHelper, `'/bin/cat' '/Users/o'\\''neil/.pal/agent-api-key'`);
+  assert.equal(apiKeyHelper, `'/bin/cat' '/Users/o'\\''neil/.heya/agent-api-key'`);
   assert.deepEqual(env, { ANTHROPIC_BASE_URL: API.baseUrl, ANTHROPIC_API_KEY: '', ANTHROPIC_AUTH_TOKEN: '', ANTHROPIC_CUSTOM_HEADERS: '', ANTHROPIC_MODEL: 'model-1',
     CLAUDE_CODE_USE_BEDROCK: '', CLAUDE_CODE_USE_VERTEX: '', CLAUDE_CODE_USE_FOUNDRY: '', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
     ANTHROPIC_DEFAULT_OPUS_MODEL: 'model-1', ANTHROPIC_DEFAULT_SONNET_MODEL: 'model-1', ANTHROPIC_DEFAULT_FABLE_MODEL: 'model-1',
@@ -66,19 +66,19 @@ test('Claude Code gets the address, its key by a helper, and blanks for what a s
   for (const name of ['ANTHROPIC_MODEL', 'ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_HAIKU_MODEL', 'ANTHROPIC_SMALL_FAST_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL'])
     assert.equal(relay[name], '', name);
   // codex runs the key command itself, as Claude Code its helper.
-  assert.deepEqual(codexApiConfig(API), ['model_provider="pal"', 'model_providers.pal.name="pal"', 'model_providers.pal.base_url="https://relay.example.com/api"',
-    'model_providers.pal.wire_api="responses"', 'model_providers.pal.auth.command="/bin/cat"', `model_providers.pal.auth.args=["/Users/o'neil/.pal/agent-api-key"]`]);
+  assert.deepEqual(codexApiConfig(API), ['model_provider="heya"', 'model_providers.heya.name="heya"', 'model_providers.heya.base_url="https://relay.example.com/api"',
+    'model_providers.heya.wire_api="responses"', 'model_providers.heya.auth.command="/bin/cat"', `model_providers.heya.auth.args=["/Users/o'neil/.heya/agent-api-key"]`]);
   // TOML wants DEL escaped, which JSON leaves as it is (codex-sol #359).
-  assert.ok(codexApiConfig({ ...API, apiKeyCommand: ['/bin/cat', '/tmp/a\u007fb', 'c"\\d'] }).includes('model_providers.pal.auth.args=["/tmp/a\\u007Fb","c\\"\\\\d"]'));
+  assert.ok(codexApiConfig({ ...API, apiKeyCommand: ['/bin/cat', '/tmp/a\u007fb', 'c"\\d'] }).includes('model_providers.heya.auth.args=["/tmp/a\\u007Fb","c\\"\\\\d"]'));
 });
 
 function sessions(t: TestContext, kind: 'claude' | 'codex', api = true, task = { kind: kind === 'claude' ? 'codex' : 'claude', model: null as string | null }, baseUrl = API.baseUrl, model: string | null = 'model-1') {
-  const home = tempDir(t, 'pal-api-session-');
-  const store = new Store(join(home, 'pal.db'));
+  const home = tempDir(t, 'heya-api-session-');
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const starts: (StartClaudeOptions | StartCodexOptions)[] = [], envs: Record<string, string>[] = [];
   let agent: { pane_id: string; agent_status: string } | undefined;
-  const config: AgentConfig = { kind, model: model ?? undefined, herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
+  const config: AgentConfig = { kind, model: model ?? undefined, herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
     rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 }, ...(api ? { account: 'relay' } : {}) };
   const accounts = { relay: { kind: 'api' as const, label: '中转站', agent: kind, ...API, baseUrl, smallModel: 'small-1' } };
   // A friend who set Claude Code up for another relay in their own settings.
@@ -105,7 +105,7 @@ test('a Claude session on a relay account: the relay in its settings, never the 
   const f = sessions(t, 'claude');
   assert.equal((await f.manager.ensure('main')).state, 'starting');
   const raw = readFileSync((f.starts[0] as StartClaudeOptions).settingsPath, 'utf8'), settings = JSON.parse(raw);
-  assert.equal(settings.apiKeyHelper, `'/bin/cat' '/Users/o'\\''neil/.pal/agent-api-key'`);
+  assert.equal(settings.apiKeyHelper, `'/bin/cat' '/Users/o'\\''neil/.heya/agent-api-key'`);
   assert.equal(settings.env.ANTHROPIC_BASE_URL, API.baseUrl);
   assert.equal(settings.env.ANTHROPIC_API_KEY, '');
   assert.equal(settings.env.ANTHROPIC_DEFAULT_HAIKU_MODEL, 'small-1');
@@ -132,12 +132,12 @@ test('a Claude task with a model of its own on a relay account: the aliases and 
 
 // codex wrote the key of its terminal's environment into its shell snapshots, readable
 // by others and kept after the session (0.167, on a test Mac): it reads the key by its command.
-test('a codex session on a relay account: pal\'s provider as overrides, the key by its command, in no environment', async t => {
+test('a codex session on a relay account: heya\'s provider as overrides, the key by its command, in no environment', async t => {
   const f = sessions(t, 'codex');
   assert.equal((await f.manager.ensure('main')).state, 'starting');
   const start = f.starts[0] as StartCodexOptions;
   for (const value of codexApiConfig({ ...API, smallModel: 'small-1' })) assert.ok(start.config.includes(value), value);
-  assert.ok(start.config.includes('model_providers.pal.auth.command="/bin/cat"'));
+  assert.ok(start.config.includes('model_providers.heya.auth.command="/bin/cat"'));
   assert.ok(!start.config.some(value => value.includes('env_key')));
   assert.equal(f.envs[0]![KEY_ENV], undefined);
   // A Claude task runs on the friend's own Claude sign-in, as it would without a relay account.
@@ -157,7 +157,7 @@ test('without a relay account nothing changes', async t => {
 
 // A shell that writes down what it was asked to run, and answers as the agent would.
 function fakeShell(t: TestContext) {
-  const dir = tempDir(t, 'pal-api-shell-'), shell = join(dir, 'zsh');
+  const dir = tempDir(t, 'heya-api-shell-'), shell = join(dir, 'zsh');
   writeFileSync(shell, `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done > '${dir}/args'\nprintf '%s' "$${KEY_ENV}" > '${dir}/key'\necho OK\necho '{"is_error":false,"result":"OK"}'\n`);
   chmodSync(shell, 0o755);
   return { dir, shell, args: () => readFileSync(join(dir, 'args'), 'utf8').trim().split('\n'), key: () => readFileSync(join(dir, 'key'), 'utf8') };
@@ -172,15 +172,15 @@ test('the probes go to the relay account as the sessions do', async t => {
   const args = fake.args();
   const probeArgs = ['claude', '-p', 'Reply with the single word OK.', '--model', 'haiku', '--output-format', 'json', '--setting-sources', '',
     '--settings', settings, '--no-session-persistence', '--strict-mcp-config'];
-  assert.deepEqual(args, ['-l', '-c', `exec ${probeArgs.map(shellQuote).join(' ')}`, 'pal-probe']);
+  assert.deepEqual(args, ['-l', '-c', `exec ${probeArgs.map(shellQuote).join(' ')}`, 'heya-probe']);
   const saved = process.env.SHELL;
   try {
     process.env.SHELL = fake.shell;
-    const codex = cliProbe(cwd, async () => 'unknown', async () => undefined, { args: ['-c', 'model_provider="pal"', '-m', 'model-1'] });
+    const codex = cliProbe(cwd, async () => 'unknown', async () => undefined, { args: ['-c', 'model_provider="heya"', '-m', 'model-1'] });
     assert.equal(await codex('codex'), 'ok');
     const codexArgs = ['codex', 'exec', '--skip-git-repo-check', '--ephemeral', '-s', 'read-only', '--color', 'never',
-      '-c', 'model_provider="pal"', '-m', 'model-1', 'Reply with the single word OK.'];
-    assert.deepEqual(fake.args(), ['-l', '-i', '-c', `exec ${codexArgs.map(shellQuote).join(' ')}`, 'pal-cli-watch']);
+      '-c', 'model_provider="heya"', '-m', 'model-1', 'Reply with the single word OK.'];
+    assert.deepEqual(fake.args(), ['-l', '-i', '-c', `exec ${codexArgs.map(shellQuote).join(' ')}`, 'heya-cli-watch']);
     assert.equal(fake.key(), '', 'codex runs the key command itself');
   } finally { if (saved === undefined) delete process.env.SHELL; else process.env.SHELL = saved; }
 });

@@ -6,8 +6,8 @@ import type { FeishuConfig } from './config.ts';
 import type { DraftImage } from './images.ts';
 import type { FeishuMessage } from './lark.ts';
 
-// What the Feishu watcher keeps between runs, in $PAL_HOME/feishu/: `pause.json`
-// (the owner's switch; `pal feishu pause|resume` and the owner's direct message to
+// What the Feishu watcher keeps between runs, in $HEYA_HOME/feishu/: `pause.json`
+// (the owner's switch; `heya feishu pause|resume` and the owner's direct message to
 // the bot write it) and `state.json` (only the watcher writes it). Every message
 // and every decision goes to logs/feishu.jsonl, redacted.
 export type Draft = {
@@ -17,7 +17,7 @@ export type Draft = {
   // The message it answers was outside any reply thread.
   loose?: boolean;
   kind: 'fact' | 'owner'; project?: boolean; text: string; why: string; basis: string; createdAt: number; revision: number;
-  // `pal feishu try`: the card shows a draft and nothing is sent, whatever the owner clicks.
+  // `heya feishu try`: the card shows a draft and nothing is sent, whatever the owner clicks.
   trial?: boolean;
   images?: DraftImage[];
   imageIssues?: { path: string; why: string }[];

@@ -15,7 +15,7 @@ const CODEX = JSON.stringify({ models: [
   { slug: '-rf', display_name: 'bad', visibility: 'list', priority: 0, supported_reasoning_levels: [] },
 ] });
 
-test('codex models: the newest four it lists, by priority, with the tiers pal knows', () => {
+test('codex models: the newest four it lists, by priority, with the tiers heya knows', () => {
   const models = codexModels(CODEX);
   assert.deepEqual(models.map(model => model.id), ['gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna']);
   assert.deepEqual(models[0], { id: 'gpt-6.1-sol', label: 'GPT-6.1-Sol', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' });

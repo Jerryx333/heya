@@ -1,4 +1,4 @@
-// The relay service must not restart when the rest of pal changes, nor load what it
+// The relay service must not restart when the rest of heya changes, nor load what it
 // does not need (docs/design/relay-service.md): its import closure stays out of the
 // store, the core, the agent, Discord and the full config, and loads nothing later.
 import { readFileSync } from 'node:fs';

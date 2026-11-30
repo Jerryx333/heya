@@ -34,8 +34,8 @@ type Login struct {
 }
 
 // NewDevice is this Mac as it signs in: its name and key. The key is the
-// one Heya signs pal's App API with too (design §2.1: one key for the
-// relay, the cloud and pal), so pal knows the Mac it already paired with.
+// one Heya signs heya's App API with too (design §2.1: one key for the
+// relay, the cloud and heya), so heya knows the Mac it already paired with.
 type NewDevice struct {
 	Name string
 	Key  *ecdsa.PrivateKey

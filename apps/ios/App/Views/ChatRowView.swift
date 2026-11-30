@@ -3,11 +3,11 @@ import SwiftUI
 struct ChatRowView: View {
     let row: ChatRow
     let chat: ChatModel
-    /// Lights the jump ring on this row's card, or on the owner's message (a task entry pal added because of it).
+    /// Lights the jump ring on this row's card, or on the owner's message (a task entry heya added because of it).
     var ring: UUID?
     /// A picture was tapped: the viewer opens on it.
     var onOpenPictures: (PictureViewing) -> Void = { _ in }
-    /// The owner's last message: stop pal and write it again.
+    /// The owner's last message: stop heya and write it again.
     var onEdit: ((String) -> Void)? = nil
     /// A message that did not go out was tapped: ask before deleting it.
     @State private var failed: FailedMessage?
@@ -29,8 +29,8 @@ struct ChatRowView: View {
                                 quote: display.quote, pictures: pictures(display.pictures), ring: ring)
                     OwnerActions(text: display.text, onEdit: onEdit)
                 }
-            case .pal:
-                PalMessage(display: display, time: Clock.time(event.date), pictures: pictures(display.pictures),
+            case .heya:
+                HeyaMessage(display: display, time: Clock.time(event.date), pictures: pictures(display.pictures),
                            folded: display.excerpt != nil && !chat.unfolded.contains(event.id), ring: ring) { chat.toggleFold(event.id) }
             case .divider:
                 RuleLabel(text: display.text)
@@ -93,7 +93,7 @@ struct ChatRowView: View {
     }
 }
 
-/// Copy under each of the owner's messages, and a pencil under the last one: pal stops and the words come back to
+/// Copy under each of the owner's messages, and a pencil under the last one: heya stops and the words come back to
 /// the box, to send again changed; what was sent stays as it was.
 struct OwnerActions: View {
     let text: String
@@ -159,7 +159,7 @@ extension View {
     }
 }
 
-/// pal's replies about tasks in a row: a line per task, its numbers, what the reply said and the time; a tap opens the
+/// heya's replies about tasks in a row: a line per task, its numbers, what the reply said and the time; a tap opens the
 /// first of its tasks.
 struct TaskBlock: View {
     let lines: [TaskReplyLine]
@@ -331,9 +331,9 @@ struct OwnerBubble: View {
     }
 }
 
-/// pal's message: no bubble, Markdown straight on the page, then its pictures. A long reply to scheduled jobs shows
+/// heya's message: no bubble, Markdown straight on the page, then its pictures. A long reply to scheduled jobs shows
 /// its start until opened.
-struct PalMessage: View {
+struct HeyaMessage: View {
     let display: EventDisplay
     let time: String
     var pictures: RowPictures?

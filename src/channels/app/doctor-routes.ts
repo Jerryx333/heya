@@ -4,7 +4,7 @@ import type { AppRequest, AppResponse } from './http.ts';
 import { jsonObject, only } from './input.ts';
 
 // POST /api/doctor: Heya's Checkup area asks the daemon to run the same
-// ten checks `pal doctor --heya` runs. `answer: true` also tries one short turn
+// ten checks `heya doctor --heya` runs. `answer: true` also tries one short turn
 // (the Checkup page's separate「试答一句」button, which uses tokens).
 export type DoctorRunner = (options: { answer?: boolean; signal?: AbortSignal }) => Promise<DoctorReport>;
 

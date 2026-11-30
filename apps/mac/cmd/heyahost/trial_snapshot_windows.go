@@ -12,10 +12,10 @@ const trialSnapshot = ".trial-snapshot"
 
 var trialFiles = []string{
 	"config.json",
-	"pal.db", "pal.db-wal", "pal.db-shm", "pal.db-journal",
+	"heya.db", "heya.db-wal", "heya.db-shm", "heya.db-journal",
 	"state.db", "state.db-wal", "state.db-shm", "state.db-journal",
 	"agent-api.db", "agent-api.db-wal", "agent-api.db-shm", "agent-api.db-journal",
-	"pal-archive.db", "pal-archive.db-wal", "pal-archive.db-shm", "pal-archive.db-journal",
+	"heya-archive.db", "heya-archive.db-wal", "heya-archive.db-shm", "heya-archive.db-journal",
 }
 
 func waitTrialWriters(root string) error {
@@ -37,7 +37,7 @@ func saveTrial(root string) error {
 	if err := waitTrialWriters(root); err != nil {
 		return err
 	}
-	home := filepath.Join(root, "pal")
+	home := filepath.Join(root, "heya")
 	if err := checkPath(home, true); err != nil {
 		return err
 	}
@@ -75,7 +75,7 @@ func restoreTrial(root string) error {
 	if err := waitTrialWriters(root); err != nil {
 		return err
 	}
-	home := filepath.Join(root, "pal")
+	home := filepath.Join(root, "heya")
 	snapshot := filepath.Join(home, trialSnapshot)
 	if err := checkPath(snapshot, true); err != nil {
 		return fmt.Errorf("trial snapshot unavailable: %w", err)
@@ -94,7 +94,7 @@ func restoreTrial(root string) error {
 }
 
 func discardTrial(root string) {
-	if err := os.RemoveAll(filepath.Join(root, "pal", trialSnapshot)); err != nil {
+	if err := os.RemoveAll(filepath.Join(root, "heya", trialSnapshot)); err != nil {
 		updateLog(root, err.Error())
 	}
 }

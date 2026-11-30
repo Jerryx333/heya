@@ -73,7 +73,7 @@ test('两服务+内存钥匙串+真实 peer 签名和假隧道：添加、换 ke
   const c = fixture(t, 'c'); await c.service.applyRemote(a.service.snapshot().snapshot, async () => undefined);
   assert.deepEqual(c.raw().providers, {}); assert.equal(c.service.snapshot().snapshot.records[0]!.deleted.value, true);
   for (const f of [a, b]) {
-    const files = readdirSync(f.home).filter(n => /provider-sync|pal\.db|config\.json/.test(n));
+    const files = readdirSync(f.home).filter(n => /provider-sync|heya\.db|config\.json/.test(n));
     for (const name of files) for (const value of [key, next]) assert.ok(!readFileSync(join(f.home, name)).includes(Buffer.from(value)), name);
     for (const value of [key, next]) assert.ok(!JSON.stringify([f.service.list(), f.notices, link.responses, logs]).includes(value));
   }
@@ -148,18 +148,18 @@ test('离线后重建服务重新取 key，保留本机目录和旧墓碑', asyn
   assert.equal(b.raw().agents.custom, undefined);
   a.time(2000); await a.service.changeKey(id, next);
   await b.service.applyRemote(a.service.snapshot().snapshot, async () => undefined);
-  b.service = new ApiProviders({ palHome: b.home, device: 'b', keychain: b.keys, changed() {}, inUse: () => false });
+  b.service = new ApiProviders({ heyaHome: b.home, device: 'b', keychain: b.keys, changed() {}, inUse: () => false });
   assert.equal(b.service.list().sync.pending.length, 0, '待验证记录只保留在内存');
   const reconnected = await connect(t, a, b); await reconnected.pull();
   assert.deepEqual(Object.keys(b.raw().providers), [bid]); assert.equal(await b.keys.read(bid!), next);
   await a.service.remove(id); // 此时不拉，B 保留旧供应商，模拟关机。
   assert.ok(b.raw().providers[bid!]);
-  b.service = new ApiProviders({ palHome: b.home, device: 'b', keychain: b.keys, changed() {}, inUse: () => false });
+  b.service = new ApiProviders({ heyaHome: b.home, device: 'b', keychain: b.keys, changed() {}, inUse: () => false });
   const online = await connect(t, a, b); await online.pull();
   assert.deepEqual(b.raw().providers, {}); assert.equal(await b.keys.read(bid!), undefined);
   assert.equal(b.service.snapshot().snapshot.records[0]!.deleted.value, true);
   assert.equal(b.store.prepare('SELECT count(*) AS n FROM computer_outbox').get()!.n, 0);
-  b.service = new ApiProviders({ palHome: b.home, device: 'b', keychain: b.keys, changed() {}, fetch: async () => Response.json({ data: [{ id: 'test' }] }) });
+  b.service = new ApiProviders({ heyaHome: b.home, device: 'b', keychain: b.keys, changed() {}, fetch: async () => Response.json({ data: [{ id: 'test' }] }) });
   await b.service.add(target, secret(), ['codex']);
   assert.ok(accountsView(b.home).accounts.every(a => !a.disabled), '重新添加不能继承被删账号留下的暂停');
 });
@@ -190,7 +190,7 @@ test('断电窗口：配置已rename、applied尚未确认，重启不把远端k
   await b.keys.write(bid!, key);
   const raw = b.raw(); raw.providers[bid!].keyMasked = row.key.value.keyMasked;
   writeFileSync(join(b.home, 'config.json'), JSON.stringify(raw));
-  b.service = new ApiProviders({ palHome: b.home, device: 'b', keychain: b.keys, changed() {}, inUse: () => false });
+  b.service = new ApiProviders({ heyaHome: b.home, device: 'b', keychain: b.keys, changed() {}, inUse: () => false });
   assert.equal(b.service.snapshot().snapshot.records[0]!.key.value.keyRev, row.key.value.keyRev);
   const online = await connect(t, a, b); await online.pull();
   assert.equal(await b.keys.read(bid!), key); assert.equal(b.service.list().sync.pending.length, 0);

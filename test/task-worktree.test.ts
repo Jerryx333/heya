@@ -19,17 +19,17 @@ const ID = ['-c', 'user.name=t', '-c', 'user.email=t@t'];
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 
 function fixture(t: TestContext, clone?: (source: string, target: string) => Promise<void>, live = false) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-task-worktree-')));
-  const saved = { PAL_HOME: process.env.PAL_HOME, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM: process.env.GIT_CONFIG_NOSYSTEM };
-  Object.assign(process.env, { PAL_HOME: join(home, '.pal'), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
-  const pal = join(home, '.pal');
-  mkdirSync(pal);
-  const store = new Store(join(pal, 'pal.db'));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-task-worktree-')));
+  const saved = { HEYA_HOME: process.env.HEYA_HOME, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM: process.env.GIT_CONFIG_NOSYSTEM };
+  Object.assign(process.env, { HEYA_HOME: join(home, '.heya'), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
+  const heya = join(home, '.heya');
+  mkdirSync(heya);
+  const store = new Store(join(heya, 'heya.db'));
   t.after(() => {
     store.close(); rmSync(home, { recursive: true, force: true });
     for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
   });
-  const repo = join(home, 'code', 'repo'), plain = join(home, 'notes'), tasks = join(pal, 'agent', 'tasks');
+  const repo = join(home, 'code', 'repo'), plain = join(home, 'notes'), tasks = join(heya, 'agent', 'tasks');
   for (const dir of [join(repo, 'src'), plain, tasks]) mkdirSync(dir, { recursive: true });
   git(repo, 'init', '-q', '-b', 'main');
   writeFileSync(join(repo, '.gitignore'), 'node_modules/\n.env\n');
@@ -38,13 +38,13 @@ function fixture(t: TestContext, clone?: (source: string, target: string) => Pro
   writeFileSync(join(repo, 'node_modules', 'dep', 'index.js'), 'x\n');
   writeFileSync(join(repo, '.env'), 'FAKE=1\n');
   // A tracked file named as an old staging name was: never cleared by the copying.
-  writeFileSync(join(repo, '.pal-clone-node_modules'), 'tracked\n');
+  writeFileSync(join(repo, '.heya-clone-node_modules'), 'tracked\n');
   git(repo, 'add', '.'); git(repo, ...ID, 'commit', '-q', '-m', 'init');
   let clock = 1_000_000, serial = 0;
   const prompts: { agent: string; text: string }[] = [], logs: string[] = [], alerts: { title: string; body: string }[] = [];
-  const worktrees = new TaskWorktrees({ store, palHome: pal, ...(clone ? { clone } : {}), ...(live ? { live: [repo] } : {}), now: () => clock, log: line => { logs.push(line); }, alert: (title, body) => { alerts.push({ title, body }); } });
+  const worktrees = new TaskWorktrees({ store, heyaHome: heya, ...(clone ? { clone } : {}), ...(live ? { live: [repo] } : {}), now: () => clock, log: line => { logs.push(line); }, alert: (title, body) => { alerts.push({ title, body }); } });
   const lock = new DirLock({ store, defaultCwd: tasks, now: () => clock, home, log: line => { logs.push(line); }, worktrees });
-  const router = new AgentRouter({ home: pal, store, ownerUserId: 'owner', now: () => clock, log: () => {}, dirLock: lock, worktrees,
+  const router = new AgentRouter({ home: heya, store, ownerUserId: 'owner', now: () => clock, log: () => {}, dirLock: lock, worktrees,
     herdr: { async prompt(agent, text) { prompts.push({ agent, text }); }, async getAgent() { return { pane_id: 'pane', agent_status: 'idle' }; } },
     sessions: {
       async ensure(logical = 'main') {
@@ -61,7 +61,7 @@ function fixture(t: TestContext, clone?: (source: string, target: string) => Pro
       async end(session: AgentSession) { store.setAgentSessionStatus(session.id, 'ended', clock); },
     } });
   const start = async (cwd: string, extra: Record<string, unknown> = {}) => {
-    const result = await startTask({ title: '改点东西', prompt: '改点东西', cwd, ...extra }, { store, defaultCwd: tasks, kinds: ['claude'], palHome: pal, destination: () => 'owner', now: () => clock, poke: () => {} });
+    const result = await startTask({ title: '改点东西', prompt: '改点东西', cwd, ...extra }, { store, defaultCwd: tasks, kinds: ['claude'], heyaHome: heya, destination: () => 'owner', now: () => clock, poke: () => {} });
     assert.ok(!('error' in result), JSON.stringify(result));
     return result.id;
   };
@@ -72,7 +72,7 @@ function fixture(t: TestContext, clone?: (source: string, target: string) => Pro
   // Pump until the worktree being made is there and the task went ahead.
   const settle = async () => { await router.pump(); await worktrees.settled(); clock += 5_000; await router.pump(); await worktrees.settled(); };
   const close = async (id: number) => { assert.deepEqual(await router.taskAction(id, 'close'), { status: 'closed' }); await worktrees.settled(); };
-  return { home, pal, store, router, worktrees, repo, plain, logs, alerts, start, inFlight, confirm, finish, startedIn, settle, close, say: (id: number, text: string) => assert.ok(store.sendAgentTask(id, text, clock)) };
+  return { home, heya, store, router, worktrees, repo, plain, logs, alerts, start, inFlight, confirm, finish, startedIn, settle, close, say: (id: number, text: string) => assert.ok(store.sendAgentTask(id, text, clock)) };
 }
 const worktreeList = (repo: string) => git(repo, 'worktree', 'list', '--porcelain').split('\n').filter(line => line.startsWith('worktree ')).map(line => line.slice(9));
 
@@ -88,7 +88,7 @@ test('a second task in a taken repository gets a worktree of its own and starts 
   await f.settle();
   const row = taskWorktree(f.store.db, b)!;
   assert.equal(row.path, join(f.home, 'code', `repo-wt-${b}`));
-  assert.equal(row.branch, `pal/task-${b}`);
+  assert.equal(row.branch, `heya/task-${b}`);
   assert.equal(row.base, 'main');
   // It works in the same subdirectory of its own worktree, its session started there.
   assert.equal(f.store.agentTask(b)!.cwd, join(row.path, 'src'));
@@ -96,12 +96,12 @@ test('a second task in a taken repository gets a worktree of its own and starts 
   assert.equal(taskDirWait(f.store.db, b), undefined);
   const sent = f.startedIn(b);
   assert.equal(sent.length, 1);
-  assert.match(sent[0]!.text, /\[pal 设置\] .*repo 正被别的任务占着，pal 给这个任务开了自己的工作树 .*repo-wt-\d+（分支 pal\/task-\d+，从 main 开出，带上了不进 git 的 /);
+  assert.match(sent[0]!.text, /\[heya 设置\] .*repo 正被别的任务占着，heya 给这个任务开了自己的工作树 .*repo-wt-\d+（分支 heya\/task-\d+，从 main 开出，带上了不进 git 的 /);
   assert.doesNotMatch(sent[0]!.text, /之前在主目录里做了/);
   // What git ignores came along; the two directories change apart.
   assert.equal(readFileSync(join(row.path, '.env'), 'utf8'), 'FAKE=1\n');
-  assert.equal(readFileSync(join(row.path, '.pal-clone-node_modules'), 'utf8'), 'tracked\n');
-  assert.equal(existsSync(`${row.path}.pal-clone`), false);
+  assert.equal(readFileSync(join(row.path, '.heya-clone-node_modules'), 'utf8'), 'tracked\n');
+  assert.equal(existsSync(`${row.path}.heya-clone`), false);
   assert.ok(existsSync(join(row.path, 'node_modules', 'dep', 'index.js')));
   writeFileSync(join(row.path, 'src', 'a.txt'), 'b changed\n');
   writeFileSync(join(f.repo, 'src', 'new.txt'), 'a added\n');
@@ -133,7 +133,7 @@ test('a task that already worked in the repository moves with its session, told 
   const sessions = f.store.db.prepare('SELECT cwd, status FROM agent_sessions WHERE logical=? ORDER BY id').all(taskLogical(b)) as { cwd: string; status: string }[];
   assert.deepEqual(sessions.map(row => ({ ...row })), [{ cwd: f.repo, status: 'ended' }, { cwd: row.path, status: 'active' }]);
   const text = f.startedIn(b).at(-1)!.text;
-  assert.match(text, /^\[pal 换了会话\] repo 主目录被别的任务占着，pal 把任务 #\d+ 挪进了它自己的工作树/);
+  assert.match(text, /^\[heya 换了会话\] repo 主目录被别的任务占着，heya 把任务 #\d+ 挪进了它自己的工作树/);
   assert.match(text, /之前在主目录里做了还没提交的改动没有带过来/);
   assert.match(text, /接着改/);
 });
@@ -169,7 +169,7 @@ async function three(f: ReturnType<typeof fixture>) {
 test('closed: a clean merged worktree goes into the trash with its branch, a changed or unmerged one stays', async t => {
   const f = fixture(t);
   const { ids: [clean, squashed, dirty], rows: [cleanRow, squashedRow, dirtyRow] } = await three(f);
-  writeFileSync(join(cleanRow!.path, '.pal-order-1-run-1.md'), '输出');
+  writeFileSync(join(cleanRow!.path, '.heya-order-1-run-1.md'), '输出');
   assert.equal((await inspectWorktree(cleanRow!))?.dirty, 0);
   // Squashed: two commits on its branch, landed in main as one.
   writeFileSync(join(squashedRow!.path, 'one.txt'), '1\n'); git(squashedRow!.path, 'add', '.'); git(squashedRow!.path, ...ID, 'commit', '-q', '-m', 'one');
@@ -179,11 +179,11 @@ test('closed: a clean merged worktree goes into the trash with its branch, a cha
   for (const id of [clean, squashed, dirty]) await f.close(id);
   assert.deepEqual(worktreeList(f.repo).map(path => realpathSync(path)).sort(), [f.repo, dirtyRow!.path].sort());
   const branches = git(f.repo, 'branch', '--format=%(refname:short)').split('\n').filter(Boolean).sort();
-  assert.deepEqual(branches, ['main', dirtyRow!.branch]);
+  assert.deepEqual(branches, ['main', dirtyRow!.branch].sort());
   for (const row of [cleanRow!, squashedRow!]) {
     const removed = taskWorktree(f.store.db, row.taskId)!;
     assert.ok(removed.removedAt !== null && removed.trash);
-    // Recoverable: in pal's trash with where it came from and how to bring it back.
+    // Recoverable: in heya's trash with where it came from and how to bring it back.
     assert.equal(readFileSync(join(removed.trash!, 'origin'), 'utf8'), `${row.path}\n`);
     assert.match(readFileSync(join(removed.trash!, 'restore'), 'utf8'), new RegExp(`git -C '.*' branch -- '${row.branch.replace('/', '\\/')}' [0-9a-f]{40}`));
     assert.ok(existsSync(join(removed.trash!, `repo-wt-${row.taskId}`, '.env')));
@@ -204,7 +204,7 @@ test('a worktree made by hand, or one another open task works in, is never remov
   const f = fixture(t);
   const { ids: [x, y] } = await three(f);
   const xRow = taskWorktree(f.store.db, x)!, yRow = taskWorktree(f.store.db, y)!;
-  // y's worktree was made again at the same path, by hand, of the same repository: not the worktree pal made.
+  // y's worktree was made again at the same path, by hand, of the same repository: not the worktree heya made.
   rmSync(yRow.path, { recursive: true, force: true }); git(f.repo, 'worktree', 'prune');
   git(f.repo, 'worktree', 'add', '-q', '--detach', yRow.path);
   mkdirSync(join(yRow.path, 'keep'), { recursive: true });
@@ -215,7 +215,7 @@ test('a worktree made by hand, or one another open task works in, is never remov
   assert.ok(existsSync(xRow.path) && existsSync(join(yRow.path, 'keep')));
   assert.equal(taskWorktree(f.store.db, x)!.removedAt, null);
   assert.equal(taskWorktree(f.store.db, y)!.removedAt, null);
-  // A worktree pal never recorded is not looked at at all.
+  // A worktree heya never recorded is not looked at at all.
   const manual = join(f.home, 'code', 'repo-manual');
   git(f.repo, 'worktree', 'add', '-q', '-b', 'manual', manual);
   await f.close(z);
@@ -254,17 +254,17 @@ test('a task reopened after its worktree went is back in the directory it came f
   assert.ok(taskWorktree(f.store.db, x)!.removedAt);
   assert.deepEqual(await f.router.taskAction(x, 'reopen'), { status: 'idle', resumed: true });
   assert.equal(f.store.agentTask(x)!.cwd, f.repo);
-  assert.ok(readdirSync(join(f.pal, 'trash')).length >= 1);
+  assert.ok(readdirSync(join(f.heya, 'trash')).length >= 1);
 });
 
-test('the iPhone release directory, and any worktree not named as pal names one, is never removed even when recorded', async t => {
+test('the iPhone release directory, and any worktree not named as heya names one, is never removed even when recorded', async t => {
   const f = fixture(t);
-  assert.ok(NEVER_REMOVE.some(path => path.endsWith('/code/ai/pal-ios-main')));
-  // Recorded by mistake under a name pal never gives: clean and merged, still kept.
+  assert.ok(NEVER_REMOVE.some(path => path.endsWith('/code/ai/heya-ios-main')));
+  // Recorded by mistake under a name heya never gives: clean and merged, still kept.
   const odd = join(f.home, 'code', 'repo-ios-main');
   git(f.repo, 'worktree', 'add', '-q', '--detach', odd);
   const x = await f.start(join(f.home, 'notes'));
-  addTaskWorktree(f.store.db, { taskId: x, path: odd, branch: 'pal/task-x', root: f.repo, cwd: f.repo, base: 'main', baseHead: git(f.repo, 'rev-parse', 'HEAD').trim(), createdAt: 1 });
+  addTaskWorktree(f.store.db, { taskId: x, path: odd, branch: 'heya/task-x', root: f.repo, cwd: f.repo, base: 'main', baseHead: git(f.repo, 'rev-parse', 'HEAD').trim(), createdAt: 1 });
   await f.close(x);
   assert.ok(existsSync(join(odd, 'src', 'a.txt')));
   assert.equal(taskWorktree(f.store.db, x)!.removedAt, null);
@@ -297,8 +297,8 @@ test('a worktree made just before a restart, its task not yet moved, is finished
   f.store.db.prepare('UPDATE task_worktrees SET told=0 WHERE taskId IN (?,?)').run(x, y);
   f.store.db.prepare('UPDATE agent_tasks SET cwd=? WHERE id IN (?,?)').run(f.repo, x, y);
   rmSync(join(row.path, 'node_modules'), { recursive: true, force: true });
-  mkdirSync(join(`${row.path}.pal-clone`, '0'), { recursive: true });
-  // y's path was made again by hand meanwhile: not pal's any more.
+  mkdirSync(join(`${row.path}.heya-clone`, '0'), { recursive: true });
+  // y's path was made again by hand meanwhile: not heya's any more.
   rmSync(yRow.path, { recursive: true, force: true }); git(f.repo, 'worktree', 'prune');
   git(f.repo, 'worktree', 'add', '-q', '--detach', yRow.path);
   // The repository is free now: the first task is done.
@@ -309,7 +309,7 @@ test('a worktree made just before a restart, its task not yet moved, is finished
   assert.equal(f.store.agentTask(x)!.cwd, row.path);
   assert.equal(taskWorktree(f.store.db, x)!.told, 1);
   assert.ok(existsSync(join(row.path, 'node_modules', 'dep', 'index.js')));
-  assert.equal(existsSync(`${row.path}.pal-clone`), false);
+  assert.equal(existsSync(`${row.path}.heya-clone`), false);
   const resumed = f.startedIn(x).slice(beforeRestart);
   assert.equal(resumed.length, 1);
   assert.match(resumed[0]!.text, /^接着$/m);
@@ -337,7 +337,7 @@ test('a task closed while its worktree is made has it removed once that is done,
   assert.equal(existsSync(row.path), false);
 });
 
-// pal's own checkout is live; a task there gets a worktree even with no one else in it.
+// heya's own checkout is live; a task there gets a worktree even with no one else in it.
 test('a new task in a live repository gets a worktree of its own though nothing holds it; two at once each get one', async t => {
   const f = fixture(t, undefined, true);
   writeFileSync(join(f.repo, 'src', 'a.txt'), 'newer\n'); git(f.repo, ...ID, 'commit', '-q', '-am', 'newer');
@@ -356,8 +356,8 @@ test('a new task in a live repository gets a worktree of its own though nothing 
     assert.equal(f.store.currentAgentSession(taskLogical(id))!.cwd, id === a ? join(row.path, 'src') : row.path);
     const sent = f.startedIn(id);
     assert.equal(sent.length, 1);
-    assert.match(sent[0]!.text, /\[pal 设置\] .*repo 是线上目录（daemon 从这里跑，只用来拉最新代码和上线），pal 给这个任务开了自己的工作树 .*（分支 pal\/task-\d+，从 main 开出/);
-    assert.match(sent[0]!.text, /再在主目录只跑 git merge --ff-only pal\/task-\d+ 合进 main/);
+    assert.match(sent[0]!.text, /\[heya 设置\] .*repo 是线上目录（daemon 从这里跑，只用来拉最新代码和上线），heya 给这个任务开了自己的工作树 .*（分支 heya\/task-\d+，从 main 开出/);
+    assert.match(sent[0]!.text, /再在主目录只跑 git merge --ff-only heya\/task-\d+ 合进 main/);
   }
   assert.equal(worktreeList(f.repo).length, 3);
   // Its next turns stay in its worktree: no second one.
@@ -414,15 +414,15 @@ test('linked worktree 导出追加到 common info/exclude，主仓库与子目�
   writeFileSync(exclude, '# 原有忽略规则\nlocal-only\n');
   const attachment = orderAttachment(f.store, ids[0]!, cwd, 1, { id: 1, run: output });
   orderAttachment(f.store, ids[0]!, cwd, 1, { id: 1, run: output });
-  assert.equal(readFileSync(exclude, 'utf8'), '# 原有忽略规则\nlocal-only\n.pal-order-*\n');
+  assert.equal(readFileSync(exclude, 'utf8'), '# 原有忽略规则\nlocal-only\n.heya-order-*\n');
   assert.ok(git(row.path, 'check-ignore', attachment).trim());
-  writeFileSync(join(f.repo, '.pal-order-1-run-1.md'), '输出');
-  assert.ok(git(f.repo, 'check-ignore', '.pal-order-1-run-1.md').trim());
+  writeFileSync(join(f.repo, '.heya-order-1-run-1.md'), '输出');
+  assert.ok(git(f.repo, 'check-ignore', '.heya-order-1-run-1.md').trim());
   assert.equal((await inspectWorktree(row))?.dirty, 0);
 });
 test('已跟踪的同名前缀文件修改仍阻止工作树清理', async t => {
   const f = fixture(t), { rows } = await three(f), row = rows[0]!;
-  const file = '.pal-order-user.md'; writeFileSync(join(row.path, file), '原文');
+  const file = '.heya-order-user.md'; writeFileSync(join(row.path, file), '原文');
   git(row.path, 'add', file); git(row.path, ...ID, 'commit', '-q', '-m', '用户文件');
   writeFileSync(join(row.path, file), '修改');
   assert.equal((await inspectWorktree(row))?.dirty, 1);

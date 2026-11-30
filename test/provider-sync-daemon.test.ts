@@ -98,7 +98,7 @@ test('后台指纹挂起期间新增、换钥、删除，释放后续跑', async
   syncBuiltinESMExports();
   t.after(() => { mock.mock.restore(); syncBuiltinESMExports(); });
   const controller = new AbortController();
-  const service = new ApiProviders({ palHome: computer.home, device: 'fixture', keychain: computer.keys,
+  const service = new ApiProviders({ heyaHome: computer.home, device: 'fixture', keychain: computer.keys,
     changed() {}, fetch: async () => Response.json({ data: [{ id: 'model-1' }] }) });
   t.after(() => service.close());
   const running = service.migrateIdentity(controller.signal);
@@ -152,7 +152,7 @@ test('重复 DeepSeek 首启合并后持续服务，无账号重启', { skip: pr
   const { setTimeout: delay } = await import('node:timers/promises');
   const { keyCommand } = await import('../src/providers/keychain.ts');
   const key = randomUUID();
-  const source = process.env.PAL_TEST_PROVIDER_UPGRADE_CONFIG;
+  const source = process.env.HEYA_TEST_PROVIDER_UPGRADE_CONFIG;
   const evidence = source ? JSON.parse(readFileSync(source, 'utf8')) : undefined;
   const duplicate = evidence ? evidence.accounts['api-3'].provider as string : 'duplicate';
   const anthropic = 'https://api.deepseek.com/anthropic', responses = 'https://api.deepseek.com/v1';
@@ -193,7 +193,7 @@ test('重复 DeepSeek 首启合并后持续服务，无账号重启', { skip: pr
     assert.equal(ended, false);
     assert.deepEqual(observed, []);
     const count = receives;
-    await Promise.race([running, delay(process.env.PAL_TEST_PROVIDER_UPGRADE_CONFIG ? 180_000 : 6_000, undefined, { ref: false })]);
+    await Promise.race([running, delay(process.env.HEYA_TEST_PROVIDER_UPGRADE_CONFIG ? 180_000 : 6_000, undefined, { ref: false })]);
     assert.equal(ended, false);
     assert.deepEqual(observed, []);
     assert.ok(receives > count);
@@ -214,7 +214,7 @@ for (const fail of [false, true]) test(fail
   ? '665 Windows 候选主聊天初始化失败不报就绪，供应商数据保持原样'
   : '665 Windows 候选完整初始化后按旧协议就绪，激活后整理并空闲重启', async t => {
   const { keyCommand } = await import('../src/providers/keychain.ts');
-  const key = randomUUID(), keys = new MemoryKeychain(), root = homeWithConfig(), home = join(root, 'pal');
+  const key = randomUUID(), keys = new MemoryKeychain(), root = homeWithConfig(), home = join(root, 'heya');
   mkdirSync(home);
   writeFileSync(join(home, 'config.json'), readFileSync(join(root, 'config.json')));
   t.after(() => rmSync(root, { recursive: true, force: true }));

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type TerminalView struct {
@@ -15,7 +15,7 @@ type TerminalView struct {
 	// MessagesLoaded is false until the
 	// first answer; MessagesUnavailable is why there is none to show:
 	// no-transcript, unreadable, local-only, or a connection failure.
-	Messages            []palapi.SessionMessage
+	Messages            []heyaapi.SessionMessage
 	MessagesLoaded      bool
 	MessagesUnavailable string
 }
@@ -35,9 +35,9 @@ func (s *State) RefreshSessions(ctx context.Context) {
 
 // applySessions takes a list read at asked (Unix ms), or pushed in a
 // sessions frame, or why reading it failed.
-func (s *State) applySessions(list palapi.SessionsResponse, err error, asked int64) {
+func (s *State) applySessions(list heyaapi.SessionsResponse, err error, asked int64) {
 	s.mu.Lock()
-	var finished []palapi.OwnerSession
+	var finished []heyaapi.OwnerSession
 	same := false
 	if err != nil {
 		failed := s.loadErrorLocked("sessions", s.sessionsErr, err)
@@ -53,7 +53,7 @@ func (s *State) applySessions(list palapi.SessionsResponse, err error, asked int
 			s.nudgeLocked()
 		}
 		s.sessionsAt = asked
-		s.ownerSessions = append([]palapi.OwnerSession(nil), list.Sessions...)
+		s.ownerSessions = append([]heyaapi.OwnerSession(nil), list.Sessions...)
 		s.unreachable = append([]string(nil), list.Unreachable...)
 		s.sessionsLoaded, s.sessionsErr = true, ""
 	}
@@ -73,12 +73,12 @@ func (s *State) applySessions(list palapi.SessionsResponse, err error, asked int
 // and not done at that same moment before.
 // One not listed before counts only if it finished after that list was
 // asked for, so a Mac that answers again brings back no old turns.
-func newlyDone(before, after []palapi.OwnerSession, beforeAt int64) []palapi.OwnerSession {
-	listed := map[string]palapi.OwnerSession{}
+func newlyDone(before, after []heyaapi.OwnerSession, beforeAt int64) []heyaapi.OwnerSession {
+	listed := map[string]heyaapi.OwnerSession{}
 	for _, session := range before {
 		listed[session.ID] = session
 	}
-	var finished []palapi.OwnerSession
+	var finished []heyaapi.OwnerSession
 	for _, session := range after {
 		if session.State != "done" || session.Seen {
 			continue
@@ -90,7 +90,7 @@ func newlyDone(before, after []palapi.OwnerSession, beforeAt int64) []palapi.Own
 	}
 	return finished
 }
-func (s *State) MarkSessionSeen(ctx context.Context, session palapi.OwnerSession) {
+func (s *State) MarkSessionSeen(ctx context.Context, session heyaapi.OwnerSession) {
 	if session.State != "done" {
 		return
 	}
@@ -102,7 +102,7 @@ func (s *State) MarkSessionSeen(ctx context.Context, session palapi.OwnerSession
 		return
 	}
 	s.mu.Lock()
-	next := append([]palapi.OwnerSession(nil), s.ownerSessions...)
+	next := append([]heyaapi.OwnerSession(nil), s.ownerSessions...)
 	for i := range next {
 		if next[i].ID == session.ID && next[i].Since == session.Since {
 			next[i].Seen = true
@@ -158,8 +158,8 @@ func (s *State) startReader(id string, keep bool) {
 }
 
 // readMessages polls the open session's conversation until it is closed. A
-// 403 local-only (this pal does not serve it here) ends the polling, as
-// does a 404, a session pal no longer knows: asked again, it stayed one for
+// 403 local-only (this heya does not serve it here) ends the polling, as
+// does a 404, a session heya no longer knows: asked again, it stayed one for
 // a quarter of an hour (heya.log).
 //
 // Each read sends the ETag of the conversation it holds: while the daemon
@@ -191,7 +191,7 @@ func (s *State) readMessages(ctx context.Context, generation uint64, id string) 
 		if err != nil {
 			etag = ""
 		}
-		var failure *palapi.Error
+		var failure *heyaapi.Error
 		final := errors.As(err, &failure) && (failure.Status == 403 || failure.Status == 404)
 		s.mu.Lock()
 		if generation != s.terminalGeneration {
@@ -294,7 +294,7 @@ type turn struct {
 	since int64
 }
 
-func sessionTurn(sessions []palapi.OwnerSession, id string) turn {
+func sessionTurn(sessions []heyaapi.OwnerSession, id string) turn {
 	for _, session := range sessions {
 		if session.ID == id {
 			return turn{session.State, session.Since}
@@ -313,7 +313,7 @@ func (s *State) pollSessions(ctx context.Context) {
 			return
 		}
 		if s.online() {
-			// A pal that pushes these lists  needs no polling for them.
+			// A heya that pushes these lists  needs no polling for them.
 			s.mu.Lock()
 			sessions, seats := !s.sessionsPushed, !s.seatsPushed
 			s.mu.Unlock()

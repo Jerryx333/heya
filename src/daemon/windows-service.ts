@@ -1,4 +1,5 @@
 import { existsSync, realpathSync, rmSync } from 'node:fs';
+import { hasLegacyDefaultState, migrateStateHome, legacyWindowsTaskHomes, removeLegacyWindowsTasks, migrateWindowsInstallRecord } from '../platform/legacy-brand.ts';
 import { homedir } from 'node:os';
 import { join, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,13 +17,13 @@ import { readPrivateFile } from '../platform/private-read.ts';
 import { hostedWindowsActivation } from './windows-activation.ts';
 import { windowsBoundTool } from '../platform/windows-tool-bindings.ts';
 import { windowsCurrentSid } from '../platform/windows-private.ts';
-import { logonAutostartHint, windowsTaskStartDeferral, taskMatches, windowsTaskAutostart, withWindowsAutostart, windowsTaskDefinition, windowsTaskName, windowsHostLayout, windowsTaskInstallAccess, windowsTaskScheduler, type TaskDefinition, type TaskInspection, type TaskScheduler } from '../platform/windows-task.ts';
+import { logonAutostartHint, windowsTaskStartDeferral, taskMatches, windowsTaskAutostart, withWindowsAutostart, windowsTaskDefinition, windowsTaskKey, windowsTaskName, windowsHostLayout, windowsTaskInstallAccess, windowsTaskScheduler, type TaskDefinition, type TaskInspection, type TaskScheduler } from '../platform/windows-task.ts';
 import { windowsServiceLogPath } from './windows-service-log.ts';
 import { acquireLock, lockHeld } from './lock.ts';
 import { requestRestart } from './restart-queue.ts';
 import { FatalWindowsServiceConfiguration, liveSupervisor, readSupervisor, superviseWindows, supervisorLock, windowsSupervisorDeps, type SupervisorSnapshot } from './windows-supervisor.ts';
 
-const bootstrap = fileURLToPath(new URL('../../bin/pal-bootstrap.mjs', import.meta.url));
+const bootstrap = fileURLToPath(new URL('../../bin/heya-bootstrap.mjs', import.meta.url));
 const daemonLock = (home: string) => join(home, 'daemon.lock');
 const serviceLock = (home: string) => join(home, 'runtime', 'windows-service.lock');
 const expectedTask = (home: string) => {
@@ -30,7 +31,7 @@ const expectedTask = (home: string) => {
   const entry = windowsHostLayout(bootstrap, local) ? bootstrap : realpathSync(bootstrap);
   return windowsTaskDefinition(home, windowsCurrentSid(), realpathSync(process.execPath), entry, local);
 };
-const registeredDaemon = '计划任务已注册，请使用 pal service install 或 pal status --json';
+const registeredDaemon = '计划任务已注册，请使用 heya service install 或 heya status --json';
 const wrongDefinition = 'Windows 计划任务定义与当前安装不一致，请卸载后重新安装';
 
 const readyWaitMs = 120_000;
@@ -40,7 +41,7 @@ function step<T>(name: string, action: () => T, out?: (line: string) => void): T
   const started = performance.now();
   try { return action(); }
   catch (error) { throw new Error(name + '：' + (error as Error).message); }
-  finally { out?.(`pal service install：${name}耗时 ${Math.round(performance.now() - started)} ms`); }
+  finally { out?.(`heya service install：${name}耗时 ${Math.round(performance.now() - started)} ms`); }
 }
 
 export async function installWindowsTask(definition: TaskDefinition, deps: {
@@ -70,14 +71,14 @@ export async function installWindowsTask(definition: TaskDefinition, deps: {
       step('停止使用旧 Node 路径的计划任务', () => scheduler.stop(name), out);
       const stopped = scheduler.read(name);
       if (!stopped || active(stopped) || !taskMatches(stopped, { ...definition, executable: oldExecutable!, enabled: true }))
-        throw new Error('旧计划任务尚未停止或定义已改变，请重新执行 pal service install');
+        throw new Error('旧计划任务尚未停止或定义已改变，请重新执行 heya service install');
     }
     if (!nodeChanged && deps.legacyDefault?.() && current && active(current)) {
       step('停止使用旧会话的计划任务', () => {
         scheduler.stop(name);
         current = scheduler.read(name);
         if (!current || !taskMatches(current, definition)) throw new Error(wrongDefinition);
-        if (active(current)) throw new Error('旧任务仍在停止，请重新执行 pal service install');
+        if (active(current)) throw new Error('旧任务仍在停止，请重新执行 heya service install');
       }, out);
     }
     if (deps.migrate) step('准备安装记录', deps.migrate, out);
@@ -98,10 +99,10 @@ export async function installWindowsTask(definition: TaskDefinition, deps: {
   }), out);
   if (deferred) { out?.(deferred); return false; }
   const started = performance.now();
-  out?.(`pal service install：等待 daemon 和 hc 就绪，上限 ${readyWaitMs / 1000} 秒`);
+  out?.(`heya service install：等待 daemon 和 hc 就绪，上限 ${readyWaitMs / 1000} 秒`);
   try { await deps.ready(); }
   catch (error) { throw new Error('等待 daemon 和 hc 就绪：' + (error as Error).message); }
-  finally { out?.(`pal service install：等待就绪耗时 ${Math.round(performance.now() - started)} ms`); }
+  finally { out?.(`heya service install：等待就绪耗时 ${Math.round(performance.now() - started)} ms`); }
   return true;
 }
 
@@ -153,7 +154,7 @@ export function enterManualWindowsDaemon(home: string): () => void {
 
 function requireInstalledEndpoint(home: string) {
   const endpoint = windowsInstallEndpoint(home, windowsCurrentSid);
-  if (!endpoint) throw new Error('缺少 Windows 安装记录，请先运行 pal init 或重新执行 pal service install');
+  if (!endpoint) throw new Error('缺少 Windows 安装记录，请先运行 heya init 或重新执行 heya service install');
   return endpoint;
 }
 
@@ -162,7 +163,7 @@ export async function windowsService(home: string, args: string[], installAccess
   const scheduler = windowsTaskScheduler();
   if (verb === 'run' && encoded && args.length === 2) {
     const decoded = Buffer.from(encoded, 'base64url').toString('utf8');
-    if (!win32.isAbsolute(decoded) || Buffer.from(decoded).toString('base64url') !== encoded) throw new Error('计划任务 PAL_HOME 参数无效');
+    if (!win32.isAbsolute(decoded) || Buffer.from(decoded).toString('base64url') !== encoded) throw new Error('计划任务 HEYA_HOME 参数无效');
     const canonical = realpathSync(decoded);
     const expected = expectedTask(canonical);
     const hostActivation = hostedWindowsActivation(canonical);
@@ -202,7 +203,7 @@ export async function windowsService(home: string, args: string[], installAccess
           join(canonical, 'runtime'), { probe: identity.probe });
       };
       if (hostActivation) {
-        deps.trial = process.env.PAL_HEYA_TRIAL || undefined;
+        deps.trial = process.env.HEYA_HEYA_TRIAL || undefined;
         deps.trialPending = hostActivation.trialPending;
         deps.releaseForUpdate = hostActivation.releaseForUpdate;
       }
@@ -210,7 +211,7 @@ export async function windowsService(home: string, args: string[], installAccess
     } catch (error) {
       const detail = redact((error as Error).message);
       try { atomicWritePrivate(startupErrorPath(canonical), detail); }
-      catch (writeError) { console.error(redact('pal service run：写入诊断失败：' + (writeError as Error).message)); }
+      catch (writeError) { console.error(redact('heya service run：写入诊断失败：' + (writeError as Error).message)); }
       throw new Error(detail);
     } finally {
       if (hostActivation) {
@@ -220,18 +221,25 @@ export async function windowsService(home: string, args: string[], installAccess
       }
     }
   }
-  if ((verb !== 'install' && verb !== 'uninstall') || args.length !== 1) throw new Error('用法 pal service install|uninstall');
-  if (process.env.PAL_AGENT_TOKEN) throw new Error('请在 Windows 用户终端运行 pal service install|uninstall');
+  if ((verb !== 'install' && verb !== 'uninstall') || args.length !== 1) throw new Error('用法 heya service install|uninstall');
+  if (process.env.HEYA_AGENT_TOKEN) throw new Error('请在 Windows 用户终端运行 heya service install|uninstall');
   const packagedInstall = verb === 'install' && windowsHostLayout(bootstrap, process.env.LOCALAPPDATA);
   const checkAccess = () => {
     const access = installAccess();
     if (access?.hint) throw new Error(access.hint);
-    if (access?.warning) console.warn('pal service install：' + access.warning);
+    if (access?.warning) console.warn('heya service install：' + access.warning);
     return access;
   };
   const ordinaryAccess = verb === 'install' && !packagedInstall ? checkAccess() : null;
   if (packagedInstall && win32.resolve(home).toLowerCase() !== packagedInstall.home.toLowerCase())
-    throw new Error('Heya 每用户安装需要使用固定 PAL_HOME');
+    throw new Error('Heya 每用户安装需要使用固定 HEYA_HOME');
+  if (verb === 'install' && (packagedInstall || existsSync(home) || hasLegacyDefaultState(home))) {
+    const sid = windowsCurrentSid();
+    const path = existsSync(home) ? realpathSync(home) : win32.resolve(home);
+    removeLegacyWindowsTasks(scheduler, sid, legacyWindowsTaskHomes(path).map(state => windowsTaskKey(state, sid)));
+    migrateStateHome(home);
+    if (existsSync(home)) migrateWindowsInstallRecord(realpathSync(home));
+  }
   if (!existsSync(home) && packagedInstall) protectStateDirectory(home);
   if (!existsSync(home)) {
     if (verb === 'uninstall') {
@@ -239,7 +247,7 @@ export async function windowsService(home: string, args: string[], installAccess
       uninstallWindowsTask(windowsTaskName(win32.resolve(home), sid), scheduler, sid);
       return 0;
     }
-    throw new Error('缺少 Windows 安装目录，请先运行 pal init');
+    throw new Error('缺少 Windows 安装目录，请先运行 heya init');
   }
   const canonical = realpathSync(home);
   function locked(action: () => void) {
@@ -272,19 +280,19 @@ export async function windowsService(home: string, args: string[], installAccess
   const ready = await installWindowsTask(expected, {
     scheduler, locked, out, preflight: checkManual,
     deferStart: () => windowsTaskStartDeferral(expected, !unconfigured),
-    legacyDefault: () => readWindowsInstall(canonical)?.hcSession === 'pal',
+    legacyDefault: () => readWindowsInstall(canonical)?.hcSession === 'heya',
     migrate() {
       const previous = readWindowsInstall(canonical);
-      if (previous?.hcSession === 'pal' && (lockHeld(supervisorLock(canonical)) || lockHeld(daemonLock(canonical))))
-        throw new Error('旧计划任务仍在退出，请重新执行 pal service install');
+      if (previous?.hcSession === 'heya' && (lockHeld(supervisorLock(canonical)) || lockHeld(daemonLock(canonical))))
+        throw new Error('旧计划任务仍在退出，请重新执行 heya service install');
       const hcExecutable = unconfigured ? undefined : windowsBoundTool(canonical, 'hc') ?? readConfig(canonical).agent?.hcBin ?? windowsHcExecutable(homedir(), canonical);
       const record = initWindowsInstall(canonical, true, undefined, undefined, hcExecutable);
-      if (previous?.hcSession === 'pal')
-        out(`Windows hc 已迁移到 ${record.hcSession}，旧默认 hc 会话 pal 不会被接管，请自行结束旧会话。`);
+      if (previous?.hcSession === 'heya')
+        out(`Windows hc 已迁移到 ${record.hcSession}，旧默认 hc 会话 heya 不会被接管，请自行结束旧会话。`);
     },
     beforeStart() {
       if (lockHeld(daemonLock(canonical)) || lockHeld(supervisorLock(canonical)))
-        throw new Error('上一代 Windows 后台仍在退出，请重新执行 pal service install');
+        throw new Error('上一代 Windows 后台仍在退出，请重新执行 heya service install');
       rmSync(startupErrorPath(canonical), { force: true });
       rmSync(join(canonical, 'runtime', 'windows-supervisor.json'), { force: true });
     },
@@ -313,13 +321,13 @@ export async function windowsService(home: string, args: string[], installAccess
 
 export async function restartWindowsDaemon(home: string, args: string[]): Promise<number> {
   const mode = args.join(' ');
-  if (!['--if-idle', '--if-idle --wait', '--now'].includes(mode)) throw new Error('用法 pal daemon restart --if-idle|--now');
-  if (!existsSync(home)) throw new Error('Windows 计划任务未注册，请先运行 pal service install');
+  if (!['--if-idle', '--if-idle --wait', '--now'].includes(mode)) throw new Error('用法 heya daemon restart --if-idle|--now');
+  if (!existsSync(home)) throw new Error('Windows 计划任务未注册，请先运行 heya service install');
   const canonical = realpathSync(home);
   const expected = expectedTask(canonical);
   return restartInstalledWindowsTask(canonical, mode === '--now', expected, {
     scheduler: windowsTaskScheduler(), supervisor: () => liveSupervisor(canonical),
-    now: Date.now, clock: ms => new Date(ms).toLocaleTimeString(), token: process.env.PAL_AGENT_TOKEN,
+    now: Date.now, clock: ms => new Date(ms).toLocaleTimeString(), token: process.env.HEYA_AGENT_TOKEN,
     out: console.log, err: console.error, wait: mode !== '--if-idle', waitMs: mode === '--now' ? 120_000 : undefined,
   });
 }
@@ -331,11 +339,11 @@ export async function restartInstalledWindowsTask(home: string, immediate: boole
     supervisor(): SupervisorSnapshot | null;
   }): Promise<number> {
   const task = deps.scheduler.read(expected.name);
-  if (!task) throw new Error('Windows 计划任务未注册，请先运行 pal service install');
+  if (!task) throw new Error('Windows 计划任务未注册，请先运行 heya service install');
   if (!taskMatches(task, withWindowsAutostart(expected, windowsTaskAutostart(task) ?? 's4u'))) throw new Error(wrongDefinition);
   const before = deps.supervisor();
   if (task.status !== 'Running' || !before?.daemonReady || !before.daemon)
-    throw new Error('Windows 计划任务的 daemon 未就绪，请运行 pal status --json');
+    throw new Error('Windows 计划任务的 daemon 未就绪，请运行 heya status --json');
   return requestRestart(home, {
     ...deps, immediate, launchdPid: () => before.daemon!.pid, label: expected.name,
     ready: () => {
@@ -378,7 +386,7 @@ export async function windowsServiceStatus(home: string, deps = {
       sidMatches: installed.definition.sid === expected.sid, definitionMatches: taskMatches(installed, withWindowsAutostart(expected, autostart ?? 's4u')),
       error: installed.definition.executable && (!existsSync(installed.definition.executable) ||
         installed.definition.executable.toLowerCase() !== expected.executable.toLowerCase())
-        ? `计划任务绑定的 ${win32.basename(expected.executable, '.exe') === 'HeyaHost' ? 'HeyaHost' : 'Node'} 路径已变化，请运行 pal service install` : null };
+        ? `计划任务绑定的 ${win32.basename(expected.executable, '.exe') === 'HeyaHost' ? 'HeyaHost' : 'Node'} 路径已变化，请运行 heya service install` : null };
   } catch (error) { task.registered = null; task.error = redact('无法读取 Windows 计划任务定义：' + (error as Error).message); }
   const supervisor = deps.readSupervisor(canonical);
   let hcReady = false;

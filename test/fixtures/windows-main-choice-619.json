@@ -1,6 +1,6 @@
 {
   "before": {
-    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 pal 说。"]},
+    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 heya 说。"]},
     "accounts": {
       "main": {"kind": "chatgpt", "label": "ChatGPT 订阅"},
       "api": {
@@ -87,7 +87,7 @@
     }
   },
   "after": {
-    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 pal 说。"]},
+    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 heya 说。"]},
     "accounts": {
       "main": {"kind": "chatgpt", "label": "ChatGPT 订阅"},
       "api": {
@@ -173,7 +173,7 @@
     }
   },
   "onboarded": {
-    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 pal 说。"]},
+    "model": {"provider": "faux", "responses": ["这台 Mac 只用 Heya：请在 Heya 里直接和 heya 说。"]},
     "accounts": {
       "main": {"kind": "chatgpt", "label": "ChatGPT 订阅"},
       "api": {

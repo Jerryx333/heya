@@ -52,7 +52,7 @@ export async function collect(home: string, config: Pick<Config, 'review' | 'tim
     for (const dir of ['archive', 'digests', 'staging']) directory(join(root, dir));
     for (const name of readdirSync(join(root, 'staging'))) rmSync(join(root, 'staging', name), { recursive: true, force: true });
     for (const dir of ['archive', 'digests']) walk(join(root, dir), f => { if (f.endsWith('.tmp')) rmSync(f); });
-    store = new Store(join(home, 'pal.db'));
+    store = new Store(join(home, 'heya.db'));
     // Locked tasks' sessions  stay out of the digests: their records, their subagents' (<id>/subagents/), by path or session ID.
     const locked = lockedTranscripts(store.db), lockedFile = (file: string) => locked.paths.has(file)
       || [...locked.sessionIds].some(id => basename(file) === `${id}.jsonl` || file.includes(`/${id}/`) || basename(file).endsWith(`-${id}.jsonl`));

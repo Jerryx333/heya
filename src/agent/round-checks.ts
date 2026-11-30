@@ -10,7 +10,7 @@ import { callName } from './personal.ts';
 import { classifyCall, classifyShell, invocations, patchPaths } from './shadow-act.ts';
 const simpleInvocations = (command: string): string[][] => invocations(command).texts;
 import { inGitTree } from './shadow-flag.ts';
-import { highRiskTaskPath, isPalRiskRepo, roundRepoPath, roundRepoRoot, ROUND_PATH_COUNT, validRoundPath } from './task-risk-paths.ts';
+import { highRiskTaskPath, isHeyaRiskRepo, roundRepoPath, roundRepoRoot, ROUND_PATH_COUNT, validRoundPath } from './task-risk-paths.ts';
 import { taskTierGitChangedPaths } from './task-tier-git.ts';
 import { activeTaskTier } from '../store/task-tiers.ts';
 import { redact } from '../security/redact.ts';
@@ -92,7 +92,7 @@ export function toolFacts(payload: Record<string, unknown>, fallbackCwd: string)
       const path = roundRepoPath(dir, name);
       if (!path) continue;
       paths.add(path.name);
-      if (!riskyPath && highRiskTaskPath(path.name, isPalRiskRepo(path.root))) riskyPath = path.name;
+      if (!riskyPath && highRiskTaskPath(path.name, isHeyaRiskRepo(path.root))) riskyPath = path.name;
     }
   };
   const byPatch = tool === 'apply_patch';
@@ -108,7 +108,7 @@ export function toolFacts(payload: Record<string, unknown>, fallbackCwd: string)
     if (tool === 'Bash') for (const argv of simpleInvocations(command)) {
       const program = basename(argv[0] ?? '');
       changed ||= program === 'git' && gitVerb(argv) === 'commit';
-      deployed ||= DEPLOY_SCRIPTS.has(program) || program === 'pal' && argv[1] === 'daemon' && argv[2] === 'restart'
+      deployed ||= DEPLOY_SCRIPTS.has(program) || program === 'heya' && argv[1] === 'daemon' && argv[2] === 'restart'
         || ['wrangler', 'vercel', 'pages'].includes(program) && argv.includes('deploy');
     }
   }
@@ -185,12 +185,12 @@ export function roundStopReason(store: Store, session: AgentSession, payload: Re
     const edit = store.prepare('SELECT riskyPath FROM agent_round_path_edits WHERE round=?').get(turn.key) as { riskyPath: string | null } | undefined;
     if (tier === 'small') {
       const git = state?.git;
-      const palRepo = git && isPalRiskRepo(git.root);
-      const riskyPath = edit?.riskyPath ?? (git && taskTierGitChangedPaths(git).find(path => highRiskTaskPath(path, palRepo)));
-      if (riskyPath) reasons.push(`这一轮改到了 ${redact(riskyPath.slice(0, 1024))}，属于高风险，不能按小改动走。请跑 pal task tier complex "<一句理由>"，按它的步骤做。`);
+      const heyaRepo = git && isHeyaRiskRepo(git.root);
+      const riskyPath = edit?.riskyPath ?? (git && taskTierGitChangedPaths(git).find(path => highRiskTaskPath(path, heyaRepo)));
+      if (riskyPath) reasons.push(`这一轮改到了 ${redact(riskyPath.slice(0, 1024))}，属于高风险，不能按小改动走。请跑 heya task tier complex "<一句理由>"，按它的步骤做。`);
     }
     const edited = facts?.changed || edit;
-    if (!tier && edited) reasons.push('这一轮改了仓库文件，还没报档。请先跑 pal task tier small|simple|complex "<一句理由>"，按输出做。');
+    if (!tier && edited) reasons.push('这一轮改了仓库文件，还没报档。请先跑 heya task tier small|simple|complex "<一句理由>"，按输出做。');
     if (tier !== 'small' && edited && !evidencePage(text, session.cwd)) reasons.push('这一轮改了代码，回报请用「成果：…证据/index.html」交付存在的证据页；不适用时写「不附证据页：<理由>」。');
     if (language) reasons.push(language);
     if (!reasons.length) return;
@@ -223,7 +223,7 @@ export function mergeRoundTools(store: Store, session: AgentSession, tools: unkn
         const paths: string[] = entry.paths.slice(0, ROUND_PATH_COUNT).filter(validRoundPath);
         const root = entry.risky === undefined ? roundRepoRoot(session.cwd) : undefined;
         const risk = entry.risky === true ? paths[0] : entry.risky === undefined
-          ? paths.find(path => highRiskTaskPath(path, !!root && isPalRiskRepo(root))) : undefined;
+          ? paths.find(path => highRiskTaskPath(path, !!root && isHeyaRiskRepo(root))) : undefined;
         noteRoundPaths(store, turn.key, paths, risk);
         if (paths.length) recordRoundWrite(store, session, entry.at);
       }

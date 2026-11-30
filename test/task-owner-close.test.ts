@@ -8,7 +8,7 @@ import { AgentRouter } from '../src/agent/router.ts';
 import { closeOpenDescendants, markOwnerCloseFamily, ownerClose } from '../src/agent/task-owner-close.ts';
 
 test('owner descendants: bounded at eleven levels, cycles exclude the root, closed intermediates do not hide children', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-owner-close-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-owner-close-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const create = (parent?: number) => store.createAgentTask({ title: 'family', parent, cwd: home,
     kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'begin', 1_000);
@@ -28,7 +28,7 @@ test('owner descendants: bounded at eleven levels, cycles exclude the root, clos
 });
 
 for (const rootState of ['running', 'closed', 'stopped'] as const) test(`owner close of ${rootState} peer parent also closes peer descendants through away.action`, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-owner-peer-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-owner-peer-')), store = new Store(join(home, 'heya.db'));
   const calls: [number, string][] = [];
   const router = new AgentRouter({ home, store, ownerUserId: 'owner', now: () => 2_000, log() {},
     herdr: { async prompt() {}, async getAgent() { return undefined; } },
@@ -52,7 +52,7 @@ for (const rootState of ['running', 'closed', 'stopped'] as const) test(`owner c
 });
 
 for (const state of ['closed', 'stopped', 'stopping'] as const) test(`owner close preserves ${state} response without descendants and only cleans open descendants`, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-owner-state-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-owner-state-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const create = (parent?: number) => store.createAgentTask({ title: 'family', parent, cwd: home,
     kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'begin', 1_000);
@@ -69,7 +69,7 @@ for (const state of ['closed', 'stopped', 'stopping'] as const) test(`owner clos
 });
 
 for (const cascade of [true, false]) test(`close without away skips peer children; cascade=${cascade}`, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-close-copy-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-close-copy-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const create = (parent?: number, machine?: string) => store.createAgentTask({ title: 'family', parent, machine, cwd: home,
     kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'begin', 1_000);
@@ -82,7 +82,7 @@ for (const cascade of [true, false]) test(`close without away skips peer childre
 });
 
 test('approved hook family marking skips peer children without peer close support', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-hook-peer-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-hook-peer-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const create = (parent?: number, machine?: string) => store.createAgentTask({ title: 'family', parent, machine, cwd: home,
     kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'begin', 1_000);
@@ -95,7 +95,7 @@ test('approved hook family marking skips peer children without peer close suppor
 });
 
 for (const state of ['closed', 'stopped', 'stopping'] as const) test(`only peer descendants without away preserves ${state} response`, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-close-peer-only-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-close-peer-only-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const create = (parent?: number, machine?: string) => store.createAgentTask({ title: 'family', parent, machine, cwd: home,
     kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'begin', 1_000);

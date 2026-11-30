@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //  第②b6步: a subscription's details, one account only.
@@ -27,7 +27,7 @@ func openSubscription(t *testing.T, api *testAPI, name string) (*testApp, *ui.Te
 }
 
 // setSubAccount changes /api/accounts' sub account (the 示例订阅's).
-func setSubAccount(api *testAPI, change func(*palapi.Account)) {
+func setSubAccount(api *testAPI, change func(*heyaapi.Account)) {
 	a := api.accounts()
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -78,7 +78,7 @@ func TestAISubscriptionDetailQuota(t *testing.T) {
 	resets := time.Now().Add(50 * time.Hour).UnixMilli()
 	td := api.teamData()
 	td.mu.Lock()
-	td.ais.Sources[0].Quota = []palapi.QuotaWindow{{Window: "5h", Used: 12, ResetsAt: &resets}, {Window: "week", Used: 42, ResetsAt: &resets}}
+	td.ais.Sources[0].Quota = []heyaapi.QuotaWindow{{Window: "5h", Used: 12, ResetsAt: &resets}, {Window: "week", Used: 42, ResetsAt: &resets}}
 	td.mu.Unlock()
 	h, tt := openSubscription(t, api, "示例订阅")
 	week, five := mustFind(t, tt, "本周已用 42%"), mustFind(t, tt, "5 小时已用 12%")
@@ -117,7 +117,7 @@ func TestAISubscriptionDetailSignIn(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			api := providersFixture(t)
-			setSubAccount(api, func(a *palapi.Account) { a.SignedIn = c.signedIn })
+			setSubAccount(api, func(a *heyaapi.Account) { a.SignedIn = c.signedIn })
 			if c.seatErr != "" {
 				td := api.teamData()
 				td.mu.Lock()
@@ -126,7 +126,7 @@ func TestAISubscriptionDetailSignIn(t *testing.T) {
 				td.mu.Unlock()
 				label := c.seatErr
 				api.mu.Lock()
-				api.seatStatus.Seats = []palapi.SeatStatus{{Name: seat, State: "error", Error: &label}}
+				api.seatStatus.Seats = []heyaapi.SeatStatus{{Name: seat, State: "error", Error: &label}}
 				api.mu.Unlock()
 			}
 			h, tt := openSubscription(t, api, "示例订阅")
@@ -185,8 +185,8 @@ func TestAISubscriptionDetailModelsAndAgents(t *testing.T) {
 // 正在用这个订阅: tasks counted once each; none says so.
 func TestAISubscriptionDetailUses(t *testing.T) {
 	api := providersFixture(t)
-	setSubAccount(api, func(a *palapi.Account) {
-		a.Seats = []palapi.AccountSeat{{Name: "task:7"}, {Name: "task:7"}, {Name: "task:9"}, {Name: "codex/sub", Label: "示例座位"}}
+	setSubAccount(api, func(a *heyaapi.Account) {
+		a.Seats = []heyaapi.AccountSeat{{Name: "task:7"}, {Name: "task:7"}, {Name: "task:9"}, {Name: "codex/sub", Label: "示例座位"}}
 		a.Main = true
 	})
 	_, tt := openSubscription(t, api, "示例订阅")
@@ -195,7 +195,7 @@ func TestAISubscriptionDetailUses(t *testing.T) {
 	mustLabel(t, tt, "示例座位")
 
 	api = providersFixture(t)
-	setSubAccount(api, func(a *palapi.Account) { a.Seats = nil })
+	setSubAccount(api, func(a *heyaapi.Account) { a.Seats = nil })
 	_, tt = openSubscription(t, api, "示例订阅")
 	mustLabel(t, tt, "现在没有任务在用")
 }
@@ -217,7 +217,7 @@ func TestAISubscriptionDetailDeletes(t *testing.T) {
 	}
 
 	api = providersFixture(t)
-	setSubAccount(api, func(a *palapi.Account) { a.Seats = nil })
+	setSubAccount(api, func(a *heyaapi.Account) { a.Seats = nil })
 	h, tt = openSubscription(t, api, "示例订阅")
 	mustClick(t, tt, "示例订阅 的更多操作")
 	tt.Frame()
@@ -257,7 +257,7 @@ func TestAISubscriptionDetailShots(t *testing.T) {
 		resets := time.Now().Add(60 * time.Hour).UnixMilli()
 		five := time.Now().Add(3 * time.Hour).UnixMilli()
 		td := api.teamData()
-		td.ais.Sources[0].Quota = []palapi.QuotaWindow{{Window: "week", Used: 42, ResetsAt: &resets}, {Window: "5h", Used: 18, ResetsAt: &five}}
+		td.ais.Sources[0].Quota = []heyaapi.QuotaWindow{{Window: "week", Used: 42, ResetsAt: &resets}, {Window: "5h", Used: 18, ResetsAt: &five}}
 		yes, no := true, false
 		d := api.agentsData()
 		d.page.Agents[0].SignedIn = &yes
@@ -265,7 +265,7 @@ func TestAISubscriptionDetailShots(t *testing.T) {
 			d.page.Agents[0].SignedIn = &no
 		}
 		a := api.accounts()
-		a.list.Accounts[0].Seats = []palapi.AccountSeat{{Name: "task:12"}, {Name: "task:12"}, {Name: "task:15"}, {Name: "claude-opus", Label: "Claude Opus 座位"}}
+		a.list.Accounts[0].Seats = []heyaapi.AccountSeat{{Name: "task:12"}, {Name: "task:12"}, {Name: "task:15"}, {Name: "claude-opus", Label: "Claude Opus 座位"}}
 		a.list.Accounts[0].Main = true
 		h := newTestApp(t, api, true)
 		h.waitReady(t)

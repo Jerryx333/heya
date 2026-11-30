@@ -18,6 +18,6 @@ export function readDeployConfig(home: string): { host: string; peer?: string; n
 }
 
 export function deployHosts(host: string, peer: string): [Host, Host] {
-  return [{ name: host, home: '.pal', label: 'ai.pal.daemon' },
-    { name: peer, ssh: peer, home: '.pal-peer', label: 'ai.pal.peer-daemon' }];
+  return [{ name: host, home: '.heya', label: 'ai.heya.daemon' },
+    { name: peer, ssh: peer, home: '.heya-peer', label: 'ai.heya.peer-daemon' }];
 }

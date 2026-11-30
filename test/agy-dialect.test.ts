@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { translate, type AgyRaw, type AgyTurnState } from '../src/agent/runners/agy-dialect.ts';
 
 const conversationId = '760fae0f-f1ce-48af-ba51-005bfb851012';
-const common = { conversationId, cwd: '/w', modelName: 'gemini-3.8-flash-low', lastUserInput: 'First run the shell command: echo probe-ok . Then reply with exactly: DONE [pal-delivery:v1:test123]' };
+const common = { conversationId, cwd: '/w', modelName: 'gemini-3.8-flash-low', lastUserInput: 'First run the shell command: echo probe-ok . Then reply with exactly: DONE [heya-delivery:v1:test123]' };
 
-test('one invocation becomes one Pal prompt, even with multiple tool steps', () => {
+test('one invocation becomes one Heya prompt, even with multiple tool steps', () => {
   let state: AgyTurnState | null = null;
   const step = (hookEventName: string, fields: Partial<AgyRaw> = {}) => {
     const result = translate({ ...common, hookEventName, ...fields }, state, 1);
@@ -42,7 +42,7 @@ test('tool mappings retain parameters and distinguish unregistered tools', () =>
 });
 
 test('unmanaged agy returns an empty decision without reading stdin', () => {
-  assert.equal(execFileSync('./bin/pal-hook', ['agy', 'PreToolUse'], { env: {}, input: 'bad', encoding: 'utf8' }).trim(), '{}');
+  assert.equal(execFileSync('./bin/heya-hook', ['agy', 'PreToolUse'], { env: {}, input: 'bad', encoding: 'utf8' }).trim(), '{}');
 });
 
 test('managed agy denies questions and malformed tool payloads in its own dialect', async t => {
@@ -51,8 +51,8 @@ test('managed agy denies questions and malformed tool payloads in its own dialec
   const { join } = await import('node:path');
   const home = mkdtempSync(join(tmpdir(), 'agy-managed-hook-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const run = (payload: unknown) => JSON.parse(execFileSync('./bin/pal-hook', ['agy', 'PreToolUse'], {
-    env: { HOME: home, PAL_HOME: home, PAL_NODE: process.execPath, PAL_HOOK_BIN: './bin/pal-hook', PAL_AGENT_TOKEN: 'fixture', PAL_HOOK_TTL: '1',
+  const run = (payload: unknown) => JSON.parse(execFileSync('./bin/heya-hook', ['agy', 'PreToolUse'], {
+    env: { HOME: home, HEYA_HOME: home, HEYA_NODE: process.execPath, HEYA_HOOK_BIN: './bin/heya-hook', HEYA_AGENT_TOKEN: 'fixture', HEYA_HOOK_TTL: '1',
       NODE_COMPILE_CACHE: join(home, 'cache') },
     input: JSON.stringify(payload), encoding: 'utf8',
   }));

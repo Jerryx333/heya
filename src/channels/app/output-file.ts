@@ -9,7 +9,7 @@ import type { AppResponse } from './http.ts';
 import { taskOutputs } from './pages.ts';
 
 // One file off the Outputs page, for a Heya on another Mac: the list's
-// paths are this Mac's, so a Heya reaching pal through a tunnel cannot open
+// paths are this Mac's, so a Heya reaching heya through a tunnel cannot open
 // them itself and fetches the file here. Only a path the list shows now goes
 // out, never any other, and not through a link as the last step of it (codex-sol
 // 评审: a listed link would hand out what it points at); a folder goes as a zip

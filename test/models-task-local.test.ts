@@ -9,8 +9,8 @@ import { bindLocalTask } from '../src/models/task-local.ts';
 import { markPrivateTask } from '../src/security/privacy-state.ts';
 
 function setup(t: test.TestContext, accounts: Record<string, unknown>) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-local-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-local-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [], tokensPerSecond: 0 },
     discord: { transport: 'file', ownerUserId: 'owner', inbox: join(home, 'in'), outbox: join(home, 'out'), failSends: 0 }, outbox: { retryBaseMs: 1000 },

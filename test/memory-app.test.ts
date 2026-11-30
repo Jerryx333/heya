@@ -14,13 +14,13 @@ import { deviceKey, signedHeaders } from './app-helpers.ts';
 
 const day = 86_400_000, now = Date.parse('2026-10-23T03:00:00Z');
 function setup(t: import('node:test').TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-memory-app-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-memory-app-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => {
     store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
   });
   return { home, store };
 }
@@ -67,7 +67,7 @@ test('memory archive caps at 200 in the archive transaction; cleanup uses strict
   assert.equal(store.card(2), undefined);
   assert.equal(store.card(3), undefined);
   assert.equal(store.archivedCards()[0].id, 203);
-  const db = new DatabaseSync(join(home, 'pal.db'));
+  const db = new DatabaseSync(join(home, 'heya.db'));
   t.after(() => db.close());
   // Abort deletion: both the archive and its version increment must roll back.
   db.exec("CREATE TRIGGER fail_trim BEFORE DELETE ON memory_cards BEGIN SELECT RAISE(ABORT, 'trim failed'); END");
@@ -175,7 +175,7 @@ test('memory CLI edit uses positional fields, requires all arguments and emits s
   const { home, store } = setup(t);
   const id = store.addCard('fact', 'a', 'b', now);
   store.noteCardHits([id], now);
-  const run = (...args: string[]) => spawnSync(process.execPath, ['src/cli.ts', 'memory', 'edit', ...args], { env: { ...process.env, PAL_HOME: home }, encoding: 'utf8' });
+  const run = (...args: string[]) => spawnSync(process.execPath, ['src/cli.ts', 'memory', 'edit', ...args], { env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8' });
   const edited = run(String(id), 'event', '-subject', '-content sk-fakeEditSecret827', '-when');
   assert.equal(edited.status, 0);
   assert.equal(edited.stdout.trim(), '{"id":1}');

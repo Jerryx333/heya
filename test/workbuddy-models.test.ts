@@ -67,7 +67,7 @@ test('labels say the multiplier and, for data over a day old, its time', () => {
 });
 
 function home(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-wb-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-wb-'));
   t.after(() => { rmSync(dir, { recursive: true, force: true }); resetWorkBuddyMemo(); });
   return dir;
 }

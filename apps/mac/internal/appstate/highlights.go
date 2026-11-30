@@ -3,11 +3,11 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The 要事 page (docs/app-api.md「要事页」,) stands where the
@@ -19,7 +19,7 @@ import (
 type HighlightsView struct {
 	Ready bool
 	Err   string
-	Data  palapi.Highlights
+	Data  heyaapi.Highlights
 	// Dismissing is the alert whose 知道了 is on its way; DismissErr says
 	// why the last one did not go, DismissFailed which alert it was (by
 	// HighlightItem.Key).
@@ -44,8 +44,8 @@ var highlightsGap = time.Second
 
 // highlightsAPI is what the page calls.
 type highlightsAPI interface {
-	Highlights(ctx context.Context) (palapi.Highlights, error)
-	DismissHighlight(ctx context.Context, item palapi.HighlightItem) error
+	Highlights(ctx context.Context) (heyaapi.Highlights, error)
+	DismissHighlight(ctx context.Context, item heyaapi.HighlightItem) error
 }
 
 // OpenHighlights is the page opening: read it now, and on frames from now on.
@@ -87,7 +87,7 @@ func (s *State) RefreshHighlights(ctx context.Context) {
 }
 
 func notFound(err error) bool {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	return errors.As(err, &failure) && failure.Status == 404
 }
 
@@ -126,9 +126,9 @@ func (s *State) highlightsStale(ctx context.Context) {
 	})
 }
 
-// DismissHighlight is 知道了 on an alert: once pal took it, it leaves the
+// DismissHighlight is 知道了 on an alert: once heya took it, it leaves the
 // list at once, not after the next read.
-func (s *State) DismissHighlight(ctx context.Context, item palapi.HighlightItem) {
+func (s *State) DismissHighlight(ctx context.Context, item heyaapi.HighlightItem) {
 	api := s.currentAPI()
 	if api == nil {
 		return
@@ -144,8 +144,8 @@ func (s *State) DismissHighlight(ctx context.Context, item palapi.HighlightItem)
 	h.Dismissing = ""
 	switch {
 	case err == nil || notFound(err):
-		// 404: not an alert pal lists; it goes all the same.
-		h.Data.Pending.Alerts = slices.DeleteFunc(slices.Clone(h.Data.Pending.Alerts), func(item palapi.HighlightItem) bool {
+		// 404: not an alert heya lists; it goes all the same.
+		h.Data.Pending.Alerts = slices.DeleteFunc(slices.Clone(h.Data.Pending.Alerts), func(item heyaapi.HighlightItem) bool {
 			return item.Key() == key
 		})
 	default:

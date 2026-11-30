@@ -1,8 +1,8 @@
 import { lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 
-const DAEMON = /^ai\.pal\.(?:daemon|peer-daemon)$/;
-const LABEL = /^ai\.pal\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
+const DAEMON = /^ai\.heya\.(?:daemon|peer-daemon)$/;
+const LABEL = /^ai\.heya\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
 
 // This is a grammar for one literal simple command, not a shell tokenizer that
 // silently drops operators. Tilde and the final log glob are the only expansions.
@@ -25,12 +25,12 @@ export function offlineRecovery(command: unknown, home: string, root: string, cw
       DAEMON.test(path.slice(directory.length + 1, -6)) && regularFile(path);
   }
 
-  if (program === 'pal' || program === join(root, 'bin', 'pal')) {
+  if (program === 'heya' || program === join(root, 'bin', 'heya')) {
     return (verb === 'status' || verb === 'doctor') && (args.length === 0 || args.length === 1 && args[0] === '--json');
   }
   if (verb === undefined) {
-    return program === join(root, 'bin', 'pal-watchdog') || (typeof cwd === 'string' ? resolve(cwd) : process.cwd()) === root &&
-      (program === 'bin/pal-watchdog' || program === './bin/pal-watchdog');
+    return program === join(root, 'bin', 'heya-watchdog') || (typeof cwd === 'string' ? resolve(cwd) : process.cwd()) === root &&
+      (program === 'bin/heya-watchdog' || program === './bin/heya-watchdog');
   }
 
   if (!['cat', '/bin/cat', 'tail', '/usr/bin/tail'].includes(program ?? '')) return false;
@@ -40,7 +40,7 @@ export function offlineRecovery(command: unknown, home: string, root: string, cw
     const path = expandHome(file);
     if (!path.startsWith(`${home}/`)) return false;
     const rest = path.slice(home.length + 1);
-    if (!/^\.pal[A-Za-z0-9_-]*\/logs\/(?:[A-Za-z0-9_][A-Za-z0-9_.-]*|\*)$/.test(rest)) return false;
+    if (!/^\.heya[A-Za-z0-9_-]*\/logs\/(?:[A-Za-z0-9_][A-Za-z0-9_.-]*|\*)$/.test(rest)) return false;
     if (!path.endsWith('/*')) return regularFile(path);
     const directory = path.slice(0, -2);
     try {

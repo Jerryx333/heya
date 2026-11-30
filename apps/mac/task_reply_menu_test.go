@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // TestReplyToAReportFromItsMenu: a report has no Reply button under it; its
@@ -18,9 +18,9 @@ import (
 // 支持右键回复…以及支持选中后回复」).
 func TestReplyToAReportFromItsMenu(t *testing.T) {
 	const words = "改好了，测试都过。要不要发布到线上？"
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task,
-		Timeline: []palapi.TaskTimelineEntry{{Kind: "report", Ref: "report:r1", At: at(-1), Text: words}}}}
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task,
+		Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", Ref: "report:r1", At: at(-1), Text: words}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)

@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// 扔东西 (; pal docs/design/english-throw.md): each sentence typed right is one thing to throw, ten at
-/// most, counted by pal; a companion gets it on whichever tab, hitting the whole screen. The Mac's throw.go, here.
+/// 扔东西 (; heya docs/design/english-throw.md): each sentence typed right is one thing to throw, ten at
+/// most, counted by heya; a companion gets it on whichever tab, hitting the whole screen. The Mac's throw.go, here.
 enum EnglishThrowItem: String, CaseIterable {
     case egg, leaf, tomato, flower
     var main: Color {
@@ -29,7 +29,7 @@ enum EnglishThrowItem: String, CaseIterable {
     }
 }
 
-/// One thing thrown at me, as pal's circle-throw frame says.
+/// One thing thrown at me, as heya's circle-throw frame says.
 struct EnglishHit: Equatable, Identifiable {
     let id, from, name: String
     let item: EnglishThrowItem

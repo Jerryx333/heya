@@ -33,7 +33,7 @@ acct.dispatch(AccountIntent.OAuthReturned(uri))
 ```kotlin
 // 管道：领域层只认识 MacPipe，不知道中转
 val pipe: MacPipe = graph.pipe
-val r: PalResponse = pipe.call(PalRequest.get("/api/tasks/173"))      // 自动签名、带 X-Pal-Lang
+val r: HeyaResponse = pipe.call(HeyaRequest.get("/api/tasks/173"))      // 自动签名、带 X-Heya-Lang
 pipe.events(lastEventId = cursor.load()).collect { frame -> store.onFrame(frame) }
 ```
 
@@ -41,15 +41,15 @@ pipe.events(lastEventId = cursor.load()).collect { frame -> store.onFrame(frame)
 
 模块（依赖只向下）：
 - `:crypto`（纯 JVM）：X25519/HKDF/AES-GCM 握手与帧加解密、P-256 签名串、指纹。无 Android 依赖；设备私钥用接口 `DeviceSigner` 注入。
-- `:protocol`（纯 JVM，依赖 :crypto）：中转帧编解码、隧道多路复用 `Tunnel`、SSE 解析、pal/云端 JSON 模型（kotlinx 不能用→ 用 `org.json`? 不在 JVM 上；决定：自写极小 JSON 读写 `Json.kt`，约 300 行，带测试）。
+- `:protocol`（纯 JVM，依赖 :crypto）：中转帧编解码、隧道多路复用 `Tunnel`、SSE 解析、heya/云端 JSON 模型（kotlinx 不能用→ 用 `org.json`? 不在 JVM 上；决定：自写极小 JSON 读写 `Json.kt`，约 300 行，带测试）。
 - `:domain`（纯 JVM，依赖 :protocol）：`AccountMachine`、`HeyaStore`、`HomeLogic`、`Timeline` 归并、卡片状态、发件队列。全部纯函数 reducer + 协程效果器。
 - `:app`（Android）：Compose 页面、`AndroidKeystoreSigner`、`OkioLess` WebSocket（见理由）、存储、深链、`Graph`（手写依赖注入）。
 
 ```kotlin
 // ---- :crypto
 interface DeviceSigner { val publicX963: ByteArray; fun signDer(msg: ByteArray): ByteArray }
-object PalSigning {
-    /** pal-app-v1\nMETHOD\npath?query\nts\nnonce\nsha256hex(body) */
+object HeyaSigning {
+    /** heya-app-v1\nMETHOD\npath?query\nts\nnonce\nsha256hex(body) */
     fun canonical(method: String, pathAndQuery: String, ts: Long, nonce: String, body: ByteArray): ByteArray = TODO()
     fun headers(s: DeviceSigner, deviceId: String, method: String, pathAndQuery: String, body: ByteArray, now: Long, nonce: String): List<Pair<String,String>> = TODO()
 }
@@ -90,19 +90,19 @@ class SseParser { fun feed(chunk: ByteArray): List<SseFrame> = TODO() }
 sealed interface SseFrame {
     data class Hello(val watermark: Long, val oldest: Long, val serverTime: Long) : SseFrame
     object Reset : SseFrame
-    data class Event(val id: Long, val ev: PalEvent) : SseFrame          // 持久，推进游标
+    data class Event(val id: Long, val ev: HeyaEvent) : SseFrame          // 持久，推进游标
     data class Live(val name: String, val json: JsonValue) : SseFrame     // progress/tasks/pending/queue/… 不推进游标
 }
 
 // ---- :domain 管道
-data class PalRequest(val method: String, val path: String, val body: ByteArray = ByteArray(0)) { companion object { fun get(p: String) = PalRequest("GET", p) } }
-data class PalResponse(val status: Int, val headers: Map<String,String>, val body: ByteArray)
+data class HeyaRequest(val method: String, val path: String, val body: ByteArray = ByteArray(0)) { companion object { fun get(p: String) = HeyaRequest("GET", p) } }
+data class HeyaResponse(val status: Int, val headers: Map<String,String>, val body: ByteArray)
 sealed interface PipeFailure { object Offline : PipeFailure; object MacOffline : PipeFailure; object SignedOut : PipeFailure /* revoked/account-removed/hostKeyChanged 全并到这一个 */; data class Server(val status: Int, val code: String?) : PipeFailure }
 
 interface MacPipe {
     val state: StateFlow<Connection>
     /** 一次请求；会话断了且请求幂等/带 clientId 时重发一次，否则抛 PipeException(Offline)。 */
-    suspend fun call(r: PalRequest): PalResponse
+    suspend fun call(r: HeyaRequest): HeyaResponse
     /** SSE：自管重连与 Last-Event-ID，按 1/2/4/8…30s 退避，回前台立刻重连。 */
     fun events(lastEventId: Long?): Flow<SseFrame>
     fun foreground(isForeground: Boolean)
@@ -182,6 +182,6 @@ object HomeLogic { fun sections(tasks: Collection<TaskSummary>, pending: List<Pe
 - 不选「照搬 iOS 的 URLProtocol 式拦截」（让 HttpURLConnection 透明走隧道）：安卓的 URLStreamHandler 很难干净替换，且会把重连语义藏进 HTTP 栈；显式 `MacPipe.call` 更直白，追一条请求：页面 → HeyaStore → RelayPipe → Tunnel 四个文件。
 - 不选「每屏一个 ViewModel 各自拉接口」：卡片、任务状态跨屏共享，各拉各的会不一致；单仓库 + reducer 让 SSE 帧和接口结果走同一条归并路径。
 - 不选 Room：第一版缓存只是快照和游标，JSON 文件够用，少一个依赖和迁移。
-- 并发：Tunnel 内一个写协程串行化 seal（计数严格递增），读协程按流 ID 分发；SSE 和普通请求同一会话不同流。会话断：进行中的 `call` 若是 GET 或带 clientId 的 POST 自动在新会话重发一次，其余（批卡）以 Offline 失败、卡片回 Open 让用户再点（批卡重发本身也是幂等的：200/409 都能落到正确状态，所以其实也可重发——实现时统一：所有 pal 写接口都按幂等处理，重发一次）。
+- 并发：Tunnel 内一个写协程串行化 seal（计数严格递增），读协程按流 ID 分发；SSE 和普通请求同一会话不同流。会话断：进行中的 `call` 若是 GET 或带 clientId 的 POST 自动在新会话重发一次，其余（批卡）以 Offline 失败、卡片回 Open 让用户再点（批卡重发本身也是幂等的：200/409 都能落到正确状态，所以其实也可重发——实现时统一：所有 heya 写接口都按幂等处理，重发一次）。
 - 切后台：不做前台服务，`ProcessLifecycleOwner` 进后台 30 秒后关 SSE 和会话；回前台立即重连，带游标续传，`reset` 时全量重拉。进程被杀：游标和快照从文件读回，先显示旧快照再续传。
 - 两节点赛跑、NodeOrder、pin 规则全照 iOS，已在 iPhone 上跑过。

@@ -46,7 +46,7 @@ test('feishu config: defaults keep sending behind the owner; unknown keys and ba
   assert.throws(() => validateFeishu({ ...config, botOpenId: 'ou_bot', askChats: [admin, admin] }), /twice/);
   assert.throws(() => validateFeishu({ ...config, botOpenId: 'ou_bot', askChats: [{ ...admin, autoSend: true }] }), /unknown keys/);
   assert.throws(() => validateFeishu({ ...config, botOpenId: 'ou_bot', askChats: [{ chatId: 'oc_admin', cwd: 'admin' }] }), /cwd/);
-  const home = mkdtempSync(join(tmpdir(), 'pal-feishu-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-feishu-config-'));
   try {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['hello'] }, discord: { transport: 'file', ownerUserId: 'u', inbox: '/tmp/i', outbox: '/tmp/o' }, outbox: {}, feishu: config }));
     assert.throws(() => readConfig(home), /feishu requires agent mode/);
@@ -151,10 +151,10 @@ test('feishu: 改 redrafts with the owner\'s words, 不回 sends nothing', async
   assert.ok(f.log().some(e => e.event === 'declined' && e.why === '用户选了不回'));
 });
 
-test('feishu: once the owner speaks in a topic pal leaves it: before the turn, after it, and on a waiting card', async t => {
+test('feishu: once the owner speaks in a topic heya leaves it: before the turn, after it, and on a waiting card', async t => {
   const f = fixture(t, { autoSend: true });
   await f.round();
-  // In a reply thread: the owner answers before pal reads.
+  // In a reply thread: the owner answers before heya reads.
   const asked = f.say(GEMA, 'is the banner live on sit?');
   f.verdicts[asked] = { kind: 'fact', text: 'Yes.' };
   f.say(OWNER, 'yes just deployed', asked);
@@ -202,7 +202,7 @@ test('feishu: paused, messages are only logged; resumed, it answers again (CLI a
   assert.equal(f.prompts.length, 0);
   assert.equal(f.cards().length, 0);
   assert.ok(f.log().some(e => (e.message as { id?: string })?.id === during && e.why === '暂停中，只记不回'));
-  assert.equal(await feishuCli(f.home, ['resume'], { PAL_AGENT_TOKEN: 'x' }, line => out.push(line), () => {}), 0);
+  assert.equal(await feishuCli(f.home, ['resume'], { HEYA_AGENT_TOKEN: 'x' }, line => out.push(line), () => {}), 0);
   assert.equal(readPause(f.home).by, 'session');
   const after = f.say(GEMA, 'and per day?');
   f.verdicts[after] = { kind: 'fact', text: '1 per day.' };
@@ -237,10 +237,10 @@ test('feishu: every message and decision is logged; a draft with a secret is not
   assert.ok(f.log().some(e => e.why === '草稿里有像密钥的内容，不发'));
 });
 
-test('feishu: the owner\'s [pal test] question is judged like a colleague\'s and its card never sends', async t => {
+test('feishu: the owner\'s [heya test] question is judged like a colleague\'s and its card never sends', async t => {
   const f = fixture(t, { autoSend: true });
   await f.round();
-  const id = f.say(OWNER, '[pal test] what is the max per user?');
+  const id = f.say(OWNER, '[heya test] what is the max per user?');
   f.verdicts[id] = { kind: 'fact', text: '3 per user.' };
   await f.round();
   const [draft] = f.cards();
@@ -367,7 +367,7 @@ test('feishu: the owner\'s @ to the bot is work: it goes to a task with the scre
   assert.equal(f.cards().length, 0);
 });
 
-test('review fixes: an approval is not spent once the owner took the topic, even before pal read it; nor after stop', async t => {
+test('review fixes: an approval is not spent once the owner took the topic, even before heya read it; nor after stop', async t => {
   const f = fixture(t);
   await f.round();
   const id = f.say(GEMA, 'can we move the date?');
@@ -449,7 +449,7 @@ test('review round 2: stopping while the auto-send path reads the group sends no
   assert.equal(f.sent.length, 0);
 });
 
-test('review round 2: the owner taking the topic during a rewrite, unread by pal, still ends it', async t => {
+test('review round 2: the owner taking the topic during a rewrite, unread by heya, still ends it', async t => {
   const f = fixture(t);
   await f.round();
   const id = f.say(GEMA, 'add a countdown too?');
@@ -463,7 +463,7 @@ test('review round 2: the owner taking the topic during a rewrite, unread by pal
   assert.ok(f.log().some(e => e.why === '改稿时用户在群里接了这个话题，不再出卡'));
 });
 
-test('review round 2: a walkthrough task gets the screenshots pal downloaded', async t => {
+test('review round 2: a walkthrough task gets the screenshots heya downloaded', async t => {
   const f = fixture(t, { loop: '按用户的走查流程做。' });
   await f.round();
   const shot = f.say(GEMA, '[Image: img_v3_two-lines]');
@@ -500,7 +500,7 @@ test('feishu: in another group only the owner\'s @ to the bot is read: it become
   const BOT = 'ou_bot', ADMIN = 'oc_admin', at = [{ id: BOT, name: "example-user's Assistant" }];
   const f = fixture(t, { botOpenId: BOT, autoSend: true, loop: '按用户的走查流程做。', askChats: [{ chatId: ADMIN, name: '后台管理系统', cwd: '/tmp/admin', instructions: '后台需求群，仓库 tomoro-admin。' }] });
   assert.deepEqual(f.watched[0], [CHAT, ADMIN]);
-  f.say(GEMA, 'old message before pal joined', undefined, undefined, ADMIN);
+  f.say(GEMA, 'old message before heya joined', undefined, undefined, ADMIN);
   await f.round();
   // A colleague, even one who @s the bot, is not read there: no judging turn, no card, nothing sent or logged.
   const asked = f.say(GEMA, 'categoryName 分类名称', undefined, undefined, ADMIN);
@@ -565,14 +565,14 @@ test('feishu wait: the design lists the wait configuration and events, and the s
   const design = readFileSync(new URL('../docs/design/core.md', import.meta.url), 'utf8');
   const spec = readFileSync(new URL('../docs/spec/channels.md', import.meta.url), 'utf8');
   const configLine = design.split('\n').find(line => line.startsWith('- 配置 `feishu`'));
-  const logLine = design.split('\n').find(line => line.startsWith('- 日志：`$PAL_HOME/logs/feishu.jsonl`'));
+  const logLine = design.split('\n').find(line => line.startsWith('- 日志：`$HEYA_HOME/logs/feishu.jsonl`'));
   assert.match(configLine!, /`waitMs`/);
   for (const event of ['wait', 'wait-extended', 'wait-skipped', 'wait-dropped', 'wait-woke']) assert.ok(logLine?.includes(`\`${event}\``), event);
   assert.match(spec, /`feishu\.waitMs`/);
 });
 
 test('feishu lark: one local mget returns group and sender together', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-feishu-mget-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-feishu-mget-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const bin = join(home, 'lark-cli');
   writeFileSync(bin, `#!/bin/sh

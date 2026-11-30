@@ -2,10 +2,10 @@ package toolkit
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // Local is 工具箱: the local tools in the review's toolkit check,
@@ -47,7 +47,7 @@ func (a *Page) Local(c *ui.Context, r appstate.ReviewView, showEvery bool) {
 
 // toolboxRow is one tool: its version and state on this Mac, and 更新 when
 // it is behind; the same ask the review page starts.
-func (a *Page) toolboxRow(c *ui.Context, t palapi.Toolkit, tool palapi.ToolkitTool) {
+func (a *Page) toolboxRow(c *ui.Context, t heyaapi.Toolkit, tool heyaapi.ToolkitTool) {
 	p := kit.Colors(c.Theme().Dark)
 	cell, ok := toolkitCellFor(t, tool)
 	view := toolkitCell(cell, ok)
@@ -99,13 +99,13 @@ func (a *Page) toolboxRow(c *ui.Context, t palapi.Toolkit, tool palapi.ToolkitTo
 
 // toolkitCellFor picks this check's cell for a tool: the first Mac that has
 // it, as the settings page speaks of this Mac's tools.
-func toolkitCellFor(t palapi.Toolkit, tool palapi.ToolkitTool) (palapi.ToolkitCell, bool) {
+func toolkitCellFor(t heyaapi.Toolkit, tool heyaapi.ToolkitTool) (heyaapi.ToolkitCell, bool) {
 	for _, m := range t.Machines {
 		if cell, ok := tool.Cells[m.Name]; ok {
 			return cell, true
 		}
 	}
-	return palapi.ToolkitCell{}, false
+	return heyaapi.ToolkitCell{}, false
 }
 
 const checkupMarkWidth = 14

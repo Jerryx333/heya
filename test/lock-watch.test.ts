@@ -11,12 +11,12 @@ for (const name of ['daemon.lock', 'daemon.lock.guard']) for (const action of ['
   test(`J1 ${action} ${name} stops gracefully with fixed diagnostic and code 75`, { timeout: 25_000 }, async t => {
     const home = homeWithConfig();
     const driver = join(home, 'driver.ts');
-    writeFileSync(driver, timerDriver + `import { daemon } from ${JSON.stringify(join(process.cwd(), 'src/daemon/index.ts'))}; await daemon(process.env.PAL_HOME!);`);
+    writeFileSync(driver, timerDriver + `import { daemon } from ${JSON.stringify(join(process.cwd(), 'src/daemon/index.ts'))}; await daemon(process.env.HEYA_HOME!);`);
     const daemon = start(home, driver);
     t.after(async () => { daemon.child.kill('SIGKILL'); await daemon.exited; rmSync(home, { recursive: true, force: true }); });
     await waitFor(() => {
       try {
-        const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+        const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
         try { return db.prepare("SELECT value FROM metadata WHERE key='storage'").get(); } finally { db.close(); }
       } catch { return false; }
     });
@@ -31,7 +31,7 @@ for (const name of ['daemon.lock', 'daemon.lock.guard']) for (const action of ['
     assert.deepEqual(await daemon.exited, { code: 75, signal: null });
     assert.ok(Date.now() - detectedAt < 10_000, 'shutdown has its own ten-second deadline');
     assert.equal(daemon.stderr().split('\n').filter(line => line === hint).length, 1);
-    const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+    const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
     try { assert.equal(JSON.parse(String(db.prepare("SELECT value FROM metadata WHERE key='lastError'").get()!.value)), hint); }
     finally { db.close(); }
   });
@@ -59,11 +59,11 @@ Store.prototype.metadata = function(key, value) { if (${JSON.stringify(failure)}
 if (${JSON.stringify(failure)} === 'close') { const close = Store.prototype.close; Store.prototype.close = function() { close.call(this); throw new Error('fake-secret'); }; }
 if (${JSON.stringify(failure)} === 'core close') { const close = Core.prototype.close; Core.prototype.close = async function() { await close.call(this); throw new Error('fake-secret'); }; }
 if (${JSON.stringify(failure)} === 'channel close') FileChannel.prototype.close = async function() { throw new Error('fake-secret'); };
-try { await daemon(process.env.PAL_HOME!); } catch { if (process.exitCode !== 75) process.exitCode = 1; }
+try { await daemon(process.env.HEYA_HOME!); } catch { if (process.exitCode !== 75) process.exitCode = 1; }
 `);
   const d = start(home, driver);
   t.after(async () => { d.child.kill('SIGKILL'); await d.exited; rmSync(home, { recursive: true, force: true }); });
-  await waitFor(() => { try { const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true }); try { return db.prepare("SELECT value FROM metadata WHERE key='storage'").get(); } finally { db.close(); } } catch { return false; } });
+  await waitFor(() => { try { const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true }); try { return db.prepare("SELECT value FROM metadata WHERE key='storage'").get(); } finally { db.close(); } } catch { return false; } });
   rmSync(join(home, 'daemon.lock'));
   await waitFor(() => d.child.exitCode !== null, 18_000);
   assert.equal((await d.exited).code, 75);

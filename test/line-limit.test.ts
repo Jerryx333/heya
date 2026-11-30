@@ -43,7 +43,7 @@ test('line limit: a new file over the limit fails, a baseline file may shrink bu
 });
 
 test('line limit: the command fails on a new oversized file and passes the checkout as it is', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-lines-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-lines-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   execFileSync('git', ['init', '-q'], { cwd: root });
   mkdirSync(join(root, 'src'));
@@ -67,7 +67,7 @@ test('line limit: the command fails on a new oversized file and passes the check
 
 // A throwaway repo with one committed baseline file over the limit.
 function repo(t: { after(fn: () => void): void }) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-lines-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-lines-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, encoding: 'utf8' });
   git('init', '-q');
@@ -153,7 +153,7 @@ test('line limit: the pre-commit hook blocks an oversized commit and lets a norm
   writeFileSync(hook, '#!/bin/sh\necho other-hook >> "$(git rev-parse --git-dir)/ran"\nexit 0\n');
   assert.match(install(root), /已装/);
   assert.match(install(root), /已是最新/);
-  assert.equal(readFileSync(hook, 'utf8').split('BEGIN pal line-limit').length, 2);
+  assert.equal(readFileSync(hook, 'utf8').split('BEGIN heya line-limit').length, 2);
   assert.ok(statSync(hook).mode & 0o100);
   setBaseline({ 'src/old.ts': 900 });
   writeFileSync(join(root, 'src', 'ok.ts'), lines(20));
@@ -169,9 +169,9 @@ test('line limit: the pre-commit hook blocks an oversized commit and lets a norm
 });
 
 test('line limit: the hook block goes after the shebang, or into a fresh hook', () => {
-  assert.match(withBlock(undefined), /^#!\/bin\/sh\n# BEGIN pal line-limit/);
+  assert.match(withBlock(undefined), /^#!\/bin\/sh\n# BEGIN heya line-limit/);
   const other = '#!/bin/sh\nrun-other\nexit 0\n';
   const once = withBlock(other);
-  assert.ok(once.indexOf('BEGIN pal line-limit') < once.indexOf('run-other'));
+  assert.ok(once.indexOf('BEGIN heya line-limit') < once.indexOf('run-other'));
   assert.equal(withBlock(once), once);
 });

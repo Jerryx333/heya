@@ -15,7 +15,7 @@ function localStamp(ms: number) {
 export async function swapHeya(repo: string, commit: string, since: number, peer: string, log: (line: string) => void) {
   const version = commit.slice(0, 7);
   const result = await command('/bin/bash', [join(repo === releaseRepo() ? liveRoot() : repo, 'apps/mac/scripts/update-local.sh'), commit],
-    { cwd: homedir(), env: { ...process.env, PAL_REPO: repo, HEYA_PEERS: peer }, timeout: 20 * 60_000, processGroup: true });
+    { cwd: homedir(), env: { ...process.env, HEYA_REPO: repo, HEYA_PEERS: peer }, timeout: 20 * 60_000, processGroup: true });
   log(result.out + result.err);
   const remote = result.out.split('\n').some(line => line.includes(`已换成 ${commit} 的：`) && line.trimEnd().endsWith(`、${peer}`));
   let local = false;

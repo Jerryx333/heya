@@ -13,7 +13,7 @@ import (
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 const circleFixture = `{"me":{"key":"me","name":"我","named":true,"hidden":true},"peers":[{"key":"a","name":"小王","online":true,"active":true,"today":12,"streak":5},{"key":"b","name":"小李","online":true,"active":false,"today":3,"streak":2},{"key":"c","name":"阿青","online":false,"active":false,"today":0,"streak":0}],"prefs":{"notifyStarts":true}}`

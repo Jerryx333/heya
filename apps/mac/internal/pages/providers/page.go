@@ -2,20 +2,20 @@ package providers
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 type Host interface {
-	SyncBlocked(*ui.Context, []palapi.ProviderSyncBlocked)           // UI thread.
-	SyncNotices(*ui.Context, palapi.AIProviders)                     // UI thread.
-	MigrationReason(palapi.ProviderMigrationFailure) string          // UI thread.
+	SyncBlocked(*ui.Context, []heyaapi.ProviderSyncBlocked)           // UI thread.
+	SyncNotices(*ui.Context, heyaapi.AIProviders)                     // UI thread.
+	MigrationReason(heyaapi.ProviderMigrationFailure) string          // UI thread.
 	RetryMigration()                                                 // UI thread, starts background migration.
 	Refresh()                                                        // UI thread, starts background refresh.
 	Add()                                                            // UI thread.
-	LocalFound(*ui.Context, []palapi.LocalCLI, string, string, bool) // UI thread.
+	LocalFound(*ui.Context, []heyaapi.LocalCLI, string, string, bool) // UI thread.
 }
 
 type Page struct{ host Host }
@@ -61,7 +61,7 @@ func (a *Page) View(c *ui.Context, agents appstate.AgentsView, accounts appstate
 		kit.TeamText(c, locales.AiProvidersLoading())
 		return
 	}
-	var local []palapi.LocalCLI
+	var local []heyaapi.LocalCLI
 	if accounts.List != nil {
 		local = accounts.List.Local
 	}
@@ -94,7 +94,7 @@ func (a *Page) View(c *ui.Context, agents appstate.AgentsView, accounts appstate
 			drawRow(i)
 		}
 	})
-	more := make([]palapi.LocalCLI, 0, len(local))
+	more := make([]heyaapi.LocalCLI, 0, len(local))
 	for _, cli := range local {
 		if !cli.Added {
 			more = append(more, cli)

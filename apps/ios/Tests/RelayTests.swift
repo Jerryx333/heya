@@ -1,6 +1,6 @@
 import CryptoKit
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The relay's encryption, byte for byte against heya-relay's shared test vectors.
 final class RelayCryptoTests: XCTestCase {
@@ -105,7 +105,7 @@ final class RelayTunnelTests: XCTestCase {
         let request = try XCTUnwrap(relay.requests.first)
         XCTAssertEqual(request.stream, 1)
         XCTAssertEqual(request.method, "GET")
-        XCTAssertNotNil(request.header("X-Pal-Signature"))
+        XCTAssertNotNil(request.header("X-Heya-Signature"))
         XCTAssertNil(request.header("Host"))
 
         // The next request goes on the same session, on the next stream.
@@ -198,7 +198,7 @@ final class RelayTunnelTests: XCTestCase {
 
     static let meJSON = "{\"deviceId\":\"dev-1\",\"name\":\"手机\",\"fingerprint\":\"F\",\"status\":\"active\"}"
 
-    ///: pal restarting leaves the host offline for a second; the node is asked again, not given up on.
+    ///: heya restarting leaves the host offline for a second; the node is asked again, not given up on.
     func testHostOfflineForAMomentIsAskedAgainOnTheSameNode() async throws {
         let relay = FakeRelay { _ in .json(Self.meJSON) }
         relay.offlineHellos = 3
@@ -207,7 +207,7 @@ final class RelayTunnelTests: XCTestCase {
         XCTAssertEqual(relay.dials, 4)
     }
 
-    ///: a read whose session ends before the answer goes once more on a new session, signed afresh (pal refuses
+    ///: a read whose session ends before the answer goes once more on a new session, signed afresh (heya refuses
     /// a nonce twice); a write is not sent again.
     func testReadCutOffBySessionEndGoesAgainSignedAfresh() async throws {
         let relay = FakeRelay()
@@ -219,7 +219,7 @@ final class RelayTunnelTests: XCTestCase {
         }
         let client = relayClient(vectorsTransport(relay), base: base)
         _ = try await client.me()
-        let nonces = relay.requests.map { $0.header("X-Pal-Nonce") }
+        let nonces = relay.requests.map { $0.header("X-Heya-Nonce") }
         XCTAssertEqual(nonces.count, 2)
         XCTAssertNotEqual(nonces[0], nonces[1])
         XCTAssertEqual(relay.dials, 2)

@@ -4,8 +4,8 @@ import ts from 'typescript';
 import { bundleName, rewriteImportMeta, stub, wrapEntry } from '../scripts/engine-bytecode.ts';
 
 test('import.meta becomes the file\'s original path; anything else under it stops the build', () => {
-  const out = rewriteImportMeta("new URL('../../bin/pal', import.meta.url); join(import.meta.dirname, '..'); import.meta.filename", 'src/agent/tasks.ts');
-  assert.equal(out, 'new URL(\'../../bin/pal\', __palUrl("src/agent/tasks.ts")); join(__palPath("src/agent"), \'..\'); __palPath("src/agent/tasks.ts")');
+  const out = rewriteImportMeta("new URL('../../bin/heya', import.meta.url); join(import.meta.dirname, '..'); import.meta.filename", 'src/agent/tasks.ts');
+  assert.equal(out, 'new URL(\'../../bin/heya\', __heyaUrl("src/agent/tasks.ts")); join(__heyaPath("src/agent"), \'..\'); __heyaPath("src/agent/tasks.ts")');
   assert.throws(() => rewriteImportMeta('if (import.meta.main) run()', 'src/x.ts'), /import\.meta\.main/);
   assert.throws(() => rewriteImportMeta('import.meta.resolve("x")', 'src/x.ts'), /import\.meta\.resolve/);
 });

@@ -1,8 +1,8 @@
 //go:build js && wasm
 
-// Package demo is the pal behind Heya's website demo (decided):
-// an http.Handler in the page that the real palapi.Client talks to, so the
-// App runs as it does on a Mac and only what pal answers is made up. Nothing
+// Package demo is the heya behind Heya's website demo (decided):
+// an http.Handler in the page that the real heyaapi.Client talks to, so the
+// App runs as it does on a Mac and only what heya answers is made up. Nothing
 // leaves the page. See docs/design/web-demo.md.
 package demo
 
@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// Server is the demo's pal. All its state is w, changed under mu only; every
+// Server is the demo's heya. All its state is w, changed under mu only; every
 // change bumps w.version and pushes frames to the open streams.
 type Server struct {
 	mu      sync.Mutex
@@ -55,8 +55,8 @@ func New(o Options) *Server {
 
 // NewClient is appstate.Deps.NewClient: the real client, its requests
 // answered by s in the page.
-func (s *Server) NewClient(base string, signer *palapi.Signer) (appstate.API, error) {
-	c, err := palapi.NewClient(base, signer)
+func (s *Server) NewClient(base string, signer *heyaapi.Signer) (appstate.API, error) {
+	c, err := heyaapi.NewClient(base, signer)
 	if err != nil {
 		return nil, err
 	}

@@ -74,7 +74,7 @@ export function classifyHttp(status: number, body: string): { code: ApiProviderE
 }
 
 
-export type ApiProviderDeps = { palHome: string; changed(): void; keychain?: Keychain; fetch?: typeof fetch; migration?: Omit<MigrationDeps, 'palHome' | 'keychain'>;
+export type ApiProviderDeps = { heyaHome: string; changed(): void; keychain?: Keychain; fetch?: typeof fetch; migration?: Omit<MigrationDeps, 'heyaHome' | 'keychain'>;
   device?: string; starting?: () => boolean; now?: () => number; inUse?: (names: string[]) => boolean; notifySync?: (state: (SyncState | SyncWarning) & { name?: string }) => void; legacyRead?: SecurityRunner };
 export class ApiProviders {
   private readonly deps: ApiProviderDeps;
@@ -87,26 +87,26 @@ export class ApiProviders {
   private syncStamp = '';
   private unverified = new Map<string, { record: SyncRecord; id: string; state: SyncState }>();
   private startupFailures: MigrationState['failed'] = [];
-  private store(): Store { return this.sharedStore ??= new Store(join(this.deps.palHome, 'pal.db')); }
+  private store(): Store { return this.sharedStore ??= new Store(join(this.deps.heyaHome, 'heya.db')); }
   close(): void { this.sharedStore?.close(); this.sharedStore = undefined; }
   startupFailure(stage: string, reason: string): void {
     this.startupFailures = this.startupFailures.filter(f => f.id !== stage);
     this.startupFailures.push({ id: stage, name: '供应商', reason, at: new Date().toISOString() });
   }
   private migrationView(): MigrationState {
-    return { failed: [...migrationState(this.deps.palHome).failed, ...this.startupFailures].map(migrationFailureView) };
+    return { failed: [...migrationState(this.deps.heyaHome).failed, ...this.startupFailures].map(migrationFailureView) };
   }
   private stamp(file: string): string {
-    try { const s = statSync(join(this.deps.palHome, file)); return `${s.ino}:${s.size}:${s.mtimeMs}:${s.ctimeMs}`; } catch { return ''; }
+    try { const s = statSync(join(this.deps.heyaHome, file)); return `${s.ino}:${s.size}:${s.mtimeMs}:${s.ctimeMs}`; } catch { return ''; }
   }
   private legacyFailures: LegacyFailure[] = [];
   private syncView: () => { elsewhere: Elsewhere[]; blocked: Array<{ computer: string; reason: string }> } = () => ({ elsewhere: [], blocked: [] });
   private syncPeer?: { name(device: string): string | undefined; retry(peer: string, uid: string): Promise<void> };
-  constructor(deps: ApiProviderDeps) { this.deps = deps; this.keys = deps.keychain ?? (isWindows ? fileKeychain(deps.palHome, privateFiles) : new SecurityKeychain()); }
+  constructor(deps: ApiProviderDeps) { this.deps = deps; this.keys = deps.keychain ?? (isWindows ? fileKeychain(deps.heyaHome, privateFiles) : new SecurityKeychain()); }
   private sync(): ProviderSync {
     const stamp = this.stamp('provider-sync.json');
     if (!this.syncStore || stamp !== this.syncStamp) {
-      try { this.syncStore = new ProviderSync(this.deps.palHome, this.deps.device, this.deps.now); this.syncStamp = stamp; }
+      try { this.syncStore = new ProviderSync(this.deps.heyaHome, this.deps.device, this.deps.now); this.syncStamp = stamp; }
       catch { throw new ApiProviderError('config', '供应商同步记录读不懂，请检查文件后重试'); }
     }
     return this.syncStore;
@@ -116,7 +116,7 @@ export class ApiProviders {
     const pauses = JSON.stringify(store.prepare('SELECT target FROM pauses ORDER BY target').all());
     const fingerprint = () => `${this.stamp('config.json')}|${this.stamp('provider-sync.json')}|${pauses}`;
     if (!fingerprints && !keyId && !changedId && fingerprint() === this.captured) return;
-    captureLocal(this.deps.palHome, sync, keyId, changedId, force, store, fingerprints);
+    captureLocal(this.deps.heyaHome, sync, keyId, changedId, force, store, fingerprints);
     this.syncStamp = this.stamp('provider-sync.json'); this.captured = fingerprint();
   }
   configureSync(device: string, view: typeof this.syncView, peer?: typeof this.syncPeer): void {
@@ -167,7 +167,7 @@ export class ApiProviders {
   }
   adoptLegacy(timeoutMs = 10_000, capture = true): Promise<void> {
     return this.mutate(async () => {
-      const result = await adoptLegacyKeychains(this.deps.palHome, isWindows ? this.keys : this.deps.keychain, this.deps.legacyRead, new ProviderDeadline(timeoutMs));
+      const result = await adoptLegacyKeychains(this.deps.heyaHome, isWindows ? this.keys : this.deps.keychain, this.deps.legacyRead, new ProviderDeadline(timeoutMs));
       this.legacyFailures = result.failed;
       if (capture) this.recordLocal();
     }, '', capture, !capture);
@@ -179,7 +179,7 @@ export class ApiProviders {
       const verified = new Set<string>();
       const opened = new Map<string, string>(), ready: SyncRecord[] = [];
       let accepted = true;
-      const configPath = join(this.deps.palHome, 'config.json'), before = readFileSync(configPath, 'utf8');
+      const configPath = join(this.deps.heyaHome, 'config.json'), before = readFileSync(configPath, 'utf8');
       const localKeys = new Map<string, string>();
       const localSnapshot = sync.snapshot(), locals = localSnapshot.records;
       const localsByUID = new Map(locals.map(row => [row.uid, row]));
@@ -280,7 +280,7 @@ export class ApiProviders {
         if (waiting && !sync.id(uid) && sync.snapshot().records.some(row => row.uid === uid)) sync.map(uid, waiting.id);
         this.unverified.delete(record.uid);
       }
-      const complete = await applyRecords({ home: this.deps.palHome, sync, keys: this.keys, commit: raw => this.commit(raw),
+      const complete = await applyRecords({ home: this.deps.heyaHome, sync, keys: this.keys, commit: raw => this.commit(raw),
         addAccounts: (raw, id, row, agents) => this.addAccounts(raw, id, row, agents), changed: this.deps.changed,
         inUse: this.deps.inUse, notify: state => this.deps.notifySync?.({ ...state,
           name: sync.snapshot().records.find(r => r.uid === state.uid)?.def.value.name }) }, async (_uid, keyRev) => opened.get(keyRev),
@@ -309,12 +309,12 @@ export class ApiProviders {
     let deadline = new ProviderDeadline(limit);
     const startupKeys = () => this.deps.keychain || isWindows ? this.keys : new SecurityKeychain({ signal: deadline.controller.signal });
     try {
-      const path = join(this.deps.palHome, 'config.json'), before = readFileSync(path, 'utf8');
-      const raw = readRaw(this.deps.palHome), sync = this.sync();
+      const path = join(this.deps.heyaHome, 'config.json'), before = readFileSync(path, 'utf8');
+      const raw = readRaw(this.deps.heyaHome), sync = this.sync();
       let epoch = this.writeEpoch;
       let syncStamp = this.stamp('provider-sync.json');
       const providers = validateProviders(raw.providers) ?? {};
-      const candidates = phase === 'startup' && !isWindows ? startupProviderCandidates(this.deps.palHome, providers, sync) : undefined;
+      const candidates = phase === 'startup' && !isWindows ? startupProviderCandidates(this.deps.heyaHome, providers, sync) : undefined;
       const secrets = await readProviderKeys(raw, startupKeys(), deadline, candidates);
       const first = new Map<string, string>(), duplicates = new Set<string>();
       for (const [id, secret] of secrets) {
@@ -366,7 +366,7 @@ export class ApiProviders {
       const finish = async () => {
         check();
         if (background) { deadline.close(); deadline = new ProviderDeadline(limit, true); }
-        const migrated = await migrateIdentities(this.deps.palHome, startupKeys(), this.sync(), raw => {
+        const migrated = await migrateIdentities(this.deps.heyaHome, startupKeys(), this.sync(), raw => {
           this.commit(raw);
           if (announce) this.deps.changed();
         }, secrets, deadline);
@@ -402,14 +402,14 @@ export class ApiProviders {
   migrate(): Promise<MigrationResult> {
     return this.mutate(async () => {
       const deadline = Date.now() + Math.min(10_000, this.deps.migration?.timeoutMs ?? 10_000);
-      const result = await migrateProviders({ ...this.deps.migration, palHome: this.deps.palHome, keychain: this.deps.keychain });
-      const legacy = await adoptLegacyKeychains(this.deps.palHome, isWindows ? this.keys : this.deps.keychain, this.deps.legacyRead, new ProviderDeadline(deadline - Date.now()));
+      const result = await migrateProviders({ ...this.deps.migration, heyaHome: this.deps.heyaHome, keychain: this.deps.keychain });
+      const legacy = await adoptLegacyKeychains(this.deps.heyaHome, isWindows ? this.keys : this.deps.keychain, this.deps.legacyRead, new ProviderDeadline(deadline - Date.now()));
       this.legacyFailures = legacy.failed; const merged = await this.deduplicate(deadline - Date.now(), false); this.startupFailures = [];
       if (result.migrated.length || legacy.migrated.length || merged.length) this.deps.changed();
       return { ...result, failed: result.failed.map(migrationFailureView), migrated: [...result.migrated, ...legacy.migrated, ...merged] };
     });
   }
-  private providers(raw = readRaw(this.deps.palHome)): ProviderTable { return validateProviders(raw.providers) ?? {}; }
+  private providers(raw = readRaw(this.deps.heyaHome)): ProviderTable { return validateProviders(raw.providers) ?? {}; }
   private row(id: string): ProviderConfig & { id: string } {
     const providers = this.providers();
     if (!Object.hasOwn(providers, id)) throw new ApiProviderError('not-found', '没有这个供应商');
@@ -435,7 +435,7 @@ export class ApiProviders {
       ({ uid, id, at, name, state: 'confirmation-pending' as const, reason: confirmationReason, remoteOnly: true })));
     const extra = { sync: { pending, warnings: (sync?.warnings() ?? []).map(w => ({ ...w, name: snapshot?.records.find(r => r.uid === w.uid)?.def.value.name })), legacy: this.legacyFailures, blocked: view.blocked }, elsewhere: view.elsewhere };
     let raw: Raw;
-    try { raw = readRaw(this.deps.palHome); } catch { return { ...extra, providers: { error: 'unreadable' }, legacy: [], migration: this.migrationView() }; }
+    try { raw = readRaw(this.deps.heyaHome); } catch { return { ...extra, providers: { error: 'unreadable' }, legacy: [], migration: this.migrationView() }; }
     const accounts = raw.accounts ?? {};
     const legacy: LegacyRow[] = [];
     const groups = new Map<string, LegacyRow>();
@@ -459,12 +459,12 @@ export class ApiProviders {
     }
 
     try {
-      const disabled = raw.agentCatalogVersion === 1 ? new Map(accountsView(this.deps.palHome).accounts.map(row => [row.name, row.disabled])) : undefined;
+      const disabled = raw.agentCatalogVersion === 1 ? new Map(accountsView(this.deps.heyaHome).accounts.map(row => [row.name, row.disabled])) : undefined;
       return { ...extra, providers: Object.entries(this.providers(raw)).map(([id, row]) => ({
         id, uid: sync?.uid(id), name: row.name, ...(row.preset ? { preset: row.preset } : {}), keyMasked: row.keyMasked,
         endpoints: shownEndpoints(row.endpoints), agentsAvailable: this.available(row.endpoints),
         bound: this.boundAccounts(id, raw).map(([account, agent]) => ({ account, agent,
-          disabled: disabled?.get(account) ?? accounts[account]?.disabled === true, inUse: accountInUse(this.deps.palHome, account, this.store(), raw) })),
+          disabled: disabled?.get(account) ?? accounts[account]?.disabled === true, inUse: accountInUse(this.deps.heyaHome, account, this.store(), raw) })),
       })), legacy, migration: this.migrationView() };
     } catch { return { ...extra, providers: { error: 'unreadable' }, legacy, migration: this.migrationView() }; }
   }
@@ -478,12 +478,12 @@ export class ApiProviders {
   private checkKey(key: string): void {
     if (typeof key !== 'string' || !key || key.length > 1000 || /[\s\p{Cc}"\\]/u.test(key)) throw new ApiProviderError('invalid', '密钥格式不对');
   }
-  private boundAccounts(id: string, raw = readRaw(this.deps.palHome)): Array<[string, 'claude' | 'codex']> {
+  private boundAccounts(id: string, raw = readRaw(this.deps.heyaHome)): Array<[string, 'claude' | 'codex']> {
     return Object.entries(raw.accounts ?? {}).filter(([, entry]) => entry.kind === 'api' && entry.provider === id && AGENTS.includes(entry.agent as 'claude' | 'codex'))
       .map(([name, entry]) => [name, entry.agent as 'claude' | 'codex']);
   }
   private assertUnused(names: string[]): void {
-    for (const name of names) if (accountInUse(this.deps.palHome, name)) throw new ApiProviderError('in-use', `${name} 正被座位或主会话用着，先换掉再删`);
+    for (const name of names) if (accountInUse(this.deps.heyaHome, name)) throw new ApiProviderError('in-use', `${name} 正被座位或主会话用着，先换掉再删`);
   }
   // 所有写操作共用忙锁：网络 / 钥匙串 await 期间，第二个请求不能覆盖同一份 key 或配置。
   private async mutate<T>(work: () => Promise<T>, key = '', capture = true, startup = false): Promise<T> {
@@ -501,8 +501,8 @@ export class ApiProviders {
     } finally { this.writeEpoch++; this.busy = false; }
   }
   private commit(raw: Raw): void {
-    const path = join(this.deps.palHome, 'config.json'), before = readFileSync(path, 'utf8');
-    try { writeRaw(this.deps.palHome, raw); }
+    const path = join(this.deps.heyaHome, 'config.json'), before = readFileSync(path, 'utf8');
+    try { writeRaw(this.deps.heyaHome, raw); }
     catch (error) {
       // 原子 rename 已完成、目录 fsync 仍可能失败；先恢复配置，再让调用方撤回钥匙串。
       try { if (readFileSync(path, 'utf8') !== before) atomicWritePrivate(path, before); }
@@ -515,7 +515,7 @@ export class ApiProviders {
     const model = row.preset ? getPreset(row.preset)?.model : undefined;
     for (const agent of agents) {
       let name = 'api';
-      for (let n = 2; Object.hasOwn(accounts, name) || existsSync(join(this.deps.palHome, 'accounts', name)); n++) name = `api-${n}`;
+      for (let n = 2; Object.hasOwn(accounts, name) || existsSync(join(this.deps.heyaHome, 'accounts', name)); n++) name = `api-${n}`;
       const smallModel = typeof model === 'string' ? model : model?.[agent];
       accounts[name] = { kind: 'api', agent, provider: id, apiKeyCommand: keyCommand(id),
         baseUrl: accountBase(agent === 'claude' ? row.endpoints.anthropic! : row.endpoints.responses!),
@@ -550,12 +550,12 @@ export class ApiProviders {
         const [id, existing] = same;
         const combined = { ...existing, endpoints: { ...endpoints, ...existing.endpoints } };
         this.checkAgents(agents, combined.endpoints);
-        const before = readFileSync(join(this.deps.palHome, 'config.json'), 'utf8');
-        const raw = readRaw(this.deps.palHome), bound = this.boundAccounts(id, raw);
+        const before = readFileSync(join(this.deps.heyaHome, 'config.json'), 'utf8');
+        const raw = readRaw(this.deps.heyaHome), bound = this.boundAccounts(id, raw);
         const missing = agents.filter(agent => !bound.some(([, present]) => present === agent));
         if (missing.length || Object.keys(combined.endpoints).length !== Object.keys(existing.endpoints).length) {
           await testKey({ endpoints: combined.endpoints, key, agents, model: preset?.model }, { fetch: this.deps.fetch });
-          if (readFileSync(join(this.deps.palHome, 'config.json'), 'utf8') !== before) throw new ApiProviderError('config', '供应商配置已变化，请重试');
+          if (readFileSync(join(this.deps.heyaHome, 'config.json'), 'utf8') !== before) throw new ApiProviderError('config', '供应商配置已变化，请重试');
           const accounts = this.addAccounts(raw, id, combined, missing);
           this.commit({ ...raw, providers: { ...this.providers(raw), [id]: combined } });
           this.recordLocal(undefined, id, ['def', 'agents', 'catalog']);
@@ -573,7 +573,7 @@ export class ApiProviders {
       try {
         await this.keys.write(id, key);
         if (await this.keys.read(id) !== key) throw new ApiProviderError('config', '钥匙串写入后读回不一致');
-        const raw = readRaw(this.deps.palHome);
+        const raw = readRaw(this.deps.heyaHome);
         names = this.addAccounts(raw, id, row, agents);
         this.commit({ ...raw, providers: { ...this.providers(raw), [id]: row } });
       } catch (error) {
@@ -581,7 +581,7 @@ export class ApiProviders {
         try { await this.keys.delete(id); } catch { throw new ApiProviderError('config', '添加失败，钥匙串撤回失败'); }
         throw error;
       }
-      pauseBindings(this.deps.palHome, readRaw(this.deps.palHome), names, false);
+      pauseBindings(this.deps.heyaHome, readRaw(this.deps.heyaHome), names, false);
       this.recordLocal(id, undefined, [], new Map([[id, credentialFingerprint(key)]])); this.deps.changed(); return { id, accounts: names };
     }, key);
   }
@@ -597,7 +597,7 @@ export class ApiProviders {
       try {
         await this.keys.write(id, key);
         if (await this.keys.read(id) !== key) throw new ApiProviderError('config', '钥匙串写入后读回不一致');
-        const raw = readRaw(this.deps.palHome), providers = this.providers(raw);
+        const raw = readRaw(this.deps.heyaHome), providers = this.providers(raw);
         providers[id] = { ...providers[id]!, keyMasked: maskKey(key) };
         this.commit({ ...raw, providers });
       } catch (error) {
@@ -619,13 +619,13 @@ export class ApiProviders {
   setAgents(id: string, agents: AddAgents): Promise<void> {
     return this.mutate(async () => {
       const row = this.row(id); this.checkAgents(agents, row.endpoints);
-      const raw = readRaw(this.deps.palHome), bound = this.boundAccounts(id, raw);
+      const raw = readRaw(this.deps.heyaHome), bound = this.boundAccounts(id, raw);
       const dropped = bound.filter(([, agent]) => !agents.includes(agent)).map(([name]) => name);
       this.assertUnused(dropped);
       for (const name of dropped) delete raw.accounts![name];
       const added = this.addAccounts(raw, id, row, agents.filter(agent => !bound.some(([, existing]) => existing === agent)));
-      writeRaw(this.deps.palHome, raw);
-      pauseBindings(this.deps.palHome, readRaw(this.deps.palHome), added, false);
+      writeRaw(this.deps.heyaHome, raw);
+      pauseBindings(this.deps.heyaHome, readRaw(this.deps.heyaHome), added, false);
       this.recordLocal(undefined, id, ['agents', 'catalog']); this.deps.changed();
     });
   }
@@ -634,16 +634,16 @@ export class ApiProviders {
       const sync = this.sync(), uid = sync.uid(id);
       if (confirmation && (!uid || !sync.canDeletePending(uid))) throw new ApiProviderError('no-pending', '没有待处理的同步');
       this.row(id);
-      const raw = readRaw(this.deps.palHome), names = this.boundAccounts(id, raw).map(([name]) => name);
+      const raw = readRaw(this.deps.heyaHome), names = this.boundAccounts(id, raw).map(([name]) => name);
       this.assertUnused(names);
       this.sync().intendDelete(id);
       for (const name of names) delete raw.accounts![name];
       // 先移除账号；保留供应商记录至钥匙串删除成功，失败时可重试删除。
-      writeRaw(this.deps.palHome, raw);
+      writeRaw(this.deps.heyaHome, raw);
       try {
         await this.keys.delete(id);
-        const latest = readRaw(this.deps.palHome), providers = this.providers(latest);
-        delete providers[id]; writeRaw(this.deps.palHome, { ...latest, providers }); this.sync().deleteLocal(id); this.recordLocal();
+        const latest = readRaw(this.deps.heyaHome), providers = this.providers(latest);
+        delete providers[id]; writeRaw(this.deps.heyaHome, { ...latest, providers }); this.sync().deleteLocal(id); this.recordLocal();
       } finally {
         // changed 会安排 daemon 重启；钥匙串操作结束后才通知，失败也要使已删除的账号生效。
         this.deps.changed();
@@ -654,7 +654,7 @@ export class ApiProviders {
     if (this.busy || this.deps.starting?.()) throw new ApiProviderError('config', '供应商正在修改，请稍后重试');
     this.recordLocal();
     this.row(id);
-    for (const [account] of this.boundAccounts(id)) setAccountDisabled(this.deps.palHome, account, disabled);
+    for (const [account] of this.boundAccounts(id)) setAccountDisabled(this.deps.heyaHome, account, disabled);
     this.recordLocal(undefined, id, ['disabled']);
     this.deps.changed();
   }
@@ -721,11 +721,11 @@ export const PROVIDER_STATUS_CODES: Record<string, number> = { exists: 409, 'no-
 
 // The same judgement `removeAccount` makes (a seat, a catalog pick or the main chat naming the
 // account): a bound account that is in use refuses to be removed or dropped.
-export function accountInUse(palHome: string, name: string, sharedStore?: Store, config?: Raw): boolean {
+export function accountInUse(heyaHome: string, name: string, sharedStore?: Store, config?: Raw): boolean {
   let raw: Record<string, unknown>;
-  try { raw = config ?? JSON.parse(readFileSync(join(palHome, 'config.json'), 'utf8')) as Record<string, unknown>; } catch { return false; }
+  try { raw = config ?? JSON.parse(readFileSync(join(heyaHome, 'config.json'), 'utf8')) as Record<string, unknown>; } catch { return false; }
   if (raw.agentCatalogVersion === 1) {
-    const store = sharedStore ?? new Store(join(palHome, 'pal.db'));
+    const store = sharedStore ?? new Store(join(heyaHome, 'heya.db'));
     try { return accountReferences(store, raw.agents as Catalog, name).length > 0; } finally { if (!sharedStore) store.close(); }
   }
   const seats = Object.values((raw.seats as Record<string, { account?: unknown }> | undefined) ?? {});

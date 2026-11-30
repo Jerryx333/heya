@@ -55,11 +55,11 @@ final class ChatModel {
     private(set) var pendingItems: [PendingItem] = []
     /// The pending list while it is open.
     private(set) var inbox: PendingInbox?
-    /// Set while pal is switching to a new session.
+    /// Set while heya is switching to a new session.
     private(set) var rotation: RotationMark?
     /// Answers sent from here and their results, task titles, late answers.
     private(set) var cards = CardContext()
-    /// pal's long replies to scheduled jobs the owner opened whole, by event; they show their start until then.
+    /// heya's long replies to scheduled jobs the owner opened whole, by event; they show their start until then.
     private(set) var unfolded: Set<Int64> = []
     /// The words in the boxes (完整记录, New task, each task, the cards), kept when their page goes and when the App
     /// does.
@@ -80,7 +80,7 @@ final class ChatModel {
     let attachments: AttachmentCache
     /// What this phone last read of each task, for its page to open on.
     @ObservationIgnored let taskRecords: TaskRecords
-    /// A card to scroll to and light once: from the pending list or a `pal://` link.
+    /// A card to scroll to and light once: from the pending list or a `heya://` link.
     private(set) var jumpRequest: JumpRequest?
     /// A task entry a search result opened: its task's page scrolls to it and lights it once.
     private(set) var findSpot: FindSpot?
@@ -249,7 +249,7 @@ final class ChatModel {
         sendCommand("/stop")
     }
 
-    /// Settings, "让 pal 重新开始": `/new` (the server waits for the current round if one runs).
+    /// Settings, "让 heya 重新开始": `/new` (the server waits for the current round if one runs).
     func restartSession() {
         sendCommand("/new")
     }
@@ -576,7 +576,7 @@ final class ChatModel {
         openTaskTick += 1
     }
 
-    /// The chat comes to the front and scrolls to the owner's message `eventId`, lit once (a task entry pal added
+    /// The chat comes to the front and scrolls to the owner's message `eventId`, lit once (a task entry heya added
     /// because of it). The jump waits a moment: a chat tab never opened yet has to be there to see it.
     func showMessage(_ eventId: Int64) {
         closeInbox()
@@ -628,7 +628,7 @@ final class ChatModel {
         eventWaiters.remove(at: index).continuation.resume(returning: found)
     }
 
-    /// `pal://approval/<id>`, `pal://question/<id>`: the chat comes to the front; if the card still waits for the
+    /// `heya://approval/<id>`, `heya://question/<id>`: the chat comes to the front; if the card still waits for the
     /// owner (it is in `GET /api/pending`), the chat scrolls to it and lights it. Otherwise only the chat opens.
     func open(_ link: DeepLink) {
         closeInbox()
@@ -751,7 +751,7 @@ final class ChatModel {
             throw error
         }
     }
-    /// The task list over HTTP while the stream is down, so Home drops a task answered from its page (    /// 「我已经回复了 但是还提示我」, pal had just restarted). Only the latest call writes, and only if no list
+    /// The task list over HTTP while the stream is down, so Home drops a task answered from its page (    /// 「我已经回复了 但是还提示我」, heya had just restarted). Only the latest call writes, and only if no list
     /// came in while it ran ( codex-sol 评审).
     /// Live too, `offlineOnly` false: after words to a task and on Home again, as a live-looking stream that brought no
     /// list left an answered task in Needs you (「已经回复过了，但是列表上还是显示 need you」).

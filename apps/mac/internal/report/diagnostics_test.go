@@ -17,7 +17,7 @@ func doctorSample(t *testing.T) []byte {
 	return data
 }
 
-// TestCleanDiagnosticsKeepsTheRealKeys: the shared sample is pal's real
+// TestCleanDiagnosticsKeepsTheRealKeys: the shared sample is heya's real
 // output shape; every key the checkup actually writes survives, and nothing it
 // does not (launch, launchCwd, titles, details) does.
 func TestCleanDiagnosticsKeepsTheRealKeys(t *testing.T) {
@@ -34,7 +34,7 @@ func TestCleanDiagnosticsKeepsTheRealKeys(t *testing.T) {
 	if err := json.Unmarshal([]byte(cleaned), &got); err != nil {
 		t.Fatal(err)
 	}
-	// version is the engine pal's; appVersion is the App the friend sees.
+	// version is the engine heya's; appVersion is the App the friend sees.
 	if got.At != "2023-11-14T22:13:20.000Z" || got.Version != "0.1.0" || got.AppVersion != "0.3.25" || len(got.Checks) != 10 {
 		t.Fatalf("%+v", got)
 	}

@@ -2,8 +2,8 @@ package main
 
 import (
 	"os"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,8 +11,8 @@ import (
 
 func TestAIProvidersGroupedLegacy(t *testing.T) {
 	api := emptyProvidersFixture()
-	api.accounts().list.Accounts = []palapi.Account{{Name: "anthropic-api"}, {Name: "claude-direct", Disabled: true}}
-	api.providersData().list.Legacy = []palapi.AILegacyProvider{{Account: "anthropic-api", Label: "Anthropic", Agent: "claude", Kind: "api", Legacy: true, Accounts: []palapi.AILegacyProvider{{Account: "anthropic-api", Agent: "claude", Kind: "api"}, {Account: "claude-direct", Agent: "native-api", Kind: "native-api"}}}}
+	api.accounts().list.Accounts = []heyaapi.Account{{Name: "anthropic-api"}, {Name: "claude-direct", Disabled: true}}
+	api.providersData().list.Legacy = []heyaapi.AILegacyProvider{{Account: "anthropic-api", Label: "Anthropic", Agent: "claude", Kind: "api", Legacy: true, Accounts: []heyaapi.AILegacyProvider{{Account: "anthropic-api", Agent: "claude", Kind: "api"}, {Account: "claude-direct", Agent: "native-api", Kind: "native-api"}}}}
 	h, tt := readyProviders(t, api)
 	rows := h.a.aiProviderRows(h.a.state.Snapshot(), h.a.state.AgentsView(), h.a.state.AccountsView(), h.a.state.ProvidersView())
 	if len(rows) != 1 || rows[0].off || !strings.Contains(rows[0].status, "部分停用") || !strings.Contains(rows[0].status, "Claude Code、Heya 直连") {
@@ -38,8 +38,8 @@ func TestAIProvidersGroupedLegacy(t *testing.T) {
 func TestAIProvidersGroupedAgentPausesAndFailure(t *testing.T) {
 	api := agentsFixture()
 	d := api.agentsData()
-	d.page.Agents[0].Accounts = []palapi.AgentAccount{{ID: "a", Credential: "anthropic-api", On: true}, {ID: "b", Credential: "claude-direct", On: false}}
-	api.providersData().list.Legacy = []palapi.AILegacyProvider{{Account: "anthropic-api", Label: "Anthropic", Accounts: []palapi.AILegacyProvider{{Account: "anthropic-api", Agent: "claude"}, {Account: "claude-direct", Agent: "native-api"}}}}
+	d.page.Agents[0].Accounts = []heyaapi.AgentAccount{{ID: "a", Credential: "anthropic-api", On: true}, {ID: "b", Credential: "claude-direct", On: false}}
+	api.providersData().list.Legacy = []heyaapi.AILegacyProvider{{Account: "anthropic-api", Label: "Anthropic", Accounts: []heyaapi.AILegacyProvider{{Account: "anthropic-api", Agent: "claude"}, {Account: "claude-direct", Agent: "native-api"}}}}
 	h, _ := readyProviders(t, api)
 	var row aiProviderRow
 	// Find the legacy row independently of how many subscription rows the fixture has.
@@ -57,7 +57,7 @@ func TestAIProvidersGroupedAgentPausesAndFailure(t *testing.T) {
 	d.mu.Unlock()
 	waitFor(t, func() bool { return h.a.state.ProvidersView().Working == "" })
 	d.mu.Lock()
-	d.putErr = &palapi.Error{Status: 422, Code: "cannot-change-both"}
+	d.putErr = &heyaapi.Error{Status: 422, Code: "cannot-change-both"}
 	d.mu.Unlock()
 	row.toggle(true)
 	waitFor(t, func() bool { return h.a.state.ProvidersView().FailedID == "anthropic-api" })
@@ -71,9 +71,9 @@ func TestAIProvidersGroupedAgentPausesAndFailure(t *testing.T) {
 
 func TestAIProvidersGroupedOldAccountsFailure(t *testing.T) {
 	api := emptyProvidersFixture()
-	api.accounts().list.Accounts = []palapi.Account{{Name: "a"}, {Name: "b"}}
-	api.accounts().err = &palapi.AccountError{Code: "other", Message: "failed-member"}
-	api.providersData().list.Legacy = []palapi.AILegacyProvider{{Account: "a", Label: "Anthropic", Accounts: []palapi.AILegacyProvider{{Account: "a", Agent: "claude"}, {Account: "b", Agent: "native-api"}}}}
+	api.accounts().list.Accounts = []heyaapi.Account{{Name: "a"}, {Name: "b"}}
+	api.accounts().err = &heyaapi.AccountError{Code: "other", Message: "failed-member"}
+	api.providersData().list.Legacy = []heyaapi.AILegacyProvider{{Account: "a", Label: "Anthropic", Accounts: []heyaapi.AILegacyProvider{{Account: "a", Agent: "claude"}, {Account: "b", Agent: "native-api"}}}}
 	h, _ := readyProviders(t, api)
 	row := h.a.aiProviderRows(h.a.state.Snapshot(), h.a.state.AgentsView(), h.a.state.AccountsView(), h.a.state.ProvidersView())[0]
 	row.toggle(false)
@@ -90,14 +90,14 @@ func TestAIProvidersLegacyWaitsForBothSources(t *testing.T) {
 	for _, loaded := range []string{"neither", "agents", "accounts"} {
 		agents, accounts := h.a.state.AgentsView(), h.a.state.AccountsView()
 		if loaded == "agents" {
-			agents.Page = &palapi.AgentsPage{}
+			agents.Page = &heyaapi.AgentsPage{}
 		} else {
 			agents.Page = nil
 		}
 		if loaded != "accounts" {
 			accounts.List = nil
 		}
-		row := h.a.aiLegacyProviderRow(h.a.state.Snapshot(), agents, accounts, appstate.ProvidersView{}, palapi.AILegacyProvider{Account: "missing"})
+		row := h.a.aiLegacyProviderRow(h.a.state.Snapshot(), agents, accounts, appstate.ProvidersView{}, heyaapi.AILegacyProvider{Account: "missing"})
 		if row.busy || row.locked != "" || row.problem != "" {
 			t.Fatalf("%s: %+v", loaded, row)
 		}
@@ -106,11 +106,11 @@ func TestAIProvidersLegacyWaitsForBothSources(t *testing.T) {
 
 func TestAIProvidersGroupedMissingMemberStillToggles(t *testing.T) {
 	api := emptyProvidersFixture()
-	api.accounts().list.Accounts = []palapi.Account{{Name: "found"}}
-	legacy := palapi.AILegacyProvider{Account: "found", Accounts: []palapi.AILegacyProvider{{Account: "found", Agent: "claude"}, {Account: "missing", Agent: "native-api"}}}
+	api.accounts().list.Accounts = []heyaapi.Account{{Name: "found"}}
+	legacy := heyaapi.AILegacyProvider{Account: "found", Accounts: []heyaapi.AILegacyProvider{{Account: "found", Agent: "claude"}, {Account: "missing", Agent: "native-api"}}}
 	h, _ := readyProviders(t, api)
 	agents := h.a.state.AgentsView()
-	agents.Page = &palapi.AgentsPage{}
+	agents.Page = &heyaapi.AgentsPage{}
 	row := h.a.aiLegacyProviderRow(h.a.state.Snapshot(), agents, h.a.state.AccountsView(), appstate.ProvidersView{}, legacy)
 	if row.busy || row.locked != "" || !strings.Contains(row.problem, "missing") || row.toggle == nil {
 		t.Fatalf("%+v", row)

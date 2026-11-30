@@ -311,7 +311,7 @@ struct Spinner: View {
 /// Heya's mark: the app icon (a cream「や」on vermilion), cut like the icon on the home screen. It is the icon's
 /// own picture (`HeyaMark` in the asset catalog, scaled from `AppIcon`), so the two cannot drift apart; when the
 /// icon changes, scale the new one into `HeyaMark` too.
-struct PalMark: View {
+struct HeyaMark: View {
     var size: CGFloat = 34
 
     var body: some View {

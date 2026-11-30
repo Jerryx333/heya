@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 type WindowsStatus struct {

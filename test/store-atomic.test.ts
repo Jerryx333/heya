@@ -6,20 +6,20 @@ import { tmpdir } from 'node:os';
 import { atomicWritePrivate, fsyncDirectory } from '../src/store/atomic.ts';
 
 test('fsyncDirectory syncs a normal directory and throws for a missing directory', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-atomic-'));
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  t.after(() => { if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
+  const home = mkdtempSync(join(tmpdir(), 'heya-atomic-'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  t.after(() => { if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
   t.after(() => rmSync(home, { recursive: true, force: true }));
   assert.doesNotThrow(() => fsyncDirectory(home));
   assert.throws(() => fsyncDirectory(join(home, 'missing')), { code: 'ENOENT' });
 });
 
 test('atomicWritePrivate replaces a symlink without touching its target and leaves no temporary file', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-atomic-'));
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  t.after(() => { if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
+  const home = mkdtempSync(join(tmpdir(), 'heya-atomic-'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  t.after(() => { if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const target = join(home, 'target'), path = join(home, 'report');
   writeFileSync(target, 'untouched');

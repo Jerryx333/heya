@@ -131,7 +131,7 @@ function human(frame: Frame): string {
 
 function sameFile(path: string, identity: { dev: bigint; ino: bigint }): void {
   const stat = statSync(path, { bigint: true });
-  if (stat.dev !== identity.dev || stat.ino !== identity.ino) throw new EventFailure(5, 'pal.db 已被替换');
+  if (stat.dev !== identity.dev || stat.ino !== identity.ino) throw new EventFailure(5, 'heya.db 已被替换');
 }
 
 function snapshot(db: DatabaseSync, read: () => { cursor: number; frames: Frame[]; code?: Code; more?: boolean }) {
@@ -153,9 +153,9 @@ export async function taskEventsCli(home: string, args: string[]): Promise<Code>
   const pipeError = (error: NodeJS.ErrnoException) => {
     if (error.code === 'EPIPE') process.exit(0);
   };
-  const token = process.env.PAL_AGENT_TOKEN;
+  const token = process.env.HEYA_AGENT_TOKEN;
   if (token && agentToken.test(token)) rememberSecret(token);
-  const path = join(home, 'pal.db');
+  const path = join(home, 'heya.db');
   let db: DatabaseSync | undefined, started = false, cursor = 0, running: boolean | undefined;
   let json = args.includes('--json');
   const emit = (frame: Frame) => new Promise<void>((resolve, reject) => {
@@ -239,7 +239,7 @@ export async function taskEventsCli(home: string, args: string[]): Promise<Code>
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EPIPE') return 0;
     const code = error instanceof EventFailure ? error.code : started ? 5 : 1;
-    const message = error instanceof EventFailure ? error.message : started ? '读取事件数据源失败' : '无法打开或读取 pal.db';
+    const message = error instanceof EventFailure ? error.message : started ? '读取事件数据源失败' : '无法打开或读取 heya.db';
     console.error(redact(message));
     return await finish(code);
   } finally {

@@ -13,10 +13,10 @@ import { setPause } from '../team/policy.ts';
 import { syncTeam } from '../team/service.ts';
 // Accounts (Heya for friends' several AIs): the accounts in config.json
 // (config/accounts.ts) — list, add, sign in and out, stop and restart, remove, and which
-// one a seat runs as; for `pal account` and for Heya's AI 账号 page (channels/app/accounts.ts).
+// one a seat runs as; for `heya account` and for Heya's AI 账号 page (channels/app/accounts.ts).
 // Each change is the whole config checked, written beside it and renamed into place, so a
 // bad one never lands; the daemon takes it at its next start.
-// A ChatGPT account added here signs in under ~/.pal/accounts/<name>/codex (CODEX_HOME):
+// A ChatGPT account added here signs in under ~/.heya/accounts/<name>/codex (CODEX_HOME):
 // local:true instead reuses the Mac's sign-in without creating or copying a home. Claude: one account per Mac.
 // A relay's key goes into a file only the owner reads; it is never printed.
 import { randomBytes } from 'node:crypto';
@@ -32,7 +32,7 @@ import { windowsAccountFiles } from './windows-account-files.ts';
 import { POOL_BASE, POOL_LABEL, POOL_SMALL_MODEL, poolBaseOk, poolKeyPath, poolModels } from './xhz-pool.ts';
 import { say, sayIn, type Say } from '../l10n/index.ts';
 export type AccountIo = { out(line: string): void; err(line: string): void; stdin(): string;
-  // A task's AI runs this (PAL_AGENT_TOKEN): a key never comes through it, only from the dialog.
+  // A task's AI runs this (HEYA_AGENT_TOKEN): a key never comes through it, only from the dialog.
   agent?: boolean;
   // The key typed into a dialog on this Mac's screen, input hidden; undefined when cancelled.
   askKey?(prompt: string): string | undefined;
@@ -41,35 +41,35 @@ export type AccountIo = { out(line: string): void; err(line: string): void; stdi
   // Whether Claude Code says it is signed in (null: it does not say); asked after a Claude account is written, which
   // it does not stop. Not given: not asked.
   claudeSignedIn?(): boolean | null };
-const USAGE = `用法 pal account list | add <名字> chatgpt|claude [--local] [--label <叫法>] | add <名字> api --agent claude|codex|pi --base-url <地址> --small-model <模型> [--label <叫法>] --key-dialog|--key-stdin | add <名字> native-api [--label <叫法>] --key-dialog|--key-stdin|--key-from <已有的官方接口账号> | add <名字> tool --tool ${connectors.map(c => c.id).join('|')} [--label <叫法>] | add <名字> xhz-pool [--base-url <地址>] [--label <叫法>] | login <名字> | logout <名字> | disable <名字> | enable <名字> | remove <名字> | rename <名字> <叫法> | use <座位> <名字>|none`;
+const USAGE = `用法 heya account list | add <名字> chatgpt|claude [--local] [--label <叫法>] | add <名字> api --agent claude|codex|pi --base-url <地址> --small-model <模型> [--label <叫法>] --key-dialog|--key-stdin | add <名字> native-api [--label <叫法>] --key-dialog|--key-stdin|--key-from <已有的官方接口账号> | add <名字> tool --tool ${connectors.map(c => c.id).join('|')} [--label <叫法>] | add <名字> xhz-pool [--base-url <地址>] [--label <叫法>] | login <名字> | logout <名字> | disable <名字> | enable <名字> | remove <名字> | rename <名字> <叫法> | use <座位> <名字>|none`;
 export const KINDS: Record<Account['kind'], string> = { claude: 'Claude 订阅', chatgpt: 'ChatGPT 订阅', api: '中转站或国产模型', 'native-api': 'Claude API 直连' };
 // code: what Heya tells apart (invalid, exists, claude-taken, not-found, in-use, kind, config).
 export class AccountError extends Error {
   readonly code: string;
   constructor(code: string, message: string) { super(message); this.code = code; }
 }
-// What these functions say goes to two readers: `pal account …` prints it for an AI to read, always
+// What these functions say goes to two readers: `heya account …` prints it for an AI to read, always
 // in Chinese (the default); Heya's accounts page passes say() and shows it in its own language.
 const MODEL = sayIn('zh-Hans');
 export type Raw = Record<string, unknown> & { accounts?: Record<string, Record<string, unknown>>; seats?: Record<string, Record<string, unknown>>; agent?: Record<string, unknown> };
-export function readRaw(palHome: string, words: Say = MODEL): Raw {
-  try { return activeAccountConfig(JSON.parse(readFileSync(join(palHome, 'config.json'), 'utf8'))) as Raw; }
+export function readRaw(heyaHome: string, words: Say = MODEL): Raw {
+  try { return activeAccountConfig(JSON.parse(readFileSync(join(heyaHome, 'config.json'), 'utf8'))) as Raw; }
   catch { throw new AccountError('config', words.accountConfigUnreadable); }
 }
 // Checked whole first: a config the daemon would not start with is never written.
-export function writeRaw(palHome: string, raw: Raw, words: Say = MODEL): void {
-  assertAccountMigrationComplete(palHome);
+export function writeRaw(heyaHome: string, raw: Raw, words: Say = MODEL): void {
+  assertAccountMigrationComplete(heyaHome);
   raw = reconcileAgentAccounts(raw) as Raw;
-  try { parseConfig(activeAgentConfig(raw, palHome)); } catch (error) { throw new AccountError('config', words.accountConfigInvalid((error as Error).message.replace(/^Invalid config: /, ''))); }
-  atomicWritePrivate(join(palHome, 'config.json'), `${JSON.stringify(raw, null, 2)}\n`);
+  try { parseConfig(activeAgentConfig(raw, heyaHome)); } catch (error) { throw new AccountError('config', words.accountConfigInvalid((error as Error).message.replace(/^Invalid config: /, ''))); }
+  atomicWritePrivate(join(heyaHome, 'config.json'), `${JSON.stringify(raw, null, 2)}\n`);
 }
 // Another setting kept in config.json (the small model): changed, checked whole, written the same way.
-export function changeConfig(palHome: string, change: (raw: Raw) => Raw): void { writeRaw(palHome, change(readRaw(palHome))); }
-// What pal made for an account, and only that, goes with it.
-const ownHome = (palHome: string, name: string) => join(palHome, 'accounts', name);
-export const ownCodexHome = (palHome: string, name: string) => join(ownHome(palHome, name), 'codex');
-const ownKey = (palHome: string, file: string | undefined) =>
-  file !== undefined && new RegExp(`^${palHome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/${API_KEY_FILE}-[0-9a-f]{12}$`).test(file);
+export function changeConfig(heyaHome: string, change: (raw: Raw) => Raw): void { writeRaw(heyaHome, change(readRaw(heyaHome))); }
+// What heya made for an account, and only that, goes with it.
+const ownHome = (heyaHome: string, name: string) => join(heyaHome, 'accounts', name);
+export const ownCodexHome = (heyaHome: string, name: string) => join(ownHome(heyaHome, name), 'codex');
+const ownKey = (heyaHome: string, file: string | undefined) =>
+  file !== undefined && new RegExp(`^${heyaHome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/${API_KEY_FILE}-[0-9a-f]{12}$`).test(file);
 function users(raw: Raw, name: string): string[] {
   if (raw.agentCatalogVersion === 1) return Object.entries(raw.agents as Catalog).flatMap(([agent, def]) => Object.entries(def.accounts).filter(([, a]) => a.credential === name).map(([id]) => `${agent}/${id}`));
   return Object.entries(raw.seats ?? {}).filter(([, seat]) => seat.account === name).map(([seat]) => seat);
@@ -81,29 +81,29 @@ function account(raw: Raw, name: string, words: Say = MODEL): Account {
 }
 
 // A ChatGPT account's own home, made private before codex signs in there.
-export function prepareCodexHome(palHome: string, name: string): string {
-  const home = ownCodexHome(palHome, name);
+export function prepareCodexHome(heyaHome: string, name: string): string {
+  const home = ownCodexHome(heyaHome, name);
   mkdirSync(home, { recursive: true, mode: 0o700 });
-  privateFiles.protect(ownHome(palHome, name), 0o700); privateFiles.protect(home, 0o700);
+  privateFiles.protect(ownHome(heyaHome, name), 0o700); privateFiles.protect(home, 0o700);
   return home;
 }
 // A sign-in that never became an account (cancelled, failed) leaves nothing.
-export function discardCodexHome(palHome: string, name: string, words: Say = MODEL): void {
-  if (!Object.hasOwn(readRaw(palHome, words).accounts ?? {}, name)) rmSync(ownHome(palHome, name), { recursive: true, force: true });
+export function discardCodexHome(heyaHome: string, name: string, words: Say = MODEL): void {
+  if (!Object.hasOwn(readRaw(heyaHome, words).accounts ?? {}, name)) rmSync(ownHome(heyaHome, name), { recursive: true, force: true });
 }
 // The first free name for a new account of this kind: chatgpt, chatgpt-2, …
-export function freeName(palHome: string, kind: Account['kind'], words: Say = MODEL): string {
-  const taken = new Set(Object.keys(readRaw(palHome, words).accounts ?? {}));
+export function freeName(heyaHome: string, kind: Account['kind'], words: Say = MODEL): string {
+  const taken = new Set(Object.keys(readRaw(heyaHome, words).accounts ?? {}));
   for (let n = 1; ; n++) {
     const name = n === 1 ? kind : `${kind}-${n}`;
-    if (!taken.has(name) && !existsSync(ownHome(palHome, name))) return name;
+    if (!taken.has(name) && !existsSync(ownHome(heyaHome, name))) return name;
   }
 }
 
 export type AddInput = { name: string; kind: string; local?: boolean; label?: string; agent?: string; baseUrl?: string; smallModel?: string; webSearch?: boolean; key?: string; keyFrom?: string };
 export const ANTHROPIC_API = 'https://api.anthropic.com';
-export function addAccount(palHome: string, input: AddInput, words: Say = MODEL): string {
-  const raw = readRaw(palHome, words), accounts = raw.accounts ?? {}, { name, kind } = input;
+export function addAccount(heyaHome: string, input: AddInput, words: Say = MODEL): string {
+  const raw = readRaw(heyaHome, words), accounts = raw.accounts ?? {}, { name, kind } = input;
   if (!ACCOUNT_NAME.test(name)) throw new AccountError('invalid', words.accountNameInvalid);
   const catalog = raw.agentCatalogVersion === 1 ? raw.agents as Catalog : undefined;
   if (Object.hasOwn(accounts, name) || connectors.some(c => connectorAccounts(catalog, c).some(([id]) => id === name)))
@@ -114,18 +114,18 @@ export function addAccount(palHome: string, input: AddInput, words: Say = MODEL)
   const label = input.label ? checkLabel(input.label, words) : freeLabel(accounts, kindName);
   if (kind === 'claude') {
     if (Object.values(accounts).some(item => item.kind === 'claude')) throw new AccountError('claude-taken', words.accountClaudeTaken);
-    writeRaw(palHome, { ...raw, accounts: { ...accounts, [name]: { kind, label } } }, words);
+    writeRaw(heyaHome, { ...raw, accounts: { ...accounts, [name]: { kind, label } } }, words);
     return words.accountAddedClaude(name);
   }
   if (kind === 'chatgpt') {
     if (input.local) {
       if (Object.values(accounts).some(isLocalCodex)) throw new AccountError('local-taken', words.accountLocalTaken);
-      writeRaw(palHome, { ...raw, accounts: { ...accounts, [name]: { kind, label } } }, words);
+      writeRaw(heyaHome, { ...raw, accounts: { ...accounts, [name]: { kind, label } } }, words);
       return words.accountAddedLocalChatgpt(name);
     }
-    const home = ownCodexHome(palHome, name);
-    writeRaw(palHome, { ...raw, accounts: { ...accounts, [name]: { kind, label, home } } }, words);
-    prepareCodexHome(palHome, name);
+    const home = ownCodexHome(heyaHome, name);
+    writeRaw(heyaHome, { ...raw, accounts: { ...accounts, [name]: { kind, label, home } } }, words);
+    prepareCodexHome(heyaHome, name);
     return words.accountAddedChatgpt(name);
   }
   // Chosen through the Agent catalog only: a config still on the old seat table would keep the key and offer nothing to pick.
@@ -145,7 +145,7 @@ export function addAccount(palHome: string, input: AddInput, words: Say = MODEL)
     const entry = { kind: 'api' as const, label, agent: 'claude' as const, baseUrl, apiKeyCommand: ['/bin/cat', keyFile], smallModel: POOL_SMALL_MODEL };
     agents['claude-code'] = { ...def, accounts: { ...def.accounts,
       [name]: { label, credential: name, cost: 'credits' as const, private: false, modelSource: 'xhz' as const, models: poolModels() } } };
-    writeRaw(palHome, { ...raw, accounts: { ...accounts, [name]: entry }, agents }, words);
+    writeRaw(heyaHome, { ...raw, accounts: { ...accounts, [name]: entry }, agents }, words);
     return words.accountAddedPool(name);
   }
   const { agent, smallModel, webSearch } = input, baseUrl = kind === 'native-api' ? ANTHROPIC_API : input.baseUrl?.replace(/\/+$/, ''), key = input.key?.trim();
@@ -153,7 +153,7 @@ export function addAccount(palHome: string, input: AddInput, words: Say = MODEL)
     // The same key reference as an account already on the official endpoint: the command is copied, never the key.
     const from = Object.hasOwn(accounts, input.keyFrom) ? accounts[input.keyFrom] as Account : undefined;
     if (!from || (from.kind !== 'api' && from.kind !== 'native-api') || from.baseUrl !== ANTHROPIC_API) throw new AccountError('invalid', words.accountRelayIncomplete);
-    writeRaw(palHome, { ...raw, accounts: { ...accounts, [name]: { kind, label, protocol: 'anthropic-messages', baseUrl, apiKeyCommand: [...from.apiKeyCommand] } } }, words);
+    writeRaw(heyaHome, { ...raw, accounts: { ...accounts, [name]: { kind, label, protocol: 'anthropic-messages', baseUrl, apiKeyCommand: [...from.apiKeyCommand] } } }, words);
     return words.accountAddedNative(name);
   }
   if (kind === 'api' && ((agent !== 'claude' && agent !== 'codex' && agent !== 'pi') || !baseUrl)) throw new AccountError('invalid', words.accountRelayIncomplete);
@@ -162,19 +162,19 @@ export function addAccount(palHome: string, input: AddInput, words: Say = MODEL)
   if (kind === 'api' && (!smallModel?.trim() || smallModel.trim() === '@default')) throw new AccountError('invalid', agent === 'pi' ? words.accountPiModel : words.accountRelayModel);
   if (kind === 'api' && agent === 'pi' && webSearch !== undefined) throw new AccountError('invalid', words.accountRelayIncomplete);
   if (!key || key.length > 1000 || /[\s\p{Cc}]/u.test(key)) throw new AccountError('invalid', words.accountKeyInvalid);
-  const keyFile = join(palHome, `${isWindows ? WINDOWS_INIT_KEY_FILE : API_KEY_FILE}-${randomBytes(6).toString('hex')}`);
+  const keyFile = join(heyaHome, `${isWindows ? WINDOWS_INIT_KEY_FILE : API_KEY_FILE}-${randomBytes(6).toString('hex')}`);
   const apiKeyCommand = keyCommand(keyFile);
   if (isWindows) privateFiles.write(keyFile, `${key}\n`);
   else writeFileSync(keyFile, `${key}\n`, { mode: 0o600, flag: 'wx' });
   // The account model seeds the Agent catalog entry.
   const entry = kind === 'native-api' ? { kind, label, protocol: 'anthropic-messages', baseUrl, apiKeyCommand }
     : { kind, label, agent, baseUrl, apiKeyCommand, smallModel: smallModel?.trim(), ...(webSearch === undefined ? {} : { webSearch }) };
-  try { writeRaw(palHome, { ...raw, accounts: { ...accounts, [name]: entry } }, words); }
+  try { writeRaw(heyaHome, { ...raw, accounts: { ...accounts, [name]: entry } }, words); }
   catch (error) { rmSync(keyFile, { force: true }); throw error; }
   return kind === 'native-api' ? words.accountAddedNative(name) : words.accountAddedApi(name);
 }
 
-// What an account is called on Heya and in `pal account list`: one line, at most 40 characters.
+// What an account is called on Heya and in `heya account list`: one line, at most 40 characters.
 export function checkLabel(text: string, words: Say = MODEL): string {
   const label = text.trim();
   if (!label || [...label].length > 40 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(label)) throw new AccountError('invalid', words.accountLabelInvalid);
@@ -185,19 +185,19 @@ function freeLabel(accounts: Record<string, Record<string, unknown>>, base: stri
   const taken = new Set(Object.values(accounts).map(item => item.label));
   for (let n = 1; ; n++) if (!taken.has(n === 1 ? base : `${base} ${n}`)) return n === 1 ? base : `${base} ${n}`;
 }
-export function renameAccount(palHome: string, name: string, label: string, words: Say = MODEL): string {
-  const raw = readRaw(palHome, words), found = account(raw, name, words), next = checkLabel(label, words);
-  writeRaw(palHome, { ...raw, accounts: { ...raw.accounts, [name]: { ...found, label: next } } }, words);
+export function renameAccount(heyaHome: string, name: string, label: string, words: Say = MODEL): string {
+  const raw = readRaw(heyaHome, words), found = account(raw, name, words), next = checkLabel(label, words);
+  writeRaw(heyaHome, { ...raw, accounts: { ...raw.accounts, [name]: { ...found, label: next } } }, words);
   return words.accountRenamed(name, next);
 }
 
-export function setAccountDisabled(palHome: string, name: string, disabled: boolean, words: Say = MODEL): string {
-  const raw = readRaw(palHome, words); account(raw, name, words);
+export function setAccountDisabled(heyaHome: string, name: string, disabled: boolean, words: Say = MODEL): string {
+  const raw = readRaw(heyaHome, words); account(raw, name, words);
   if (raw.agentCatalogVersion !== 1) throw new AccountError('config', words.accountCatalogRequired);
-  const store = new Store(join(palHome, 'pal.db'));
+  const store = new Store(join(heyaHome, 'heya.db'));
   try {
-    initializeTeam(store, readConfig(palHome), Date.now());
-    const current = readConfig(palHome);
+    initializeTeam(store, readConfig(heyaHome), Date.now());
+    const current = readConfig(heyaHome);
     if (disabled && current.agent?.account === name) throw new AccountError('config', words.accountChatInUse);
     for (const target of users(raw, name)) setPause(store, `account:${target}`, disabled, Date.now());
     syncTeam(store);
@@ -205,40 +205,40 @@ export function setAccountDisabled(palHome: string, name: string, disabled: bool
   return disabled ? words.accountDisabled(name) : words.accountEnabled(name);
 }
 
-export function removeAccount(palHome: string, name: string, words: Say = MODEL): string {
-  const raw = readRaw(palHome, words);
+export function removeAccount(heyaHome: string, name: string, words: Say = MODEL): string {
+  const raw = readRaw(heyaHome, words);
   const catalog = raw.agentCatalogVersion === 1 ? raw.agents as Catalog : undefined;
   const connector = connectors.find(c => connectorAccounts(catalog, c).some(([id]) => id === name));
   if (!Object.hasOwn(raw.accounts ?? {}, name) && catalog && connector) {
-    const store = new Store(join(palHome, 'pal.db'));
+    const store = new Store(join(heyaHome, 'heya.db'));
     try {
       const refs = sourceReferences(store, catalog, new Set([`${connector.id}/${name}`]));
       if (refs.length) throw new AccountError('in-use', words.accountInUse(name, refs, refs.includes('main')));
       delete catalog[connector.id].accounts[name];
-      writeRaw(palHome, raw, words);
+      writeRaw(heyaHome, raw, words);
       return words.accountRemoved(name);
     } finally { store.close(); }
   }
   const found = account(raw, name, words);
   let seats = users(raw, name), main = raw.agent?.account === name;
   if (raw.agentCatalogVersion === 1) {
-    const store = new Store(join(palHome, 'pal.db'));
+    const store = new Store(join(heyaHome, 'heya.db'));
     try { seats = accountReferences(store, raw.agents as Catalog, name); main = seats.includes('main'); }
     finally { store.close(); }
   }
   if (seats.length || main) throw new AccountError('in-use', words.accountInUse(name, seats, main));
   const { [name]: _, ...left } = raw.accounts!;
-  const cleanup = isWindows ? windowsAccountFiles(palHome, found, Object.values(left)) : undefined;
-  writeRaw(palHome, { ...raw, accounts: left }, words);
+  const cleanup = isWindows ? windowsAccountFiles(heyaHome, found, Object.values(left)) : undefined;
+  writeRaw(heyaHome, { ...raw, accounts: left }, words);
   if (cleanup) {
     if (cleanup.codexParent) rmSync(cleanup.codexParent, { recursive: true, force: true });
     if (cleanup.key) rmSync(cleanup.key, { force: true });
   } else {
-    if (found.kind === 'chatgpt' && !isLocalCodex(found) && found.home === ownCodexHome(palHome, name)) rmSync(ownHome(palHome, name), { recursive: true, force: true });
+    if (found.kind === 'chatgpt' && !isLocalCodex(found) && found.home === ownCodexHome(heyaHome, name)) rmSync(ownHome(heyaHome, name), { recursive: true, force: true });
     // Native accounts can share the official account's key through --key-from.
     if (found.kind === 'api' || found.kind === 'native-api') {
       const argv = found.apiKeyCommand;
-      const file = argv[0] === '/bin/cat' && ownKey(palHome, argv[1]) ? argv[1] : undefined;
+      const file = argv[0] === '/bin/cat' && ownKey(heyaHome, argv[1]) ? argv[1] : undefined;
       if (file && !Object.values(left).some(other => Array.isArray(other.apiKeyCommand) && other.apiKeyCommand[1] === file)) rmSync(file, { force: true });
     }
   }
@@ -246,23 +246,23 @@ export function removeAccount(palHome: string, name: string, words: Say = MODEL)
 }
 
 // A seat's account: which sign-in it runs as; none is the Mac's own.
-export function useAccount(palHome: string, seat: string, name: string): string {
-  const raw = readRaw(palHome), current = raw.seats?.[seat];
+export function useAccount(heyaHome: string, seat: string, name: string): string {
+  const raw = readRaw(heyaHome), current = raw.seats?.[seat];
   if (!current || !Object.hasOwn(raw.seats!, seat)) throw new AccountError('not-found', `没有叫 ${seat} 的座位`);
   const target = name === 'none' ? undefined : account(raw, name);
   if (target && accountAgent(target) !== current.adapter) throw new AccountError('kind', `${name} 给 ${({ claude: 'Claude Code', codex: 'Codex', aiw: 'pi', 'native-api': NATIVE_LABEL } as const)[accountAgent(target)]} 用，${seat} 不是`);
   const { account: _, ...rest } = current;
-  writeRaw(palHome, { ...raw, seats: { ...raw.seats, [seat]: target ? { ...rest, account: name } : rest } });
+  writeRaw(heyaHome, { ...raw, seats: { ...raw.seats, [seat]: target ? { ...rest, account: name } : rest } });
   return target ? `${seat} 改用 ${name}` : `${seat} 改回用这台的登录`;
 }
 
 // What Heya's AI 账号 page shows. signedIn: whether a Codex sign-in is there (its auth
-// file, never read); null where pal cannot tell (Claude's is in the keychain, a relay has a key).
+// file, never read); null where heya cannot tell (Claude's is in the keychain, a relay has a key).
 export type AccountView = { name: string; kind: Account['kind']; label: string; disabled: boolean; agent?: 'claude' | 'codex' | 'pi'; baseUrl?: string; webSearch?: boolean;
   signedIn: boolean | null; local?: boolean; seats: { name: string; label: string }[]; main: boolean };
-export function accountsView(palHome: string, words: Say = MODEL): { configured: boolean; accounts: AccountView[]; claudeTaken: boolean } {
-  const raw = readRaw(palHome, words), accounts = raw.accounts ?? {};
-  const db = new Store(join(palHome, 'pal.db'));
+export function accountsView(heyaHome: string, words: Say = MODEL): { configured: boolean; accounts: AccountView[]; claudeTaken: boolean } {
+  const raw = readRaw(heyaHome, words), accounts = raw.accounts ?? {};
+  const db = new Store(join(heyaHome, 'heya.db'));
   const active = raw.agentCatalogVersion === 1;
   try {
     const pauses = new Set(db.db.prepare('SELECT target FROM pauses').all().map(row => String(row.target)));
@@ -293,13 +293,13 @@ function flags(args: string[], allowed: string[]): Map<string, string> | undefin
   return map;
 }
 
-export function accountCli(palHome: string, args: string[], io: AccountIo): number {
+export function accountCli(heyaHome: string, args: string[], io: AccountIo): number {
   const [sub, name, ...rest] = args;
   const fail = (text: string) => { io.err(`account: ${text}`); return 1; };
-  const done = (text: string) => { io.out(`${text}。改好了，pal 重启后生效：pal daemon restart --if-idle`); return 0; };
+  const done = (text: string) => { io.out(`${text}。改好了，heya 重启后生效：heya daemon restart --if-idle`); return 0; };
   try {
     if (sub === 'list' && name === undefined) {
-      const { accounts } = accountsView(palHome);
+      const { accounts } = accountsView(heyaHome);
       if (!accounts.length) io.out('还没有账号：会话用这台 Mac 上 Claude Code、Codex 自己的登录');
       for (const item of accounts) {
         const where = item.kind === 'api' ? `，${item.agent === 'claude' ? 'Claude Code' : 'Codex'} 经 ${item.baseUrl}` : item.signedIn === false ? '，还没登录' : '';
@@ -319,32 +319,32 @@ export function accountCli(palHome: string, args: string[], io: AccountIo): numb
       let key: string | undefined;
       if (kind === 'api') {
         // Everything else checked before the person is asked for the key.
-        if (!ACCOUNT_NAME.test(name) || Object.hasOwn(readRaw(palHome).accounts ?? {}, name)) return fail(`${name}：名字只用小写字母、数字和连字符，最多 32 个字，也不能和已有的重名`);
+        if (!ACCOUNT_NAME.test(name) || Object.hasOwn(readRaw(heyaHome).accounts ?? {}, name)) return fail(`${name}：名字只用小写字母、数字和连字符，最多 32 个字，也不能和已有的重名`);
         if ((agent !== 'claude' && agent !== 'codex' && agent !== 'pi') || !baseUrl || !/^https?:\/\/[^\s@/?#]+(?:\/[^\s?#]*)?$/.test(baseUrl)) return fail('中转站要写 --agent claude|codex|pi 和它的地址（http(s)://…，不带账号和参数）');
         if (!smallModel?.trim() || smallModel.trim() === '@default') return fail('--small-model <模型>：' + (agent === 'pi' ? say().accountPiModel : say().accountRelayModel));
         key = options.has('--key-dialog') ? io.askKey?.(`给「${label ?? name}」（${baseUrl}）填 API 密钥。输入不会显示，只存在这台 Mac 上。`) : io.stdin();
         if (key === undefined) return fail('没有填密钥，没加');
       }
       if (kind === 'native-api' && keyFrom === undefined) {
-        if (!ACCOUNT_NAME.test(name) || Object.hasOwn(readRaw(palHome).accounts ?? {}, name)) return fail(`${name}：名字只用小写字母、数字和连字符，最多 32 个字，也不能和已有的重名`);
+        if (!ACCOUNT_NAME.test(name) || Object.hasOwn(readRaw(heyaHome).accounts ?? {}, name)) return fail(`${name}：名字只用小写字母、数字和连字符，最多 32 个字，也不能和已有的重名`);
         key = options.has('--key-dialog') ? io.askKey?.(`给「${label ?? name}」（${ANTHROPIC_API}）填 Anthropic 官方 API 密钥。输入不会显示，只存在这台 Mac 上。`) : io.stdin();
         if (key === undefined) return fail('没有填密钥，没加');
       }
-      const text = addAccount(palHome, { name, kind: kind ?? '', ...(label ? { label } : {}), ...(agent ? { agent } : {}), ...(baseUrl ? { baseUrl } : {}),
+      const text = addAccount(heyaHome, { name, kind: kind ?? '', ...(label ? { label } : {}), ...(agent ? { agent } : {}), ...(baseUrl ? { baseUrl } : {}),
         ...(smallModel ? { smallModel } : {}), ...(options.has('--local') ? { local: true } : {}), ...(key === undefined ? {} : { key }), ...(keyFrom ? { keyFrom } : {}) });
       if (kind === 'claude' && io.claudeSignedIn?.() === false) io.err('还没登录 Claude Code：先跑 claude auth login');
-      return done(kind === 'chatgpt' ? `${text}，下一步登录：pal account login ${name}` : kind === 'api' ? `${text}，让座位用它：pal account use <座位> ${name}` : kind === 'native-api' ? `${text}，Heya 的 Agent 里多了「${NATIVE_LABEL}」，聊天和新任务都能选` : kind === 'xhz-pool' ? `${text}，Heya 的 Agent 里多了「${POOL_LABEL}」，聊天和新任务都能选` : text);
+      return done(kind === 'chatgpt' ? `${text}，下一步登录：heya account login ${name}` : kind === 'api' ? `${text}，让座位用它：heya account use <座位> ${name}` : kind === 'native-api' ? `${text}，Heya 的 Agent 里多了「${NATIVE_LABEL}」，聊天和新任务都能选` : kind === 'xhz-pool' ? `${text}，Heya 的 Agent 里多了「${POOL_LABEL}」，聊天和新任务都能选` : text);
     }
     if (sub === 'rename') {
       if (name === undefined || rest.length !== 1) return fail(USAGE);
-      io.out(`${renameAccount(palHome, name, rest[0]!)}（只是叫法，不用重启）`);
+      io.out(`${renameAccount(heyaHome, name, rest[0]!)}（只是叫法，不用重启）`);
       return 0;
     }
-    if (sub === 'use') return name !== undefined && rest.length === 1 ? done(useAccount(palHome, name, rest[0]!)) : fail(USAGE);
+    if (sub === 'use') return name !== undefined && rest.length === 1 ? done(useAccount(heyaHome, name, rest[0]!)) : fail(USAGE);
     if (!['login', 'logout', 'disable', 'enable', 'remove'].includes(sub ?? '') || name === undefined || rest.length) return fail(USAGE);
-    if (sub === 'disable' || sub === 'enable') return done(setAccountDisabled(palHome, name, sub === 'disable'));
-    if (sub === 'remove') return done(removeAccount(palHome, name));
-    const found = account(readRaw(palHome), name);
+    if (sub === 'disable' || sub === 'enable') return done(setAccountDisabled(heyaHome, name, sub === 'disable'));
+    if (sub === 'remove') return done(removeAccount(heyaHome, name));
+    const found = account(readRaw(heyaHome), name);
     if (found.kind === 'api' || found.kind === 'native-api') return fail(`${name} 是${KINDS[found.kind]}，用密钥，不用登录`);
     if (found.kind === 'claude') {
       if (sub === 'logout') return fail('Claude 账号是这台 Claude Code 自己的登录，登出请在终端里用 claude 自己的命令');

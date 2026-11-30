@@ -20,8 +20,8 @@ import { Store, appCodeHash } from '../src/store/index.ts';
 import { deviceKey, signedHeaders } from './app-helpers.ts';
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-provider-routes-'));
-  const store = new Store(join(home, 'pal.db')), now = 1000000;
+  const home = mkdtempSync(join(tmpdir(), 'heya-provider-routes-'));
+  const store = new Store(join(home, 'heya.db')), now = 1000000;
   const seen: Array<[string, unknown[]]> = [];
   const record = (name: string, result: unknown = { ok: true }) => async (...args: unknown[]) => { seen.push([name, args]); return result; };
   const stub = {
@@ -121,7 +121,7 @@ test('GET providers with nine empty-key logins and two identical legacy readers 
     'anthropic-api': { kind: 'api', agent: 'claude', apiKeyCommand },
     'claude-direct': { kind: 'native-api', apiKeyCommand },
   } }));
-  const service = new ApiProviders({ palHome: f.home, changed: () => {} });
+  const service = new ApiProviders({ heyaHome: f.home, changed: () => {} });
   f.stub.list = () => service.list();
   const response = await f.call('GET', '/api/ai/providers', undefined);
   assert.equal(response.status, 200);
@@ -135,8 +135,8 @@ test('GET providers with nine empty-key logins and two identical legacy readers 
 
 test('真实服务路由：随机 key 添加、换 key、拉模型，返回和配置无明文', async t => {
   const f = fixture(t), first = secret(), next = secret(), logs: string[] = [];
-  writeFileSync(join(f.home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['x'] }, app: { port: 18790 }, agent: { kind: 'claude', runtime: 'hc', herdrSession: 'pal' } }));
-  const service = new ApiProviders({ palHome: f.home, keychain: new MemoryKeychain(), changed: () => {}, fetch: async () => Response.json({ data: [{ id: 'model' }] }) });
+  writeFileSync(join(f.home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['x'] }, app: { port: 18790 }, agent: { kind: 'claude', runtime: 'hc', herdrSession: 'heya' } }));
+  const service = new ApiProviders({ heyaHome: f.home, keychain: new MemoryKeychain(), changed: () => {}, fetch: async () => Response.json({ data: [{ id: 'model' }] }) });
   f.stub.add = service.add.bind(service); f.stub.changeKey = service.changeKey.bind(service);
   f.stub.list = service.list.bind(service); f.stub.refreshModels = service.refreshModels.bind(service);
   t.mock.method(console, 'log', (...args: unknown[]) => logs.push(args.join(' ')));
@@ -157,7 +157,7 @@ test('桌面添加 DeepSeek 预设给 Codex 用时写入明确模型', async t =
   init(f.home, { agent: 'codex', home: f.home });
   const probes: Array<[string, string, string | undefined]> = [];
   const service = new ApiProviders({
-    palHome: f.home, keychain: new MemoryKeychain(), changed: () => {},
+    heyaHome: f.home, keychain: new MemoryKeychain(), changed: () => {},
     fetch: async (url, options) => {
       const model = typeof options?.body === 'string' ? JSON.parse(options.body).model : undefined;
       probes.push([String(url), options?.method ?? 'GET', model]);
@@ -248,7 +248,7 @@ test('本机接口按原 UID 归档旧删除，重启后仍保留账号和密钥
   copy.service.close();
 
   const reopen = () => {
-    const service = new ApiProviders({ palHome: copy.home, keychain: copy.keys, changed: () => assert.fail('归档不应改变账号') });
+    const service = new ApiProviders({ heyaHome: copy.home, keychain: copy.keys, changed: () => assert.fail('归档不应改变账号') });
     f.stub.list = service.list.bind(service);
     f.stub.keepQuarantined = service.keepQuarantined.bind(service);
     f.stub.deletePendingProvider = service.deletePendingProvider.bind(service);

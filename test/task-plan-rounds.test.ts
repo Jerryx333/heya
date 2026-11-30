@@ -15,10 +15,10 @@ import { taskDetail, taskPresentation } from '../src/channels/app/tasks.ts';
 // dropped, out of the total and not left.
 const NOW = Date.parse('2026-11-14T06:00:00Z');
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-plan-rounds-'));
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  t.after(() => { store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; rmSync(home, { recursive: true, force: true }); });
+  const home = mkdtempSync(join(tmpdir(), 'heya-plan-rounds-'));
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  t.after(() => { store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; rmSync(home, { recursive: true, force: true }); });
   const task = () => store.createAgentTask({ title: '任务', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, id => taskPrompt(id, '说明'), NOW);
   return { store, task };
 }
@@ -51,7 +51,7 @@ test('rounds : the same steps reported again untouched replace it; at most PLAN_
 });
 
 test('rounds : a table made before the column gets it; a broken earlier value reads as none', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-plan-old-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-plan-old-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const db = new DatabaseSync(join(home, 'x.db'));
   db.exec('CREATE TABLE agent_task_plans (taskId INTEGER PRIMARY KEY, steps TEXT NOT NULL, updatedAt INTEGER NOT NULL)');

@@ -27,15 +27,15 @@ const seats: SeatTable = {
 const accounts: AccountTable = { relay: { kind: 'api', label: '中转站', agent: 'claude', baseUrl: 'https://relay.example.com', apiKeyCommand: ['/bin/cat', '/x/key'] } };
 
 function fixture(t: TestContext, backups: string[], disabled: string[] = []) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-takeover-')));
-  const previousHome = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-takeover-')));
+  const previousHome = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   let clock = 10 * HOUR, serial = 0;
   const tokens = new Map<number, string>(), logs: string[] = [];
   const prompts: { agent: string; text: string }[] = [], ended: number[] = [];
   const start = (logical: string, seat: string | null, kind: 'claude' | 'codex') => {
     const token = generateAgentToken();
-    const row = store.createAgentSession({ logical, seat, kind, agentName: `pal-${logical}-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, clock);
+    const row = store.createAgentSession({ logical, seat, kind, agentName: `heya-${logical}-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, clock);
     store.updateAgentSessionIds(row.id, { sessionId: `session-${serial}`, paneId: 'pane', workspaceId: `ws-${serial}` });
     store.setAgentSessionStatus(row.id, 'active', clock);
     tokens.set(row.id, token);
@@ -59,7 +59,7 @@ function fixture(t: TestContext, backups: string[], disabled: string[] = []) {
       async restart() { return true; },
     } });
   t.after(async () => { router.close(); await router.drain(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
+    if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
   const spool = join(home, 'agent', 'spool');
   const hook = (event: string, payload: Record<string, unknown>) => {
     const session = store.currentAgentSession('main')!;

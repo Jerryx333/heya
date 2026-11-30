@@ -8,24 +8,24 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // The division's backups: always shown, numbered,
 // up / down / delete as named icon buttons, and 添加备用 said once per lane even with none yet.
 // HEYA_SHOT=<dir> saves none / one / many, light and dark.
 func TestAgentsBackupChain(t *testing.T) {
-	codex := palapi.AgentPick{Agent: "codex", Account: "chatgpt", Model: "gpt-6.1", Effort: "high"}
-	deep := palapi.AgentPick{Agent: "pi", Account: "deepseek", Model: "deepseek-v4-1", Effort: "high"}
-	xhz := palapi.AgentPick{Agent: "pi", Account: "xhz", Model: "sn-sensenova-6-8-flash", Effort: "high"}
+	codex := heyaapi.AgentPick{Agent: "codex", Account: "chatgpt", Model: "gpt-6.1", Effort: "high"}
+	deep := heyaapi.AgentPick{Agent: "pi", Account: "deepseek", Model: "deepseek-v4-1", Effort: "high"}
+	xhz := heyaapi.AgentPick{Agent: "pi", Account: "xhz", Model: "sn-sensenova-6-8-flash", Effort: "high"}
 	for _, v := range []struct {
 		name         string
-		main, change []palapi.AgentPick
+		main, change []heyaapi.AgentPick
 	}{
 		{"none", nil, nil},
-		{"one", []palapi.AgentPick{codex}, nil},
-		{"many", []palapi.AgentPick{codex, deep, xhz}, []palapi.AgentPick{codex, deep}},
+		{"one", []heyaapi.AgentPick{codex}, nil},
+		{"many", []heyaapi.AgentPick{codex, deep, xhz}, []heyaapi.AgentPick{codex, deep}},
 	} {
 		for _, dark := range []bool{false, true} {
 			api := agentsShotFixture()
@@ -57,7 +57,7 @@ func TestAgentsBackupChain(t *testing.T) {
 			if adds != 2 {
 				t.Errorf("%s: 添加备用 shown %d times, want 2: %q", v.name, adds, tt.Texts())
 			}
-			for lane, picks := range map[string][]palapi.AgentPick{locales.AgentsMain(): v.main, locales.AgentsChange(): v.change} {
+			for lane, picks := range map[string][]heyaapi.AgentPick{locales.AgentsMain(): v.main, locales.AgentsChange(): v.change} {
 				for i := range picks {
 					mustLabel(t, tt, locales.AgentsBackupAction(lane, i+1, locales.CommonDelete()))
 					// Reordered by dragging: no up / down buttons on the row.
@@ -81,7 +81,7 @@ func TestAgentsBackupChain(t *testing.T) {
 func TestAgentsBackupMenuFitsBelow(t *testing.T) {
 	api := agentsShotFixture()
 	d := api.agentsData()
-	d.page.Team.MainBackups = []palapi.AgentPick{
+	d.page.Team.MainBackups = []heyaapi.AgentPick{
 		{Agent: "codex", Account: "chatgpt", Model: "gpt-6.1", Effort: "high"},
 		{Agent: "pi", Account: "deepseek", Model: "deepseek-v4-1", Effort: "high"},
 	}
@@ -192,10 +192,10 @@ func moveBackupByMenu(t *testing.T, tt *ui.Tester, name, item string) {
 // Dragging the first of three backups two rows down saves it last; mid-drag the others make room.
 func TestAgentsBackupDragTwoRows(t *testing.T) {
 	api := agentsShotFixture()
-	codex := palapi.AgentPick{Agent: "codex", Account: "chatgpt", Model: "gpt-6.1", Effort: "high"}
-	deep := palapi.AgentPick{Agent: "pi", Account: "deepseek", Model: "deepseek-v4-1", Effort: "high"}
-	xhz := palapi.AgentPick{Agent: "pi", Account: "xhz", Model: "sn-sensenova-6-8-flash", Effort: "high"}
-	api.agentsData().page.Team.MainBackups = []palapi.AgentPick{codex, deep, xhz}
+	codex := heyaapi.AgentPick{Agent: "codex", Account: "chatgpt", Model: "gpt-6.1", Effort: "high"}
+	deep := heyaapi.AgentPick{Agent: "pi", Account: "deepseek", Model: "deepseek-v4-1", Effort: "high"}
+	xhz := heyaapi.AgentPick{Agent: "pi", Account: "xhz", Model: "sn-sensenova-6-8-flash", Effort: "high"}
+	api.agentsData().page.Team.MainBackups = []heyaapi.AgentPick{codex, deep, xhz}
 	h, _ := readyAgents(t, api)
 	h.a.settingsTab, h.a.aiManaging = tabAIs, false
 	h.a.agentsSeg, h.a.agentsTool = agentSegDivision, ""
@@ -224,7 +224,7 @@ func TestAgentsBackupDragTwoRows(t *testing.T) {
 	d := api.agentsData()
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if len(d.bodies) != 1 || d.bodies[0].MainBackups == nil || !slices.Equal(*d.bodies[0].MainBackups, []palapi.AgentPick{deep, xhz, codex}) {
+	if len(d.bodies) != 1 || d.bodies[0].MainBackups == nil || !slices.Equal(*d.bodies[0].MainBackups, []heyaapi.AgentPick{deep, xhz, codex}) {
 		t.Fatalf("saved %+v", d.bodies)
 	}
 }

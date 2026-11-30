@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -17,15 +17,15 @@ func TestLocalCLIStates(t *testing.T) {
 	yes, no := true, false
 	for _, tc := range []struct {
 		name, status string
-		cli          palapi.LocalCLI
+		cli          heyaapi.LocalCLI
 		button       bool
 	}{
-		{"signed-in", "已登录", palapi.LocalCLI{SignedIn: &yes}, true},
-		{"signed-out", "没登录：先在终端里登录", palapi.LocalCLI{SignedIn: &no}, false},
-		{"too-old", "版本太低（要 0.165.0 以上）", palapi.LocalCLI{SignedIn: &yes, TooOld: true}, false},
-		{"added", "已加入", palapi.LocalCLI{SignedIn: &yes, Added: true}, false},
-		{"unknown-login", "登录状态未核实：先在终端里检查", palapi.LocalCLI{}, false},
-		{"unknown-version", "查不到版本（要 0.165.0 以上）", palapi.LocalCLI{SignedIn: &yes}, false},
+		{"signed-in", "已登录", heyaapi.LocalCLI{SignedIn: &yes}, true},
+		{"signed-out", "没登录：先在终端里登录", heyaapi.LocalCLI{SignedIn: &no}, false},
+		{"too-old", "版本太低（要 0.165.0 以上）", heyaapi.LocalCLI{SignedIn: &yes, TooOld: true}, false},
+		{"added", "已加入", heyaapi.LocalCLI{SignedIn: &yes, Added: true}, false},
+		{"unknown-login", "登录状态未核实：先在终端里检查", heyaapi.LocalCLI{}, false},
+		{"unknown-version", "查不到版本（要 0.165.0 以上）", heyaapi.LocalCLI{SignedIn: &yes}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cli := tc.cli
@@ -34,7 +34,7 @@ func TestLocalCLIStates(t *testing.T) {
 				cli.Version = ""
 			}
 			a := &App{}
-			tt := ui.NewTester(func(c *ui.Context) { a.accountLocalCLIs(c, []palapi.LocalCLI{cli}, false) }, 760, 300)
+			tt := ui.NewTester(func(c *ui.Context) { a.accountLocalCLIs(c, []heyaapi.LocalCLI{cli}, false) }, 760, 300)
 			mustLabel(t, tt, "这台 Mac 上发现")
 			if !tt.HasText(tc.status) || hasLabel(tt, "加入 Codex") != tc.button {
 				t.Fatalf("status/button: %v", tt.Texts())
@@ -42,7 +42,7 @@ func TestLocalCLIStates(t *testing.T) {
 		})
 	}
 	a := &App{}
-	tt := ui.NewTester(func(c *ui.Context) { a.accountLocalCLIs(c, []palapi.LocalCLI{{CLI: "Codex"}}, false) }, 760, 300)
+	tt := ui.NewTester(func(c *ui.Context) { a.accountLocalCLIs(c, []heyaapi.LocalCLI{{CLI: "Codex"}}, false) }, 760, 300)
 	if tt.HasText("这台 Mac 上发现") {
 		t.Fatal("nothing installed must hide the block")
 	}
@@ -53,11 +53,11 @@ func TestLocalCLIAddAndTerminalLogin(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			api := &testAPI{}
 			yes := true
-			cli := palapi.LocalCLI{Kind: kind, CLI: "Codex", Found: true, Version: "9.0.0", SignedIn: &yes, MinVersion: "0.165.0"}
+			cli := heyaapi.LocalCLI{Kind: kind, CLI: "Codex", Found: true, Version: "9.0.0", SignedIn: &yes, MinVersion: "0.165.0"}
 			if kind == "claude" {
 				cli.CLI = "Claude Code"
 			}
-			api.accounts().list.Local = []palapi.LocalCLI{cli}
+			api.accounts().list.Local = []heyaapi.LocalCLI{cli}
 			h := newTestApp(t, api, true)
 			h.waitReady(t)
 			h.a.state.RefreshAccounts(context.Background())
@@ -67,7 +67,7 @@ func TestLocalCLIAddAndTerminalLogin(t *testing.T) {
 				a := api.accounts()
 				a.mu.Lock()
 				defer a.mu.Unlock()
-				return len(a.added) == 1 && a.added[0] == (palapi.NewAccount{Kind: kind, Local: true})
+				return len(a.added) == 1 && a.added[0] == (heyaapi.NewAccount{Kind: kind, Local: true})
 			})
 			waitFor(t, func() bool { return h.a.state.AccountsView().List.Local[0].Added })
 			tt.Frame()
@@ -76,7 +76,7 @@ func TestLocalCLIAddAndTerminalLogin(t *testing.T) {
 			}
 			// Both local source kinds explain terminal sign-in; no browser action.
 			signedOut := false
-			account := palapi.Account{SignedIn: &signedOut, Name: "mine", Kind: kind, Label: "本机", Local: kind == "chatgpt"}
+			account := heyaapi.Account{SignedIn: &signedOut, Name: "mine", Kind: kind, Label: "本机", Local: kind == "chatgpt"}
 			tt = ui.NewTester(func(c *ui.Context) {
 				ui.Column(c).Gap(6).Children(func() {
 					h.a.aiAccountMenu(c, account, false, false)
@@ -95,7 +95,7 @@ func TestLocalCLIAddAndTerminalLogin(t *testing.T) {
 func TestLocalCLIShots(t *testing.T) {
 	yes := true
 	a := &App{}
-	list := &palapi.AccountsResponse{Local: []palapi.LocalCLI{
+	list := &heyaapi.AccountsResponse{Local: []heyaapi.LocalCLI{
 		{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.318", SignedIn: &yes, MinVersion: "2.1.295"},
 		{Kind: "chatgpt", CLI: "Codex", Found: true, Version: "0.166.0", SignedIn: &yes, MinVersion: "0.165.0"},
 	}}
@@ -117,8 +117,8 @@ func TestLocalCLIShots(t *testing.T) {
 func TestLocalCLIAddRefusal(t *testing.T) {
 	api := &testAPI{}
 	yes := true
-	api.accounts().list.Local = []palapi.LocalCLI{{Kind: "chatgpt", CLI: "Codex", Found: true, Version: "0.166.0", SignedIn: &yes}}
-	api.accounts().err = &palapi.AccountError{Code: "cli-missing", Message: "这台 Mac 上没找到 CLI"}
+	api.accounts().list.Local = []heyaapi.LocalCLI{{Kind: "chatgpt", CLI: "Codex", Found: true, Version: "0.166.0", SignedIn: &yes}}
+	api.accounts().err = &heyaapi.AccountError{Code: "cli-missing", Message: "这台 Mac 上没找到 CLI"}
 	fillAgentsFromLegacy(api)
 	h := newTestApp(t, api, true)
 	h.waitReady(t)

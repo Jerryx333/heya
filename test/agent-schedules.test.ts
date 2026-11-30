@@ -20,15 +20,15 @@ import { deliverAgentSchedules, nextSchedule, parseScheduleAdd, scheduleArgs, sc
 const ZONE = 'Asia/Jakarta', DAY = 86_400_000;
 const NOW = Date.parse('2026-10-23T23:00:00Z'); // Saturday 06:00 WIB
 const payload = { action: 'add', title: '查航班', daily: '08:00', prompt: '查一下明天航班的情况，给我结果。' };
-const command = `pal schedule add --title '查航班' --daily 08:00 '${payload.prompt}'`;
+const command = `heya schedule add --title '查航班' --daily 08:00 '${payload.prompt}'`;
 function fixture(t: TestContext, outlet = 'app') {
-  const home = mkdtempSync(join(tmpdir(), 'pal-later-')), path = join(home, 'pal.db');
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-later-')), path = join(home, 'heya.db');
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
   let store = new Store(path), now = NOW, serial = 0;
   const tokens = new Map<string, string>(), logs: string[] = [];
   const session = (logical: string, kind = 'claude') => {
     const token = generateAgentToken(); tokens.set(logical, token);
-    const row = store.createAgentSession({ logical, kind, agentName: `pal-${logical.replace(':', '-')}-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, now);
+    const row = store.createAgentSession({ logical, kind, agentName: `heya-${logical.replace(':', '-')}-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, now);
     store.updateAgentSessionIds(row.id, { sessionId: `s-${row.id}` });
     store.setAgentSessionStatus(row.id, 'active', now);
     return store.agentSession(row.id)!;
@@ -53,7 +53,7 @@ function fixture(t: TestContext, outlet = 'app') {
     store.enqueueAgentRequest({ requestId: id, logical: 'main', destination: 'owner', replyTo: id, content: redact(content) }, now);
     store.db.prepare("UPDATE agent_requests SET status='sent',batchId='b' WHERE requestId=?").run(id);
   };
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   return { home, get store() { return store; }, server, op, bash, asked, decide, approve, allowed, batch, session, tokens, logs, guard,
     now: () => now, advance: (ms: number) => { now += ms; },
     reopen: () => { store.close(); store = new Store(path); } };
@@ -100,7 +100,7 @@ test('schedule guard: chained commands, wrappers and task sessions deny before c
     for (const p of [payload, { action: 'list' }, { action: 'cancel', id: 1 }])
       assert.deepEqual(await f.op(p, logical), { ok: false, error: logical === 'task:1' ? p.action !== 'cancel' ? 'not-asked' : 'no-schedule' : 'not-main' });
   }
-  for (const text of ["pal schedule add --title x --at '2026-10-24 05:00' x", "pal schedule add --title x --daily 25:00 x", `pal schedule add --title '${'x'.repeat(101)}' --daily 08:00 x`]) assert.equal((await f.bash(text)).decision, 'deny');
+  for (const text of ["heya schedule add --title x --at '2026-10-24 05:00' x", "heya schedule add --title x --daily 25:00 x", `heya schedule add --title '${'x'.repeat(101)}' --daily 08:00 x`]) assert.equal((await f.bash(text)).decision, 'deny');
   assert.equal(f.store.list().length, 0);
   for (let n = 0; n < SCHEDULE_LIMIT; n++) f.store.createAgentSchedule({ title: 'T', rule: { daily: '08:00' }, prompt: 'P' }, null, 'owner', NOW);
   assert.match(String((await f.bash(command)).reason), /too-many/);
@@ -137,7 +137,7 @@ test('schedule card: only when no owner words led to it; full action, time and s
   const f = fixture(t);
   f.batch('cron:other', '系统消息');
   const pending = f.bash(command), card = f.asked();
-  assert.match(card.content, /pal 想排一个定时事项 #?\??：查航班/);
+  assert.match(card.content, /heya 想排一个定时事项 #?\??：查航班/);
   assert.ok(card.content.includes(payload.prompt));
   assert.match(card.content, /每天 08:00，下一次是 2026-10-24 08:00（Asia\/Jakarta）/);
   assert.match(card.content, /这一轮不是用户发起的（来自 定时任务）/);
@@ -150,7 +150,7 @@ test('schedule card: only when no owner words led to it; full action, time and s
 
 test('schedule from a task: only on the owner\'s words in that task, card names the task, runs and cancel stay the task\'s', async t => {
   const f = fixture(t); f.session('task:7');
-  f.store.enqueueAgentRequest({ requestId: 'task:7:1', logical: 'task:7', destination: 'app', replyTo: 'task:7', content: '[pal 任务 #7] 头\n\n每天领淘金币', origin: 'owner', originalText: '每天领淘金币' }, f.now());
+  f.store.enqueueAgentRequest({ requestId: 'task:7:1', logical: 'task:7', destination: 'app', replyTo: 'task:7', content: '[heya 任务 #7] 头\n\n每天领淘金币', origin: 'owner', originalText: '每天领淘金币' }, f.now());
   f.store.db.prepare("UPDATE agent_requests SET status='sent',batchId='t' WHERE requestId=?").run('task:7:1');
   assert.equal((await f.op({ action: 'list' }, 'task:7')).ok, true);
   await f.allowed(command, 'task:7');
@@ -194,11 +194,11 @@ test('schedule store: once, rows from before the task column get the task whose 
   const insert = f.store.db.prepare('INSERT INTO agent_schedules(title,rule,prompt,ownerWords,destination,createdAt) VALUES (?,?,?,?,?,?)');
   const card = f.store.db.prepare("INSERT INTO approvals(id,callId,tool,argsDigest,preview,status,createdAt,expiresAt,decidedAt) VALUES (?,?,'Bash','d',?,?,0,0,?)");
   insert.run('盘后扫描', '{"weekdays":"15:50"}', 'P', '账号放好了', 'channel:home', NOW);
-  card.run('a1', `agent:${task.id}:s:u1`, `pal schedule add --title "盘后扫描" --weekdays 15:50 'P'`, 'used', NOW - 300);
+  card.run('a1', `agent:${task.id}:s:u1`, `heya schedule add --title "盘后扫描" --weekdays 15:50 'P'`, 'used', NOW - 300);
   insert.run('淘金币', '{"daily":"09:00"}', 'P', null, 'channel:home', NOW);
-  card.run('a2', `agent:${main.id}:s:u2`, `pal schedule add --title '淘金币' --daily 09:00 'P'`, 'used', NOW - 300);
+  card.run('a2', `agent:${main.id}:s:u2`, `heya schedule add --title '淘金币' --daily 09:00 'P'`, 'used', NOW - 300);
   insert.run('过期的卡', '{"daily":"09:00"}', 'P', null, 'channel:home', NOW);
-  card.run('a3', `agent:${task.id}:s:u3`, `pal schedule add --title '过期的卡' --daily 09:00 'P'`, 'used', NOW - 121_000);
+  card.run('a3', `agent:${task.id}:s:u3`, `heya schedule add --title '过期的卡' --daily 09:00 'P'`, 'used', NOW - 121_000);
   f.reopen();
   assert.deepEqual(f.store.agentSchedules().map(row => [row.title, row.task]), [['盘后扫描', 235], ['淘金币', null], ['过期的卡', null]]);
   f.store.db.exec("UPDATE agent_schedules SET task=NULL WHERE title='盘后扫描'");
@@ -233,7 +233,7 @@ test('schedule delivery: same-day catch-up, no past dates, weekdays, cancel, res
   const request = f.store.queuedAgentRequests('main')[0];
   assert.equal(request.requestId, `later:${daily}:2026-10-24`);
   assert.equal(request.destination, 'channel:home'); assert.equal(f.store.destination(request.requestId), 'channel:home');
-  assert.match(request.content, /^\[pal 定时 #1\] 本条是 pal 替用户排的定时事项「查航班」，到点由系统发来，不是用户此刻的输入。\n排于 .*。用户当时的原话：「明早查一下」/);
+  assert.match(request.content, /^\[heya 定时 #1\] 本条是 heya 替用户排的定时事项「查航班」，到点由系统发来，不是用户此刻的输入。\n排于 .*。用户当时的原话：「明早查一下」/);
   assert.deepEqual(JSON.parse(String(request.provenance)), { kind: 'later', id: daily });
   assert.equal(deliverAgentSchedules(f.store, ZONE, new Date('2026-10-27T05:00Z')), 2);
   const dates = f.store.db.prepare('SELECT scheduleId,date FROM agent_schedule_runs ORDER BY scheduleId,date').all();
@@ -314,14 +314,14 @@ test('schedule privacy: fake secrets absent from database, approval card, logs a
   const f = fixture(t), secret = 'FAKE-schedule-private-token-123456789'; rememberSecret(secret);
   f.batch('app:secret', '明早查 ' + secret + '。' + '字'.repeat(350));
   const p = { action: 'add', title: '查 ' + secret, daily: '08:00', prompt: '全文：' + secret + '\n' + '做'.repeat(1400) + '末尾' };
-  await f.allowed(`pal schedule add --title '${p.title}' --daily 08:00 '${p.prompt}'`);
+  await f.allowed(`heya schedule add --title '${p.title}' --daily 08:00 '${p.prompt}'`);
   assert.deepEqual(await f.op(p), { ok: true, id: 1 });
   assert.equal(Array.from(f.store.agentSchedules()[0].ownerWords!).length, 300);
   deliverAgentSchedules(f.store, ZONE, new Date('2026-10-24T02:00Z'));
   const output = JSON.stringify([f.store.agentSchedules(), f.store.list(), f.store.queuedAgentRequests('main'), f.logs]);
   assert.ok(!output.includes(secret));
   for (const table of ['agent_schedules', 'agent_requests', 'approvals', 'outbox']) assert.ok(!JSON.stringify(f.store.db.prepare(`SELECT * FROM ${table}`).all()).includes(secret), table);
-  assert.ok(!readFileSync(join(f.home, 'pal.db')).includes(Buffer.from(secret)));
+  assert.ok(!readFileSync(join(f.home, 'heya.db')).includes(Buffer.from(secret)));
 });
 
 test('schedule CLI and Codex hook: shared parser, socket op, approval dialect, creation, list and cancellation', async t => {
@@ -329,7 +329,7 @@ test('schedule CLI and Codex hook: shared parser, socket op, approval dialect, c
   mkdirSync(join(f.home, 'agent'), { recursive: true }); writeGuard(f.home, f.guard);
   const listener = await listenHookSocket(f.home, () => {}, f.server.handle); t.after(() => listener.close());
   const run = (args: string[], input = '') => new Promise<{ code: number | null; stdout: string; stderr: string }>(resolve => {
-    const child = spawn(process.execPath, args, { env: { ...process.env, PAL_HOME: f.home, PAL_AGENT_TOKEN: token } });
+    const child = spawn(process.execPath, args, { env: { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: token } });
     let stdout = '', stderr = ''; child.stdout.on('data', c => { stdout += c; }); child.stderr.on('data', c => { stderr += c; });
     child.on('close', code => resolve({ code, stdout, stderr })); child.stdin.end(input);
   });
@@ -361,7 +361,7 @@ test('schedule approval: long card keeps 1500 action characters within Discord c
     destination: () => 'owner', now: f.now, log: () => {}, pollMs: 1 });
   const pending = server.handle({ v: 1, op: 'pretool', token: f.tokens.get('main')!, payload: {
     session_id: f.store.currentAgentSession('main')!.sessionId, tool_name: 'Bash', tool_use_id: 'long',
-    tool_input: { command: `pal schedule add --title '${title}' --daily 08:00 '${prompt}'` } } }, new AbortController().signal);
+    tool_input: { command: `heya schedule add --title '${title}' --daily 08:00 '${prompt}'` } } }, new AbortController().signal);
   const rows = f.store.list(), approvalId = rows.at(-1)!.approvalId!;
   assert.ok(rows.every(row => row.content.length <= 2000));
   assert.ok(rows.slice(0, -1).every(row => !row.approvalId));
@@ -393,7 +393,7 @@ test('schedule cause: only in-flight owner content; system source labels, no own
 test('handoff : a command the owner clicked under a task report runs in that main turn without a card, once, exactly', async t => {
   // owner-led schedules no longer card, so a keychain read stands in for a guarded command.
   const f = fixture(t), guarded = 'security find-generic-password -s demo -w';
-  f.batch('app:h1', '我在 Heya 点了任务 #7 回报下的「交给 pal」');
+  f.batch('app:h1', '我在 Heya 点了任务 #7 回报下的「交给 heya」');
   f.store.addHandoff('app:h1', 7, guarded, f.now());
   f.store.addHandoff('app:other', 7, guarded, f.now());
   // Not the same command: the click approves nothing else.

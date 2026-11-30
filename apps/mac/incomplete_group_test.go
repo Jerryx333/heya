@@ -4,15 +4,15 @@ import (
 	"context"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //: when only the waiting group of unfinished plans is open, it heads the
 // column and shows why a pin or later failed, as Done does.
 func TestOnlyIncompleteGroupShowsMarkError(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "计划未完的任务", Status: "idle", DisplayState: "waiting", Incomplete: true, CreatedAt: at(-30),
-		Plan: &palapi.TaskPlan{Done: 1, Total: 2, Steps: []palapi.PlanStep{{Text: "一", Done: true}, {Text: "二"}}}}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}
+	task := heyaapi.Task{ID: 7, Title: "计划未完的任务", Status: "idle", DisplayState: "waiting", Incomplete: true, CreatedAt: at(-30),
+		Plan: &heyaapi.TaskPlan{Done: 1, Total: 2, Steps: []heyaapi.PlanStep{{Text: "一", Done: true}, {Text: "二"}}}}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.markError = "置顶没成功"
@@ -34,7 +34,7 @@ func TestAgentsConflictNoticeClearsOnReread(t *testing.T) {
 	showAgentSegment(h.a, tt, agentSegDivision)
 	d := api.agentsData()
 	d.mu.Lock()
-	d.putErr = &palapi.Error{Status: 409, Code: "Conflict"}
+	d.putErr = &heyaapi.Error{Status: 409, Code: "Conflict"}
 	d.page.Rev = "elsewhere"
 	d.mu.Unlock()
 	mustClick(t, tt, "更换改东西首选")

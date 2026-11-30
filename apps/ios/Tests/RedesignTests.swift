@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The phone version of the Mac app: the home lists, the task page's reading of its timeline
 /// (as `apps/mac/ui_tasks.go` and `ui_replies.go`), the queue frame.
@@ -59,7 +59,7 @@ final class RedesignTests: XCTestCase {
         {"task":{"id":3,"title":"t","status":"running"},"timeline":[
           {"kind":"owner","at":1000,"text":"a","status":"answered","id":1},
           {"kind":"report","at":57000,"text":"r1"},
-          {"kind":"pal","at":60000,"text":"b","note":"relay","status":"answered","id":2},
+          {"kind":"heya","at":60000,"text":"b","note":"relay","status":"answered","id":2},
           {"kind":"report","at":90000,"text":"r2"},
           {"kind":"owner","at":95000,"text":"c","status":"sent","id":3}]}
         """#)
@@ -99,13 +99,13 @@ final class RedesignTests: XCTestCase {
     func testHomeLists() throws {
         let tasks = try APIClient.decode(TaskList.self, Data(#"""
         {"tasks":[
-          {"id":1,"title":"a","status":"running","dir":"pal","createdAt":10},
-          {"id":2,"title":"b","status":"idle","dir":"pal","unseen":true,"reportedAt":30,"createdAt":5},
+          {"id":1,"title":"a","status":"running","dir":"heya","createdAt":10},
+          {"id":2,"title":"b","status":"idle","dir":"heya","unseen":true,"reportedAt":30,"createdAt":5},
           {"id":3,"title":"c","status":"idle","dir":"aiw","displayState":"error","createdAt":20},
-          {"id":4,"title":"d","status":"closed","dir":"pal","createdAt":1},
-          {"id":5,"title":"e","status":"idle","dir":"pal","unseen":true,"createdAt":2},
+          {"id":4,"title":"d","status":"closed","dir":"heya","createdAt":1},
+          {"id":5,"title":"e","status":"idle","dir":"heya","unseen":true,"createdAt":2},
           {"id":6,"title":"f","status":"idle","dir":"aiw","unseen":true,"displayState":"done","decide":true,"createdAt":25},
-          {"id":7,"title":"g","status":"closed","dir":"pal","displayState":"error","createdAt":3}]}
+          {"id":7,"title":"g","status":"closed","dir":"heya","displayState":"error","createdAt":3}]}
         """#.utf8)).tasks
         let pending = try APIClient.decode(PendingList.self, Data(#"""
         {"items":[
@@ -150,7 +150,7 @@ final class RedesignTests: XCTestCase {
           {"id":5,"title":"后台","status":"idle","displayState":"done","createdAt":\#(ms - 30 * minute),"background":[{"label":"xcodebuild","startedAt":\#(ms - 5 * minute)}]},
           {"id":6,"title":"重启后","status":"running","createdAt":\#(ms - 50 * minute),"turnAt":\#(ms - 40 * minute)},
           {"id":7,"title":"关了","status":"closed","createdAt":\#(ms - minute)},
-          {"id":8,"title":"等目录","status":"idle","displayState":"working","createdAt":\#(ms - 3 * minute),"dirWait":{"dir":"/srv/code/pal","since":\#(ms - 2 * minute),"holder":{"kind":"task","task":4,"title":"卡住"}}},
+          {"id":8,"title":"等目录","status":"idle","displayState":"working","createdAt":\#(ms - 3 * minute),"dirWait":{"dir":"/srv/code/heya","since":\#(ms - 2 * minute),"holder":{"kind":"task","task":4,"title":"卡住"}}},
           {"id":9,"title":"旧的","status":"idle","displayState":"done","createdAt":\#(ms - 200 * minute),"dirWait":null}]}
         """#.utf8)).tasks
         let lists = HomeLists.make(tasks: tasks, pending: [])
@@ -188,7 +188,7 @@ final class RedesignTests: XCTestCase {
         {"main":{"paused":false,"items":[]},"tasks":{"7":{"paused":true,"items":[
           {"id":41,"from":"owner","outlet":"app","text":"顺便截夜间","attachments":[],"createdAt":5,"new":1},
           {"from":"owner","text":"no id"},
-          {"id":42,"from":"pal","text":"补充"}]}}}
+          {"id":42,"from":"heya","text":"补充"}]}}}
         """#.utf8))
         let queue = frame.task(7)
         XCTAssertTrue(queue.paused)
@@ -282,7 +282,7 @@ final class RedesignTests: XCTestCase {
         let locked = TaskPanelModel(client: server.client(), id: 9)
         await locked.switchSeat("codex", effort: nil)
         XCTAssertEqual(locked.message, "这单锁定了，只能换到锁内厂商的座位。")
-        XCTAssertNil(body["model"], "no model said: the seat's own, as an older pal takes it")
+        XCTAssertNil(body["model"], "no model said: the seat's own, as an older heya takes it")
     }
 
     /// The task page picks a model of its seat and a tier, as New task: the PUT names the model; the task
@@ -378,7 +378,7 @@ final class RedesignTests: XCTestCase {
         XCTAssertNil(bodies[3]["meteredOk"])
     }
 
-    /// A Mac's pal from before  refuses `meteredOk` with 400 `invalid` (工作单 228 C): said as an old version to
+    /// A Mac's heya from before  refuses `meteredOk` with 400 `invalid` (工作单 228 C): said as an old version to
     /// update, only for a switch that sent it; the same answer to a switch without it keeps the words it had.
     @MainActor func testMeteredSwitchOnOldBackendSaysUpdate() async {
         let server = StubServer { _ in .error(400, "invalid") }

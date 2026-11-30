@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -29,7 +29,7 @@ type form struct {
 // install and would open on one grey line while Heya does use skills ( 实机). That is decided
 // once, the first time the list is there, so a later refresh never moves the page under the
 // person; while the catalog cannot be read it is not decided, so its reason and 重试 stay in sight.
-func (f *form) showsInstalled(list *palapi.SkillsResponse) bool {
+func (f *form) showsInstalled(list *heyaapi.SkillsResponse) bool {
 	if f.picked || list == nil || list.Catalog.FetchedAt == nil || list.Catalog.Error != nil {
 		return f.installed
 	}
@@ -64,9 +64,9 @@ func (f *form) elsewhereOpen(query string) bool {
 type skillItem struct {
 	name, title, description string
 	source                   string // the card's small grey word: 精选, 自己加的, 自带, 来自 Claude Code
-	uses                     palapi.SkillUses
+	uses                     heyaapi.SkillUses
 	version                  int
-	installed                *palapi.InstalledSkill
+	installed                *heyaapi.InstalledSkill
 }
 
 // key tells a skill that is installed from the catalog's entry of the same name.
@@ -82,7 +82,7 @@ func (item skillItem) matches(query string) bool {
 	return query == "" || strings.Contains(strings.ToLower(item.name+"\n"+item.title+"\n"+item.description), query)
 }
 
-func installedItem(skill palapi.InstalledSkill) skillItem {
+func installedItem(skill heyaapi.InstalledSkill) skillItem {
 	item := skillItem{name: skill.Name, title: skill.Name, description: skill.Description, source: skillCardSource(skill), uses: skill.Uses, version: skill.Origin.Version, installed: &skill}
 	if skill.Title != nil && *skill.Title != "" {
 		item.title = *skill.Title
@@ -104,7 +104,7 @@ func programName(program string) string {
 }
 
 // skillCardSource is the small grey word after a card's name: where the skill came from.
-func skillCardSource(skill palapi.InstalledSkill) string {
+func skillCardSource(skill heyaapi.InstalledSkill) string {
 	switch skill.Origin.Kind {
 	case "store":
 		return locales.SkillsSourceFeaturedShort()
@@ -124,10 +124,10 @@ func elsewhereSource(program string) string {
 func sortByName(items []skillItem) {
 	sort.SliceStable(items, func(i, j int) bool { return strings.ToLower(items[i].name) < strings.ToLower(items[j].name) })
 }
-func sortElsewhere(items []palapi.ElsewhereSkill) {
+func sortElsewhere(items []heyaapi.ElsewhereSkill) {
 	sort.SliceStable(items, func(i, j int) bool { return strings.ToLower(items[i].Name) < strings.ToLower(items[j].Name) })
 }
-func elsewhereMatches(skill palapi.ElsewhereSkill, query string) bool {
+func elsewhereMatches(skill heyaapi.ElsewhereSkill, query string) bool {
 	query = strings.ToLower(strings.TrimSpace(query))
 	return query == "" || strings.Contains(strings.ToLower(skill.Name+"\n"+skill.Description), query)
 }
@@ -230,7 +230,7 @@ func (page *Page) View(c *ui.Context, view appstate.SkillsView) {
 // uses, by name, then, folded under it, the skills other programs keep and
 // Heya does not use yet. The switch there links one in; the link alone goes
 // if it is taken back.
-func (page *Page) skillsInstalled(c *ui.Context, list *palapi.SkillsResponse, busy bool) {
+func (page *Page) skillsInstalled(c *ui.Context, list *heyaapi.SkillsResponse, busy bool) {
 	f := page.form
 	query := strings.TrimSpace(f.query)
 	if query == "" {
@@ -242,7 +242,7 @@ func (page *Page) skillsInstalled(c *ui.Context, list *palapi.SkillsResponse, bu
 			inuse = append(inuse, item)
 		}
 	}
-	var others []palapi.ElsewhereSkill
+	var others []heyaapi.ElsewhereSkill
 	for _, skill := range list.Elsewhere {
 		if elsewhereMatches(skill, query) {
 			others = append(others, skill)
@@ -313,7 +313,7 @@ func (page *Page) skillRow(c *ui.Context, item skillItem, managed, busy bool) {
 		if skill != nil && skill.Update != nil && managed {
 			kit.Tag(c, locales.SkillsNewVersion(strconv.Itoa(skill.Update.Version)))
 			if kit.PrimaryButton(c, locales.SkillsUpdate()).Label(locales.SkillsUpdateLabel(item.name)).Disabled(busy).Clicked() {
-				page.planSkill(palapi.SkillPlanRequest{Update: item.name})
+				page.planSkill(heyaapi.SkillPlanRequest{Update: item.name})
 			}
 		}
 		chip, open := page.host.MenuButton(c, "skill:"+item.key(), locales.SkillsDetailsLabel(item.name))
@@ -333,12 +333,12 @@ func (page *Page) skillRow(c *ui.Context, item skillItem, managed, busy bool) {
 }
 
 // skillBuiltin: Heya's own are neither switched off nor removed.
-func skillBuiltin(skill palapi.InstalledSkill) bool {
+func skillBuiltin(skill heyaapi.InstalledSkill) bool {
 	return skill.Group == "builtin" || skill.Origin.Kind == "builtin"
 }
 
 // skillRemoveWord is the row menu's last item for that skill.
-func (page *Page) skillRemoveWord(skill palapi.InstalledSkill, name string) string {
+func (page *Page) skillRemoveWord(skill heyaapi.InstalledSkill, name string) string {
 	switch {
 	case skill.Origin.Kind == "borrowed":
 		return locales.SkillsTakeBack()
@@ -352,7 +352,7 @@ func (page *Page) skillRemoveWord(skill palapi.InstalledSkill, name string) stri
 
 // askSkillRemove asks the same question the details page asks, then removes,
 // takes back or unlinks the skill.
-func (page *Page) askSkillRemove(item skillItem, skill palapi.InstalledSkill) {
+func (page *Page) askSkillRemove(item skillItem, skill heyaapi.InstalledSkill) {
 	title, ask, yes, detail := locales.SkillsDeleteTitle(), locales.SkillsDeleteAsk(item.name), locales.SkillsConfirmDelete(), locales.SkillsRemoveDetail()
 	remove := func(ctx context.Context, name string) { page.host.State().RemoveSkill(ctx, name) }
 	danger := true
@@ -377,7 +377,7 @@ func (page *Page) askSkillRemove(item skillItem, skill palapi.InstalledSkill) {
 
 // skillsElsewhere is 这台电脑上还有 n 个技能没给 Heya 用: shut by default, unfolded by the
 // row or by a search that has a hit in it. Each row's switch gives one to Heya.
-func (page *Page) skillsElsewhere(c *ui.Context, all, shown []palapi.ElsewhereSkill, query string, busy bool) {
+func (page *Page) skillsElsewhere(c *ui.Context, all, shown []heyaapi.ElsewhereSkill, query string, busy bool) {
 	p := kit.Colors(c.Theme().Dark)
 	count := strconv.Itoa(len(all))
 	label := locales.SkillsElsewhere(count)
@@ -503,7 +503,7 @@ func (page *Page) skillAdd(c *ui.Context, busy bool) {
 				page.host.StartStarter(locales.SkillsAddStarter())
 			}
 			if kit.CompactOutlineButton(c, locales.SkillsAddFolder()).Disabled(busy).Clicked() {
-				page.host.ChooseFolder(func(path string) { page.planSkill(palapi.SkillPlanRequest{From: &palapi.SkillSource{Path: path}}) })
+				page.host.ChooseFolder(func(path string) { page.planSkill(heyaapi.SkillPlanRequest{From: &heyaapi.SkillSource{Path: path}}) })
 			}
 			if kit.CompactOutlineButton(c, locales.SkillsAddGithub()).Disabled(busy).Clicked() {
 				f.github = true
@@ -513,7 +513,7 @@ func (page *Page) skillAdd(c *ui.Context, busy bool) {
 			kit.FieldInput(c, &f.link, locales.SkillsGithubHint()).FillWidth().Label(locales.SkillsGithubLabel()).Disabled(busy)
 			ui.Row(c).Gap(8).Children(func() {
 				if kit.PrimaryButton(c, locales.SkillsPreviewImport()).Disabled(busy || strings.TrimSpace(f.link) == "").Clicked() {
-					page.planSkill(palapi.SkillPlanRequest{From: &palapi.SkillSource{Github: strings.TrimSpace(f.link)}})
+					page.planSkill(heyaapi.SkillPlanRequest{From: &heyaapi.SkillSource{Github: strings.TrimSpace(f.link)}})
 				}
 				if kit.OutlineButton(c, locales.SkillsCancelImport()).Disabled(busy).Clicked() {
 					f.github, f.link = false, ""
@@ -523,7 +523,7 @@ func (page *Page) skillAdd(c *ui.Context, busy bool) {
 	})
 }
 
-func (page *Page) planSkill(request palapi.SkillPlanRequest) {
+func (page *Page) planSkill(request heyaapi.SkillPlanRequest) {
 	ctx := page.host.Context()
 	page.host.Run(func() { page.host.State().PlanSkill(ctx, request) })
 }
@@ -538,7 +538,7 @@ func skillProblem(code string) string {
 	return locales.CommonUnverified()
 }
 
-func skillOriginText(origin palapi.SkillOrigin, full bool) string {
+func skillOriginText(origin heyaapi.SkillOrigin, full bool) string {
 	switch origin.Kind {
 	case "own":
 		return locales.SkillsOriginOwn()

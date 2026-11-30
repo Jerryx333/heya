@@ -99,7 +99,7 @@ struct HomeView: View {
                             HomeRow(icon: "checkmark", title: L.home.todo, detail: L.home.openTodos(chat.review.openCount), time: nil, pill: nil, tag: nil,
                                     strong: false, chevron: true)
                         }.buttonStyle(RowButtonStyle())
-                        // Only the pages this pal has (`pages`): a friend's pal has no Research or Toolkit.
+                        // Only the pages this heya has (`pages`): a friend's heya has no Research or Toolkit.
                         if chat.review.hasResearch {
                             Button { path.append(.research) } label: {
                                 HomeRow(icon: "book", title: L.home.research, detail: L.home.requestedReports, time: nil, pill: nil, tag: nil,
@@ -114,7 +114,7 @@ struct HomeView: View {
                         }
                     }
                 }
-                // Feature modules (docs/design/app.md「功能模块」): those built in that pal has a service for.
+                // Feature modules (docs/design/app.md「功能模块」): those built in that heya has a service for.
                 let features = FeatureRegistry.appsGroup(apps.names)
                 if !features.isEmpty {
                     HomeHeading(icon: "square.grid.2x2", title: L.home.apps, count: nil)
@@ -214,7 +214,7 @@ struct HomeView: View {
         return need.detail
     }
 
-    /// What the 要事 page holds; nothing before it is read or from an older pal.
+    /// What the 要事 page holds; nothing before it is read or from an older heya.
     private var highlightsLine: String? {
         let model = chat.highlights
         guard model.phase == .ready else { return nil }

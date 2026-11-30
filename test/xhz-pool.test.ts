@@ -21,7 +21,7 @@ const FAKE_KEY = 'xhz-pool-fake-key-never-in-config-0123456789';
 
 // 账号池的钥匙目录（HEYA_DSH_HOME），不碰这台 Mac 上真的那份。
 function dshHome(t: Parameters<typeof fixture>[0]): string {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-xhz-dsh-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-xhz-dsh-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -60,7 +60,7 @@ test('writes one Claude Code account on this computer’s pool, its key a comman
   assert.ok(sourceModels().some(m => /deepseek/i.test(m.id)), 'the pi seats still get it from the official catalog');
   assert.ok(card.models.some((m: { id: string }) => m.id === POOL_SMALL_MODEL));
   assert.equal(JSON.stringify(raw).includes(FAKE_KEY), false, 'the key is in no config');
-  // Removing the account takes its card; the pool's own key file stays (it is not pal's).
+  // Removing the account takes its card; the pool's own key file stays (it is not heya's).
   removeAccount(f.home, 'pool');
   assert.equal(f.raw().agents['claude-code'].accounts.pool, undefined);
   assert.ok(existsSync(key));
@@ -113,7 +113,7 @@ test('it can be the main chat and lead tasks: credits, its own maker, no automat
   assert.equal(resolved.binding.pick.account, 'pool');
   assert.equal(resolved.binding.pick.model, 'sn-kimi-k3');
   assert.equal(resolved.binding.billing, 'credits');
-  // The App's maker list gets the name from pal, so the Mac App need not change (ui_pick_steps.go makerLabel reads it).
+  // The App's maker list gets the name from heya, so the Mac App need not change (ui_pick_steps.go makerLabel reads it).
   const makerChoice = lockChoices(seats, new Set()).find(choice => choice.maker === 'xhz')!;
   assert.deepEqual({ maker: makerChoice.maker, label: makerChoice.label }, { maker: 'xhz', label: '小浣熊' });
   // 这个 private:false 的 Claude Code 账号池座位也出现在锁定单的 lead 名单里。

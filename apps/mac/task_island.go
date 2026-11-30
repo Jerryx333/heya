@@ -4,8 +4,8 @@ import (
 	"slices"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 const (
@@ -21,14 +21,14 @@ const (
 )
 
 type taskIslandEntry struct {
-	task  palapi.Task
+	task  heyaapi.Task
 	kind  taskIslandKind
 	until time.Time // zero while running
 }
 
 // islandResult uses the sidebar's owner-action classification and the
 // server's Done group, with the same idle fallback for older servers.
-func islandResult(task palapi.Task) (taskIslandKind, bool) {
+func islandResult(task heyaapi.Task) (taskIslandKind, bool) {
 	if taskAsks(task) {
 		return islandNeedsYou, true
 	}
@@ -39,11 +39,11 @@ func islandResult(task palapi.Task) (taskIslandKind, bool) {
 
 // updateTaskIsland leaves its inputs untouched. Recent entries come first
 // so a newly finished task is visible even when several others are running.
-func updateTaskIsland(previous, running, tasks []palapi.Task, recent []taskIslandEntry, now time.Time) ([]taskIslandEntry, int64) {
+func updateTaskIsland(previous, running, tasks []heyaapi.Task, recent []taskIslandEntry, now time.Time) ([]taskIslandEntry, int64) {
 	if len(recent) == 0 && (len(previous) == 0 || slices.EqualFunc(previous, running, sameIslandTask)) {
 		return nil, 0
 	}
-	current := make(map[int64]palapi.Task, len(tasks))
+	current := make(map[int64]heyaapi.Task, len(tasks))
 	for _, task := range tasks {
 		current[task.ID] = task
 	}
@@ -77,7 +77,7 @@ func updateTaskIsland(previous, running, tasks []palapi.Task, recent []taskIslan
 	return next, newest
 }
 
-func sameIslandTask(before, after palapi.Task) bool { return before.ID == after.ID }
+func sameIslandTask(before, after heyaapi.Task) bool { return before.ID == after.ID }
 
 func forgetTaskIslandEntry(recent []taskIslandEntry, id int64) []taskIslandEntry {
 	i := slices.IndexFunc(recent, func(entry taskIslandEntry) bool { return entry.task.ID == id })
@@ -87,7 +87,7 @@ func forgetTaskIslandEntry(recent []taskIslandEntry, id int64) []taskIslandEntry
 	return slices.Delete(slices.Clone(recent), i, i+1)
 }
 
-func taskIslandEntries(recent []taskIslandEntry, running []palapi.Task) []taskIslandEntry {
+func taskIslandEntries(recent []taskIslandEntry, running []heyaapi.Task) []taskIslandEntry {
 	entries := make([]taskIslandEntry, 0, len(recent)+len(running))
 	entries = append(entries, recent...)
 	for _, task := range running {
@@ -96,14 +96,14 @@ func taskIslandEntries(recent []taskIslandEntry, running []palapi.Task) []taskIs
 	return entries
 }
 
-func islandProgress(plan *palapi.TaskPlan) (float32, bool) {
+func islandProgress(plan *heyaapi.TaskPlan) (float32, bool) {
 	if plan == nil || plan.Total <= 0 {
 		return 0, false
 	}
 	return float32(max(0, min(plan.Done, plan.Total))) / float32(plan.Total), true
 }
 
-func islandPlanStep(plan *palapi.TaskPlan) string {
+func islandPlanStep(plan *heyaapi.TaskPlan) string {
 	if plan != nil {
 		for _, step := range plan.Steps {
 			if !step.Done && !step.Dropped {
@@ -120,7 +120,7 @@ type taskIslandRow struct {
 	taskIslandEntry
 	navID   string
 	card    *appstate.Card
-	session *palapi.OwnerSession
+	session *heyaapi.OwnerSession
 }
 
 func (row taskIslandRow) needsYou() bool { return row.navID != "" }
@@ -181,7 +181,7 @@ func keepIslandRecent(recent []taskIslandEntry, previous, needs []taskIslandRow)
 	})
 }
 
-func taskIslandRows(needs []taskIslandRow, recent []taskIslandEntry, running []palapi.Task) []taskIslandRow {
+func taskIslandRows(needs []taskIslandRow, recent []taskIslandEntry, running []heyaapi.Task) []taskIslandRow {
 	rows := make([]taskIslandRow, 0, len(needs)+len(recent)+len(running))
 	rows = append(rows, needs...)
 	asking := make(map[int64]bool, len(needs))
@@ -200,6 +200,6 @@ func firstIslandTask(rows []taskIslandRow) int {
 	return slices.IndexFunc(rows, func(row taskIslandRow) bool { return row.task.ID != 0 })
 }
 
-func islandHasSteps(plan *palapi.TaskPlan) bool {
-	return plan != nil && slices.ContainsFunc(plan.Steps, func(step palapi.PlanStep) bool { return !step.Dropped })
+func islandHasSteps(plan *heyaapi.TaskPlan) bool {
+	return plan != nil && slices.ContainsFunc(plan.Steps, func(step heyaapi.PlanStep) bool { return !step.Dropped })
 }

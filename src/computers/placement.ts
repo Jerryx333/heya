@@ -86,7 +86,7 @@ export function pressure(needs: TaskNeeds, reading: Reading, isHome: boolean): n
 }
 
 // Each resource as a share of that computer's own size after taking the task, and the tightest one as the score.
-// Older pals send no loadPerCore/memIdleMiB: their readings are scored by the earlier formula, so nothing breaks.
+// Older heyas send no loadPerCore/memIdleMiB: their readings are scored by the earlier formula, so nothing breaks.
 export type Pressure = { value: number; parts: { cpu: number; mem: number; gpu?: number } };
 export function score(needs: TaskNeeds, reading: Reading, isHome: boolean, protocol = compatibility): Pressure | string {
   const s = reading.status;
@@ -118,7 +118,7 @@ export function score(needs: TaskNeeds, reading: Reading, isHome: boolean, proto
     const parts = { cpu, mem, ...(gpu === undefined ? {} : { gpu }) };
     return { value: Math.max(cpu, mem, gpu ?? 0) + running, parts };
   }
-  // Older pals: the earlier formula, without the one-sided PER_TASK.
+  // Older heyas: the earlier formula, without the one-sided PER_TASK.
   if (s.cpuIdle === null || s.memFreeMiB === null) return '负载读数不全';
   const cpu = (s.cores * (1 - s.cpuIdle) + s.reserved.cpu + needs.expect.cpu) / (s.cores * budget);
   const mem = (needs.expect.memMiB + s.reserved.memMiB) / Math.max(1, s.memFreeMiB) + (s.memPressure !== null && s.memPressure >= 2 ? 0.5 : 0);

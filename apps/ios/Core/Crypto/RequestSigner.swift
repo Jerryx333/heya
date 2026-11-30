@@ -2,15 +2,15 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Request signing as the app API contract defines it (`pal-app-v1`). Every request is signed, the SSE GET too.
-enum PalSignature {
-    static let version = "pal-app-v1"
+/// Request signing as the app API contract defines it (`heya-app-v1`). Every request is signed, the SSE GET too.
+enum HeyaSignature {
+    static let version = "heya-app-v1"
 
     enum Header {
-        static let device = "X-Pal-Device"
-        static let timestamp = "X-Pal-Timestamp"
-        static let nonce = "X-Pal-Nonce"
-        static let signature = "X-Pal-Signature"
+        static let device = "X-Heya-Device"
+        static let timestamp = "X-Heya-Timestamp"
+        static let nonce = "X-Heya-Nonce"
+        static let signature = "X-Heya-Signature"
     }
 
     /// The text that gets signed: six lines joined by `\n`, no newline after the last one.
@@ -48,23 +48,23 @@ enum PalSignature {
 struct RequestSigner {
     let key: DeviceKey
     var now: () -> Date = Date.init
-    var makeNonce: () -> String = PalSignature.makeNonce
+    var makeNonce: () -> String = HeyaSignature.makeNonce
 
-    /// The four `X-Pal-*` headers. `deviceId` is nil only for `POST /api/pair`.
+    /// The four `X-Heya-*` headers. `deviceId` is nil only for `POST /api/pair`.
     func headers(method: String, path: String, body: Data?, deviceId: String?) throws -> [String: String] {
-        let timestamp = PalSignature.timestamp(now())
+        let timestamp = HeyaSignature.timestamp(now())
         let nonce = makeNonce()
-        let text = PalSignature.signingString(
+        let text = HeyaSignature.signingString(
             method: method, path: path, timestamp: timestamp, nonce: nonce,
-            bodySHA256: PalSignature.bodySHA256(body)
+            bodySHA256: HeyaSignature.bodySHA256(body)
         )
         let signature = try key.signature(for: Data(text.utf8))
         var headers = [
-            PalSignature.Header.timestamp: timestamp,
-            PalSignature.Header.nonce: nonce,
-            PalSignature.Header.signature: signature.base64EncodedString(),
+            HeyaSignature.Header.timestamp: timestamp,
+            HeyaSignature.Header.nonce: nonce,
+            HeyaSignature.Header.signature: signature.base64EncodedString(),
         ]
-        if let deviceId { headers[PalSignature.Header.device] = deviceId }
+        if let deviceId { headers[HeyaSignature.Header.device] = deviceId }
         return headers
     }
 }

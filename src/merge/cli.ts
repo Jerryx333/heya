@@ -9,7 +9,7 @@ export async function runMergeCli(args: string[], home: string) {
     catch (error) { console.error(redact(error instanceof Error ? error.message : String(error))); return 1; }
   }
   if (args.length > 2 || args[1]?.startsWith('-')) {
-    console.error('用法为 pal merge --local [<分支|worktree>]');
+    console.error('用法为 heya merge --local [<分支|worktree>]');
     return 1;
   }
   const abort = new AbortController();

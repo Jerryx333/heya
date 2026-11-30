@@ -3,10 +3,10 @@ package highlights
 import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 	"time"
@@ -17,12 +17,12 @@ type Host interface {
 	Todos(*ui.Context, appstate.Snapshot) // UI thread.
 	RecheckClaude()
 	Refresh()                                                  // UI thread, refreshes in the background.
-	Dismiss(palapi.HighlightItem)                              // UI thread, dismisses in the background.
+	Dismiss(heyaapi.HighlightItem)                              // UI thread, dismisses in the background.
 	PendingCard(*ui.Context, appstate.Card, appstate.Snapshot) // UI thread.
 	FocusRemaining() time.Duration                             // UI thread.
 	Markdown(*ui.Context, string)                              // UI thread.
 	Clock(int64) string                                        // UI thread.
-	Reply(palapi.HighlightItem, string, []palapi.Task)         // UI thread.
+	Reply(heyaapi.HighlightItem, string, []heyaapi.Task)         // UI thread.
 	NewTask(string)                                            // UI thread.
 	OpenTask(int64)                                            // UI thread.
 	Now() time.Time                                            // UI thread.
@@ -124,7 +124,7 @@ func (a *Page) pendingSection(c *ui.Context, snapshot appstate.Snapshot, cards [
 
 // liveAlertRow is one of the bars over the window: a ring with ! and the
 // word for its level, the reason, then the fix.
-func (a *Page) liveAlertRow(c *ui.Context, alert palapi.Alert, recheckFailed bool) {
+func (a *Page) liveAlertRow(c *ui.Context, alert heyaapi.Alert, recheckFailed bool) {
 	p := kit.Colors(c.Theme().Dark)
 	word := locales.HighlightsError()
 	if alert.Level == "warn" {
@@ -145,7 +145,7 @@ func (a *Page) liveAlertRow(c *ui.Context, alert palapi.Alert, recheckFailed boo
 			if len(alert.Actions) > 0 {
 				ui.Row(c).Gap(8).Children(func() {
 					if slices.Contains(alert.Actions, "copy-login") && kit.CompactOutlineButton(c, locales.HighlightsCopyLogin()).Clicked() {
-						c.WriteClipboard("claude setup-token && pal claude-token set")
+						c.WriteClipboard("claude setup-token && heya claude-token set")
 					}
 					if slices.Contains(alert.Actions, "recheck-claude") && kit.CompactOutlineButton(c, locales.HighlightsRecheck()).Clicked() {
 						a.host.RecheckClaude()
@@ -164,7 +164,7 @@ func (a *Page) liveAlertRow(c *ui.Context, alert palapi.Alert, recheckFailed boo
 // (: an alert asking for a decision had nowhere to be answered). A task's
 // scheduled run that flagged a problem  links to its task, and goes by
 // its report.
-func (a *Page) alertRow(c *ui.Context, item palapi.HighlightItem, h appstate.HighlightsView, tasks []palapi.Task) {
+func (a *Page) alertRow(c *ui.Context, item heyaapi.HighlightItem, h appstate.HighlightsView, tasks []heyaapi.Task) {
 	p := kit.Colors(c.Theme().Dark)
 	key := "hl/alert/" + item.Key()
 	open := a.open[key]
@@ -214,7 +214,7 @@ func foldMark(open bool) string {
 
 // digestSection is 今日简报: a card each, its name and first line until
 // opened, then the whole text.
-func (a *Page) digestSection(c *ui.Context, digests []palapi.HighlightItem, tasks []palapi.Task) {
+func (a *Page) digestSection(c *ui.Context, digests []heyaapi.HighlightItem, tasks []heyaapi.Task) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).Gap(10).FillWidth().Children(func() {
 		Heading(c, locales.HighlightsTodayDigests(), len(digests))
@@ -259,7 +259,7 @@ func (a *Page) digestSection(c *ui.Context, digests []palapi.HighlightItem, task
 
 // recordSection is 记录: a line each, its time, name and first line, which
 // opens to the whole text.
-func (a *Page) recordSection(c *ui.Context, records []palapi.HighlightItem, tasks []palapi.Task) {
+func (a *Page) recordSection(c *ui.Context, records []heyaapi.HighlightItem, tasks []heyaapi.Task) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).Gap(10).FillWidth().Children(func() {
 		Heading(c, locales.HighlightsRecords(), len(records))
@@ -309,7 +309,7 @@ func (a *Page) recordSection(c *ui.Context, records []palapi.HighlightItem, task
 // quoted at the top of the box. 开新任务 opens the new task form with it in
 // the box, the owner's words to follow (「可以支持回复吗，有的我
 // 希望直接开新任务」).
-func (a *Page) highlightActions(c *ui.Context, item palapi.HighlightItem, title string, tasks []palapi.Task, open bool, left float32) {
+func (a *Page) highlightActions(c *ui.Context, item heyaapi.HighlightItem, title string, tasks []heyaapi.Task, open bool, left float32) {
 	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Padding(4, 10, 8, left).Children(func() {
 		if open {
 			if kit.CompactOutlineButton(c, locales.HighlightsReply()).Clicked() {
@@ -327,7 +327,7 @@ func (a *Page) highlightActions(c *ui.Context, item palapi.HighlightItem, title 
 
 // highlightTaskPrompt starts a task about the entry: its text as data, then
 // the owner's words.
-func highlightTaskPrompt(item palapi.HighlightItem, title, day string) string {
+func highlightTaskPrompt(item heyaapi.HighlightItem, title, day string) string {
 	return locales.HighlightsTaskPrompt(title, day, kit.Fallback(strings.TrimSpace(item.Text), item.Line))
 }
 

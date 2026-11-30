@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { daemon } from ${JSON.stringify(join(process.cwd(), 'src/daemon/index.ts'))};
-const home = process.env.PAL_HOME!;
+const home = process.env.HEYA_HOME!;
 for (const method of ['log', 'error'] as const) {
   const original = console[method].bind(console);
   console[method] = (...args) => {
@@ -31,7 +31,7 @@ for (const method of ['log', 'error'] as const) {
   };
 }
 let workspaceEnv: Record<string, string> = {}, started = false, failed = false, turns = 0;
-// Run pal's hook exactly as Claude would: the command from this start's settings (the last entry
+// Run heya's hook exactly as Claude would: the command from this start's settings (the last entry
 // of an event; rtk's precedes it on PreToolUse), through a shell.
 function runHook(event, payload) {
   const { settingsPath } = JSON.parse(readFileSync(join(home, 'start-claude.json'), 'utf8'));
@@ -54,14 +54,14 @@ function runHookAsync(event, payload) {
 }
 const agent = { pane_id: 'pane-1', agent_status: 'idle' as const };
 // What the owner and the task see: the batch's words without the transport line and
-// marker pal appends. Claude submits them with the prompt, so both ways in —
+// marker heya appends. Claude submits them with the prompt, so both ways in —
 // typed after the start, or given at the start  — must answer the same length.
 function words(text) {
-  return text.replace(/\\n（下一行是传输记号，不用回应，也不要复述）\\n\\[pal-delivery:v1:[0-9a-f]{32}\\]$/, '');
+  return text.replace(/\\n（下一行是传输记号，不用回应，也不要复述）\\n\\[heya-delivery:v1:[0-9a-f]{32}\\]$/, '');
 }
 // A prompt the agent takes, typed or given at its start: the hooks Claude would fire.
 function submit(text) {
-  const mode = process.env.PAL_TEST_AGENT_MODE;
+  const mode = process.env.HEYA_TEST_AGENT_MODE;
   if (mode === 'silent') return;
   const prompt_id = randomUUID();
   if (mode === 'guard' || mode === 'ask' || mode === 'review') {
@@ -89,11 +89,11 @@ await daemon(home, { herdr(config) {
     async createWorkspace(options) {
       workspaceEnv = options.env;
       writeFileSync(join(home, 'workspace-env.json'), JSON.stringify(workspaceEnv), { mode: 0o600 });
-      if (process.env.PAL_TEST_AGENT_MODE === 'pump-failure' && !failed) {
+      if (process.env.HEYA_TEST_AGENT_MODE === 'pump-failure' && !failed) {
         failed = true;
         // Keep the failure asynchronous while the main loop continues to wake the router.
         await new Promise(resolve => setTimeout(resolve, 150));
-        throw new Error('SECRET-agent-daemon-private-message ' + workspaceEnv.PAL_AGENT_TOKEN);
+        throw new Error('SECRET-agent-daemon-private-message ' + workspaceEnv.HEYA_AGENT_TOKEN);
       }
       return { paneId: 'pane-1', workspaceId: 'workspace-1', terminalId: 'terminal-1' };
     },
@@ -102,9 +102,9 @@ await daemon(home, { herdr(config) {
     async startClaude(options) {
       started = true;
       writeFileSync(join(home, 'start-claude.json'), JSON.stringify(options));
-      if (process.env.PAL_TEST_AGENT_MODE === 'slow-start') await new Promise(resolve => setTimeout(resolve, 4000));
+      if (process.env.HEYA_TEST_AGENT_MODE === 'slow-start') await new Promise(resolve => setTimeout(resolve, 4000));
       // A reused pane retains its environment across daemon restarts.
-      if (!workspaceEnv.PAL_AGENT_TOKEN) workspaceEnv = JSON.parse(readFileSync(join(home, 'workspace-env.json'), 'utf8'));
+      if (!workspaceEnv.HEYA_AGENT_TOKEN) workspaceEnv = JSON.parse(readFileSync(join(home, 'workspace-env.json'), 'utf8'));
       runHook('SessionStart', { session_id: 's1', source: 'startup' });
       // The first prompt of a new session goes in at the start: Claude submits it itself.
       if (options.prompt !== undefined) {
@@ -124,7 +124,7 @@ await daemon(home, { herdr(config) {
 `;
 
 function readRows(home: string, sql: string) {
-  const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true, timeout: 5000 }); // a short wait for the daemon's own writes when the machine is busy
+  const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true, timeout: 5000 }); // a short wait for the daemon's own writes when the machine is busy
   try { return db.prepare(sql).all(); } finally { db.close(); }
 }
 
@@ -135,15 +135,15 @@ function fixture(t: TestContext, agent = true, extra: Record<string, unknown> = 
   writeFileSync(driver, driverSource);
   const children: ReturnType<typeof start>[] = [];
   const launch = (mode: 'reply' | 'silent' | 'pump-failure' | 'slow-start' | 'stop-failure' | 'transient-failure' | 'idle-without-stop' | 'guard' | 'ask' | 'review') => {
-    const previous = process.env.PAL_TEST_AGENT_MODE;
-    process.env.PAL_TEST_AGENT_MODE = mode;
+    const previous = process.env.HEYA_TEST_AGENT_MODE;
+    process.env.HEYA_TEST_AGENT_MODE = mode;
     try {
       const child = start(home, driver);
       children.push(child);
       return child;
     } finally {
-      if (previous === undefined) delete process.env.PAL_TEST_AGENT_MODE;
-      else process.env.PAL_TEST_AGENT_MODE = previous;
+      if (previous === undefined) delete process.env.HEYA_TEST_AGENT_MODE;
+      else process.env.HEYA_TEST_AGENT_MODE = previous;
     }
   };
   const assertPrivate = () => {
@@ -152,9 +152,9 @@ function fixture(t: TestContext, agent = true, extra: Record<string, unknown> = 
     assert.ok(!output.includes(SECRET), 'stderr and logs must omit message bodies');
     if (existsSync(join(home, 'workspace-env.json'))) {
       const env = JSON.parse(readFileSync(join(home, 'workspace-env.json'), 'utf8'));
-      assert.equal(env.PAL_HOME, home);
-      assert.match(env.PAL_AGENT_TOKEN, /^[a-f0-9]{64}$/);
-      assert.ok(!output.includes(env.PAL_AGENT_TOKEN), 'stderr and logs must omit the injected fake-service token');
+      assert.equal(env.HEYA_HOME, home);
+      assert.match(env.HEYA_AGENT_TOKEN, /^[a-f0-9]{64}$/);
+      assert.ok(!output.includes(env.HEYA_AGENT_TOKEN), 'stderr and logs must omit the injected fake-service token');
     }
   };
   t.after(async () => {
@@ -204,10 +204,10 @@ test('agent daemon: owner DM uses hooks and outbox, bypasses core, and releases 
   // Guard rules and the persona are in place before the agent starts.
   assert.ok(JSON.parse(readFileSync(join(f.home, 'agent', 'guard.json'), 'utf8')).rules.length > 0);
   assert.match(readFileSync(join(f.home, 'agent', 'home', 'CLAUDE.md'), 'utf8'), /你是 Heya，用户的个人助手/);
-  assert.ok(settings.hooks.Stop[0].hooks[0].command.includes(join(process.cwd(), 'bin/pal-hook')));
+  assert.ok(settings.hooks.Stop[0].hooks[0].command.includes(join(process.cwd(), 'bin/heya-hook')));
   const config = JSON.parse(readFileSync(join(f.home, 'herdr-config.json'), 'utf8'));
   assert.equal(config.kind, 'claude');
-  assert.equal(config.herdrSession, 'pal');
+  assert.equal(config.herdrSession, 'heya');
   await stopDaemon(child);
   await socketClosed(f.home);
   f.assertPrivate();
@@ -412,7 +412,7 @@ test('agent daemon: a guarded command waits for owner approval; approve allows, 
   await waitFor(() => f.outbox().some(row => row.approvalId));
   const first = f.outbox().find(row => row.approvalId)!;
   assert.equal(first.to, OWNER);
-  assert.match(String(first.content), /^pal 请求执行（强推）：\n为什么要批：命中「强推」，会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉\n```bash\ngit push --force origin main/);
+  assert.match(String(first.content), /^heya 请求执行（强推）：\n为什么要批：命中「强推」，会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉\n```bash\ngit push --force origin main/);
   f.write({ type: 'approval', approvalId: first.approvalId, decision: 'approve', authorId: OWNER });
   await waitFor(() => results(f).length === 1);
   assert.deepEqual(results(f)[0], { hookEventName: 'PreToolUse', permissionDecision: 'allow', additionalContext: ownerApproved('discord') });
@@ -448,7 +448,7 @@ test('agent daemon: questions reach the outlet as buttons; a press or a quoted r
   await waitFor(() => f.outbox().some(row => Array.isArray(row.actions)));
   const question = f.outbox().find(row => Array.isArray(row.actions))!;
   assert.equal(question.to, OWNER);
-  assert.match(String(question.content), /^pal 提问（方案）：选哪个？\n1\. A\n2\. B/);
+  assert.match(String(question.content), /^heya 提问（方案）：选哪个？\n1\. A\n2\. B/);
   const actions = question.actions as { id: string; label: string }[];
   assert.deepEqual(actions.map(action => action.label), ['A', 'B']);
   f.write({ type: 'action', actionId: actions[1].id, authorId: OWNER });
@@ -489,13 +489,13 @@ test('agent daemon: a restart while a hook waits denies it and voids the approva
   f.assertPrivate();
 });
 
-test('agent daemon: pal schedules tick only with agent router and stay deduplicated after restart', { timeout: 30_000 }, async t => {
+test('agent daemon: heya schedules tick only with agent router and stay deduplicated after restart', { timeout: 30_000 }, async t => {
   // The zone named, so the time below is the daemon's: without one it takes the Mac's, and on a +0700 Mac
   // a minute ago in Shanghai was an hour ahead, never due.
   const f = fixture(t, true, { timezone: 'Asia/Shanghai' });
   const { Store } = await import('../src/store/index.ts');
   const { localTime } = await import('../src/schedule/index.ts');
-  const store = new Store(join(f.home, 'pal.db'));
+  const store = new Store(join(f.home, 'heya.db'));
   const local = localTime(new Date(Date.now() - 60_000), 'Asia/Shanghai');
   store.createAgentSchedule({ title: '查一下', rule: { at: `${local.date} ${local.time.slice(0, 5)}` }, prompt: '查一下再回复' }, null, OWNER, Date.now());
   store.close();
@@ -512,7 +512,7 @@ test('agent daemon: pal schedules tick only with agent router and stay deduplica
   assert.equal(readRows(f.home, 'SELECT * FROM agent_schedule_runs').length, 1);
   assert.equal(f.outbox().length, 1);
 
-  const light = fixture(t, false), lightStore = new Store(join(light.home, 'pal.db'));
+  const light = fixture(t, false), lightStore = new Store(join(light.home, 'heya.db'));
   lightStore.createAgentSchedule({ title: '保留的', rule: { daily: '00:00' }, prompt: 'P' }, null, OWNER, Date.now());
   lightStore.close();
   const child = light.launch('reply');
@@ -529,8 +529,8 @@ test('agent daemon: on start, an ended main session whose transcript is still th
   const { Store } = await import('../src/store/index.ts');
   const transcript = join(f.home, 'old-session.jsonl');
   writeFileSync(transcript, JSON.stringify({ type: 'user', message: { content: '旧会话' } }) + '\n');
-  const store = new Store(join(f.home, 'pal.db'));
-  const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-old', cwd: f.home, tokenHash: 'a'.repeat(64) }, Date.now() - 60_000);
+  const store = new Store(join(f.home, 'heya.db'));
+  const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-old', cwd: f.home, tokenHash: 'a'.repeat(64) }, Date.now() - 60_000);
   store.setAgentTranscript(row.id, transcript);
   store.setAgentSessionStatus(row.id, 'ended', Date.now() - 1000);
   store.close();

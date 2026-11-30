@@ -11,7 +11,7 @@ import { gunzipSync } from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PAL = join(ROOT, "bin", "pal");
+const HEYA = join(ROOT, "bin", "heya");
 const OWNER = "111";
 const ENV_SECRET = "sk-test-ENV-5c1e0a77";
 const homes: string[] = [];
@@ -19,7 +19,7 @@ const children: ChildProcess[] = [];
 
 after(() => {
 	for (const c of children) if (c.exitCode === null && c.signalCode === null) c.kill("SIGKILL");
-	if (!process.env.PAL_KEEP_TEST_HOME) for (const h of homes) rmSync(h, { recursive: true, force: true });
+	if (!process.env.HEYA_KEEP_TEST_HOME) for (const h of homes) rmSync(h, { recursive: true, force: true });
 });
 
 const TOOL_SCRIPT = `
@@ -58,7 +58,7 @@ function writeConfig(home: string, cfg: Record<string, unknown>) {
 	);
 }
 function mkHome(build: (home: string) => Record<string, unknown>): string {
-	const home = mkdtempSync(join(tmpdir(), "pal-m2-"));
+	const home = mkdtempSync(join(tmpdir(), "heya-m2-"));
 	homes.push(home);
 	writeFileSync(join(home, "tool.mjs"), TOOL_SCRIPT);
 	writeFileSync(join(home, "inbox.jsonl"), "");
@@ -70,18 +70,18 @@ const call = (name: string, args: Record<string, unknown>) => ({ toolCall: { nam
 
 function startDaemon(home: string): Daemon {
 	let err = "";
-	const child = spawn(PAL, ["daemon"], { env: { ...process.env, PAL_HOME: home, PAL_TEST_KEY: ENV_SECRET }, stdio: ["ignore", "ignore", "pipe"] });
+	const child = spawn(HEYA, ["daemon"], { env: { ...process.env, HEYA_HOME: home, HEYA_TEST_KEY: ENV_SECRET }, stdio: ["ignore", "ignore", "pipe"] });
 	children.push(child);
 	child.stderr!.on("data", (d) => (err += d));
 	const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => child.on("exit", (code, signal) => resolve({ code, signal })));
 	return { child, err: () => err, exited };
 }
-function pal(home: string, args: string[], env: Record<string, string> = {}) {
-	return spawnSync(PAL, args, { env: { ...process.env, PAL_HOME: home, ...env }, encoding: "utf8", timeout: 30_000 });
+function heya(home: string, args: string[], env: Record<string, string> = {}) {
+	return spawnSync(HEYA, args, { env: { ...process.env, HEYA_HOME: home, ...env }, encoding: "utf8", timeout: 30_000 });
 }
 function status(home: string): any {
-	const r = pal(home, ["status", "--json"]);
-	assert.equal(r.status, 0, `pal status --json 失败：${r.stderr}`);
+	const r = heya(home, ["status", "--json"]);
+	assert.equal(r.status, 0, `heya status --json 失败：${r.stderr}`);
 	return JSON.parse(r.stdout);
 }
 function send(home: string, msg: Record<string, unknown>) {
@@ -118,7 +118,7 @@ async function within<T>(operation: Promise<T>, ms: number): Promise<T | "timeou
 async function drainInbox(home: string) {
 	const inbox = join(home, "inbox.jsonl"), size = statSync(inbox).size;
 	await waitFor("inbox offset committed", () => {
-		const db = new DatabaseSync(join(home, "pal.db"), { readOnly: true });
+		const db = new DatabaseSync(join(home, "heya.db"), { readOnly: true });
 		try { return Number(db.prepare("SELECT offset FROM inbox_offsets WHERE path=?").get(inbox)?.offset ?? 0) >= size; }
 		finally { db.close(); }
 	}, 5000);
@@ -129,7 +129,7 @@ async function ready(home: string, d: Daemon) {
 		() => {
 			if (d.child.exitCode !== null || d.child.signalCode !== null) throw new Error(`daemon 提前退出：${d.err()}`);
 			try {
-				const db = new DatabaseSync(join(home, "pal.db"), { readOnly: true });
+				const db = new DatabaseSync(join(home, "heya.db"), { readOnly: true });
 				try { return !!db.prepare("SELECT value FROM metadata WHERE key='storage'").get()
 					&& db.prepare("SELECT value FROM metadata WHERE key='pid'").get()?.value === String(d.child.pid); }
 				finally { db.close(); }
@@ -315,7 +315,7 @@ test("D6 等待审批时 kill -9：重启后不重复发审批，批准后恰好
 
 // ---------------------------------------------------------------- H6 定时任务
 
-test("D11 定时任务按时运行一次，重启后当天不重复", { skip: process.env.PAL_TEST_HEAVY === '1' ? false : 'PAL_TEST_HEAVY=1: real future wall-clock schedule and restart observation', timeout: 90_000 }, async ctx => {
+test("D11 定时任务按时运行一次，重启后当天不重复", { skip: process.env.HEYA_TEST_HEAVY === '1' ? false : 'HEYA_TEST_HEAVY=1: real future wall-clock schedule and restart observation', timeout: 90_000 }, async ctx => {
 	const t = shanghai(6);
 	if (t.secOfDay < 10 || t.secOfDay > 86_390) { ctx.skip('跨午夜的几秒内不跑'); return; }
 	const home = mkHome(() => ({ model: faux(["早报内容"]), schedules: [{ id: "morning", at: t.time, days: "daily", prompt: "给我早报" }] }));
@@ -349,7 +349,7 @@ test("D12 当天错过的定时任务在启动时补跑一次", { timeout: 60_00
 
 // ---------------------------------------------------------------- H7 备份
 
-test("D13 每日备份：两库都备份到 backups/<日期>/，可打开且完整", { skip: process.env.PAL_TEST_HEAVY === '1' ? false : 'PAL_TEST_HEAVY=1: real future wall-clock backup schedule', timeout: 60_000 }, async ctx => {
+test("D13 每日备份：两库都备份到 backups/<日期>/，可打开且完整", { skip: process.env.HEYA_TEST_HEAVY === '1' ? false : 'HEYA_TEST_HEAVY=1: real future wall-clock backup schedule', timeout: 60_000 }, async ctx => {
 	const t = shanghai(4);
 	if (t.secOfDay < 10 || t.secOfDay > 86_390) { ctx.skip('跨午夜的几秒内不跑'); return; }
 	const home = mkHome(() => ({ model: faux(["x"]), backup: { at: t.time, keep: 2 } }));
@@ -358,9 +358,9 @@ test("D13 每日备份：两库都备份到 backups/<日期>/，可打开且完�
 	send(home, { id: "m1", content: "x" });
 	await reply(home, "m1");
 	const dir = join(home, "backups", t.date);
-	await waitFor("备份文件", () => existsSync(join(dir, "state.db.gz")) && existsSync(join(dir, "pal.db.gz")), 30_000);
+	await waitFor("备份文件", () => existsSync(join(dir, "state.db.gz")) && existsSync(join(dir, "heya.db.gz")), 30_000);
 	await drainInbox(home);
-	for (const f of ["state.db", "pal.db"]) {
+	for (const f of ["state.db", "heya.db"]) {
 		const restored = join(home, "restored-" + f);
 		writeFileSync(restored, gunzipSync(readFileSync(join(dir, f + ".gz"))));
 		const db = new DatabaseSync(restored, { readOnly: true });

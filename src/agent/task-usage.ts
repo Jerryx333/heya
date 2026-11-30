@@ -7,7 +7,7 @@ import { ledgerRuns, sessionContext, sessionUsage, tokenSum, transcriptSessionId
 // A task's spend for the App (docs/app-api.md「任务详情」`usage`): its own
 // sessions (every row of `task:N`, rotations too) read from their transcripts,
 // and the aiw runs those sessions dispatched, from aiw's ledger. Grouped by
-// where (the task itself or a dispatch), seat and model. A part pal cannot read
+// where (the task itself or a dispatch), seat and model. A part heya cannot read
 // counts in `unknown` and adds nothing to the tokens: never a guess, never 0.
 // costUsd: its tokens at the model's list price (pricing.ts), null with no tokens or no price for
 // the model; costFrom says whose model priced it: its own, or (`seat`) the seat's configured one when the run only

@@ -105,7 +105,7 @@ export function planAcceptance(payload: Obj, after: number | undefined, session?
   if (keys.length !== 1) return refuse(ACCEPTANCE_USAGE);
   const key = keys[0]!, value = payload[key];
   if (typeof value !== 'string' || !value.trim() || value.includes('\0') || value.length > 16000) return refuse(ACCEPTANCE_USAGE);
-  if (after === undefined) return { error: 'no-plan', note: '还没报过清单：先 pal task plan <步骤>…' };
+  if (after === undefined) return { error: 'no-plan', note: '还没报过清单：先 heya task plan <步骤>…' };
   if (key === 'unverified') return { kind: 'unverified', reason: redact(value.trim()) };
   if (key === 'evidence') {
     if (!isAbsolute(value)) return refuse('证据须是文件绝对路径。');

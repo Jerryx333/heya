@@ -13,7 +13,7 @@ import { DatabaseSync } from 'node:sqlite';
 const secret = 'fake-shutdown-key-719';
 function model() {
   return realProvider({ provider: 'openai-completions', modelId: 'offline', baseUrl: 'https://model.invalid',
-    apiKeyEnv: 'PAL_UNUSED_KEY', reasoning: false, contextWindow: 1000, maxTokens: 100 }, secret).getModels()[0];
+    apiKeyEnv: 'HEYA_UNUSED_KEY', reasoning: false, contextWindow: 1000, maxTokens: 100 }, secret).getModels()[0];
 }
 
 test('abort ends both wrapped streams within 500ms even when the iterator never finishes, without timers or listeners', { timeout: 2000 }, async t => {
@@ -92,7 +92,7 @@ test('G5 abort calls underlying return and clears its interval even when next ig
 const DEADLINE = 1500;
 for (const stuck of ['receive', 'harness', 'channel']) {
   test(`G4 unified deadline covers stuck ${stuck} and starts Core close immediately`, { timeout: 20_000 }, async t => {
-    const home = mkdtempSync(join(tmpdir(), 'pal-deadline-'));
+    const home = mkdtempSync(join(tmpdir(), 'heya-deadline-'));
     writeFileSync(join(home, 'config.json'), JSON.stringify({
       model: { provider: 'faux', responses: ['offline'] },
       discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') },
@@ -117,7 +117,7 @@ for (const stuck of ['receive', 'harness', 'channel']) {
       };
       if (process.argv[2] === 'channel') FileChannel.prototype.close = () => new Promise(() => {});
       await daemon(process.argv[1], { shutdownTimeoutMs: Number(process.argv[3]) });
-    `, home, stuck, String(DEADLINE)], { env: { ...process.env, PAL_HOME: home }, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+    `, home, stuck, String(DEADLINE)], { env: { ...process.env, HEYA_HOME: home }, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
     let stderr = '';
     child.stderr!.on('data', chunk => { stderr += chunk; });
     const exited = once(child, 'exit');
@@ -141,13 +141,13 @@ for (const stuck of ['receive', 'harness', 'channel']) {
 }
 
 test('daemon SIGTERM during slow faux generation exits successfully within ten seconds', { timeout: 90_000 }, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-shutdown-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-shutdown-'));
   writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: ['slow reply '.repeat(100)], tokensPerSecond: 1 },
     discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'inbox.jsonl'), outbox: join(home, 'outbox.jsonl') },
   }));
   writeFileSync(join(home, 'inbox.jsonl'), JSON.stringify({ id: 'm1', authorId: '111', dm: true, content: 'hi' }) + '\n');
-  const child = spawn(join(process.cwd(), 'bin/pal'), ['daemon'], { env: { ...process.env, PAL_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(join(process.cwd(), 'bin/heya'), ['daemon'], { env: { ...process.env, HEYA_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   child.stdout.on('data', d => { output += d; }); child.stderr.on('data', d => { output += d; });
   const exited = new Promise<{ code: number | null; signal: string | null }>((resolve, reject) => {
@@ -166,10 +166,10 @@ test('daemon SIGTERM during slow faux generation exits successfully within ten s
     assert.equal(child.exitCode, null, output);
     assert.equal(child.signalCode, null, output);
     assert.ok(Date.now() < deadline, `daemon did not admit the input: ${output}`);
-    if (existsSync(join(home, 'pal.db'))) {
-      const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+    if (existsSync(join(home, 'heya.db'))) {
+      const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
       try {
-        // The daemon may hold the write lock while creating pal.db or switching it to WAL; wait instead of failing.
+        // The daemon may hold the write lock while creating heya.db or switching it to WAL; wait instead of failing.
         db.exec('PRAGMA busy_timeout=5000');
         const table = db.prepare("SELECT name FROM sqlite_master WHERE name='accepted_requests'").get();
         if (table) accepted = Boolean(db.prepare("SELECT 1 FROM accepted_requests WHERE requestId='discord:m1'").get());
@@ -193,7 +193,7 @@ test('daemon SIGTERM during slow faux generation exits successfully within ten s
 // a daemon that fails (here its receive throws) has the deadline for its cleanup too, and
 // exits as a failure, so launchd (KeepAlive SuccessfulExit false) starts it again.
 test('a failing daemon whose cleanup hangs exits with 1 at the shutdown deadline', { timeout: 90_000 }, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-deadline-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-deadline-'));
   writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: ['offline'] },
     discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') },
@@ -208,7 +208,7 @@ test('a failing daemon whose cleanup hangs exits with 1 at the shutdown deadline
     };
     FileChannel.prototype.close = () => new Promise(() => {});
     await daemon(process.argv[1], { shutdownTimeoutMs: ${DEADLINE} });
-  `, home], { env: { ...process.env, PAL_HOME: home }, stdio: ['ignore', 'ignore', 'pipe'] });
+  `, home], { env: { ...process.env, HEYA_HOME: home }, stdio: ['ignore', 'ignore', 'pipe'] });
   let stderr = '';
   // The clock starts when the child's receive fails, in the child's own time (one machine, one
   // wall clock): node startup is not part of the deadline, and a parent that reads the line late
@@ -237,7 +237,7 @@ test('a failing daemon whose cleanup hangs exits with 1 at the shutdown deadline
 // but a connection nobody closed kept the process alive, and launchd started no new one for
 // three minutes. Here a preload leaves a TCP connection open that the daemon knows nothing of.
 test('a daemon that stopped exits even with a connection left open, and says what was open', { timeout: 90_000 }, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-linger-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-linger-'));
   writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: ['offline'] },
     discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') },
@@ -245,8 +245,8 @@ test('a daemon that stopped exits even with a connection left open, and says wha
   const leak = join(home, 'leak.mjs');
   writeFileSync(leak, `import { createServer, connect } from 'node:net';
     const server = createServer(() => {}).listen(0, '127.0.0.1', () => { connect(server.address().port, '127.0.0.1'); });\n`);
-  const child = spawn(join(process.cwd(), 'bin/pal'), ['daemon'], {
-    env: { ...process.env, PAL_HOME: home, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import ${leak}` }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(join(process.cwd(), 'bin/heya'), ['daemon'], {
+    env: { ...process.env, HEYA_HOME: home, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import ${leak}` }, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   child.stdout.on('data', d => { output += d; }); child.stderr.on('data', d => { output += d; });
   const exited = new Promise<{ code: number | null; signal: string | null }>(resolve => child.once('exit', (code, signal) => resolve({ code, signal })));
@@ -260,8 +260,8 @@ test('a daemon that stopped exits even with a connection left open, and says wha
   for (;;) {
     assert.equal(child.exitCode, null, output);
     assert.equal(child.signalCode, null, output);
-    if (existsSync(join(home, 'pal.db'))) {
-      const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+    if (existsSync(join(home, 'heya.db'))) {
+      const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
       try { db.exec('PRAGMA busy_timeout=5000'); if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='metadata'").get() && db.prepare("SELECT 1 FROM metadata WHERE key='pid'").get()) break; }
       catch { /* still being made */ } finally { db.close(); }
     }

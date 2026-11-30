@@ -31,7 +31,7 @@ export type SeatHealth = {
 export type SeatHealthOptions = { host?: string; providerOf?: (seat: string) => string | undefined;
   aiwBin?: string; aiwConfig?: string };
 
-// Resolve symlinks just as aiw's launcher does. A runtime table under PAL_HOME
+// Resolve symlinks just as aiw's launcher does. A runtime table under HEYA_HOME
 // is not an aiw installation: require its bin/aiw and public seats.json.
 function installationState(path: string, binary: boolean): string | undefined {
   try {

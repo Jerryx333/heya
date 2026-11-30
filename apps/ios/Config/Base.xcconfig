@@ -1,4 +1,4 @@
 // Shared settings. Private values (team, bundle ID prefix) live in Local.xcconfig, which git ignores.
 // The server address is not a build setting: it comes from the pairing string at run time.
-PAL_BUNDLE_ID_PREFIX = com.example.heya
+HEYA_BUNDLE_ID_PREFIX = com.example.heya
 #include? "Local.xcconfig"

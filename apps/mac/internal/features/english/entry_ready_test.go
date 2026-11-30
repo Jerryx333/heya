@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The first entry card waits for its parts so it comes in whole:
@@ -18,7 +18,7 @@ func TestEntryComesInWhole(t *testing.T) {
 		case "/api/packs":
 			return []byte(`{"packs":[],"current":null}`), nil
 		}
-		return nil, &palapi.Error{Status: 404, Code: "not-found"}
+		return nil, &heyaapi.Error{Status: 404, Code: "not-found"}
 	}}
 	m := quiet(f, func() time.Time { return now })
 	m.hold()

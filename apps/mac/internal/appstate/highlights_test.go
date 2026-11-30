@@ -6,25 +6,25 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type fakeHighlights struct {
-	data      palapi.Highlights
+	data      heyaapi.Highlights
 	err       error
 	reads     int
 	dismissed []string
 	dismissEr error
 }
 
-func (f *fakeAPI) Highlights(context.Context) (palapi.Highlights, error) {
+func (f *fakeAPI) Highlights(context.Context) (heyaapi.Highlights, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.highlights.reads++
 	return f.highlights.data, f.highlights.err
 }
 
-func (f *fakeAPI) DismissHighlight(_ context.Context, item palapi.HighlightItem) error {
+func (f *fakeAPI) DismissHighlight(_ context.Context, item heyaapi.HighlightItem) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.highlights.dismissed = append(f.highlights.dismissed, item.Key())
@@ -38,11 +38,11 @@ func (f *fakeAPI) highlightReads() int {
 }
 
 // TestHighlightsReadAndDismiss: the page reads on opening; 知道了 takes the
-// alert out at once; a failed one says why and keeps it; an old pal's 404
+// alert out at once; a failed one says why and keeps it; an old heya's 404
 // says so.
 func TestHighlightsReadAndDismiss(t *testing.T) {
-	api := &fakeAPI{highlights: fakeHighlights{data: palapi.Highlights{Pending: palapi.HighlightsPending{
-		Alerts: []palapi.HighlightItem{{EventID: 1, Line: "卡在弹窗"}, {EventID: 2, Line: "模型调用失败"}, {Task: 404, Ref: "report:task-report:404:3", Line: "有问题：没成交"}}}}}}
+	api := &fakeAPI{highlights: fakeHighlights{data: heyaapi.Highlights{Pending: heyaapi.HighlightsPending{
+		Alerts: []heyaapi.HighlightItem{{EventID: 1, Line: "卡在弹窗"}, {EventID: 2, Line: "模型调用失败"}, {Task: 404, Ref: "report:task-report:404:3", Line: "有问题：没成交"}}}}}}
 	s := New(Deps{})
 	s.api = api
 	ctx := context.Background()
@@ -50,21 +50,21 @@ func TestHighlightsReadAndDismiss(t *testing.T) {
 	if view := s.Snapshot().Highlights; !view.Ready || len(view.Data.Pending.Alerts) != 3 {
 		t.Fatal(view)
 	}
-	s.DismissHighlight(ctx, palapi.HighlightItem{EventID: 1})
+	s.DismissHighlight(ctx, heyaapi.HighlightItem{EventID: 1})
 	// A task's flagged run  goes by its report.
-	s.DismissHighlight(ctx, palapi.HighlightItem{Task: 404, Ref: "report:task-report:404:3"})
+	s.DismissHighlight(ctx, heyaapi.HighlightItem{Task: 404, Ref: "report:task-report:404:3"})
 	if view := s.Snapshot().Highlights; len(view.Data.Pending.Alerts) != 1 || view.Data.Pending.Alerts[0].EventID != 2 || view.Dismissing != "" {
 		t.Fatal(view)
 	}
 	if got := api.highlights.dismissed; len(got) != 2 || got[1] != "report:task-report:404:3" {
 		t.Fatal(got)
 	}
-	api.highlights.dismissEr = &palapi.Error{Status: 500, Code: "internal"}
-	s.DismissHighlight(ctx, palapi.HighlightItem{EventID: 2})
+	api.highlights.dismissEr = &heyaapi.Error{Status: 500, Code: "internal"}
+	s.DismissHighlight(ctx, heyaapi.HighlightItem{EventID: 2})
 	if view := s.Snapshot().Highlights; len(view.Data.Pending.Alerts) != 1 || view.DismissFailed != "event:2" || view.DismissErr == "" {
 		t.Fatal(view)
 	}
-	api.highlights.err = &palapi.Error{Status: 404, Code: "not-found"}
+	api.highlights.err = &heyaapi.Error{Status: 404, Code: "not-found"}
 	s.RefreshHighlights(ctx)
 	if view := s.Snapshot().Highlights; view.Err == "" || !view.Ready {
 		t.Fatal(view)
@@ -86,9 +86,9 @@ func TestHighlightsFollowFrames(t *testing.T) {
 		t.Fatalf("read before the page opened: %d", n)
 	}
 	s.OpenHighlights(ctx)
-	s.HandleEvent(palapi.StreamEvent{Event: palapi.Event{ID: 5, Kind: "out", Text: "x"}})
+	s.HandleEvent(heyaapi.StreamEvent{Event: heyaapi.Event{ID: 5, Kind: "out", Text: "x"}})
 	s.HandleFrame(ctx, "alerts", json.RawMessage(`{"alerts":[]}`))
-	s.HandleEvent(palapi.StreamEvent{Event: palapi.Event{ID: 6, Kind: "out", Text: "y"}})
+	s.HandleEvent(heyaapi.StreamEvent{Event: heyaapi.Event{ID: 6, Kind: "out", Text: "y"}})
 	deadline := time.Now().Add(2 * time.Second)
 	for api.highlightReads() < 3 && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)

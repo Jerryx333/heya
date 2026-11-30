@@ -15,8 +15,8 @@ import { Store, appCodeHash } from '../src/store/index.ts';
 import { deviceKey, signedHeaders } from './app-helpers.ts';
 
 function fixture(t: TestContext, options: Partial<AppChannelOptions> = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-suggest-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-suggest-'));
+  const store = new Store(join(home, 'heya.db'));
   const now = 1_000_000;
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, ...options });
   const key = deviceKey(), device = 'g'.repeat(22);
@@ -89,12 +89,12 @@ test('suggestionSuffix: trims what the caret already has', () => {
 });
 
 test('suggest: config.app.suggest takes a model', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-suggest-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-suggest-config-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const config = (suggest: unknown) => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['hello'] },
       discord: { transport: 'file', ownerUserId: 'owner', inbox: '/tmp/in', outbox: '/tmp/out' },
-      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'pal' }, app: { port: 8790, suggest } }));
+      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'heya' }, app: { port: 8790, suggest } }));
     return readConfig(home);
   };
   const model = { provider: 'openai-responses', modelId: 'small', baseUrl: 'https://relay.example', apiKeyEnv: 'KEY', contextWindow: 100000, maxTokens: 1000, reasoning: true, reasoningEffort: 'low' };

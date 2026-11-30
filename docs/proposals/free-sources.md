@@ -12,20 +12,20 @@
 ## 怎么比出来的（design-twice）
 
 - A（Claude）：Claude Code 的 apiKeyHelper 直接读小浣熊 token，daemon 里一个无状态转换口原样转发 Authorization；引导里用 token 直接打一次带工具的请求当「试一下」。
-- B（codex，GPT）：新账号种类 `desktop-model`；daemon 里单独的 127.0.0.1 监听、每个请求现读 token、本机访问另用一把随机钥匙；免费模型准入表；验证走正常任务链路加专用守卫、记进 pal.db。
+- B（codex，GPT）：新账号种类 `desktop-model`；daemon 里单独的 127.0.0.1 监听、每个请求现读 token、本机访问另用一把随机钥匙；免费模型准入表；验证走正常任务链路加专用守卫、记进 heya.db。
 - 评分（只给自己）：①token 落几处、会不会成开放代理 ②老板这台零影响 ③出错说人话、不换收费 ④新增面小（进程、端口、表、接口）⑤验证是真任务 ⑥加一家只改一处。B 在①③⑤胜，A 在④胜，②⑥平。选 B 做底子。
-- 从 A 补的：不新增账号种类——它对 Claude Code 就是一个中转站，`kind: api` 加一个 `free` 字段，现有 api 账号的全部路径（会话 settings、探针、AI 页、座位）照用，只在计费（`cost: free`）和桥启停两处认它；验证不做新接口和数据库记录，改成引导里跑一次 `pal free probe`（真 Claude Code、只给 Read/Edit/Write、在练习目录里干活，Heya 核对文件）。
+- 从 A 补的：不新增账号种类——它对 Claude Code 就是一个中转站，`kind: api` 加一个 `free` 字段，现有 api 账号的全部路径（会话 settings、探针、AI 页、座位）照用，只在计费（`cost: free`）和桥启停两处认它；验证不做新接口和数据库记录，改成引导里跑一次 `heya free probe`（真 Claude Code、只给 Read/Edit/Write、在练习目录里干活，Heya 核对文件）。
 - 否掉的：B 的新账号种类（十几处按种类分支都要改）、经任务系统的验证任务和 `SourceSetupRecord`；A 的「token 进 Claude Code」（Claude Code 跑任意命令，token 不该在它手里）。
 
 ## 1. 用法
 
-朋友：选 AI →「没有模型？先用免费的 · 小浣熊」→ 没装就「去下载小浣熊」，装了没登就「打开小浣熊」，每 2 秒看一次登录文件 → 读到就装 Claude Code、`pal init --agent claude --free xhz`、启动 → 「试一下」跑 `pal free probe` → 过了才算配好。
+朋友：选 AI →「没有模型？先用免费的 · 小浣熊」→ 没装就「去下载小浣熊」，装了没登就「打开小浣熊」，每 2 秒看一次登录文件 → 读到就装 Claude Code、`heya init --agent claude --free xhz`、启动 → 「试一下」跑 `heya free probe` → 过了才算配好。
 
-config.json（`pal init --free xhz` 写，老板这台没有）：
+config.json（`heya init --free xhz` 写，老板这台没有）：
 
 ```jsonc
 "accounts": { "main": { "kind": "api", "agent": "claude", "label": "小浣熊 · 免费", "free": "xhz",
-  "baseUrl": "http://127.0.0.1:8797/free/xhz", "apiKeyCommand": ["/bin/cat", "<PAL_HOME>/free/bridge-key"],
+  "baseUrl": "http://127.0.0.1:8797/free/xhz", "apiKeyCommand": ["/bin/cat", "<HEYA_HOME>/free/bridge-key"],
   "smallModel": "sn-deepseek-v4-1-flash-1017" } },
 // 带 free 的账号校验时必须指向本机桥、钥匙命令只能是 /bin/cat <…>/free/bridge-key；自动排座位时仍记 cost: paid（free+private 在配置里意味着本机模型）。
 "agent": { "kind": "claude", "account": "main", "model": "sn-deepseek-v4-1-flash-1017" }
@@ -55,26 +55,26 @@ export class StreamTranslator { push(chunk: OpenAIChunk): AnthropicEvent[]; end(
 export function upstreamError(status: number, body: string, source: FreeSource): { status: number; type: string; message: string };
 
 // src/free/bridge.ts —— daemon 里单独的 127.0.0.1 监听（不挂 App 的 8790，那个会经中转对外）。
-export function startFreeBridge(o: { port: number; home: string; palHome: string; sources: FreeSourceId[]; fetch?: typeof fetch; log(l: string): void }):
+export function startFreeBridge(o: { port: number; home: string; heyaHome: string; sources: FreeSourceId[]; fetch?: typeof fetch; log(l: string): void }):
   Promise<{ close(): Promise<void>; active(): number }>;
 // 路由 POST /free/<id>/v1/messages、/v1/messages/count_tokens（估算）；要本机钥匙（x-api-key 或 Bearer，常量时间比）；
 // 带 Origin 的请求拒绝（浏览器）；每个来源同一时间只放一个上游请求，其余排队；已开始流式的不重试。
-export function bridgeKey(palHome: string): string;   // <PAL_HOME>/free/bridge-key，0600，daemon 首次起时建，之后不换
+export function bridgeKey(heyaHome: string): string;   // <HEYA_HOME>/free/bridge-key，0600，daemon 首次起时建，之后不换
 
-// src/free/probe.ts —— `pal free probe`（实现时没做 status：Heya 引导自己看登录文件，用不上）。通过后写 <PAL_HOME>/free/probe-ok，Heya 的 Needed 没看到它就接着引导。probe：练习目录 <PAL_HOME>/free/probe-<时间>/，随机内容的 input.txt，
+// src/free/probe.ts —— `heya free probe`（实现时没做 status：Heya 引导自己看登录文件，用不上）。通过后写 <HEYA_HOME>/free/probe-ok，Heya 的 Needed 没看到它就接着引导。probe：练习目录 <HEYA_HOME>/free/probe-<时间>/，随机内容的 input.txt，
 // 跑 claude -p（会话同一份 settings，--allowedTools Read,Edit,Write，--permission-mode acceptEdits），
 // 核对追加行和行数，输出一行 JSON {ok, why?}。
 ```
 
-Go（apps/mac/internal/firstrun/free.go）：`FreeProbe(home) FreeSnapshot`（装没装：/Applications/商汤小浣熊.app；登没登：登录文件有没有 access_token，只看有没有，不读给别处）、`Guide.ChooseFree(ctx)`、试一下调 `pal free probe`。界面 `ui_onboarding_free.go`。
+Go（apps/mac/internal/firstrun/free.go）：`FreeProbe(home) FreeSnapshot`（装没装：/Applications/商汤小浣熊.app；登没登：登录文件有没有 access_token，只看有没有，不读给别处）、`Guide.ChooseFree(ctx)`、试一下调 `heya free probe`。界面 `ui_onboarding_free.go`。
 
 ## 3. 存储
 
-token 只在小浣熊自己的登录文件里，daemon 每个请求现读、只在这个请求的内存里用；不进 config、库、settings、环境、命令行、日志。本机钥匙 `<PAL_HOME>/free/bridge-key` 不是 token，泄露了也只能在这台 Mac 上借道。
+token 只在小浣熊自己的登录文件里，daemon 每个请求现读、只在这个请求的内存里用；不进 config、库、settings、环境、命令行、日志。本机钥匙 `<HEYA_HOME>/free/bridge-key` 不是 token，泄露了也只能在这台 Mac 上借道。
 
 ## 4. 部署
 
-桥端口 = app 端口 + 7（默认 8797），被占就在 daemon 日志和 `pal free status` 里说，不换端口。只在 accounts 里有 `free` 账号时起，老板这台不起。不加 LaunchAgent。
+桥端口 = app 端口 + 7（默认 8797），被占就在 daemon 日志和 `heya free status` 里说，不换端口。只在 accounts 里有 `free` 账号时起，老板这台不起。不加 LaunchAgent。
 
 ## 5. 理由补充
 

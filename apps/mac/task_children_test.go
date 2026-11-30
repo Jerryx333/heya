@@ -12,33 +12,33 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //: a parent in Needs you says which child put it there and why; a child's
 // word on its parent's page says why it waits, or its column.
 func TestTaskChildrenWords(t *testing.T) {
-	parent := palapi.Task{ID: 893, Status: "idle", DisplayState: "waiting", ChildNeeds: []palapi.TaskChild{{ID: 909, Title: "上线验收", Reason: "error"}}}
+	parent := heyaapi.Task{ID: 893, Status: "idle", DisplayState: "waiting", ChildNeeds: []heyaapi.TaskChild{{ID: 909, Title: "上线验收", Reason: "error"}}}
 	if look := taskLook(parent, "waiting", true, true, testNow); look.stuck != "#909" || childNeedPill(parent) != "出错" || childNeedTip(parent) != "子任务 #909「上线验收」：出错" {
 		t.Fatalf("stuck = %q pill %q tip %q", look.stuck, childNeedPill(parent), childNeedTip(parent))
 	}
-	if look := taskLook(palapi.Task{ID: 1, Status: "idle", DisplayState: "error", Stuck: "模型接口出错"}, "error", true, true, testNow); look.stuck != "模型接口出错" {
+	if look := taskLook(heyaapi.Task{ID: 1, Status: "idle", DisplayState: "error", Stuck: "模型接口出错"}, "error", true, true, testNow); look.stuck != "模型接口出错" {
 		t.Fatalf("an errored task keeps its own line: %q", look.stuck)
 	}
 	for _, c := range []struct {
-		child palapi.TaskChild
+		child heyaapi.TaskChild
 		want  string
 	}{
-		{palapi.TaskChild{Column: "you", Reason: "card"}, "等你审批"},
-		{palapi.TaskChild{Column: "you", Reason: "quiet-stuck"}, "卡住"},
-		{palapi.TaskChild{Column: "you", Reason: "decide"}, "要你定"},
-		{palapi.TaskChild{Column: "you", Reason: "halfway"}, "需要你"},
-		{palapi.TaskChild{Column: "running", Reason: "background"}, "进行中"},
-		{palapi.TaskChild{Column: "waiting", Reason: "undelivered"}, "在等别的"},
-		{palapi.TaskChild{Column: "waiting", Reason: "scheduled"}, "在等别的"},
-		{palapi.TaskChild{Column: "done", Reason: "done"}, "做完了"},
-		{palapi.TaskChild{Column: "closed", Reason: "closed"}, "已关闭"},
+		{heyaapi.TaskChild{Column: "you", Reason: "card"}, "等你审批"},
+		{heyaapi.TaskChild{Column: "you", Reason: "quiet-stuck"}, "卡住"},
+		{heyaapi.TaskChild{Column: "you", Reason: "decide"}, "要你定"},
+		{heyaapi.TaskChild{Column: "you", Reason: "halfway"}, "需要你"},
+		{heyaapi.TaskChild{Column: "running", Reason: "background"}, "进行中"},
+		{heyaapi.TaskChild{Column: "waiting", Reason: "undelivered"}, "在等别的"},
+		{heyaapi.TaskChild{Column: "waiting", Reason: "scheduled"}, "在等别的"},
+		{heyaapi.TaskChild{Column: "done", Reason: "done"}, "做完了"},
+		{heyaapi.TaskChild{Column: "closed", Reason: "closed"}, "已关闭"},
 	} {
 		if got := childState(c.child); got != c.want {
 			t.Errorf("%+v: %q, want %q", c.child, got, c.want)
@@ -50,12 +50,12 @@ func TestTaskChildrenWords(t *testing.T) {
 // 在问主任务, while other children there say the group's name.
 func TestTaskBoardChildAsksParent(t *testing.T) {
 	for _, c := range []struct {
-		child palapi.TaskChild
+		child heyaapi.TaskChild
 		want  string
 	}{
-		{palapi.TaskChild{Column: "waiting", Reason: "decide"}, "在问主任务"},
-		{palapi.TaskChild{Column: "waiting", Reason: "do"}, "在问主任务"},
-		{palapi.TaskChild{Column: "waiting", Reason: "scheduled"}, "在等别的"},
+		{heyaapi.TaskChild{Column: "waiting", Reason: "decide"}, "在问主任务"},
+		{heyaapi.TaskChild{Column: "waiting", Reason: "do"}, "在问主任务"},
+		{heyaapi.TaskChild{Column: "waiting", Reason: "scheduled"}, "在等别的"},
 	} {
 		if got := boardLane(c.child); got != "waiting" {
 			t.Errorf("%+v: lane %q, want waiting", c.child, got)
@@ -75,19 +75,19 @@ func TestTaskBoardChildAsksParent(t *testing.T) {
 // child's own page; a child opened from elsewhere shows its parent's
 // page with its row open.
 func TestTaskChildrenOnPage(t *testing.T) {
-	parent := palapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "waiting",
-		Column: "you", ColumnReason: "card", ChildNeeds: []palapi.TaskChild{{ID: 909, Title: "上线验收", Reason: "card"}}}
+	parent := heyaapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "waiting",
+		Column: "you", ColumnReason: "card", ChildNeeds: []heyaapi.TaskChild{{ID: 909, Title: "上线验收", Reason: "card"}}}
 	detail := parent
-	detail.Plan = &palapi.TaskPlan{Done: 6, Total: 7, Steps: []palapi.PlanStep{{Text: "查原因", Done: true}, {Text: "上线"}}}
-	detail.Children = []palapi.TaskChild{
-		{ID: 905, Title: "写测试", Column: "done", Reason: "done", Plan: &palapi.TaskChildPlan{Done: 3, Total: 3}},
-		{ID: 909, Title: "上线验收", Column: "you", Reason: "card", Plan: &palapi.TaskChildPlan{Done: 1, Total: 4}, Machine: "example-mac-b"},
+	detail.Plan = &heyaapi.TaskPlan{Done: 6, Total: 7, Steps: []heyaapi.PlanStep{{Text: "查原因", Done: true}, {Text: "上线"}}}
+	detail.Children = []heyaapi.TaskChild{
+		{ID: 905, Title: "写测试", Column: "done", Reason: "done", Plan: &heyaapi.TaskChildPlan{Done: 3, Total: 3}},
+		{ID: 909, Title: "上线验收", Column: "you", Reason: "card", Plan: &heyaapi.TaskChildPlan{Done: 1, Total: 4}, Machine: "example-mac-b"},
 		{ID: 912, Title: "整理文档", Column: "running", Reason: "running", Step: "改 README 的安装一节"},
 	}
 	// The parent retells a child's end in plain words in its own conversation.
-	timeline := []palapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "写测试那一单做完了：新加的 12 个测试都过了。上线验收还等你在下面批一条命令。"}}
-	api := &testAPI{tasks: []palapi.Task{parent}, task: palapi.TaskDetail{Task: detail, Timeline: timeline}, taskByID: map[int64]palapi.TaskDetail{
-		909: {Task: palapi.Task{ID: 909, Title: "上线验收", Parent: 893}}, 912: {Task: palapi.Task{ID: 912, Title: "整理文档", Parent: 893}}}}
+	timeline := []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "写测试那一单做完了：新加的 12 个测试都过了。上线验收还等你在下面批一条命令。"}}
+	api := &testAPI{tasks: []heyaapi.Task{parent}, task: heyaapi.TaskDetail{Task: detail, Timeline: timeline}, taskByID: map[int64]heyaapi.TaskDetail{
+		909: {Task: heyaapi.Task{ID: 909, Title: "上线验收", Parent: 893}}, 912: {Task: heyaapi.Task{ID: 912, Title: "整理文档", Parent: 893}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := ui.NewTester(h.a.mainView, 1280, 900)
@@ -148,14 +148,14 @@ func TestTaskChildrenOnPage(t *testing.T) {
 	// row open, and the board left shut as the owner had it.
 	h.a.childOpen = map[int64]bool{}
 	h.a.setTaskBoard(893, false)
-	child := palapi.Task{ID: 912, Title: "整理文档", Status: "running", Parent: 893}
+	child := heyaapi.Task{ID: 912, Title: "整理文档", Status: "running", Parent: 893}
 	api.mu.Lock()
-	api.task = palapi.TaskDetail{Task: child}
+	api.task = heyaapi.TaskDetail{Task: child}
 	api.mu.Unlock()
 	h.a.selectTask(912)
 	h.a.state.OpenTask(context.Background(), 912)
 	api.mu.Lock()
-	api.task = palapi.TaskDetail{Task: detail, Timeline: timeline}
+	api.task = heyaapi.TaskDetail{Task: detail, Timeline: timeline}
 	api.mu.Unlock()
 	for tt.Frame(); h.a.sel != taskSel(893) && time.Now().Before(deadline.Add(3*time.Second)); tt.Frame() {
 		time.Sleep(20 * time.Millisecond)
@@ -169,22 +169,22 @@ func TestTaskChildrenOnPage(t *testing.T) {
 }
 
 //: which task shows a card. The server names the top ancestor as the
-// item's task; an older pal names only the subtask, which the list folds into
+// item's task; an older heya names only the subtask, which the list folds into
 // its parent.
 func TestCardOnFoldsSubtaskIntoParent(t *testing.T) {
 	parent, child := int64(893), int64(909)
-	tasks := []palapi.Task{{ID: parent}, {ID: child, Parent: parent}}
-	named := appstate.Card{PendingItem: palapi.PendingItem{Approval: &palapi.Approval{Task: &child}, Task: &parent, Child: &child}}
+	tasks := []heyaapi.Task{{ID: parent}, {ID: child, Parent: parent}}
+	named := appstate.Card{PendingItem: heyaapi.PendingItem{Approval: &heyaapi.Approval{Task: &child}, Task: &parent, Child: &child}}
 	if got := cardOn(named, nil); got != parent {
 		t.Fatalf("the item's task is %d, want %d", got, parent)
 	}
 	if got := cardChild(named, nil); got != child {
 		t.Fatalf("the card's subtask is %d, want %d", got, child)
 	}
-	if got := cardOn(appstate.Card{PendingItem: palapi.PendingItem{Approval: &palapi.Approval{Task: &parent}}}, tasks); got != parent {
+	if got := cardOn(appstate.Card{PendingItem: heyaapi.PendingItem{Approval: &heyaapi.Approval{Task: &parent}}}, tasks); got != parent {
 		t.Fatalf("a task's own card is shown by %d, want %d", got, parent)
 	}
-	if got := cardOn(appstate.Card{PendingItem: palapi.PendingItem{Approval: &palapi.Approval{}}}, tasks); got != 0 {
+	if got := cardOn(appstate.Card{PendingItem: heyaapi.PendingItem{Approval: &heyaapi.Approval{}}}, tasks); got != 0 {
 		t.Fatalf("a card of the main chat is shown by %d", got)
 	}
 }
@@ -197,20 +197,20 @@ func TestCardOnFoldsSubtaskIntoParent(t *testing.T) {
 // its parent a second time.
 func TestChildCardOpensParentPage(t *testing.T) {
 	parent, child := int64(893), int64(909)
-	row := palapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5),
+	row := heyaapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5),
 		DisplayState: "waiting", Column: "you", ColumnReason: "card",
-		ChildNeeds: []palapi.TaskChild{{ID: child, Title: "上线验收", Reason: "card"}}}
+		ChildNeeds: []heyaapi.TaskChild{{ID: child, Title: "上线验收", Reason: "card"}}}
 	detail := row
-	detail.Children = []palapi.TaskChild{
-		{ID: 905, Title: "写测试", Column: "done", Reason: "done", Plan: &palapi.TaskChildPlan{Done: 3, Total: 3}},
-		{ID: child, Title: "上线验收", Column: "you", Reason: "card", Plan: &palapi.TaskChildPlan{Done: 4, Total: 6}, Machine: "example-mac-b"},
+	detail.Children = []heyaapi.TaskChild{
+		{ID: 905, Title: "写测试", Column: "done", Reason: "done", Plan: &heyaapi.TaskChildPlan{Done: 3, Total: 3}},
+		{ID: child, Title: "上线验收", Column: "you", Reason: "card", Plan: &heyaapi.TaskChildPlan{Done: 4, Total: 6}, Machine: "example-mac-b"},
 		{ID: 912, Title: "整理文档", Column: "running", Reason: "running", Step: "改 README 的安装一节"},
 	}
-	timeline := []palapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "写测试那一路做完了：新加的 12 个测试都过了。上线验收还等你在下面批一条命令。"}}
-	card := palapi.PendingItem{Target: "approval", ID: "ap-child", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 907,
-		Approval: &palapi.Approval{ID: "ap-child", Tool: "Bash", Preview: "rm -rf build", ExpiresAt: at(30), Task: &child},
+	timeline := []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "写测试那一路做完了：新加的 12 个测试都过了。上线验收还等你在下面批一条命令。"}}
+	card := heyaapi.PendingItem{Target: "approval", ID: "ap-child", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 907,
+		Approval: &heyaapi.Approval{ID: "ap-child", Tool: "Bash", Preview: "rm -rf build", ExpiresAt: at(30), Task: &child},
 		Task:     &parent, Child: &child}
-	api := &testAPI{tasks: []palapi.Task{row}, task: palapi.TaskDetail{Task: detail, Timeline: timeline}, pending: []palapi.PendingItem{card}}
+	api := &testAPI{tasks: []heyaapi.Task{row}, task: heyaapi.TaskDetail{Task: detail, Timeline: timeline}, pending: []heyaapi.PendingItem{card}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	cards := openCards(h.a.state.Snapshot())
@@ -291,11 +291,11 @@ func TestChildCardOpensParentPage(t *testing.T) {
 // tasks, as it would if only its own cards counted.
 func TestTaskWaitingOnChildCardStaysShown(t *testing.T) {
 	parent, child := int64(893), int64(909)
-	row := palapi.Task{ID: parent, Title: "跨机派单", Status: "idle", CreatedAt: at(-60 * 48), ReportedAt: at(-60 * 30)}
-	card := palapi.PendingItem{Target: "approval", ID: "ap-child", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 907,
-		Approval: &palapi.Approval{ID: "ap-child", Tool: "Bash", Preview: "rm -rf build", ExpiresAt: at(30), Task: &child},
+	row := heyaapi.Task{ID: parent, Title: "跨机派单", Status: "idle", CreatedAt: at(-60 * 48), ReportedAt: at(-60 * 30)}
+	card := heyaapi.PendingItem{Target: "approval", ID: "ap-child", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 907,
+		Approval: &heyaapi.Approval{ID: "ap-child", Tool: "Bash", Preview: "rm -rf build", ExpiresAt: at(30), Task: &child},
 		Task:     &parent, Child: &child}
-	api := &testAPI{tasks: []palapi.Task{row}, task: palapi.TaskDetail{Task: row}, pending: []palapi.PendingItem{card}}
+	api := &testAPI{tasks: []heyaapi.Task{row}, task: heyaapi.TaskDetail{Task: row}, pending: []heyaapi.PendingItem{card}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	s := h.a.state.Snapshot()
@@ -311,8 +311,8 @@ func TestTaskWaitingOnChildCardStaysShown(t *testing.T) {
 // number alone otherwise. The task's own card gets no such line.
 func TestSplitChildCards(t *testing.T) {
 	parent, listed, unlisted := int64(893), int64(909), int64(915)
-	tasks := []palapi.Task{
-		{ID: parent, ChildNeeds: []palapi.TaskChild{{ID: listed, Title: "上线验收"}}},
+	tasks := []heyaapi.Task{
+		{ID: parent, ChildNeeds: []heyaapi.TaskChild{{ID: listed, Title: "上线验收"}}},
 		{ID: listed, Parent: parent},
 		{ID: unlisted, Parent: parent},
 	}
@@ -321,7 +321,7 @@ func TestSplitChildCards(t *testing.T) {
 		if child != nil {
 			task = child
 		}
-		return appstate.Card{PendingItem: palapi.PendingItem{Approval: &palapi.Approval{Task: task}, Task: &parent, Child: child}}
+		return appstate.Card{PendingItem: heyaapi.PendingItem{Approval: &heyaapi.Approval{Task: task}, Task: &parent, Child: child}}
 	}
 	for _, c := range []struct {
 		name  string
@@ -344,17 +344,17 @@ func TestSplitChildCards(t *testing.T) {
 	}
 	// The page's own children carry the title too, for a card the Needs you row
 	// does not know (a question, say).
-	children := []palapi.TaskChild{{ID: unlisted, Title: "对账脚本"}}
+	children := []heyaapi.TaskChild{{ID: unlisted, Title: "对账脚本"}}
 	if got := childCardFrom(unlisted, childCardTitle(children, tasks, parent, unlisted)); got != "子任务 #915「对账脚本」的审批" {
 		t.Errorf("a page-listed subtask line = %q", got)
 	}
 	for _, c := range []struct {
-		child palapi.TaskChild
+		child heyaapi.TaskChild
 		want  string
 	}{
-		{palapi.TaskChild{Plan: &palapi.TaskChildPlan{Done: 4, Total: 6}}, "4/6"},
-		{palapi.TaskChild{Plan: &palapi.TaskChildPlan{}}, ""},
-		{palapi.TaskChild{}, ""},
+		{heyaapi.TaskChild{Plan: &heyaapi.TaskChildPlan{Done: 4, Total: 6}}, "4/6"},
+		{heyaapi.TaskChild{Plan: &heyaapi.TaskChildPlan{}}, ""},
+		{heyaapi.TaskChild{}, ""},
 	} {
 		if got := childProgress(c.child); got != c.want {
 			t.Errorf("progress of %+v = %q, want %q", c.child, got, c.want)
@@ -364,9 +364,9 @@ func TestSplitChildCards(t *testing.T) {
 
 //: a task with no subtasks draws no list.
 func TestNoChildrenNoList(t *testing.T) {
-	task := palapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
-	timeline := []palapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "都做完了。"}}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task, Timeline: timeline}}
+	task := heyaapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
+	timeline := []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "都做完了。"}}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task, Timeline: timeline}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(893)
@@ -387,20 +387,20 @@ func TestNoChildrenNoList(t *testing.T) {
 // shows the child's whole conversation in a layer over the parent's page, with
 // a box to speak to the child, and 关闭记录 leaves the parent's page as it was.
 func TestChildRowShowsStepsReportAndRecord(t *testing.T) {
-	parent := palapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
+	parent := heyaapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
 	detail := parent
-	detail.Children = []palapi.TaskChild{{ID: 909, Title: "上线验收", Column: "running", Reason: "running", Plan: &palapi.TaskChildPlan{Done: 1, Total: 3}, Machine: "example-mac-b"}}
+	detail.Children = []heyaapi.TaskChild{{ID: 909, Title: "上线验收", Column: "running", Reason: "running", Plan: &heyaapi.TaskChildPlan{Done: 1, Total: 3}, Machine: "example-mac-b"}}
 	long := "第一段：已经把新版换到两台电脑上。" + strings.Repeat("核对日志里没有报错。", 40) + "结尾：等重启。"
-	child := palapi.TaskDetail{
-		Task: palapi.Task{ID: 909, Title: "上线验收", Status: "running", Parent: 893, Plan: &palapi.TaskPlan{Done: 1, Total: 3,
-			Steps: []palapi.PlanStep{{Text: "换新版", Done: true}, {Text: "重启后台"}, {Text: "核对日志"}}}},
-		Timeline: []palapi.TaskTimelineEntry{
+	child := heyaapi.TaskDetail{
+		Task: heyaapi.Task{ID: 909, Title: "上线验收", Status: "running", Parent: 893, Plan: &heyaapi.TaskPlan{Done: 1, Total: 3,
+			Steps: []heyaapi.PlanStep{{Text: "换新版", Done: true}, {Text: "重启后台"}, {Text: "核对日志"}}}},
+		Timeline: []heyaapi.TaskTimelineEntry{
 			{Kind: "owner", At: at(-20), Text: "把新版换上去再核对一遍。"},
 			{Kind: "report", At: at(-15), Text: "先换了本机这台。"},
 			{Kind: "report", At: at(-6), Text: long},
 		}}
-	api := &testAPI{tasks: []palapi.Task{parent}, task: palapi.TaskDetail{Task: detail, Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "主任务的回报。"}}},
-		taskByID: map[int64]palapi.TaskDetail{909: child}}
+	api := &testAPI{tasks: []heyaapi.Task{parent}, task: heyaapi.TaskDetail{Task: detail, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "主任务的回报。"}}},
+		taskByID: map[int64]heyaapi.TaskDetail{909: child}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(893)
@@ -490,14 +490,14 @@ func TestChildRowShowsStepsReportAndRecord(t *testing.T) {
 // a narrow window looks the same shut, and the line still opens it.
 func TestTaskBoardShutsAndOpensNarrow(t *testing.T) {
 	parent, child := int64(893), int64(909)
-	row := palapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
+	row := heyaapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
 	detail := row
-	detail.Children = []palapi.TaskChild{
+	detail.Children = []heyaapi.TaskChild{
 		{ID: 905, Title: "写测试", Column: "running", Reason: "running"},
 		{ID: child, Title: "上线验收", Column: "you", Reason: "card"},
 		{ID: 912, Title: "整理文档", Column: "done", Reason: "done"},
 	}
-	api := &testAPI{tasks: []palapi.Task{row}, task: palapi.TaskDetail{Task: detail, Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "主任务的回报。"}}}}
+	api := &testAPI{tasks: []heyaapi.Task{row}, task: heyaapi.TaskDetail{Task: detail, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "主任务的回报。"}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(parent)
@@ -563,15 +563,15 @@ func TestTaskBoardShutsAndOpensNarrow(t *testing.T) {
 // belongs to the one task on screen; drawing another task forgets it.
 func TestTaskBoardOpenShutOnTaskSwitch(t *testing.T) {
 	taskA, taskB := int64(1014), int64(1060)
-	rowA := palapi.Task{ID: taskA, Title: "甲任务", Status: "idle", DisplayState: "waiting"}
-	rowB := palapi.Task{ID: taskB, Title: "乙任务", Status: "idle", DisplayState: "waiting"}
+	rowA := heyaapi.Task{ID: taskA, Title: "甲任务", Status: "idle", DisplayState: "waiting"}
+	rowB := heyaapi.Task{ID: taskB, Title: "乙任务", Status: "idle", DisplayState: "waiting"}
 	detailA, detailB := rowA, rowB
-	detailA.Children = []palapi.TaskChild{{ID: 2001, Title: "甲的子任务", Column: "you", Reason: "card"}}
-	detailB.Children = []palapi.TaskChild{{ID: 2002, Title: "乙的子任务", Column: "you", Reason: "card"}}
+	detailA.Children = []heyaapi.TaskChild{{ID: 2001, Title: "甲的子任务", Column: "you", Reason: "card"}}
+	detailB.Children = []heyaapi.TaskChild{{ID: 2002, Title: "乙的子任务", Column: "you", Reason: "card"}}
 	api := &testAPI{
-		tasks:    []palapi.Task{rowA, rowB},
-		task:     palapi.TaskDetail{Task: detailA},
-		taskByID: map[int64]palapi.TaskDetail{taskA: {Task: detailA}, taskB: {Task: detailB}},
+		tasks:    []heyaapi.Task{rowA, rowB},
+		task:     heyaapi.TaskDetail{Task: detailA},
+		taskByID: map[int64]heyaapi.TaskDetail{taskA: {Task: detailA}, taskB: {Task: detailB}},
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -621,7 +621,7 @@ func TestTaskBoardIgnoresOldBoardOpenByOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.a.loadTaskPage()
-	children := []palapi.TaskChild{{ID: 909, Title: "子任务", Column: "you", Reason: "card"}}
+	children := []heyaapi.TaskChild{{ID: 909, Title: "子任务", Column: "you", Reason: "card"}}
 	for _, id := range []int64{893, 1060, 949} {
 		if h.a.taskBoardShown(id, children) {
 			t.Fatalf("task %d came in open from an old boardOpenByOwner", id)
@@ -660,13 +660,13 @@ func TestTaskPageSaveDropsBoardOpenByOwner(t *testing.T) {
 // owner's board choice.
 func TestTaskBoardNewChildCardKeepsShut(t *testing.T) {
 	parent, child := int64(893), int64(909)
-	row := palapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5),
+	row := heyaapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5),
 		DisplayState: "waiting", Column: "you", ColumnReason: "card",
-		ChildNeeds: []palapi.TaskChild{{ID: child, Title: "上线验收", Reason: "card"}}}
+		ChildNeeds: []heyaapi.TaskChild{{ID: child, Title: "上线验收", Reason: "card"}}}
 	detail := row
-	detail.Children = []palapi.TaskChild{{ID: child, Title: "上线验收", Column: "running", Reason: "running"}}
-	api := &testAPI{tasks: []palapi.Task{row}, task: palapi.TaskDetail{Task: detail,
-		Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "主任务的回报。"}}}}
+	detail.Children = []heyaapi.TaskChild{{ID: child, Title: "上线验收", Column: "running", Reason: "running"}}
+	api := &testAPI{tasks: []heyaapi.Task{row}, task: heyaapi.TaskDetail{Task: detail,
+		Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "主任务的回报。"}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(parent)
@@ -680,8 +680,8 @@ func TestTaskBoardNewChildCardKeepsShut(t *testing.T) {
 		t.Fatalf("the board opened by itself: %q", tt.Texts())
 	}
 	// The card arrives while the board is shut.
-	later := palapi.PendingItem{Target: "approval", ID: "ap-later", Outlet: "app", CreatedAt: at(-1), ExpiresAt: at(30), EventID: 908,
-		Approval: &palapi.Approval{ID: "ap-later", Tool: "Bash", Preview: "rm -rf build", ExpiresAt: at(30), Task: &child},
+	later := heyaapi.PendingItem{Target: "approval", ID: "ap-later", Outlet: "app", CreatedAt: at(-1), ExpiresAt: at(30), EventID: 908,
+		Approval: &heyaapi.Approval{ID: "ap-later", Tool: "Bash", Preview: "rm -rf build", ExpiresAt: at(30), Task: &child},
 		Task:     &parent, Child: &child}
 	api.mu.Lock()
 	api.pending = append(api.pending, later)
@@ -706,13 +706,13 @@ func TestTaskBoardNewChildCardKeepsShut(t *testing.T) {
 // group.
 func TestTaskBoardHeaderCountAndDoneChild(t *testing.T) {
 	parent := int64(893)
-	row := palapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
+	row := heyaapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
 	detail := row
-	detail.Children = []palapi.TaskChild{
+	detail.Children = []heyaapi.TaskChild{
 		{ID: 905, Title: "写测试", Column: "done", Reason: "done"},
 		{ID: 912, Title: "整理文档", Column: "running", Reason: "running"},
 	}
-	api := &testAPI{tasks: []palapi.Task{row}, task: palapi.TaskDetail{Task: detail, Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "主任务的回报。"}}}}
+	api := &testAPI{tasks: []heyaapi.Task{row}, task: heyaapi.TaskDetail{Task: detail, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-5), Text: "主任务的回报。"}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(parent)
@@ -746,27 +746,27 @@ func TestTaskBoardHeaderCountAndDoneChild(t *testing.T) {
 //: a card in 在做 says how long it has not moved, gray from 15 minutes
 // and in the accent from 30, in whole hours once it is an hour; 在等别的 says
 // none, nor does a card in 轮到你 or 做完了, and a child from an
-// older pal without the time says nothing.
+// older heya without the time says nothing.
 func TestTaskBoardQuietAges(t *testing.T) {
 	for _, c := range []struct {
-		child  palapi.TaskChild
+		child  heyaapi.TaskChild
 		want   string
 		stuck  bool
 		reason string
 	}{
-		{palapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-18 * time.Minute).UnixMilli()}, "18 分钟没动静", false, "running, 18 minutes"},
-		{palapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-20 * time.Minute).UnixMilli()}, "20 分钟没动静", false, "nothing running, 20 minutes"},
-		{palapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-32 * time.Minute).UnixMilli()}, "◷ 卡住 32 分钟", true, "running, 32 minutes"},
-		{palapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-2 * time.Hour).UnixMilli()}, "◷ 卡住 2 小时", true, "running, 2 hours"},
-		{palapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-75 * time.Minute).UnixMilli()}, "◷ 卡住 1 小时", true, "running, 75 minutes"},
-		{palapi.TaskChild{Column: "waiting", LastActionAt: testNow.Add(-32 * time.Minute).UnixMilli()}, "", false, "在等别的 says no quiet"},
-		{palapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-9 * time.Minute).UnixMilli()}, "", false, "before 15 minutes"},
-		{palapi.TaskChild{Column: "running"}, "", false, "an older pal has no time"},
-		{palapi.TaskChild{Column: "running", Reason: "running", LastActionAt: testNow.Add(-40 * time.Minute).UnixMilli()}, "", false, "a turn under way is not quiet"},
-		{palapi.TaskChild{Column: "running", Reason: "background", LastActionAt: testNow.Add(-40 * time.Minute).UnixMilli(),
-			Background: []palapi.TaskBackground{{Kind: "command", Label: "codex 复审", StartedAt: testNow.Add(-3 * time.Minute).UnixMilli()}}}, "", false, "background says what runs, not quiet"},
-		{palapi.TaskChild{Column: "you", Reason: "card", LastActionAt: testNow.Add(-40 * time.Minute).UnixMilli()}, "", false, "not a working card"},
-		{palapi.TaskChild{Column: "done", LastActionAt: testNow.Add(-40 * time.Minute).UnixMilli()}, "", false, "a finished card"},
+		{heyaapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-18 * time.Minute).UnixMilli()}, "18 分钟没动静", false, "running, 18 minutes"},
+		{heyaapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-20 * time.Minute).UnixMilli()}, "20 分钟没动静", false, "nothing running, 20 minutes"},
+		{heyaapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-32 * time.Minute).UnixMilli()}, "◷ 卡住 32 分钟", true, "running, 32 minutes"},
+		{heyaapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-2 * time.Hour).UnixMilli()}, "◷ 卡住 2 小时", true, "running, 2 hours"},
+		{heyaapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-75 * time.Minute).UnixMilli()}, "◷ 卡住 1 小时", true, "running, 75 minutes"},
+		{heyaapi.TaskChild{Column: "waiting", LastActionAt: testNow.Add(-32 * time.Minute).UnixMilli()}, "", false, "在等别的 says no quiet"},
+		{heyaapi.TaskChild{Column: "running", LastActionAt: testNow.Add(-9 * time.Minute).UnixMilli()}, "", false, "before 15 minutes"},
+		{heyaapi.TaskChild{Column: "running"}, "", false, "an older heya has no time"},
+		{heyaapi.TaskChild{Column: "running", Reason: "running", LastActionAt: testNow.Add(-40 * time.Minute).UnixMilli()}, "", false, "a turn under way is not quiet"},
+		{heyaapi.TaskChild{Column: "running", Reason: "background", LastActionAt: testNow.Add(-40 * time.Minute).UnixMilli(),
+			Background: []heyaapi.TaskBackground{{Kind: "command", Label: "codex 复审", StartedAt: testNow.Add(-3 * time.Minute).UnixMilli()}}}, "", false, "background says what runs, not quiet"},
+		{heyaapi.TaskChild{Column: "you", Reason: "card", LastActionAt: testNow.Add(-40 * time.Minute).UnixMilli()}, "", false, "not a working card"},
+		{heyaapi.TaskChild{Column: "done", LastActionAt: testNow.Add(-40 * time.Minute).UnixMilli()}, "", false, "a finished card"},
 	} {
 		text, stuck := boardQuiet(c.child, testNow)
 		if text != c.want || stuck != c.stuck {
@@ -780,19 +780,19 @@ func TestTaskBoardQuietAges(t *testing.T) {
 // age. The server sends what a child left running (services out).
 func TestTaskBoardBackground(t *testing.T) {
 	cases := []struct {
-		child palapi.TaskChild
+		child heyaapi.TaskChild
 		want  string
 	}{
-		{palapi.TaskChild{Column: "running", Reason: "background", Background: []palapi.TaskBackground{
+		{heyaapi.TaskChild{Column: "running", Reason: "background", Background: []heyaapi.TaskBackground{
 			{Kind: "agent", Label: "codex 复审", StartedAt: testNow.Add(-3 * time.Minute).UnixMilli()}}}, "后台在跑：codex 复审 · 3 分钟"},
-		{palapi.TaskChild{Column: "running", Reason: "background", Background: []palapi.TaskBackground{
+		{heyaapi.TaskChild{Column: "running", Reason: "background", Background: []heyaapi.TaskBackground{
 			{Kind: "command", Label: "xcodebuild", StartedAt: testNow.Add(-75 * time.Minute).UnixMilli()}}}, "后台在跑：xcodebuild · 1 小时 15 分"},
-		{palapi.TaskChild{Column: "running", Reason: "running", Background: []palapi.TaskBackground{
+		{heyaapi.TaskChild{Column: "running", Reason: "running", Background: []heyaapi.TaskBackground{
 			{Kind: "agent", Label: "codex 复审", StartedAt: testNow.Add(-3 * time.Minute).UnixMilli()}}}, "后台在跑：codex 复审 · 3 分钟"},
-		{palapi.TaskChild{Column: "waiting", Reason: "scheduled", Background: []palapi.TaskBackground{
+		{heyaapi.TaskChild{Column: "waiting", Reason: "scheduled", Background: []heyaapi.TaskBackground{
 			{Kind: "agent", Label: "codex 复审", StartedAt: testNow.Add(-3 * time.Minute).UnixMilli()}}}, ""},
-		{palapi.TaskChild{Column: "running", Reason: "background"}, ""},
-		{palapi.TaskChild{Column: "done", Reason: "background", Background: []palapi.TaskBackground{
+		{heyaapi.TaskChild{Column: "running", Reason: "background"}, ""},
+		{heyaapi.TaskChild{Column: "done", Reason: "background", Background: []heyaapi.TaskBackground{
 			{Kind: "agent", Label: "codex 复审", StartedAt: testNow.Add(-3 * time.Minute).UnixMilli()}}}, ""},
 	}
 	for _, c := range cases {
@@ -805,10 +805,10 @@ func TestTaskBoardBackground(t *testing.T) {
 //: a parent's row in the left column ends with its children's bar and
 // 做完/总数; a task without children has neither.
 func TestTaskBoardRowCounts(t *testing.T) {
-	parent := palapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done",
-		ChildCounts: &palapi.TaskChildCounts{You: 1, Running: 1, Waiting: 1, Done: 1, Total: 4}}
-	other := palapi.Task{ID: 901, Title: "整理周报", Status: "idle", Dir: "pal", CreatedAt: at(-40), ReportedAt: at(-12), DisplayState: "done"}
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{parent, other}}, true)
+	parent := heyaapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done",
+		ChildCounts: &heyaapi.TaskChildCounts{You: 1, Running: 1, Waiting: 1, Done: 1, Total: 4}}
+	other := heyaapi.Task{ID: 901, Title: "整理周报", Status: "idle", Dir: "heya", CreatedAt: at(-40), ReportedAt: at(-12), DisplayState: "done"}
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{parent, other}}, true)
 	h.waitReady(t)
 	tt := h.main(t)
 	tt.Frame()
@@ -821,16 +821,16 @@ func TestTaskBoardRowCounts(t *testing.T) {
 // 老板  真机：「在弹层里滚动时，下面的任务页跟着动了」. Scrolling over the
 // child's record moves the record only, at its top and its end too.
 func TestChildRecordScrollStaysInTheLayer(t *testing.T) {
-	parent := palapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
+	parent := heyaapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
 	detail := parent
-	detail.Children = []palapi.TaskChild{{ID: 909, Title: "上线验收", Column: "running", Reason: "running"}}
-	var page, record []palapi.TaskTimelineEntry
+	detail.Children = []heyaapi.TaskChild{{ID: 909, Title: "上线验收", Column: "running", Reason: "running"}}
+	var page, record []heyaapi.TaskTimelineEntry
 	for i := range 40 {
-		page = append(page, palapi.TaskTimelineEntry{Kind: "report", At: at(-100 + i), Text: fmt.Sprintf("主任务第 %d 条回报。", i)})
-		record = append(record, palapi.TaskTimelineEntry{Kind: "report", At: at(-100 + i), Text: fmt.Sprintf("子任务第 %d 条回报。", i)})
+		page = append(page, heyaapi.TaskTimelineEntry{Kind: "report", At: at(-100 + i), Text: fmt.Sprintf("主任务第 %d 条回报。", i)})
+		record = append(record, heyaapi.TaskTimelineEntry{Kind: "report", At: at(-100 + i), Text: fmt.Sprintf("子任务第 %d 条回报。", i)})
 	}
-	api := &testAPI{tasks: []palapi.Task{parent}, task: palapi.TaskDetail{Task: detail, Timeline: page},
-		taskByID: map[int64]palapi.TaskDetail{909: {Task: palapi.Task{ID: 909, Title: "上线验收", Status: "idle", Parent: 893}, Timeline: record}}}
+	api := &testAPI{tasks: []heyaapi.Task{parent}, task: heyaapi.TaskDetail{Task: detail, Timeline: page},
+		taskByID: map[int64]heyaapi.TaskDetail{909: {Task: heyaapi.Task{ID: 909, Title: "上线验收", Status: "idle", Parent: 893}, Timeline: record}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(893)
@@ -908,7 +908,7 @@ func TestChildRecordScrollStaysInTheLayer(t *testing.T) {
 	// nor does a report arriving on the page while the layer is over it.
 	h.a.sendTaskMessage(909, "先别重启", nil, nil, "action")
 	api.mu.Lock()
-	api.task.Timeline = append(api.task.Timeline, palapi.TaskTimelineEntry{Kind: "report", At: at(0), Text: "主任务新来的回报。"})
+	api.task.Timeline = append(api.task.Timeline, heyaapi.TaskTimelineEntry{Kind: "report", At: at(0), Text: "主任务新来的回报。"})
 	api.mu.Unlock()
 	h.a.state.RefreshTask(context.Background(), 893)
 	for range 30 {
@@ -923,7 +923,7 @@ func TestChildRecordScrollStaysInTheLayer(t *testing.T) {
 func TestPromotedClosedTaskRowAt(t *testing.T) {
 	for _, column := range []string{"you", "running", "closed", ""} {
 		closed := at(-30)
-		task := palapi.Task{ID: 1, Status: "closed", Column: column, ClosedAt: &closed, ReportedAt: at(-5)}
+		task := heyaapi.Task{ID: 1, Status: "closed", Column: column, ClosedAt: &closed, ReportedAt: at(-5)}
 		want := taskLastAt(task)
 		if column == "closed" || column == "" {
 			want = taskClosedAt(task)
@@ -935,21 +935,21 @@ func TestPromotedClosedTaskRowAt(t *testing.T) {
 }
 
 func TestChildNeedOwnerQuestions(t *testing.T) {
-	if got := childState(palapi.TaskChild{Reason: "decide"}); got != "在问主任务" {
+	if got := childState(heyaapi.TaskChild{Reason: "decide"}); got != "在问主任务" {
 		t.Errorf("legacy decide: %s", got)
 	}
-	if got := childState(palapi.TaskChild{Reason: "reopened"}); got != "做完了" {
+	if got := childState(heyaapi.TaskChild{Reason: "reopened"}); got != "做完了" {
 		t.Errorf("legacy reopened: %s", got)
 	}
 	for reason, want := range map[string]string{"decide": "要你定", "do": "要你做", "reopened": "重新打开了"} {
-		child := palapi.TaskChild{ID: 1, Column: "you", Reason: reason}
-		if got := childNeedPill(palapi.Task{ChildNeeds: []palapi.TaskChild{child}}); got != want {
+		child := heyaapi.TaskChild{ID: 1, Column: "you", Reason: reason}
+		if got := childNeedPill(heyaapi.Task{ChildNeeds: []heyaapi.TaskChild{child}}); got != want {
 			t.Errorf("%s: %s, want %s", reason, got, want)
 		}
 		if got := boardState(child); got != want {
 			t.Errorf("board %s: %s", reason, got)
 		}
-		if got := childNeedTip(palapi.Task{ChildNeeds: []palapi.TaskChild{child}}); !strings.HasSuffix(got, want) {
+		if got := childNeedTip(heyaapi.Task{ChildNeeds: []heyaapi.TaskChild{child}}); !strings.HasSuffix(got, want) {
 			t.Errorf("tip %s: %s", reason, got)
 		}
 	}

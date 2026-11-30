@@ -1,23 +1,23 @@
 import { localSocketPath } from '../src/channels/app/origin.ts';
 import { appDemo, DEMO_COMMANDS, seedDemoMemory, taskDemo } from './app-dev-demo.ts';
-// A pal App server for building the iOS App against, with no daemon, model,
+// A heya App server for building the iOS App against, with no daemon, model,
 // Discord or agent behind it: the real App channel (pairing, signatures,
-// history, events) over its own throwaway pal home, and a fake agent that
+// history, events) over its own throwaway heya home, and a fake agent that
 // answers each App message a second later with 「收到：<its first 40 characters>」
 // through the store's normal reply path, so the App sees `in` and `out` events.
 //
 // Run:   /opt/homebrew/bin/node scripts/app-dev-server.ts [--port 8791] [--home DIR] [--url URL] [--no-pair] [--no-startup-wait]
 //   --port             port on 127.0.0.1 (default 8791, away from a live daemon's)
-//   --home             pal home to keep devices and events in across runs (default:
+//   --home             heya home to keep devices and events in across runs (default:
 //                      a new temporary directory, printed so it can be reused);
-//                      never ~/.pal, never a directory with a config.json
+//                      never ~/.heya, never a directory with a config.json
 //   --url              the address written into the pairing string (default
 //                      http://127.0.0.1:<port>, which the iOS Simulator reaches)
 //   --no-pair          skip pairing at startup (devices from an earlier run in --home still work)
 //   --no-startup-wait  serve at once instead of answering 503 starting for the first minute
 // At startup it prints a pairing string: paste it into the App, compare the
 // fingerprint and type y here. Ctrl-C stops the server.
-// Not part of pal: the daemon does not import it and npm test does not run it.
+// Not part of heya: the daemon does not import it and npm test does not run it.
 import { existsSync, mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -48,9 +48,9 @@ const port = Number(values.port);
 if (!/^[1-9][0-9]*$/.test(values.port) || port < 1024 || port > 65535) fail('--port must be 1024–65535');
 if (values.url !== undefined && !/^https?:\/\/[^\s/]+(?:\/[^\s]*[^\s/])?$/.test(values.url)) fail('--url must start with http:// or https:// and not end with /');
 
-// Never the real pal home: not ~/.pal or anything in it, through symlinks too,
+// Never the real heya home: not ~/.heya or anything in it, through symlinks too,
 // checked before anything is created; and no directory with a config.json.
-const palDir = join(homedir(), '.pal');
+const heyaDir = join(homedir(), '.heya');
 const within = (path: string, dir: string) => {
   const rest = relative(dir, path);
   return !(rest === '..' || rest.startsWith(`..${sep}`) || isAbsolute(rest));
@@ -61,25 +61,25 @@ const landing = (path: string): string => {
   for (let parent = dirname(path); !existsSync(path) && parent !== path; parent = dirname(path)) { rest.unshift(basename(path)); path = parent; }
   return join(realpathSync(path), ...rest);
 };
-const palHome = (path: string) => within(path, palDir) || within(landing(path), landing(palDir));
+const heyaHome = (path: string) => within(path, heyaDir) || within(landing(path), landing(heyaDir));
 let home: string;
-if (values.home === undefined) home = mkdtempSync(join(tmpdir(), 'pal-app-dev-'));
+if (values.home === undefined) home = mkdtempSync(join(tmpdir(), 'heya-app-dev-'));
 else {
-  const refuse = '--home must not be a pal home: use an empty directory or one an earlier dev server made';
+  const refuse = '--home must not be a heya home: use an empty directory or one an earlier dev server made';
   home = resolve(values.home);
-  if (palHome(home)) fail(refuse);
+  if (heyaHome(home)) fail(refuse);
   mkdirSync(home, { recursive: true, mode: 0o700 });
   home = realpathSync(home);
-  if (palHome(home) || existsSync(join(home, 'config.json'))) fail(refuse);
+  if (heyaHome(home) || existsSync(join(home, 'config.json'))) fail(refuse);
 }
 console.log(`Heya dev server home: ${home}`);
 
-const store = new Store(join(home, 'pal.db'));
+const store = new Store(join(home, 'heya.db'));
 store.setEventOutlets({ ownerUserId: OWNER });
 // The fake agent's main session, so replies go through the normal path.
 let session = store.currentAgentSession('main');
 if (!session) {
-  session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-app-dev', cwd: home, tokenHash: '0'.repeat(64) });
+  session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-app-dev', cwd: home, tokenHash: '0'.repeat(64) });
   store.setAgentSessionStatus(session.id, 'active');
 }
 let sessionRow = session.id;

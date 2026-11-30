@@ -1,6 +1,6 @@
 ---
 name: english-course
-description: "帮用户做一门英语练习课时用：用户说「帮我做一门 XX 的英语课」「做几句出差点餐、开会、面试用的英语」「把这段英文做成课」时，先问清主题或场景和句数（场景课 8–12 句，或用户贴的英文），可以先在会话里列句子给用户挑，再用 `pal plugins --json` 找到英语服务的地址，调建课接口生成、轮询进度、失败重试，做完告诉用户去 English →「自由练」→「课程」选「自己做的」→「课」选这门课。用户要的是英文配中文的翻译、要上传课程文件、要英语以外的语言时不用这个技能，照「用户要别的」一节说明现在只能这样做。Use when the user wants an English practice course built from a topic, a scene, or pasted English text."
+description: "帮用户做一门英语练习课时用：用户说「帮我做一门 XX 的英语课」「做几句出差点餐、开会、面试用的英语」「把这段英文做成课」时，先问清主题或场景和句数（场景课 8–12 句，或用户贴的英文），可以先在会话里列句子给用户挑，再用 `heya plugins --json` 找到英语服务的地址，调建课接口生成、轮询进度、失败重试，做完告诉用户去 English →「自由练」→「课程」选「自己做的」→「课」选这门课。用户要的是英文配中文的翻译、要上传课程文件、要英语以外的语言时不用这个技能，照「用户要别的」一节说明现在只能这样做。Use when the user wants an English practice course built from a topic, a scene, or pasted English text."
 ---
 
 # 做一门英语课
@@ -22,7 +22,7 @@ description: "帮用户做一门英语练习课时用：用户说「帮我做一
 ## 找到英语服务（不要猜端口）
 
 ```
-pal plugins --json
+heya plugins --json
 ```
 
 - 在结果的 `plugins` 里找 `"name": "english"`，用它的 `url`；不要假设某个固定端口，以这里给的为准。下面把它叫作 `<英语服务>`。
@@ -105,7 +105,7 @@ Skill 里对用户只说人话，错误码和原始 JSON 自己看，不要贴�
 
 ## 自检
 
-- [ ] 用的是 `pal plugins --json` 给的地址，不是猜的端口。
+- [ ] 用的是 `heya plugins --json` 给的地址，不是猜的端口。
 - [ ] 建课前 `GET /api/packs` 成功。
 - [ ] 建课返回 202，拿到了 `job.id`。
 - [ ] 轮询到 `done`；没成的话，`failed` 的原因已经用人话告诉用户。

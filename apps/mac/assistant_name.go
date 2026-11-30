@@ -3,13 +3,13 @@ package main
 import (
 	"errors"
 	"os"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 	"path/filepath"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 // assistantNameMaxRunes is the most Unicode characters a name may hold.

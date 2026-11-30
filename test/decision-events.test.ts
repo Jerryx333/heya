@@ -15,12 +15,12 @@ import { Store, counts, decidedMessage, type AgentQuestion, type AgentQuestionIt
 const OWNER = '111', HOME = '222', OTHER = '333';
 // The owner DM and the home channel are the owner's outlets; OTHER is only allowed.
 const DM = OWNER, HOME_OUTLET = `channel:${HOME}`, OTHER_OUTLET = `channel:${OTHER}`;
-const config: DiscordConfig = { transport: 'discord', ownerUserId: OWNER, tokenEnv: 'PAL_UNIT_DISCORD_TOKEN', allowedChannelIds: [HOME, OTHER], homeChannelId: HOME };
+const config: DiscordConfig = { transport: 'discord', ownerUserId: OWNER, tokenEnv: 'HEYA_UNIT_DISCORD_TOKEN', allowedChannelIds: [HOME, OTHER], homeChannelId: HOME };
 const SECRET = 'sk-abcdef1234567890';
 
 type Payload = { content: string; components: ApprovalButtons };
 type Edit = { to: string; messageId: string; content: string; components?: ApprovalButtons };
-// Discord as pal's client sees it: every send gets a message ID; edits are recorded.
+// Discord as heya's client sees it: every send gets a message ID; edits are recorded.
 class FakeClient implements DiscordClient {
   userId = 'bot';
   sends: { to: string; content: string; components?: ApprovalButtons }[] = [];
@@ -50,13 +50,13 @@ const forbidden = () => Object.assign(new Error('Missing Access'), { status: 403
 
 // A store with the owner's outlets set, a main session and a Discord channel over the fake client.
 function fixture(t: TestContext, outlets = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-decision-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-decision-'));
+  const store = new Store(join(home, 'heya.db'));
   const client = new FakeClient();
   const channel = new DiscordChannel(config, client, () => {}, store);
   t.after(async () => { await channel.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
   if (outlets) store.setEventOutlets({ ownerUserId: OWNER, homeChannelId: HOME });
-  const main = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-d', cwd: home, tokenHash: hashAgentToken('fake-decision-token') });
+  const main = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-d', cwd: home, tokenHash: hashAgentToken('fake-decision-token') });
   let serial = 0;
   return {
     store, client, channel,
@@ -81,7 +81,7 @@ function fixture(t: TestContext, outlets = true) {
     watermark: () => store.eventBounds().watermark,
     events: (after: number) => store.eventsAfter(after, 100).map(event => ({ kind: event.kind, outlet: event.outlet, text: event.text, data: event.data })),
     edits: () => store.edits(),
-    // Nothing pal keeps of the messages, edits included, holds the secret.
+    // Nothing heya keeps of the messages, edits included, holds the secret.
     clean: () => assert.ok(![...store.list(), ...store.edits()].some(row => row.content.includes(SECRET))),
   };
 }
@@ -89,8 +89,8 @@ type Fixture = ReturnType<typeof fixture>;
 
 type ApprovalCase = { name: string; approved?: true; act(f: Fixture, approval: Approval, platformId: string): unknown; button?: true; status: string; via: string; text: string };
 const APPROVAL_CASES: ApprovalCase[] = [
-  { name: 'a button approve', button: true, act: (f, approval) => f.press(`pal:approve:${approval.id}`), status: 'approved', via: 'discord', text: '✅ 已批准' },
-  { name: 'a button reject', button: true, act: (f, approval) => f.press(`pal:reject:${approval.id}`), status: 'rejected', via: 'discord', text: '❌ 已拒绝' },
+  { name: 'a button approve', button: true, act: (f, approval) => f.press(`heya:approve:${approval.id}`), status: 'approved', via: 'discord', text: '✅ 已批准' },
+  { name: 'a button reject', button: true, act: (f, approval) => f.press(`heya:reject:${approval.id}`), status: 'rejected', via: 'discord', text: '❌ 已拒绝' },
   // As the App's card will decide in phase 2: a reason, one line of at most 200.
   { name: 'a reject with a reason', act: (f, approval) => assert.ok(f.store.decideApproval(approval.id, 'reject', OWNER, OWNER, Date.now(),
     `先备份 ${SECRET}\n\n${'很'.repeat(300)}`, 'app')), status: 'rejected', via: 'app', text: `❌ 已拒绝：先备份 *** ${'很'.repeat(192)}` },
@@ -102,7 +102,7 @@ const APPROVAL_CASES: ApprovalCase[] = [
     status: 'expired', via: 'timeout', text: '⌛ 过期没批，这条命令没有执行' },
   { name: 'its hook going away', act: (f, approval) => f.store.voidApproval(approval.id), status: 'voided', via: 'system', text: '没回答，这条命令没有执行' },
   { name: 'its hook going away after the approval', approved: true, act: (f, approval) => f.store.voidApproval(approval.id),
-    status: 'voided', via: 'system', text: '批准了，但 pal 那边已经不等了，没有执行' },
+    status: 'voided', via: 'system', text: '批准了，但 heya 那边已经不等了，没有执行' },
 ];
 
 for (const c of APPROVAL_CASES) test(`approval: ${c.name} writes one decision event and edits the Discord message to what was asked plus the result, without buttons`, async t => {
@@ -128,7 +128,7 @@ for (const c of APPROVAL_CASES) test(`approval: ${c.name} writes one decision ev
   f.store.expireApprovals(approval.expiresAt);
   f.store.voidAgentApprovals();
   // A late press shows what was decided, as the edit does, and changes nothing.
-  for (const press of ['approve', 'reject']) assert.deepEqual(await f.press(`pal:${press}:${approval.id}`), { content, components: [] });
+  for (const press of ['approve', 'reject']) assert.deepEqual(await f.press(`heya:${press}:${approval.id}`), { content, components: [] });
   assert.deepEqual(f.events(after), []);
   assert.ok(f.edits().every(row => row.status === 'sent'));
   f.clean();
@@ -160,13 +160,13 @@ test('approval: a batch expiry and a restart write one decision event per approv
   f.store.expireApprovals(now + 60_000);
   assert.deepEqual(f.events(watermark), [
     { kind: 'decision', outlet: DM, text: '⌛ 过期没批，这条命令没有执行', data: { target: 'approval', targetId: waiting.id, status: 'expired', via: 'timeout' } },
-    { kind: 'decision', outlet: HOME_OUTLET, text: '批准了，但 pal 那边已经不等了，没有执行',
+    { kind: 'decision', outlet: HOME_OUTLET, text: '批准了，但 heya 那边已经不等了，没有执行',
       data: { target: 'approval', targetId: approved.id, status: 'voided', via: 'timeout' } },
   ]);
   await f.flush();
   assert.deepEqual(f.client.edits.slice(edits), [
     { to: DM, messageId: asked(waiting).platformId, content: `${asked(waiting).content}\n\n⌛ 过期没批，这条命令没有执行` },
-    { to: HOME_OUTLET, messageId: asked(approved).platformId, content: `${asked(approved).content}\n\n批准了，但 pal 那边已经不等了，没有执行` },
+    { to: HOME_OUTLET, messageId: asked(approved).platformId, content: `${asked(approved).content}\n\n批准了，但 heya 那边已经不等了，没有执行` },
   ]);
   watermark = f.watermark(); edits = f.client.edits.length;
   const another = f.approval(HOME_OUTLET);
@@ -212,7 +212,7 @@ for (const c of QUESTION_CASES) test(`question: ${c.name} writes one decision ev
   const asked = f.message(`question:${question.id}:${c.index}`);
   const watermark = f.watermark(), edits = f.client.edits.length, sends = f.client.sends.length;
   let shown: Payload | undefined;
-  for (const press of c.presses ?? []) shown = await f.press(`pal:act:q:${question.id}:${press}`);
+  for (const press of c.presses ?? []) shown = await f.press(`heya:act:q:${question.id}:${press}`);
   if (c.act) assert.equal(c.act(f, asked.platformId), true);
   const text = `✅ 已回答：${c.answer}`;
   assert.deepEqual(f.events(watermark), [{ kind: 'decision', outlet: c.outlet, text,
@@ -225,7 +225,7 @@ for (const c of QUESTION_CASES) test(`question: ${c.name} writes one decision ev
   // A late press on any of its buttons shows what was decided, as the edit does, and changes nothing.
   const after = f.watermark();
   for (const press of c.kind === 'plan' ? ['approve', 'revise'] : ['0', 'done'])
-    assert.deepEqual(await f.press(`pal:act:q:${question.id}:${c.index}:${press}`), { content, components: [] });
+    assert.deepEqual(await f.press(`heya:act:q:${question.id}:${c.index}:${press}`), { content, components: [] });
   assert.deepEqual(f.events(after), []);
   assert.ok(f.edits().every(row => row.status === 'sent'));
   f.clean();
@@ -243,7 +243,7 @@ for (const [name, end, status, via, text] of QUESTION_ENDS)
     const f = fixture(t);
     const question = f.question(HOME_OUTLET, 'ask', ASK);
     await f.flush();
-    await f.press(`pal:act:q:${question.id}:0:1`);
+    await f.press(`heya:act:q:${question.id}:0:1`);
     await f.flush();
     const asked = [1, 2].map(index => f.message(`question:${question.id}:${index}`));
     const watermark = f.watermark(), edits = f.client.edits.length;
@@ -253,8 +253,8 @@ for (const [name, end, status, via, text] of QUESTION_ENDS)
     assert.deepEqual(f.client.edits.slice(edits), asked.map(item => ({ to: HOME_OUTLET, messageId: item.platformId, content: `${item.content}\n\n${text}` })));
     // Too late: each item shows what became of it, as its edit does; nothing more is written.
     const after = f.watermark();
-    assert.deepEqual(await f.press(`pal:act:q:${question.id}:1:0`), { content: `${asked[0].content}\n\n${text}`, components: [] });
-    assert.deepEqual(await f.press(`pal:act:q:${question.id}:0:0`),
+    assert.deepEqual(await f.press(`heya:act:q:${question.id}:1:0`), { content: `${asked[0].content}\n\n${text}`, components: [] });
+    assert.deepEqual(await f.press(`heya:act:q:${question.id}:0:0`),
       { content: `${f.message(`question:${question.id}:0`).content}\n\n✅ 已回答：B`, components: [] });
     assert.equal(f.store.answerQuestionByText(HOME_OUTLET, OWNER, OWNER, '晚了'), false);
     f.store.expireAgentQuestion(question.id, question.expiresAt);
@@ -270,9 +270,9 @@ test('decision events: an outlet that is not the owner\'s gets none, nor does a 
     const question = f.question(to, 'ask', [ASK[0]]), ended = f.question(to, 'plan', PLAN), approval = outlets ? undefined : f.approval(to);
     await f.flush();
     const watermark = f.watermark();
-    await f.press(`pal:act:q:${question.id}:0:0`);
+    await f.press(`heya:act:q:${question.id}:0:0`);
     f.store.voidAgentQuestion(ended.id);
-    if (approval) await f.press(`pal:approve:${approval.id}`);
+    if (approval) await f.press(`heya:approve:${approval.id}`);
     assert.deepEqual(f.events(watermark), [], `${to}: no event`);
     await f.flush();
     assert.deepEqual(f.client.edits.map(edit => [edit.to, edit.content.split('\n').at(-1)]),
@@ -371,9 +371,9 @@ test('two presses in flight at once: the second shows what the first decided, on
   await f.flush();
   const asked = f.message(`approval:${approval.id}`), item = f.message(`question:${question.id}:0`);
   const approved = { content: `${asked.content}\n\n✅ 已批准`, components: [] };
-  assert.deepEqual(await Promise.all([f.press(`pal:approve:${approval.id}`), f.press(`pal:reject:${approval.id}`)]), [approved, approved]);
+  assert.deepEqual(await Promise.all([f.press(`heya:approve:${approval.id}`), f.press(`heya:reject:${approval.id}`)]), [approved, approved]);
   const answered = { content: `${item.content}\n\n✅ 已回答：B`, components: [] };
-  assert.deepEqual(await Promise.all([f.press(`pal:act:q:${question.id}:0:1`), f.press(`pal:act:q:${question.id}:0:0`)]), [answered, answered]);
+  assert.deepEqual(await Promise.all([f.press(`heya:act:q:${question.id}:0:1`), f.press(`heya:act:q:${question.id}:0:0`)]), [answered, answered]);
   await f.flush();
   // The messages end as decided: one edit each, nothing written over them.
   assert.deepEqual(f.client.edits.map(edit => edit.content), [approved.content, answered.content]);
@@ -387,9 +387,9 @@ test('a late press on a message from before decisions were kept falls back to a 
   f.store.voidAgentQuestion(question.id);
   // As if decided before phase 2a: nothing kept of how they ended.
   f.store.db.exec('DELETE FROM outbox_edits');
-  assert.deepEqual(await f.press(`pal:approve:${approval.id}`),
+  assert.deepEqual(await f.press(`heya:approve:${approval.id}`),
     { content: `${f.message(`approval:${approval.id}`).content}\n\n已过期或已处理`, components: [] });
-  assert.deepEqual(await f.press(`pal:act:q:${question.id}:0:0`),
+  assert.deepEqual(await f.press(`heya:act:q:${question.id}:0:0`),
     { content: `${f.message(`question:${question.id}:0`).content}\n\n已过期或已处理`, components: [] });
 });
 
@@ -428,7 +428,7 @@ test('a message\'s edits go out in order: each waits for the one before it to en
   assert.equal(f.client.edits.length, 1);
   await f.flush(f.edits()[0].nextRetry);
   const approved = `${asked.content}\n\n✅ 已批准`;
-  assert.deepEqual(f.client.edits.map(edit => edit.content), [approved, approved, `${asked.content}\n\n批准了，但 pal 那边已经不等了，没有执行`]);
+  assert.deepEqual(f.client.edits.map(edit => edit.content), [approved, approved, `${asked.content}\n\n批准了，但 heya 那边已经不等了，没有执行`]);
   assert.deepEqual(f.edits().map(edit => edit.status), ['sent', 'sent']);
 });
 
@@ -455,10 +455,10 @@ test('an edit Discord refuses fails at once and counts with the outbox failures;
   await f.flush();
   assert.deepEqual(f.edits().map(edit => [edit.status, edit.attempts, edit.lastError]), [['failed', 1, 'Outbox edit permanently failed']]);
   assert.deepEqual(counts(f.store.db), { pending: 0, sent: 1, unknown: 0, failed: 1 });
-  // `pal status` reads the database as it is, which may predate the edit table.
-  const home = mkdtempSync(join(tmpdir(), 'pal-decision-'));
+  // `heya status` reads the database as it is, which may predate the edit table.
+  const home = mkdtempSync(join(tmpdir(), 'heya-decision-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const path = join(home, 'pal.db');
+  const path = join(home, 'heya.db');
   new Store(path).close();
   const db = new DatabaseSync(path);
   db.exec('DROP TABLE outbox_edits');
@@ -501,7 +501,7 @@ test('rollback: code from before edits finds none of them, so none goes out as a
   const approval = f.approval(), question = f.question(HOME_OUTLET, 'ask', [ASK[0]]);
   await f.flush();
   assert.ok(f.store.decideApproval(approval.id, 'approve', OWNER, OWNER));
-  await f.press(`pal:act:q:${question.id}:0:1`);
+  await f.press(`heya:act:q:${question.id}:0:1`);
   f.store.enqueue('reply-after-decisions', { to: DM, content: '之后的回复', replyTo: 'r1', chunk: 0, chunks: 1 });
   assert.deepEqual(f.edits().map(edit => edit.status), ['pending', 'pending']);
   // Rolled back, only the reply is due; the edits wait in a table that code never reads.

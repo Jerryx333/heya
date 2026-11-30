@@ -6,22 +6,22 @@ import { callName, ownerPattern } from './personal.ts';
 // Every system header the sessions see is written here, from the same value
 // that is stored with the request (agent_requests.provenance) and that the App
 // and approval cards show, so what the model is told and what the owner sees
-// cannot drift apart. Requests carry their provenance only from pal's own code:
+// cannot drift apart. Requests carry their provenance only from heya's own code:
 // no channel input has a field for it.
 export type TaskEvent = 'report' | 'error' | 'stopped' | 'closed' | 'reopened' | 'blocked' | 'busy' | 'watch';
 export type TaskScreen = 'login' | 'look';
 export type Provenance =
   // The owner's own words: no header in the main session, `[老板直接发来]` in a task.
-  // In a task they may answer one of its reports or pal's word on one (`reply`, the
+  // In a task they may answer one of its reports or heya's word on one (`reply`, the
   // timeline entry's `ref`), or only the part of it they selected (`quote`).
   | { kind: 'owner'; reply?: string; quote?: string }
   // A job of config.schedules.
   | { kind: 'schedule'; job: string }
-  // A schedule pal made for the owner (`pal schedule add`).
+  // A schedule heya made for the owner (`heya schedule add`).
   | { kind: 'later'; id: number }
   // A background task's report or a system notice about it, for the main session. A start
   // stopped on a screen  says which: Codex's sign-in (`login`) or any other (`look`),
-  // and Heya offers its terminal under the notice. `startExit` marks the notice that pal
+  // and Heya offers its terminal under the notice. `startExit` marks the notice that heya
   // gave up an Agent that exits as soon as it starts: Heya offers the check-up and
   // feedback under it, read from this field, never from the words.
   | { kind: 'task'; task: number; event: TaskEvent; screen?: TaskScreen; delivery?: true; startExit?: true }
@@ -34,19 +34,19 @@ export type Provenance =
 
 export const SCHEDULE_TAG = '[定时任务 ';
 
-export const SETTING_TAG = '[pal 设置]';
+export const SETTING_TAG = '[heya 设置]';
 
 // Messages from 2026-11-07 to 11-08  ended with this line naming the Heya device; old
-// transcripts still have it. Which device the owner used is now asked for (`pal where`, store/owner-presence.ts).
+// transcripts still have it. Which device the owner used is now asked for (`heya where`, store/owner-presence.ts).
 
-// A bracket that opens one of the system's tags, anywhere in a text: `[pal …`,
+// A bracket that opens one of the system's tags, anywhere in a text: `[heya …`,
 // `[定时任务 …`, and configured owner markers, with blanks allowed after the bracket. Text from outside
-// (task reports, pal's own notes, the owner's pastes, popups) gets a full-width
+// (task reports, heya's own notes, the owner's pastes, popups) gets a full-width
 // 「［」 instead, so a header only ever comes from here. Full-width tags are
 // left alone: the persona says those are data.
 // Names only match a whole protocol marker, so ordinary links such as「[用户手册](…)」stay intact.
 const ZW = '[\\s\u200b-\u200d\u2060\ufeff]*';
-const forged = () => new RegExp(`\\[(?=${ZW}(?:pal(?![A-Za-z0-9_])|定时任务|${ownerPattern()}${ZW}(?:直接发来|发来|引用|用的设备)))`, 'giu');
+const forged = () => new RegExp(`\\[(?=${ZW}(?:heya(?![A-Za-z0-9_])|定时任务|${ownerPattern()}${ZW}(?:直接发来|发来|引用|用的设备)))`, 'giu');
 export const neutralize = (text: string): string => text.replace(forged(), '［');
 
 // The first line of a system message: its tag and, in plain words, who sent it.
@@ -54,8 +54,8 @@ export const neutralize = (text: string): string => text.replace(forged(), '［'
 export function headerLine(p: Exclude<Provenance, { kind: 'owner' } | { kind: 'handoff' } | { kind: 'dispatch' }>, title?: string): string {
   const named = title === undefined ? '' : `「${neutralize(title)}」`;
   if (p.kind === 'schedule') return `${SCHEDULE_TAG}${neutralize(p.job)}] 本条是${callName()}在配置里排好的定时任务${named}，到点由系统发来，不是${callName()}此刻的输入。`;
-  if (p.kind === 'later') return `[pal 定时 #${p.id}] 本条是 pal 替${callName()}排的定时事项${named}，到点由系统发来，不是${callName()}此刻的输入。`;
-  const tag = `[pal 任务 #${p.task} ${TASK_TAG[p.event]}]`;
+  if (p.kind === 'later') return `[heya 定时 #${p.id}] 本条是 heya 替${callName()}排的定时事项${named}，到点由系统发来，不是${callName()}此刻的输入。`;
+  const tag = `[heya 任务 #${p.task} ${TASK_TAG[p.event]}]`;
   if (p.event === 'report') return `${tag} 本条由后台任务 #${p.task}${named}回报，系统转来，不是${callName()}输入。`;
   if (p.event === 'error') return `${tag} 本条是系统通知：后台任务 #${p.task}${named}这一轮出错或没有正常结束，不是${callName()}输入。`;
   if (p.event === 'blocked') return `${tag} 本条是系统通知：后台任务 #${p.task}${named}卡在界面弹窗上，不是${callName()}输入。`;
@@ -70,7 +70,7 @@ export function headerLine(p: Exclude<Provenance, { kind: 'owner' } | { kind: 'h
 // 700 characters of commands, is no message of the owner's (// 「主会话现在我都不想看了」).
 export function scheduleName(text: string): string | undefined {
   const [header = '', ...body] = text.split('\n');
-  const match = /^\[(定时任务 [^\]]+|pal 定时 #\d+)\] 本条是.*?定时(?:任务|事项)(?:「(.*)」)?，到点由系统发来/.exec(header);
+  const match = /^\[(定时任务 [^\]]+|heya 定时 #\d+)\] 本条是.*?定时(?:任务|事项)(?:「(.*)」)?，到点由系统发来/.exec(header);
   if (!match) return undefined;
   if (match[2]?.trim()) return match[2].trim();
   if (!match[1]!.startsWith('定时任务 ')) return undefined;
@@ -85,28 +85,28 @@ export const stamp = (p: Parameters<typeof headerLine>[0], body: string, title?:
 
 export const settingLine = (text: string): string => `${SETTING_TAG} ${neutralize(text)}`;
 
-// What the owner's quoted reply on Discord quotes, after the owner's words: pal's
-// own line, then the quoted message as data, each line after 「> 」. `forTask`: pal's
+// What the owner's quoted reply on Discord quotes, after the owner's words: heya's
+// own line, then the quoted message as data, each line after 「> 」. `forTask`: heya's
 // whole reply to a task's report, handed to the task (Discord showed its first sentence).
-export function quoteLines(quote: { by: 'pal' | 'owner'; text: string }, forTask = false): string {
+export function quoteLines(quote: { by: 'heya' | 'owner'; text: string }, forTask = false): string {
   const limit = forTask ? 2000 : 600, chars = Array.from(quote.text.trim());
   const text = chars.length > limit ? `${chars.slice(0, limit).join('')}…` : chars.join('');
-  const head = forTask ? `${callName()}在 Discord 上回复的是 pal 对你的回报的回复（Discord 上只显示第一句），全文：`
-    : `${callName()}在 Discord 上引用回复的是${quote.by === 'pal' ? ' pal ' : '自己'}之前发的这条：`;
+  const head = forTask ? `${callName()}在 Discord 上回复的是 heya 对你的回报的回复（Discord 上只显示第一句），全文：`
+    : `${callName()}在 Discord 上引用回复的是${quote.by === 'heya' ? ' heya ' : '自己'}之前发的这条：`;
   return `${QUOTE_TAG} ${head}\n${neutralize(text).split('\n').map(line => line ? `> ${line}` : '>').join('\n')}`;
 }
 
 // What the owner's words in a task's page answer:
-// one of its reports, or pal's word on one, as data after the owner's words; with
+// one of its reports, or heya's word on one, as data after the owner's words; with
 // quote, only the part of it the owner selected.
 export function taskReplyLines(kind: 'report' | 'review', text: string, quote?: string): string {
   const chars = Array.from((quote ?? text).trim()), body = chars.length > 2000 ? `${chars.slice(0, 2000).join('')}…` : chars.join('');
-  const head = (kind === 'report' ? `${callName()}回复的是你之前的这条回报` : `${callName()}回复的是 pal 对你的回报的这条回复`) + (quote === undefined ? '：' : '里的这一段：');
+  const head = (kind === 'report' ? `${callName()}回复的是你之前的这条回报` : `${callName()}回复的是 heya 对你的回报的这条回复`) + (quote === undefined ? '：' : '里的这一段：');
   return `${QUOTE_TAG} ${head}\n${neutralize(body).split('\n').map(line => line ? `> ${line}` : '>').join('\n')}`;
 }
 
 // Whether a prompt is one of the system's own messages (the daily review leaves them out).
-export const isSystemMessage = (text: string): boolean => /^(\[定时任务 |\[pal 交接\]|\[pal 任务 #|\[pal 定时 #)/.test(text);
+export const isSystemMessage = (text: string): boolean => /^(\[定时任务 |\[heya 交接\]|\[heya 任务 #|\[heya 定时 #)/.test(text);
 
 // A short name of the source for the owner's screens.
 export function provenanceLabel(p: Provenance): string {
@@ -114,7 +114,7 @@ export function provenanceLabel(p: Provenance): string {
   if (p.kind === 'schedule' || p.kind === 'later') return '定时任务';
   if (p.kind === 'task') return p.event === 'report' ? '任务回报' : '任务通知';
   if (p.kind === 'handoff') return '交接';
-  return 'pal';
+  return 'heya';
 }
 
 export function parseProvenance(text: unknown): Provenance | undefined {
@@ -139,7 +139,7 @@ export function parseProvenance(text: unknown): Provenance | undefined {
 }
 
 // Requests stored before provenance was recorded: what their IDs say. Every
-// ID is pal's own (`discord:`/`app:` only for the owner's messages).
+// ID is heya's own (`discord:`/`app:` only for the owner's messages).
 export function legacyProvenance(request: { requestId: string; logical: string; replyTo: string; origin?: string }): Provenance | undefined {
   const { requestId: id } = request;
   const task = /^task:([1-9]\d*)$/.exec(request.replyTo);

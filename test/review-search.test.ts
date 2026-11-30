@@ -22,7 +22,7 @@ function digest(source: string, date: string, sessions: { cwd: string; turns: Tu
 }
 const at = (date: string, hhmm: string) => Date.parse(`${date}T${hhmm}:00Z`);
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-review-search-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-review-search-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const write = (source: string, date: string, text: string) => {
     mkdirSync(join(home, 'review', 'digests', source), { recursive: true });
     writeFileSync(join(home, 'review', 'digests', source, `${date}.md`), text);
@@ -82,7 +82,7 @@ test('review search: a hit on every word outranks a newer partial hit', t => {
 test('review search CLI: the owner and the private main session only; --days checked; needs review configured', t => {
   const { home, write } = fixture(t);
   const run = (args: string[], env: Record<string, string> = {}) => {
-    const r = spawnSync(process.execPath, [cli, 'review', 'search', ...args], { encoding: 'utf8', env: { ...process.env, HOME: home, PAL_HOME: home, NODE_NO_WARNINGS: '1', PAL_AGENT_TOKEN: '', ...env }, timeout: 10000 });
+    const r = spawnSync(process.execPath, [cli, 'review', 'search', ...args], { encoding: 'utf8', env: { ...process.env, HOME: home, HEYA_HOME: home, NODE_NO_WARNINGS: '1', HEYA_AGENT_TOKEN: '', ...env }, timeout: 10000 });
     for (const output of [r.stdout, r.stderr]) assert.ok(!output.includes(SECRET));
     return { code: r.status, out: r.stdout.trim(), err: r.stderr.trim() };
   };
@@ -98,14 +98,14 @@ test('review search CLI: the owner and the private main session only; --days che
   assert.match(run(['--days', '1', '采集程序']).out, /~\/code\/rereel/);
   for (const bad of [['--days', '0', '采集'], ['--days', '3651', '采集'], ['--days', 'x', '采集']]) assert.equal(run(bad).err, 'review: --days expects 1 to 3650');
   assert.equal(run(['--days', '7']).err, 'review: invalid arguments');
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
-    store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main', cwd: '/tmp', tokenHash: hashAgentToken('token-main') }, 1);
-    store.createAgentSession({ logical: 'task:1', kind: 'claude', agentName: 'pal-task-1', cwd: '/tmp', tokenHash: hashAgentToken('token-task') }, 1);
+    store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main', cwd: '/tmp', tokenHash: hashAgentToken('token-main') }, 1);
+    store.createAgentSession({ logical: 'task:1', kind: 'claude', agentName: 'heya-task-1', cwd: '/tmp', tokenHash: hashAgentToken('token-task') }, 1);
   } finally { store.close(); }
-  assert.equal(run(['采集程序'], { PAL_AGENT_TOKEN: 'token-main' }).code, 0, 'main session');
+  assert.equal(run(['采集程序'], { HEYA_AGENT_TOKEN: 'token-main' }).code, 0, 'main session');
   for (const token of ['token-task', 'unknown']) {
-    const denied = run(['采集程序'], { PAL_AGENT_TOKEN: token });
+    const denied = run(['采集程序'], { HEYA_AGENT_TOKEN: token });
     assert.equal(denied.code, 1);
     assert.equal(denied.err, 'review: only the main session can search work records');
   }

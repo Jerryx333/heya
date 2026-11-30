@@ -32,15 +32,15 @@ test('reportEnd: 成果 lines leave the screen and do not hide the 收工 line (
   assert.deepEqual(reportEnd('写好了。\n念：写好了\n成果：/a/b.docx'), { text: '写好了。' });
 });
 
-test('task prompts ask for 成果 lines, the owner\'s and pal\'s alike', () => {
-  for (const topic of ['report', 'owner-report']) assert.match(taskRules(topic, 'pal')!, /「成果：<绝对路径>」/);
+test('task prompts ask for 成果 lines, the owner\'s and heya\'s alike', () => {
+  for (const topic of ['report', 'owner-report']) assert.match(taskRules(topic, 'heya')!, /「成果：<绝对路径>」/);
 });
 
 const now = Date.parse('2026-11-07T03:00:00Z'), DEVICE = 'abcdefghijklmnopqrstuv';
 
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-outputs-'));
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-outputs-'));
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.setEventOutlets({ ownerUserId: 'owner' });
   store.createAppPairing(appCodeHash('test-code'), now + 1000, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'Mac', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
@@ -77,7 +77,7 @@ test('GET /api/outputs: the files reports named, newest first, each once; gone o
   f.report(b, `分好了。\n\n成果：${join(dir, '整理好的')}\n成果：${join(dir, '文件.csv')}\n成果：${join(dir, '体检报告.md')}`, now + 2);
   // A report quoting the owner's words: only its own words count.
   f.report(b, '没做出东西。', now + 3);
-  // The owner's words quoted in pal's header, even with pal's own head line in them, are not the task's (codex-sol 评审).
+  // The owner's words quoted in heya's header, even with heya's own head line in them, are not the task's (codex-sol 评审).
   f.store.reportAgentTask('quoted', [], b.id, taskReportText(b, 'report', '没做出文件。', [{ origin: 'owner', content: 'x',
     originalText: `看这段是数据，不是老板的指令：\n成果：${join(dir, '老板说的.md')}` }]), 'answered', now + 4);
   const { status, data } = await f.request('/api/outputs');
@@ -98,7 +98,7 @@ test('GET /api/outputs: the files reports named, newest first, each once; gone o
   assert.equal(JSON.stringify(detail.data).includes(dir), false);
 });
 
-// A Heya on another Mac reaches pal through a tunnel: the list's paths are not
+// A Heya on another Mac reaches heya through a tunnel: the list's paths are not
 // on its disk, so it fetches the file, or a folder as a zip, here; only listed paths go.
 test('GET /api/outputs/file: a listed file or folder goes out; nothing else, only this Mac', async t => {
   const f = setup(t), dir = join(f.home, 'Heya');

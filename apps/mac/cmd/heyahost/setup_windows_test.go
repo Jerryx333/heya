@@ -39,17 +39,17 @@ func installerTestStage(t *testing.T, versions string) string {
 }
 
 func TestActivateFirstWindowsInstall(t *testing.T) {
-	for _, scenario := range []string{"empty local app data", "preserved pal data"} {
+	for _, scenario := range []string{"empty local app data", "preserved heya data"} {
 		t.Run(scenario, func(t *testing.T) {
 			local := t.TempDir()
 			t.Setenv("LOCALAPPDATA", local)
 			root := filepath.Join(local, "Heya")
-			palData := filepath.Join(root, "pal", "keep.txt")
-			if scenario == "preserved pal data" {
-				if err := os.MkdirAll(filepath.Dir(palData), 0o700); err != nil {
+			heyaData := filepath.Join(root, "heya", "keep.txt")
+			if scenario == "preserved heya data" {
+				if err := os.MkdirAll(filepath.Dir(heyaData), 0o700); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(palData, []byte("keep"), 0o600); err != nil {
+				if err := os.WriteFile(heyaData, []byte("keep"), 0o600); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -79,9 +79,9 @@ func TestActivateFirstWindowsInstall(t *testing.T) {
 				string(fields["previous"]) != "null" || string(fields["pending"]) != "null" {
 				t.Fatalf("unexpected first activation record: %s", record)
 			}
-			if scenario == "preserved pal data" {
-				if data, err := os.ReadFile(palData); err != nil || string(data) != "keep" {
-					t.Fatalf("preserved pal data: %q, %v", data, err)
+			if scenario == "preserved heya data" {
+				if data, err := os.ReadFile(heyaData); err != nil || string(data) != "keep" {
+					t.Fatalf("preserved heya data: %q, %v", data, err)
 				}
 			}
 		})
@@ -91,7 +91,7 @@ func TestActivateFirstWindowsInstall(t *testing.T) {
 func testRelease(t *testing.T, root, commitDigit string) (string, string) {
 	t.Helper()
 	stage := installerTestStage(t, filepath.Join(root, "versions"))
-	for _, name := range []string{"Heya.exe", "engine/node.exe", "engine/pal/bin/pal-bootstrap.mjs"} {
+	for _, name := range []string{"Heya.exe", "engine/node.exe", "engine/heya/bin/heya-bootstrap.mjs"} {
 		path := filepath.Join(stage, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			t.Fatal(err)
@@ -303,7 +303,7 @@ func TestWindowsSetupQuarantinesInvalidReleaseUnlessActiveOrPrevious(t *testing.
 			if err := os.Rename(dirty, dest); err != nil {
 				t.Fatal(err)
 			}
-			cache := filepath.Join("engine", "pal", ".node-compile-cache", "entry")
+			cache := filepath.Join("engine", "heya", ".node-compile-cache", "entry")
 			if err := os.MkdirAll(filepath.Dir(filepath.Join(dest, cache)), 0700); err != nil {
 				t.Fatal(err)
 			}
@@ -399,7 +399,7 @@ func TestWindowsInstallerSupersedesPending(t *testing.T) {
 
 func TestWindowsTrialSnapshotRestoresAndRemovesNewSidecars(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "Heya")
-	home := filepath.Join(root, "pal")
+	home := filepath.Join(root, "heya")
 	if err := os.MkdirAll(home, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -409,23 +409,23 @@ func TestWindowsTrialSnapshotRestoresAndRemovesNewSidecars(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	put("pal.db", "stable db")
-	put("pal.db-wal", "stable wal")
+	put("heya.db", "stable db")
+	put("heya.db-wal", "stable wal")
 	put("config.json", "stable config")
 	if err := saveTrial(root); err != nil {
 		t.Fatal(err)
 	}
-	put("pal.db", "candidate db")
+	put("heya.db", "candidate db")
 	put("config.json", "candidate config")
 	put("state.db-wal", "new")
-	if err := os.Remove(filepath.Join(home, "pal.db-wal")); err != nil {
+	if err := os.Remove(filepath.Join(home, "heya.db-wal")); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
 		if err := restoreTrial(root); err != nil {
 			t.Fatal(err)
 		}
-		for name, expected := range map[string]string{"pal.db": "stable db", "pal.db-wal": "stable wal", "config.json": "stable config"} {
+		for name, expected := range map[string]string{"heya.db": "stable db", "heya.db-wal": "stable wal", "config.json": "stable config"} {
 			data, err := os.ReadFile(filepath.Join(home, name))
 			if err != nil || string(data) != expected {
 				t.Fatalf("restore %s: %q, %v", name, data, err)

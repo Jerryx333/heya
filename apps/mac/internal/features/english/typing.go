@@ -2,7 +2,7 @@
 // the iPhone's Features/English: lesson sentences typed from their Chinese,
 // words, then phrases, then the whole sentence, one slot per word as example.invalid
 // and julebu do. Its data is english-learn's
-// service on this Mac (serve.py, docs/heya-api.md there), through pal.
+// service on this Mac (serve.py, docs/heya-api.md there), through heya.
 package english
 
 import (

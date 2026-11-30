@@ -1,11 +1,11 @@
 import { execFile, spawnSync } from 'node:child_process';
-import { commands, palStateHome } from '../platform/index.ts';
+import { commands, heyaStateHome } from '../platform/index.ts';
 import { windowsBoundTool } from '../platform/windows-tool-bindings.ts';
 import { windowsVersionInvocation } from '../platform/windows.ts';
 import { cliOlder, MIN_CLI_VERSION } from '../setup/local-cli.ts';
 import { parseVersion, type CliKind } from './cli-watch.ts';
 
-export const WINDOWS_CLI_PATH_FIX = '请调整 Windows PATH 顺序，让符合要求的版本排在前面，然后重启 pal 和 herdr-core。';
+export const WINDOWS_CLI_PATH_FIX = '请调整 Windows PATH 顺序，让符合要求的版本排在前面，然后重启 heya 和 herdr-core。';
 
 type VersionRunner = (executable: string, cwd?: string) => { status: number | null; stdout: string };
 function versionCommand(executable: string, cwd?: string) {
@@ -20,7 +20,7 @@ const runVersion: VersionRunner = (executable, cwd) => {
 };
 
 export function windowsCliVersion(kind: CliKind, cwd: string) {
-  const path = (kind === 'agy' ? undefined : windowsBoundTool(palStateHome(), kind)) ?? commands.findExecutable(kind);
+  const path = (kind === 'agy' ? undefined : windowsBoundTool(heyaStateHome(), kind)) ?? commands.findExecutable(kind);
   return versionCheck(kind, path, path === undefined ? undefined : runVersion(path, cwd));
 }
 

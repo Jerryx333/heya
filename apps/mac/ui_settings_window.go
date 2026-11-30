@@ -4,8 +4,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // Settings opens in a window of its own (老板 「弹出来吧，做一个

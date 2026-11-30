@@ -13,10 +13,10 @@ import { acquireLock, lockHeld } from '../src/daemon/lock.ts';
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 
 async function main() {
-  const { home: input, dryRun, live: allowLive } = migrationArgs(process.argv.slice(2), process.env.PAL_HOME);
-  const home = realpathSync(resolve(input)), live = join(homedir(), '.pal');
+  const { home: input, dryRun, live: allowLive } = migrationArgs(process.argv.slice(2), process.env.HEYA_HOME);
+  const home = realpathSync(resolve(input)), live = join(homedir(), '.heya');
   if (!allowLive && (home === live || existsSync(live) && home === realpathSync(live))) throw new Error('live-home-requires---live');
-  const configPath = join(home, 'config.json'), toolsPath = join(home, 'agent-tools.json'), dbPath = join(home, 'pal.db');
+  const configPath = join(home, 'config.json'), toolsPath = join(home, 'agent-tools.json'), dbPath = join(home, 'heya.db');
   const journal = join(home, 'account-identity.pending.json');
   if (lockHeld(join(home, 'daemon.lock')) || lockHeld(join(home, 'daemon.lock.guard'))) throw new Error('stop-daemon-before-migration');
   const release = !dryRun ? acquireLock(join(home, 'daemon.lock')) : undefined;
@@ -39,7 +39,7 @@ async function main() {
       if (dryRun || !plan.changes.length) return;
       const dir = join(home, `backup/account-identity-${Date.now()}`); mkdirSync(dir, { recursive: true, mode: 0o700 });
       copyFileSync(configPath, join(dir, 'config.json')); copyFileSync(toolsPath, join(dir, 'agent-tools.json'));
-      await backup(db, join(dir, 'pal.db'));
+      await backup(db, join(dir, 'heya.db'));
       atomicWritePrivate(journal, JSON.stringify(plan));
       console.log(`backup: ${dir}`);
     }

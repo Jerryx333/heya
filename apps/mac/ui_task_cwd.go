@@ -1,20 +1,20 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
-// autoCwd marks a directory pal chose from what the task says (// 「新建任务自动识别目录」): the owner sees it was a guess and can change it.
+// autoCwd marks a directory heya chose from what the task says (// 「新建任务自动识别目录」): the owner sees it was a guess and can change it.
 
-// taskDirLabel is the task's folder on its chip, marked when pal guessed it.
-func taskDirLabel(task palapi.Task) string {
+// taskDirLabel is the task's folder on its chip, marked when heya guessed it.
+func taskDirLabel(task heyaapi.Task) string {
 	if task.CwdAuto != "" {
 		return locales.TaskCwdAutoDir(task.Dir)
 	}
@@ -23,9 +23,9 @@ func taskDirLabel(task palapi.Task) string {
 
 // taskDirChip is where the task works. An open task on this Mac moves from
 // its menu: the turn under way finishes where it is, the next one starts in
-// a new session there; choosing the folder pal guessed keeps it as the
+// a new session there; choosing the folder heya guessed keeps it as the
 // owner's. A task on another Mac, or done, shows it as words.
-func (a *App) taskDirChip(c *ui.Context, task palapi.Task, snapshot appstate.Snapshot) {
+func (a *App) taskDirChip(c *ui.Context, task heyaapi.Task, snapshot appstate.Snapshot) {
 	a.taskDirWaitChip(c, task)
 	if task.Dir == "" {
 		return

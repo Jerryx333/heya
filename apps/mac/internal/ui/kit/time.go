@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 // ClockOf is t's time of day: 24-hour in both languages (the owner's call,

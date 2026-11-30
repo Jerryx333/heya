@@ -19,9 +19,9 @@ import { Store } from '../src/store/index.ts';
 import { openRestartRequests } from '../src/store/restart-requests.ts';
 
 const sid = 'S-1-5-21-111';
-const state = 'D:\\用户 空格 # % ()\\pal';
+const state = 'D:\\用户 空格 # % ()\\heya';
 const executable = 'C:\\Program Files\\nodejs\\node.exe';
-const bootstrap = 'C:\\中文 & # % (dev)\\pal\\bin\\pal-bootstrap.mjs';
+const bootstrap = 'C:\\中文 & # % (dev)\\heya\\bin\\heya-bootstrap.mjs';
 const expected = windowsTaskDefinition(state, sid, executable, bootstrap);
 const created = '2026-11-25T03:00:00.0000000Z';
 const snapshot = (generation = 'cccccccc-cccc-4ccc-accc-cccccccccccc', daemonReady = true): SupervisorSnapshot => ({
@@ -29,7 +29,7 @@ const snapshot = (generation = 'cccccccc-cccc-4ccc-accc-cccccccccccc', daemonRea
 });
 
 function home(t: TestContext): string {
-  const path = mkdtempSync(join(tmpdir(), 'pal-service-'));
+  const path = mkdtempSync(join(tmpdir(), 'heya-service-'));
   mkdirSync(join(path, 'runtime'));
   t.after(() => rmSync(path, { recursive: true }));
   return path;
@@ -60,7 +60,7 @@ test('Windows task identity and definition use fixed S4U boot settings and prese
   assert.notEqual(windowsTaskName(state + '-other', sid), expected.name);
   assert.equal(expected.executable, executable);
   assert.equal(expected.args, '"' + bootstrap + '" service run ' + Buffer.from(state).toString('base64url'));
-  assert.equal(expected.cwd, 'C:\\中文 & # % (dev)\\pal');
+  assert.equal(expected.cwd, 'C:\\中文 & # % (dev)\\heya');
   assert.deepEqual({ sid: expected.sid, logon: expected.logon, level: expected.level, boot: expected.boot,
     delay: expected.delay, disallow: expected.disallowBattery, stop: expected.stopOnBattery, time: expected.timeLimit,
     instances: expected.instances, interval: expected.restartInterval, count: expected.restartCount },
@@ -82,14 +82,14 @@ test('Windows schedule adapter sends paths as data and reports elevation failure
 
 test('Windows access denial tells an ordinary user how to run manually', () => {
   const scheduler = windowsTaskScheduler(<T>() => ({ ok: false, denied: true, administrator: false }) as T);
-  assert.throws(() => scheduler.read(expected.name), /普通用户.*手动启动 pal daemon/);
+  assert.throws(() => scheduler.read(expected.name), /普通用户.*手动启动 heya daemon/);
 });
 
 function inWindowsUserTerminal(t: TestContext): void {
-  const previous = process.env.PAL_AGENT_TOKEN;
-  delete process.env.PAL_AGENT_TOKEN;
+  const previous = process.env.HEYA_AGENT_TOKEN;
+  delete process.env.HEYA_AGENT_TOKEN;
   t.after(() => {
-    if (previous !== undefined) process.env.PAL_AGENT_TOKEN = previous;
+    if (previous !== undefined) process.env.HEYA_AGENT_TOKEN = previous;
   });
 }
 
@@ -158,8 +158,8 @@ test('Windows packaged tasks bind stable HeyaHost across versions and reject act
   const root = local + String.raw`\Heya`;
   const packaged = (version: string) => {
     const engine = root + '\\versions\\' + version + String.raw`\engine`;
-    return windowsTaskDefinition(root + String.raw`\pal`, sid, engine + String.raw`\node.exe`,
-      engine + String.raw`\pal\bin\pal-bootstrap.mjs`, local);
+    return windowsTaskDefinition(root + String.raw`\heya`, sid, engine + String.raw`\node.exe`,
+      engine + String.raw`\heya\bin\heya-bootstrap.mjs`, local);
   };
   assert.deepEqual(packaged('1.0'), packaged('2.0'));
   const definition = withWindowsAutostart(packaged('1.0'), 'logon');
@@ -225,7 +225,7 @@ test('Windows install warns and continues past the policy check for an administr
     return { administrator: true, batchLogon: null } as T;
   });
   await assert.rejects(windowsService(join(home(t), 'missing'), ['install'], access), /缺少 Windows 安装目录/);
-  assert.deepEqual(warn.mock.calls.map(call => call.arguments), [['pal service install：未能确认批处理登录权，按默认继续']]);
+  assert.deepEqual(warn.mock.calls.map(call => call.arguments), [['heya service install：未能确认批处理登录权，按默认继续']]);
 });
 
 test('Windows service install CLI reports missing initialization for an ordinary token', t => {
@@ -244,13 +244,13 @@ registerHooks({
     return nextLoad(url, context);
   }
 });`);
-  const env = { ...process.env, PAL_HOME: join(path, 'missing') };
-  delete (env as NodeJS.ProcessEnv).PAL_AGENT_TOKEN;
+  const env = { ...process.env, HEYA_HOME: join(path, 'missing') };
+  delete (env as NodeJS.ProcessEnv).HEYA_AGENT_TOKEN;
   const child = spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, 'src/cli.ts', 'service', 'install'],
     { cwd: new URL('..', import.meta.url), env, encoding: 'utf8', timeout: 20_000 });
   assert.ifError(child.error);
   assert.equal(child.status, 1, child.stderr);
-  assert.match(child.stderr, /缺少 Windows 安装目录，请先运行 pal init/);
+  assert.match(child.stderr, /缺少 Windows 安装目录，请先运行 heya init/);
 });
 
 test('Windows install rereads before start, waits for readiness and is idempotent', async () => {
@@ -298,7 +298,7 @@ test('Windows install re-enables an otherwise matching disabled task from the fi
 test('Windows hc starts outside the task job with the explicit socket and reuses a listening endpoint', async t => {
   const runtime = home(t);
   let probes = 0, launches = 0;
-  const pipe = '\\\\.\\pipe\\pal-explicit';
+  const pipe = '\\\\.\\pipe\\heya-explicit';
   const deps = {
     probe: async (address: string) => { assert.equal(address, pipe); return ++probes > 1; },
     run: <T>(script: string, input: object): T => {
@@ -307,14 +307,14 @@ test('Windows hc starts outside the task job with the explicit socket and reuses
       const data = input as { command: string; environment: string[] };
       assert.match(data.command, /"C:\\中文 #\\hc\.exe" .* server start --json$/);
       assert.ok(data.environment.includes('HC_SOCKET=' + pipe));
-      assert.ok(data.environment.includes('HC_SESSION=pal'));
-      assert.ok(data.environment.every(line => !line.startsWith('PAL_AGENT_TOKEN=')));
+      assert.ok(data.environment.includes('HC_SESSION=heya'));
+      assert.ok(data.environment.every(line => !line.startsWith('HEYA_AGENT_TOKEN=')));
       return { code: 0 } as T;
     },
     sleep: async () => {}, now: () => 0,
   };
-  await ensureIndependentHc('C:\\中文 #\\hc.exe', pipe, 'pal', expected.cwd, runtime, deps);
-  await ensureIndependentHc('C:\\中文 #\\hc.exe', pipe, 'pal', expected.cwd, runtime, deps);
+  await ensureIndependentHc('C:\\中文 #\\hc.exe', pipe, 'heya', expected.cwd, runtime, deps);
+  await ensureIndependentHc('C:\\中文 #\\hc.exe', pipe, 'heya', expected.cwd, runtime, deps);
   assert.equal(launches, 1);
 });
 
@@ -323,7 +323,7 @@ test('Windows hc launch preserves JSON diagnostics and reports WMI and pipe time
   const detail = '{"error":{"kind":"unavailable","message":"core did not stop or start within 15 s","hint":""}}\n';
   let now = 0;
   const launch = (run: <T>(script: string, input: object) => T) =>
-    ensureIndependentHc('C:\\hc.exe', 'test-pipe', 'pal-new', expected.cwd, runtime, {
+    ensureIndependentHc('C:\\hc.exe', 'test-pipe', 'heya-new', expected.cwd, runtime, {
       run, probe: async () => false, now: () => now, sleep: async ms => { now += ms; },
     });
   await assert.rejects(launch(<T>() => ({ code: 9 }) as T), /WMI.*返回码 9/);
@@ -408,7 +408,7 @@ test('Windows supervisor returns control to the fixed Host after an idle restart
 });
 
 test('Windows supervisor hands an idle restart back to Host when active changes', async t => {
-  const root = home(t), path = join(root, 'pal');
+  const root = home(t), path = join(root, 'heya');
   const active = join(root, 'active.json');
   writeFileSync(active, JSON.stringify({ active: 'old', pending: null }));
   const run = simulation([RESTART_DUE, 0]);
@@ -425,7 +425,7 @@ test('Windows supervisor hands an idle restart back to Host when active changes'
 });
 
 test('Windows supervisor restarts locally when active is unchanged', async t => {
-  const root = home(t), path = join(root, 'pal');
+  const root = home(t), path = join(root, 'heya');
   writeFileSync(join(root, 'active.json'), JSON.stringify({ active: 'OLD', pending: null }));
   const run = simulation([RESTART_DUE, 0]);
   run.deps.releaseForUpdate = windowsActivationChecks(path, 'old').releaseForUpdate;
@@ -434,10 +434,10 @@ test('Windows supervisor restarts locally when active is unchanged', async t => 
 });
 
 test('Windows active release self-check defers to idle and ignores a candidate under test', t => {
-  const root = home(t), path = join(root, 'pal');
+  const root = home(t), path = join(root, 'heya');
   mkdirSync(path);
   const active = join(root, 'active.json');
-  const store = new Store(join(path, 'pal.db'));
+  const store = new Store(join(path, 'heya.db'));
   t.after(() => store.close());
   let restarts = 0, signingIn = true;
   const now = Date.now();
@@ -553,13 +553,13 @@ test('Windows live status rejects stale and PID-reused snapshots', t => {
 });
 
 for (const mode of ['--now', '--if-idle'] as const) test(`Windows restart ${mode} waits for a different ready generation after request settlement`, async t => {
-  const path = mkdtempSync(join(tmpdir(), 'pal-service-restart-'));
+  const path = mkdtempSync(join(tmpdir(), 'heya-service-restart-'));
   let store: Store | undefined, release: (() => void) | undefined;
   t.after(() => {
     try { try { store?.close(); } finally { release?.(); } }
     finally { rmSync(path, { recursive: true }); }
   });
-  store = new Store(join(path, 'pal.db'));
+  store = new Store(join(path, 'heya.db'));
   release = acquireLock(join(path, 'daemon.lock'));
   const at = Date.now(), messages: string[] = [];
   let now = at;
@@ -610,10 +610,10 @@ test('Windows diagnostics distinguish registered drift, independent hc and unrea
   const scheduler = fakeScheduler({ definition: { ...expected, sid: 'S-1-5-21-222', executable: 'C:\\previous-node\\node.exe' }, status: 'Ready', lastResult: 19 });
   const data = await windowsServiceStatus(home(t), { expectedTask: () => expected, scheduler,
     readSupervisor: () => snapshot(), liveSupervisor: () => null,
-    endpoint: () => ({ session: 'pal-unique', address: 'explicit' }), probe: async pipe => pipe === 'explicit', tailscaleUnattended: () => null });
-  assert.deepEqual(data.task, { registered: true, state: 'Ready', lastResult: 19, sidMatches: false, definitionMatches: false, error: '计划任务绑定的 Node 路径已变化，请运行 pal service install' });
+    endpoint: () => ({ session: 'heya-unique', address: 'explicit' }), probe: async pipe => pipe === 'explicit', tailscaleUnattended: () => null });
+  assert.deepEqual(data.task, { registered: true, state: 'Ready', lastResult: 19, sidMatches: false, definitionMatches: false, error: '计划任务绑定的 Node 路径已变化，请运行 heya service install' });
   assert.equal(data.hcReady, true);
-  assert.deepEqual(data.hc, { session: 'pal-unique', address: 'explicit' });
+  assert.deepEqual(data.hc, { session: 'heya-unique', address: 'explicit' });
   assert.equal(data.daemonReady, false);
   assert.equal(data.supervisor?.daemonReady, true);
   assert.match(data.tailscale.hint!, /ForceDaemon/);
@@ -643,7 +643,7 @@ import { daemon } from ${JSON.stringify(new URL('../src/daemon/index.ts', import
 setInterval(() => {
   if (existsSync(${JSON.stringify(stop)})) process.emit('SIGTERM');
 }, 25).unref();
-await daemon(process.env.PAL_HOME!, {
+await daemon(process.env.HEYA_HOME!, {
   restartCheckMs: 50,
   windowsService: ready => writeFileSync(${JSON.stringify(ready)}, String(ready)),
 });
@@ -733,7 +733,7 @@ test('Windows doctor accepts an unregistered task and distinguishes a failed que
 });
 
 test('Windows pending release only hands off after its retry time', t => {
-  const root = home(t), path = join(root, 'pal');
+  const root = home(t), path = join(root, 'heya');
   const active = join(root, 'active.json');
   const checks = windowsActivationChecks(path, 'stable');
   const state = { active: 'stable', pending: 'candidate' };

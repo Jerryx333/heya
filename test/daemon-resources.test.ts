@@ -8,7 +8,7 @@ import { dismissAlert, highlightsView } from '../src/channels/app/highlights.ts'
 import { enqueueLocalAlert, KEY_GAP_MS } from '../src/store/local-alerts.ts';
 import { Store } from '../src/store/index.ts';
 
-const home = '/tmp/fake-pal';
+const home = '/tmp/fake-heya';
 const limits = resourceThresholds({});
 const netstat = (count: number) => [
   'Active Internet connections (including servers)',
@@ -128,11 +128,11 @@ test('resource watcher delays the first poll, sends a local notification, skips 
   const unexpected = async () => { unexpectedProbes++; return ''; };
   let signal: AbortSignal | undefined;
   const off = watchResources(home, store, Date.now, { platform: 'darwin',
-    env: { PAL_RESOURCE_MONITOR: 'off' }, run: unexpected });
+    env: { HEYA_RESOURCE_MONITOR: 'off' }, run: unexpected });
   const stoppedBeforeStart = watchResources(home, store, Date.now, { platform: 'darwin',
     env: {}, run: unexpected });
   stoppedBeforeStart();
-  const stop = watchResources(home, store, Date.now, { platform: 'darwin', env: { PAL_RESOURCE_INTERVAL_MS: '1000' },
+  const stop = watchResources(home, store, Date.now, { platform: 'darwin', env: { HEYA_RESOURCE_INTERVAL_MS: '1000' },
     run: async (file, args, abortSignal) => {
       if (file.endsWith('/netstat')) {
         polls++;

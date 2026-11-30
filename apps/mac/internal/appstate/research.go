@@ -3,10 +3,10 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The Research page (docs/design.md「Heya 的 Research 页」) rides on the
@@ -14,22 +14,22 @@ import (
 
 // RefreshResearch reads the reports list; only the latest read lands.
 func (s *State) RefreshResearch(ctx context.Context) {
-	readList(s, ctx, &s.review.researchSeq, func(api API) ([]palapi.ResearchReport, error) { return api.ResearchReports(ctx) },
+	readList(s, ctx, &s.review.researchSeq, func(api API) ([]heyaapi.ResearchReport, error) { return api.ResearchReports(ctx) },
 		&s.review.Research, &s.review.ResearchReady, &s.review.ResearchErr, "research")
 }
 
 // ResearchReport reads one report with its body, and why not if it can't.
-func (s *State) ResearchReport(ctx context.Context, slug string) (palapi.ResearchReport, string) {
+func (s *State) ResearchReport(ctx context.Context, slug string) (heyaapi.ResearchReport, string) {
 	api := s.reviewAPI()
 	if api == nil {
-		return palapi.ResearchReport{}, locales.ResearchNotConnected()
+		return heyaapi.ResearchReport{}, locales.ResearchNotConnected()
 	}
 	report, err := api.ResearchReport(ctx, slug)
 	if s.reviewFailed(err) {
-		return palapi.ResearchReport{}, ""
+		return heyaapi.ResearchReport{}, ""
 	}
 	if err != nil {
-		return palapi.ResearchReport{}, describeResearch(err)
+		return heyaapi.ResearchReport{}, describeResearch(err)
 	}
 	return report, ""
 }
@@ -37,10 +37,10 @@ func (s *State) ResearchReport(ctx context.Context, slug string) (palapi.Researc
 // SaveResearch replaces a report's title, question and body (a published
 // one goes back up on the site), then reads the list again. It returns the
 // report as saved and why it failed, or a note on what is left undone.
-func (s *State) SaveResearch(ctx context.Context, slug, title, question, body string) (palapi.ResearchSaved, string) {
-	return changeResearch(s, ctx, func(api API) (palapi.ResearchSaved, error) {
+func (s *State) SaveResearch(ctx context.Context, slug, title, question, body string) (heyaapi.ResearchSaved, string) {
+	return changeResearch(s, ctx, func(api API) (heyaapi.ResearchSaved, error) {
 		return api.SaveResearch(ctx, slug, strings.TrimSpace(title), strings.TrimSpace(question), body)
-	}, func(saved palapi.ResearchSaved) string { return saved.Warning }, locales.ResearchSavedCommitFailed)
+	}, func(saved heyaapi.ResearchSaved) string { return saved.Warning }, locales.ResearchSavedCommitFailed)
 }
 
 // changeResearch makes one change to a report with call, then reads the list
@@ -69,23 +69,23 @@ func changeResearch[T any](s *State, ctx context.Context, call func(API) (T, err
 // DeleteResearch removes a report and its notes (a published one comes off
 // the site too, as Takedown says); one already gone counts as removed. It
 // returns what the delete did, and why it failed or what it left undone.
-func (s *State) DeleteResearch(ctx context.Context, slug string) (palapi.ResearchTakedown, string) {
+func (s *State) DeleteResearch(ctx context.Context, slug string) (heyaapi.ResearchTakedown, string) {
 	api := s.reviewAPI()
 	if api == nil {
-		return palapi.ResearchTakedown{}, locales.ResearchNotConnected()
+		return heyaapi.ResearchTakedown{}, locales.ResearchNotConnected()
 	}
 	removed, err := api.DeleteResearch(ctx, slug)
 	if s.reviewFailed(err) {
-		return palapi.ResearchTakedown{}, ""
+		return heyaapi.ResearchTakedown{}, ""
 	}
 	if err != nil && code(err) != "not-found" {
-		return palapi.ResearchTakedown{}, describeResearch(err)
+		return heyaapi.ResearchTakedown{}, describeResearch(err)
 	}
 	if err != nil {
-		removed = palapi.ResearchTakedown{OK: true}
+		removed = heyaapi.ResearchTakedown{OK: true}
 	}
 	s.mu.Lock()
-	next := []palapi.ResearchReport{}
+	next := []heyaapi.ResearchReport{}
 	for _, report := range s.review.Research {
 		if report.Slug != slug {
 			next = append(next, report)
@@ -103,16 +103,16 @@ func (s *State) DeleteResearch(ctx context.Context, slug string) (palapi.Researc
 // PublishResearch puts a draft up on the site, with no tweet, then reads the
 // list again. It returns what the publish did, and why it failed or what it
 // left undone.
-func (s *State) PublishResearch(ctx context.Context, slug string) (palapi.ResearchPublished, string) {
-	return changeResearch(s, ctx, func(api API) (palapi.ResearchPublished, error) { return api.PublishResearch(ctx, slug) },
-		func(published palapi.ResearchPublished) string { return published.Warning }, locales.ResearchPublishedCommitFailed)
+func (s *State) PublishResearch(ctx context.Context, slug string) (heyaapi.ResearchPublished, string) {
+	return changeResearch(s, ctx, func(api API) (heyaapi.ResearchPublished, error) { return api.PublishResearch(ctx, slug) },
+		func(published heyaapi.ResearchPublished) string { return published.Warning }, locales.ResearchPublishedCommitFailed)
 }
 
 // UnpublishResearch takes a report off the site, keeping it as a draft, then
 // reads the list again; like PublishResearch otherwise.
-func (s *State) UnpublishResearch(ctx context.Context, slug string) (palapi.ResearchTakedown, string) {
-	return changeResearch(s, ctx, func(api API) (palapi.ResearchTakedown, error) { return api.UnpublishResearch(ctx, slug) },
-		func(removed palapi.ResearchTakedown) string { return removed.Warning }, locales.ResearchWithdrawnCommitFailed)
+func (s *State) UnpublishResearch(ctx context.Context, slug string) (heyaapi.ResearchTakedown, string) {
+	return changeResearch(s, ctx, func(api API) (heyaapi.ResearchTakedown, error) { return api.UnpublishResearch(ctx, slug) },
+		func(removed heyaapi.ResearchTakedown) string { return removed.Warning }, locales.ResearchWithdrawnCommitFailed)
 }
 
 // StartResearch has a task research question; its report shows up once the
@@ -150,7 +150,7 @@ func describeResearch(err error) string {
 	case "busy":
 		return locales.ResearchNotReady()
 	}
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) && failure.Status == 413 {
 		return locales.ResearchBodyTooLong()
 	}

@@ -8,10 +8,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // What an open child row says of the child's own record (老板 「如果想要看
@@ -23,7 +23,7 @@ import (
 // for: the row saying something else (a step done, a new state) reads again.
 type childRecord struct {
 	sig     string
-	detail  *palapi.TaskDetail
+	detail  *heyaapi.TaskDetail
 	loading bool
 	failed  bool
 	readAt  time.Time
@@ -40,7 +40,7 @@ type childPage struct {
 	reportOpen   map[int64]bool
 	full         int64
 	fullParent   int64
-	fullChild    palapi.TaskChild
+	fullChild    heyaapi.TaskChild
 	fullOpen     bool
 	activityOpen map[childDispatchKey]bool
 	list         ui.ListState
@@ -50,7 +50,7 @@ type childPage struct {
 // childReportFold is how much of a report an open row shows before 展开.
 const childReportFold = 240
 
-func childSig(child palapi.TaskChild) string {
+func childSig(child heyaapi.TaskChild) string {
 	done, total := 0, 0
 	if child.Plan != nil {
 		done, total = child.Plan.Done, child.Plan.Total
@@ -59,7 +59,7 @@ func childSig(child palapi.TaskChild) string {
 }
 
 // loadChild reads a child's record once for what its row says now.
-func (a *App) loadChild(child palapi.TaskChild) *childRecord {
+func (a *App) loadChild(child heyaapi.TaskChild) *childRecord {
 	if a.child.records == nil {
 		a.child.records, a.child.reportOpen = map[int64]*childRecord{}, map[int64]bool{}
 	}
@@ -90,13 +90,13 @@ func (a *App) loadChild(child palapi.TaskChild) *childRecord {
 
 // latestReport is the last thing the task itself reported; ok false when it
 // has not reported yet.
-func latestChildReport(timeline []palapi.TaskTimelineEntry) (palapi.TaskTimelineEntry, bool) {
+func latestChildReport(timeline []heyaapi.TaskTimelineEntry) (heyaapi.TaskTimelineEntry, bool) {
 	for i := len(timeline) - 1; i >= 0; i-- {
 		if timeline[i].Kind == "report" && strings.TrimSpace(timeline[i].Text) != "" {
 			return timeline[i], true
 		}
 	}
-	return palapi.TaskTimelineEntry{}, false
+	return heyaapi.TaskTimelineEntry{}, false
 }
 
 // foldReport is a long report cut to its start; folded false when it fits.
@@ -110,9 +110,9 @@ func foldReport(text string) (start string, folded bool) {
 
 // childOpenRow is an open child row: its steps, where it is, its latest
 // report, and the way to its whole record.
-func (a *App) childOpenRow(c *ui.Context, child palapi.TaskChild, p kit.Palette) {
+func (a *App) childOpenRow(c *ui.Context, child heyaapi.TaskChild, p kit.Palette) {
 	rec := a.loadChild(child)
-	var steps []palapi.PlanStep
+	var steps []heyaapi.PlanStep
 	if rec.detail != nil && rec.detail.Task.Plan != nil {
 		steps = rec.detail.Task.Plan.Steps
 	}
@@ -151,7 +151,7 @@ func (a *App) childOpenRow(c *ui.Context, child palapi.TaskChild, p kit.Palette)
 
 // childReport is a child's latest report in its own words, a long one folded
 // to its start until opened.
-func (a *App) childReport(c *ui.Context, id int64, report palapi.TaskTimelineEntry, p kit.Palette) {
+func (a *App) childReport(c *ui.Context, id int64, report heyaapi.TaskTimelineEntry, p kit.Palette) {
 	text := handoffDisplayText(report.Text)
 	start, folded := foldReport(text)
 	open := a.child.reportOpen[id]
@@ -181,16 +181,16 @@ func (a *App) childReport(c *ui.Context, id int64, report palapi.TaskTimelineEnt
 
 // childFullShown is the child whose whole record is over this task's page; ok
 // false when none is, or the one chosen belongs to another task.
-func (a *App) openChildRecord(parent int64, child palapi.TaskChild) {
+func (a *App) openChildRecord(parent int64, child heyaapi.TaskChild) {
 	a.child.full, a.child.fullOpen = child.ID, true
 	a.child.fullParent, a.child.fullChild = parent, child
 	a.child.list = ui.ListState{}
 	a.child.activityOpen = nil
 }
 
-func (a *App) childFullShown(detail *palapi.TaskDetail) (palapi.TaskChild, bool) {
+func (a *App) childFullShown(detail *heyaapi.TaskDetail) (heyaapi.TaskChild, bool) {
 	if !a.child.fullOpen || a.child.full == 0 || detail == nil {
-		return palapi.TaskChild{}, false
+		return heyaapi.TaskChild{}, false
 	}
 	for _, child := range detail.Task.Children {
 		if child.ID == a.child.full {
@@ -200,7 +200,7 @@ func (a *App) childFullShown(detail *palapi.TaskDetail) (palapi.TaskChild, bool)
 	if detail.Task.ID == a.child.fullParent && a.child.full == a.child.fullChild.ID {
 		return a.child.fullChild, true
 	}
-	return palapi.TaskChild{}, false
+	return heyaapi.TaskChild{}, false
 }
 
 // childRecordModal is a child's whole conversation in a layer over its
@@ -258,8 +258,8 @@ const childRecordEvery = 3 * time.Second
 // childConversation is the layer's body: the child's conversation and, while
 // the child is open, a box to speak to it: the
 // words go to the child as the owner's own, its reports offer their replies
-// as the task page's do, and pal tells the parent what was said.
-func (a *App) childConversation(c *ui.Context, snapshot appstate.Snapshot, child palapi.TaskChild, rec *childRecord) {
+// as the task page's do, and heya tells the parent what was said.
+func (a *App) childConversation(c *ui.Context, snapshot appstate.Snapshot, child heyaapi.TaskChild, rec *childRecord) {
 	p := kit.Colors(c.Theme().Dark)
 	detail := rec.detail
 	id := child.ID
@@ -278,7 +278,7 @@ func (a *App) childConversation(c *ui.Context, snapshot appstate.Snapshot, child
 	// last spoke, while the child waits.
 	offerFrom := 0
 	for i, entry := range timeline {
-		if entry.Kind == "owner" || entry.Kind == "pal" {
+		if entry.Kind == "owner" || entry.Kind == "heya" {
 			offerFrom = i + 1
 		}
 	}

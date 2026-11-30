@@ -2,7 +2,7 @@ package english
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 func (p *page) lessonChoices(c *ui.Context, col features.Colors) {

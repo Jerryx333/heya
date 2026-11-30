@@ -10,15 +10,15 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // Find is ⌘K: one box over the window that searches everything, and ⌘F
 // the same box on the conversation shown (老板 「cmd + k 搜全局，
-// cmd + f 搜会话」). What the App has loaded answers as the owner types; pal
+// cmd + f 搜会话」). What the App has loaded answers as the owner types; heya
 // answers for the rest (GET /api/search: the main chat as far back as kept,
 // every task's whole timeline) once the typing stops, and the two are merged.
 const (
@@ -34,7 +34,7 @@ const findShown = 60
 // on App: who and non-task places follow the language of that frame. Task
 // places contain only a raw title or folder, not a formatted task number.
 type findHit struct {
-	key     string // chat:<event>, task:<id>:<at>:<kind>: the same words from the App and pal
+	key     string // chat:<event>, task:<id>:<at>:<kind>: the same words from the App and heya
 	place   string
 	who     string
 	at      int64
@@ -212,7 +212,7 @@ func (a *App) openFind(here bool) {
 		scope = findHere
 	}
 	if !a.findOpen {
-		a.findPick, a.findAsked, a.findRecordsAsked = 0, "", ""      // asked anew: what pal has may have grown
+		a.findPick, a.findAsked, a.findRecordsAsked = 0, "", ""      // asked anew: what heya has may have grown
 		a.findClosed, a.findOnlyClosed, a.findDir = false, false, "" // closed tasks stay out until asked each time
 		a.findMain, a.findRecords = false, false                     // so do the main chat and the work records
 		if reviewShown(a.state.Snapshot()) {
@@ -464,8 +464,8 @@ func mergeHits(local, remote []findHit) []findHit {
 	return hits
 }
 
-// findRemote is pal's answer for the box's words, here only what is in the
-// conversation shown; nothing while pal has not answered these words.
+// findRemote is heya's answer for the box's words, here only what is in the
+// conversation shown; nothing while heya has not answered these words.
 func (a *App) findRemote(s appstate.Snapshot, terms []string, here bool) []findHit {
 	if s.Find.Query == "" || s.Find.Query != strings.TrimSpace(a.findText) {
 		return nil
@@ -504,7 +504,7 @@ func (a *App) findRemote(s appstate.Snapshot, terms []string, here bool) []findH
 	return hits
 }
 
-// openChatHit opens the main chat at an event pal found, reading the older
+// openChatHit opens the main chat at an event heya found, reading the older
 // pages it is in first.
 func (a *App) openChatHit(id int64) {
 	ctx := a.context()
@@ -521,7 +521,7 @@ func (a *App) openChatHit(id int64) {
 	})
 }
 
-// openTaskHit opens a task at an entry pal found, its timeline read from
+// openTaskHit opens a task at an entry heya found, its timeline read from
 // there on when the entry is older than the last 50.
 func (a *App) openTaskHit(task, at int64, kind string) {
 	a.state.ShowTaskFrom(task, at)
@@ -534,7 +534,7 @@ func (a *App) openTaskHit(task, at int64, kind string) {
 	a.findSpot = findSpot{sel: taskSel(task), at: at, kind: kind}
 }
 
-// askFind asks pal for the box's words once the typing has stopped a moment.
+// askFind asks heya for the box's words once the typing has stopped a moment.
 func (a *App) askFind(c *ui.Context) {
 	query := strings.TrimSpace(a.findText)
 	if query == "" {
@@ -550,7 +550,7 @@ func (a *App) askFind(c *ui.Context) {
 		a.run(func() { a.state.Find(ctx, query) })
 	}
 	// The work records once per words, and once more when the to-dos come
-	// in after the words were asked (复核): only pal's own Mac has them.
+	// in after the words were asked (复核): only heya's own Mac has them.
 	if s := a.state.Snapshot(); reviewShown(s) && a.findRecordsAsked != query {
 		a.findRecordsAsked = query
 		// The box opened before the to-dos were read had no tip to show yet (复核).
@@ -568,7 +568,7 @@ func (a *App) askFind(c *ui.Context) {
 // the 搜索 page offered.
 const findRecordDays = 365
 
-// findRecordHits are the work records pal found for the box's words; nothing
+// findRecordHits are the work records heya found for the box's words; nothing
 // while it has not answered these words.
 func (a *App) findRecordHits(s appstate.Snapshot) []findHit {
 	r := s.Review
@@ -629,7 +629,7 @@ func (a *App) findRecordFailed(s appstate.Snapshot) string {
 	return r.SearchErr
 }
 
-// findPause is how long the typing stops before pal is asked.
+// findPause is how long the typing stops before heya is asked.
 const findPause = 300 * time.Millisecond
 
 // findTitles are the tasks and sessions whose titles (a task's folder, a
@@ -679,12 +679,12 @@ func (a *App) findTitles(s appstate.Snapshot, terms []string) []findHit {
 }
 
 // titleHit is a task as a result: its title, opening it.
-func (a *App) titleHit(task palapi.Task, place string) findHit {
+func (a *App) titleHit(task heyaapi.Task, place string) findHit {
 	id := task.ID
 	return findHit{task: id, place: place, who: taskWord(task), at: max(task.CreatedAt, task.ReportedAt), snippet: task.Title, closed: findTaskClosed(task.Status), shut: findTaskClosed(task.Status), dir: task.Dir, open: func() { a.selectTask(id) }}
 }
 
-func taskWord(palapi.Task) string { return locales.FindTask() }
+func taskWord(heyaapi.Task) string { return locales.FindTask() }
 
 // hitWhen is when a hit was: a work record's day, else its time.
 func (a *App) hitWhen(hit findHit) string { return a.findWhenDay(hit.at, hit.day) }

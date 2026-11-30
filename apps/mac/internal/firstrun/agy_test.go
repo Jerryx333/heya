@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/heyacli"
 )
 
 func TestAgySignIn(t *testing.T) {
@@ -84,7 +84,7 @@ func TestAgyGuide(t *testing.T) {
 
 	opened := make(chan [2]string, 1)
 	guide := New(Options{
-		Where: palcli.Where{Home: m.home}, Poll: 10 * time.Millisecond,
+		Where: heyacli.Where{Home: m.home}, Poll: 10 * time.Millisecond,
 		LoginPath: func(context.Context) string { return "" },
 		OpenAgy:   func(bin, dir string) error { opened <- [2]string{bin, dir}; return nil },
 	})

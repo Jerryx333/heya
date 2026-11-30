@@ -23,12 +23,12 @@ import type { AppRequest, AppResponse } from '../src/channels/app/http.ts';
 import type { ComputerStatus } from '../src/computers/types.ts';
 import { device, fakeRelay, type Head } from './computers-fixtures.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'pal-computers-today-')), oldHome = process.env.PAL_HOME;
+const root = mkdtempSync(join(tmpdir(), 'heya-computers-today-')), oldHome = process.env.HEYA_HOME;
 const oldState = process.env.AIW_STATE;
-process.env.PAL_HOME = root;
+process.env.HEYA_HOME = root;
 process.env.AIW_STATE = join(root, 'missing-aiw');
 after(() => { if (oldState === undefined) delete process.env.AIW_STATE; else process.env.AIW_STATE = oldState; });
-after(() => { if (oldHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = oldHome; rmSync(root, { recursive: true, force: true }); });
+after(() => { if (oldHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = oldHome; rmSync(root, { recursive: true, force: true }); });
 const FROM = new Date(2026, 10, 18).getTime(), DAY = 86_400_000, MIN = 60_000;
 const A = 'd_' + 'a'.repeat(22), B = 'd_' + 'b'.repeat(22);
 const SID = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
@@ -51,7 +51,7 @@ function requested(path: string): TodayWindow {
   return { from, to, dayEnd: from + DAY };
 }
 function fixture(t: TestContext, sid: string, task: number, shared?: string) {
-  const home = mkdtempSync(join(root, 'home-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(root, 'home-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); });
   const aiwState = shared ?? join(home, 'aiw'); mkdirSync(join(aiwState, 'inflight'), { recursive: true });
   const session = store.createAgentSession({ logical: `task:${task}`, kind: 'codex', agentName: 'test', cwd: home, tokenHash: '0'.repeat(64) }, FROM - MIN);

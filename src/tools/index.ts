@@ -29,7 +29,7 @@ export function toolArgv(tool: ToolConfig, args: Record<string, unknown>): strin
 }
 
 export function toolEnvironment(): NodeJS.ProcessEnv {
-  return Object.fromEntries(['PATH', 'HOME', 'LANG', 'PAL_HOME']
+  return Object.fromEntries(['PATH', 'HOME', 'LANG', 'HEYA_HOME']
     .filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]]));
 }
 

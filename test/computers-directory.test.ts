@@ -15,7 +15,7 @@ import { device, fakeRelay, type Head } from './computers-fixtures.ts';
 
 const A = 'd_' + 'A'.repeat(22), B = 'd_' + 'B'.repeat(22), C = 'd_' + 'C'.repeat(22);
 function home(t: TestContext): string {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-computers-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-computers-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -59,7 +59,7 @@ async function until(check: () => boolean, ms = 2_000): Promise<void> {
   }
 }
 
-// The other pal's routes behind the fake relay: the request goes through its real ComputerRoutes.
+// The other heya's routes behind the fake relay: the request goes through its real ComputerRoutes.
 function serve(routes: ComputerRoutes) {
   return async (head: Head, body: Buffer) => {
     const headers = Object.fromEntries(head.headers.map(([k, v]) => [k.toLowerCase(), v]));
@@ -92,14 +92,14 @@ test('the repos under ~/code are found with their commit, one or two levels down
     writeFileSync(join(dir, path, '.git', 'HEAD'), head);
     if (ref) writeFileSync(join(dir, path, '.git', ref[0]), ref[1]);
   };
-  repo('ai/pal', 'ref: refs/heads/main\n', ['refs/heads/main', 'a'.repeat(40) + '\n']);
+  repo('ai/heya', 'ref: refs/heads/main\n', ['refs/heads/main', 'a'.repeat(40) + '\n']);
   repo('solo', 'b'.repeat(40) + '\n');
   mkdirSync(join(dir, 'packed', '.git'), { recursive: true });
   writeFileSync(join(dir, 'packed', '.git', 'HEAD'), 'ref: refs/heads/main\n');
   writeFileSync(join(dir, 'packed', '.git', 'packed-refs'), `# pack-refs\n${'c'.repeat(40)} refs/heads/main\n`);
   mkdirSync(join(dir, 'notes'));
   assert.deepEqual(codeRepos(dir).sort((x, y) => x.name.localeCompare(y.name)),
-    [{ name: 'ai/pal', head: 'a'.repeat(40) }, { name: 'packed', head: 'c'.repeat(40) }, { name: 'solo', head: 'b'.repeat(40) }]);
+    [{ name: 'ai/heya', head: 'a'.repeat(40) }, { name: 'packed', head: 'c'.repeat(40) }, { name: 'solo', head: 'b'.repeat(40) }]);
 });
 
 test('the directory polls the other computer over the relay, pins its key, and keeps errors as errors', async t => {
@@ -124,7 +124,7 @@ test('the directory polls the other computer over the relay, pins its key, and k
   assert.equal(directory.readings().length, 1);
   // The key the relay listed is pinned.
   assert.equal(JSON.parse(readFileSync(join(dir, 'computers', 'known.json'), 'utf8'))[B], rawPublic(hostKey).toString('base64'));
-  // Mac B stops answering status (an old pal without the routes): an error, no reading.
+  // Mac B stops answering status (an old heya without the routes): an error, no reading.
   const old = fakeRelay(hostKey, () => ({ status: 404, body: Buffer.from('{}') }));
   const directory2 = new Directory({ home: dir, now: () => now, dial: old.dial, identity: () => identity });
   await directory2.refresh();
@@ -330,7 +330,7 @@ test('a verified request from another computer keeps it out of quiet', async t =
   assert.equal(f.directory.list()[0]!.lastOk, 1000, 'lastOk still means a successful pull, not a request');
   assert.equal(f.directory.list()[0]!.lastHeard, f.now(), 'the request refreshed lastHeard');
 
-  // Any verified route, even one this pal does not serve, says the same.
+  // Any verified route, even one this heya does not serve, says the same.
   f.bump(QUIET_MS + 1);
   assert.equal(f.quiet(), true);
   assert.equal((await call(signed('/api/computer/nope'), body)).status, 404);

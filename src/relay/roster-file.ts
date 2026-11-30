@@ -1,5 +1,5 @@
 // The cloud account's rosters, from whoever holds relay.lock to the daemon
-// (docs/design/relay-service.md): $PAL_HOME/cloud-roster.json, each node's whole
+// (docs/design/relay-service.md): $HEYA_HOME/cloud-roster.json, each node's whole
 // last roster with a sequence number. Only the holder of relay.lock writes it, so
 // there is one writer; a rename makes each write whole. The daemon reads it
 // (cloud/roster-inbox.ts) and puts it into the device table.

@@ -18,7 +18,7 @@ const md = (name: string, description = 'does a thing', body = ''): Buffer => Bu
 const file = (path: string, data: string | Buffer, exec = false): BundleFile => ({ path, exec, data: Buffer.isBuffer(data) ? data : Buffer.from(data) });
 const code = (run: () => unknown): string => { try { run(); } catch (error) { return error instanceof SkillError ? error.code : `not a SkillError: ${String(error)}`; } return 'no error'; };
 const codeOf = async (run: () => Promise<unknown>): Promise<string> => { try { await run(); } catch (error) { return error instanceof SkillError ? error.code : `not a SkillError: ${String(error)}`; } return 'no error'; };
-const temp = (t: { after: (fn: () => void) => void }): string => { const dir = mkdtempSync(join(tmpdir(), 'pal-skill-store-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
+const temp = (t: { after: (fn: () => void) => void }): string => { const dir = mkdtempSync(join(tmpdir(), 'heya-skill-store-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
 
 // A store with its own key.
 const pair = generateKeyPairSync('ed25519');
@@ -443,7 +443,7 @@ test('a link an agent made to another tool\'s skill is switched and removed as a
   assert.equal(existsSync(join(elsewhere, 'chrome-use', 'SKILL.md')), true);
 });
 
-test('on the owner\'s pal the page is read-only: every write is refused and nothing is made under its home', async t => {
+test('on the owner\'s heya the page is read-only: every write is refused and nothing is made under its home', async t => {
   const shelf: Shelf = new Map(), home = temp(t), listed = temp(t);
   const h: Home = { home, managed: false, now: () => 0, fetch: fetchFrom(shelf), roots: [ROOT], keys: KEYS };
   stock(shelf, 1, [[makeBundle([file('SKILL.md', md('tidy-desk'))]), 1]]);

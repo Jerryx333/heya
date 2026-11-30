@@ -6,25 +6,25 @@ import (
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //: the pickers hold the tools Settings → AI → Agent has on. A model only a handed-jobs tool has
 // (WorkBuddy's Hy4) is listed greyed with 「只在 WorkBuddy 里能用，不能主导任务」, one paused in Settings with
 // 「在设置里暂停了」, in New task's menu and in a task's own model menu alike.
-func handedOnlyOptions() palapi.TaskOptions {
+func handedOnlyOptions() heyaapi.TaskOptions {
 	str := func(s string) *string { return &s }
 	anthropic, openai, tencent := "anthropic", "openai", "tencent"
 	high := "high"
-	return palapi.TaskOptions{
-		Models: []palapi.TaskOptionModel{
-			{Choice: "anthropic/claude-opus-5-5", Selection: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: &anthropic, Efforts: []*string{str("high")}},
-			{Choice: "openai/gpt-6-astra", Selection: palapi.ModelRef{NS: "openai", ID: "gpt-6-astra"}, Label: "GPT-6-Astra", Maker: &openai, Efforts: []*string{str("high")}},
-			{Choice: "tencent/hy4-preview", Selection: palapi.ModelRef{NS: "tencent", ID: "hy4-preview"}, Label: "Hy4 Preview", Maker: &tencent, Efforts: []*string{nil}},
+	return heyaapi.TaskOptions{
+		Models: []heyaapi.TaskOptionModel{
+			{Choice: "anthropic/claude-opus-5-5", Selection: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: &anthropic, Efforts: []*string{str("high")}},
+			{Choice: "openai/gpt-6-astra", Selection: heyaapi.ModelRef{NS: "openai", ID: "gpt-6-astra"}, Label: "GPT-6-Astra", Maker: &openai, Efforts: []*string{str("high")}},
+			{Choice: "tencent/hy4-preview", Selection: heyaapi.ModelRef{NS: "tencent", ID: "hy4-preview"}, Label: "Hy4 Preview", Maker: &tencent, Efforts: []*string{nil}},
 		},
-		Computers: []palapi.TaskOptionComputer{{ID: "local", Name: "example-userdeMacBook-Pro", Self: true}},
-		Cells: []palapi.TaskCell{
+		Computers: []heyaapi.TaskOptionComputer{{ID: "local", Name: "example-userdeMacBook-Pro", Self: true}},
+		Cells: []heyaapi.TaskCell{
 			{Choice: "anthropic/claude-opus-5-5", Effort: &high, Computer: "local", State: "ready", Billing: "subscription"},
 			{Choice: "openai/gpt-6-astra", Effort: &high, Computer: "local", State: "blocked", Why: "paused"},
 			{Choice: "tencent/hy4-preview", Computer: "local", State: "blocked", Why: "cannot-lead", Tool: "WorkBuddy"},
@@ -74,10 +74,10 @@ func TestTaskModelMenuListsHandedOnlyGreyed(t *testing.T) {
 	dir := os.Getenv("HEYA_SHOT")
 	str := func(s string) *string { return &s }
 	seat, effort, model := "claude-opus", "high", "claude-opus-5-5"
-	task := palapi.Task{ID: 9, Title: "换个模型做", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/report", Seat: &seat, Model: &model, Effort: &effort}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}, seats: palapi.SeatsResponse{
-		Seats:  []palapi.Seat{{Name: "claude-opus", Label: "Opus 5.5", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("high"), CanLead: true}},
-		Models: palapi.SeatModels{Claude: []palapi.ModelOption{{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: []string{"high"}}}},
+	task := heyaapi.Task{ID: 9, Title: "换个模型做", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/report", Seat: &seat, Model: &model, Effort: &effort}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}, seats: heyaapi.SeatsResponse{
+		Seats:  []heyaapi.Seat{{Name: "claude-opus", Label: "Opus 5.5", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("high"), CanLead: true}},
+		Models: heyaapi.SeatModels{Claude: []heyaapi.ModelOption{{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: []string{"high"}}}},
 	}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)

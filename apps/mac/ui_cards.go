@@ -6,10 +6,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // cardView is one pending card: an approval, a question, or a plan. It is
@@ -193,7 +193,7 @@ func (a *App) questionBody(c *ui.Context, card appstate.Card, key string) {
 		kit.ErrorRow(c, card.Error)
 	}
 	multi := card.Question != nil && card.Question.Item.MultiSelect
-	var options []palapi.QuestionOption
+	var options []heyaapi.QuestionOption
 	if card.Question != nil {
 		options = card.Question.Item.Options
 	}
@@ -232,7 +232,7 @@ func (a *App) questionBody(c *ui.Context, card appstate.Card, key string) {
 				chosen[i] = !chosen[i]
 				a.multiPick[key] = chosen
 			} else {
-				a.answer(card, palapi.SelectedAnswer(card.SubIndex(), i))
+				a.answer(card, heyaapi.SelectedAnswer(card.SubIndex(), i))
 			}
 		}
 	}
@@ -250,7 +250,7 @@ func (a *App) questionBody(c *ui.Context, card appstate.Card, key string) {
 					selected = append(selected, i)
 				}
 			}
-			a.answer(card, palapi.SelectedAnswer(card.SubIndex(), selected...))
+			a.answer(card, heyaapi.SelectedAnswer(card.SubIndex(), selected...))
 		}
 	}
 	draft := a.cardDraft[key]
@@ -267,7 +267,7 @@ func (a *App) questionBody(c *ui.Context, card appstate.Card, key string) {
 		}
 		ids, ready := files.ready()
 		if kit.PrimaryButton(c, locales.CardsSend()).Disabled(card.Submitting || !ready || strings.TrimSpace(draft) == "" && len(ids) == 0).Clicked() {
-			answer := palapi.TextAnswer(card.SubIndex(), draft)
+			answer := heyaapi.TextAnswer(card.SubIndex(), draft)
 			answer.Attachments = ids
 			a.answer(card, answer)
 		}
@@ -359,12 +359,12 @@ func (a *App) planBody(c *ui.Context, card appstate.Card, key string) {
 			}
 			ids, ready := files.ready()
 			if kit.OutlineButton(c, locales.CardsRevise()).Disabled(card.Submitting || !ready || strings.TrimSpace(draft) == "" && len(ids) == 0).Clicked() {
-				answer := palapi.PlanAnswer(card.SubIndex(), false, draft)
+				answer := heyaapi.PlanAnswer(card.SubIndex(), false, draft)
 				answer.Attachments = ids
 				a.answer(card, answer)
 			}
 			if kit.PrimaryButton(c, locales.CardsGo()).Disabled(card.Submitting).Clicked() {
-				a.answer(card, palapi.PlanAnswer(card.SubIndex(), true, ""))
+				a.answer(card, heyaapi.PlanAnswer(card.SubIndex(), true, ""))
 			}
 		})
 	})
@@ -427,7 +427,7 @@ func (a *App) approve(card appstate.Card, approve bool, reason string) {
 	})
 }
 
-func (a *App) answer(card appstate.Card, answer palapi.QuestionAnswer) {
+func (a *App) answer(card appstate.Card, answer heyaapi.QuestionAnswer) {
 	ctx := a.context()
 	id, index := card.ID, card.SubIndex()
 	a.run(func() { _ = a.state.AnswerQuestion(ctx, id, index, answer) })

@@ -1,6 +1,6 @@
 # Heya Mac App（`apps/mac`）
 
-pal daemon 的 Mac 桌面客户端，独立 Go 模块（`pal/apps/mac`）。界面用 mygo
+heya daemon 的 Mac 桌面客户端，独立 Go 模块（`heya/apps/mac`）。界面用 mygo
 原生视图；只经 HTTP 和 daemon 通信，走 `docs/app-api.md` 的合同。根
 `AGENTS.md` 的 Node 约束不管这一部分。
 
@@ -51,7 +51,7 @@ env -u GOROOT CGO_ENABLED=0 nice -n 10 go build./...
 env -u GOROOT nice -n 10 go test -p 2./...
 
 # 联调：起 scripts/app-dev-server.ts，配对、连 SSE、发一条消息
-env -u GOROOT PAL_MAC_IT=1 nice -n 10 go test -p 1 -run Integration -v./internal/palapi
+env -u GOROOT HEYA_MAC_IT=1 nice -n 10 go test -p 1 -run Integration -v./internal/heyaapi
 
 # 开发（热重载）与打包
 env -u GOROOT go tool mygo dev
@@ -60,7 +60,7 @@ env -u GOROOT go tool mygo build
 
 联调测试从测试文件位置向上找仓库根，用 `/opt/homebrew/bin/node` 起
 `scripts/app-dev-server.ts --no-pair --no-startup-wait`，再用
-`internal/palapi/testdata/pair-helper.ts` 跑仓库自己的 `pairDevice`（打印配对串、
+`internal/heyaapi/testdata/pair-helper.ts` 跑仓库自己的 `pairDevice`（打印配对串、
 等老板输入 `y`）。dev server 自己也打印配对串（ 起没有二维码了），用 helper
 是为了让测试单独收它的 stdout。dev server
 和 helper 共用同一个临时 `--home`；helper 的 stdout 由测试收集，配对串只进
@@ -68,17 +68,17 @@ env -u GOROOT go tool mygo build
 
 ## 日常用的那份
 
-老板日常用的是 `~/Applications/Heya.app`，连线上 daemon（8790），首次启动自动配对。更新它：`apps/mac/scripts/update-local.sh [<ref>]`（默认 `main`），在干净的 detached worktree 里构建，退出旧 App，旧版先挪开，换上新版再打开，起来后删掉旧版；新版起来后还会删掉以前留下的副本（中断时挪开的 `.Heya-old-*.app`、`Heya.app.old` / `Heya.app.prev` 这类、旧脚本的 `~/.local/state/heya-app-backups`）；新版起不来就换回旧版。弹窗挡住退出时脚本不替换，直接报错。**副本永远都不要留**：手动换版也不许另存 `Heya.app.old`、`.prev`、备份目录之类，换完只剩 `~/Applications/Heya.app` 一份。钥匙串 service 跟 identifier（`ai.heya.mac`）走，重装不丢配对；2026-10-28 从 `ai.pal.mac` 改过来，改后首次启动会重新自动配对。
+老板日常用的是 `~/Applications/Heya.app`，连线上 daemon（8790），首次启动自动配对。更新它：`apps/mac/scripts/update-local.sh [<ref>]`（默认 `main`），在干净的 detached worktree 里构建，退出旧 App，旧版先挪开，换上新版再打开，起来后删掉旧版；新版起来后还会删掉以前留下的副本（中断时挪开的 `.Heya-old-*.app`、`Heya.app.old` / `Heya.app.prev` 这类、旧脚本的 `~/.local/state/heya-app-backups`）；新版起不来就换回旧版。弹窗挡住退出时脚本不替换，直接报错。**副本永远都不要留**：手动换版也不许另存 `Heya.app.old`、`.prev`、备份目录之类，换完只剩 `~/Applications/Heya.app` 一份。钥匙串 service 跟 identifier（`ai.heya.mac`）走，重装不丢配对；2026-10-28 从 `ai.heya.mac` 改过来，改后首次启动会重新自动配对。
 
 在任务会话里不要直接 `open` Heya：`open` 会把终端的环境变量（含 hc 的 `HC_SCOPE`）带给 App，关这个任务时 hc 会把带同一个 `HC_SCOPE` 的进程全部结束，Heya 先收到 SIGHUP、0.5 秒后收到 SIGTERM 退出（2026-10-30 当天 7 次）。要打开就用 `update-local.sh`，它会去掉 `HC_*` 再 open；手动打开写 `env -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u HC_SESSION open ~/Applications/Heya.app`。
 
 ## 网页演示版
 
-官网「在线体验」是这个 App 编成的 js/wasm，后面接 `internal/demo` 里编的 pal（只在 js&&wasm 编，Mac 版里没有，`TestNativeBuildHasNoDemo` 查）。设计、加接口和剧情的写法见 `docs/design/web-demo.md`。打包：`ENGLISH_LEARN_DIR=~/code/ai/sample-language-plugin scripts/build-web-demo.sh`，会扫一遍隐私词（`~/.config/heya/private-words`，不进 git）。网页里没登记的请求答 404 并记下，验收要求 `heyaDemoMissing()` 为空：加了新页面或新接口，演示版也要跟着补。
+官网「在线体验」是这个 App 编成的 js/wasm，后面接 `internal/demo` 里编的 heya（只在 js&&wasm 编，Mac 版里没有，`TestNativeBuildHasNoDemo` 查）。设计、加接口和剧情的写法见 `docs/design/web-demo.md`。打包：`ENGLISH_LEARN_DIR=~/code/ai/sample-language-plugin scripts/build-web-demo.sh`，会扫一遍隐私词（`~/.config/heya/private-words`，不进 git）。网页里没登记的请求答 404 并记下，验收要求 `heyaDemoMissing()` 为空：加了新页面或新接口，演示版也要跟着补。
 
 ## 朋友版
 
-给朋友的 dmg 用 `apps/mac/scripts/build-dist.sh [<ref>]` 打：App 里带引擎（Node + pal 源码 + 裁剪过的依赖，`scripts/engine.ts`），首次打开直接进主窗口，在新任务页的卡片里走 `internal/firstrun` 的引导（装 herdr-core 和 Claude Code / Codex、登录、启动 pal； 起不再先挡一页，`ui_setup.go`）。老板自己的 `update-local.sh` 不带引擎、不出引导。引擎的位置由 `internal/palcli/engine.go` 找：daemon 的 LaunchAgent 写的那份 → App 里带的 → 老的默认路径。验收在 lume 虚拟机里做（克隆 pal-vm，模拟下载的隔离标记，用访达拖进「应用程序」；命令行拷进去会被 App Translocation 搬走运行，看到的是「先放进「应用程序」」的配置卡）。设计见 `docs/design/app.md`「Heya 朋友版」。
+给朋友的 dmg 用 `apps/mac/scripts/build-dist.sh [<ref>]` 打：App 里带引擎（Node + heya 源码 + 裁剪过的依赖，`scripts/engine.ts`），首次打开直接进主窗口，在新任务页的卡片里走 `internal/firstrun` 的引导（装 herdr-core 和 Claude Code / Codex、登录、启动 heya； 起不再先挡一页，`ui_setup.go`）。老板自己的 `update-local.sh` 不带引擎、不出引导。引擎的位置由 `internal/heyacli/engine.go` 找：daemon 的 LaunchAgent 写的那份 → App 里带的 → 老的默认路径。验收在 lume 虚拟机里做（克隆 heya-vm，模拟下载的隔离标记，用访达拖进「应用程序」；命令行拷进去会被 App Translocation 搬走运行，看到的是「先放进「应用程序」」的配置卡）。设计见 `docs/design/app.md`「Heya 朋友版」。
 
 朋友版会自己更新（mygo 更新器，地址在 Oracle 的 `https://relay.example.com/dl/heya`）。
 
@@ -88,7 +88,7 @@ env -u GOROOT go tool mygo build
   2. `build-dist.sh` 打包，要本机有私钥 `~/.config/heya/update-keys/mygo-update.key`、钥匙串里的 Developer ID Application 证书和公证用的 App Store Connect API 密钥（`~/.appstoreconnect/heya.env`）。
   3. 用户确认后，`publish-dist.sh <release 目录>` 上传。海外核对过后，它接着用同一个提交跑 `update-local.sh` 给老板两台换版（：老板的构建不自动更新，版本号不能落后朋友版；试用地址 `dl/heya-test` 和 `HEYA_OWN_SWAP=0` 跳过），然后才同步国内镜像。
 - 菜单项「Check for Updates…」是 Heya 自己的，点了调 `updater.CheckForUpdates()`。别换成 `updater.MenuItem()`：它一建就要到主线程取语言，测试里会卡死。
-- 换包后 pal 自己在空闲时重启（`src/daemon/engine.ts`），Heya 不用管。
+- 换包后 heya 自己在空闲时重启（`src/daemon/engine.ts`），Heya 不用管。
 - 朋友版用 Developer ID 签名，配对信息和云账号会话存钥匙串，条目名带 `friend-` 前缀（`keychainPrefix`），不碰临时签名的旧版留下的条目，免得问密码。临时签名的版本（以前的朋友版、现在 `HEYA_DIST_SIGN=-` 的试用包）存 `~/.config/heya/credentials.json`、`cloud.json`（`internal/credfile`）：钥匙串按签名认 App，每次更新都会问密码。Developer ID 版启动时先把这两个文件搬进钥匙串（`credentials.go` 的 `moveCredentialFiles`，存进去读回来一样才删文件，同一台设备、同一把钥匙）；只在钥匙串已解锁时、关着钥匙串对话框搬（`keychain_quiet_darwin.go`），钥匙串不收就接着用文件，下次再搬，连着 5 次不成就不再搬；用着留下的文件时取消配对、退出账号连钥匙串里那份一起删。开关 `credentialsInFile`、`keychainPrefix` 由 `build-dist.sh` 写进 `dist_build.go`。
 - 朋友版发崩溃报告和反馈到 `reportURL`（`build-dist.sh` 写进 `dist_build.go`，老板的构建为空、整个功能不出现）。报告走白名单（`internal/report`：Go 崩溃记录只留运行时的话和栈，.ips 只留认得的字段，heya.log 只留认得的字段和 Heya 自己的报错），新加的日志字段、要发的东西都得先加进白名单，别发原文；`report.Scrub` 只是最后一道，只认主目录、网址参数和 IP。测试里的地址用 example.com。
 - 下载走 `internal/updatesource`。它对 mygo 有几个假设：整包叫 `heya-<版本>-<平台>.tar.gz`、增量包以 `.delta` 结尾、`Info.plist` 是 XML、清单用 `encoding/json/v2` 读。升级 mygo 时核对这几条还成立，不成立朋友就收不到更新。
@@ -98,17 +98,17 @@ env -u GOROOT go tool mygo build
 - `CGO_ENABLED=0`；依赖锁精确版本（`go.mod` + `go.sum`），mygo 钉在
   v0.7.5-0.20261106015623-266026423a6d，升级单独提交。新增依赖要先说明理由。
 - 默认测试离线：Go 测试用 `httptest.Server` 和假钥匙串；只有
-  `PAL_MAC_IT=1` 才起 Node 开发服务器。测试不读真实 `~/.pal`，也不碰登录
+  `HEYA_MAC_IT=1` 才起 Node 开发服务器。测试不读真实 `~/.heya`，也不碰登录
   钥匙串。
 - 私钥、配对码、Access secret、设备私钥的 DER 不进日志、错误信息、测试
-  输出。`internal/palapi` 的 `Error` 只带状态码、`error` 代码和
+  输出。`internal/heyaapi` 的 `Error` 只带状态码、`error` 代码和
   `Retry-After`，不带响应体（唯一例外：`prompt-secret` 的 `found`，只有密钥的
   类型和线索，不含值）；`Credentials`、`Pairing`、`AccessToken` 的
   `String`/`GoString` 都做了遮盖。改这些类型时保留
   `TestErrorsAndValuesDoNotLeakSecrets` 并补断言。
 - 只经 HTTP 与 daemon 通信，不 import 仓库 `src/`（`testdata/pair-helper.ts`
   是测试用的 Node 脚本，不算 Go 包）。
-- `internal/palapi` 是纯 Go，不 import mygo；mygo 用在根目录的 App / UI / 菜单等文件和视图测试，以及 `internal/ui/kit`、`internal/pages`、
+- `internal/heyaapi` 是纯 Go，不 import mygo；mygo 用在根目录的 App / UI / 菜单等文件和视图测试，以及 `internal/ui/kit`、`internal/pages`、
   `internal/keychain`、`internal/updatesource`、`internal/features`。
 - 不提交 `build/` 和 `.mygo/`（模板 `.gitignore` 已覆盖）。
 
@@ -118,12 +118,12 @@ env -u GOROOT go tool mygo build
 - `internal/pages/<页>`：内建页面和自己的表单状态，通过页面定义的 `Host` 接外壳。
 - `main.go`：组装主窗口、设置与各页面、菜单栏、托盘和通知；`main_test.go` 用
   `ui.NewTester` 做无窗口视图测试。
-- `internal/palapi`：配对串解析、P-256 密钥与指纹、`Store`（含内存实现）、
+- `internal/heyaapi`：配对串解析、P-256 密钥与指纹、`Store`（含内存实现）、
   请求签名、HTTP 客户端（`starting` / `busy` 重试）、SSE 解析与重连。
-- `internal/palcli`：免配对码用的本机 CLI 调用（`app pair --local --confirm-fingerprint`），node 与仓库路径默认 `/opt/homebrew/bin/node`、`~/code/ai/pal`，可用 `PAL_MAC_NODE`、`PAL_MAC_REPO` 覆盖；配对串只进内存，stderr 含 `palapp:` 的行丢弃。不 import mygo。
-- `internal/keychain`：`mygo.Secrets` 实现的 `palapi.Store`，service 是
+- `internal/heyacli`：免配对码用的本机 CLI 调用（`app pair --local --confirm-fingerprint`），node 与仓库路径默认 `/opt/homebrew/bin/node`、`~/code/ai/heya`，可用 `HEYA_MAC_NODE`、`HEYA_MAC_REPO` 覆盖；配对串只进内存，stderr 含 `heyaapp:` 的行丢弃。不 import mygo。
+- `internal/keychain`：`mygo.Secrets` 实现的 `heyaapi.Store`，service 是
   `mygo.json` 的 identifier（`ai.heya.mac`），只存一条 JSON。
-- `internal/credfile`：文件实现的 `palapi.Store`（`~/.config/heya/credentials.json`，0600、去 ACL、不跟链接），只给临时签名的朋友版用，Developer ID 版从这里搬进钥匙串。
+- `internal/credfile`：文件实现的 `heyaapi.Store`（`~/.config/heya/credentials.json`，0600、去 ACL、不跟链接），只给临时签名的朋友版用，Developer ID 版从这里搬进钥匙串。
 - `internal/report`：朋友版的崩溃报告和反馈：找没报过的崩溃记录、记用户的选择、拼报告并去掉个人信息、发到中转站；界面在 `ui_report.go`。
 
 - 其他 internal 包：`applog`（日志）、`appstate`（状态与动作）、`cloud`（云账号）、`features`（功能接口与 English）、`firstrun`（首次引导）、`relay`（中转隧道）、`updatesource`（朋友版更新源）。

@@ -12,15 +12,15 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func (a *testAPI) Computers(context.Context) (palapi.Computers, error) {
+func (a *testAPI) Computers(context.Context) (heyaapi.Computers, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.computerReads++
 	if a.computers == nil {
-		return palapi.Computers{}, &palapi.Error{Status: 404, Code: "not-found"}
+		return heyaapi.Computers{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 	}
 	return *a.computers, nil
 }
@@ -33,20 +33,20 @@ func (a *testAPI) reads() int {
 
 // sampleComputers is one of each: read and well, the three errors, the old
 // way (SSH) and not used.
-func sampleComputers() *palapi.Computers {
+func sampleComputers() *heyaapi.Computers {
 	yes, no := json.RawMessage("true"), json.RawMessage(`"unknown"`)
 	one, noCap := 1, 1000
-	return &palapi.Computers{Computers: []palapi.Computer{
-		{ID: "d_1", Name: "mac-a", Mode: "peer", LastOk: at(0), Reading: &palapi.ComputerReading{ReceivedAt: at(0), Status: palapi.ComputerStatus{
+	return &heyaapi.Computers{Computers: []heyaapi.Computer{
+		{ID: "d_1", Name: "mac-a", Mode: "peer", LastOk: at(0), Reading: &heyaapi.ComputerReading{ReceivedAt: at(0), Status: heyaapi.ComputerStatus{
 			Cores: 16, CPUIdle: 0.92, MemFreeMiB: 40000, MemTotalMiB: 65536, MemPressure: 1, Capacity: &noCap, Running: 1,
-			Agents: []palapi.ComputerAgent{{Kind: "claude", Ready: yes}, {Kind: "codex", Ready: yes}}}}},
+			Agents: []heyaapi.ComputerAgent{{Kind: "claude", Ready: yes}, {Kind: "codex", Ready: yes}}}}},
 		{ID: "d_2", Name: "mac-b", Mode: "peer", Error: "unreachable"},
 		{ID: "d_3", Name: "mac-c", Mode: "peer", Error: "no-support"},
 		{ID: "d_4", Name: "mac-d", Mode: "peer", Error: "key-changed"},
 		{ID: "d_5", Name: "mac-e", Mode: "ssh"},
 		{ID: "d_6", Name: "mac-f", Mode: "off"},
-		{ID: "d_7", Name: "mac-g", Mode: "peer", Reading: &palapi.ComputerReading{Status: palapi.ComputerStatus{CPUIdle: 0.5, Capacity: &one,
-			Agents: []palapi.ComputerAgent{{Kind: "claude", Ready: json.RawMessage("false")}, {Kind: "codex", Ready: no}}}}},
+		{ID: "d_7", Name: "mac-g", Mode: "peer", Reading: &heyaapi.ComputerReading{Status: heyaapi.ComputerStatus{CPUIdle: 0.5, Capacity: &one,
+			Agents: []heyaapi.ComputerAgent{{Kind: "claude", Ready: json.RawMessage("false")}, {Kind: "codex", Ready: no}}}}},
 	}}
 }
 
@@ -80,9 +80,9 @@ func TestOtherComputersSection(t *testing.T) {
 	}
 }
 
-// No other computer, or a pal from before  (404): no section at all.
+// No other computer, or a heya from before  (404): no section at all.
 func TestOtherComputersNone(t *testing.T) {
-	for _, list := range []*palapi.Computers{nil, {}} {
+	for _, list := range []*heyaapi.Computers{nil, {}} {
 		api := &testAPI{computers: list}
 		h := newTestApp(t, api, true)
 		h.waitReady(t)
@@ -101,7 +101,7 @@ func TestOtherComputersNone(t *testing.T) {
 // The list is read when the tab is drawn and again about every 15 seconds
 // while it stays drawn; not in between.
 func TestOtherComputersRefresh(t *testing.T) {
-	api := &testAPI{computers: &palapi.Computers{}}
+	api := &testAPI{computers: &heyaapi.Computers{}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	now := testNow
@@ -132,14 +132,14 @@ func TestOtherComputersRefresh(t *testing.T) {
 // top of its page; quiet there, keep the location and add a disconnected mark.
 // The list's quiet wins over the detail's. The banner is once per computer.
 func TestTaskOnAnotherComputer(t *testing.T) {
-	moved := palapi.Task{ID: 7, Title: "搬走的任务", Status: "running", Dir: "tasks", CreatedAt: at(-3), Computer: &palapi.TaskComputer{Name: "mac-a"}}
-	quiet := palapi.Task{ID: 8, Title: "失联的任务", Status: "running", Dir: "pal", CreatedAt: at(-4), Computer: &palapi.TaskComputer{Name: "mac-b", Quiet: true}}
-	here := palapi.Task{ID: 6, Title: "本机的任务", Status: "running", Dir: "pal", CreatedAt: at(-5)}
-	alsoQuiet := palapi.Task{ID: 9, Title: "同台的另一单", Status: "running", Dir: "pal", CreatedAt: at(-4), Computer: quiet.Computer}
-	closed := palapi.Task{ID: 10, Title: "关掉的任务", Status: "closed", CreatedAt: at(-5), Computer: &palapi.TaskComputer{Name: "mac-c", Quiet: true}}
+	moved := heyaapi.Task{ID: 7, Title: "搬走的任务", Status: "running", Dir: "tasks", CreatedAt: at(-3), Computer: &heyaapi.TaskComputer{Name: "mac-a"}}
+	quiet := heyaapi.Task{ID: 8, Title: "失联的任务", Status: "running", Dir: "heya", CreatedAt: at(-4), Computer: &heyaapi.TaskComputer{Name: "mac-b", Quiet: true}}
+	here := heyaapi.Task{ID: 6, Title: "本机的任务", Status: "running", Dir: "heya", CreatedAt: at(-5)}
+	alsoQuiet := heyaapi.Task{ID: 9, Title: "同台的另一单", Status: "running", Dir: "heya", CreatedAt: at(-4), Computer: quiet.Computer}
+	closed := heyaapi.Task{ID: 10, Title: "关掉的任务", Status: "closed", CreatedAt: at(-5), Computer: &heyaapi.TaskComputer{Name: "mac-c", Quiet: true}}
 	detail := quiet
-	detail.Computer = &palapi.TaskComputer{Name: "mac-b"}
-	api := &testAPI{tasks: []palapi.Task{moved, quiet, here, alsoQuiet, closed}, task: palapi.TaskDetail{Task: detail}}
+	detail.Computer = &heyaapi.TaskComputer{Name: "mac-b"}
+	api := &testAPI{tasks: []heyaapi.Task{moved, quiet, here, alsoQuiet, closed}, task: heyaapi.TaskDetail{Task: detail}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := ui.NewTester(h.a.mainView, 1120, 900)
@@ -187,8 +187,8 @@ func TestQuietComputerBannerAfterFiveMinutes(t *testing.T) {
 	h.waitReady(t)
 	now := testNow
 	h.a.now = func() time.Time { return now }
-	computer := &palapi.TaskComputer{Name: "mac-b", Quiet: true, QuietSince: now.Add(-8 * time.Minute).UnixMilli()}
-	tasks := []palapi.Task{{ID: 8, Status: "running", Computer: computer}}
+	computer := &heyaapi.TaskComputer{Name: "mac-b", Quiet: true, QuietSince: now.Add(-8 * time.Minute).UnixMilli()}
+	tasks := []heyaapi.Task{{ID: 8, Status: "running", Computer: computer}}
 	tt := ui.NewTester(func(c *ui.Context) { h.a.quietComputerBanners(c, tasks) }, 320, 200)
 	tt.Frame()
 	mustLabel(t, tt, "mac-b 已经 8 分 连不上了，看看那台电脑是不是开着、联着网")

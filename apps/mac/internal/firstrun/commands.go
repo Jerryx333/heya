@@ -12,7 +12,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -33,32 +33,32 @@ func (g *Guide) command(name string, args ...string) *exec.Cmd {
 // afterStart, for tests, runs once cmd has started, before exec watches it.
 var afterStart func(*exec.Cmd)
 
-// env is Heya's own, with pal's PATH, the user's home, and none of what an
+// env is Heya's own, with heya's PATH, the user's home, and none of what an
 // agent terminal leaves behind (HC_*: herdr-core ends whatever carries its
-// scope when that terminal goes) or what would point pal elsewhere.
+// scope when that terminal goes) or what would point heya elsewhere.
 func (g *Guide) env() []string {
 	var env []string
 	for _, entry := range os.Environ() {
 		key, _, _ := strings.Cut(entry, "=")
-		if key == "PATH" || key == "HOME" || key == "PAL_HOME" || key == "PAL_AGENT_TOKEN" || key == "PAL_LANG" || strings.HasPrefix(key, "HC_") || strings.HasPrefix(key, "NODE_") || borrowedSignIn(key) {
+		if key == "PATH" || key == "HOME" || key == "HEYA_HOME" || key == "HEYA_AGENT_TOKEN" || key == "HEYA_LANG" || strings.HasPrefix(key, "HC_") || strings.HasPrefix(key, "NODE_") || borrowedSignIn(key) {
 			continue
 		}
 		env = append(env, entry)
 	}
 	// Codex's installer asks nothing when told not to (it would only offer to start Codex).
-	// pal init and pal setup have no settings to read yet: they say what they
+	// heya init and heya setup have no settings to read yet: they say what they
 	// say in the language Heya shows.
 	lang := "zh-Hans"
 	if strings.HasPrefix(i18n.Locale(), "en") {
 		lang = "en"
 	}
-	return append(env, "HOME="+g.home, "PATH="+g.path(), "CODEX_NON_INTERACTIVE=1", "PAL_LANG="+lang)
+	return append(env, "HOME="+g.home, "PATH="+g.path(), "CODEX_NON_INTERACTIVE=1", "HEYA_LANG="+lang)
 }
 
 // borrowedSignIn: a sign-in or config folder Heya's own environment brought
-// along, not this user's. Heya opened from a pal task's terminal has
+// along, not this user's. Heya opened from a heya task's terminal has
 // its owner's Claude token, and Claude Code and Codex then say signed in;
-// pal, set up on it, would run on someone else's account.
+// heya, set up on it, would run on someone else's account.
 func borrowedSignIn(key string) bool {
 	// XDG_CONFIG_HOME: Claude Code picks a sign-in profile under it (codex-sol
 	//); OPENAI_* has Codex's workload identity too. Opened from Finder,
@@ -119,7 +119,7 @@ func (g *Guide) line(text string) {
 	g.update(func(s *Snapshot) { s.Line = text })
 }
 
-// why is the line that says what went wrong: pal's own failure mark, an
+// why is the line that says what went wrong: heya's own failure mark, an
 // error, or else the last line printed.
 func (g *Guide) why() string {
 	g.mu.Lock()
@@ -423,7 +423,7 @@ const tokenTimeout = 60 * time.Second
 const shellTokenScript = `if cd 2>/dev/null && command claude auth status --json </dev/null 2>/dev/null | grep -q '"authMethod": *"oauth_token"' && command claude -p 'Reply with: ok' --max-turns 1 </dev/null >/dev/null 2>&1; then printf '\n` + pathMark + `yes\n' >&3; else printf '\n` + pathMark + `no\n' >&3; fi`
 
 // shellToken: Claude Code signed in by a token the user's startup files set
-// (export CLAUDE_CODE_OAUTH_TOKEN=… in ~/.zshrc). pal's sessions have it too,
+// (export CLAUDE_CODE_OAUTH_TOKEN=… in ~/.zshrc). heya's sessions have it too,
 // as they start Claude from the same login shell (src/agent/hc.ts); the
 // guide's own check runs outside that shell and never sees it. The
 // shell starts from the guide's environment, without what Heya's own brought
@@ -436,7 +436,7 @@ func (g *Guide) shellToken(ctx context.Context) bool {
 }
 
 // tokenEnv is env without a ZDOTDIR Heya's own environment brought along: zsh
-// would read that folder's startup files (a pal task terminal's, with its
+// would read that folder's startup files (a heya task terminal's, with its
 // owner's token), not the user's (codex 评审). One the user's own
 // ~/.zshenv sets is still set there.
 func (g *Guide) tokenEnv() []string {
@@ -450,7 +450,7 @@ func (g *Guide) tokenEnv() []string {
 }
 
 // claudeOnboarded marks Claude Code's own first-run screens (text style,
-// notes) as seen in ~/.claude.json, as a headless install does: pal starts
+// notes) as seen in ~/.claude.json, as a headless install does: heya starts
 // Claude in a terminal nobody watches, where they would wait for good.
 // Nothing else in the file changes.
 func claudeOnboarded(home string) error {

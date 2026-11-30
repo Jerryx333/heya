@@ -11,7 +11,7 @@ import { readInitKeyCli } from '../src/setup/init-key.ts';
 
 const missing = () => Object.assign(new Error('missing'), { code: 'ENOENT' });
 function home(t: TestContext): string {
-  const path = fs.mkdtempSync(join(tmpdir(), 'pal-中文 space #%()-'));
+  const path = fs.mkdtempSync(join(tmpdir(), 'heya-中文 space #%()-'));
   t.after(() => fs.rmSync(path, { recursive: true, force: true }));
   return path;
 }
@@ -95,11 +95,11 @@ test('Windows rename passes bounded sharing backoff and stops on native ACL deni
   const run = ((_: string, argv: string[], options: { env: NodeJS.ProcessEnv }) => {
     probes++;
     const env = options.env;
-    assert.equal(env.PAL_RENAME_DEST, isWindows ? win32.toNamespacedPath(path) : path);
-    assert.equal(env.PAL_RENAME_DELAYS, '55,105,205,405');
+    assert.equal(env.HEYA_RENAME_DEST, isWindows ? win32.toNamespacedPath(path) : path);
+    assert.equal(env.HEYA_RENAME_DELAYS, '55,105,205,405');
     const script = Buffer.from(argv.at(-1)!, 'base64').toString('utf16le');
     assert.match(script, /if \(\$code -ne 32 -and \$code -ne 33\) \{ break \}/);
-    if (outcome === '0') fs.renameSync(env.PAL_RENAME_SOURCE!, env.PAL_RENAME_DEST!);
+    if (outcome === '0') fs.renameSync(env.HEYA_RENAME_SOURCE!, env.HEYA_RENAME_DEST!);
     return outcome;
   }) as typeof execFileSync;
   let errno = 'EACCES';
@@ -131,7 +131,7 @@ test('Windows key cleanup compares bigint volume and file ID and retains every l
   const file = win32.join(root, 'init-api-key-123456abcdef');
   const alternate = win32.join(alias, 'INIT-API-KEY-123456ABCDEF');
   const other = 'D:\\init-api-key-123456abcdef';
-  const argv = (path: string) => ['C:\\node.exe', 'C:\\pal\\src\\cli.ts', 'read-key-file', path];
+  const argv = (path: string) => ['C:\\node.exe', 'C:\\heya\\src\\cli.ts', 'read-key-file', path];
   const key = { kind: 'native-api', label: 'key', protocol: 'anthropic-messages', baseUrl: 'https://api.anthropic.com', apiKeyCommand: argv(alternate) } as const;
   const found = { ...key, apiKeyCommand: [...key.apiKeyCommand] };
   const stats = new Map([[root, [1n, 2n]], [alias, [1n, 2n]], [file, [1n, 2n ** 60n]],

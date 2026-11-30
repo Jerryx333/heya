@@ -6,7 +6,7 @@ import { shellQuote } from '../../security/shell.ts';
 export const HOOK_GROUP = 'heya';
 export const agyHooksPath = (home: string) => join(home, '.gemini', 'config', 'hooks.json');
 export const shimPath = (home: string) => join(dirname(agyHooksPath(home)), 'heya-hook.sh');
-const shimText = '#!/bin/sh\nif [ -z "${PAL_HOOK_BIN:-}" ] || [ -z "${PAL_AGENT_TOKEN:-}" ]; then printf "{}\\n"; exit 0; fi\nexec "$PAL_HOOK_BIN" agy "$1"\n';
+const shimText = '#!/bin/sh\nif [ -z "${HEYA_HOOK_BIN:-}" ] || [ -z "${HEYA_AGENT_TOKEN:-}" ]; then printf "{}\\n"; exit 0; fi\nexec "$HEYA_HOOK_BIN" agy "$1"\n';
 export class HooksUnreadable extends Error {
   constructor() { super('hooks.json 坏了'); this.name = 'HooksUnreadable'; }
 }
@@ -113,12 +113,12 @@ function update(home: string, group?: object): 'unchanged' | 'written' {
 export const ensureHeyaHooks = (home: string, ttlSec = 3600) => update(home, desiredGroup(shimPath(home), ttlSec));
 export const removeHeyaHooks = (home: string): void => { if (readOptional(agyHooksPath(home)) !== undefined) update(home); };
 
-export function verifyHeyaHooks(home: string, palHookBin: string, ttlSec = 3600): string[] {
+export function verifyHeyaHooks(home: string, heyaHookBin: string, ttlSec = 3600): string[] {
   const problems: string[] = [];
   try {
     if (JSON.stringify(members(readOptional(agyHooksPath(home))?.trim() || '{}').value[HOOK_GROUP]) !== JSON.stringify(desiredGroup(shimPath(home), ttlSec))) problems.push('heya hooks 缺失');
   } catch { problems.push('hooks.json 坏了'); }
-  for (const path of [shimPath(home), palHookBin]) {
+  for (const path of [shimPath(home), heyaHookBin]) {
     try { accessSync(path, constants.X_OK); }
     catch { problems.push('agy 钩子程序不可执行'); }
   }

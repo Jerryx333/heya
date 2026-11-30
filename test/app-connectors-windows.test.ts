@@ -26,7 +26,7 @@ function asar(path: string, files: Record<string, string>): void {
 }
 
 test('the version inside app.asar; a broken archive reads as none', t => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pal-asar-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'heya-asar-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   asar(join(root, 'a.asar'), { 'main.js': 'x', 'package.json': JSON.stringify({ name: 'w', version: '5.11.3' }) });
   assert.equal(asarVersion(join(root, 'a.asar')), '5.11.3');
@@ -37,7 +37,7 @@ test('the version inside app.asar; a broken archive reads as none', t => {
 });
 
 test('on Windows: WorkBuddy only, China edition, read-only on the checked version alone', t => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pal-win-apps-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'heya-win-apps-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const install = join(root, 'Programs', 'WorkBuddy', 'resources');
   mkdirSync(install, { recursive: true });
@@ -63,7 +63,7 @@ test('on Windows: WorkBuddy only, China edition, read-only on the checked versio
 });
 
 test('the registry names an App by its agent-use provider', t => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pal-registry-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'heya-registry-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const mac = appConnectors[0]!, cn = { ...mac, app: { ...mac.app!, provider: 'workbuddy-cn' } };
   writeAppRegistry(join(root, 'r.json'), '/apps', [cn]);

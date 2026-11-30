@@ -17,7 +17,7 @@ import { redact } from '../src/security/redact.ts';
 import { taskTimeline } from '../src/channels/app/tasks.ts';
 
 function fixture(t: TestContext, free = false, alternative = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-privacy-review-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-privacy-review-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   setPrivacyMask(home, true);
   store.setEventOutlets({ ownerUserId: 'owner' });
@@ -97,11 +97,11 @@ test('P1-3 读不到或超限文本不拒绝开单/派单', async t => {
 test('P1-3/P1-4 远端私有派单同样保留写法和未扫描行为', t => {
   const f = fixture(t), path = join(f.home, 'brief.txt'), key = 'ghp_FAKEfake0123456789abcdefghijklmnop';
   writeFileSync(path, key);
-  assert.equal(scanDispatch(`cd ${f.home} && pal computer dispatch peer lead project brief.txt`, f.home, () => true, { maskSecrets: true }).action, 'pass');
+  assert.equal(scanDispatch(`cd ${f.home} && heya computer dispatch peer lead project brief.txt`, f.home, () => true, { maskSecrets: true }).action, 'pass');
   assert.ok(!readFileSync(path, 'utf8').includes(key));
   for (const file of [path, join(f.home, 'missing.txt')]) {
     writeFileSync(path, 'x'.repeat(20 * 1024 * 1024 + 1));
-    const scan = scanDispatch(`pal computer dispatch peer lead project ${file}`, f.home, () => true, { maskSecrets: true });
+    const scan = scanDispatch(`heya computer dispatch peer lead project ${file}`, f.home, () => true, { maskSecrets: true });
     assert.equal(scan.action, 'pass'); assert.ok('unscanned' in scan && scan.unscanned?.length);
   }
 });
@@ -152,7 +152,7 @@ test('P2-2 遮罩开启时个人信息草稿不调用模型', async () => {
 });
 
 test('P2-2 Mac 灰字传递当前输入框的任务身份', () => {
-  const api = readFileSync(new URL('../apps/mac/internal/palapi/suggest.go', import.meta.url), 'utf8');
+  const api = readFileSync(new URL('../apps/mac/internal/heyaapi/suggest.go', import.meta.url), 'utf8');
   assert.match(api, /json:"taskId,omitempty"/);
   const ui = readFileSync(new URL('../apps/mac/ui_completion.go', import.meta.url), 'utf8');
   assert.match(ui, /a\.askGuess\(s, \*spec\.draft, spec\.taskId\)/);

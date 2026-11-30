@@ -1,10 +1,10 @@
-import { palStateHome } from '../platform/index.ts';
+import { heyaStateHome } from '../platform/index.ts';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import type { ModelSeat } from './types.ts';
 import { workCapability } from './work-capabilities.ts';
-import { deliverAllowed, inPalHome } from './work-paths.ts';
+import { deliverAllowed, inHeyaHome } from './work-paths.ts';
 
 export type EnvironmentNeed = { kind: string; label: string; target?: string; outputPath?: string; keepBranch?: boolean };
 export type WorkPreflight = { seat: string; unmet: EnvironmentNeed[]; message?: string };
@@ -100,24 +100,24 @@ export function destinationPath(target: string, home = homedir()): string | unde
 const inside = (target: string, cwd: string): boolean => {
   const path = relative(resolve(cwd), target); return !path || path !== '..' && !path.startsWith('../') && !isAbsolute(path);
 };
-function refusedDestination(need: EnvironmentNeed, home: string, palHome: string): boolean {
+function refusedDestination(need: EnvironmentNeed, home: string, heyaHome: string): boolean {
   return [need.target, need.outputPath].some(value => {
     const path = value && destinationPath(value, home);
-    return path && (!deliverAllowed(path, home) || inPalHome(path, palHome));
+    return path && (!deliverAllowed(path, home) || inHeyaHome(path, heyaHome));
   });
 }
-export function deliveryTarget(needs: EnvironmentNeed[], cwd: string, home = homedir(), palHome = palStateHome(process.env, resolve(home))): string | undefined {
-  return needs.filter(need => !refusedDestination(need, home, palHome))
+export function deliveryTarget(needs: EnvironmentNeed[], cwd: string, home = homedir(), heyaHome = heyaStateHome(process.env, resolve(home))): string | undefined {
+  return needs.filter(need => !refusedDestination(need, home, heyaHome))
     .map(need => need.target && destinationPath(need.target, home)).find(target => !!target && !inside(target, cwd));
 }
 export function unmetEnvironment(needs: EnvironmentNeed[], seat: ModelSeat, row: Record<string, unknown> | undefined,
-  options: { cwd: string; readonly: boolean; noNet: boolean; deliver?: string; home?: string; palHome?: string; git?: GitPreflight }): EnvironmentNeed[] {
+  options: { cwd: string; readonly: boolean; noNet: boolean; deliver?: string; home?: string; heyaHome?: string; git?: GitPreflight }): EnvironmentNeed[] {
   const capable = (kind: string) => workCapability(seat, row, kind, options.readonly);
   return needs.filter(need => {
     if (need.kind === 'git' && options.git?.available === false) return true;
     if (need.kind === 'directory') {
-      const home = options.home ?? homedir(), palHome = options.palHome ?? palStateHome(process.env, resolve(home));
-      if (refusedDestination(need, home, palHome)) return true;
+      const home = options.home ?? homedir(), heyaHome = options.heyaHome ?? heyaStateHome(process.env, resolve(home));
+      if (refusedDestination(need, home, heyaHome)) return true;
       const target = destinationPath(need.target!, options.home);
       // aiw's writable scratch and delivery do not give a text-only seat tools.
       const local = !target || inside(target, options.cwd) || target === options.deliver;

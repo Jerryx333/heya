@@ -4,11 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -42,7 +42,7 @@ func TestM2FindSwitchesLanguageWithoutLosingQuery(t *testing.T) {
 	h.waitReady(t)
 	h.a.sel, h.a.findOpen, h.a.findScope = selNew, true, findAll
 	h.a.findText, h.a.findAsked = "button", "button"
-	snapshot := appstate.Snapshot{Tasks: []palapi.Task{{ID: 12, Title: "Task #777 · button", Status: "idle"}}}
+	snapshot := appstate.Snapshot{Tasks: []heyaapi.Task{{ID: 12, Title: "Task #777 · button", Status: "idle"}}}
 	tt := ui.NewTester(func(c *ui.Context) { kit.UsePalette(c); h.a.findModal(c, snapshot) }, 1200, 800)
 	tt.Frame()
 	mustLabel(t, tt, "命中预览")

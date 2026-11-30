@@ -23,7 +23,7 @@ const catalog = {
 const pick = (agent: string, account: string, model: string, effort?: string) => ({ agent, account, model, ...(effort ? { effort } : {}) }) as Pick;
 
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-offered-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-offered-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   return Object.assign(store, { home });
 }

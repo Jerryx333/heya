@@ -2,10 +2,10 @@ package main
 
 import (
 	"fmt"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 
@@ -13,7 +13,7 @@ import (
 )
 
 type teamForm struct {
-	baseRules             []palapi.TeamRule
+	baseRules             []heyaapi.TeamRule
 	requestID             *int
 	open, ready, busy     bool
 	draftFailed           bool
@@ -153,8 +153,8 @@ func (a *App) teamRuleModal(c *ui.Context) {
 	})
 }
 
-// ruleSeatOff says why a rule cannot name this AI; pal refuses the same ones at save.
-func ruleSeatOff(model palapi.AIModel, lane string) string {
+// ruleSeatOff says why a rule cannot name this AI; heya refuses the same ones at save.
+func ruleSeatOff(model heyaapi.AIModel, lane string) string {
 	if !model.Dispatchable {
 		return locales.TeamRuleNotDispatchable()
 	}

@@ -16,7 +16,7 @@ test('iOS 工作单摘要接受缺省正文', () => {
 
 test('两端展开工作单时展示运行绑定的成品版本', () => {
   const source = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-  assert.match(source('apps/mac/internal/palapi/orders.go'), /json:"artifactVersion"/);
+  assert.match(source('apps/mac/internal/heyaapi/orders.go'), /json:"artifactVersion"/);
   assert.match(source('apps/mac/ui_task_orders.go'), /order\.Runs[\s\S]*orderRunLine\(run\)/);
   assert.match(source('apps/ios/Core/API/TaskOrder.swift'), /let artifactVersion: String\?/);
   assert.match(source('apps/ios/App/Views/TaskOrdersView.swift'), /ForEach\(order\.runs \?\? \[\]\)[\s\S]*Text\(verbatim: line\)/);

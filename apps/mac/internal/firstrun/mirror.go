@@ -19,7 +19,7 @@ import (
 	"net/url"
 	"os"
 	osexec "os/exec"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"path"
 	"path/filepath"
 	"regexp"

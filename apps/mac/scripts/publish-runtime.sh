@@ -12,7 +12,7 @@
 # Both packages pinned there are published: PYTHON (macOS) and WINDOWS_PYTHON.
 #
 # HEYA_UPDATE_URL and HEYA_DL as in publish-dist.sh. Heya only reads the component
-# from HEYA_UPDATE_URL (PAL_RUNTIME_URL), so the mainland mirror does not need it.
+# from HEYA_UPDATE_URL (HEYA_RUNTIME_URL), so the mainland mirror does not need it.
 set -euo pipefail
 
 url=${HEYA_UPDATE_URL:?Set HEYA_UPDATE_URL}

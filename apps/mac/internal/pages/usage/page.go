@@ -5,18 +5,18 @@ import (
 	"math"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // Settings → AI → 用量 ( 第⑤步, 需求屏 9,  稿第 9 屏): 额度, a card
-// per subscription account with the windows pal read for it (none guessed
+// per subscription account with the windows heya read for it (none guessed
 // from the plan), then 余额, a card per pay-as-you-go provider. Each card
 // says when it was read. GET /app/usage is read when the segment opens; no
-// polling, except while pal says it is still reading the balances (the first
+// polling, except while heya says it is still reading the balances (the first
 // open): then again aiUsageRetryAfter later, at most aiUsageRetries times.
 
 // Page is what the segment read: loaded once an answer came, failed
@@ -24,13 +24,13 @@ import (
 // often this opening asked again for the balances.
 type Page struct {
 	host                 Host
-	value                palapi.AppUsage
+	value                heyaapi.AppUsage
 	loaded, busy, failed bool
 	readAt               time.Time
 	retries              int
 }
 
-// While pal reads the balances the segment asks again this much later, at
+// While heya reads the balances the segment asks again this much later, at
 // most this many times an opening.
 const (
 	aiUsageRetryAfter = 5 * time.Second
@@ -47,7 +47,7 @@ func (a *Page) loadUsage() {
 		return
 	}
 	f.busy = true
-	a.host.Read(func(value palapi.AppUsage, err error) {
+	a.host.Read(func(value heyaapi.AppUsage, err error) {
 		f.busy, f.failed = false, err != nil
 		if err == nil {
 			f.value, f.loaded, f.readAt = value, true, a.host.Now()
@@ -165,9 +165,9 @@ func aiUsageCard(c *ui.Context, gap float32, body func()) {
 	ui.Column(c).FillWidth().Grow(1).Gap(gap).Padding(16).Radius(kit.RadiusBox).Border(1, p.Line).Background(p.Card).Children(body)
 }
 
-// aiUsageAccount is an account's card: tile, label, plan when pal knows it
+// aiUsageAccount is an account's card: tile, label, plan when heya knows it
 // and when it was read; then its windows two to a row.
-func (a *Page) aiUsageAccount(c *ui.Context, account palapi.UsageAccount) {
+func (a *Page) aiUsageAccount(c *ui.Context, account heyaapi.UsageAccount) {
 	p := kit.Colors(c.Theme().Dark)
 	aiUsageCard(c, 12, func() {
 		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
@@ -187,10 +187,10 @@ func (a *Page) aiUsageAccount(c *ui.Context, account palapi.UsageAccount) {
 }
 
 // Windows are the account's windows: 5 hours, the week, then the
-// week's per-model ones, as pal gave them. Claude's has no 5 hours: the
+// week's per-model ones, as heya gave them. Claude's has no 5 hours: the
 // owner's subscription has no such limit, so none is shown.
-func Windows(kind string, windows []palapi.UsageWindow) []palapi.UsageWindow {
-	var out []palapi.UsageWindow
+func Windows(kind string, windows []heyaapi.UsageWindow) []heyaapi.UsageWindow {
+	var out []heyaapi.UsageWindow
 	for _, all := range []bool{true, false} {
 		for _, window := range []string{"5h", "week"} {
 			if window == "5h" && kind == "claude" {
@@ -207,7 +207,7 @@ func Windows(kind string, windows []palapi.UsageWindow) []palapi.UsageWindow {
 }
 
 // aiUsageWindowName is 5 小时, 每周, or 每周 · Opus for a model's own window.
-func aiUsageWindowName(window palapi.UsageWindow) string {
+func aiUsageWindowName(window heyaapi.UsageWindow) string {
 	name := locales.AiUsageWeek()
 	if window.Window == "5h" {
 		name = locales.AiUsageFiveHours()
@@ -220,7 +220,7 @@ func aiUsageWindowName(window palapi.UsageWindow) string {
 
 // aiUsageMeter is one window: its name and percent, a thin bar, and when it
 // resets (this Mac's time zone) while that is still ahead.
-func (a *Page) aiUsageMeter(c *ui.Context, window palapi.UsageWindow) {
+func (a *Page) aiUsageMeter(c *ui.Context, window heyaapi.UsageWindow) {
 	p := kit.Colors(c.Theme().Dark)
 	used := float32(math.Max(0, math.Min(100, window.Used)) / 100)
 	ui.Column(c).FillWidth().Gap(4).Children(func() {
@@ -244,7 +244,7 @@ func (a *Page) aiUsageMeter(c *ui.Context, window palapi.UsageWindow) {
 
 // aiUsageBalance is a provider's card: its name, the balance (or that it
 // could not be read) and when it was read.
-func (a *Page) aiUsageBalance(c *ui.Context, balance palapi.UsageBalance) {
+func (a *Page) aiUsageBalance(c *ui.Context, balance heyaapi.UsageBalance) {
 	p := kit.Colors(c.Theme().Dark)
 	aiUsageCard(c, 4, func() {
 		ui.Text(c, balance.Label).FontSize(kit.FontBody).TextColor(p.Ink2).SingleLine()
@@ -278,7 +278,7 @@ func (a *Page) aiUsageWhen(ms int64) string {
 type Host interface {
 	Available() bool                        // UI thread.
 	Now() time.Time                         // UI thread.
-	Read(done func(palapi.AppUsage, error)) // UI thread, reads in the background and calls done on UI.
+	Read(done func(heyaapi.AppUsage, error)) // UI thread, reads in the background and calls done on UI.
 	Body(*ui.Context, func())               // UI thread, draws the body callback on UI.
 	Heading(*ui.Context, string, string)    // UI thread.
 	Spinner(*ui.Context)                    // UI thread.
@@ -291,7 +291,7 @@ func New(host Host) *Page { return &Page{host: host} }
 // Left keeps the last response for the division's account labels.
 func (p *Page) Left() {}
 
-func (p *Page) Accounts() []palapi.UsageAccount {
+func (p *Page) Accounts() []heyaapi.UsageAccount {
 	if !p.loaded || p.failed {
 		return nil
 	}

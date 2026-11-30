@@ -5,7 +5,7 @@
 
 同一脚本、同一确定性数据，实际等待 60 秒；setup 不计时，不预热。
 300 会话（299 已结束）、1200 已回答请求、600 对话事件、200 任务（12 idle，188 最近关闭）、300 定时记录、1 设备、1 个已收到昨天记录的 review 来源。
-每秒实际 router.poke/drain、ReviewRunner.tick、scheduleRuns、deliverAgentSchedules、outbox due/dueEdits；每 500ms 实际 AppChannel.push，每秒 checkDevices。App 私有入口仅在脚本里直接调用，假 hub/SSE 对象替代传输，不起服务器、不访问真实 PAL_HOME、不发请求或启动子进程。taskData 回调与 daemon 相同。
+每秒实际 router.poke/drain、ReviewRunner.tick、scheduleRuns、deliverAgentSchedules、outbox due/dueEdits；每 500ms 实际 AppChannel.push，每秒 checkDevices。App 私有入口仅在脚本里直接调用，假 hub/SSE 对象替代传输，不起服务器、不访问真实 HEYA_HOME、不发请求或启动子进程。taskData 回调与 daemon 相同。
 未模拟每日备份/清理、真实 herdr、Discord、终端读取、SSE 心跳（无 Store 查询）、OwnerSessions 文件读取或模型；无 queued/in-flight 工作。
 
 | 指标 | 改前（main） | 只加语句缓存（7cb5c16） | 再加索引（187a7de） |

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The tool family on the owner's Macs side by side: one card per tool, a line per Mac, upgrades
-/// first. Only shows the daily check; upgrading is asked of pal.
+/// first. Only shows the daily check; upgrading is asked of heya.
 struct ToolkitView: View {
     let model: ToolkitModel
 

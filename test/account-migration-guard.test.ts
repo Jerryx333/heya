@@ -70,7 +70,7 @@ function waitForHeld(child: ReturnType<typeof spawn>, ms: number): Promise<void>
 }
 
 async function holdDatabase(t: TestContext, home: string, releaseDelayMs: number): Promise<Holder> {
-  const file = join(home, 'pal.db'), releaseFile = join(home, 'release-lock');
+  const file = join(home, 'heya.db'), releaseFile = join(home, 'release-lock');
   const child = spawn(process.execPath, ['-e', HOLDER, file, releaseFile, String(releaseDelayMs)], { stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
   child.stderr!.on('data', (chunk: Buffer) => { stderr += chunk.toString(); });
@@ -81,9 +81,9 @@ async function holdDatabase(t: TestContext, home: string, releaseDelayMs: number
 }
 
 function stubHome(t: TestContext, catalog: boolean): string {
-  const home = mkdtempSync(join(tmpdir(), 'pal-migration-guard-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-migration-guard-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const db = new DatabaseSync(join(home, 'pal.db'));
+  const db = new DatabaseSync(join(home, 'heya.db'));
   try {
     db.exec(`CREATE TABLE migration_state(key TEXT PRIMARY KEY, value TEXT);
       INSERT INTO migration_state VALUES ('account-identity-v1','done');

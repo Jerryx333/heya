@@ -14,14 +14,14 @@ import { rememberSecret } from '../src/security/redact.ts';
 const DAY = 86_400_000;
 const now = Date.parse('2026-10-26T08:00:00Z');
 const RETAIN = { keepDays: 365, maxMiB: 1024 };
-const pal = join(import.meta.dirname, '..', 'bin', 'pal');
+const heya = join(import.meta.dirname, '..', 'bin', 'heya');
 const line = (o: object, at = '2026-10-24T03:04:00Z') => JSON.stringify({ timestamp: at, ...o });
 const user = (text: string) => line({ type: 'user', message: { content: text } });
 const reply = (text: string) => line({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-archive-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-archive-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const logs: string[] = [];
   let serial = 0;
@@ -30,7 +30,7 @@ function fixture(t: TestContext) {
     const n = ++serial, path = join(home, 'transcripts-src', options.file ?? `s${n}.jsonl`);
     mkdirSync(join(home, 'transcripts-src'), { recursive: true });
     writeFileSync(path, lines.join('\n') + '\n');
-    const row = store.createAgentSession({ logical: options.logical ?? 'main', kind: 'claude', agentName: `pal-${n}`, cwd: home, tokenHash: hashAgentToken(`token-${n}`) }, now - 400 * DAY);
+    const row = store.createAgentSession({ logical: options.logical ?? 'main', kind: 'claude', agentName: `heya-${n}`, cwd: home, tokenHash: hashAgentToken(`token-${n}`) }, now - 400 * DAY);
     store.setAgentTranscript(row.id, path);
     if (!options.current) store.setAgentSessionStatus(row.id, 'ended', options.endedAt ?? now - DAY);
     return { id: row.id, path };
@@ -74,7 +74,7 @@ test('archive: ended main sessions are copied gzipped, 0700 directory and 0600 f
   assert.deepEqual(f.logs, []);
 });
 
-test('history reads the original first and pal\'s copy once it is gone, with the same entry numbers', async t => {
+test('history reads the original first and heya\'s copy once it is gone, with the same entry numbers', async t => {
   const f = fixture(t);
   const secret = 'fake-archive-secret-5521';
   rememberSecret(secret);
@@ -130,7 +130,7 @@ test('retention: sessions ended before keepDays and the oldest beyond maxMiB are
   const sizes = f.store.transcriptArchives().map(row => row.bytes);
   assert.deepEqual(await f.archive({ keepDays: 3650, maxMiB: (sizes.at(-1)! + 1) / 1024 / 1024 }, now + 15 * DAY), { copied: 0, pruned: 1 });
   assert.deepEqual(readdirSync(f.dir), [`${recent.id}.jsonl.gz`]);
-  // A copy with no row (a restored pal.db) is removed so it cannot escape the limit.
+  // A copy with no row (a restored heya.db) is removed so it cannot escape the limit.
   writeFileSync(join(f.dir, '999.jsonl.gz'), 'stray');
   writeFileSync(join(f.dir, 'notes.txt'), 'not ours');
   await f.archive();
@@ -151,13 +151,13 @@ test('archiver: one run at a time; a request during a run runs once more after i
   await failing.request();
 });
 
-test('history CLI falls back to pal\'s copy', async t => {
+test('history CLI falls back to heya\'s copy', async t => {
   const f = fixture(t);
   const first = f.session([user('换会话时自存一份转录')]);
   await f.archive();
   rmSync(first.path);
-  const result = spawnSync(pal, ['history', 'search', '转录'], { encoding: 'utf8',
-    env: { PATH: process.env.PATH ?? '', HOME: f.home, PAL_HOME: f.home } });
+  const result = spawnSync(heya, ['history', 'search', '转录'], { encoding: 'utf8',
+    env: { PATH: process.env.PATH ?? '', HOME: f.home, HEYA_HOME: f.home } });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, new RegExp(`会话 #${first.id} · 第 1 条 .*消息：换会话时自存一份转录`));
 });

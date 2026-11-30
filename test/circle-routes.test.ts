@@ -18,8 +18,8 @@ import { SseHub, type SseFrame } from '../src/channels/app/sse.ts';
 import { startCircleInbox } from '../src/channels/app/circle-throw.ts';
 import { CircleError } from '../src/cloud/circle.ts';
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-plugins-'));
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const home = mkdtempSync(join(tmpdir(), 'heya-plugins-'));
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.setEventOutlets({ ownerUserId: '111' });
   store.createAppPairing(appCodeHash('test-code'), now + day, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'iPhone', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
@@ -142,7 +142,7 @@ for (const v2 of [false, true]) test(`SSE ${v2 ? 'v2 waits for playback and repl
   let seen = 0, broadcast = 0;
   t.mock.method(channel.circle!, 'inbox', async () => ({ items: [item], sent: [] }));
   t.mock.method(channel.circle!, 'seen', async () => { seen++; });
-  const connect = () => call('GET', '/api/events', undefined, { headers: v2 ? { 'x-pal-circle-version': '2' } : {} });
+  const connect = () => call('GET', '/api/events', undefined, { headers: v2 ? { 'x-heya-circle-version': '2' } : {} });
   assert.equal((await connect()).status, 200);
   const stop = startCircleInbox({ home, circle: channel.circle!, state: channel.circleState!, apps: () => ['notes'],
     clients: () => hub.size(), connections: app => channel.circleV2(app), broadcast: () => { broadcast++; } });

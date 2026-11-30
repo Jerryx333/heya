@@ -6,8 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //  review: the page pairs an Agent account with the old answers only on
@@ -17,19 +17,19 @@ import (
 
 func textPtr(text string) *string { return &text }
 
-func pairAgent(id string, accounts ...palapi.AgentAccount) palapi.AgentRow {
-	return palapi.AgentRow{ID: id, Label: id, On: true, Accounts: accounts}
+func pairAgent(id string, accounts ...heyaapi.AgentAccount) heyaapi.AgentRow {
+	return heyaapi.AgentRow{ID: id, Label: id, On: true, Accounts: accounts}
 }
 
-func pairAccount(id string, models ...palapi.AgentModel) palapi.AgentAccount {
-	return palapi.AgentAccount{ID: id, Label: id, On: true, Models: models}
+func pairAccount(id string, models ...heyaapi.AgentModel) heyaapi.AgentAccount {
+	return heyaapi.AgentAccount{ID: id, Label: id, On: true, Models: models}
 }
 
 func TestOldAccountForUsesTheCredentialNameOnly(t *testing.T) {
 	// Two tools list the same account id 「default」; only the credential tells
 	// whose account row is whose. An account id that looks like a credential
 	// name is not a link.
-	list := &palapi.AccountsResponse{Accounts: []palapi.Account{
+	list := &heyaapi.AccountsResponse{Accounts: []heyaapi.Account{
 		{Name: "claude-main", Label: "Claude"},
 		{Name: "codex-work", Label: "Codex"},
 		{Name: "default", Label: "同名账号"},
@@ -57,18 +57,18 @@ func TestOldAccountForUsesTheCredentialNameOnly(t *testing.T) {
 func TestAgentAccountWithoutCredentialHasNoAccountActions(t *testing.T) {
 	yes := true
 	api := &testAPI{}
-	api.accounts().list = palapi.AccountsResponse{Accounts: []palapi.Account{
+	api.accounts().list = heyaapi.AccountsResponse{Accounts: []heyaapi.Account{
 		{Name: "work", Kind: "chatgpt", Label: "工作", SignedIn: &yes},
 		{Name: "default", Kind: "chatgpt", Label: "同名账号", SignedIn: &yes},
 	}}
 	d := api.agentsData()
 	d.getErr = nil
-	d.page = palapi.AgentsPage{Rev: "rev", Team: palapi.AgentTeam{Rev: "rev", Hand: map[string]palapi.AgentLane{}}, Agents: []palapi.AgentRow{
-		{ID: "claude-code", Label: "Claude Code", On: true, Accounts: []palapi.AgentAccount{
-			{ID: "default", Credential: "work", Label: "工作", On: true, Models: []palapi.AgentModel{{ID: "opus", Label: "Opus", On: true}}},
+	d.page = heyaapi.AgentsPage{Rev: "rev", Team: heyaapi.AgentTeam{Rev: "rev", Hand: map[string]heyaapi.AgentLane{}}, Agents: []heyaapi.AgentRow{
+		{ID: "claude-code", Label: "Claude Code", On: true, Accounts: []heyaapi.AgentAccount{
+			{ID: "default", Credential: "work", Label: "工作", On: true, Models: []heyaapi.AgentModel{{ID: "opus", Label: "Opus", On: true}}},
 		}},
-		{ID: "qwen-code", Label: "Qwen Code", On: true, Accounts: []palapi.AgentAccount{
-			{ID: "default", Label: "本机登录", On: true, Models: []palapi.AgentModel{{ID: "qwen", Label: "Qwen", On: true}}},
+		{ID: "qwen-code", Label: "Qwen Code", On: true, Accounts: []heyaapi.AgentAccount{
+			{ID: "default", Label: "本机登录", On: true, Models: []heyaapi.AgentModel{{ID: "qwen", Label: "Qwen", On: true}}},
 		}},
 	}}
 	h := newTestApp(t, api, true)
@@ -96,7 +96,7 @@ func TestAgentAccountWithoutCredentialHasNoAccountActions(t *testing.T) {
 func TestAgentSourceForUsesTheAccountsOwnSource(t *testing.T) {
 	// Two tools with an account of the same name, and two sources with the
 	// same label: neither may decide the pairing.
-	ais := &palapi.AIs{Sources: []palapi.AISource{
+	ais := &heyaapi.AIs{Sources: []heyaapi.AISource{
 		{ID: "claude-code/default", Label: "Codex", Kind: "account"},
 		{ID: "codex/default", Label: "Codex", Kind: "account"},
 		{ID: "qwen-code/work", Label: "Qwen", Kind: "account"},
@@ -118,24 +118,24 @@ func TestAgentSourceForUsesTheAccountsOwnSource(t *testing.T) {
 func TestAgentSourceForLeavesUnpairedAccountAlone(t *testing.T) {
 	// This source runs the account's model, and shares its label, but it is not
 	// the account's source: taking it would put its quota and credits here.
-	ais := &palapi.AIs{Sources: []palapi.AISource{
-		{ID: "other/default", Label: "Codex", Kind: "account", Models: []palapi.AIModel{{Seat: "codex/default:gpt-main"}}},
+	ais := &heyaapi.AIs{Sources: []heyaapi.AISource{
+		{ID: "other/default", Label: "Codex", Kind: "account", Models: []heyaapi.AIModel{{Seat: "codex/default:gpt-main"}}},
 	}}
-	account := pairAccount("default", palapi.AgentModel{ID: "gpt-main", Label: "GPT"})
+	account := pairAccount("default", heyaapi.AgentModel{ID: "gpt-main", Label: "GPT"})
 	if got := agentSourceFor(ais, pairAgent("codex", account), account); got != nil {
 		t.Fatalf("unpaired account took %q by model/label", got.ID)
 	}
 }
 
 func TestAgentSeatForTakesOnlyThePairsOwnSeat(t *testing.T) {
-	model := palapi.AgentModel{ID: "gpt-main", Label: "Same label"}
-	snapshot := appstate.Snapshot{Seats: []palapi.Seat{
+	model := heyaapi.AgentModel{ID: "gpt-main", Label: "Same label"}
+	snapshot := appstate.Snapshot{Seats: []heyaapi.Seat{
 		{Name: "codex/a:gpt-main", Model: textPtr("gpt-main")},
 		{Name: "codex/a:gpt-other", Model: textPtr("gpt-other")},
 		{Name: "codex/b:gpt-main", Model: textPtr("gpt-main")},
 	}}
-	a := &palapi.AISource{ID: "codex/a", Models: []palapi.AIModel{{Seat: "codex/a:gpt-main", Label: "Same label"}}}
-	b := &palapi.AISource{ID: "codex/b", Models: []palapi.AIModel{{Seat: "codex/b:gpt-main", Label: "Same label"}}}
+	a := &heyaapi.AISource{ID: "codex/a", Models: []heyaapi.AIModel{{Seat: "codex/a:gpt-main", Label: "Same label"}}}
+	b := &heyaapi.AISource{ID: "codex/b", Models: []heyaapi.AIModel{{Seat: "codex/b:gpt-main", Label: "Same label"}}}
 	if got := agentSeatFor(snapshot, a, model); got == nil || got.Name != "codex/a:gpt-main" {
 		t.Fatalf("a -> %v", got)
 	}
@@ -143,7 +143,7 @@ func TestAgentSeatForTakesOnlyThePairsOwnSeat(t *testing.T) {
 		t.Fatalf("b -> %v", got)
 	}
 	// A matching label with no seat of its own is not a link.
-	labelled := &palapi.AISource{ID: "codex/a", Models: []palapi.AIModel{{Seat: "codex/a:gpt-other", Label: "Same label"}}}
+	labelled := &heyaapi.AISource{ID: "codex/a", Models: []heyaapi.AIModel{{Seat: "codex/a:gpt-other", Label: "Same label"}}}
 	if got := agentSeatFor(snapshot, labelled, model); got != nil {
 		t.Fatalf("label alone paired %q", got.Name)
 	}
@@ -156,16 +156,16 @@ func TestAgentSeatForTakesOnlyThePairsOwnSeat(t *testing.T) {
 // check for change), so the menu must leave the read-only ones out (
 // review). A source that cannot be paired leaves the model in.
 func TestAgentPickChoicesLeavesOutReadOnlyForChange(t *testing.T) {
-	page := palapi.AgentsPage{Agents: []palapi.AgentRow{pairAgent("codex", pairAccount("sub",
-		palapi.AgentModel{ID: "gpt-main", Label: "Main", On: true},
-		palapi.AgentModel{ID: "gpt-read", Label: "Read", On: true}))}}
+	page := heyaapi.AgentsPage{Agents: []heyaapi.AgentRow{pairAgent("codex", pairAccount("sub",
+		heyaapi.AgentModel{ID: "gpt-main", Label: "Main", On: true},
+		heyaapi.AgentModel{ID: "gpt-read", Label: "Read", On: true}))}}
 	snapshot := appstate.Snapshot{
-		Seats: []palapi.Seat{
+		Seats: []heyaapi.Seat{
 			{Name: "codex/sub:gpt-main", Model: textPtr("gpt-main")},
 			{Name: "codex/sub:gpt-read", Model: textPtr("gpt-read")},
 		},
-		Team: appstate.TeamView{AIs: &palapi.AIs{Sources: []palapi.AISource{
-			{ID: "codex/sub", Label: "Codex", Kind: "account", Models: []palapi.AIModel{
+		Team: appstate.TeamView{AIs: &heyaapi.AIs{Sources: []heyaapi.AISource{
+			{ID: "codex/sub", Label: "Codex", Kind: "account", Models: []heyaapi.AIModel{
 				{Seat: "codex/sub:gpt-main", CanWrite: true, Dispatchable: true},
 				{Seat: "codex/sub:gpt-read", ReadOnly: true, Dispatchable: true},
 			}},

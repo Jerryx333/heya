@@ -29,7 +29,7 @@ export function validDuty(value: unknown): value is Duty {
 }
 
 /** Every name this computer goes by: its host name, and the names the other computers reach it back by
- *  (`pal computer sessions <名> --back <它连回本机的 ssh-host>`, e.g. example-mac-a). The duty setting may use any of them. */
+ *  (`heya computer sessions <名> --back <它连回本机的 ssh-host>`, e.g. example-mac-a). The duty setting may use any of them. */
 export function localNames(home: string): string[] {
   const back = readRegistry(home).computers.flatMap(c => c.sessions?.back ? [c.sessions.back] : []);
   return [...new Set([hostname().replace(/\.local$/, ''), ...back])];

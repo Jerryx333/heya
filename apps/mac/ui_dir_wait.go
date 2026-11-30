@@ -1,10 +1,10 @@
 package main
 
 import (
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -16,11 +16,11 @@ import (
 func dirWaitWord() string { return locales.DirWaitWaiting() }
 
 // taskRowWord is a task row's status word and its tooltip.
-func taskRowWord(task palapi.Task) (string, string) {
+func taskRowWord(task heyaapi.Task) (string, string) {
 	if task.DirWait != nil {
 		return dirWaitWord(), dirWaitTip(*task.DirWait)
 	}
-	switch task.Column { // pal's group, when it sends one
+	switch task.Column { // heya's group, when it sends one
 	case "you":
 		return locales.NeedsTitle(), ""
 	case "running":
@@ -37,14 +37,14 @@ func taskRowWord(task palapi.Task) (string, string) {
 }
 
 // dirWaitWho is whom the task waits for, short.
-func dirWaitWho(wait palapi.TaskDirWait) string {
+func dirWaitWho(wait heyaapi.TaskDirWait) string {
 	if wait.Holder.Kind == "aiw" {
 		return "aiw " + wait.Holder.Seat
 	}
 	return taskNumber(wait.Holder.Task)
 }
 
-func dirWaitTip(wait palapi.TaskDirWait) string {
+func dirWaitTip(wait heyaapi.TaskDirWait) string {
 	who := taskNumber(wait.Holder.Task) + " " + wait.Holder.Title
 	switch {
 	case wait.Holder.Kind == "aiw":
@@ -58,7 +58,7 @@ func dirWaitTip(wait palapi.TaskDirWait) string {
 }
 
 // taskDirWaitChip shows whom an open task waits for; its menu lets it go ahead.
-func (a *App) taskDirWaitChip(c *ui.Context, task palapi.Task) {
+func (a *App) taskDirWaitChip(c *ui.Context, task heyaapi.Task) {
 	if task.DirWait == nil || (task.Status != "running" && task.Status != "idle") {
 		return
 	}

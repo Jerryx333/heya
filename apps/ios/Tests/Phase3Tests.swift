@@ -1,25 +1,25 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class Phase3Tests: XCTestCase {
-    private let taskJSON = #"{"task":{"id":3,"title":"任务","status":"running","createdAt":1000,"dir":"pal","kind":"claude","step":{"summary":"测试","at":2000}},"timeline":[{"kind":"pal","at":1000,"text":"开始"},{"kind":"owner","at":2000,"text":"继续"},{"kind":"report","at":3000,"text":"**完成**"}]}"#
+    private let taskJSON = #"{"task":{"id":3,"title":"任务","status":"running","createdAt":1000,"dir":"heya","kind":"claude","step":{"summary":"测试","at":2000}},"timeline":[{"kind":"heya","at":1000,"text":"开始"},{"kind":"owner","at":2000,"text":"继续"},{"kind":"report","at":3000,"text":"**完成**"}]}"#
     private let cardJSON = #"{"id":12,"kind":"fact","subject":"主题","content":"内容","when":null,"createdAt":1000,"hits":3,"lastHitAt":null,"archivedAt":1000,"purgeAt":86401000}"#
 
     func testTaskDetailDecoding() throws {
         let value = try APIClient.decode(TaskDetail.self, Data(taskJSON.utf8))
         XCTAssertEqual(value.task.createdAt, 1000)
-        XCTAssertEqual(value.task.dir, "pal")
+        XCTAssertEqual(value.task.dir, "heya")
         XCTAssertEqual(value.task.kind, "claude")
         XCTAssertEqual(value.task.step?.summary, "测试")
-        XCTAssertEqual(value.timeline.map(\.kind), ["pal", "owner", "report"])
+        XCTAssertEqual(value.timeline.map(\.kind), ["heya", "owner", "report"])
         XCTAssertTrue(value.task.canSend)
         XCTAssertNil(value.task.actual, "an older server says nothing of it")
     }
 
-    /// What pal added to a running task is a muted line, not a message: a relay with the owner's chat message
+    /// What heya added to a running task is a muted line, not a message: a relay with the owner's chat message
     /// behind it, a changed hand-off list without one; the brief and an older daemon's entries stay messages.
-    func testPalNotesAndCauses() throws {
-        let json = #"{"task":{"id":3,"title":"任务","status":"idle","createdAt":1000},"timeline":[{"kind":"pal","at":1000,"text":"开始"},{"kind":"pal","at":2000,"text":"按第二张图改，长回报收起。\n再截一张。","note":"relay","cause":{"eventId":812,"at":1792690000000}},{"kind":"pal","at":3000,"text":"写代码 不用；评审 codex-sol、qoder；起草不用。","note":"allow"},{"kind":"pal","at":4000,"text":"以后的","note":"later"},{"kind":"owner","at":5000,"text":"继续","note":"relay"}]}"#
+    func testHeyaNotesAndCauses() throws {
+        let json = #"{"task":{"id":3,"title":"任务","status":"idle","createdAt":1000},"timeline":[{"kind":"heya","at":1000,"text":"开始"},{"kind":"heya","at":2000,"text":"按第二张图改，长回报收起。\n再截一张。","note":"relay","cause":{"eventId":812,"at":1792690000000}},{"kind":"heya","at":3000,"text":"写代码 不用；评审 codex-sol、qoder；起草不用。","note":"allow"},{"kind":"heya","at":4000,"text":"以后的","note":"later"},{"kind":"owner","at":5000,"text":"继续","note":"relay"}]}"#
         let timeline = try APIClient.decode(TaskDetail.self, Data(json.utf8)).timeline
         XCTAssertEqual(timeline.map(\.note), [nil, "relay", "allow", "later", "relay"])
         XCTAssertEqual(timeline[1].cause, TaskEntryCause(eventId: 812, at: 1792690000000))
@@ -36,7 +36,7 @@ final class Phase3Tests: XCTestCase {
         calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
         XCTAssertEqual(timeline[1].causeLine(now: at, calendar: calendar), "你在聊天 01:26 说的", "in local time")
         XCTAssertNil(timeline[2].causeLine(now: at, calendar: calendar))
-        XCTAssertNil(timeline[4].causeLine(now: at, calendar: calendar), "only pal's entries")
+        XCTAssertNil(timeline[4].causeLine(now: at, calendar: calendar), "only heya's entries")
 
         let old = try APIClient.decode(TaskDetail.self, Data(taskJSON.utf8)).timeline
         XCTAssertEqual(old.compactMap(\.noteLine), [], "an older daemon: every entry as before")
@@ -50,7 +50,7 @@ final class Phase3Tests: XCTestCase {
         XCTAssertEqual(actual.label, "Opus 4.8（被安全机制换的）· low")
         XCTAssertEqual(TaskActual(model: "claude-opus-5-5", effort: "max").label, "Opus 5.5 · max")
         XCTAssertEqual(TaskActual(model: "gpt-6.1-sol").label, "GPT-6.1-Sol")
-        XCTAssertEqual(TaskActual(model: "qwen36-heretic-pal").label, "qwen36-heretic-pal")
+        XCTAssertEqual(TaskActual(model: "qwen36-heretic-heya").label, "qwen36-heretic-heya")
         let plain = #"{"task":{"id":1,"title":"T","status":"idle","actual":{"model":"claude-opus-5-5","effort":null}},"timeline":[]}"#
         XCTAssertEqual(try APIClient.decode(TaskDetail.self, Data(plain.utf8)).task.actual, TaskActual(model: "claude-opus-5-5"))
     }
@@ -76,7 +76,7 @@ final class Phase3Tests: XCTestCase {
         let detail = #"{"task":{"id":3,"title":"任务","status":"idle","activity":{"kind":"you","actions":[{"id":"reply-item","label":"回复","method":"client","path":"/api/tasks/3","messageId":"report:sample"}]}},"timeline":[]}"#
         let server = StubServer { _ in .json(detail) }
         let value = try await server.client().task(id: 3)
-        XCTAssertEqual(server.requests.first?.header("X-Pal-Task-Actions"), "ios")
+        XCTAssertEqual(server.requests.first?.header("X-Heya-Task-Actions"), "ios")
         XCTAssertEqual(value.task.activity?.actions.first?.messageId, "report:sample")
     }
 
@@ -177,7 +177,7 @@ final class Phase3Tests: XCTestCase {
     /// Answering one report: its ref goes with the words; the owner's entry names what it answered; a report
     /// gone from the page is refused and the words stay to send again without it.
     @MainActor func testReplyToOneReport() async throws {
-        let detail = #"{"task":{"id":3,"title":"任务","status":"idle","createdAt":1000},"timeline":[{"kind":"report","ref":"report:task-r1","at":3000,"text":"改好了"},{"kind":"review","ref":"review:9","at":3100,"text":"pal 看过"},{"kind":"owner","at":4000,"text":"发布吧","reply":{"ref":"report:task-r1","kind":"report","at":3000,"text":"改好了"}},{"kind":"owner","at":5000,"text":"旧的","reply":{"ref":"review:1"}}]}"#
+        let detail = #"{"task":{"id":3,"title":"任务","status":"idle","createdAt":1000},"timeline":[{"kind":"report","ref":"report:task-r1","at":3000,"text":"改好了"},{"kind":"review","ref":"review:9","at":3100,"text":"heya 看过"},{"kind":"owner","at":4000,"text":"发布吧","reply":{"ref":"report:task-r1","kind":"report","at":3000,"text":"改好了"}},{"kind":"owner","at":5000,"text":"旧的","reply":{"ref":"review:1"}}]}"#
         let server = StubServer { request in request.method == "GET" ? .json(detail) : .json(#"{"requestId":"app:a"}"#) }
         let model = TaskPanelModel(client: server.client(), id: 3)
         await model.refresh()
@@ -265,7 +265,7 @@ final class Phase3Tests: XCTestCase {
     @MainActor func testTasksFrameUpdatesSnapshotAndCardTitles() {
         let server = StubServer()
         let model = ChatModel(client: server.client(), queue: SendQueue(store: MemoryOutboxStore()), sleep: SleepRecorder().sleep)
-        model.handle(.frame(SSEFrame(event: "tasks", data: #"{"tasks":[{"id":3,"title":"新标题","status":"idle","createdAt":1000,"dir":"pal","kind":"codex"}]}"#)))
+        model.handle(.frame(SSEFrame(event: "tasks", data: #"{"tasks":[{"id":3,"title":"新标题","status":"idle","createdAt":1000,"dir":"heya","kind":"codex"}]}"#)))
         XCTAssertEqual(model.tasksTick, 1)
         XCTAssertEqual(model.taskSnapshot.first?.statusLabel, "待命")
         XCTAssertEqual(model.cards.taskTitles[3], "新标题")
@@ -276,7 +276,7 @@ final class Phase3Tests: XCTestCase {
 
     private func checkSignatures(_ server: StubServer, file: StaticString = #filePath, line: UInt = #line) {
         for request in server.requests {
-            XCTAssertEqual(request.header("X-Pal-Device"), "dev-1", file: file, line: line)
+            XCTAssertEqual(request.header("X-Heya-Device"), "dev-1", file: file, line: line)
             XCTAssertTrue(request.signatureValid(publicKey: Fixture.key().publicKeyX963), file: file, line: line)
             XCTAssertFalse(String(decoding: request.body ?? Data(), as: UTF8.self).contains(Fixture.privateKeyRaw.base64EncodedString()), file: file, line: line)
         }

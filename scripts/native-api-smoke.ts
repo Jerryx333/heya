@@ -22,9 +22,9 @@ if (credentialKind !== 'api-key') {
   console.error(JSON.stringify({ ok: false, stage: 'credential-preflight', credentialKind, httpAttempts: 0 }));
   process.exit(1);
 }
-const home = mkdtempSync(join(tmpdir(), 'heya-native-smoke-')), oldHome = process.env.PAL_HOME;
-process.env.PAL_HOME = home;
-const store = new Store(join(home, 'pal.db')), nonce = randomBytes(5).toString('hex');
+const home = mkdtempSync(join(tmpdir(), 'heya-native-smoke-')), oldHome = process.env.HEYA_HOME;
+process.env.HEYA_HOME = home;
+const store = new Store(join(home, 'heya.db')), nonce = randomBytes(5).toString('hex');
 const model = process.env.HEYA_SMOKE_MODEL ?? 'claude-opus-5-5';
 const config = parseConfig({ app: { port: 19234 }, model: { provider: 'faux', responses: ['unused'] },
   accounts: { official: { kind: 'native-api', label: '官方接口', protocol: 'anthropic-messages', baseUrl: 'https://api.anthropic.com', apiKeyCommand: ['/usr/bin/false'] } },
@@ -80,6 +80,6 @@ try {
 } finally {
   router.close(); await router.drain(); await native.close(); store.close();
   globalThis.fetch = originalFetch;
-  if (oldHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = oldHome;
+  if (oldHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = oldHome;
   rmSync(home, { recursive: true, force: true });
 }

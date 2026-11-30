@@ -7,15 +7,15 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestTaskSendOutcomeStaysWithItsTask: a send to task 7 that fails after the
 // owner opened task 8 leaves 8's box alone, and 7 keeps the words for Retry.
 func TestTaskSendOutcomeStaysWithItsTask(t *testing.T) {
 	api := queueTaskAPI()
-	api.taskSendBlock, api.taskSendErr = make(chan struct{}), palapi.ErrBadRequest
+	api.taskSendBlock, api.taskSendErr = make(chan struct{}), heyaapi.ErrBadRequest
 	h, _ := openQueuedTask(t, api, false)
 	done := make(chan error, 1)
 	go func() {
@@ -76,7 +76,7 @@ func TestWordsTypedWhileSendingStay(t *testing.T) {
 	}
 }
 
-// TestSentWordsLeaveTheBoxBeforeTheListRefreshes: once pal has the words
+// TestSentWordsLeaveTheBoxBeforeTheListRefreshes: once heya has the words
 // the box is empty, however long the task list takes to come back.
 func TestSentWordsLeaveTheBoxBeforeTheListRefreshes(t *testing.T) {
 	api := queueTaskAPI()
@@ -140,7 +140,7 @@ func TestRemovingAnUploadCancelsIt(t *testing.T) {
 // again in place.
 func TestFailedUploadRetries(t *testing.T) {
 	api := queueTaskAPI()
-	api.uploadErr = palapi.ErrBadRequest
+	api.uploadErr = heyaapi.ErrBadRequest
 	h, tt := openQueuedTask(t, api, false)
 	dropOnBox(t, tt, tempFiles(t, "notes.txt")...)
 	d := h.a.attachFor(h.a.taskDrafts[7])
@@ -153,7 +153,7 @@ func TestFailedUploadRetries(t *testing.T) {
 	h.waitUntil(t, "uploaded", func(appstate.Snapshot) bool { return len(d.items) == 1 && d.items[0].id != "" })
 }
 
-// TestUnreachableUploadRetriesByItself: pal restarting drops the upload;
+// TestUnreachableUploadRetriesByItself: heya restarting drops the upload;
 // the strip tries again on its own rather than wait for Retry.
 func TestUnreachableUploadRetriesByItself(t *testing.T) {
 	waits := uploadWaits
@@ -197,7 +197,7 @@ func TestOverfullBoxWaits(t *testing.T) {
 // TestSessionsSayWhenTheyFailToLoad: no list yet says Loading…, a failure
 // says why with Retry, never a plain "No sessions".
 func TestSessionsSayWhenTheyFailToLoad(t *testing.T) {
-	api := &testAPI{sessionsErr: &palapi.Error{Status: 503, Code: "busy"}}
+	api := &testAPI{sessionsErr: &heyaapi.Error{Status: 503, Code: "busy"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -217,12 +217,12 @@ func TestSessionsSayWhenTheyFailToLoad(t *testing.T) {
 }
 
 // TestTaskWordsLeaveTheBoxAtOnce: a click empties the box and shows the
-// words as Sending… before pal answers; if pal refuses them, Put back returns
+// words as Sending… before heya answers; if heya refuses them, Put back returns
 // the words and attachments, once the box is empty (「先发送
 // 成功，然后 loading」).
 func TestTaskWordsLeaveTheBoxAtOnce(t *testing.T) {
 	api := queueTaskAPI()
-	api.taskSendBlock, api.taskSendErr = make(chan struct{}), palapi.ErrBadRequest
+	api.taskSendBlock, api.taskSendErr = make(chan struct{}), heyaapi.ErrBadRequest
 	h, tt := openQueuedTask(t, api, false)
 	h.a.dispatch = func(fn func()) { go fn() } // the send really waits
 	draft := h.a.taskDrafts[7]

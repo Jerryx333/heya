@@ -22,8 +22,8 @@ test('H6 计划前、到点和计划后（秒精度）', () => {
   assert.equal(due('2026-10-12T08:00:05+08:00', jobs).length, 1);
 });
 test('H6 提交后记录前崩溃，重开后补交且 durable 只保留一个输入和回复', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-schedule-crash-'));
-  let store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-schedule-crash-'));
+  let store = new Store(join(home, 'heya.db'));
   let core: Core | undefined;
   const model = { provider: 'faux' as const, responses: ['早报'], tokensPerSecond: 0 };
   try {
@@ -34,7 +34,7 @@ test('H6 提交后记录前崩溃，重开后补交且 durable 只保留一个�
     }), /simulated crash/);
     assert.deepEqual(store.scheduleRuns(), []);
     await core.close(); core = undefined; store.close();
-    store = new Store(join(home, 'pal.db'));
+    store = new Store(join(home, 'heya.db'));
     core = await Core.open(join(home, 'state.db'), model, undefined, store);
     const runs = due('2026-10-12T12:00:00+08:00', [job], store.scheduleRuns());
     assert.equal(runs.length, 1);
@@ -77,12 +77,12 @@ test('H6 weekdays 周六周日不运行，周一补跑', () => {
   assert.equal(due('2026-10-11T12:00:00+08:00').length, 1);
 });
 test('H6 同一天原子认领一次，重开数据库仍不重复', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-schedule-'));
-  let store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-schedule-'));
+  let store = new Store(join(home, 'heya.db'));
   try {
     assert.equal(store.claimSchedule(job.id, '2026-10-12'), true);
     assert.equal(store.claimSchedule(job.id, '2026-10-12'), false);
-    store.close(); store = new Store(join(home, 'pal.db'));
+    store.close(); store = new Store(join(home, 'heya.db'));
     assert.deepEqual(due('2026-10-12T12:00:00+08:00', [job], store.scheduleRuns()), []);
     assert.equal(due('2026-10-13T12:00:00+08:00', [job], store.scheduleRuns()).length, 1);
   } finally { store.close(); rmSync(home, { recursive: true, force: true }); }
@@ -99,7 +99,7 @@ test('H6 配置时区独立于系统时区，包括当地日期和星期', () =>
   } finally { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; }
 });
 test('H6 配置默认值和无效配置启动拒绝，错误不回显密钥', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-schedule-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-schedule-config-'));
   const secret = 'fake-schedule-secret-f917';
   const config = { model: { provider: 'faux', responses: ['ok'] },
     discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') } };
@@ -136,7 +136,7 @@ test('H6 配置默认值和无效配置启动拒绝，错误不回显密钥', ()
 
 
 test('agent schedule passes quiet admission and persists it without in event', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-schedule-quiet-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-schedule-quiet-')), store = new Store(join(home, 'heya.db'));
   try {
     store.setEventOutlets({ ownerUserId: '111' });
     const router = new AgentRouter({ home, store, ownerUserId: '111', now: () => 1000, log() {},

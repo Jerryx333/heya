@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 private let seatsFixture = #"{"seats":[{"name":"a","label":"A","adapter":"claude","model":null,"effort":null,"cost":"paid","private":true,"canMain":true,"canLead":true,"local":false,"future":42},{"name":"x","label":"X","adapter":"codex","model":"example","effort":"high","cost":"paid","private":true,"canMain":true,"canLead":true,"local":true}],"main":{"seat":"a","label":"A","model":null,"effort":"medium","future":true},"roles":{"write":["a"],"review":[],"draft":[]},"future":{}}"#
 
@@ -31,7 +31,7 @@ final class SeatsTests: XCTestCase {
         }
         let model = SeatsModel(client: server.client())
         await model.loadComputers()
-        XCTAssertEqual(model.computers.map(\.id), ["d_b", "d_c", "d_e"], "only the ones pal hands tasks to")
+        XCTAssertEqual(model.computers.map(\.id), ["d_b", "d_c", "d_e"], "only the ones heya hands tasks to")
         XCTAssertEqual(model.computers.map(\.state), [.full, .offline, .online])
         XCTAssertEqual(model.computerSummary(""), "自动")
         XCTAssertEqual(model.computerSummary("local"), "mac-a")
@@ -117,7 +117,7 @@ final class SeatsTests: XCTestCase {
         XCTAssertTrue(allow["review"] is NSNull)
         XCTAssertTrue(allow["draft"] is NSNull)
         for request in server.requests {
-            XCTAssertEqual(request.header("X-Pal-Device"), "dev-1")
+            XCTAssertEqual(request.header("X-Heya-Device"), "dev-1")
             XCTAssertTrue(request.signatureValid(publicKey: Fixture.key().publicKeyX963))
             XCTAssertFalse(String(decoding: request.body ?? Data(), as: UTF8.self).contains(Fixture.privateKeyRaw.base64EncodedString()))
         }
@@ -295,7 +295,7 @@ final class SeatsTests: XCTestCase {
 
         status = Self.status(off: ["x"], dispatch: #"{"off":true,"until":1792693600000}"#)
         await model.loadStatus()
-        XCTAssertEqual(model.leadSeats().map(\.name), ["a", "l"], "pal refuses a leader that is off")
+        XCTAssertEqual(model.leadSeats().map(\.name), ["a", "l"], "heya refuses a leader that is off")
         XCTAssertEqual(model.leadOptions.map(\.name), ["a", "x", "l"], "the Seat menu still lists it, greyed out")
         XCTAssertEqual(model.defaultLeadSeat, "a")
         XCTAssertEqual(model.startingLeadSeat(saved: "x"), "a", "the last task's leader went off")
@@ -309,7 +309,7 @@ final class SeatsTests: XCTestCase {
     }
 
     func testANewTaskSendsOnlyTheRolesTheOwnerPicked() async throws {
-        XCTAssertNil(TaskSeatAllow.picked([:]), "nothing picked: allow is left out and pal follows the Mac's settings")
+        XCTAssertNil(TaskSeatAllow.picked([:]), "nothing picked: allow is left out and heya follows the Mac's settings")
         let server = StubServer { _ in .json(#"{"id":7}"#) }
         let model = SeatsModel(client: server.client())
         var request = CreateTaskRequest(prompt: "做")
@@ -401,17 +401,17 @@ final class SeatsTests: XCTestCase {
 
     func testNewTaskFolderMenuReadsTheMacsRecentFoldersAndKeepsThemOnFailure() async throws {
         let server = StubServer { request in
-            request.target == "/api/tasks/dirs" ? .json(#"{"dirs":["/Users/me/code/pal","/work/x"],"future":1}"#) : .error(404, "not-found")
+            request.target == "/api/tasks/dirs" ? .json(#"{"dirs":["/Users/me/code/heya","/work/x"],"future":1}"#) : .error(404, "not-found")
         }
         let model = SeatsModel(client: server.client())
         await model.loadTaskDirs()
-        XCTAssertEqual(model.taskDirs, ["/Users/me/code/pal", "/work/x"])
+        XCTAssertEqual(model.taskDirs, ["/Users/me/code/heya", "/work/x"])
         XCTAssertEqual(server.requests.map(\.method), ["GET"])
         XCTAssertTrue(server.requests[0].signatureValid(publicKey: Fixture.key().publicKeyX963))
         server.setHandler { _ in .error(503, "busy") }
         await model.loadTaskDirs()
-        XCTAssertEqual(model.taskDirs, ["/Users/me/code/pal", "/work/x"])
-        XCTAssertEqual(NewTaskView.shortPath("/Users/me/code/pal"), "~/code/pal")
+        XCTAssertEqual(model.taskDirs, ["/Users/me/code/heya", "/work/x"])
+        XCTAssertEqual(NewTaskView.shortPath("/Users/me/code/heya"), "~/code/heya")
         XCTAssertEqual(NewTaskView.shortPath("/Users/me"), "~")
         XCTAssertEqual(NewTaskView.shortPath("/work/x"), "/work/x")
     }
@@ -460,14 +460,14 @@ final class SeatsTests: XCTestCase {
         XCTAssertEqual(model.defaultEffort(forLead: "x"), "low", "no tier of its own: the model's default")
         XCTAssertEqual(model.efforts(forLead: "l"), [], "a local model takes no tiers")
         XCTAssertNil(model.defaultEffort(forLead: "l"))
-        XCTAssertEqual(model.efforts(forLead: "p"), SeatEffort.values, "pal lists no models for it: every tier")
+        XCTAssertEqual(model.efforts(forLead: "p"), SeatEffort.values, "heya lists no models for it: every tier")
         XCTAssertEqual(model.efforts(forLead: "gone"), SeatEffort.values)
         XCTAssertEqual(model.defaultTaskLead?.name, "a", "Default leads from the main chat's seat")
         XCTAssertEqual(model.efforts(forLead: ""), model.efforts(forLead: "a"))
         XCTAssertEqual(model.defaultEffort(forLead: ""), "medium")
 
         let off = await tieredModel(status: #"{"seats":[{"name":"a","state":"idle","disabled":true}]}"#)
-        XCTAssertNil(off.defaultTaskLead, "the main chat's seat is off: no seat, as pal starts it")
+        XCTAssertNil(off.defaultTaskLead, "the main chat's seat is off: no seat, as heya starts it")
         XCTAssertEqual(off.efforts(forLead: ""), SeatEffort.values, "no seat: Claude Code's own tiers")
         XCTAssertNil(off.defaultEffort(forLead: ""))
 
@@ -480,7 +480,7 @@ final class SeatsTests: XCTestCase {
         XCTAssertEqual(old.defaultEffort(forLead: "a"), "medium")
     }
 
-    /// Labels as pal writes them: a name, and " · model" when the name does not carry it.
+    /// Labels as heya writes them: a name, and " · model" when the name does not carry it.
     private static let named = #"{"seats":[{"name":"c","label":"Codex · gpt-6.1-sol","adapter":"codex","model":"gpt-6.1-sol","effort":"high","cost":"paid","private":true,"canMain":true,"canLead":true,"local":false},{"name":"o","label":"Opus 5.5","adapter":"claude","model":"claude-opus-5-5","effort":"xhigh","cost":"paid","private":true,"canMain":true,"canLead":true,"local":false},{"name":"s","label":"Opus 5.5","short":"Opus","adapter":"claude","model":"claude-opus-5-5","effort":"medium","cost":"paid","private":true,"canMain":true,"canLead":true,"local":false},{"name":"x","label":"Codex","adapter":"codex","model":"astra","effort":"high","cost":"paid","private":true,"canMain":true,"canLead":true,"local":false},{"name":"l","label":"本地 Qwen3.6 35B","adapter":"claude","model":"qwen3.6","effort":null,"cost":"free","private":true,"canMain":true,"canLead":true,"local":true},{"name":"w","label":"WorkBuddy","adapter":"aiw","model":null,"effort":null,"cost":"free","private":false,"canMain":false,"canLead":false,"local":false}],"main":null,"roles":{"write":[],"review":[],"draft":[]},"models":{"seats":{"o":[{"id":"claude-opus-5-5","label":"Opus 5.5","efforts":["low"]}],"s":[{"id":"claude-opus-5-5","label":"Opus 5.5","efforts":["low"]}],"x":[{"id":"astra","label":"Astra","efforts":["low"]}],"l":[{"id":"qwen3.6","label":"qwen3.6","efforts":[]}]}}}"#
 
     func testPanelRowsNameTheModelOnceThenTheTier() async {
@@ -489,18 +489,18 @@ final class SeatsTests: XCTestCase {
         XCTAssertEqual(detail("c"), "gpt-6.1-sol · 高", "the model from the label, after the short name")
         XCTAssertEqual(detail("o"), "很高", "the name is the model already")
         XCTAssertEqual(detail("s"), "Opus 5.5 · 中", "a short name leaves the model to the second line")
-        XCTAssertEqual(detail("x"), "Astra · 高", "a name without its model: pal's name for it")
+        XCTAssertEqual(detail("x"), "Astra · 高", "a name without its model: heya's name for it")
         XCTAssertNil(detail("l"), "its name carries the model, and it has no tier")
         XCTAssertNil(detail("w"), "nothing to add")
     }
 
-    /// An older pal sends no list of models.
+    /// An older heya sends no list of models.
     private static let unlisted = #"{"seats":[{"name":"x","label":"Codex","adapter":"codex","model":"astra","effort":"high","cost":"paid","private":true,"canMain":true,"canLead":true,"local":false},{"name":"o","label":"Opus","adapter":"claude","model":"opus","effort":null,"cost":"paid","private":true,"canMain":true,"canLead":true,"local":false},{"name":"n","label":"","adapter":"aiw","model":"doubao-fast","effort":null,"cost":"free","private":false,"canMain":false,"canLead":false,"local":false},{"name":"w","label":"WorkBuddy","adapter":"aiw","model":null,"effort":null,"cost":"free","private":false,"canMain":false,"canLead":false,"local":false}],"main":null,"roles":{"write":[],"review":[],"draft":[]}}"#
 
-    func testPanelRowsWithoutPalsListTakeTheSeatsOwnModel() async {
+    func testPanelRowsWithoutHeyasListTakeTheSeatsOwnModel() async {
         let model = await tieredModel(Self.unlisted)
         let detail = { (name: String) in model.seats.first { $0.name == name }.flatMap(model.panelDetail(for:)) }
-        XCTAssertEqual(detail("x"), "astra · 高", "the seat's own model id when pal lists none ")
+        XCTAssertEqual(detail("x"), "astra · 高", "the seat's own model id when heya lists none ")
         XCTAssertNil(detail("o"), "the name says the model already, and there is no tier")
         XCTAssertEqual(detail("n"), "doubao-fast", "no label and no tier: the model alone")
         XCTAssertNil(detail("w"), "nothing to add")
@@ -514,7 +514,7 @@ final class SeatsTests: XCTestCase {
         L.with(.en) { XCTAssertEqual(model.leadSummary(seat: "x", effort: "high"), "X · High") }
         XCTAssertEqual(model.leadSummary(seat: "x", effort: ""), "X · 低", "the model's default when the seat has no tier")
         XCTAssertEqual(model.leadSummary(seat: "l", effort: ""), "L", "a local model has no tiers")
-        XCTAssertEqual(model.leadSummary(seat: "gone", effort: ""), "gone", "a seat pal no longer lists keeps its name")
+        XCTAssertEqual(model.leadSummary(seat: "gone", effort: ""), "gone", "a seat heya no longer lists keeps its name")
 
         let off = await tieredModel(status: #"{"seats":[{"name":"a","state":"idle","disabled":true,"switchable":true},{"name":"x","state":"idle","disabled":true,"switchable":true}]}"#)
         XCTAssertEqual(off.leadSummary(seat: "x", effort: "high"), "X · 已关闭 · 高", "switched off since it was picked")

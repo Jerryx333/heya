@@ -22,14 +22,14 @@ const hour = 3_600_000, day = 24 * hour, now = Date.parse('2026-11-05T12:00:00Z'
 const DEVICE = 'abcdefghijklmnopqrstuv', OWNER = '111';
 
 function setup(t: TestContext, records: string[] = ['x_daily', '每天领淘金币'], live: unknown[] = []) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-highlights-'));
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const home = mkdtempSync(join(tmpdir(), 'heya-highlights-'));
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.setEventOutlets({ ownerUserId: OWNER });
   setRecordJobs(store.db, records);
   store.createAppPairing(appCodeHash('test-code'), now + day, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'Mac', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
   store.setAppDeviceStatus(DEVICE, 'active');
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-h', cwd: home, tokenHash: hashAgentToken('fake-highlights-token') });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-h', cwd: home, tokenHash: hashAgentToken('fake-highlights-token') });
   const channel = new AppChannel({ store, config: { port: 0, highlights: { records, names: { x_daily: '推特关注取关' } } }, now: () => now, startedAt: now - 120_000, timezone: 'UTC', alerts: () => live });
   t.after(() => { channel.stop(); store.close(); rmSync(home, { recursive: true, force: true }); });
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
@@ -72,14 +72,14 @@ test('each message to the owner gets its category as it is written', t => {
   answer([{ requestId: 'later:9:2026-11-05', provenance: { kind: 'later', id: 9 } }, cron('security_daily')], '安全速报 2026-11-05', now - 100 * 60_000);
   answer([{ requestId: 'app:1' }], '好的，我看一下', now - 90 * 60_000);
   answer([{ requestId: 'handoff:1', provenance: { kind: 'handoff' } as unknown as Provenance }], '定时 #10 取消了。', now - 80 * 60_000);
-  answer([{ requestId: 'app:2', content: '我在 Heya 点了任务 #3 回报下的「交给 pal」：点这个按钮就是我的确认' }], '照原样跑了。', now - 75 * 60_000);
-  notice('agent-notice:blocked:1', 'pal 卡在一个界面弹窗上，消息先排着。', now - 70 * 60_000);
+  answer([{ requestId: 'app:2', content: '我在 Heya 点了任务 #3 回报下的「交给 heya」：点这个按钮就是我的确认' }], '照原样跑了。', now - 75 * 60_000);
+  notice('agent-notice:blocked:1', 'heya 卡在一个界面弹窗上，消息先排着。', now - 70 * 60_000);
   notice('agent-notice:stalled:2', '任务 #7 的会话已经启动，但没收到它的启动事件（hook 可能没接上），消息先排着。', now - 69 * 60_000);
   notice('agent-notice:question-text:3', '✅ 已把你这句话作为提问的回答', now - 68 * 60_000);
-  notice('agent-notice:rotated:1', 'pal 的上下文快满了，已换新会话。', now - 67 * 60_000);
+  notice('agent-notice:rotated:1', 'heya 的上下文快满了，已换新会话。', now - 67 * 60_000);
   store.createApproval('light:x_follow:1', 'x_follow', { user: 'a' }, OWNER, hour, now - 60 * 60_000);
   const task = store.createAgentTask({ title: '改登录页', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: OWNER }, id => `任务 #${id}`);
-  const taskSession = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'pal-task-h', cwd: '/tmp', tokenHash: hashAgentToken('fake-task-token') });
+  const taskSession = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'heya-task-h', cwd: '/tmp', tokenHash: hashAgentToken('fake-task-token') });
   store.createApproval(`agent:${taskSession.id}:s:tool-1`, 'Bash', { command: 'rm -rf build' }, OWNER, hour, now - 59 * 60_000);
   const ask = (logical: string, callId: string) => store.createAgentQuestion({ callId, logical, destination: OWNER, kind: 'ask',
     questions: [{ question: `${logical} 用哪个号？`, options: [{ label: 'A' }, { label: 'B' }], multiSelect: false }] }, hour, now - 58 * 60_000);
@@ -92,9 +92,9 @@ test('each message to the owner gets its category as it is written', t => {
   assert.equal(category('好的，我看一下'), 'chatter');
   assert.equal(category('定时 #10 取消了。'), 'receipt');
   assert.equal(category('照原样跑了。'), 'receipt');
-  assert.equal(category('pal 卡在一个界面弹窗上，消息先排着。'), 'alert');
+  assert.equal(category('heya 卡在一个界面弹窗上，消息先排着。'), 'alert');
   assert.equal(category('✅ 已把你这句话作为提问的回答'), 'receipt');
-  assert.equal(category('pal 的上下文快满了，已换新会话。'), 'chatter');
+  assert.equal(category('heya 的上下文快满了，已换新会话。'), 'chatter');
   const cards = outs().filter(event => event.data?.type === 'approval' || event.data?.type === 'question').map(event => event.data?.category);
   assert.deepEqual(cards, ['approval', 'chatter', 'question', 'chatter'], 'a task\'s approvals and questions are copies of what the task shows');
   // The App sees the category on the event.
@@ -117,7 +117,7 @@ test('a turn of the session\'s own goes on with the job before it; the page show
 test('older events get their categories once, the same way', t => {
   const { store, answer, notice, outs } = setup(t);
   answer([cron('x_daily')], 'x 日报', now - 2 * hour);
-  notice('agent-failure:1', 'pal 这一轮因为 API 出错中断。', now - hour);
+  notice('agent-failure:1', 'heya 这一轮因为 API 出错中断。', now - hour);
   // As written before #393: no category.
   for (const event of outs()) {
     const { category: _c, job: _j, ...data } = event.data!;
@@ -130,11 +130,11 @@ test('older events get their categories once, the same way', t => {
 
 test('a task-only turn that broke off is no alert', t => {
   const { store, session, category } = setup(t);
-  store.enqueueAgentRequest({ requestId: 'task-report:1', logical: 'main', destination: OWNER, replyTo: 'task:4', content: '[pal 任务 #4 回报]' }, now - hour);
+  store.enqueueAgentRequest({ requestId: 'task-report:1', logical: 'main', destination: OWNER, replyTo: 'task:4', content: '[heya 任务 #4 回报]' }, now - hour);
   store.db.prepare("UPDATE agent_requests SET batchId='b-task',sessionRow=? WHERE requestId='task-report:1'").run(session.id);
-  store.enqueueNotice('agent-notice:uncertain:b-task', { to: OWNER, content: '这几条消息不确定 pal 收到没有', replyTo: 'x', chunk: 0, chunks: 1 }, now - hour);
+  store.enqueueNotice('agent-notice:uncertain:b-task', { to: OWNER, content: '这几条消息不确定 heya 收到没有', replyTo: 'x', chunk: 0, chunks: 1 }, now - hour);
   store.enqueueNotice('agent-notice:uncertain:b-other', { to: OWNER, content: '这条也不确定', replyTo: 'x', chunk: 0, chunks: 1 }, now - hour);
-  assert.equal(category('这几条消息不确定 pal 收到没有'), 'chatter');
+  assert.equal(category('这几条消息不确定 heya 收到没有'), 'chatter');
   assert.equal(category('这条也不确定'), 'alert');
   // Broken off by the owner's new message: the result is unknown, unless it was task reports only.
   store.enqueueNotice('agent-notice:interrupted:b-task', { to: OWNER, content: '任务那批被中断了', replyTo: 'x', chunk: 0, chunks: 1 }, now - hour);
@@ -145,9 +145,9 @@ test('a task-only turn that broke off is no alert', t => {
 
 test('待处理 keeps what still stands: alerts until dealt with, approvals and questions no task owns', async t => {
   const { store, answer, notice, call, session } = setup(t);
-  notice('agent-notice:blocked:1', 'pal 卡在一个界面弹窗上。', now - 5 * hour);
+  notice('agent-notice:blocked:1', 'heya 卡在一个界面弹窗上。', now - 5 * hour);
   answer([{ requestId: 'app:1' }], '好了', now - 4 * hour);
-  notice('agent-notice:offline:1', 'pal 暂时联系不上 herdr，将自动重试。', now - 3 * hour);
+  notice('agent-notice:offline:1', 'heya 暂时联系不上 herdr，将自动重试。', now - 3 * hour);
   notice('agent-notice:stalled:1', '任务 #7 的会话已经启动，但没收到它的启动事件', now - 2 * hour);
   notice('agent-notice:stalled:2', '任务 #8 的会话已经启动，但没收到它的启动事件', now - 2 * hour);
   // Words to task #7 are no report: its alert stays.
@@ -160,8 +160,8 @@ test('待处理 keeps what still stands: alerts until dealt with, approvals and 
     questions: [{ question: '用哪个号？', options: [{ label: 'A' }], multiSelect: false }] }, 2 * hour, now - 5 * 60_000);
   const { status, data } = await call('GET', '/api/highlights');
   assert.equal(status, 200);
-  // The blocked one: pal answered after it. #8: its task reported. The day-old one: too old.
-  assert.deepEqual(data.pending.alerts.map((alert: { line: string }) => alert.line), ['模型调用失败：额度用完。', '任务 #7 的会话已经启动，但没收到它的启动事件', 'pal 暂时联系不上 herdr，将自动重试。']);
+  // The blocked one: heya answered after it. #8: its task reported. The day-old one: too old.
+  assert.deepEqual(data.pending.alerts.map((alert: { line: string }) => alert.line), ['模型调用失败：额度用完。', '任务 #7 的会话已经启动，但没收到它的启动事件', 'heya 暂时联系不上 herdr，将自动重试。']);
   assert.deepEqual(data.pending.cards.map((card: { target: string }) => card.target), ['approval', 'question']);
   assert.deepEqual(data.pending.live, []);
   // The owner marks one seen; it goes. Only alerts can be.
@@ -179,7 +179,7 @@ test('待处理 keeps what still stands: alerts until dealt with, approvals and 
 test('a Claude alert stands for the notices about Claude while it lasts', async t => {
   const live = [{ key: 'claude-auth', level: 'error', title: 'Claude 登录失效', fix: '…', since: now - hour }];
   const { notice, call } = setup(t, [], live);
-  notice('agent-notice:claude-down:1', 'Claude 登录失效了，pal 先改用备用模型回复。', now - hour);
+  notice('agent-notice:claude-down:1', 'Claude 登录失效了，heya 先改用备用模型回复。', now - hour);
   const { data } = await call('GET', '/api/highlights');
   assert.deepEqual(data.pending.live, live);
   assert.deepEqual(data.pending.alerts, []);
@@ -209,7 +209,7 @@ test('a task turn a schedule started is a digest of its own, routine ones record
   // One task turn: its requests go in, the task session answers.
   const turn = (id: number, requestId: string, body: string, at: number, provenance?: Provenance) => {
     store.enqueueAgentRequest({ requestId, logical: `task:${id}`, destination: OWNER, replyTo: requestId, content: '…', provenance }, at);
-    const session = store.currentAgentSession(`task:${id}`) ?? store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: `pal-task-${id}`, cwd: '/tmp', tokenHash: hashAgentToken(`fake-task-${id}`) });
+    const session = store.currentAgentSession(`task:${id}`) ?? store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: `heya-task-${id}`, cwd: '/tmp', tokenHash: hashAgentToken(`fake-task-${id}`) });
     store.transitionAgentRequests([requestId], 'sending', { batchId: `b-${requestId}`, sessionRow: session.id }, at);
     store.transitionAgentRequests([requestId], 'sent', undefined, at);
     closeTurn(store, home, store.inFlightAgentRequests(`task:${id}`), `task:${id}`, `agent:${requestId}`, body, 'answered', at + 30_000);
@@ -224,13 +224,13 @@ test('a task turn a schedule started is a digest of its own, routine ones record
   answer([cron('github_daily')], 'GitHub 精选 2026-11-05', now - 150 * 60_000);
   setRecordJobs(store.db, ['每天领淘金币']);
   const { data } = await call('GET', '/api/highlights');
-  // In the order they came, with the main session's own; the report's own words, without pal's header, redacted.
+  // In the order they came, with the main session's own; the report's own words, without heya's header, redacted.
   assert.deepEqual(data.digests.map((entry: { title?: string; line: string; task?: number }) => [entry.title, entry.line, entry.task]),
     [['每日邮箱报告', '今天 3 封要回： 房东', mail], ['github_daily', 'GitHub 精选 2026-11-05', undefined], ['English quiz', '今天的英语小测来啦： 把字间距去掉', quiz]]);
   const first = data.digests[0];
   assert.equal(first.eventId, undefined);
   assert.match(first.ref, /^report:task-report:/);
-  assert.ok(first.text.startsWith('**邮箱日报**') && !first.text.includes('pal 任务') && !first.text.includes('sk-ant-api03'), first.text);
+  assert.ok(first.text.startsWith('**邮箱日报**') && !first.text.includes('heya 任务') && !first.text.includes('sk-ant-api03'), first.text);
   const detail = (await call('GET', `/api/tasks/${mail}`)).data;
   assert.equal(detail.timeline.find((entry: { ref?: string }) => entry.ref === first.ref)?.text, first.text, 'the same text as the task page');
   // The routine one is a record, by the schedule's title.
@@ -243,7 +243,7 @@ test('a task turn on several jobs is a digest when one is; a turn on no request 
   const insert = (id: number, title: string) => store.db.prepare(`INSERT INTO agent_schedules(id,title,rule,prompt,destination,createdAt,task)
     VALUES (?,?,'{"daily":"09:00"}','…',?,?,?)`).run(id, title, OWNER, now - 3 * day, task);
   insert(18, '每日邮箱报告'); insert(9, '每天领淘金币');
-  const session = store.createAgentSession({ logical: `task:${task}`, kind: 'claude', agentName: 'pal-task-x', cwd: '/tmp', tokenHash: hashAgentToken('fake-task-x') });
+  const session = store.createAgentSession({ logical: `task:${task}`, kind: 'claude', agentName: 'heya-task-x', cwd: '/tmp', tokenHash: hashAgentToken('fake-task-x') });
   const turn = (requestIds: string[], body: string, at: number) => {
     for (const requestId of requestIds) {
       const id = Number(/^later:(\d+):/.exec(requestId)?.[1]);
@@ -282,7 +282,7 @@ test('a task\'s scheduled run that flags a problem stands in 待处理 until 知
   const turn = (id: number, requestId: string, body: string, at: number) => {
     const job = Number(/^later:(\d+):/.exec(requestId)?.[1]);
     store.enqueueAgentRequest({ requestId, logical: `task:${id}`, destination: OWNER, replyTo: requestId, content: '…', provenance: job ? { kind: 'later', id: job } : { kind: 'owner' } as Provenance }, at);
-    const session = store.currentAgentSession(`task:${id}`) ?? store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: `pal-task-${id}`, cwd: '/tmp', tokenHash: hashAgentToken(`fake-task-${id}`) });
+    const session = store.currentAgentSession(`task:${id}`) ?? store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: `heya-task-${id}`, cwd: '/tmp', tokenHash: hashAgentToken(`fake-task-${id}`) });
     store.transitionAgentRequests([requestId], 'sending', { batchId: `b-${requestId}`, sessionRow: session.id }, at);
     store.transitionAgentRequests([requestId], 'sent', undefined, at);
     closeTurn(store, home, store.inFlightAgentRequests(`task:${id}`), `task:${id}`, `agent:${requestId}`, body, 'answered', at + 30_000);
@@ -320,7 +320,7 @@ test('a task\'s scheduled run that flags a problem and is no routine job is a di
   const id = store.createAgentTask({ title: '巡检', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: OWNER }, n => `任务 #${n}`).id;
   store.db.prepare(`INSERT INTO agent_schedules(id,title,rule,prompt,destination,createdAt,task) VALUES (5,'服务器巡检','{"daily":"09:00"}','…',?,?,?)`).run(OWNER, now - day, id);
   store.enqueueAgentRequest({ requestId: 'later:5:2026-11-05', logical: `task:${id}`, destination: OWNER, replyTo: 'later:5:2026-11-05', content: '…', provenance: { kind: 'later', id: 5 } }, now - hour);
-  const session = store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: 'pal-task-s', cwd: '/tmp', tokenHash: hashAgentToken('fake-task-s') });
+  const session = store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: 'heya-task-s', cwd: '/tmp', tokenHash: hashAgentToken('fake-task-s') });
   store.transitionAgentRequests(['later:5:2026-11-05'], 'sending', { batchId: 'b-s', sessionRow: session.id }, now - hour);
   store.transitionAgentRequests(['later:5:2026-11-05'], 'sent', undefined, now - hour);
   closeTurn(store, home, store.inFlightAgentRequests(`task:${id}`), `task:${id}`, 'agent:s', '有问题：磁盘 95%。', 'answered', now - hour + 1000);
@@ -339,7 +339,7 @@ test('a scheduled reply in the main session that flags a problem stands in 待�
   answer([run('2026-11-04')], '今天纸账户都正常', now - day);
   answer([run('2026-11-05')], '等 2 个子代理查完成交。', now - 3 * hour);
   answer([], '有问题：纸账户 A 今天选股有 3 个候选却没有成交。', now - 3 * hour + 10 * 60_000);
-  // A reply after it does not make it go, as it does for pal's own notices.
+  // A reply after it does not make it go, as it does for heya's own notices.
   answer([{ requestId: 'm1', provenance: { kind: 'owner' } as Provenance }], '好的。', now - hour);
   assert.equal(category('有问题：纸账户 A 今天选股有 3 个候选却没有成交。'), 'alert');
   assert.equal(category('等 2 个子代理查完成交。'), 'record');
@@ -375,12 +375,12 @@ test('one line: no Markdown, no short title, a colon takes the next line', () =>
 });
 
 test('config.app.highlights lists routine jobs and names them', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-highlights-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-highlights-config-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const config = (highlights: unknown) => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['hello'] },
       discord: { transport: 'file', ownerUserId: 'owner', inbox: '/tmp/in', outbox: '/tmp/out' },
-      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'pal' }, app: { port: 8790, highlights } }));
+      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'heya' }, app: { port: 8790, highlights } }));
     return readConfig(home);
   };
   assert.deepEqual(config({ records: ['x_daily', '每天领淘金币'], names: { x_daily: '推特关注取关' } }).app?.highlights,

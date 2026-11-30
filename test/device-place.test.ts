@@ -33,7 +33,7 @@ test('device place: a reached probe names its place whatever the subnet; an unre
   assert.equal(placeLabel('wifi 172.16.0.9/24 near home-mac.local:22', probed), '在家');
   assert.equal(placeLabel('wifi 192.168.1.20/24', probed), '可能在家，网段对得上但没连到那里的电脑');
   assert.equal(placeLabel('wifi 10.1.1.5/24', probed), '在公司');
-  assert.equal(placeLabel('wifi 192.168.1.20/24 near other.local:22', probed), undefined, 'a probe pal never handed out');
+  assert.equal(placeLabel('wifi 192.168.1.20/24 near other.local:22', probed), undefined, 'a probe heya never handed out');
   assert.equal(validPlaces(probed), true);
   for (const probe of ['home-mac.local', 'a b:22', 'x:99999', '-x:22'])
     assert.equal(validPlaces([{ name: '家', cidr: '192.168.1.0/24', probe }]), false, probe);

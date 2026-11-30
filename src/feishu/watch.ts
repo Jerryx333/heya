@@ -19,7 +19,7 @@ import { applyLabels, cleanInbox, fetchPictures, labelPrompt, picturesIn, record
 import { feishuEvent, freshProject, readPause, readState, setPause, writeState, type AskChatState, type AskWait, type Draft, type FeishuState, type ProjectChatState } from './state.ts';
 // The Feishu group watcher (docs/design/core.md「飞书群自动回复」). The
 // event stream only wakes it; it reads the group by message position, so a
-// restart or a dropped connection loses nothing. pal sends; the judging turn
+// restart or a dropped connection loses nothing. heya sends; the judging turn
 // only reads and answers in JSON.
 export type FeishuDeps = {
   home: string; config: FeishuConfig; store: Store; lark: Lark; judge: Judge;
@@ -29,7 +29,7 @@ export type FeishuDeps = {
   timezone?: string;
   poke?(): void;
   crop?: typeof cropImage;
-  // false for `pal feishu try`: the daemon's state.json stays as it was.
+  // false for `heya feishu try`: the daemon's state.json stays as it was.
   persist?: boolean;
   // Walkthrough feedback (`fix`) to a task: sent to `existing` while it is open, else a new task in `cwd`.
   handoff?(task: { title: string; prompt: string; cwd: string; existing?: number }): { id: number } | { error: string } | Promise<{ id: number } | { error: string }>;
@@ -42,7 +42,7 @@ const hasWaitReply = (wait: AskWait) => wait.pending.length > 0 || (wait.omitted
 const messageTime = (at: string) => /^\d+$/.test(at) ? Number(at) : Date.parse(at);
 // The owner's own messages starting so are a test question, judged like a colleague's
 // and never sent (the acceptance run: 「在群里用老板的号发一句测试问题」).
-export const TEST_TAG = /^\s*\[pal test\]\s*/i;
+export const TEST_TAG = /^\s*\[heya test\]\s*/i;
 // Said and nothing more: no turn for it.
 const SMALL_TALK = /^(?:ok(?:e|ay|k+)?|noted|got it|alright|sure|yes|yup|ya+|yes bro|done|good|nice|great|cool|mantap|siap|sip|oke+|thanks?(?: (?:bro|you|u|a lot))*|thank you(?: bro)?|thx|ty|haha+|wkwk+|lol|收到|好的?|谢谢|👍|🙏)[\s!.~😁😂🙏👍]*$/iu;
 export function smallTalk(m: FeishuMessage): boolean {
@@ -477,7 +477,7 @@ export class FeishuWatcher {
     }
   }
 
-  // `pal feishu try`: this message, with the same sender's run of messages just before
+  // `heya feishu try`: this message, with the same sender's run of messages just before
   // it (one quiet spell's batch, as the daemon would read it), judged and carded as a trial.
   async trial(history: FeishuMessage[], target: FeishuMessage, chat?: string): Promise<void> {
     const run = this.projects.get(chat ?? this.deps.config.projects[0]!.chatId)!;
@@ -573,7 +573,7 @@ export class FeishuWatcher {
         if (reason) { rejected.push({ path: safeImagePath(image.path), why: reason }); note({ event: 'image-rejected', ...logImages([image])[0], why: reason }); }
       }
       if (!rejected.length) {
-        const key = `pal-${randomBytes(8).toString('hex')}`;
+        const key = `heya-${randomBytes(8).toString('hex')}`;
         const sent = await this.deps.lark.reply(reply.to, reply.text, key);
         const results = sent.ok && images.length ? await sendImages(this.deps.lark, reply.to, key, images, roots, note, () => this.stopped) : [];
         this.note({ event: sent.ok ? 'sent' : 'send-failed', message: { id: reply.to }, ...why, ...imageSendLog(images, results), decision: 'auto', ...(sent.ok ? {} : { why: sent.error }) }, project.chatId);
@@ -737,7 +737,7 @@ export class FeishuWatcher {
         const images = draft.images ?? [];
         if ((!images.length || draft.trial) && !use()) { this.drop(run, draft, { event: 'expired', why: '批准已过期或已用过，不回' }); continue; }
         if (draft.trial) { this.drop(run, draft, { event: 'trial-approved', decision: 'approved', text: draft.text, why: `试跑：${callName()}批了，按约定不发` }); continue; }
-        // The owner may have taken the topic in the group before pal read it.
+        // The owner may have taken the topic in the group before heya read it.
         // Checked again after the read: a read meanwhile may have seen the owner and dropped the draft.
         const taken = this.holds(state, draft) || await this.ownerSince(run, draft.topic, draft.loose === true);
         if (taken || this.holds(state, draft) || !state.drafts.includes(draft)) { this.drop(run, draft, { event: 'voided', decision: 'approved', why: `批准时${callName()}已在群里接了这个话题，不发` }); continue; }
@@ -749,7 +749,7 @@ export class FeishuWatcher {
           continue;
         }
         if (images.length && !use()) { this.drop(run, draft, { event: 'expired', why: '批准已过期或已用过，不回' }); continue; }
-        const key = `pal-${draft.id}-${draft.revision}`;
+        const key = `heya-${draft.id}-${draft.revision}`;
         const sent = await lark.reply(draft.to, draft.text, key);
         const results = sent.ok && images.length ? await sendImages(lark, draft.to, key, images, roots, note, () => this.stopped) : [];
         this.drop(run, draft, { event: sent.ok ? 'sent' : 'send-failed', decision: 'approved', kind: draft.kind, ...imageSendLog(images, results), text: draft.text, ...(sent.ok ? {} : { why: sent.error }) });
@@ -792,7 +792,7 @@ export class FeishuWatcher {
     const answer = status ? `群里的自动回复现在${paused ? '暂停着' : '开着'}，${[...this.projects.values()].map(({ project, state }) => `\n${project.name ?? project.chatId}：${project.autoSend ? '直接发' : '先审批'}，${state.drafts.length} 条草稿等你批`).join('')}`
       : pause ? '好，群里的自动回复暂停了：新消息只记日志，不判断也不回。等你批的草稿照旧有效。发「恢复」接着回。'
         : '好，群里的自动回复恢复了。暂停期间的消息不补回。';
-    const sent = await lark.reply(event.id, answer, `pal-cmd-${event.id.slice(-30)}`);
+    const sent = await lark.reply(event.id, answer, `heya-cmd-${event.id.slice(-30)}`);
     if (!sent.ok) this.deps.log(`feishu: answering the owner's ${status ? 'status' : pause ? 'pause' : 'resume'} failed`);
   }
 }

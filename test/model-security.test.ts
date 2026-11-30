@@ -13,7 +13,7 @@ import { Store } from '../src/store/index.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const secret = 'fake-runtime-key-72832';
-const config = (extra: Record<string, unknown> = {}) => validateModel({ provider: 'openai-completions', modelId: 'm', baseUrl: 'http://127.0.0.1:9/v1', apiKeyEnv: 'PAL_UNIT_KEY', ...extra });
+const config = (extra: Record<string, unknown> = {}) => validateModel({ provider: 'openai-completions', modelId: 'm', baseUrl: 'http://127.0.0.1:9/v1', apiKeyEnv: 'HEYA_UNIT_KEY', ...extra });
 test('model config validates providers, key sources, URL and limits without echoing values', () => {
   for (const provider of ['openai-completions', 'openai-responses', 'anthropic']) {
     const m = config({ provider });
@@ -32,11 +32,11 @@ test('apiKeyCommand uses argv, trims stdout, suppresses failed command output', 
   assert.equal(await resolveApiKey(m), secret);
   const fail = config({ apiKeyEnv: undefined, apiKeyCommand: [process.execPath, '-e', 'console.error(process.argv[1]); process.exit(1)', secret] });
   await assert.rejects(resolveApiKey(fail), (error: Error) => { assert.match(error.message, /command node/); assert.ok(!error.message.includes(secret)); return true; });
-  const previous = process.env.PAL_UNIT_KEY;
-  try { delete process.env.PAL_UNIT_KEY; await assert.rejects(resolveApiKey(config()), /PAL_UNIT_KEY/); process.env.PAL_UNIT_KEY = ' '; await assert.rejects(resolveApiKey(config()), /PAL_UNIT_KEY/); }
-  finally { if (previous === undefined) delete process.env.PAL_UNIT_KEY; else process.env.PAL_UNIT_KEY = previous; }
+  const previous = process.env.HEYA_UNIT_KEY;
+  try { delete process.env.HEYA_UNIT_KEY; await assert.rejects(resolveApiKey(config()), /HEYA_UNIT_KEY/); process.env.HEYA_UNIT_KEY = ' '; await assert.rejects(resolveApiKey(config()), /HEYA_UNIT_KEY/); }
+  finally { if (previous === undefined) delete process.env.HEYA_UNIT_KEY; else process.env.HEYA_UNIT_KEY = previous; }
 });
-test('apiKeyCommand kills a timed out child and keeps its output private', { skip: process.env.PAL_TEST_HEAVY === '1' ? false : 'PAL_TEST_HEAVY=1: real ten-second secret-command timeout', }, async () => {
+test('apiKeyCommand kills a timed out child and keeps its output private', { skip: process.env.HEYA_TEST_HEAVY === '1' ? false : 'HEYA_TEST_HEAVY=1: real ten-second secret-command timeout', }, async () => {
   const m = config({ apiKeyEnv: undefined, apiKeyCommand: [process.execPath, '-e', 'console.log(process.argv[1]); setInterval(() => {}, 1000)', secret] });
   const start = Date.now();
   await assert.rejects(resolveApiKey(m), (error: Error) => { assert.match(error.message, /command node/); assert.ok(!error.message.includes(secret)); return true; });
@@ -85,7 +85,7 @@ test('provider mapping uses isolated IDs and the configured wire API', () => {
     const m = config({ provider });
     if (m.provider === 'faux') throw new Error('Expected real model');
     const p = realProvider(m, secret);
-    assert.equal(p.id, provider === 'anthropic' ? 'pal-anthropic' : 'pal-openai');
+    assert.equal(p.id, provider === 'anthropic' ? 'heya-anthropic' : 'heya-openai');
     assert.equal(p.getModels()[0].api, provider === 'anthropic' ? 'anthropic-messages' : provider);
     assert.ok(!JSON.stringify(p.getModels()).includes(secret));
   }
@@ -102,9 +102,9 @@ test('model protection bounds stalled streams and suppresses thrown raw errors',
   assert.match(timeout.errorMessage!, /超时/); assert.ok(!JSON.stringify(timeout).includes(secret));
 });
 test('faux echoed secrets and exhausted replies stay absent from both databases and outbox', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-model-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-model-'));
   rememberSecret(secret);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   const core = await Core.open(join(home, 'state.db'), { provider: 'faux', responses: [secret], tokensPerSecond: 0 });
   try {
     core.resume();
@@ -117,7 +117,7 @@ test('faux echoed secrets and exhausted replies stay absent from both databases 
     assert.ok(!JSON.stringify(rows).includes(secret));
   } finally {
     await core.close(); store.close();
-    try { for (const file of ['state.db', 'pal.db']) assert.ok(!readFileSync(join(home, file)).includes(Buffer.from(secret))); }
+    try { for (const file of ['state.db', 'heya.db']) assert.ok(!readFileSync(join(home, file)).includes(Buffer.from(secret))); }
     finally { rmSync(home, { recursive: true, force: true }); }
   }
 });

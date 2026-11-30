@@ -3,17 +3,17 @@ package main
 import (
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //: locked to Qwen, which only the other computer has, Auto says the lock is why; turning the lock
 // off then takes the old error away instead of leaving it as if the unlocked task could not start either.
 func TestFormErrorFollowsTheChoices(t *testing.T) {
 	qwen, home := "qwen", "example-userdeMacBook-Pro"
-	o := palapi.TaskOptions{
-		Models:    []palapi.TaskOptionModel{{Choice: "local/q", Selection: palapi.ModelRef{NS: "local", ID: "q"}, Label: "Qwen3.6 Heretic", Maker: &qwen, Efforts: []*string{nil}, Local: &home}},
-		Computers: []palapi.TaskOptionComputer{{ID: "local", Name: "ExampleMacBook-Pro", Self: true}, {ID: "d_1", Name: home}},
-		Cells: []palapi.TaskCell{
+	o := heyaapi.TaskOptions{
+		Models:    []heyaapi.TaskOptionModel{{Choice: "local/q", Selection: heyaapi.ModelRef{NS: "local", ID: "q"}, Label: "Qwen3.6 Heretic", Maker: &qwen, Efforts: []*string{nil}, Local: &home}},
+		Computers: []heyaapi.TaskOptionComputer{{ID: "local", Name: "ExampleMacBook-Pro", Self: true}, {ID: "d_1", Name: home}},
+		Cells: []heyaapi.TaskCell{
 			{Choice: "local/q", Computer: "local", State: "blocked", Why: "model-missing"},
 			{Choice: "local/q", Computer: "d_1", State: "blocked", Why: "computer-lock"}},
 	}

@@ -1,6 +1,6 @@
 import UIKit
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Long-press selectable text: the words UIKit draws keep the Markdown marks and grow with the reading size.
 final class SelectableTextTests: XCTestCase {
@@ -10,14 +10,14 @@ final class SelectableTextTests: XCTestCase {
 
     func testInlineMarkdownKeepsLinksCodeAndStrong() {
         let traits = UITraitCollection(preferredContentSizeCategory: .large)
-        let text = style("看 [文档](https://example.com)，跑 `pal task start`，**别**删").attributed(traits)
-        XCTAssertEqual(text.string, "看 文档，跑 pal task start，别删")
+        let text = style("看 [文档](https://example.com)，跑 `heya task start`，**别**删").attributed(traits)
+        XCTAssertEqual(text.string, "看 文档，跑 heya task start，别删")
         let ns = text.string as NSString
         XCTAssertEqual(text.attribute(.link, at: ns.range(of: "文档").location, effectiveRange: nil) as? URL,
                        URL(string: "https://example.com"))
-        let code = text.attribute(.font, at: ns.range(of: "pal task").location, effectiveRange: nil) as? UIFont
+        let code = text.attribute(.font, at: ns.range(of: "heya task").location, effectiveRange: nil) as? UIFont
         XCTAssertTrue(code?.fontName.hasPrefix("GeistMono") == true, "got \(code?.fontName ?? "nil")")
-        XCTAssertNotNil(text.attribute(.backgroundColor, at: ns.range(of: "pal task").location, effectiveRange: nil))
+        XCTAssertNotNil(text.attribute(.backgroundColor, at: ns.range(of: "heya task").location, effectiveRange: nil))
         let strong = text.attribute(.font, at: ns.range(of: "别").location, effectiveRange: nil) as? UIFont
         XCTAssertEqual(strong?.fontName, "Geist-SemiBold")
         let plain = text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont

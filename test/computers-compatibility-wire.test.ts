@@ -30,13 +30,13 @@ type Wire = { from: string; path: string; body: { envelopes?: Envelope[] } };
 type Range = { protocol: number; minProtocol: number };
 
 async function pair(t: TestContext, aVersion: Version, bVersion: Version, aRange?: Range, bRange?: Range, duty = false) {
-  const previous = process.env.PAL_HOME, mac = process.env.HEYA_CONFIG_DIR;
+  const previous = process.env.HEYA_HOME, mac = process.env.HEYA_CONFIG_DIR;
   const a = fixture(t, A, ['fixture-original', 'fixture-model']), b = fixture(t, B, ['fixture-original', 'fixture-model']);
-  process.env.PAL_HOME = a.home;
+  process.env.HEYA_HOME = a.home;
   process.env.HEYA_CONFIG_DIR = join(a.home, 'fake-heya');
   mkdirSync(process.env.HEYA_CONFIG_DIR);
   t.after(() => {
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     if (mac === undefined) delete process.env.HEYA_CONFIG_DIR; else process.env.HEYA_CONFIG_DIR = mac;
   });
   const requests: Wire[] = [], logs: string[] = [];

@@ -28,7 +28,7 @@ export function windowsSetupSelection(home: string, config: Config, key: string)
   if (!cat || !supplied || validPick(cat, supplied, 'main')) throw new Error('Windows 引导候选账号或模型不可用');
   const pick = resolveAccountPick(cat, supplied), def = cat[pick.agent]!, row = def.accounts[pick.account]!;
   if ((def.runner !== 'claude' && def.runner !== 'codex') || row.endpoint) throw new Error('Windows 引导只验证 Claude Code 和 Codex 的订阅或 API 账号');
-  const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true, timeout: 5000 });
+  const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true, timeout: 5000 });
   try {
     if ([`agent:${pick.agent}`, `account:${pick.agent}/${pick.account}`, `model:${pickKey(pick)}`, `model:${pickKey({ ...pick, effort: undefined })}`]
       .some(target => db.prepare('SELECT 1 FROM pauses WHERE target=?').get(target))) throw new Error('Windows 引导候选账号或模型已暂停');
@@ -72,7 +72,7 @@ function probeOnce(home: string, candidate: Candidate, state: WindowsSetupState)
       ...(candidate.effort ? ['-c', 'model_reasoning_effort=' + JSON.stringify(candidate.effort)] : []), prompt];
   const result = spawnSync(verifyWindowsBinding(binding), args, {
     cwd: home, input: '', encoding: 'utf8', timeout: 60_000, maxBuffer: 1024 * 1024, windowsHide: true,
-    env: windowsHcEnv(process.env, { ...accountEnv(account), ...boundEnv, PAL_HOME: home, DISABLE_AUTO_UPDATE: 'true' }),
+    env: windowsHcEnv(process.env, { ...accountEnv(account), ...boundEnv, HEYA_HOME: home, DISABLE_AUTO_UPDATE: 'true' }),
   });
   if (result.status !== 0) return kind === 'codex' && rejectsCodexWebSearch([result.stderr, result.stdout].join('\n')) ? 'web-search-rejected' : 'failed';
   if (kind === 'codex') return result.stdout.trim() === marker ? 'ok' : 'failed';
@@ -130,7 +130,7 @@ export function applyWindowsSetupAccount(home: string, key: string, state: Windo
     checkWrite();
   };
   validateProof();
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     store.transaction(() => {
       validateProof();

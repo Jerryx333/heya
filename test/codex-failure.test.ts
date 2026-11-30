@@ -14,18 +14,18 @@ import { hashAgentToken } from '../src/agent/token.ts';
 
 const NOW = Date.parse('2026-01-01T00:02:00Z');
 const TOKEN = 'fake-codex-failure-hook-token';
-const originalHome = process.env.PAL_HOME, testHome = mkdtempSync(join(tmpdir(), 'pal-codex-failure-home-'));
-process.env.PAL_HOME = testHome;
+const originalHome = process.env.HEYA_HOME, testHome = mkdtempSync(join(tmpdir(), 'heya-codex-failure-home-'));
+process.env.HEYA_HOME = testHome;
 test.after(() => {
-  if (originalHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = originalHome;
+  if (originalHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = originalHome;
   rmSync(testHome, { recursive: true, force: true });
 });
 const rateLimit = { message: 'exceeded retry limit, last status: 429 Too Many Requests',
   codex_error_info: { response_too_many_failed_attempts: { http_status_code: 429 } } };
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-codex-failure-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-codex-failure-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const path = join(home, 'rollout.jsonl');
   const outcome = (error: unknown = rateLimit, text: unknown = null, turn = 't1', now = NOW) => {
@@ -35,7 +35,7 @@ function fixture(t: TestContext) {
   };
   const task = store.createAgentTask({ title: '测试任务', cwd: home, kind: 'codex', model: null, effort: null, outlet: 'app:test' }, () => 'hello', NOW - 90_000);
   const logical = `task:${task.id}`;
-  const session = store.createAgentSession({ logical, kind: 'codex', agentName: 'pal-test', cwd: home, tokenHash: hashAgentToken(TOKEN) }, NOW - 90_000);
+  const session = store.createAgentSession({ logical, kind: 'codex', agentName: 'heya-test', cwd: home, tokenHash: hashAgentToken(TOKEN) }, NOW - 90_000);
   store.updateAgentSessionIds(session.id, { sessionId: 'session-test' });
   store.setAgentSessionStatus(session.id, 'active', NOW - 90_000);
   const sent = (id: string, turn = 't1') => {

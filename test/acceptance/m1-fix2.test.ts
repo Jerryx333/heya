@@ -13,14 +13,14 @@ import { fileURLToPath } from "node:url";
 import type { AddressInfo } from "node:net";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PAL = join(ROOT, "bin", "pal");
+const HEYA = join(ROOT, "bin", "heya");
 const OWNER = "111";
 const homes: string[] = [];
 const children: ChildProcess[] = [];
 
 after(() => {
 	for (const c of children) if (c.exitCode === null && c.signalCode === null) c.kill("SIGKILL");
-	if (!process.env.PAL_KEEP_TEST_HOME) for (const h of homes) rmSync(h, { recursive: true, force: true });
+	if (!process.env.HEYA_KEEP_TEST_HOME) for (const h of homes) rmSync(h, { recursive: true, force: true });
 });
 
 type Daemon = { child: ChildProcess; out: () => string; err: () => string; exited: Promise<{ code: number | null; signal: string | null }> };
@@ -34,7 +34,7 @@ function writeConfig(home: string, model: Record<string, unknown>, discord: Reco
 	writeFileSync(join(home, "config.json"), JSON.stringify(config, null, 2));
 }
 function mkHome(model: Record<string, unknown>, discord: Record<string, unknown> = {}, extra: Record<string, unknown> = {}): string {
-	const home = mkdtempSync(join(tmpdir(), "pal-fix2-"));
+	const home = mkdtempSync(join(tmpdir(), "heya-fix2-"));
 	homes.push(home);
 	writeConfig(home, model, discord, extra);
 	writeFileSync(join(home, "inbox.jsonl"), "");
@@ -45,19 +45,19 @@ const faux = (responses: string[], tokensPerSecond = 0) => ({ provider: "faux", 
 function startDaemon(home: string, env: Record<string, string> = {}): Daemon {
 	let out = "";
 	let err = "";
-	const child = spawn(PAL, ["daemon"], { env: { ...process.env, PAL_HOME: home, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+	const child = spawn(HEYA, ["daemon"], { env: { ...process.env, HEYA_HOME: home, ...env }, stdio: ["ignore", "pipe", "pipe"] });
 	children.push(child);
 	child.stdout!.on("data", (d) => (out += d));
 	child.stderr!.on("data", (d) => (err += d));
 	const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => child.on("exit", (code, signal) => resolve({ code, signal })));
 	return { child, out: () => out, err: () => err, exited };
 }
-function pal(home: string, args: string[]) {
-	return spawnSync(PAL, args, { env: { ...process.env, PAL_HOME: home }, encoding: "utf8", timeout: 20_000 });
+function heya(home: string, args: string[]) {
+	return spawnSync(HEYA, args, { env: { ...process.env, HEYA_HOME: home }, encoding: "utf8", timeout: 20_000 });
 }
 function status(home: string): any {
-	const r = pal(home, ["status", "--json"]);
-	assert.equal(r.status, 0, `pal status --json 失败：${r.stderr}`);
+	const r = heya(home, ["status", "--json"]);
+	assert.equal(r.status, 0, `heya status --json 失败：${r.stderr}`);
 	return JSON.parse(r.stdout);
 }
 function send(home: string, msg: { id: string; content: string }) {
@@ -87,7 +87,7 @@ async function within<T>(operation: Promise<T>, ms: number): Promise<T | "timeou
 async function drainInbox(home: string) {
 	const inbox = join(home, "inbox.jsonl"), size = statSync(inbox).size;
 	await waitFor("inbox offset committed", () => {
-		const db = new DatabaseSync(join(home, "pal.db"), { readOnly: true });
+		const db = new DatabaseSync(join(home, "heya.db"), { readOnly: true });
 		try { return Number(db.prepare("SELECT offset FROM inbox_offsets WHERE path=?").get(inbox)?.offset ?? 0) >= size; }
 		finally { db.close(); }
 	}, 5000);
@@ -98,7 +98,7 @@ async function ready(home: string, d: Daemon) {
 		() => {
 			if (d.child.exitCode !== null || d.child.signalCode !== null) throw new Error(`daemon 提前退出：${d.err()}`);
 			try {
-				const db = new DatabaseSync(join(home, "pal.db"), { readOnly: true });
+				const db = new DatabaseSync(join(home, "heya.db"), { readOnly: true });
 				try { return !!db.prepare("SELECT value FROM metadata WHERE key='storage'").get()
 					&& db.prepare("SELECT value FROM metadata WHERE key='pid'").get()?.value === String(d.child.pid); }
 				finally { db.close(); }
@@ -162,7 +162,7 @@ test("C3b 硬切不能把行中的反引号变成新的围栏行", { timeout: 60
 
 // ---------------------------------------------------------------- G4 关闭期限
 
-test("C4 发送卡住时 SIGTERM：10 秒内退出码 0；重启后该片记为 unknown 不重发", { skip: process.env.PAL_TEST_HEAVY === '1' ? false : 'PAL_TEST_HEAVY=1: real eight-second daemon shutdown deadline', timeout: 90_000 }, async () => {
+test("C4 发送卡住时 SIGTERM：10 秒内退出码 0；重启后该片记为 unknown 不重发", { skip: process.env.HEYA_TEST_HEAVY === '1' ? false : 'HEYA_TEST_HEAVY=1: real eight-second daemon shutdown deadline', timeout: 90_000 }, async () => {
 	const home = mkHome(faux(["slow send"]), { sendDelayMs: 30_000 });
 	const d1 = startDaemon(home);
 	await ready(home, d1);
@@ -183,7 +183,7 @@ test("C4 发送卡住时 SIGTERM：10 秒内退出码 0；重启后该片记为 
 
 // ---------------------------------------------------------------- G8 status 只读
 
-test("C8 pal status 不创建、不修改任何文件", { timeout: 60_000 }, async () => {
+test("C8 heya status 不创建、不修改任何文件", { timeout: 60_000 }, async () => {
 	const home = mkHome(faux(["x"]));
 	const snap = () => Object.fromEntries(walk(home).map((f) => [relative(home, f), `${statSync(f).mtimeMs}:${readFileSync(f).toString("base64")}`]));
 	const before = snap();
@@ -212,16 +212,16 @@ test("C12 供应商错误回显密钥：回复、日志、数据库（含 WAL，
 	await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
 	const port = (server.address() as AddressInfo).port;
 	try {
-		const home = mkHome({ provider: "openai-completions", baseUrl: `http://127.0.0.1:${port}/v1`, modelId: "test-model", apiKeyEnv: "PAL_TEST_KEY" });
-		const d = startDaemon(home, { PAL_TEST_KEY: SECRET });
+		const home = mkHome({ provider: "openai-completions", baseUrl: `http://127.0.0.1:${port}/v1`, modelId: "test-model", apiKeyEnv: "HEYA_TEST_KEY" });
+		const d = startDaemon(home, { HEYA_TEST_KEY: SECRET });
 		await ready(home, d);
 		send(home, { id: "m1", content: "hi" });
 		const lines = await waitFor("m1 的错误提示", () => repliesTo(home, "m1").length > 0 && repliesTo(home, "m1"), 90_000);
 		assert.ok(sawAuth.includes(SECRET), "测试前提：请求确实带了密钥到本地服务器");
 		assert.ok(lines[0].content.length > 0);
 		const scan = (label: string) => {
-			const st = pal(home, ["status", "--json"]);
-			const ob = pal(home, ["outbox", "list", "--json"]);
+			const st = heya(home, ["status", "--json"]);
+			const ob = heya(home, ["outbox", "list", "--json"]);
 			const hay: [string, string][] = [["stdout", d.out()], ["stderr", d.err()], ["status", st.stdout + st.stderr], ["outbox list", ob.stdout + ob.stderr]];
 			for (const f of walk(home)) hay.push([relative(home, f), readFileSync(f).toString("latin1")]);
 			for (const [where, text] of hay) assert.ok(!text.includes(SECRET), `${label}：密钥出现在 ${where}`);

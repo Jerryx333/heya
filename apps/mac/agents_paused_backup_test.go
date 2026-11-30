@@ -5,15 +5,15 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //  a paused backup already in a lane is shown as paused on its own row, and choosing another
 // first choice is not refused because of it.
 func TestAgentsPausedBackupIsTaggedOnItsRow(t *testing.T) {
 	api := agentsFixture()
-	paused := palapi.AgentPick{Agent: "codex", Account: "sub", Model: "paused", Effort: "low"}
+	paused := heyaapi.AgentPick{Agent: "codex", Account: "sub", Model: "paused", Effort: "low"}
 	plan := api.agentsData().page.Team.Hand["change"]
 	plan.Backups = append(plan.Backups, paused)
 	api.agentsData().page.Team.Hand["change"] = plan
@@ -38,7 +38,7 @@ func TestAgentsRefusalClearsAndTierSaves(t *testing.T) {
 	api := agentsFixture()
 	d := api.agentsData()
 	refusal := "改东西的「示例模型」现在暂停了，恢复后再用，或换一个"
-	d.putErr = &palapi.Error{Status: 422, Code: refusal}
+	d.putErr = &heyaapi.Error{Status: 422, Code: refusal}
 	h, tt := readyAgents(t, api)
 	showAgentSegment(h.a, tt, agentSegDivision)
 	mustClick(t, tt, "更换改东西首选")
@@ -62,7 +62,7 @@ func TestAgentsRefusalClearsAndTierSaves(t *testing.T) {
 	mustLabel(t, tt, "接口工具 · 接口账号 · 接口模型 · 低")
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	low := palapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "low"}
+	low := heyaapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "low"}
 	last := d.bodies[len(d.bodies)-1]
 	if len(d.bodies) != 2 || last.Main != nil || last.Lanes["change"].Primary.Pick == nil || *last.Lanes["change"].Primary.Pick != low {
 		t.Fatal(d.bodies)
@@ -78,9 +78,9 @@ func TestAgentsRefusalClearsAndTierSaves(t *testing.T) {
 func TestAgentsCheckSameMakerNote(t *testing.T) {
 	api := agentsFixture()
 	d := api.agentsData()
-	other := palapi.AgentPick{Agent: "other", Account: "free", Model: "lookup"}
-	low := palapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "low"}
-	d.page.Team.Hand["check"] = palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "pick", Pick: &other}, Backups: []palapi.AgentPick{low}}
+	other := heyaapi.AgentPick{Agent: "other", Account: "free", Model: "lookup"}
+	low := heyaapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "low"}
+	d.page.Team.Hand["check"] = heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "pick", Pick: &other}, Backups: []heyaapi.AgentPick{low}}
 	d.page.CheckSameMaker = []string{other.Key(), low.Key()}
 	api.teamData().policy.Guards["cross-vendor-review"] = true
 	h, tt := readyAgents(t, api)
@@ -118,7 +118,7 @@ func TestAgentsCheckSameMakerNote(t *testing.T) {
 //: main doing 改东西 itself, the note says main.
 func TestAgentsCheckSameMakerNoteMainWrites(t *testing.T) {
 	page := agentsFixture().agentsData().page
-	page.Team.Hand["change"] = palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "self"}}
+	page.Team.Hand["change"] = heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "self"}}
 	if got := checkSameMakerNote(page); got != "和主 Agent 同一家（改东西由它自己做），开着「换一家公司检查」时轮到它会跳过" {
 		t.Fatal(got)
 	}

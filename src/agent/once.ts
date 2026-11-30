@@ -34,7 +34,7 @@ export async function aiOnce(options: { agent?: OnceAgent; cwd: string; prompt: 
     let output = '', bytes = 0, failure: 'timeout' | 'ai-unavailable' | undefined;
     // The CLI answers on fd 3: whatever the login shell's own startup prints on stdout (a
     // terminal's OSC 7 cwd escape, a banner) goes to the ignored fd 1, not into the answer.
-    const child = localProcesses.spawnDetached(shell, ['-l', '-i', '-c', `exec ${argv.map(shellQuote).join(' ')} >&3 3>&-`, 'pal-ai-once'], {
+    const child = localProcesses.spawnDetached(shell, ['-l', '-i', '-c', `exec ${argv.map(shellQuote).join(' ')} >&3 3>&-`, 'heya-ai-once'], {
       cwd: options.cwd, stdio: ['pipe', 'ignore', 'ignore', 'pipe'],
       env: { HOME: process.env.HOME, USER: process.env.USER, LANG: process.env.LANG ?? 'en_US.UTF-8', PATH: process.env.PATH,
         SHELL: shell, DISABLE_AUTO_UPDATE: 'true', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', ...options.env },

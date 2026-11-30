@@ -12,21 +12,21 @@ import { Hc, type HcCall } from './hc.ts';
 
 // Task sessions on another Mac (docs/design.md「任务会话跨机」). The agent runs
 // in herdr-core on that Mac under its own login, so it uses that Mac's CPU and its
-// own Claude/codex login; pal stays here. hc is reached over SSH (one `nc -U` per
+// own Claude/codex login; heya stays here. hc is reached over SSH (one `nc -U` per
 // call, like the local one-connection-per-call socket), and the agent's hooks and
-// `pal` commands come back over SSH (`<back>` is this Mac as the remote sees it)
-// to bin/pal-remote, which runs the local pal-hook / pal with the session's token.
+// `heya` commands come back over SSH (`<back>` is this Mac as the remote sees it)
+// to bin/heya-remote, which runs the local heya-hook / heya with the session's token.
 // So the guard, approvals and the daemon stay exactly the local ones.
 
 export type RemoteHost = { name: string; host: string; home: string; back: string };
-export const REMOTE_HC_SESSION = 'palr';
+export const REMOTE_HC_SESSION = 'heyar';
 const SSH_OPTS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=15',
-  '-o', 'ControlMaster=auto', '-o', 'ControlPath=~/.ssh/cm-pal-%C', '-o', 'ControlPersist=600'];
+  '-o', 'ControlMaster=auto', '-o', 'ControlPath=~/.ssh/cm-heya-%C', '-o', 'ControlPersist=600'];
 export const sshArgs = (host: string, command: string): string[] => [...SSH_OPTS, host, command];
-export const remoteDir = (host: Pick<RemoteHost, 'home'>) => `${host.home}/.pal-remote`;
+export const remoteDir = (host: Pick<RemoteHost, 'home'>) => `${host.home}/.heya-remote`;
 export const remoteHcSocket = (host: Pick<RemoteHost, 'home'>) => `${host.home}/.local/state/herdr-core/${REMOTE_HC_SESSION}/${REMOTE_HC_SESSION}.sock`;
-// What a remote session runs instead of bin/pal-hook (written by `pal computer sessions`).
-export const remoteHookBin = (host: Pick<RemoteHost, 'home'>) => `${remoteDir(host)}/bin/pal-hook`;
+// What a remote session runs instead of bin/heya-hook (written by `heya computer sessions`).
+export const remoteHookBin = (host: Pick<RemoteHost, 'home'>) => `${remoteDir(host)}/bin/heya-hook`;
 import { shellQuote as quote } from '../security/shell.ts';
 
 const OUTPUT_LIMIT = 4 * 1024 * 1024;
@@ -142,7 +142,7 @@ const rsync: Copy = (args, timeoutMs) => new Promise(resolve => {
 });
 const rsh = `/usr/bin/ssh ${SSH_OPTS.join(' ')}`;
 // The plugin a session there loads: the skills a session here gets (by name), as that
-// Mac has them installed itself (~/.pal/skills, its skills page's, first; then ~/.claude/skills
+// Mac has them installed itself (~/.heya/skills, its skills page's, first; then ~/.claude/skills
 // or ~/.agents/skills), linked like the local plugin links ours. Ours are not copied: some
 // are whole repositories, and a personal document plug-in can hold the user's documents.
 export async function remotePlugin(host: RemoteHost, skills: readonly string[], run: (command: string) => Promise<number | null> = command => new Promise(resolve => {
@@ -153,12 +153,12 @@ export async function remotePlugin(host: RemoteHost, skills: readonly string[], 
 })): Promise<string> {
   const plugin = `${remoteDir(host)}/agent/plugin`;
   const names = skills.filter(name => /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(name));
-  const manifest = JSON.stringify({ name: 'pal', version: '1.0.0', description: 'Skills pal gives its agent sessions' });
+  const manifest = JSON.stringify({ name: 'heya', version: '1.0.0', description: 'Skills heya gives its agent sessions' });
   const command = [
     `p=${quote(plugin)}`, 'mkdir -p "$p/.claude-plugin" "$p/skills"', `printf '%s' ${quote(manifest)} > "$p/.claude-plugin/plugin.json"`,
-    // pal's own directory: rebuilt whole, so nothing but these links is ever left in it.
+    // heya's own directory: rebuilt whole, so nothing but these links is ever left in it.
     'rm -rf "$p/skills"', 'mkdir "$p/skills"',
-    `for n in ${names.map(quote).join(' ')}; do for d in "$HOME/.pal/skills" "$HOME/.claude/skills" "$HOME/.agents/skills"; do if [ -f "$d/$n/SKILL.md" ]; then ln -s "$(cd "$d/$n" && pwd -P)" "$p/skills/$n"; break; fi; done; done`,
+    `for n in ${names.map(quote).join(' ')}; do for d in "$HOME/.heya/skills" "$HOME/.claude/skills" "$HOME/.agents/skills"; do if [ -f "$d/$n/SKILL.md" ]; then ln -s "$(cd "$d/$n" && pwd -P)" "$p/skills/$n"; break; fi; done; done`,
     'true',
   ].join(' && ');
   if (await run(command) !== 0) throw new HerdrError('agent start', 'machine_unavailable', 'plugin on machine failed');

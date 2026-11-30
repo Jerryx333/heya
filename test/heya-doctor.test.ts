@@ -24,7 +24,7 @@ import { Store } from '../src/store/index.ts';
 import { recordStartExit, recentStartExits } from '../src/store/start-exits.ts';
 
 const NOW = 1_700_000_000_000;
-const config = { agent: { kind: 'codex', hcBin: '/bin/ls', herdrSession: 'pal' }, app: { relay: { url: 'wss://relay.example.com' } } } as unknown as Config;
+const config = { agent: { kind: 'codex', hcBin: '/bin/ls', herdrSession: 'heya' }, app: { relay: { url: 'wss://relay.example.com' } } } as unknown as Config;
 
 function local(kind: 'claude' | 'chatgpt', signedIn: boolean | null, version = '0.166.0'): LocalCli {
   return { kind, cli: kind === 'claude' ? 'Claude Code' : 'Codex', found: true, version, signedIn, tooOld: false, added: false, minVersion: '0.165.0' };
@@ -32,7 +32,7 @@ function local(kind: 'claude' | 'chatgpt', signedIn: boolean | null, version = '
 
 function deps(overrides: Partial<DoctorDeps> = {}): DoctorDeps {
   const base: DoctorDeps = {
-    home: '/Users/me', palHome: '/tmp/pal-doctor', uid: 501, user: 'me', execPath: '/usr/local/bin/node',
+    home: '/Users/me', heyaHome: '/tmp/heya-doctor', uid: 501, user: 'me', execPath: '/usr/local/bin/node',
     now: () => NOW, version: '0.3.25',
     config: () => config, agentKind: () => 'codex', engine: true,
     run: () => ({ status: 0, stdout: 'herdr-core 0.5.1' }),
@@ -55,33 +55,33 @@ test('1 backend: running and installed passes; a stopped daemon or a missing sta
   const missing = checkBackend(deps({ launchAgent: () => 'missing' }));
   assert.equal(missing.status, 'warn');
   assert.match(missing.detail, /启动项没装好/);
-  assert.equal(missing.fix?.includes('pal setup --start'), true);
+  assert.equal(missing.fix?.includes('heya setup --start'), true);
   const notLoaded = checkBackend(deps({ launchAgent: () => 'installed' }));
   assert.equal(notLoaded.status, 'warn');
   assert.match(notLoaded.detail, /启动项不在运行/);
 });
 
 test('1 startup item: a plist the App wrote counts as loaded; no plist is missing, an unloaded one is installed', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-launch-agent-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-launch-agent-'));
   try {
-    const dir = join(home, 'Library', 'LaunchAgents'), file = join(dir, 'ai.pal.daemon.plist');
-    const machine = (status: number): Machine => ({ home, palHome: '/tmp/pal-doctor', manifest: EMPTY_MANIFEST, uid: 501, user: 'me', run: () => ({ status, stdout: '' }) });
-    assert.equal(launchAgentState('/tmp/pal-doctor', machine(0)), 'missing');
+    const dir = join(home, 'Library', 'LaunchAgents'), file = join(dir, 'ai.heya.daemon.plist');
+    const machine = (status: number): Machine => ({ home, heyaHome: '/tmp/heya-doctor', manifest: EMPTY_MANIFEST, uid: 501, user: 'me', run: () => ({ status, stdout: '' }) });
+    assert.equal(launchAgentState('/tmp/heya-doctor', machine(0)), 'missing');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(file, 'written by the Heya App, not what pal setup would render');
-    assert.equal(launchAgentState('/tmp/pal-doctor', machine(0)), 'loaded');
-    assert.equal(launchAgentState('/tmp/pal-doctor', machine(113)), 'installed');
+    writeFileSync(file, 'written by the Heya App, not what heya setup would render');
+    assert.equal(launchAgentState('/tmp/heya-doctor', machine(0)), 'loaded');
+    assert.equal(launchAgentState('/tmp/heya-doctor', machine(113)), 'installed');
     const custom = { ...machine(0), launchAgents: join(home, 'custom') };
-    assert.equal(launchAgentState('/tmp/pal-doctor', custom), 'missing');
+    assert.equal(launchAgentState('/tmp/heya-doctor', custom), 'missing');
     mkdirSync(join(home, 'custom'), { recursive: true });
-    writeFileSync(join(home, 'custom', 'ai.pal.daemon.plist'), '');
-    assert.equal(launchAgentState('/tmp/pal-doctor', custom), 'loaded');
+    writeFileSync(join(home, 'custom', 'ai.heya.daemon.plist'), '');
+    assert.equal(launchAgentState('/tmp/heya-doctor', custom), 'loaded');
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
 test('2 herdr-core: present and listening passes; missing or not listening fails', async () => {
   assert.equal((await checkHerdr(deps())).status, 'ok');
-  const missing = await checkHerdr(deps({ config: () => ({ agent: { kind: 'codex', hcBin: '/no/such/herdr-core', herdrSession: 'pal' } } as unknown as Config) }));
+  const missing = await checkHerdr(deps({ config: () => ({ agent: { kind: 'codex', hcBin: '/no/such/herdr-core', herdrSession: 'heya' } } as unknown as Config) }));
   assert.equal(missing.status, 'fail');
   assert.match(missing.detail, /herdr-core/);
   assert.equal((await checkHerdr(deps({ hc: { sessionRunning: async () => false, startDoctor: async () => ({ status: 'timeout', screen: '' }) } }))).status, 'fail');
@@ -140,8 +140,8 @@ test('6 real start: live passes; exit 0 on an empty screen gives the set -- fix;
   assert.equal(blocked.status, 'fail');
   assert.match(blocked.detail, /停在一个确认框上/);
   assert.equal(blocked.detail.includes('15 秒'), false);
-  assert.equal(blocked.data?.launch, "exec 'codex' '--dangerously-bypass-hook-trust' '--ask-for-approval' 'never' '--sandbox' 'danger-full-access' '-c' 'projects.\"/tmp/pal-doctor/agent/doctor-start\".trust_level=\"trusted\"'");
-  assert.equal(blocked.data?.launchCwd, '/tmp/pal-doctor/agent/doctor-start');
+  assert.equal(blocked.data?.launch, "exec 'codex' '--dangerously-bypass-hook-trust' '--ask-for-approval' 'never' '--sandbox' 'danger-full-access' '-c' 'projects.\"/tmp/heya-doctor/agent/doctor-start\".trust_level=\"trusted\"'");
+  assert.equal(blocked.data?.launchCwd, '/tmp/heya-doctor/agent/doctor-start');
 });
 
 test('6 real start: hc starts with the Task argv, then kills and removes the terminal', async () => {
@@ -165,7 +165,7 @@ test('6 real start: hc starts with the Task argv, then kills and removes the ter
   const run = calls.find(call => call.method === 'terminal.run')!;
   assert.deepEqual((run.params.argv as string[]).slice(0, 4), ['/bin/zsh', '-l', '-i', '-c']);
   assert.match((run.params.argv as string[])[4]!, /'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local'/);
-  assert.equal((run.params.argv as string[])[5], 'pal-agent');
+  assert.equal((run.params.argv as string[])[5], 'heya-agent');
 });
 
 test('7 answer one word: only when asked; an OK passes, a timeout fails', async () => {
@@ -191,8 +191,8 @@ test('8 stuck Tasks: none passes; queued, errored and recent exits warn with the
 });
 
 test('8 stuck Tasks: records come from the store and the router keeps its own recent exits', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-start-exits-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-start-exits-'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     recordStartExit(store, { at: NOW - 1000, code: 2 });
     recordStartExit(store, { at: NOW - 7_200_000, code: 1 });
@@ -205,8 +205,8 @@ test('8 stuck Tasks: records come from the store and the router keeps its own re
 });
 
 test('8 stuck Tasks: the checkup counts the Task page’s own column reasons', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-doctor-columns-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-doctor-columns-'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const create = (title: string) => store.createAgentTask({ title, cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, id => `说明 ${id}`, NOW - 600_000);
     const error = create('出错');
@@ -360,7 +360,7 @@ test('screen masking: Bearer after a key, underscore names, JSON, JWTs, long hex
 // runHeyaDoctor's output: fail, warn and the sixth item's screen. Go's
 // contract and whitelist tests read the same file, so the two sides cannot drift.
 const fixtureDeps = (): DoctorDeps => ({
-  home: '/Users/me', palHome: '/tmp/pal-doctor', uid: 501, user: 'me', hosts: ['example-users-mac.local', 'example-users-mac', 'example-users-MacBook-Pro'],
+  home: '/Users/me', heyaHome: '/tmp/heya-doctor', uid: 501, user: 'me', hosts: ['example-users-mac.local', 'example-users-mac', 'example-users-MacBook-Pro'],
   execPath: '/usr/local/bin/node', now: () => NOW, version: '0.1.0', config: () => config, agentKind: () => 'codex', engine: true,
   run: () => ({ status: 0, stdout: 'herdr-core 0.5.1' }),
   shell: async () => ({ code: 0, stdout: '\x1b]7;file://localhost/Users/me\x1b\\/bin/ls\n/bin/cat\n', stderr: '' }),
@@ -397,7 +397,7 @@ test('the shared sample is the checkup’s real output shape', async () => {
 
 test('a checkup already running is shared, never a second real Agent', async () => {
   let starts = 0;
-  const shared = deps({ palHome: '/tmp/pal-doctor-one-at-a-time', shell: async () => {
+  const shared = deps({ heyaHome: '/tmp/heya-doctor-one-at-a-time', shell: async () => {
     await new Promise(resolve => setTimeout(resolve, 20));
     return { code: 0, stdout: '/bin/ls\n', stderr: '' };
   }, hc: { sessionRunning: async () => true, startDoctor: async () => { starts++; return { status: 'ready', screen: '' }; } } });

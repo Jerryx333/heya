@@ -1,7 +1,7 @@
 import Foundation
 
-/// What this phone last read of each task (老板在  同意另开：pal 重启、电脑忙的那几十秒，任务页整页空白
-/// 转圈): the page shows it at once and reads pal behind it. Kept as pal sent it (`GET /api/tasks/<id>`), so fields
+/// What this phone last read of each task (老板在  同意另开：heya 重启、电脑忙的那几十秒，任务页整页空白
+/// 转圈): the page shows it at once and reads heya behind it. Kept as heya sent it (`GET /api/tasks/<id>`), so fields
 /// this App does not know survive; the newest `maxEntries` of the timeline, at most `maxTasks` tasks and `maxBytes`
 /// in all, the ones read longest ago going first. Signing out or another Mac forgets them all (`AppModel`).
 /// `directory` nil keeps them in memory only (tests, the design demo).
@@ -12,7 +12,7 @@ final class TaskRecords {
     /// One task past this is cut to fewer entries, so one long task cannot push out all the others.
     static let maxTaskBytes = 1 << 20
 
-    /// `Application Support/pal/tasks/`, next to the outbox.
+    /// `Application Support/heya/tasks/`, next to the outbox.
     static var defaultDirectory: URL {
         FileOutboxStore.defaultURL.deletingLastPathComponent().appendingPathComponent("tasks", isDirectory: true)
     }
@@ -23,7 +23,7 @@ final class TaskRecords {
     /// The bytes when there is no directory, with when they were kept.
     private var memory: [Int: (data: Data, at: Date)] = [:]
     private let now: () -> Date
-    /// What pal last sent for each task this run, so the page's polling every 3 seconds writes only a change.
+    /// What heya last sent for each task this run, so the page's polling every 3 seconds writes only a change.
     private var lastSent: [Int: Data] = [:]
     /// When each task was last marked read, so a page built again and again marks it once a minute at most.
     private var touched: [Int: Date] = [:]
@@ -47,7 +47,7 @@ final class TaskRecords {
         return value
     }
 
-    /// Keeps what pal just sent for the task, cut to the newest entries; nothing when it does not read as a task.
+    /// Keeps what heya just sent for the task, cut to the newest entries; nothing when it does not read as a task.
     func keep(_ id: Int, data: Data) {
         if lastSent[id] == data, decoded[id] != nil { touch(id); return }
         guard let trimmed = Self.trim(data),
@@ -134,7 +134,7 @@ final class TaskRecords {
         }
     }
 
-    /// The task as pal sent it with only the newest `maxEntries` of its timeline, fewer while it is past
+    /// The task as heya sent it with only the newest `maxEntries` of its timeline, fewer while it is past
     /// `maxTaskBytes`; nil when it is not a JSON object with a timeline, or still too big with one entry.
     static func trim(_ data: Data) -> Data? {
         guard var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],

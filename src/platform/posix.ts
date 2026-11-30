@@ -23,8 +23,8 @@ export const posixCommands: Commands = {
     // may already set PATH, so inheriting the launcher's PATH alone isn't enough.
     const encodePath = shellQuote('process.stdout.write(JSON.stringify(process.env.PATH).replaceAll(String.fromCharCode(127), "\\\\u007f"))');
     const setup = !codexPathPrefix ? '' : `export PATH=${shellQuote(codexPathPrefix)}:"$PATH"; `
-      + `pal_path_config=$(unset NODE_OPTIONS && "${'$'}{PAL_NODE:-node}" -e ${encodePath}) || exit 1; `;
-    const suffix = !codexPathPrefix ? '' : ' -c "shell_environment_policy.set.PATH=$pal_path_config"';
+      + `heya_path_config=$(unset NODE_OPTIONS && "${'$'}{HEYA_NODE:-node}" -e ${encodePath}) || exit 1; `;
+    const suffix = !codexPathPrefix ? '' : ' -c "shell_environment_policy.set.PATH=$heya_path_config"';
     const commandLine = (promptArgs: readonly string[]) => `${setup}exec ${argv.map(shellQuote).join(' ')}${suffix}${promptArgs.map(arg => ` ${shellQuote(arg)}`).join('')}`;
     let line = commandLine([]);
     let promptDropped: true | undefined;
@@ -35,7 +35,7 @@ export const posixCommands: Commands = {
       else line = full;
     }
     // Embed the arguments in the line even when startup files reset positional args.
-    return { argv: [shell, '-l', '-i', '-c', line, 'pal-agent'], ...(promptDropped && { promptDropped }) };
+    return { argv: [shell, '-l', '-i', '-c', line, 'heya-agent'], ...(promptDropped && { promptDropped }) };
   },
   findExecutable(name) {
     if (!name) return undefined;

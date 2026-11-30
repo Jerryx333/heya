@@ -9,12 +9,12 @@ import { Store } from '../src/store/index.ts';
 import type { FauxResponse } from '../src/config/index.ts';
 
 test('faux: persisted baseline survives restart, new script starts at zero, exhaustion fails', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-faux-'));
-  const priorHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-faux-'));
+  const priorHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   let store: Store | undefined, core: Core | undefined;
   const open = async (responses: FauxResponse[], tokensPerSecond = 0) => {
-    store = new Store(join(home, 'pal.db'));
+    store = new Store(join(home, 'heya.db'));
     core = await Core.open(join(home, 'state.db'), { provider: 'faux', responses, tokensPerSecond }, undefined, store);
     core.resume();
   };
@@ -48,7 +48,7 @@ test('faux: persisted baseline survives restart, new script starts at zero, exha
     assert.deepEqual(baselines.map(row => row.assistantCount), [0, 1]);
   } finally {
     await close();
-    if (priorHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = priorHome;
+    if (priorHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = priorHome;
     rmSync(home, { recursive: true, force: true });
   }
 });

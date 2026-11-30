@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { codexInputHasMarker, shouldPressEnter } from '../src/agent/input-box.ts';
 import { DELIVERY_NOTE } from '../src/agent/delivery.ts';
 
-const MARK = '[pal-delivery:v1:0123456789abcdef0123456789abcdef]';
-const OLD = '[pal-delivery:v1:ffffffffffffffffffffffffffffffff]';
+const MARK = '[heya-delivery:v1:0123456789abcdef0123456789abcdef]';
+const OLD = '[heya-delivery:v1:ffffffffffffffffffffffffffffffff]';
 const STATUS = '  ⏵⏵ bypass permissions on (shift+tab to cycle)';
 const box = (...content: string[]) => ['────────────────', ...content, '────────────────', STATUS].join('\n');
 
@@ -127,13 +127,13 @@ test('Codex supplemental Enter accepts a lone paste placeholder of the recorded 
 });
 
 test('Windows Codex recognizes the wrapped marker in the captured long paste', () => {
-  const marker = '[pal-delivery:v1:c57b5944574f9849ff65b26967a657dc]';
+  const marker = '[heya-delivery:v1:c57b5944574f9849ff65b26967a657dc]';
   // The capture contains the tail of the composer. Add its prompt row above the captured text.
   const screen = [
     '› 长消息',
     '  充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填',
     '  充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填',
-    '  充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充（下一行是传输记号，不用回应，也不要复述）[pal-',
+    '  充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充填充（下一行是传输记号，不用回应，也不要复述）[heya-',
     '  delivery:v1:c57b5944574f9849ff65b26967a657dc]',
     '  GPT-6.1-Sol xhigh · ~\\HeyaTest\\带 空格\\home\\agent\\home · 评审修复并复测短消息',
     ' '.repeat(174) + '⚠ 4 warnings · f2 to view',

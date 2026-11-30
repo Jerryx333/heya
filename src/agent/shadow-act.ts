@@ -42,7 +42,7 @@ const TEMP = /^(?:\/tmp\/|\/private\/tmp\/|\/private\/var\/|\/var\/folders\/|\$T
 // 笔记和说明：会话自己的记忆、计划，派单说明文件。
 const MEMORY = /(?:^|\/)\.(?:claude|codex)\/(?:memory|plans|todos|projects\/[^/]+\/memory)\//;
 const NAMED_NOTE = /(?:notes|笔记|记录|todo)[^/]*\.md$/i;
-const NOTE = /(?:^|\/)\.pal-order-[^/]+$|(?:brief|prompt|说明|工作单|派单)[^/]*\.(?:md|txt)$|(?:notes|笔记|记录|todo)[^/]*\.md$/i;
+const NOTE = /(?:^|\/)\.heya-order-[^/]+$|(?:brief|prompt|说明|工作单|派单)[^/]*\.(?:md|txt)$|(?:notes|笔记|记录|todo)[^/]*\.md$/i;
 export function notePath(path: string): boolean {
   const clean = normalize(path);
   if (/(?:^|\/)\.(?:claude|codex)\//.test(clean)) return MEMORY.test(clean) || !/(?:^|\/)(?:hooks|config)(?:\/|$)/.test(clean) && NAMED_NOTE.test(clean);
@@ -278,7 +278,7 @@ function classifyArgvs(texts: readonly (readonly string[])[], redirects: readonl
     if (DEPLOY_SCRIPTS.has(program)) { versionAction('deploy', argv); return; }
     // 别的脚本文件（./run.sh、bash x.sh 拆开后也是它）：里面干什么看不到。
     if (/\.(?:sh|py|mjs|js|ts|rb)$/.test(program)) { unknown = true; return; }
-    if (program === 'pal') {
+    if (program === 'heya') {
       if (['handsoff', 'privacy-mask'].includes(argv[1] ?? '') && ['on', 'off'].includes(argv[2] ?? '')) protectedWrite = true;
       if (argv[1] === 'daemon' && argv[2] === 'restart') versionAction('deploy', argv);
       else if (argv[1] === 'send' || argv[1] === 'send-image') acts.add('send');
@@ -286,7 +286,7 @@ function classifyArgvs(texts: readonly (readonly string[])[], redirects: readonl
       if (seat) { acts.add('dispatch'); seats.push(seat); target ??= has(argv, '--ro', '--text') ? 'reviewer' : 'executor'; }
       return;
     }
-    if (program === 'aiw' || program === 'pal-aiw') {
+    if (program === 'aiw' || program === 'heya-aiw') {
       const call = classifyAiw(argv);
       if (call?.kind === 'dispatch') {
         acts.add('dispatch'); seats.push(call.seat);

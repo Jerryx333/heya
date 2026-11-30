@@ -13,20 +13,20 @@ import { requestProvenance } from '../src/store/agent-requests.ts';
 import { Store, taskLogical } from '../src/store/index.ts';
 import { archiveRequests } from '../src/store/request-archive.ts';
 
-// a batch is delivered when the UserPromptSubmit names the marker pal
+// a batch is delivered when the UserPromptSubmit names the marker heya
 // typed into it, and answered when that turn's Stop carries the same ID.
 
 const TOKEN = 'fake-delivery-token-1014', TASK_TOKEN = 'fake-delivery-task-token-1014';
-const marker = (seed: string) => `[pal-delivery:v1:${seed.repeat(32).slice(0, 32)}]`;
+const marker = (seed: string) => `[heya-delivery:v1:${seed.repeat(32).slice(0, 32)}]`;
 
 function fixture(t: TestContext, kind = 'claude') {
-  const home = mkdtempSync(join(tmpdir(), 'pal-delivery-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-delivery-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const spool = join(home, 'agent', 'spool');
   mkdirSync(spool, { recursive: true, mode: 0o700 });
-  const store = new Store(join(home, 'pal.db'));
-  const session = store.createAgentSession({ logical: 'main', kind, agentName: 'pal-main', cwd: home,
+  const store = new Store(join(home, 'heya.db'));
+  const session = store.createAgentSession({ logical: 'main', kind, agentName: 'heya-main', cwd: home,
     tokenHash: hashAgentToken(TOKEN) }, 10);
   store.updateAgentSessionIds(session.id, { sessionId: 'session-1' });
   store.setAgentSessionStatus(session.id, 'active', 10);
@@ -52,7 +52,7 @@ function fixture(t: TestContext, kind = 'claude') {
       for (const line of logs) assert.ok(Object.keys(JSON.parse(line)).every(key => ['event', 'logical', 'length', 'result', 'waitedMs'].includes(key)));
     } finally {
       store.close();
-      if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+      if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
       rmSync(home, { recursive: true, force: true });
     }
   });
@@ -209,7 +209,7 @@ test('another session row or another start generation can never claim a receipt'
   const n = marker('3');
   const task = f.store.createAgentTask({ title: 't', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'owner' }, () => 'do it', 60);
   const logical = taskLogical(task.id);
-  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-task', cwd: f.home, tokenHash: hashAgentToken('task-token') }, 60);
+  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-task', cwd: f.home, tokenHash: hashAgentToken('task-token') }, 60);
   f.store.setAgentSessionStatus(row.id, 'active', 60);
   f.send([`${logical}:1`], n, logical, row.id, row.startGen);
   f.event('UserPromptSubmit', { prompt: `提交\n\n${n}`, prompt_id: 'p2' });
@@ -223,7 +223,7 @@ test('a receipt of the same logical session on a rotated-away row is refused', t
   // A rotation ends the old row and starts a new one for the same logical session:
   // the old row's receipt is not the new row's own.
   f.store.setAgentSessionStatus(f.session.id, 'ended', 55);
-  const next = f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-2', cwd: f.home, tokenHash: hashAgentToken('rotated-token') }, 60);
+  const next = f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-2', cwd: f.home, tokenHash: hashAgentToken('rotated-token') }, 60);
   f.store.updateAgentSessionIds(next.id, { sessionId: 'session-2' });
   f.store.setAgentSessionStatus(next.id, 'active', 60);
   f.eventAs('rotated-token', 'session-2', 'UserPromptSubmit', { prompt: `提交\n\n${m}`, prompt_id: 'p1' });
@@ -236,7 +236,7 @@ test('a late submission does not reopen a stopped task', t => {
   const f = fixture(t), m = marker('4');
   const task = f.store.createAgentTask({ title: 't', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'owner' }, () => 'do it', 20);
   const logical = taskLogical(task.id);
-  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
+  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
   f.store.setAgentSessionStatus(row.id, 'active', 20);
   f.send([`${logical}:1`], m, logical, row.id, row.startGen);
   f.store.abandonAgentRequests(logical, 40);
@@ -251,7 +251,7 @@ test('recovery corrects only the latest delivery misreport, never a later real e
   const f = fixture(t), m = marker('5');
   const task = f.store.createAgentTask({ title: 't', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'owner' }, () => 'do it', 20);
   const logical = taskLogical(task.id), id = `${logical}:1`;
-  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
+  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
   f.store.setAgentSessionStatus(row.id, 'active', 20);
   f.send([id], m, logical, row.id, row.startGen);
   f.store.reportAgentTask('delivery-source', [id], task.id, '不确定 Heya 收到没有', 'uncertain', 30, 'error', undefined, 'delivery');
@@ -268,7 +268,7 @@ test('recovery corrects only the latest delivery misreport, never a later real e
   const g = fixture(t), n = marker('6');
   const taskB = g.store.createAgentTask({ title: 't', cwd: g.home, kind: 'claude', model: null, effort: null, outlet: 'owner' }, () => 'do it', 20);
   const logicalB = taskLogical(taskB.id), idB = `${logicalB}:1`;
-  const rowB = g.store.createAgentSession({ logical: logicalB, kind: 'claude', agentName: 'pal-task', cwd: g.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
+  const rowB = g.store.createAgentSession({ logical: logicalB, kind: 'claude', agentName: 'heya-task', cwd: g.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
   g.store.setAgentSessionStatus(rowB.id, 'active', 20);
   g.send([idB], n, logicalB, rowB.id, rowB.startGen);
   g.store.reportAgentTask('delivery-source-b', [idB], taskB.id, '不确定 Heya 收到没有', 'uncertain', 30, 'error', undefined, 'delivery');
@@ -309,7 +309,7 @@ test('a carried rebrief survives a take-back and is cleared only by the marked c
   const f = fixture(t);
   const task = f.store.createAgentTask({ title: 't', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'owner' }, () => 'do it', 20);
   const logical = taskLogical(task.id);
-  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
+  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
   markRebrief(f.store, task.id, '重新打开后换了会话', 25);
   f.store.enqueueAgentRequest({ requestId: `${logical}:1`, logical, destination: 'owner', replyTo: `${logical}:1`, content: '做点事' }, 20);
   f.store.beginAgentDelivery([`${logical}:1`], { marker: marker('e'), protocol: 1, logical, batchId: 'batch-e', sessionRow: row.id, startGen: row.startGen }, 25);
@@ -338,7 +338,7 @@ test('a late submission brings back the start note of an uncertain batch', t => 
   const f = fixture(t), m = marker('c');
   const task = f.store.createAgentTask({ title: 't', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'owner' }, () => 'do it', 20);
   const logical = taskLogical(task.id);
-  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
+  const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
   markRebrief(f.store, task.id, '重新打开后换了会话', 25);
   f.send([`${logical}:1`], m, logical, row.id, row.startGen, ['做点事']);
   noteStartPrompt(f.store, `batch-${m}`, row.id, row.startGen, 25, true);
@@ -421,7 +421,7 @@ test('a late marker closes its own batch beside a newer one; no batch stays sent
 test('a late recovery corrects only the report its own source named', t => {
   const f = fixture(t), a = marker('c'), b = marker('d');
   const task = f.store.createAgentTask({ title: 't', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'owner' }, () => 'do it', 20);
-  const logical = taskLogical(task.id), row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
+  const logical = taskLogical(task.id), row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-task', cwd: f.home, tokenHash: hashAgentToken(TASK_TOKEN) }, 20);
   f.store.setAgentSessionStatus(row.id, 'active', 20);
   f.send([`${logical}:1`], a, logical, row.id, row.startGen);
   f.store.reportAgentTask('source-a', [`${logical}:1`], task.id, '不确定 Heya 收到没有', 'uncertain', 30, 'error', undefined, 'delivery');

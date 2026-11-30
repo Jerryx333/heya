@@ -28,9 +28,9 @@ export function githubIntros(dir: string | undefined, date: string): Record<stri
   return intros;
 }
 
-// The Review pages beside the core's own that this pal has, for GET
+// The Review pages beside the core's own that this heya has, for GET
 // /api/todos: Research with a research-use repository, GitHub with the
-// github_daily job, Toolkit once the daily check has found a tool. A pal Heya set
+// github_daily job, Toolkit once the daily check has found a tool. A heya Heya set
 // up for a friend has none of them, and the App leaves them out.
 export function reviewPages(options: { researchHome?: string; githubIntros?: string; toolkitHome?: string }): string[] {
   const toolkit = options.toolkitHome ? readToolkit(options.toolkitHome) : undefined;
@@ -48,15 +48,15 @@ export function toolkitView(home: string | undefined): unknown {
 
 // The Outputs page: the files tasks named on their 「成果：」 lines (agent/outputs.ts),
 // newest report first, each path once (its latest report). Mac only: the paths are this Mac's.
-// Only a report's own words count, not pal's header quoting the owner. A file gone since is
+// Only a report's own words count, not heya's header quoting the owner. A file gone since is
 // listed as missing; remote metadata is cached, file contents are only read on download.
 export type TaskOutput = { task: number; title: string; ref: string; at: number; path: string; name: string;
   folder: boolean; size: number | null; modifiedAt: number | null; missing?: true; elsewhere?: string; reason?: 'too-large' | 'unsupported' };
 const OUTPUT_REPORTS = 500, OUTPUTS_SHOWN = 300;
 function outputReports(store: Store, limit: number): AgentRequest[] {
-  // Archived reports too: their text comes back from pal-archive.db. Only those go through the JS function:
+  // Archived reports too: their text comes back from heya-archive.db. Only those go through the JS function:
   // Heya asks after every tasks frame (hasOutputs), and handing each report's text to JS made this scan 3× slower.
-  return (store.db.prepare("SELECT * FROM agent_requests WHERE requestId LIKE 'task-report:%' AND CASE WHEN archivedAt IS NULL THEN content LIKE '%成果%' ELSE pal_request_content(requestId,content,archivedAt) LIKE '%成果%' END ORDER BY createdAt DESC, rowid DESC LIMIT ?")
+  return (store.db.prepare("SELECT * FROM agent_requests WHERE requestId LIKE 'task-report:%' AND CASE WHEN archivedAt IS NULL THEN content LIKE '%成果%' ELSE heya_request_content(requestId,content,archivedAt) LIKE '%成果%' END ORDER BY createdAt DESC, rowid DESC LIMIT ?")
     .all(limit) as AgentRequest[]).map(row => restoreRequest(store.db, row));
 }
 function reportOutputs(request: AgentRequest): { task: number; paths: string[] } | undefined {

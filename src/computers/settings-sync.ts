@@ -4,7 +4,7 @@
 // and a value other than the one last seen here gets a new local version (setting_clock). So a change is caught
 // however it was made: Heya, the CLI, or the Mac writing its own files. A value never seen before is only noted
 // (version 0, not sent): a computer upgraded later never overwrites the others with what it has; the first
-// alignment is `pal computer settings push`. Sending, acks and holding back from a computer that does not say it
+// alignment is `heya computer settings push`. Sending, acks and holding back from a computer that does not say it
 // takes them are the switches' (one more kind in the same outbox). There the later version wins; the value is
 // written as that computer knows things (account-refs.ts), and what it does not have is left and noted
 // (setting_skip), shown on its settings page.
@@ -152,7 +152,7 @@ export function holdSettings(db: DatabaseSync, peer: string, envelopes: Envelope
 }
 
 // Every item of this computer stamped anew, newer than any version here: the others are set as this one
-// (`pal computer settings push`,: example-mac-a's win). The daemon sends them on its timer.
+// (`heya computer settings push`,: example-mac-a's win). The daemon sends them on its timer.
 export function stampSettings(store: Pick<Store, 'db' | 'transaction'>, items: SyncItems, now: number, log?: (line: string) => void): number {
   const values = items.list().map(item => [item.key, readItem(item, log)] as const).filter((row): row is readonly [string, string] => row[1] !== undefined);
   return store.transaction(() => {

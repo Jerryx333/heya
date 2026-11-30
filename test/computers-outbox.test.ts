@@ -7,8 +7,8 @@ import { Store } from '../src/store/index.ts';
 import { due, enqueue, flush, receive, type Envelope } from '../src/computers/outbox.ts';
 
 function store(t: TestContext): Store {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-outbox-'));
-  const s = new Store(join(dir, 'pal.db'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-outbox-'));
+  const s = new Store(join(dir, 'heya.db'));
   t.after(() => { s.close(); rmSync(dir, { recursive: true, force: true }); });
   return s;
 }

@@ -16,8 +16,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestTaskTileState(t *testing.T) {
@@ -74,9 +74,9 @@ func TestTaskTileGlyphWaiting(t *testing.T) {
 
 // Exercise the actual sidebar and click path, with a screenshot from fake data.
 func TestTaskTilesList(t *testing.T) {
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 5, Title: "整理任务列表", Status: "running", Dir: "heya", CreatedAt: at(-5)},
-		{ID: 4, Title: "核对测试结果", Status: "idle", LatestReport: "report-4", Unseen: true, Dir: "pal", CreatedAt: at(-15)},
+		{ID: 4, Title: "核对测试结果", Status: "idle", LatestReport: "report-4", Unseen: true, Dir: "heya", CreatedAt: at(-15)},
 		{ID: 3, Title: "归档工作记录", Status: "idle", Dir: "notes", CreatedAt: at(-30)},
 		{ID: 2, Title: "等待命令审批", Status: "running", Dir: "tools", CreatedAt: at(-40)},
 		{ID: 1, Title: "已关闭的任务", Status: "closed", Dir: "archive", CreatedAt: at(-60)},
@@ -84,7 +84,7 @@ func TestTaskTilesList(t *testing.T) {
 	item := approvalItem()
 	id := int64(2)
 	item.Approval.Task = &id
-	api := &testAPI{tasks: tasks, task: palapi.TaskDetail{Task: tasks[2]}, pending: []palapi.PendingItem{item}}
+	api := &testAPI{tasks: tasks, task: heyaapi.TaskDetail{Task: tasks[2]}, pending: []heyaapi.PendingItem{item}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.OpenTask(context.Background(), 3) // previously read idle
@@ -104,7 +104,7 @@ func TestTaskTilesList(t *testing.T) {
 		saveShot(t, tt, filepath.Join(dir, "task-tiles.png"))
 	}
 	api.mu.Lock()
-	api.task = palapi.TaskDetail{Task: tasks[1]}
+	api.task = heyaapi.TaskDetail{Task: tasks[1]}
 	api.mu.Unlock()
 	mustClick(t, tt, tasks[1].Title)
 	if h.a.sel != taskSel(4) || h.a.state.Snapshot().TaskUnread[4] {
@@ -121,9 +121,9 @@ func TestTaskTilesList(t *testing.T) {
 // Tasks keep one list, newest first, each row naming its directory at its
 // foot, with no heading over each directory.
 func TestTaskRowsShowTheirDirectory(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 3, Title: "看收藏", Status: "running", CreatedAt: at(-1), Dir: "/Users/alice/tasks"},
-		{ID: 2, Title: "任务状态图标", Status: "running", CreatedAt: at(-4), Dir: "/Users/alice/pal"},
+		{ID: 2, Title: "任务状态图标", Status: "running", CreatedAt: at(-4), Dir: "/Users/alice/heya"},
 		{ID: 1, Title: "贴图", Status: "idle", CreatedAt: at(-60), Dir: "/Users/alice/tasks"},
 	}}
 	h := newTestApp(t, api, true)
@@ -133,8 +133,8 @@ func TestTaskRowsShowTheirDirectory(t *testing.T) {
 	for _, text := range tt.Texts() {
 		count[text]++
 	}
-	if count["tasks"] != 2 || count["pal"] != 1 {
-		t.Errorf("每行该各有自己的目录：tasks %d 次、pal %d 次；%q", count["tasks"], count["pal"], tt.Texts())
+	if count["tasks"] != 2 || count["heya"] != 1 {
+		t.Errorf("每行该各有自己的目录：tasks %d 次、heya %d 次；%q", count["tasks"], count["heya"], tt.Texts())
 	}
 	var got []string
 	for _, sel := range h.a.navOrder(h.a.state.Snapshot()) {
@@ -151,11 +151,11 @@ func TestTaskRowsShowTheirDirectory(t *testing.T) {
 func TestTaskDisplayStateOverridesLifecycle(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, false)
 	for _, tc := range []struct {
-		task  palapi.Task
+		task  heyaapi.Task
 		label string
 	}{
-		{palapi.Task{ID: 1, Title: "失败任务", Status: "closed", DisplayState: "error"}, "出错"},
-		{palapi.Task{ID: 2, Title: "暂停任务", Status: "idle", DisplayState: "waiting"}, "需要你"},
+		{heyaapi.Task{ID: 1, Title: "失败任务", Status: "closed", DisplayState: "error"}, "出错"},
+		{heyaapi.Task{ID: 2, Title: "暂停任务", Status: "idle", DisplayState: "waiting"}, "需要你"},
 	} {
 		tt := ui.NewTester(func(c *ui.Context) { h.a.taskRowNav(c, tc.task, false, false) }, 320, 100)
 		mustLabel(t, tt, tc.label)
@@ -165,10 +165,10 @@ func TestTaskDisplayStateOverridesLifecycle(t *testing.T) {
 // Done tasks already read and started over a day ago fold into Tasks' own
 // Earlier, out of Up and Down until it opens.
 func TestOldDoneTasksFoldIntoEarlier(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{
-		{ID: 4, Title: "刚做完", Status: "idle", CreatedAt: at(-60), Dir: "pal"},
-		{ID: 3, Title: "旧的没看", Status: "idle", LatestReport: "r3", Unseen: true, CreatedAt: at(-60 * 30), Dir: "pal"},
-		{ID: 2, Title: "旧的还在跑", Status: "running", CreatedAt: at(-60 * 30), Dir: "pal"},
+	api := &testAPI{tasks: []heyaapi.Task{
+		{ID: 4, Title: "刚做完", Status: "idle", CreatedAt: at(-60), Dir: "heya"},
+		{ID: 3, Title: "旧的没看", Status: "idle", LatestReport: "r3", Unseen: true, CreatedAt: at(-60 * 30), Dir: "heya"},
+		{ID: 2, Title: "旧的还在跑", Status: "running", CreatedAt: at(-60 * 30), Dir: "heya"},
 		{ID: 1, Title: "旧的看过", Status: "idle", CreatedAt: at(-60 * 48), Dir: "tasks"},
 		{ID: 5, Title: "旧任务刚回报", Status: "idle", LatestReport: "r5", CreatedAt: at(-60 * 48), ReportedAt: at(-30), Dir: "tasks"},
 	}}
@@ -201,11 +201,11 @@ func TestOldDoneTasksFoldIntoEarlier(t *testing.T) {
 }
 
 func TestTaskBackgroundLines(t *testing.T) {
-	if title, lines := taskBackgroundLines(palapi.Task{Status: "idle"}, testNow); title != "" || lines != nil {
+	if title, lines := taskBackgroundLines(heyaapi.Task{Status: "idle"}, testNow); title != "" || lines != nil {
 		t.Errorf("none: %q %v", title, lines)
 	}
 	// A server before  gives no kind: all it lists are commands.
-	task := palapi.Task{Status: "idle", Background: []palapi.TaskBackground{
+	task := heyaapi.Task{Status: "idle", Background: []heyaapi.TaskBackground{
 		{Kind: "agent", Label: "研究员1：Mika 源码与实现", StartedAt: at(-42)},
 		{Label: "xcodebuild", StartedAt: at(-31)},
 		{Kind: "command", Label: "tsc", StartedAt: at(-9)}}}
@@ -218,24 +218,24 @@ func TestTaskBackgroundLines(t *testing.T) {
 		t.Errorf("summary %q want %q", got, want)
 	}
 	// A server it left up reads as one.
-	if _, lines := taskBackgroundLines(palapi.Task{Background: []palapi.TaskBackground{{Kind: "command", Label: "dev", StartedAt: at(-61), Service: true}}}, testNow); !slices.Equal(lines, []backgroundLine{{"服务", "dev", "1 小时 1 分"}}) {
+	if _, lines := taskBackgroundLines(heyaapi.Task{Background: []heyaapi.TaskBackground{{Kind: "command", Label: "dev", StartedAt: at(-61), Service: true}}}, testNow); !slices.Equal(lines, []backgroundLine{{"服务", "dev", "1 小时 1 分"}}) {
 		t.Errorf("service line %q", lines)
 	}
 	// The pane redraws when the soonest of them reads a different time.
 	if got := backgroundNext(task, testNow); got != time.Minute {
 		t.Errorf("next redraw in %v, not a minute", got)
 	}
-	task.Background = append(task.Background, palapi.TaskBackground{Kind: "agent", Label: "研究员2", StartedAt: testNow.Add(-20 * time.Second).UnixMilli()})
+	task.Background = append(task.Background, heyaapi.TaskBackground{Kind: "agent", Label: "研究员2", StartedAt: testNow.Add(-20 * time.Second).UnixMilli()})
 	if got := backgroundNext(task, testNow); got != time.Second {
 		t.Errorf("next redraw in %v, not a second", got)
 	}
-	if got := backgroundNext(palapi.Task{}, testNow); got != 0 {
+	if got := backgroundNext(heyaapi.Task{}, testNow); got != 0 {
 		t.Errorf("nothing runs, yet a redraw in %v", got)
 	}
 	// Past six lines, the oldest five and how many more.
-	var many palapi.Task
+	var many heyaapi.Task
 	for i := range 8 {
-		many.Background = append(many.Background, palapi.TaskBackground{Kind: "agent", Label: fmt.Sprintf("研究员%d", i+1), StartedAt: at(i - 60)})
+		many.Background = append(many.Background, heyaapi.TaskBackground{Kind: "agent", Label: fmt.Sprintf("研究员%d", i+1), StartedAt: at(i - 60)})
 	}
 	title, lines = taskBackgroundLines(many, testNow)
 	if title != "● 后台在跑 8 个" || len(lines) != 6 || lines[4].label != "研究员5" || lines[5] != (backgroundLine{label: "还有 3 个"}) {
@@ -251,25 +251,25 @@ func TestTaskBackgroundLines(t *testing.T) {
 // new report or an error still wins. One
 // that runs nothing has no word at all, its group and filled check say Done.
 func TestTaskIdleWithBackgroundRunning(t *testing.T) {
-	running := []palapi.TaskBackground{{Label: "pal-aiw", StartedAt: at(-5)}}
-	agents := []palapi.TaskBackground{{Kind: "agent", Label: "研究员1：DataFlow 架构与论文", StartedAt: at(-12)}, {Kind: "agent", Label: "研究员2：OmniEdu 论文与模型", StartedAt: at(-12)}}
+	running := []heyaapi.TaskBackground{{Label: "heya-aiw", StartedAt: at(-5)}}
+	agents := []heyaapi.TaskBackground{{Kind: "agent", Label: "研究员1：DataFlow 架构与论文", StartedAt: at(-12)}, {Kind: "agent", Label: "研究员2：OmniEdu 论文与模型", StartedAt: at(-12)}}
 	h := newTestApp(t, &testAPI{}, true)
 	for _, tc := range []struct {
 		name     string
-		task     palapi.Task
+		task     heyaapi.Task
 		unread   bool
 		want     string // what the row says under the title; "" for nothing
 		tip      string
 		underway bool
 	}{
-		{"background", palapi.Task{ID: 1, Title: "后台在跑", Status: "idle", DisplayState: "done", Background: running}, false, "后台在跑：命令 1 个", "", true},
-		{"agents", palapi.Task{ID: 5, Title: "调研", Status: "idle", DisplayState: "done", Background: agents}, false, "后台在跑：子代理 2 个", "", true},
-		{"none", palapi.Task{ID: 2, Title: "没留后台", Status: "idle", DisplayState: "done"}, false, "", "", false},
+		{"background", heyaapi.Task{ID: 1, Title: "后台在跑", Status: "idle", DisplayState: "done", Background: running}, false, "后台在跑：命令 1 个", "", true},
+		{"agents", heyaapi.Task{ID: 5, Title: "调研", Status: "idle", DisplayState: "done", Background: agents}, false, "后台在跑：子代理 2 个", "", true},
+		{"none", heyaapi.Task{ID: 2, Title: "没留后台", Status: "idle", DisplayState: "done"}, false, "", "", false},
 		// A dev server it left up is no work under way, a server and a build is.
-		{"service", palapi.Task{ID: 6, Title: "起了服务", Status: "idle", DisplayState: "done", Background: []palapi.TaskBackground{{Kind: "command", Label: "在 8090 端口重新启动开发服务", StartedAt: at(-243), Service: true}}}, false, "", "后台在跑：服务 1 个", false},
-		{"service and build", palapi.Task{ID: 7, Title: "边跑服务边构建", Status: "idle", DisplayState: "done", Background: append([]palapi.TaskBackground{{Kind: "command", Label: "dev", StartedAt: at(-90), Service: true}}, running...)}, false, "后台在跑：命令 1 个、服务 1 个", "", true},
-		{"unread", palapi.Task{ID: 3, Title: "新的一份回报", Status: "idle", DisplayState: "done", Background: running}, true, "新回报", "", false},
-		{"error", palapi.Task{ID: 4, Title: "出错了", Status: "idle", DisplayState: "error", Background: agents}, false, "出错", "", false},
+		{"service", heyaapi.Task{ID: 6, Title: "起了服务", Status: "idle", DisplayState: "done", Background: []heyaapi.TaskBackground{{Kind: "command", Label: "在 8090 端口重新启动开发服务", StartedAt: at(-243), Service: true}}}, false, "", "后台在跑：服务 1 个", false},
+		{"service and build", heyaapi.Task{ID: 7, Title: "边跑服务边构建", Status: "idle", DisplayState: "done", Background: append([]heyaapi.TaskBackground{{Kind: "command", Label: "dev", StartedAt: at(-90), Service: true}}, running...)}, false, "后台在跑：命令 1 个、服务 1 个", "", true},
+		{"unread", heyaapi.Task{ID: 3, Title: "新的一份回报", Status: "idle", DisplayState: "done", Background: running}, true, "新回报", "", false},
+		{"error", heyaapi.Task{ID: 4, Title: "出错了", Status: "idle", DisplayState: "error", Background: agents}, false, "出错", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := taskUnderway(tc.task); got != tc.underway && !tc.unread {
@@ -311,9 +311,9 @@ func TestTaskIdleWithBackgroundRunning(t *testing.T) {
 }
 
 func TestTaskDetailIdleWithBackgroundRunning(t *testing.T) {
-	task := palapi.Task{ID: 3, Title: "后台在跑", Status: "idle", DisplayState: "done", CreatedAt: at(-30),
-		Background: []palapi.TaskBackground{{Kind: "agent", Label: "研究员1：Mika 源码与实现", StartedAt: at(-12)}, {Kind: "command", Label: "pal-aiw", StartedAt: at(-5)}}}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}
+	task := heyaapi.Task{ID: 3, Title: "后台在跑", Status: "idle", DisplayState: "done", CreatedAt: at(-30),
+		Background: []heyaapi.TaskBackground{{Kind: "agent", Label: "研究员1：Mika 源码与实现", StartedAt: at(-12)}, {Kind: "command", Label: "heya-aiw", StartedAt: at(-5)}}}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(3)
@@ -324,7 +324,7 @@ func TestTaskDetailIdleWithBackgroundRunning(t *testing.T) {
 		t.Fatalf("idle task with background work does not read Running: %q", tt.Texts())
 	}
 	// One line each: which kind, what for, how long; never what the agent was told.
-	for _, label := range []string{"● 后台在跑 2 个", "子代理", "研究员1：Mika 源码与实现", "12 分", "命令", "pal-aiw", "5 分"} {
+	for _, label := range []string{"● 后台在跑 2 个", "子代理", "研究员1：Mika 源码与实现", "12 分", "命令", "heya-aiw", "5 分"} {
 		mustLabel(t, tt, label)
 	}
 	if dir := os.Getenv("HEYA_SHOT"); dir != "" {
@@ -346,7 +346,7 @@ func TestTaskDetailIdleWithBackgroundRunning(t *testing.T) {
 	api.mu.Unlock()
 	h.a.state.RefreshTask(context.Background(), 3)
 	tt.Frame()
-	if tt.HasText("● 后台在跑 1 个") || tt.HasText("pal-aiw") || !tt.HasText("做完了 · #3 · 30 分钟前") {
+	if tt.HasText("● 后台在跑 1 个") || tt.HasText("heya-aiw") || !tt.HasText("做完了 · #3 · 30 分钟前") {
 		t.Fatalf("nothing runs but the detail reads %q", tt.Texts())
 	}
 }
@@ -355,9 +355,9 @@ func TestTaskDetailIdleWithBackgroundRunning(t *testing.T) {
 // a new list parts afresh, and an append to an answer leaves the kept one.
 func TestSplitTasksKept(t *testing.T) {
 	a := &App{}
-	tasks := []palapi.Task{{ID: 1, Status: "closed"}, {ID: 3, Status: "running"}, {ID: 2, Status: "stopped"}, {ID: 4, Status: "idle"}}
+	tasks := []heyaapi.Task{{ID: 1, Status: "closed"}, {ID: 3, Status: "running"}, {ID: 2, Status: "stopped"}, {ID: 4, Status: "idle"}}
 	active, closed := a.splitTasks(tasks)
-	ids := func(tasks []palapi.Task) (ids []int64) {
+	ids := func(tasks []heyaapi.Task) (ids []int64) {
 		for _, task := range tasks {
 			ids = append(ids, task.ID)
 		}
@@ -369,7 +369,7 @@ func TestSplitTasksKept(t *testing.T) {
 	if allocs := testing.AllocsPerRun(10, func() { a.splitTasks(tasks) }); allocs != 0 {
 		t.Errorf("the same list allocated %v times", allocs)
 	}
-	_ = append(active, palapi.Task{ID: 99})
+	_ = append(active, heyaapi.Task{ID: 99})
 	if again, _ := a.splitTasks(tasks); !slices.Equal(ids(again), []int64{4, 3}) {
 		t.Errorf("an append changed the kept answer: %v", ids(again))
 	}
@@ -384,7 +384,7 @@ func TestSplitTasksKept(t *testing.T) {
 // task that moved last first, by the time its row shows; the number only
 // breaks a tie.
 func TestTasksListByLastMove(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 131, Title: "刚派出", Status: "running", CreatedAt: at(-1), Dir: "tasks"},
 		{ID: 130, Title: "刚回报", Status: "idle", LatestReport: "r130", Unseen: true, CreatedAt: at(-60 * 12), ReportedAt: at(-2), Dir: "tasks"},
 		{ID: 127, Title: "昨晚回报", Status: "idle", LatestReport: "r127", Unseen: true, CreatedAt: at(-60 * 16), ReportedAt: at(-60 * 10), Dir: "tasks"},
@@ -397,7 +397,7 @@ func TestTasksListByLastMove(t *testing.T) {
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	s := h.a.state.Snapshot()
-	ids := func(tasks []palapi.Task) (ids []int64) {
+	ids := func(tasks []heyaapi.Task) (ids []int64) {
 		for _, task := range tasks {
 			ids = append(ids, task.ID)
 		}
@@ -416,8 +416,8 @@ func TestTasksListByLastMove(t *testing.T) {
 // earliest words, never before the report ahead of it.
 func TestTurnTimes(t *testing.T) {
 	sec := func(s int) int64 { return at(0) + int64(s)*1000 }
-	timeline := []palapi.TaskTimelineEntry{
-		{Kind: "pal", At: sec(0), Status: "answered"},
+	timeline := []heyaapi.TaskTimelineEntry{
+		{Kind: "heya", At: sec(0), Status: "answered"},
 		{Kind: "report", At: sec(11)},
 		{Kind: "review", At: sec(20)},
 		// Sent while the turn ahead ran: it waits until that report.
@@ -448,10 +448,10 @@ func TestTurnTimes(t *testing.T) {
 // and how long the running one has run in the step line.
 func TestTaskDetailShowsTurnTimes(t *testing.T) {
 	sec := func(s int) int64 { return at(0) + int64(s)*1000 }
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}
 	detail := task
-	detail.Step = &palapi.TaskStep{Summary: "在数第五个仓库", At: sec(-1)}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: detail, Timeline: []palapi.TaskTimelineEntry{
+	detail.Step = &heyaapi.TaskStep{Summary: "在数第五个仓库", At: sec(-1)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: detail, Timeline: []heyaapi.TaskTimelineEntry{
 		{Kind: "owner", At: sec(-80), Text: "hi", Status: "answered"},
 		{Kind: "report", At: sec(-69), Text: "嘿，有什么要帮忙的？"},
 		{Kind: "owner", At: sec(-6), Text: "五个仓库都统计一遍", Status: "sent"},
@@ -472,11 +472,11 @@ func TestTaskDetailShowsTurnTimes(t *testing.T) {
 	}
 }
 
-// A task pal moved to another Mac says which, in the list and in the detail.
+// A task heya moved to another Mac says which, in the list and in the detail.
 func TestTaskOnAnotherMac(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "调研 Mika", Status: "running", Dir: "tasks", Machine: "mac-b", CreatedAt: at(-3)}
-	here := palapi.Task{ID: 6, Title: "本机的任务", Status: "running", Dir: "pal", CreatedAt: at(-5)}
-	api := &testAPI{tasks: []palapi.Task{task, here}, task: palapi.TaskDetail{Task: task}}
+	task := heyaapi.Task{ID: 7, Title: "调研 Mika", Status: "running", Dir: "tasks", Machine: "mac-b", CreatedAt: at(-3)}
+	here := heyaapi.Task{ID: 6, Title: "本机的任务", Status: "running", Dir: "heya", CreatedAt: at(-5)}
+	api := &testAPI{tasks: []heyaapi.Task{task, here}, task: heyaapi.TaskDetail{Task: task}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := ui.NewTester(h.a.mainView, 1120, 900)
@@ -505,10 +505,10 @@ func TestReportImagesKeepTheirShape(t *testing.T) {
 	if err := imagepng.Encode(&wide, image.NewRGBA(image.Rect(0, 0, 800, 400))); err != nil { // under the box, kept whole
 		t.Fatal(err)
 	}
-	task := palapi.Task{ID: 4, Title: "状态样式", Status: "idle", DisplayState: "done", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, downloads: map[string][]byte{"a": tall.Bytes(), "b": wide.Bytes()},
-		task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "改好了，浅色和夜间都截了。",
-			Attachments: []palapi.Attachment{{ID: "a", Mime: "image/png"}, {ID: "b", Mime: "image/png"}}}}}}
+	task := heyaapi.Task{ID: 4, Title: "状态样式", Status: "idle", DisplayState: "done", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, downloads: map[string][]byte{"a": tall.Bytes(), "b": wide.Bytes()},
+		task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "改好了，浅色和夜间都截了。",
+			Attachments: []heyaapi.Attachment{{ID: "a", Mime: "image/png"}, {ID: "b", Mime: "image/png"}}}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(4)
@@ -550,7 +550,7 @@ func TestReportImagesKeepTheirShape(t *testing.T) {
 func TestTaskBackgroundActivitySummary(t *testing.T) {
 	now := time.UnixMilli(10_000_000)
 	active := now.Add(-time.Minute).UnixMilli()
-	task := palapi.Task{Status: "idle", Background: []palapi.TaskBackground{{Kind: "command", Label: "build", StartedAt: 1, ActiveAt: &active}}}
+	task := heyaapi.Task{Status: "idle", Background: []heyaapi.TaskBackground{{Kind: "command", Label: "build", StartedAt: 1, ActiveAt: &active}}}
 	for _, tc := range []struct {
 		minutes int
 		want    string
@@ -568,7 +568,7 @@ func TestTaskBackgroundActivitySummary(t *testing.T) {
 		}
 	}
 	older := now.Add(-2 * time.Hour).UnixMilli()
-	task.Background = append(task.Background, palapi.TaskBackground{Kind: "command", Label: "older", ActiveAt: &older})
+	task.Background = append(task.Background, heyaapi.TaskBackground{Kind: "command", Label: "older", ActiveAt: &older})
 	active = now.Add(-time.Minute).UnixMilli()
 	if got := taskBackgroundSummary(task, now); got != "后台在跑：命令 2 个 · 刚有动静" {
 		t.Fatal(got)

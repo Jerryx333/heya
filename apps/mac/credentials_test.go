@@ -7,14 +7,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/credfile"
-	"pal/apps/mac/internal/keychain"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/credfile"
+	"heya/apps/mac/internal/keychain"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // A keychain in memory: the tests never touch the login keychain.
 type fakeKeychain struct {
-	palapi.MemoryStore
+	heyaapi.MemoryStore
 	saveErr error
 	// lose drops what is saved, as a keychain that says yes and keeps nothing.
 	lose bool
@@ -22,14 +22,14 @@ type fakeKeychain struct {
 	loadErr error
 }
 
-func (k *fakeKeychain) Load() (palapi.Credentials, error) {
+func (k *fakeKeychain) Load() (heyaapi.Credentials, error) {
 	if k.loadErr != nil {
-		return palapi.Credentials{}, k.loadErr
+		return heyaapi.Credentials{}, k.loadErr
 	}
 	return k.MemoryStore.Load()
 }
 
-func (k *fakeKeychain) Save(c palapi.Credentials) error {
+func (k *fakeKeychain) Save(c heyaapi.Credentials) error {
 	if k.saveErr != nil {
 		return k.saveErr
 	}
@@ -60,17 +60,17 @@ func (i *fakeItem) Save(b []byte) error {
 }
 func (i *fakeItem) Delete() error { i.data = nil; return nil }
 
-func pairedCredentials(t *testing.T) palapi.Credentials {
+func pairedCredentials(t *testing.T) heyaapi.Credentials {
 	t.Helper()
-	key, err := palapi.GenerateKey()
+	key, err := heyaapi.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	der, err := palapi.MarshalPrivateKey(key)
+	der, err := heyaapi.MarshalPrivateKey(key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return palapi.Credentials{URL: "http://127.0.0.1:7777", DeviceID: "dev-1", PrivateKey: der, Route: "direct"}
+	return heyaapi.Credentials{URL: "http://127.0.0.1:7777", DeviceID: "dev-1", PrivateKey: der, Route: "direct"}
 }
 
 // An ad-hoc version's credentials.json goes into the keychain whole, the
@@ -247,7 +247,7 @@ func TestFailedMoveThenUnpairDoesNotComeBack(t *testing.T) {
 		t.Fatal("no error")
 	}
 	kc.loadErr, item.loadErr = nil, nil
-	if _, err := kc.Load(); !errors.Is(err, palapi.ErrNoCredentials) || item.data != nil {
+	if _, err := kc.Load(); !errors.Is(err, heyaapi.ErrNoCredentials) || item.data != nil {
 		t.Fatalf("the keychain kept the copy: %v, %q", err, item.data)
 	}
 
@@ -267,7 +267,7 @@ func TestFailedMoveThenUnpairDoesNotComeBack(t *testing.T) {
 	if err := moveFilesTo(dir, kc, item, func(fn func() error) error { return fn() }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := kc.Load(); !errors.Is(err, palapi.ErrNoCredentials) {
+	if _, err := kc.Load(); !errors.Is(err, heyaapi.ErrNoCredentials) {
 		t.Fatalf("the pairing came back: %v", err)
 	}
 	if item.data != nil {
@@ -295,7 +295,7 @@ func TestMoveGivesUpQuietly(t *testing.T) {
 	if !file.Exists() {
 		t.Fatal("the file is gone")
 	}
-	if _, err := kc.Load(); !errors.Is(err, palapi.ErrNoCredentials) {
+	if _, err := kc.Load(); !errors.Is(err, heyaapi.ErrNoCredentials) {
 		t.Fatal("the keychain was written")
 	}
 

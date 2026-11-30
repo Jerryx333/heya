@@ -27,19 +27,19 @@ const offer = (selection: import('../src/models/types.ts').Selection, label: str
   ({ selection, label, maker, billing: 'subscription' as const, local: false });
 
 function fixture(t: TestContext, offers: import('../src/models/types.ts').Offer[] = [offer(opus, 'Opus 5.5', 'anthropic'), offer(gpt, 'GPT-6.1-Sol', 'openai')]) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-selection-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), now = 1_000_000;
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-selection-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), now = 1_000_000;
   store.setEventOutlets({ ownerUserId: 'owner' });
   let ha: Handoff | undefined;
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, seats, log: () => {}, taskAction: async () => ({ status: 'idle' }),
-    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], palHome: home, destination: () => 'app', poke: () => {} },
+    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], heyaHome: home, destination: () => 'app', poke: () => {} },
     taskData: () => taskData(store.agentTasksSince(0)),
     computers: { routes: { matches: () => false } as never, name: () => 'This Mac',
       list: () => [{ id: 'B', name: 'Studio', mode: 'peer', offers }],
       // The daemon's own wiring: a choice goes out as an envelope now (Handoff.select).
       select: (task, selection) => ha?.select(task, selection) } });
-  ha = new Handoff({ store, palHome: home, now: () => now, taskDir: () => join(home, 'tasks'), poke: () => {},
+  ha = new Handoff({ store, heyaHome: home, now: () => now, taskDir: () => join(home, 'tasks'), poke: () => {},
     send: async () => [], taskAction: async () => {}, kinds: ['claude', 'codex'], outlet: () => 'app', log: () => {},
     featuresOf: () => ['exact-model-v1', 'settings-sync-v1'], status: () => ({ computer: 'A', name: 'This Mac', boot: '', protocol: 1, cores: 1,
       cpuIdle: 1, memTotalMiB: 1, memFreeMiB: 1, memPressure: null, userActive: null, onBattery: null,
@@ -52,7 +52,7 @@ function fixture(t: TestContext, offers: import('../src/models/types.ts').Offer[
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
   t.after(async () => { channel.stop(); await ha!.tick(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const peer = () => store.createAgentTask({ title: '跨机 exact', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app',
     machine: 'peer:B', selection: JSON.stringify(opus) }, () => '比较三个库', now);
   const call = async (method: string, pathname: string, body?: unknown) => {

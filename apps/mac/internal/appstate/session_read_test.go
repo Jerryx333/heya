@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type heldSessionAPI struct {
@@ -16,7 +16,7 @@ type heldSessionAPI struct {
 	finished chan struct{}
 }
 
-func (f *heldSessionAPI) SessionMessages(ctx context.Context, id, etag string) (palapi.SessionMessages, error) {
+func (f *heldSessionAPI) SessionMessages(ctx context.Context, id, etag string) (heyaapi.SessionMessages, error) {
 	if id == "first" {
 		close(f.started)
 		<-ctx.Done()
@@ -24,7 +24,7 @@ func (f *heldSessionAPI) SessionMessages(ctx context.Context, id, etag string) (
 		<-f.release
 		defer close(f.finished)
 	}
-	return palapi.SessionMessages{Messages: []palapi.SessionMessage{{Text: id}}}, nil
+	return heyaapi.SessionMessages{Messages: []heyaapi.SessionMessage{{Text: id}}}, nil
 }
 
 // Closing or switching a read-only session must cancel its reader; a late

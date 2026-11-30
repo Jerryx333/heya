@@ -49,8 +49,8 @@ For the source setup below, use a Mac that can stay on, with Git and Node.js 22.
    git clone https://github.com/Jerryx333/heya.git heya
    cd heya
    npm ci
-   mkdir -p -m 700 ~/.pal
-   cp -n deploy/config.app-only.example.json ~/.pal/config.json
+   mkdir -p -m 700 ~/.heya
+   cp -n deploy/config.app-only.example.json ~/.heya/config.json
    ```
 
 2. Configure and start the backend. It starts with Claude Code. For Codex, set `agent.kind` to `"codex"`. Set `agent.hcBin` if herdr-core is installed outside `~/.local/bin/herdr-core`. Set `launchd.path` if the agent CLI is outside the service's PATH. For an app-only setup using a signed-in CLI, you can replace the sample `model` block with `{"provider":"faux","responses":["Use the Heya app to start a task."]}`, as the built-in initializer does. For API-backed configuration, see the [deployment guide](docs/deploy.md).
@@ -58,12 +58,12 @@ For the source setup below, use a Mac that can stay on, with Git and Node.js 22.
    Check the host and install and start the LaunchAgents from your terminal. On a fresh install, the first check can report missing services before setup creates them.
 
    ```sh
-   bin/pal doctor
-   bin/pal setup --start
-   bin/pal doctor
+   bin/heya doctor
+   bin/heya setup --start
+   bin/heya doctor
    ```
 
-3. Open Heya on the same Mac, connect to the local backend, and start a task. The Mac app initiates pairing automatically. If you are running a desktop build from source, set `PAL_MAC_REPO` to this checkout when launching it. To pair manually, run `bin/pal app pair --local`, paste the one-time string into the Mac app, and confirm the matching fingerprint in the terminal. Running `bin/pal app pair` without a flag prints the phone sign-in instructions. See the [desktop connection guide](apps/mac/docs/spec/connection.md).
+3. Open Heya on the same Mac, connect to the local backend, and start a task. The Mac app initiates pairing automatically. If you are running a desktop build from source, set `HEYA_MAC_REPO` to this checkout when launching it. To pair manually, run `bin/heya app pair --local`, paste the one-time string into the Mac app, and confirm the matching fingerprint in the terminal. Running `bin/heya app pair` without a flag prints the phone sign-in instructions. See the [desktop connection guide](apps/mac/docs/spec/connection.md).
 
 <details>
 <summary>Windows setup</summary>

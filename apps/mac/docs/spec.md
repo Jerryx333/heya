@@ -1,16 +1,16 @@
 # Heya Mac 规格总纲
 
-Heya 是 pal 的原生 Mac 桌面客户端，用 Go 和 mygo 构建，经 HTTP 与后台通信。常驻对话称 Main chat，用户自己开的只读会话称 Sessions，干活的助手称 Agent。
+Heya 是 heya 的原生 Mac 桌面客户端，用 Go 和 mygo 构建，经 HTTP 与后台通信。常驻对话称 Main chat，用户自己开的只读会话称 Sessions，干活的助手称 Agent。
 
 ## 模块与入口
 
 - `main.go` 组装主窗口、设置和托盘，`ui_*.go` 放页面与控件。
-- `internal/palapi` 管签名、请求与 SSE，`internal/appstate` 管界面状态和动作。
+- `internal/heyaapi` 管签名、请求与 SSE，`internal/appstate` 管界面状态和动作。
 - `internal/features` 放功能模块，[功能地图](feature-map.md) 可按界面找文件、测试和入口。
 
 ## 代码约定和验收
 
-按 [Mac 执行须知](../AGENTS.md) 使用部署对应的 Go，依赖锁定，测试离线。改界面同步改功能地图，运行对应 Go 测试及仓库的 `npm run typecheck`。接口以 [App 合同](../../../docs/app-api.md) 为准，服务端见 [pal 总纲](../../../docs/spec.md)。
+按 [Mac 执行须知](../AGENTS.md) 使用部署对应的 Go，依赖锁定，测试离线。改界面同步改功能地图，运行对应 Go 测试及仓库的 `npm run typecheck`。接口以 [App 合同](../../../docs/app-api.md) 为准，服务端见 [heya 总纲](../../../docs/spec.md)。
 
 ## 分册索引
 

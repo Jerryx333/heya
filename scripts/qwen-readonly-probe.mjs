@@ -105,7 +105,7 @@ if (process.argv.length !== 3) {
   console.error('Usage: node scripts/qwen-readonly-probe.mjs /path/to/qwen');
   process.exit(2);
 }
-const root = mkdtempSync(join(tmpdir(), 'pal-qwen-ro-'));
+const root = mkdtempSync(join(tmpdir(), 'heya-qwen-ro-'));
 try {
   const bin = resolve(process.argv[2]);
   const env = { PATH: process.env.PATH, HOME: root, QWEN_HOME: join(root, '.qwen'), TMPDIR: root,

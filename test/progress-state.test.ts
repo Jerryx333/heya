@@ -10,11 +10,11 @@ const START = 1_000_000, OUTLET = '111';
 const initial = (): ProgressState => ({ batchId: 'b1', outlet: OUTLET, startedAt: START, phase: 'working', relays: { first: [], total: 0 } });
 // hold: what an edit waits for before Discord answers (by default nothing).
 function fixture(t: TestContext, hold = () => Promise.resolve()) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-progress-state-'));
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = root;
-  t.after(() => { if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
-  const store = new Store(join(root, 'pal.db'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-progress-state-'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = root;
+  t.after(() => { if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   let now = START;
   const sends: string[] = [], edits: string[] = [], states: ProgressState[] = [];
@@ -22,7 +22,7 @@ function fixture(t: TestContext, hold = () => Promise.resolve()) {
     send: async (_, text) => { sends.push(text); return 'm1'; },
     edit: async (_, __, text) => { edits.push(text); await hold(); } });
   progress.subscribe(state => states.push(state));
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-state', cwd: root, tokenHash: 'a'.repeat(64) });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-state', cwd: root, tokenHash: 'a'.repeat(64) });
   const begin = (id = 'r1', batchId = 'b1') => {
     store.enqueueAgentRequest({ requestId: id, logical: 'main', destination: OUTLET, replyTo: id, content: 'do it' }, now);
     store.transitionAgentRequests([id], 'sending', { batchId, sessionRow: session.id }, now);

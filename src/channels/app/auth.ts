@@ -1,11 +1,11 @@
 import { createHash, createPublicKey, verify, type KeyObject } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 
-// Request signing for the pal App: every request carries X-Pal-Timestamp,
-// X-Pal-Nonce and X-Pal-Signature (ECDSA P-256 / SHA-256, DER, base64), plus
-// X-Pal-Device on everything except POST /api/pair. Nothing here logs, and no
+// Request signing for the heya App: every request carries X-Heya-Timestamp,
+// X-Heya-Nonce and X-Heya-Signature (ECDSA P-256 / SHA-256, DER, base64), plus
+// X-Heya-Device on everything except POST /api/pair. Nothing here logs, and no
 // result or error message carries a key, signature, nonce or body.
-export const SIGNATURE_VERSION = 'pal-app-v1';
+export const SIGNATURE_VERSION = 'heya-app-v1';
 
 export type DeviceStatus = 'pending' | 'active' | 'revoked';
 export type DeviceRecord = { publicKey: string; status: DeviceStatus };
@@ -20,7 +20,7 @@ export type SavedNonces = { savedAt: number; seen: [scope: string, nonce: string
 export type RequestVerifierOptions = { startedAt: number; now: () => number; windowMs?: number; perKeyNonces?: number; totalNonces?: number;
   restored?: unknown };
 
-// pal's own IDs are 22 characters; cloud devices (heya-relay cloud/types.go) add a d_ prefix.
+// heya's own IDs are 22 characters; cloud devices (heya-relay cloud/types.go) add a d_ prefix.
 const DEVICE_ID = /^(?:d_)?[A-Za-z0-9_-]{22}$/;
 const TIMESTAMP = /^[1-9][0-9]{0,15}$/;
 const NONCE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -63,7 +63,7 @@ const single = (value: string | string[] | undefined) => typeof value === 'strin
 
 // Repeated headers arrive as arrays or comma-joined strings and fail the format checks.
 function parseSigned(headers: IncomingHttpHeaders): Signed | undefined {
-  const timestamp = single(headers['x-pal-timestamp']), nonce = single(headers['x-pal-nonce']), signature = single(headers['x-pal-signature']);
+  const timestamp = single(headers['x-heya-timestamp']), nonce = single(headers['x-heya-nonce']), signature = single(headers['x-heya-signature']);
   if (!timestamp || !TIMESTAMP.test(timestamp) || !nonce || !NONCE.test(nonce)
     || !signature || signature.length > 96 || !BASE64.test(signature)) return undefined;
   const time = Number(timestamp), bytes = Buffer.from(signature, 'base64');
@@ -82,7 +82,7 @@ function signatureMatches(request: SignedRequest, signed: Signed, key: KeyObject
 // time window, startup guard, signature, nonce, device status. Nonces are
 // recorded only after the signature verifies, so forged requests cannot fill
 // the cache. They are kept per public key (its fingerprint), which is what a
-// device ID stands for; X-Pal-Device is not part of the signed string, so
+// device ID stands for; X-Heya-Device is not part of the signed string, so
 // keying by device ID would let one key registered twice replay across IDs.
 export class RequestVerifier {
   private readonly startedAt: number;
@@ -140,7 +140,7 @@ export class RequestVerifier {
   verify(request: SignedRequest, lookup: DeviceLookup): VerifyResult {
     const now = this.now();
     this.prune(now);
-    const deviceId = single(request.headers['x-pal-device']);
+    const deviceId = single(request.headers['x-heya-device']);
     const signed = parseSigned(request.headers);
     if (!deviceId || !DEVICE_ID.test(deviceId) || !signed) return failure(401, 'unauthorized');
     const early = this.checkTime(signed, now);
@@ -160,7 +160,7 @@ export class RequestVerifier {
   // Header-only checks before a streamed upload touches the disk: the signature
   // itself needs the whole body, so it is verified afterwards by verify().
   precheck(headers: IncomingHttpHeaders, lookup: DeviceLookup): AuthFailure | undefined {
-    const deviceId = single(headers['x-pal-device']), signed = parseSigned(headers);
+    const deviceId = single(headers['x-heya-device']), signed = parseSigned(headers);
     if (!deviceId || !DEVICE_ID.test(deviceId) || !signed) return failure(401, 'unauthorized');
     const early = this.checkTime(signed, this.now());
     if (early) return early;

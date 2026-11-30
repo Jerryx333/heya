@@ -20,7 +20,7 @@ protocol DraftStore {
     func save(_ drafts: SavedDrafts)
 }
 
-/// A JSON file, by default `Application Support/pal/drafts.json` next to the outbox, protected until first unlock.
+/// A JSON file, by default `Application Support/heya/drafts.json` next to the outbox, protected until first unlock.
 struct FileDraftStore: DraftStore {
     let url: URL
 

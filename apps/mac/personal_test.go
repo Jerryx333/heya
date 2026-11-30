@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"strings"
 	"testing"
 )
@@ -28,7 +28,7 @@ func TestPersonalGuideCanSkipAndShowsUnicodeLimit(t *testing.T) {
 // set when the report has a line opening with 「要你定：」 under any configured name, is all it goes by.
 func TestAdviceComesFromTheServer(t *testing.T) {
 	for _, text := range []string{"要你定：继续？", "要老板决定：继续？", "需要小林决定：继续？"} {
-		d := palapi.TaskDetail{Task: palapi.Task{Status: "idle", Decide: true}, Timeline: []palapi.TaskTimelineEntry{{Kind: "report", Text: text}}}
+		d := heyaapi.TaskDetail{Task: heyaapi.Task{Status: "idle", Decide: true}, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", Text: text}}}
 		if askedToDecide(&d, 0) {
 			t.Fatalf("words alone made the button: %s", text)
 		}
@@ -57,19 +57,19 @@ func TestPersonalManagedAndSpecificErrors(t *testing.T) {
 	}
 }
 
-func (api *testAPI) PersonalSettings(context.Context) (palapi.PersonalSettings, error) {
+func (api *testAPI) PersonalSettings(context.Context) (heyaapi.PersonalSettings, error) {
 	api.mu.Lock()
 	defer api.mu.Unlock()
 	api.personalReads++
 	return api.personalValue, nil
 }
-func (api *testAPI) SavePersonalSetting(_ context.Context, habits bool, value, base string) (palapi.PersonalSettings, error) {
+func (api *testAPI) SavePersonalSetting(_ context.Context, habits bool, value, base string) (heyaapi.PersonalSettings, error) {
 	api.mu.Lock()
 	defer api.mu.Unlock()
 	api.personalBase = base
 	if habits {
 		if api.personalConflict {
-			return palapi.PersonalSettings{}, &palapi.Error{Status: 409, Code: "habits-changed"}
+			return heyaapi.PersonalSettings{}, &heyaapi.Error{Status: 409, Code: "habits-changed"}
 		}
 		api.personalValue.Text, api.personalValue.Base = value, "saved-base"
 	} else {
@@ -79,7 +79,7 @@ func (api *testAPI) SavePersonalSetting(_ context.Context, habits bool, value, b
 	return api.personalValue, nil
 }
 func TestPersonalReloadsOnEntrySettingsRevisionAndConflict(t *testing.T) {
-	api := &testAPI{personalValue: palapi.PersonalSettings{CallName: "朋友", Text: "old", Base: "old-base"}}
+	api := &testAPI{personalValue: heyaapi.PersonalSettings{CallName: "朋友", Text: "old", Base: "old-base"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	a := h.a
@@ -127,7 +127,7 @@ func TestPersonalReloadsOnEntrySettingsRevisionAndConflict(t *testing.T) {
 }
 
 func TestPersonalDraftSurvivesNameSaveAndSettingsRevision(t *testing.T) {
-	api := &testAPI{personalValue: palapi.PersonalSettings{CallName: "朋友", Text: "old", Base: "old-base"}}
+	api := &testAPI{personalValue: heyaapi.PersonalSettings{CallName: "朋友", Text: "old", Base: "old-base"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	a := h.a
@@ -148,13 +148,13 @@ func TestPersonalDraftSurvivesNameSaveAndSettingsRevision(t *testing.T) {
 }
 
 func TestPersonalExternalRevisionPreservesBothDraftsAndPromptsBeforeSave(t *testing.T) {
-	api := &testAPI{personalValue: palapi.PersonalSettings{CallName: "old", Text: "old", Base: "old-base"}}
+	api := &testAPI{personalValue: heyaapi.PersonalSettings{CallName: "old", Text: "old", Base: "old-base"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	a := h.a
 	a.loadPersonal()
 	a.personal.name, a.personal.habits = "name draft", "habit draft"
-	api.personalValue = palapi.PersonalSettings{CallName: "external", Text: "external", Base: "new-base"}
+	api.personalValue = heyaapi.PersonalSettings{CallName: "external", Text: "external", Base: "new-base"}
 	a.state.HandleFrame(a.context(), "settings", []byte(`{"rev":2}`))
 	tt := ui.NewTester(a.personalSettings, 800, 900)
 	tt.Frame()
@@ -181,7 +181,7 @@ func TestPersonalExternalRevisionPreservesBothDraftsAndPromptsBeforeSave(t *test
 }
 
 func TestPersonalNameDraftSurvivesHabitsSaveAndUnrelatedRevision(t *testing.T) {
-	api := &testAPI{personalValue: palapi.PersonalSettings{CallName: "old name", Text: "old", Base: "old-base"}}
+	api := &testAPI{personalValue: heyaapi.PersonalSettings{CallName: "old name", Text: "old", Base: "old-base"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	a := h.a
@@ -200,7 +200,7 @@ func TestPersonalNameDraftSurvivesHabitsSaveAndUnrelatedRevision(t *testing.T) {
 		t.Fatal("name draft did not save", a.personal)
 	}
 }
-func (api *testAPI) ResetPersonalHabits(context.Context) (palapi.PersonalSettings, error) {
+func (api *testAPI) ResetPersonalHabits(context.Context) (heyaapi.PersonalSettings, error) {
 	api.mu.Lock()
 	defer api.mu.Unlock()
 	api.personalValue.Text, api.personalValue.Base, api.personalValue.HabitsError = "", "reset-base", ""
@@ -208,7 +208,7 @@ func (api *testAPI) ResetPersonalHabits(context.Context) (palapi.PersonalSetting
 	return api.personalValue, nil
 }
 func TestPersonalBrokenHabitsLeaveNameEditableAndCanReset(t *testing.T) {
-	api := &testAPI{personalValue: palapi.PersonalSettings{CallName: "old", HabitsError: "habits-invalid"}}
+	api := &testAPI{personalValue: heyaapi.PersonalSettings{CallName: "old", HabitsError: "habits-invalid"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	a := h.a

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A task row's long press: Pin to Top / Unpin while it is open, and
-/// Save for Later / Remove from Later, open or closed. pal keeps both, so the
+/// Save for Later / Remove from Later, open or closed. heya keeps both, so the
 /// Mac lists the same ones, and the tasks frame that follows moves the row.
 struct TaskPinMenu: ViewModifier {
     let task: TaskSummary

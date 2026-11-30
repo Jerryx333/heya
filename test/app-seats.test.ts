@@ -29,14 +29,14 @@ const seats: SeatTable = {
     endpoint: { sshHost: 'private-host', remotePort: 11434, localPort: 11435 } },
 };
 function fixture(t: TestContext, options: Partial<AppChannelOptions> = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-seats-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-seats-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   let now = 1_000_000, pokes = 0;
   const roles = { write: ['paid'], review: ['free'], draft: [] };
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, seats, mainSeat: 'paid', seatRoles: roles,
     taskData: () => taskData(store.agentTasksSince(0)),
-    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], palHome: home, destination: () => 'app', poke: () => { pokes++; } }, ...options });
+    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], heyaHome: home, destination: () => 'app', poke: () => { pokes++; } }, ...options });
   const key = deviceKey(), device = 's'.repeat(22);
   store.createAppPairing(appCodeHash('code'), now + 1000, now);
   store.claimAppPairing(appCodeHash('code'), { id: device, name: 'phone', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
@@ -44,7 +44,7 @@ function fixture(t: TestContext, options: Partial<AppChannelOptions> = {}) {
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
   t.after(() => { channel.stop(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const call = async (method: string, pathname: string, body?: unknown, signed = true) => {
     const text = body === undefined ? '' : JSON.stringify(body);
     let result!: { status: number; body: any };
@@ -110,8 +110,8 @@ const rolesCatalog: Catalog = {
     models: [{ id: 'model-a', label: 'Model A' }] } } },
 };
 function catalogRolesFixture(t: TestContext) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-app-seats-cat-'))), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-app-seats-cat-'))), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const prepared = prepareCatalog(home, { catalog: rolesCatalog, main: pPaid,
     aliases: { paid: pPaid, free: pFree, codex: pCodex, local: pLocal },
@@ -126,7 +126,7 @@ function catalogRolesFixture(t: TestContext) {
   const store = prepared.store, token = 'b'.repeat(64), roles = { write: ['paid'], review: ['free'], draft: [] };
   let now = 1_000_000;
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, seats, mainSeat: 'paid', seatRoles: roles,
-    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], palHome: home, destination: () => 'app', poke() {} } });
+    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], heyaHome: home, destination: () => 'app', poke() {} } });
   const key = deviceKey(), device = 's'.repeat(22);
   store.createAppPairing(appCodeHash('code'), now + 1000, now);
   store.claimAppPairing(appCodeHash('code'), { id: device, name: 'phone', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
@@ -140,7 +140,7 @@ function catalogRolesFixture(t: TestContext) {
       headers: signedHeaders(key, method, pathname, { device, timestamp: now, body: text }) }, response, new AbortController().signal);
     return result;
   };
-  t.after(() => { channel.stop(); store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(() => { channel.stop(); store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   store.createAgentSession({ logical: 'main', kind: 'claude', cwd: home, agentName: 'main', tokenHash: hashAgentToken(token) }, now);
   const hook = new AgentHookServer({ aiwConfig: prepared.aiwConfig, store, seats, seatRoles: roles, guard: buildGuard({}, [], 1000, { seats: true }), ownerUserId: 'owner',
     now: () => now, log: () => {}, destination: () => 'app' });
@@ -151,7 +151,7 @@ function catalogRolesFixture(t: TestContext) {
 
 test('roles: validate replacement and guard immediately reads new lists for all adapters', async t => {
   const f = catalogRolesFixture(t);
-  writeFileSync(join(process.env.PAL_HOME!, 'prompt.md'), '整理一下 README');
+  writeFileSync(join(process.env.HEYA_HOME!, 'prompt.md'), '整理一下 README');
   assert.equal((await f.check('paid')).decision, 'allow');
   assert.equal((await f.check('codex')).decision, 'deny');
   for (const roles of [{ ...f.roles, write: ['unknown'] }, { ...f.roles, write: ['paid', 'paid'] },
@@ -231,7 +231,7 @@ test('task start: offline main, shared parser errors, object allow, list seat an
 });
 
 test('task start: with dispatch off (aiw off), Default gives the task no seats; a chosen seat still goes through', async t => {
-  const state = mkdtempSync(join(tmpdir(), 'pal-app-dispatch-'));
+  const state = mkdtempSync(join(tmpdir(), 'heya-app-dispatch-'));
   t.after(() => rmSync(state, { recursive: true, force: true }));
   const f = fixture(t, { aiwState: state });
   writeFileSync(join(state, 'dispatch.json'), JSON.stringify({ off: true, until: null, since: 1, host: 'h' }));
@@ -251,12 +251,12 @@ test('untitled task: the first line stands in, the task names itself once, and t
   const result = await f.call('POST', '/api/tasks', { prompt: '  把登录页的报错改成中文提示\n细节见设计稿' });
   assert.equal(result.status, 200); const id = result.body.id;
   assert.equal(f.store.agentTask(id)!.title, '把登录页的报错改成中文提示');
-  assert.match(f.store.queuedAgentRequests(`task:${id}`)[0].content, /开工前跑一次 `\/\S+\/bin\/pal task title "<标题>"`/);
+  assert.match(f.store.queuedAgentRequests(`task:${id}`)[0].content, /开工前跑一次 `\/\S+\/bin\/heya task title "<标题>"`/);
   const long = await f.call('POST', '/api/tasks', { prompt: '长'.repeat(60) });
   assert.equal(f.store.agentTask(long.body.id)!.title, `${'长'.repeat(40)}…`);
   // A title the App gives is kept, and the task is not asked to name itself.
   const titled = await f.call('POST', '/api/tasks', { title: '定好的标题', prompt: '做事' });
-  assert.doesNotMatch(f.store.queuedAgentRequests(`task:${titled.body.id}`)[0].content, /pal task title/);
+  assert.doesNotMatch(f.store.queuedAgentRequests(`task:${titled.body.id}`)[0].content, /heya task title/);
   assert.deepEqual(await f.call('POST', '/api/tasks', { prompt: ' ' }), { status: 400, body: { error: 'prompt' } });
 
   const session = (logical: string, hash: string) => {
@@ -277,15 +277,15 @@ test('untitled task: the first line stands in, the task names itself once, and t
 });
 
 // a task turns on the web-publishing tool for itself; its session restarts with it before a follow-up.
-test('pal task web: once, from the task itself; the session restarts before a follow-up that says go on', async t => {
+test('heya task web: once, from the task itself; the session restarts before a follow-up that says go on', async t => {
   const f = fixture(t), token = 'f'.repeat(64);
   let pokes = 0;
   const hook = new AgentHookServer({ aiwConfig: emptyAiwConfig(f.home), store: f.store, seats, seatRoles: f.roles, guard: buildGuard({}, [], 1000, { seats: true }), ownerUserId: 'owner',
     now: f.now, log: () => {}, destination: () => 'app', tasks: { defaultCwd: f.home, kinds: ['claude', 'codex'], poke: () => { pokes++; } } });
   const { id } = (await f.call('POST', '/api/tasks', { title: '做个演示页', prompt: '做事' })).body;
-  // 开场只留红线和细则索引：`pal task web` 的用法在细则 web 主题里，开场点到这个主题。
+  // 开场只留红线和细则索引：`heya task web` 的用法在细则 web 主题里，开场点到这个主题。
   assert.match(f.store.queuedAgentRequests(`task:${id}`)[0].content, /task rules <主题>`：.*web 网页/);
-  assert.match(taskRules('web', '/x/bin/pal')!, /`\/x\/bin\/pal task web`/);
+  assert.match(taskRules('web', '/x/bin/heya')!, /`\/x\/bin\/heya task web`/);
   const row = f.store.createAgentSession({ logical: `task:${id}`, kind: 'claude', cwd: f.home, agentName: `task-${id}`, tokenHash: hashAgentToken(token) }, f.now());
   f.store.setAgentSessionStatus(row.id, 'active', f.now());
   f.store.createAgentSession({ logical: 'main', kind: 'claude', cwd: f.home, agentName: 'main', tokenHash: hashAgentToken('9'.repeat(64)) }, f.now());
@@ -320,7 +320,7 @@ test('recent task directories: full paths, last used first, only those still the
 test('New task names its computer: this Mac, another by id, or why that one cannot take it', async t => {
   const asked: string[] = [];
   const f = fixture(t, {
-    taskStart: { defaultCwd: '/tmp', kinds: ['claude'], palHome: '/tmp', destination: () => 'app', poke: () => {},
+    taskStart: { defaultCwd: '/tmp', kinds: ['claude'], heyaHome: '/tmp', destination: () => 'app', poke: () => {},
       pin: (_input, device) => { asked.push(device); return device === 'd_b' ? { name: 'mac-b' } : { error: 'computer-full' }; } },
     computers: { routes: { matches: () => false } as never, list: () => [{ id: 'd_b', name: 'mac-b', mode: 'peer' }], name: () => 'mac-a' } });
   const there = await f.call('POST', '/api/tasks', { prompt: '调研一下', computer: 'd_b' });

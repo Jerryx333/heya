@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // Qwen Code in the add panel walks the friend through install → sign in → 添加 ( 第 2 步);
@@ -11,17 +11,17 @@ import (
 func TestAgentsConnectQwenStates(t *testing.T) {
 	api := agentsFixture()
 	yes, no := true, false
-	qwen := palapi.AgentRow{ID: "qwen-code", Label: "Qwen Code", Installed: &no,
+	qwen := heyaapi.AgentRow{ID: "qwen-code", Label: "Qwen Code", Installed: &no,
 		InstallHint: "npm install -g @qwen-code/qwen-code", LoginHint: "在终端运行 qwen，按提示登录"}
-	set := func(change func(*palapi.AgentRow)) {
+	set := func(change func(*heyaapi.AgentRow)) {
 		d := api.agentsData()
 		d.mu.Lock()
 		defer d.mu.Unlock()
 		row := qwen
 		change(&row)
-		d.page.Connectable = []palapi.AgentRow{row}
+		d.page.Connectable = []heyaapi.AgentRow{row}
 	}
-	set(func(*palapi.AgentRow) {})
+	set(func(*heyaapi.AgentRow) {})
 	h, tt := readyAgents(t, api)
 	showAgentSegment(h.a, tt, agentSegAgents)
 	open := func() {
@@ -34,12 +34,12 @@ func TestAgentsConnectQwenStates(t *testing.T) {
 	mustLabel(t, tt, "npm install -g @qwen-code/qwen-code")
 	saveConnectShot(t, tt, "mac-qwen-install")
 
-	set(func(r *palapi.AgentRow) { r.Installed = &yes; r.Version = "0.28.6"; r.SignedIn = &no })
+	set(func(r *heyaapi.AgentRow) { r.Installed = &yes; r.Version = "0.28.6"; r.SignedIn = &no })
 	open()
 	mustLabel(t, tt, "在终端运行 qwen，按提示登录")
 	saveConnectShot(t, tt, "mac-qwen-signin")
 
-	set(func(r *palapi.AgentRow) {
+	set(func(r *heyaapi.AgentRow) {
 		r.Installed = &yes
 		r.Version = "1.0.0"
 		r.VersionError = "unsupported-version"
@@ -48,7 +48,7 @@ func TestAgentsConnectQwenStates(t *testing.T) {
 	open()
 	mustLabel(t, tt, "Qwen Code 需要 0.28.0 或以上、低于 1.0.0 的正式版。")
 
-	set(func(r *palapi.AgentRow) {
+	set(func(r *heyaapi.AgentRow) {
 		r.Installed = &yes
 		r.Version = "0.28.6"
 		r.SignedIn = &yes
@@ -68,13 +68,13 @@ func TestAgentsConnectQwenStates(t *testing.T) {
 	}
 
 	// Added, but this version's read-only run is not verified: the card says so.
-	set(func(r *palapi.AgentRow) {})
+	set(func(r *heyaapi.AgentRow) {})
 	d := api.agentsData()
 	d.mu.Lock()
 	d.page.Connectable = nil
-	d.page.Agents = append(d.page.Agents, palapi.AgentRow{ID: "qwen-code", Label: "Qwen Code", On: true, Installed: &yes,
-		Accounts: []palapi.AgentAccount{{ID: "local", ToolAccount: "local", Label: "Qwen Code", Cost: "free", On: true,
-			Models: []palapi.AgentModel{{ID: "@default", Label: "工具默认", On: true}}}}})
+	d.page.Agents = append(d.page.Agents, heyaapi.AgentRow{ID: "qwen-code", Label: "Qwen Code", On: true, Installed: &yes,
+		Accounts: []heyaapi.AgentAccount{{ID: "local", ToolAccount: "local", Label: "Qwen Code", Cost: "free", On: true,
+			Models: []heyaapi.AgentModel{{ID: "@default", Label: "工具默认", On: true}}}}})
 	d.mu.Unlock()
 	h.a.agentsAdding = false
 	h.a.state.RefreshAgents(h.a.context())
@@ -91,7 +91,7 @@ func TestAgentsConnectOpenCode(t *testing.T) {
 	yes := true
 	d := api.agentsData()
 	d.mu.Lock()
-	d.page.Connectable = []palapi.AgentRow{{
+	d.page.Connectable = []heyaapi.AgentRow{{
 		ID: "opencode", Label: "OpenCode", Installed: &yes, SignedIn: &yes,
 		InstallHint: "npm install -g opencode-ai", LoginHint: "免费模型不用登录",
 		DispatchRange: ">=1.19.0 <2.0.0", VersionError: "too-old",
@@ -130,7 +130,7 @@ func TestAgentsConnectOpenCode(t *testing.T) {
 func TestAgentsConnectApps(t *testing.T) {
 	api := agentsFixture()
 	yes, no := true, false
-	rows := []palapi.AgentRow{
+	rows := []heyaapi.AgentRow{
 		{ID: "workbuddy", Label: "WorkBuddy", Kind: "app", InstallHint: "安装 WorkBuddy AI 并登录", Installed: &yes, Version: "5.9.4", ReadOnlyOK: true},
 		{ID: "qoder", Label: "Qoder", Kind: "app", InstallHint: "安装 Qoder 并登录", Installed: &yes, Version: "0.6.0"},
 		{ID: "doubao", Label: "豆包", Kind: "app", InstallHint: "安装豆包并登录", Installed: &no},
@@ -151,7 +151,7 @@ func TestAgentsConnectApps(t *testing.T) {
 		mustLabel(t, tt, text)
 	}
 	saveConnectShot(t, tt, "mac-apps-connect")
-	api.accounts().err = &palapi.AccountError{Code: "login_required", Message: "请先在 App 登录。"}
+	api.accounts().err = &heyaapi.AccountError{Code: "login_required", Message: "请先在 App 登录。"}
 	mustClick(t, tt, "WorkBuddy")
 	waitFor(t, func() bool {
 		a := api.accounts()

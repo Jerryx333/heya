@@ -31,7 +31,7 @@ function transcript(root: string, entries: object[], name = 'session.jsonl'): st
 }
 
 test('turnOutcome reads how a turn ended: finished, interrupted, still running, or too fresh', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-transcript-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-transcript-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const turn = { promptId: 'p1', prompt: 'hello' };
   const done = transcript(root, [prompt('p0', 'earlier'), assistant('m0', 'end_turn', 'OLD', 1),
@@ -41,7 +41,7 @@ test('turnOutcome reads how a turn ended: finished, interrupted, still running, 
   assert.deepEqual(turnOutcome(done, turn, T0 + 70_000), { state: 'complete', text: 'part one\npart two' });
   assert.deepEqual(turnOutcome(done, turn, T0 + 30_000), { state: 'unknown' }, 'a late Stop keeps its own path for 60 seconds');
   assert.deepEqual(turnOutcome(done, turn, T0 + 30_000, 0), { state: 'complete', text: 'part one\npart two' });
-  const marker = `[pal-delivery:v1:${'1'.repeat(32)}]`;
+  const marker = `[heya-delivery:v1:${'1'.repeat(32)}]`;
   const marked = transcript(root, [prompt('p0', 'earlier', 1), prompt('p1', `hello\n\n${marker}`, 2),
     assistant('m1', 'end_turn', 'part one', 5)], 'marked.jsonl');
   assert.deepEqual(turnOutcome(marked, { promptId: null, prompt: 'hello', deliveries: [marker] }, T0 + 70_000), { state: 'complete', text: 'part one' },
@@ -67,11 +67,11 @@ test('turnOutcome reads how a turn ended: finished, interrupted, still running, 
 });
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-reconcile-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-reconcile-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   let clock = T0, serial = 0;
-  const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-x', cwd: home, tokenHash: hashAgentToken(TOKEN) }, clock);
+  const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-x', cwd: home, tokenHash: hashAgentToken(TOKEN) }, clock);
   store.updateAgentSessionIds(row.id, { sessionId: 'session-1', paneId: 'pane', workspaceId: 'ws' });
   store.setAgentSessionStatus(row.id, 'active', clock);
   let agent: { pane_id: string; agent_status: 'idle' | 'working' } | undefined = { pane_id: 'pane', agent_status: 'working' };
@@ -158,7 +158,7 @@ test('a gone agent: a finished turn is delivered at once instead of "interrupted
 });
 
 test('a turn that ends with thinking only: its last words and its commands, or the placeholder when it did nothing', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-trail-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-trail-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const turn = { promptId: 'p1', prompt: '[老板直接发来]\n什么情况' };
   const trail = { text: TURN_123_WORDS, steps: TURN_123_STEPS };
@@ -206,16 +206,16 @@ test('a turn that ends with thinking only: its last words and its commands, or t
 });
 
 test('turnOutcome without a prompt ID finds the turn by its delivery marker', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-transcript-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-transcript-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const sent = '[老板直接发来]\n深入查', marker = `[pal-delivery:v1:${'2'.repeat(32)}]`;
-  const wrapped = `\n\n<pasted_content id="8b77">\n[pal 换了会话] 交接\n\n${sent}\n\n${marker}\n</pasted_content id="8b77">`;
+  const sent = '[老板直接发来]\n深入查', marker = `[heya-delivery:v1:${'2'.repeat(32)}]`;
+  const wrapped = `\n\n<pasted_content id="8b77">\n[heya 换了会话] 交接\n\n${sent}\n\n${marker}\n</pasted_content id="8b77">`;
   const path = transcript(root, [prompt('p1', wrapped, 0), assistant('m1', 'end_turn', '查完了', 1)]);
   assert.deepEqual(turnOutcome(path, { promptId: null, prompt: sent, deliveries: [marker] }, T0 + 70_000), { state: 'complete', text: '查完了' });
   // The words alone, without the marker, no longer find the turn.
-  const other = transcript(root, [prompt('p1', `[pal 换了会话] 引用旧要求：\n不要${sent}`, 0), assistant('m1', 'end_turn', '别的', 1)], 'other.jsonl');
+  const other = transcript(root, [prompt('p1', `[heya 换了会话] 引用旧要求：\n不要${sent}`, 0), assistant('m1', 'end_turn', '别的', 1)], 'other.jsonl');
   assert.deepEqual(turnOutcome(other, { promptId: null, prompt: sent, deliveries: [marker] }, T0 + 70_000), { state: 'unknown' });
-  // A marker quoted mid-line is not the independent marker line pal typed.
+  // A marker quoted mid-line is not the independent marker line heya typed.
   const quoted = transcript(root, [prompt('p1', `请看 ${marker} 这句`, 0), assistant('m1', 'end_turn', '别的', 1)], 'quoted.jsonl');
   assert.deepEqual(turnOutcome(quoted, { promptId: null, prompt: sent, deliveries: [marker] }, T0 + 70_000), { state: 'unknown' });
   // Nor does a tool result quoting the marker become the turn's prompt.
@@ -225,7 +225,7 @@ test('turnOutcome without a prompt ID finds the turn by its delivery marker', t 
 });
 
 test('无提示 ID 的 Stop 只读取后台通知唤起的新一轮', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-transcript-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-transcript-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const earlier = prompt('old', '上一轮');
   const notification = prompt(undefined, '<task-notification>后台任务回报</task-notification>', 2);

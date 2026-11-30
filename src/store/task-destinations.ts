@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { ensureDestinationChanges } from './task-changes.ts';
 
 // Where a task says it left this round (老板决定): done, ask, do or external. The task
-// reports it with `pal task end …` in its own session; the row belongs to this task and to the
+// reports it with `heya task end …` in its own session; the row belongs to this task and to the
 // turn it was said in (the request's rowid), so the owner's next words or any new turn make it
 // stale. `external` counts only while the task still has an unfinished schedule or non-service background work.
 // A database from before the switch keeps its reports on the old rules: when this code first
@@ -49,7 +49,7 @@ function tables(db: DatabaseSync, writing = false): void {
   }
 }
 
-// The switch time: written the first time this code looks at pal.db. A report from
+// The switch time: written the first time this code looks at heya.db. A report from
 // before it is judged by the old rules (text recognition, and only an unfinished plan is asked).
 // A database that cannot be written and has no switch time yet (the checkup reading one this code never ran
 // on) has every report from before it: Infinity.
@@ -93,7 +93,7 @@ export function taskDestinationRound(db: DatabaseSync, taskId: number, round?: n
   return newest ? { round: Number(newest.round), requestId: newest.requestId } : { round: 0, requestId: null };
 }
 
-// `pal task end …` from the task's own session (hook-server.ts): its own task only.
+// `heya task end …` from the task's own session (hook-server.ts): its own task only.
 export function setTaskDestination(db: DatabaseSync, taskId: number, destination: TaskDestination, note: string,
   now = Date.now(), round?: number, item = ''): TaskDestinationRow {
   tables(db, true);

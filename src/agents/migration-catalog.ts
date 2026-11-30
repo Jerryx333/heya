@@ -126,15 +126,15 @@ export function migrationCatalog(store: Store, config: LegacyConfig, aiw: AiwCon
   }
   for (const name of [...new Set([...Object.keys(seats), ...Object.keys(aiw.seats)])].sort()) {
     const seat = seats[name], row = aiw.seats[name] ?? {};
-    const pal = seat && add(name, seat, { ...row, account: undefined }, seat.model ?? (seat.adapter === 'aiw' ? row.model : '@default'), seat.effort);
+    const heya = seat && add(name, seat, { ...row, account: undefined }, seat.model ?? (seat.adapter === 'aiw' ? row.model : '@default'), seat.effort);
     const dispatchSeat = seat && { ...seat, adapter: native(row) ?? 'aiw' as const };
     const dispatched = aiw.seats[name] && add(name, dispatchSeat, row, row.model || '@default', row.effort);
     const ceiling: Mode | undefined = row.require_no_tools === true || row.force_mode === 'text' ? 'text' : row.ro_only === true || row.force_mode === 'ro' ? 'ro' : undefined;
     const alias = (use: Alias['use'], p: Pick) => aliases.push({ name, use, pickKey: pickKey(p), ...(ceiling ? { ceiling } : {}) });
-    if (pal && dispatched && pickKey(pal) !== pickKey(dispatched)) {
-      alias('main', pal); for (const use of ['change', 'check', 'research'] as const) alias(use, dispatched);
-      if (pal.model !== dispatched.model || pal.effort !== dispatched.effort) differences.push({ name, pal: { model: pal.model, effort: pal.effort }, aiw: { model: dispatched.model, effort: dispatched.effort } });
-    } else if (pal || dispatched) alias('*', (pal ?? dispatched)!);
+    if (heya && dispatched && pickKey(heya) !== pickKey(dispatched)) {
+      alias('main', heya); for (const use of ['change', 'check', 'research'] as const) alias(use, dispatched);
+      if (heya.model !== dispatched.model || heya.effort !== dispatched.effort) differences.push({ name, heya: { model: heya.model, effort: heya.effort }, aiw: { model: dispatched.model, effort: dispatched.effort } });
+    } else if (heya || dispatched) alias('*', (heya ?? dispatched)!);
   }
   return { catalog: catalogCapabilities(catalog, { readonly, disabled }), aliases, differences, sources, missing };
 }

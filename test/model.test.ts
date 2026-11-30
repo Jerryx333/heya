@@ -7,7 +7,7 @@ import { rememberSecret } from '../src/security/redact.ts';
 const secret = 'fake-L1-model-key-829';
 const config = (extra: Record<string, unknown> = {}) => validateModel({
   provider: 'openai-responses', modelId: 'offline-model', baseUrl: 'https://example.invalid/v1',
-  apiKeyEnv: 'PAL_L1_TEST_KEY', reasoning: true, ...extra,
+  apiKeyEnv: 'HEYA_L1_TEST_KEY', reasoning: true, ...extra,
 });
 
 test('L1 valid efforts round-trip for both OpenAI APIs and map only the off level', () => {

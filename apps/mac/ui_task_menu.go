@@ -10,9 +10,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // A task's actions ( 第 2 批, 统一设计「任务页」): the ⋯ at the right of
@@ -32,7 +32,7 @@ type taskAction struct {
 // taskActions lists what can be done to task now; header says whether the
 // page's head shows them (Terminal and close live there; a row in the column
 // has no page open).
-func (a *App) taskActions(task palapi.Task, queued int) []taskAction {
+func (a *App) taskActions(task heyaapi.Task, queued int) []taskAction {
 	var list []taskAction
 	open := taskActive(task.Status)
 	if open {
@@ -81,8 +81,8 @@ func (a *App) taskActions(task palapi.Task, queued int) []taskAction {
 // taskLocalDir is the task's whole folder when it is on this Mac:
 // the detail's cwd (the list's dir is only its last name), for the task
 // whose page is loaded; none for a task on another computer or another Mac,
-// nor while pal itself is on another Mac (its local-only pages answer 403).
-func (a *App) taskLocalDir(task palapi.Task) string {
+// nor while heya itself is on another Mac (its local-only pages answer 403).
+func (a *App) taskLocalDir(task heyaapi.Task) string {
 	s := a.state.Snapshot()
 	cwd, machine := task.Cwd, task.Machine
 	if s.Task != nil && s.Task.Task.ID == task.ID {
@@ -92,13 +92,13 @@ func (a *App) taskLocalDir(task palapi.Task) string {
 	if machine != "" || listedComputer(s.Tasks, task) != nil {
 		return ""
 	}
-	return dirHere(cwd, !reviewShown(s)) // not before pal said it is on this Mac
+	return dirHere(cwd, !reviewShown(s)) // not before heya said it is on this Mac
 }
 
-// dirHere is cwd as a folder on this Mac, "" when it is not one or pal is
-// on another Mac or has not yet said it is here (palAway).
-func dirHere(cwd string, palAway bool) string {
-	if cwd == "" || palAway {
+// dirHere is cwd as a folder on this Mac, "" when it is not one or heya is
+// on another Mac or has not yet said it is here (heyaAway).
+func dirHere(cwd string, heyaAway bool) string {
+	if cwd == "" || heyaAway {
 		return ""
 	}
 	if cwd == "~" || strings.HasPrefix(cwd, "~/") {
@@ -129,7 +129,7 @@ func (a *App) revealDir(dir string) {
 // taskMenu gives a task's row its right-click menu: the same list as its
 // page's ⋯. A report row in Needs you has the same menu. It says
 // whether the row is pinned.
-func (a *App) taskMenu(c *ui.Context, row ui.Element, task palapi.Task) bool {
+func (a *App) taskMenu(c *ui.Context, row ui.Element, task heyaapi.Task) bool {
 	queued := len(a.state.Snapshot().Queue.Task(task.ID).Items)
 	kit.MenuOn(c, row, func(m *kit.Menu) {
 		for _, action := range a.taskActions(task, queued) {
@@ -150,7 +150,7 @@ func (a *App) taskMenu(c *ui.Context, row ui.Element, task palapi.Task) bool {
 
 // taskMenuButton is the ⋯ at the right of a task's page head, its menu the
 // same list as the row's right-click.
-func (a *App) taskMenuButton(c *ui.Context, task palapi.Task, queued int) {
+func (a *App) taskMenuButton(c *ui.Context, task heyaapi.Task, queued int) {
 	p := kit.Colors(c.Theme().Dark)
 	open := a.agentMenu("task-menu:" + taskNumber(task.ID))
 	label := locales.TaskMenuMore()

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/report"
+	"heya/apps/mac/internal/report"
 
 	"github.com/egoist/mygo"
 )
@@ -29,8 +29,8 @@ func (a *App) localSettingsStamp() localSettingsStamp {
 }
 
 // watchLocalSettings looks at the theme, appearance, language, task page and crash-report files
-// every two seconds: `pal app theme` or `pal app crash-reports` from a task's
-// AI writes them (`pal app task-page`), and this Heya takes the change at once. Its own
+// every two seconds: `heya app theme` or `heya app crash-reports` from a task's
+// AI writes them (`heya app task-page`), and this Heya takes the change at once. Its own
 // saves change the files too; reading them back changes nothing.
 func (a *App) watchLocalSettings(ctx context.Context) {
 	last := a.localSettingsStamp()

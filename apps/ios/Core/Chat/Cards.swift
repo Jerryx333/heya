@@ -40,7 +40,7 @@ enum CardPhase: Equatable {
     case ended
     /// The owner answered after the round ended; this went out as a new message.
     case answeredLate(String)
-    /// The round ended and pal has since started a new session: the late answer is withdrawn.
+    /// The round ended and heya has since started a new session: the late answer is withdrawn.
     case missed
 
     var isOpen: Bool { self == .open }
@@ -78,7 +78,7 @@ struct CardItem: Equatable, Identifiable {
 
     var key: CardKey { content.key }
     var id: String { key.stringValue }
-    /// The task it belongs to, which answers it on its own page; nil for pal's own.
+    /// The task it belongs to, which answers it on its own page; nil for heya's own.
     var task: Int? {
         if case let .approval(info) = content { return info.task }
         return askingTask

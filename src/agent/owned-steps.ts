@@ -14,7 +14,7 @@ import { taskWorktree } from '../store/task-worktree.ts';
 // are not carded; every one of these cards had been approved. Two kinds:
 // - `git reset --hard` and `git clean` inside the task's own scratch worktree: a linked Git
 //   worktree whose top level is the task's registered worktree, lies under the task's
-//   directory, or is named `<repo>-wt-<task number>`. The live checkout (pal-live) is a linked
+//   directory, or is named `<repo>-wt-<task number>`. The live checkout (heya-live) is a linked
 //   worktree too, so being linked is never enough.
 // - a push written as `cd <dir> && git push <remote> <branch> …` to a non-default, unprotected
 //   branch of the owner's private, non-fork repository. A lone `git push` was already verified
@@ -24,7 +24,7 @@ export type Read = (file: string, args: string[], cwd: string) => Promise<string
 const run = promisify(execFile);
 const read: Read = async (file, args, cwd) => (await run(file, args, { cwd, timeout: 5_000 })).stdout.trim();
 const RESET_RULES = new Set(['git-reset-hard', 'git-clean']);
-// The checkout this daemon runs from (pal-live) is never a task's own, even if registered.
+// The checkout this daemon runs from (heya-live) is never a task's own, even if registered.
 const RUNNING = stableRoot();
 // Absolute, with no `.` or `..` segment: what the shell resolves is then what is checked.
 const plainPath = (path: string) => isAbsolute(path) && !path.split('/').some(part => part === '.' || part === '..');

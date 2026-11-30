@@ -27,7 +27,7 @@ type SwitchNote = { selection: string; was: boolean };
 const SWITCHES_KEPT = 16;
 function readSwitches(store: Store, id: number): SwitchNote[] {
   let note: unknown;
-  try { note = store.readMetadata(switchKey(id)); } catch { /* Written by pal; a broken note undoes nothing. */ }
+  try { note = store.readMetadata(switchKey(id)); } catch { /* Written by heya; a broken note undoes nothing. */ }
   const list = note && typeof note === 'object' && Array.isArray((note as { switches?: unknown }).switches)
     ? (note as { switches: unknown[] }).switches : note ? [note] : [];
   return list.filter((n): n is SwitchNote => !!n && typeof n === 'object' && typeof (n as SwitchNote).selection === 'string')
@@ -38,7 +38,7 @@ function normalKey(key: string): string {
   try {
     const parsed = JSON.parse(key) as unknown;
     if (Array.isArray(parsed) && parsed.length === 3 && typeof parsed[1] === 'string') return JSON.stringify([parsed[0], parsed[1].toLowerCase(), parsed[2]]);
-  } catch { /* Not one pal wrote: compared as it is. */ }
+  } catch { /* Not one heya wrote: compared as it is. */ }
   return key;
 }
 

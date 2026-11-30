@@ -7,14 +7,14 @@ import type { Store } from '../store/index.ts';
 import { HANDOFF_OUTLET } from './rotation.ts';
 import { isTaskLogical, taskIdOf } from './tasks.ts';
 
-// Numbered delivery: pal appends an ASCII marker to the very
+// Numbered delivery: heya appends an ASCII marker to the very
 // text it types into a session's terminal, writes the marker's receipt before
 // typing, and later claims the turn only from the UserPromptSubmit that carries
 // the marker. No shape of the submitted words is compared, and no activity is
 // taken as proof of delivery: a batch is delivered when its own submission
 // names it, and answered when that turn's Stop names the same prompt/turn ID.
 
-export const deliveryMarker = (): string => `[pal-delivery:v1:${randomBytes(16).toString('hex')}]`;
+export const deliveryMarker = (): string => `[heya-delivery:v1:${randomBytes(16).toString('hex')}]`;
 
 export const hasDeliveryMarkers = (text: string): boolean => extractDeliveryMarkers(text).length > 0;
 
@@ -30,7 +30,7 @@ export function unclaimableSentBatch(store: Store, batch: readonly AgentRequest[
 
 // What the owner hears when such a batch's turn ends: it is off the queue, and
 // the reply (if any) went to the default outlet because no turn named the batch.
-export const UPGRADE_BATCH_UNCLAIMED = '这批消息是升级前送进终端的，pal 认不出它属于哪一轮；这一轮已经结束，结果未知，没有自动重做；需要的话请重发。';
+export const UPGRADE_BATCH_UNCLAIMED = '这批消息是升级前送进终端的，heya 认不出它属于哪一轮；这一轮已经结束，结果未知，没有自动重做；需要的话请重发。';
 
 // A pure lookup for ownTurn ( rebinding): which of the prompt's markers were
 // written for this very session row and start generation. A marker of another

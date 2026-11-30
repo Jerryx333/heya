@@ -17,11 +17,11 @@
 |---|---|---|
 | 读源 | `src/agent/usage.ts`（扩） | 账本行多留 `declared`、`kind`、`session`、`run_dir`，新读法不影响现有任务用量 |
 | 读源 | `src/agent/today-turns.ts`（新） | 对话记录 → 每轮 `[start,end)`：Claude 从真实用户输入到本轮最后一条回复（排除 sidechain、isMeta、tool_result、压缩摘要）；有 `turn_duration` 时用它校准；Codex 用 `task_started`/`task_complete`/`turn_aborted`。正在进行的轮算到 now；会话已不活跃又没有结束标记的，停在最后一条记录 |
-| 读源 | `src/agent/today-sources.ts`（新） | 只收**本实例**的会话：从本 PAL_HOME 的 `agent_sessions` 建索引（含轮换前的会话、主聊天）；账本按 session 过滤；inflight（`state/inflight/*.json`，进程还活着才算）；approvals 按 callId `agent:<行号>:<会话UUID>:<tool_use>` 的第三段对会话 |
+| 读源 | `src/agent/today-sources.ts`（新） | 只收**本实例**的会话：从本 HEYA_HOME 的 `agent_sessions` 建索引（含轮换前的会话、主聊天）；账本按 session 过滤；inflight（`state/inflight/*.json`，进程还活着才算）；approvals 按 callId `agent:<行号>:<会话UUID>:<tool_use>` 的第三段对会话 |
 | 计算 | `src/agent/today.ts`（新，纯函数） | `machineDay(sources, window)`、`mergeDays(days)`；只吃数组，不碰文件 |
 | App 接口 | `src/channels/app/today-routes.ts`（新） | `GET /app/today` → `TodayView`；30 秒缓存，并发请求共用一次计算 |
 | 电脑接口 | `src/computers/routes.ts`（加一条） | `GET /api/computer/today?from&to` → 本机 `MachineDay`；只报本机，不再去问别的电脑 |
-| Mac | `apps/mac/ui_today.go`、`ui_today_clock.go`（新）、`internal/palapi` 加类型 | 左栏「要事」下加「今天」；三卡、表盘、排行；文案进 `locales/{zh-Hans,en}.json` |
+| Mac | `apps/mac/ui_today.go`、`ui_today_clock.go`（新）、`internal/heyaapi` 加类型 | 左栏「要事」下加「今天」；三卡、表盘、排行；文案进 `locales/{zh-Hans,en}.json` |
 
 改完同步 `docs/spec/app.md`、`docs/app-api.md`、`apps/mac/docs/feature-map.md`。
 
@@ -85,7 +85,7 @@
 |---|---|
 | 1 | `test/today.test.ts`：用手工样例，另写一个逐秒枚举的参考算法复算卡片、每格、排行、最忙，并验守恒（各圈格和=圈用时；H+W+P=T；结果各类之和=尝试数）。Mac `TestTodayShots` 截图，和 C1.png 对照 |
 | 2 | 刷新后新建 inflight，推进假时钟 60 秒，页面数据里出现；终态落账本后不翻倍；进程已退出的 inflight 不算 |
-| 3 | 空 PAL_HOME：只有 Heya 圈、不报错；23:59–00:01 的单各算一分钟；昨天弹出、今天批的卡；两份 PAL_HOME 共用一本账本，各认自己的会话，合计不翻倍；只干 2 秒的家进「其他」，正在跑的保留 |
+| 3 | 空 HEYA_HOME：只有 Heya 圈、不报错；23:59–00:01 的单各算一分钟；昨天弹出、今天批的卡；两份 HEYA_HOME 共用一本账本，各认自己的会话，合计不翻倍；只干 2 秒的家进「其他」，正在跑的保留 |
 | 4 | 用这台真实规模的数据测 `machineDay` 冷读、热读耗时；daemon 开页前后量内存和 CPU，写进证据页 |
 | 5 | 假电脑：两台合并；超时走缓存并显示时间；404；时钟快 5 分钟被拉正；镜像审批卡不重复 |
 

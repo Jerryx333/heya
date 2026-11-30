@@ -1,5 +1,5 @@
 // Where a new task's session runs when not on this Mac (startTask): a registered SSH
-// computer, or another pal of the owner's that takes the task whole.
+// computer, or another heya of the owner's that takes the task whole.
 import { isPeerMachine, peerOf } from '../computers/machine.ts';
 import type { Seat } from '../config/index.ts';
 import { resolveName } from '../agents/aliases.ts';
@@ -11,25 +11,25 @@ import type { ModelRef, Selection } from '../models/types.ts';
 import type { TaskStartDeps } from './tasks.ts';
 
 // What only this Mac can run: a seat on one of its accounts, or one reaching its model through this
-// Mac's own tunnel (endpoint, the local Qwen): another Mac's pal has neither and would put the task on its
+// Mac's own tunnel (endpoint, the local Qwen): another Mac's heya has neither and would put the task on its
 // main instead, a metered API account there.
 export const boundHere = (seat: Seat | undefined): boolean => seat?.account !== undefined || seat?.endpoint !== undefined;
-// A local model only (no account of this Mac's): another pal with a same-named seat of its own reaches the model
-// directly, so a task the owner put on that pal may run it there, and nothing else stands in for it.
+// A local model only (no account of this Mac's): another heya with a same-named seat of its own reaches the model
+// directly, so a task the owner put on that heya may run it there, and nothing else stands in for it.
 export const ownModelThere = (seat: Seat | undefined): boolean => seat?.endpoint !== undefined && seat.account === undefined;
-// A seat no other pal of the owner's may take a task on (New task greys those computers or that model out
-// beforehand): one only this Mac can run, unless it is a local model the other pal has too.
+// A seat no other heya of the owner's may take a task on (New task greys those computers or that model out
+// beforehand): one only this Mac can run, unless it is a local model the other heya has too.
 export const hereOnly = (seat: Seat | undefined): boolean => (seat?.adapter === 'native-api' || seat?.adapter === 'agy') || (boundHere(seat) && !ownModelThere(seat));
 
 export type PlacedSelection = { selection: Selection; kind: 'claude' | 'codex'; model?: string };
 // What a new task's seat, model and tier mean as the contract every computer knows, converted the
 // way New task's exact table does (channels/app/task-options-routes.ts exactTask, models/bindings.ts): a
-// model identity and a tier, bound here to this Mac's account. A task placed on another pal must carry it:
-// that pal starts the runtime the model needs (start-exact) instead of this Mac's default kind, and Heya can
+// model identity and a tier, bound here to this Mac's account. A task placed on another heya must carry it:
+// that heya starts the runtime the model needs (start-exact) instead of this Mac's default kind, and Heya can
 // change the model there. Null: no conversion, so it stays here rather than go over as a guess.
 export function placedSelection(payload: Record<string, unknown>, deps: TaskStartDeps): PlacedSelection | null {
-  const live = liveModels(deps.store, deps.palHome);
-  // The native runtime and a local model are this Mac's own: another pal has no same-named thing to run.
+  const live = liveModels(deps.store, deps.heyaHome);
+  // The native runtime and a local model are this Mac's own: another heya has no same-named thing to run.
   const there = live.bindings.filter(binding => {
     const runner = live.catalog[binding.pick.agent]?.runner;
     return (runner === 'claude' || runner === 'codex') && deps.kinds.includes(runner) && binding.selection.model.ns !== 'local';
@@ -77,12 +77,12 @@ export function placedSelection(payload: Record<string, unknown>, deps: TaskStar
 
 // `machine`: the session runs on that Mac, in a directory of that Mac (its
 // tasks directory by default); none of it is checked or snapshotted here.
-// It reaches pal through its own bin/pal shim, so the prompt names that one.
+// It reaches heya through its own bin/heya shim, so the prompt names that one.
 // The owner's images and files stay in this Mac's inbox; the first turn names them by that path
 // and the router copies them over first, as for every later turn (remoteAttachments).
 // `attachments`: their sizes in bytes, which decide whether they all fit the first envelope.
 export function remoteTask(payload: Record<string, unknown>, deps: TaskStartDeps, attachments: readonly number[]):
-  { payload: Record<string, unknown>; machine?: string; cwd?: string; palBin?: string; peer?: string; pinned?: { name: string }; selection?: Selection } | { error: string } {
+  { payload: Record<string, unknown>; machine?: string; cwd?: string; heyaBin?: string; peer?: string; pinned?: { name: string }; selection?: Selection } | { error: string } {
   // A seat only this Mac can run (boundHere) runs here: another Mac has its own sign-ins and tunnels.
   const seat = typeof payload.seat === 'string' ? deps.seats?.[payload.seat] : undefined;
   const bound = payload.kind === 'native-api' || payload.kind === 'agy' || seat?.adapter === 'agy' || boundHere(seat);
@@ -91,10 +91,10 @@ export function remoteTask(payload: Record<string, unknown>, deps: TaskStartDeps
   const device = typeof payload.machine === 'string' && payload.machine !== 'local' && !isPeerMachine(payload.machine) ? deps.peerNamed?.(payload.machine) : undefined;
   if (device) payload = { ...payload, machine: `peer:${device}` };
   const named = payload.machine;
-  // A local model, sent to another pal the owner named: that pal runs its own same-named seat or refuses (handoff `exact`).
+  // A local model, sent to another heya the owner named: that heya runs its own same-named seat or refuses (handoff `exact`).
   const ownCopy = isPeerMachine(typeof named === 'string' ? named : undefined) && ownModelThere(seat);
   if (bound && !ownCopy && named !== undefined && named !== 'local') return { error: 'machine-account' };
-  // Another pal of the owner's named by the owner (New task's 电脑): there or not at all, never placed elsewhere.
+  // Another heya of the owner's named by the owner (New task's 电脑): there or not at all, never placed elsewhere.
   if (isPeerMachine(typeof named === 'string' ? named : undefined)) {
     const { machine: _, ...here } = payload, machine = named as string;
     const pinned = deps.pin ? deps.pin({ title: payload.title, prompt: payload.prompt, cwd: payload.cwd, attachments }, peerOf(machine)) : { error: 'computer-off' };
@@ -107,11 +107,11 @@ export function remoteTask(payload: Record<string, unknown>, deps: TaskStartDeps
       ...(placed.selection.effort ? { effort: placed.selection.effort } : {}) }, peer: machine, pinned, selection: placed.selection };
   }
   if (payload.machine === undefined || payload.machine === 'local') {
-    // `--machine local` pins it here; with no --machine at all pal may move it.
+    // `--machine local` pins it here; with no --machine at all heya may move it.
     const { machine: _, ...here } = payload;
     const auto = payload.machine === undefined && !bound ? deps.place?.({ title: payload.title, prompt: payload.prompt, cwd: payload.cwd, attachments, ...(deps.parent ? { parent: deps.parent } : {}) }) : undefined;
-    // Another pal of the owner's takes it whole (computers/handoff.ts). It must travel exact: the
-    // selection is what that pal binds to its own account and runtime, and what Heya changes there.
+    // Another heya of the owner's takes it whole (computers/handoff.ts). It must travel exact: the
+    // selection is what that heya binds to its own account and runtime, and what Heya changes there.
     // No selection: it stays here, never goes as this Mac's default kind with a model that kind cannot run.
     if (auto && isPeerMachine(auto)) {
       const placed = placedSelection(payload, deps);

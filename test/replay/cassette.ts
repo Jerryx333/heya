@@ -2,22 +2,22 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { secretSpans } from '../../src/security/secrets.ts';
 
-// A cassette: one recorded pal flow at the agent-process boundary (docs/spec/operations.md
-// 「录制回放」). pal's calls to hc (herdr-core's JSON-RPC) and what the agent sent
+// A cassette: one recorded heya flow at the agent-process boundary (docs/spec/operations.md
+// 「录制回放」). heya's calls to hc (herdr-core's JSON-RPC) and what the agent sent
 // back (hook runs, transcript lines), in order. Read-only once written: the hash
 // covers everything but itself, and the size limits keep a database, a log or a
 // whole directory out.
-export const SCHEMA = 'pal.cassette.v1';
+export const SCHEMA = 'heya.cassette.v1';
 export const FILE_LIMIT = 512 * 1024;
 export const FRAME_LIMIT = 64 * 1024;
 
 // Calls that change the terminal are matched in order; reads answer from the
-// latest recorded state, as often as pal asks.
+// latest recorded state, as often as heya asks.
 export const QUERIES = new Set(['terminal.get', 'terminal.read', 'server.status']);
 
 export type Reply = { result?: unknown; error?: unknown };
 export type Frame =
-  // `seen`: how many messages pal had sent the owner by then; the owner answers what they saw.
+  // `seen`: how many messages heya had sent the owner by then; the owner answers what they saw.
   | { t: 'owner'; id: string; content: string; seen?: number }
   | { t: 'approve'; decision: 'approve' | 'reject' }
   | ({ t: 'call'; method: string; params: Record<string, unknown> } & Reply)
@@ -25,7 +25,7 @@ export type Frame =
   | { t: 'hook'; n: number; argv: string[]; payload: unknown }
   | { t: 'hook-end'; n: number; stdout: string; code: number }
   | { t: 'transcript'; file: string; append: string };
-// The final state in pal.db, compared row by row.
+// The final state in heya.db, compared row by row.
 export type Expect = Record<string, Record<string, unknown>[]>;
 export type Cassette = {
   schema: typeof SCHEMA; name: string; kind: 'claude' | 'codex' | 'agy'; cli: string; recorded: string;
@@ -91,7 +91,7 @@ export function loadCassette(path: string): Cassette {
 }
 
 // Machine-specific strings out, placeholders in; the same mapping normalizes
-// what pal sends on replay, and its inverse fills in what the agent sent.
+// what heya sends on replay, and its inverse fills in what the agent sent.
 export type Places = [real: string, placeholder: string][];
 const longestFirst = (places: Places) => [...places].filter(([real]) => real.length > 0).sort((a, b) => b[0].length - a[0].length);
 // Claude names a project directory after its cwd, `/` and `.` as `-`.
@@ -111,15 +111,15 @@ function mapStrings(value: unknown, map: (text: string) => string): unknown {
   }
   return value;
 }
-// Values pal makes afresh on every run: compared by shape only.
+// Values heya makes afresh on every run: compared by shape only.
 const VOLATILE: [RegExp, string][] = [
   [/\b[a-f0-9]{64}\b/g, '<HEX64>'],
   [/\b[a-f0-9]{32}\b/g, '<HEX32>'],
   [/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g, '<TIME>'],
   [/\b1[6-9]\d{11}\b/g, '<MS>'],
 ];
-// `volatile` also masks run-to-run values: for what pal sends, which replay
-// compares. What the agent sent keeps them, since pal reads them back.
+// `volatile` also masks run-to-run values: for what heya sends, which replay
+// compares. What the agent sent keeps them, since heya reads them back.
 export function scrub(value: unknown, places: Places, volatile = true): unknown {
   return mapStrings(value, text => {
     text = replaceAll(text, places, 0);
@@ -136,8 +136,8 @@ export function scrubFrame(frame: Frame, places: Places): Frame {
     }
     case 'hook-end': return { ...frame, stdout: scrub(frame.stdout, places) as string };
     // What the agent sent keeps its own values, but the delivery marker in it  is
-    // pal's, fresh every run: named <HEX32> as in what pal typed, and filled in by the player.
-    default: return mapStrings(scrub(frame, places, false), text => text.replace(/\[pal-delivery:v1:[0-9a-f]{32}\]/g, '[pal-delivery:v1:<HEX32>]')) as Frame;
+    // heya's, fresh every run: named <HEX32> as in what heya typed, and filled in by the player.
+    default: return mapStrings(scrub(frame, places, false), text => text.replace(/\[heya-delivery:v1:[0-9a-f]{32}\]/g, '[heya-delivery:v1:<HEX32>]')) as Frame;
   }
 }
 export function fill(value: unknown, places: Places): unknown {

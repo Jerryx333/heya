@@ -181,7 +181,7 @@ test('an interrupted database backup cannot be silently accepted for cutover', t
   const f = fixture(t);
   const home = join(f.home, 'backup');
   mkdirSync(home, { recursive: true });
-  writeFileSync(join(home, 'pal.pre-agents.db'), 'partial');
+  writeFileSync(join(home, 'heya.pre-agents.db'), 'partial');
   f.config.seats = { custom: { adapter: 'codex', label: 'Custom', model: 'model', private: true, cost: 'paid', canMain: true, canLead: true } };
   f.config.agent!.seat = 'custom';
   f.aiw.seats = { custom: { kind: 'cli', adapter: 'codex', bin: '/example/custom', model: 'model', argv_rw: ['write'], argv_ro: ['read'] } };
@@ -198,9 +198,9 @@ test('each fresh cutover preserves the latest database even after an earlier bac
   f.aiw.seats = { custom: { kind: 'cli', adapter: 'codex', bin: '/example/custom', model: 'model', argv_rw: ['write'], argv_ro: ['read'] } };
   writeFileSync(f.inputs.configPath, JSON.stringify(f.config));
   mkdirSync(join(f.home, 'backup'));
-  f.store.backup(join(f.home, 'backup/pal.pre-agents.db'));
+  f.store.backup(join(f.home, 'backup/heya.pre-agents.db'));
   const task = f.store.createAgentTask({ title: 'After old backup', kind: 'codex', seat: 'custom', model: 'model', effort: null, cwd: f.home, outlet: 'test' }, () => 'test');
   cutoverAgents(f.store, f.inputs, { version: 1, capabilities: ['tool-templates-v1'], tools: {} });
-  const db = new DatabaseSync(join(f.home, 'backup/pal.pre-agents.db'), { readOnly: true });
+  const db = new DatabaseSync(join(f.home, 'backup/heya.pre-agents.db'), { readOnly: true });
   try { assert.ok(db.prepare('SELECT id FROM agent_tasks WHERE id=?').get(task.id)); } finally { db.close(); }
 });

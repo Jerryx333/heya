@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HEAL_AFTER_MS, HEAL_AGAIN_MS, healHost, healHosts, RemoteHeal, type Ensure } from '../src/computers/heal.ts';
 
-// a quiet computer whose pal is not loaded there any more is loaded again over SSH.
+// a quiet computer whose heya is not loaded there any more is loaded again over SSH.
 const ID = 'd_Sv4x0R4xAAAA';
 const ssh = [{ name: 'example-mac-b', host: 'example-mac-b', peer: 'example-userdeMacBook-Pro' }];
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function rig(lastOk: number | undefined, out = 'ai.pal.peer-daemon started', code: number | null = 0) {
+function rig(lastOk: number | undefined, out = 'ai.heya.peer-daemon started', code: number | null = 0) {
   let now = 0;
   const hosts: string[] = [], logs: string[] = [];
   const row = { id: ID, name: 'example-userdeMacBook-Pro', mode: 'peer', lastOk, lastHeard: undefined as number | undefined };
@@ -26,7 +26,7 @@ test('heal: two quiet minutes after a good pull, one SSH ensure; logged with wha
   r.at(HEAL_AFTER_MS); r.heal.check(); r.heal.check();
   await flush();
   assert.deepEqual(r.hosts, ['example-mac-b'], 'once per outage');
-  assert.deepEqual(JSON.parse(r.logs[0]!), { event: 'computer-heal', computer: ID.slice(0, 8), host: 'example-mac-b', result: 'started', out: 'ai.pal.peer-daemon started' });
+  assert.deepEqual(JSON.parse(r.logs[0]!), { event: 'computer-heal', computer: ID.slice(0, 8), host: 'example-mac-b', result: 'started', out: 'ai.heya.peer-daemon started' });
   r.at(HEAL_AFTER_MS + HEAL_AGAIN_MS - 1); r.heal.check();
   r.at(HEAL_AFTER_MS + HEAL_AGAIN_MS); r.heal.check();
   await flush();
@@ -34,7 +34,7 @@ test('heal: two quiet minutes after a good pull, one SSH ensure; logged with wha
 });
 
 test('heal: back again resets it; a new outage is tried at once', async () => {
-  const r = rig(0, 'ai.pal.peer-daemon running');
+  const r = rig(0, 'ai.heya.peer-daemon running');
   r.at(HEAL_AFTER_MS); r.heal.check(); await flush();
   r.row.lastOk = HEAL_AFTER_MS + 1000; r.at(HEAL_AFTER_MS + 2000); r.heal.check();
   r.at(2 * HEAL_AFTER_MS + 1000); r.heal.check(); await flush();
@@ -51,7 +51,7 @@ test('heal: a Mac already off when we started is tried two minutes after our sta
 });
 
 test('heal: heal.json names the other Mac of a pair by device id, for healing only', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-heal-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-heal-'));
   try {
     assert.deepEqual(healHosts(home), []);
     writeFileSync(join(home, 'heal.json'), JSON.stringify({ computers: [{ computer: ID, host: 'example-mac-a' }, { computer: 'x', host: '-oProxyCommand=y' }, { host: 'z' }] }));
@@ -79,10 +79,10 @@ test('heal: ssh that cannot connect and a daemon that will not load are told apa
   const down = rig(0, 'ssh: connect to host example-mac-b port 22: Operation timed out', 255);
   down.at(HEAL_AFTER_MS); down.heal.check(); await flush();
   assert.equal(JSON.parse(down.logs[0]!).result, 'ssh-failed');
-  const stuck = rig(0, 'ai.pal.peer-daemon failed', 1);
+  const stuck = rig(0, 'ai.heya.peer-daemon failed', 1);
   stuck.at(HEAL_AFTER_MS); stuck.heal.check(); await flush();
   assert.equal(JSON.parse(stuck.logs[0]!).result, 'failed');
-  const held = rig(0, 'ai.pal.peer-daemon skipped:standby-active');
+  const held = rig(0, 'ai.heya.peer-daemon skipped:standby-active');
   held.at(HEAL_AFTER_MS); held.heal.check(); await flush();
   assert.equal(JSON.parse(held.logs[0]!).result, 'skipped');
 });

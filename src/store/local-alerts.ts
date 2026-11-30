@@ -6,24 +6,24 @@ import { redact } from '../security/redact.ts';
 import type { Store } from './index.ts';
 
 // Alerts from the owner's own background scripts on this Mac (launchd jobs, no agent
-// session, no PAL_AGENT_TOKEN), straight into 待处理 on Heya's 要事 page. `pal alert <key> <title> <body>` writes them into pal.db itself: no
+// session, no HEYA_AGENT_TOKEN), straight into 待处理 on Heya's 要事 page. `heya alert <key> <title> <body>` writes them into heya.db itself: no
 // listener, no new port, nothing a LAN or tunnel client can reach. Who may write is who
-// may write ~/.pal (0700): this Mac's same user, as with every other `pal` command that
-// opens the store. The message goes out like pal's own notices (outbox → the owner's
+// may write ~/.heya (0700): this Mac's same user, as with every other `heya` command that
+// opens the store. The message goes out like heya's own notices (outbox → the owner's
 // outlet); it is never a request to the main session, so no model is called.
 // Its source `local-alert:<key>:<ms>` makes it an alert (categories.ts ALERT_SOURCE)
 // that stands until 知道了 or a day on (highlights.ts STANDING_ALERT).
 
 // The whole check is that only this user can write the state directory: refuse unless
-// ~/.pal (PAL_HOME) is a real directory this user owns with no group or other access,
-// and pal.db, when there, is this user's too (codex-sol review of). Redaction is
+// ~/.heya (HEYA_HOME) is a real directory this user owns with no group or other access,
+// and heya.db, when there, is this user's too (codex-sol review of). Redaction is
 // by shape plus what this process knows: the daemon's registered secrets (keychain,
-// tokens) are not loaded here, as with every other `pal` command that writes the store.
+// tokens) are not loaded here, as with every other `heya` command that writes the store.
 export function privateHome(home: string, uid = process.getuid?.()): boolean {
   try {
     const dir = lstatSync(home);
     if (!dir.isDirectory() || uid === undefined || dir.uid !== uid || (dir.mode & 0o077) !== 0) return false;
-    for (const name of ['pal.db', 'pal.db-wal', 'pal.db-shm']) {
+    for (const name of ['heya.db', 'heya.db-wal', 'heya.db-shm']) {
       let file;
       try { file = lstatSync(join(home, name)); } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue; return false; }
       if (!file.isFile() || file.uid !== uid) return false;
@@ -67,7 +67,7 @@ function table(store: Store, name: AlertTable): void {
     CREATE INDEX IF NOT EXISTS ${name}_key ON ${name}(key, createdAt)`);
 }
 
-// `outlet`: the owner's outlet pal's own notices go to (the App when configured, else
+// `outlet`: the owner's outlet heya's own notices go to (the App when configured, else
 // the Discord home channel or DM); the store must record events on it (setEventOutlets).
 export function enqueueLocalAlert(store: Store, input: AlertInput & { outlet: string; task?: number; actions?: string[] }, now = Date.now()): LocalAlertResult {
   return enqueueAlert(store, input, 'local_alerts', now, (source, content) =>

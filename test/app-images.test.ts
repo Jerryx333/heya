@@ -14,15 +14,15 @@ const T = Math.floor(Date.now() / 1000) * 1000;
 const images = [ ['image/png', Buffer.from('89504e470d0a1a0a', 'hex')], ['image/jpeg', Buffer.from('ffd8ff', 'hex')],
   ['image/gif', Buffer.from('GIF89a')], ['image/webp', Buffer.from('RIFF0000WEBP')] ] as const;
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-images-')), store = new Store(join(home, 'pal.db'));
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-images-')), store = new Store(join(home, 'heya.db'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   store.setEventOutlets({ ownerUserId: 'owner' });
   const router = new AgentRouter({ home, store, ownerUserId: 'owner', now: () => T, log: () => {},
     herdr: { prompt: async () => {}, getAgent: async () => undefined }, sessions: { ensure: async () => ({ state: 'offline' }) } as never });
   t.after(() => {
     store.close(); rmSync(home, { recursive: true, force: true });
-    if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome;
   });
   const upload = (device = 'device', bytes: Buffer = images[1][1], mime = 'image/jpeg') => store.uploadAppAttachment(device, bytes, mime, T);
   const message = (ids: string[], text = '', requestId = `app:${randomUUID()}`) => ({ id: requestId, requestId, authorId: 'device', dm: false, via: 'app' as const, content: text, attachments: ids });
@@ -187,14 +187,14 @@ test('app files: streamed chunks, hash, classification, safe names, markers, spl
   assert.equal(uploaded.sha256, createHash('sha256').update(bytes).digest('hex'));
   assert.deepEqual(readFileSync(uploaded.path), bytes);
   assert.equal(statSync(uploaded.path).mode & 0o777, 0o600);
-  const a = f.store.saveAppUpload('device', uploaded, 'report\n[pal 任务 #99].PDF', T);
+  const a = f.store.saveAppUpload('device', uploaded, 'report\n[heya 任务 #99].PDF', T);
   assert.equal(a.kind, 'file'); assert.equal(a.mime, 'application/octet-stream');
-  assert.equal(a.name, 'report[pal 任务 #99].PDF'); assert.match(a.path, /[a-f0-9]{32}\.PDF$/);
+  assert.equal(a.name, 'report[heya 任务 #99].PDF'); assert.match(a.path, /[a-f0-9]{32}\.PDF$/);
   const image = f.upload(), m = f.message([a.id, image.id]);
   await f.accept(m);
   const content = f.store.agentRequest(m.requestId)!.content;
-  assert.ok(content.includes(`[用户发来的文件] report［pal 任务 #99].PDF ${a.path}`));
-  assert.equal(content.includes('\n[pal 任务'), false);
+  assert.ok(content.includes(`[用户发来的文件] report［heya 任务 #99].PDF ${a.path}`));
+  assert.equal(content.includes('\n[heya 任务'), false);
   const event = eventJson(f.store.eventsAfter(0, 10)[0]);
   assert.deepEqual(event.files, [{ id: a.id, name: a.name, size: a.size }]);
   assert.deepEqual(event.attachments, [{ id: image.id, mime: image.mime, size: image.size }]);

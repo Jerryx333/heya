@@ -1,6 +1,6 @@
 // Package features is what a feature module gets from Heya on the Mac
 // (docs/design/app.md「功能模块」): its own service on this Mac, through
-// pal, signed as everything else, and the look. A feature uses this and
+// heya, signed as everything else, and the look. A feature uses this and
 // mygo's ui, nothing of the chat, the tasks or the app's state; boundary_test.go
 // checks that, as scripts/feature-boundary.ts does for the iPhone.
 package features
@@ -9,12 +9,12 @@ import (
 	"context"
 	"errors"
 	"os"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 	"path/filepath"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // Context is a feature's way to its service and to the window. Get and Post
@@ -76,7 +76,7 @@ type Page interface {
 	Hidden()
 }
 
-// Feature is one built into Heya: its name in pal's app.plugins, its row in
+// Feature is one built into Heya: its name in heya's app.plugins, its row in
 // the left column's Apps group, and its page.
 type Feature struct {
 	Name          string
@@ -94,12 +94,12 @@ type Feature struct {
 }
 
 // ErrBadAnswer is a service's answer not in the shape the feature reads.
-var ErrBadAnswer = palapi.ErrBadResponse
+var ErrBadAnswer = heyaapi.ErrBadResponse
 
 // Status is the HTTP status the feature's own service answered with, when
 // that is why the call failed (0 otherwise).
 func Status(err error) int {
-	var api *palapi.Error
+	var api *heyaapi.Error
 	if errors.As(err, &api) {
 		return api.Status
 	}
@@ -108,7 +108,7 @@ func Status(err error) int {
 
 // Code returns the service's protocol error code, never its displayed words.
 func Code(err error) string {
-	var api *palapi.Error
+	var api *heyaapi.Error
 	if errors.As(err, &api) {
 		return api.Code
 	}
@@ -117,7 +117,7 @@ func Code(err error) string {
 
 // FailureKind classifies failures without comparing their displayed descriptions.
 func FailureKind(err error) string {
-	var transport *palapi.TransportError
+	var transport *heyaapi.TransportError
 	switch {
 	case Status(err) == 502 && Code(err) == "plugin-down":
 		return "down"

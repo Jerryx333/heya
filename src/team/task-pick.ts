@@ -26,7 +26,7 @@ import { privacyOptions } from './context.ts';
 import { orderAttachment } from '../agent/order-attachment.ts';
 import { storeHome, orderPreflightVersion } from '../agent/task-orders.ts';
 import { environmentNeeds, deliveryTarget, unmetEnvironment, needsWorktree, gitPreflight } from './work-preflight.ts';
-import { inPalHome } from './work-paths.ts';
+import { inHeyaHome } from './work-paths.ts';
 import type { ModelSeat } from './types.ts';
 import { dispatchDirectoryHolder } from '../agent/dispatch-directory.ts';
 import { plainLine } from '../agent/progress.ts';
@@ -90,8 +90,8 @@ export function taskPickCommand(deps: PickDeps, session: AgentSession, payload: 
   const dir = payload.dir === undefined ? task.cwd : payload.dir;
   try { if (!validPickDir(dir) || !statSync(dir).isDirectory()) throw new Error('invalid'); }
   catch { return { ok: false, error: 'pick-dir-invalid', message: '--dir 须是已存在的派单工作目录绝对路径。' }; }
-  const palHome = storeHome(store);
-  if (payload.dir !== undefined && inPalHome(dir, palHome)) return { ok: false, error: 'pick-dir-private', message: '--dir 不能是 PAL_HOME 或其子目录，请使用项目目录或独立工作树。' };
+  const heyaHome = storeHome(store);
+  if (payload.dir !== undefined && inHeyaHome(dir, heyaHome)) return { ok: false, error: 'pick-dir-private', message: '--dir 不能是 HEYA_HOME 或其子目录，请使用项目目录或独立工作树。' };
   if (payload.review !== undefined && typeof payload.review !== 'boolean' || payload.noNet !== undefined && typeof payload.noNet !== 'boolean'
     || payload.need !== undefined && (!Array.isArray(payload.need) || !payload.need.length || payload.need.some(n => typeof n !== 'string' || !/^[a-z]+$/.test(n)))) return { ok: false, error: 'pick-invalid' };
   const review = dispatchNeedsReview(payload.review === true), need = payload.need as string[] | undefined ?? (review ? [] : ['write']);
@@ -127,9 +127,9 @@ export function taskPickCommand(deps: PickDeps, session: AgentSession, payload: 
   const readonly = review || !need.includes('write');
   const requirements = order && !readonly ? environmentNeeds(order) : [];
   const git = gitPreflight(requirements, dir, readonly);
-  const deliver = deliveryTarget(requirements, dir, undefined, palHome);
+  const deliver = deliveryTarget(requirements, dir, undefined, heyaHome);
   const unmet = (seat: ModelSeat) => unmetEnvironment(requirements, seat, table.seats[seat.dispatchNames?.[lane] ?? seat.seat],
-    { cwd: dir, readonly, noNet: payload.noNet === true, deliver, palHome, git });
+    { cwd: dir, readonly, noNet: payload.noNet === true, deliver, heyaHome, git });
   const result = pickWork({ roster, lane, order: choice.seats, need, review, crossVendor, by: choice.by === 'off' ? undefined : choice.by,
         // The execution's history tells a review which vendor wrote; it does not order the reviewers.
     writerMaker: history?.last?.maker, previous: !review && history?.last ? { seat: history.last.seat, failures: history.failures } : undefined,

@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The lock is a row of New task's options card: a click on the row or
@@ -15,7 +15,7 @@ func TestNewTaskLockRowTurnsOnce(t *testing.T) {
 	h.waitReady(t)
 	h.waitUntil(t, "座位状态", func(s appstate.Snapshot) bool { return s.SeatStatus != nil && len(s.Seats) > 0 })
 	h.a.sel, h.a.newSeat = selNew, "claude-opus"
-	options := &palapi.TaskLockOptions{Makers: []palapi.TaskLockChoice{{Maker: "anthropic", Label: "Anthropic", Lead: []string{"claude-opus"}}}}
+	options := &heyaapi.TaskLockOptions{Makers: []heyaapi.TaskLockChoice{{Maker: "anthropic", Label: "Anthropic", Lead: []string{"claude-opus"}}}}
 	h.a.lock = newTaskLock{options: options}
 	tt := ui.NewTester(h.a.mainView, 1000, 760)
 	tt.Frame()

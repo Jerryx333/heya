@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The demo's words are made up, all of them: no real person, Mac,
@@ -38,7 +38,7 @@ func seed(now time.Time) *world {
 	w := &world{tasks: map[int64]*task{}, nextID: 21, files: map[string]string{}, circle: newCircle(), seatModels: map[string]seatModel{}}
 	ago := func(d time.Duration) time.Time { return now.Add(-d) }
 
-	photos := &task{t: palapi.Task{ID: 21, Title: "旅行照片按地点整理", Status: "idle", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(26 * time.Hour)), Dir: "Pictures"}}
+	photos := &task{t: heyaapi.Task{ID: 21, Title: "旅行照片按地点整理", Status: "idle", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(26 * time.Hour)), Dir: "Pictures"}}
 	photos.say(ago(26*time.Hour), "owner", "把相册里这次日本旅行的照片按城市分好文件夹，重复的挑一张留下。")
 	photos.plan("按拍摄地点分城市", "找出重复和连拍", "每组留一张最清楚的", "整理成文件夹")
 	photos.tick(4)
@@ -46,7 +46,7 @@ func seed(now time.Time) *world {
 	photos.seen = photos.t.LatestReport
 	w.add(photos)
 
-	downloads := &task{t: palapi.Task{ID: 22, Title: "整理下载文件夹", Status: "idle", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(5 * time.Hour)), Dir: "Downloads"}}
+	downloads := &task{t: heyaapi.Task{ID: 22, Title: "整理下载文件夹", Status: "idle", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(5 * time.Hour)), Dir: "Downloads"}}
 	downloads.say(ago(5*time.Hour), "owner", "下载文件夹太乱了，按类型分一下，安装包用完的删掉。")
 	downloads.plan("按类型分类", "找出已装过的安装包", "移到废纸篓")
 	downloads.tick(3)
@@ -56,7 +56,7 @@ func seed(now time.Time) *world {
 	downloads.seen = downloads.t.LatestReport
 	w.add(downloads)
 
-	minutes := &task{t: palapi.Task{ID: 23, Title: "把周会录音整理成纪要", Status: "idle", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(70 * time.Minute)), Dir: "Documents"}}
+	minutes := &task{t: heyaapi.Task{ID: 23, Title: "把周会录音整理成纪要", Status: "idle", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(70 * time.Minute)), Dir: "Documents"}}
 	minutes.say(ago(70*time.Minute), "owner", "桌面上的周会录音帮我整理成纪要，列出每个人的待办。")
 	minutes.plan("转成文字", "按议题分段", "列出待办和负责人")
 	minutes.tick(3)
@@ -65,16 +65,16 @@ func seed(now time.Time) *world {
 	w.files[demoHome+"/Documents/周会纪要.md"] = "# 周会纪要\n\n## 议题\n\n1. 报价调整\n2. 客户演示\n3. 上线准备\n4. 下周安排\n\n## 待办\n\n- [ ] 小林：周五前交新版报价\n- [ ] 阿杰：下周一约客户演示\n- [ ] Mia：整理上线清单\n"
 	w.add(minutes)
 
-	invoices := &task{t: palapi.Task{ID: 24, Title: "这个月的发票填进报销单", Status: "idle", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(40 * time.Minute)), Dir: "Documents", Decide: true}}
+	invoices := &task{t: heyaapi.Task{ID: 24, Title: "这个月的发票填进报销单", Status: "idle", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(40 * time.Minute)), Dir: "Documents", Decide: true}}
 	invoices.say(ago(40*time.Minute), "owner", "邮箱里这个月的发票都找出来，填进公司的报销单。")
 	invoices.plan("从邮箱找出发票", "核对抬头和金额", "填进报销单")
 	invoices.tick(2)
 	invoices.report(ago(31*time.Minute), "找到 9 张发票，7 张没问题；有 2 张抬头写成了个人。\n\n要你定：抬头不对的 2 张，先退回让商家重开（我推荐，报销不会被打回），还是先把 7 张报了、那 2 张下次再说？", 0)
 	w.add(invoices)
 
-	robot := &task{t: palapi.Task{ID: 25, Title: "挑一台扫地机器人", Status: "running", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(6 * time.Minute)), Dir: "Documents"}}
+	robot := &task{t: heyaapi.Task{ID: 25, Title: "挑一台扫地机器人", Status: "running", Seat: str("claude"), Kind: "claude", CreatedAt: ms(ago(6 * time.Minute)), Dir: "Documents"}}
 	robot.say(ago(6*time.Minute), "owner", "预算三千左右，家里有猫，帮我挑一台扫地机器人。")
-	robot.say(ago(6*time.Minute-20*time.Second), "pal", texts.gotIt)
+	robot.say(ago(6*time.Minute-20*time.Second), "heya", texts.gotIt)
 	robot.plan("列出三千价位的热门型号", "对比吸力、防缠毛和避障", "看真实用户的差评", "给出推荐")
 	robot.tick(2)
 	robot.step(ago(30*time.Second), "在看真实用户的差评")
@@ -90,12 +90,12 @@ func seed(now time.Time) *world {
 	})
 	w.add(robot)
 
-	w.event(palapi.Event{Kind: "in", Via: "app", Text: "今天有什么要我看的吗？", CreatedAt: ms(ago(30 * time.Minute))})
-	w.event(palapi.Event{Kind: "out", Type: "reply", Text: "有一件要你定：#24 发票里有 2 张抬头不对，看看是退回重开还是先报能报的。另外 #23 周会纪要做完了，还没看。", CreatedAt: ms(ago(30*time.Minute - 10*time.Second)), Tasks: []int64{24, 23}})
+	w.event(heyaapi.Event{Kind: "in", Via: "app", Text: "今天有什么要我看的吗？", CreatedAt: ms(ago(30 * time.Minute))})
+	w.event(heyaapi.Event{Kind: "out", Type: "reply", Text: "有一件要你定：#24 发票里有 2 张抬头不对，看看是退回重开还是先报能报的。另外 #23 周会纪要做完了，还没看。", CreatedAt: ms(ago(30*time.Minute - 10*time.Second)), Tasks: []int64{24, 23}})
 	w.fresh = nil
-	w.digests = []palapi.HighlightItem{{CreatedAt: ms(ago(3 * time.Hour)), Title: "今日简报", Line: "日程 2 项、快递 1 件到了", Text: "- 15:00 和设计师对稿\n- 19:30 健身\n- 快递已放在楼下快递柜"}}
-	w.alerts = []palapi.HighlightItem{{EventID: 9001, CreatedAt: ms(ago(2 * time.Hour)), Title: "备份盘快满了", Line: "外接备份盘只剩 8%，再备份两次就满了", Text: "外接备份盘只剩 8% 的空间。\n\n要清理的话，发个任务「清理备份盘里一年前的旧备份」就行。"}}
-	w.records = []palapi.HighlightItem{
+	w.digests = []heyaapi.HighlightItem{{CreatedAt: ms(ago(3 * time.Hour)), Title: "今日简报", Line: "日程 2 项、快递 1 件到了", Text: "- 15:00 和设计师对稿\n- 19:30 健身\n- 快递已放在楼下快递柜"}}
+	w.alerts = []heyaapi.HighlightItem{{EventID: 9001, CreatedAt: ms(ago(2 * time.Hour)), Title: "备份盘快满了", Line: "外接备份盘只剩 8%，再备份两次就满了", Text: "外接备份盘只剩 8% 的空间。\n\n要清理的话，发个任务「清理备份盘里一年前的旧备份」就行。"}}
+	w.records = []heyaapi.HighlightItem{
 		{CreatedAt: ms(ago(5*time.Hour - 8*time.Minute)), Title: "整理下载文件夹", Line: "12 个装过的安装包挪进了废纸篓", Text: "12 个装过的安装包挪进了废纸篓（3.4 GB），没有删别的。", Task: 22},
 		{CreatedAt: ms(ago(25 * time.Hour)), Title: "旅行照片按地点整理", Line: "按城市分好了，连拍留了最清楚的一张", Text: "东京 214 张、京都 168 张、大阪 97 张。", Task: 21},
 	}
@@ -144,26 +144,26 @@ func demoPeers() []circlePeer {
 	}
 }
 
-func demoProjects() []palapi.Project {
-	return []palapi.Project{
+func demoProjects() []heyaapi.Project {
+	return []heyaapi.Project{
 		{Path: demoHome + "/Documents/家里装修", Name: "家里装修", Summary: "报价单、设计图和每周进度", Resources: "报价对比表、施工合同扫描件", CreatedAt: 1762300000000, UpdatedAt: 1762900000000},
 		{Path: demoHome + "/Documents/读书笔记", Name: "读书笔记", Summary: "每本书一页，摘抄和自己的想法", Resources: "按年份分的文件夹", CreatedAt: 1760000000000, UpdatedAt: 1762800000000},
 	}
 }
 
 // review is the Search page: the work records, searched by what it says.
-func (w *world) review(query string) palapi.ReviewSearch {
-	hits := []palapi.ReviewHit{}
+func (w *world) review(query string) heyaapi.ReviewSearch {
+	hits := []heyaapi.ReviewHit{}
 	for _, t := range w.tasks {
 		for _, e := range t.timeline {
 			if e.Kind != "report" || (query != "" && !strings.Contains(e.Text, query) && !strings.Contains(t.t.Title, query)) {
 				continue
 			}
-			hits = append(hits, palapi.ReviewHit{Source: demoDevice, Date: time.UnixMilli(e.At).Format("2006-01-02"), Header: fmt.Sprintf("#%d %s", t.t.ID, t.t.Title), Line: 1, Snippet: firstLine(e.Text)})
+			hits = append(hits, heyaapi.ReviewHit{Source: demoDevice, Date: time.UnixMilli(e.At).Format("2006-01-02"), Header: fmt.Sprintf("#%d %s", t.t.ID, t.t.Title), Line: 1, Snippet: firstLine(e.Text)})
 		}
 	}
 	sort.Slice(hits, func(i, j int) bool { return hits[i].Header > hits[j].Header })
-	return palapi.ReviewSearch{Hits: hits, Total: len(hits)}
+	return heyaapi.ReviewSearch{Hits: hits, Total: len(hits)}
 }
 
 func firstLine(s string) string { return strings.SplitN(s, "\n", 2)[0] }

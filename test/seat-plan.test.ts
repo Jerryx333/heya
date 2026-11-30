@@ -11,7 +11,7 @@ const friend = (agent: 'claude' | 'codex', accounts: Record<string, unknown> = {
   const { agentCatalogVersion: _version, agents: _agents, ...raw }: Record<string, unknown> = starterConfig({ agent, home: '/Users/friend' });
   return { ...raw, accounts: { ...(raw.accounts as Record<string, unknown>), ...accounts } } as Record<string, unknown>;
 };
-const READY = { aiwConfig: '/Users/friend/.pal/runtime/aiw-seats.json', aiwState: '/Users/friend/.pal/runtime/aiw-state', aiwCommand: '/Users/friend/.pal/runtime/bin/aiw' };
+const READY = { aiwConfig: '/Users/friend/.heya/runtime/aiw-seats.json', aiwState: '/Users/friend/.heya/runtime/aiw-state', aiwCommand: '/Users/friend/.heya/runtime/bin/aiw' };
 const relay = (extra: Record<string, unknown> = {}) => ({ kind: 'api', label: '国产模型', agent: 'claude', baseUrl: 'https://relay.example', apiKeyCommand: ['/bin/cat', '/k'], ...extra });
 
 test('one Claude subscription makes a large and a small seat: dispatch with one account', () => {
@@ -28,9 +28,9 @@ test('one Claude subscription makes a large and a small seat: dispatch with one 
   assert.equal(config.agent!.kind, 'claude');
   assert.equal(config.seats!.main!.account, 'main');
   assert.equal(config.seats!.main!.canMain, true);
-  assert.equal(config.aiwConfig, READY.aiwConfig, 'aiw reads the seat table pal keeps for it');
+  assert.equal(config.aiwConfig, READY.aiwConfig, 'aiw reads the seat table heya keeps for it');
   assert.equal(config.app!.aiwState, READY.aiwState);
-  assert.match(config.agent!.instructions!, /`\/Users\/friend\/\.pal\/runtime\/bin\/aiw <座位>/, 'dispatch by its full path: PATH may not have it');
+  assert.match(config.agent!.instructions!, /`\/Users\/friend\/\.heya\/runtime\/bin\/aiw <座位>/, 'dispatch by its full path: PATH may not have it');
 });
 
 test('one seat is nothing to dispatch to: the config stays as it is', () => {
@@ -63,7 +63,7 @@ test('a relay with a small model of its own makes its second seat; the main mode
 });
 
 test('review goes to another maker first; a stopped account keeps its identities outside dispatch order', () => {
-  const raw = friend('claude', { gpt: { kind: 'chatgpt', label: 'ChatGPT 订阅', home: '/Users/friend/.pal/codex/gpt' }, off: { kind: 'chatgpt', label: '停了', home: '/Users/friend/.pal/codex/off', disabled: true } });
+  const raw = friend('claude', { gpt: { kind: 'chatgpt', label: 'ChatGPT 订阅', home: '/Users/friend/.heya/codex/gpt' }, off: { kind: 'chatgpt', label: '停了', home: '/Users/friend/.heya/codex/off', disabled: true } });
   const plan = planSeats(raw)!;
   assert.deepEqual(Object.keys(plan.seats), ['main', 'main-small', 'gpt', 'off']);
   assert.deepEqual(plan.seatRoles.review, ['gpt', 'main-small']);
@@ -73,7 +73,7 @@ test('review goes to another maker first; a stopped account keeps its identities
 });
 
 test('a small seat never takes the name of an account: the account keeps its seat (codex-sol #490)', () => {
-  const raw = friend('claude', { 'main-small': { kind: 'chatgpt', label: 'ChatGPT 订阅', home: '/Users/friend/.pal/codex/x' } });
+  const raw = friend('claude', { 'main-small': { kind: 'chatgpt', label: 'ChatGPT 订阅', home: '/Users/friend/.heya/codex/x' } });
   const plan = planSeats(raw)!;
   assert.deepEqual(Object.keys(plan.seats), ['main', 'main-small']);
   assert.equal(plan.seats['main-small']!.account, 'main-small');

@@ -160,10 +160,10 @@ class TasksApiTest {
                 stream.input.close(); return stream
             }
         }
-        val api = SignedPalApi({ identity }, { transport }, RequestSigner(keys, { 100L }, { "nonce-${++nonce}-long-enough" }), { "en" }, pause = { pauses.add(it) })
+        val api = SignedHeyaApi({ identity }, { transport }, RequestSigner(keys, { 100L }, { "nonce-${++nonce}-long-enough" }), { "en" }, pause = { pauses.add(it) })
         assertEquals(1L, api.request(testScope, "POST", "/api/tasks", mapOf("prompt" to "test"))["id"])
         assertEquals(listOf(2000L), pauses); assertEquals(2, requests.size)
-        assertNotEquals(requests[0].headers.toMap()["X-Pal-Nonce"], requests[1].headers.toMap()["X-Pal-Nonce"])
+        assertNotEquals(requests[0].headers.toMap()["X-Heya-Nonce"], requests[1].headers.toMap()["X-Heya-Nonce"])
         assertEquals(requests[0].body, requests[1].body)
         assertEquals(FailureKind.MAC_LOCKED, response(403, mapOf("error" to "account-offline")).failure().kind)
         assertEquals(FailureKind.BUSY, response(503, mapOf("error" to "busy")).failure().kind)

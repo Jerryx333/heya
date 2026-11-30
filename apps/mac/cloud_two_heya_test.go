@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// Two Heyas on one pal and one account (two Macs, or Heya 预览 beside Heya), 高风险评审  2026-11-22: both
+// Two Heyas on one heya and one account (two Macs, or Heya 预览 beside Heya), 高风险评审  2026-11-22: both
 // are told of a device that joined. One keeps it first; the other's 「不是我的，移除」 still removes it from the
-// account (pal answers 404, the notice being answered), and says the notice was no longer valid (pal answers 404 for other reasons too, 复评).
+// account (heya answers 404, the notice being answered), and says the notice was no longer valid (heya answers 404 for other reasons too, 复评).
 func TestTwoHeyasOneKeepsOtherRemoves(t *testing.T) {
 	api := &testAPI{}
 	cn := newFakeNode(t, "cn", "email")
@@ -20,7 +20,7 @@ func TestTwoHeyasOneKeepsOtherRemoves(t *testing.T) {
 	h1.waitReady(t)
 	h2.waitReady(t)
 	t1, t2 := signInByEmail(t, h1, cn), signInByEmail(t, h2, cn)
-	api.cloudPending().list = []palapi.CloudPending{{Device: "P_local", Cloud: "d_9", Name: "陌生的 iPhone"}}
+	api.cloudPending().list = []heyaapi.CloudPending{{Device: "P_local", Cloud: "d_9", Name: "陌生的 iPhone"}}
 	h1.a.cloudTick(context.Background(), h1.a.state.Snapshot())
 	h2.a.cloudTick(context.Background(), h2.a.state.Snapshot())
 	t1.Frame()
@@ -48,7 +48,7 @@ func TestTwoHeyasAnsweredNoticeCloses(t *testing.T) {
 	h1.waitReady(t)
 	h2.waitReady(t)
 	t1, t2 := signInByEmail(t, h1, cn), signInByEmail(t, h2, cn)
-	api.cloudPending().list = []palapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
+	api.cloudPending().list = []heyaapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
 	h1.a.cloudTick(context.Background(), h1.a.state.Snapshot())
 	h2.a.cloudTick(context.Background(), h2.a.state.Snapshot())
 	t1.Frame()
@@ -67,7 +67,7 @@ func TestTwoHeyasAnsweredNoticeCloses(t *testing.T) {
 	}
 }
 
-// Reads of pal's pending list come back in the order asked (复评): an older list, without a device
+// Reads of heya's pending list come back in the order asked (复评): an older list, without a device
 // that joined meanwhile, cannot land after a newer one and close the notice just shown for it, nor leave it
 // marked seen. A read under way makes the next tick wait for it.
 func TestCloudPendingOlderListCannotCloseNewerNotice(t *testing.T) {
@@ -86,7 +86,7 @@ func TestCloudPendingOlderListCannotCloseNewerNotice(t *testing.T) {
 	go func() { h.a.cloudTick(context.Background(), snapshot); close(doneA) }() // A: asked with nothing pending, held
 	<-held
 	pending.mu.Lock()
-	pending.list = []palapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
+	pending.list = []heyaapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
 	pending.mu.Unlock()
 	h.a.cloud.pendingNext = time.Time{}
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot()) // B: would see d_9; waits for A

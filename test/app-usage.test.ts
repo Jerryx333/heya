@@ -1,5 +1,5 @@
 // The Usage page's back end: Claude's 5-hour and per-model weekly windows, each
-// ChatGPT sign-in's limits from pal's own Codex sessions, magpie's balances, GET /app/usage.
+// ChatGPT sign-in's limits from heya's own Codex sessions, magpie's balances, GET /app/usage.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
@@ -24,7 +24,7 @@ const NOW = Date.parse('2026-11-21T10:00:00Z');
 const iso = (ms: number) => new Date(ms).toISOString();
 const H = 3_600_000, D = 86_400_000;
 
-function temp(t: TestContext, prefix = 'pal-usage-') {
+function temp(t: TestContext, prefix = 'heya-usage-') {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
@@ -67,7 +67,7 @@ test('usage: of the two Claude sources the newer gives a window both have; the r
   assert.deepEqual(claudeUsage(cache, limits, NOW), { at: NOW - H, cacheAt: NOW - H, windows: [
     { window: '5h', used: 20, resetsAt: NOW + H, model: null }, { window: 'week', used: 44, resetsAt: NOW + D, model: null },
     { window: 'week', used: 30, resetsAt: NOW + D, model: 'Opus' }] });
-  // The old pal-statusline file (the week alone) still reads.
+  // The old heya-statusline file (the week alone) still reads.
   write(limits, { used: 50, resetsAt: (NOW + D) / 1000 }, NOW - 60_000);
   assert.deepEqual(claudeUsage(undefined, limits, NOW)!.windows, [{ window: 'week', used: 50, resetsAt: NOW + D, model: null }]);
   // Limits older than the cache: every window from the cache, so its time.
@@ -77,7 +77,7 @@ test('usage: of the two Claude sources the newer gives a window both have; the r
   assert.equal(read.windows.find(found => found.window === 'week' && !found.model)!.used, 40);
 });
 
-test('usage: ccstatusline is refreshed by its own cache\'s age, even while pal\'s limits file is fresh', t => {
+test('usage: ccstatusline is refreshed by its own cache\'s age, even while heya\'s limits file is fresh', t => {
   const dir = temp(t), cache = join(dir, 'usage.json'), limits = join(dir, 'claude-rate-limits.json'), runs: string[][] = [];
   const quota = new Quota({ claude: { file: cache, refresh: ['/bin/claude-refresh'] } }, argv => runs.push(argv), limits);
   write(cache, { weeklyUsage: 40, weeklyResetAt: iso(NOW + D), weeklyOpusUsage: 30, weeklyOpusResetAt: iso(NOW + D) }, NOW - H);
@@ -124,12 +124,12 @@ test('usage: a Codex rollout gives its sign-in 5h and week from the last default
   assert.deepEqual([299, 330, 331, 10080, 9072, 11088, 1440, 'x'].map(codexWindowName), ['5h', '5h', undefined, 'week', 'week', 'week', undefined, undefined]);
 });
 
-test('usage: a Codex session pal runs stores its sign-in\'s limits on Stop; two sign-ins each their own', t => {
-  const dir = temp(t), store = new Store(join(dir, 'pal.db'));
+test('usage: a Codex session heya runs stores its sign-in\'s limits on Stop; two sign-ins each their own', t => {
+  const dir = temp(t), store = new Store(join(dir, 'heya.db'));
   t.after(() => store.close());
   const stop = (n: number, codex: string, five: number, transcript?: string) => {
     const token = `usage-fake-token-${n}`;
-    const session = store.createAgentSession({ logical: `task:${n}`, kind: 'codex', agentName: `pal-${n}`, cwd: dir, tokenHash: hashAgentToken(token) }, NOW - H);
+    const session = store.createAgentSession({ logical: `task:${n}`, kind: 'codex', agentName: `heya-${n}`, cwd: dir, tokenHash: hashAgentToken(token) }, NOW - H);
     store.updateAgentSessionIds(session.id, { sessionId: `session-${n}` });
     store.setAgentSessionStatus(session.id, 'active', NOW - H);
     const spool = join(dir, 'agent', 'spool');
@@ -190,7 +190,7 @@ test('usage: a ChatGPT sign-in named by run.env.CODEX_HOME under ~ is found as r
 });
 
 function channel(t: TestContext, options: { config?: unknown; providers?: ApiProviders; limits?: string } = {}) {
-  const home = temp(t, 'pal-usage-home-'), store = new Store(join(home, 'pal.db'));
+  const home = temp(t, 'heya-usage-home-'), store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   if (options.config) writeFileSync(join(home, 'config.json'), JSON.stringify(options.config));
   const app = new AppChannel({ store, config: { port: 0 }, toolkitHome: home, now: () => NOW, log: () => {},
@@ -223,7 +223,7 @@ test('GET /app/usage: Claude, two ChatGPT sign-ins by their names, and magpie\'s
   const work = join(dir, 'codex-work'), spare = join(dir, 'codex-spare'), unknown = join(dir, 'codex-unknown');
   const config = { model: { provider: 'faux', responses: ['hello'] },
     discord: { transport: 'file', ownerUserId: 'owner', inbox: '/tmp/in', outbox: '/tmp/out' },
-    agent: { kind: 'claude', runtime: 'hc', herdrSession: 'pal' }, app: { port: 8790 },
+    agent: { kind: 'claude', runtime: 'hc', herdrSession: 'heya' }, app: { port: 8790 },
     accounts: { me: { kind: 'claude', label: 'Claude 订阅' }, work: { kind: 'chatgpt', label: '工作号', home: work },
       spare: { kind: 'chatgpt', label: 'ChatGPT 订阅 2', home: spare } } };
   const limits = join(dir, 'claude-rate-limits.json');
@@ -235,7 +235,7 @@ test('GET /app/usage: Claude, two ChatGPT sign-ins by their names, and magpie\'s
     openrouter: { name: 'OpenRouter', keyMasked: '***', endpoints: { responses: 'https://openrouter.ai/api/v1' } },
     badrelay: { name: 'Bad relay', keyMasked: '***', endpoints: { chat: 'https://api.moonshot.cn/v1' } },
   } }));
-  const providers = new ApiProviders({ palHome: dir, keychain: keys, changed: () => {}, fetch: async () => Response.json({ balance_infos: [{ currency: 'CNY', total_balance: '12.34' }] }) });
+  const providers = new ApiProviders({ heyaHome: dir, keychain: keys, changed: () => {}, fetch: async () => Response.json({ balance_infos: [{ currency: 'CNY', total_balance: '12.34' }] }) });
   const f = channel(t, { config, providers, limits });
   saveCodexQuota(f.store.db, { home: codexHome(work), at: NOW - 5 * 60_000, plan: 'Plus', windows: [{ window: '5h', used: 13, resetsAt: NOW + 2 * H }, { window: 'week', used: 21, resetsAt: NOW + 3 * D }] });
   saveCodexQuota(f.store.db, { home: codexHome(spare), at: NOW - 10 * 60_000, plan: null, windows: [{ window: 'week', used: 80, resetsAt: NOW - 1000 }] });

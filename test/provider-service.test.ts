@@ -26,12 +26,12 @@ const config = () => ({ model: { provider: 'faux', responses: ['x'] }, app: { po
   seats: { cc: { adapter: 'claude', label: 'CC', private: true, cost: 'paid' }, cx: { adapter: 'codex', label: 'CX', private: true, cost: 'paid' } },
   seatRoles: { write: [], review: [], draft: [] }, agent: { seat: 'cc', runtime: 'hc', hcBin: '/fake/herdr-core' } });
 function fixture(t: TestContext, keys = new MemoryKeychain()) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-providers-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-providers-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const file = join(home, 'config.json'); writeFileSync(file, JSON.stringify(config()));
   let status = 200, changed = 0;
   const requests: Array<{ url: string; auth: string | null }> = [];
-  const service = new ApiProviders({ palHome: home, keychain: keys, changed: () => { changed++; }, fetch: async (url, options) => {
+  const service = new ApiProviders({ heyaHome: home, keychain: keys, changed: () => { changed++; }, fetch: async (url, options) => {
     const headers = new Headers(options?.headers);
     requests.push({ url: String(url), auth: headers.get('authorization') ?? headers.get('x-api-key') });
     return status === 200 ? Response.json({ data: [{ id: 'model-a' }] }) : new Response('rejected', { status });
@@ -184,7 +184,7 @@ test('余额按身份首次出现的位置显示能查余额的代表', async t 
   await f.keys.write('later', key);
   captureLocal(f.home, new ProviderSync(f.home, 'test'), undefined, undefined, [],
     undefined, new Map([['first', fingerprint], ['later', fingerprint]]));
-  const service = new ApiProviders({ palHome: f.home, keychain: f.keys, changed: () => {},
+  const service = new ApiProviders({ heyaHome: f.home, keychain: f.keys, changed: () => {},
     fetch: async () => Response.json({ balance_infos: [{ currency: 'CNY', total_balance: '12.34' }] }) });
   assert.deepEqual((await service.balances(1000)).map(({ provider, label, balance, error }) => [provider, label, balance, error]), [
     ['later', '官方接口', '¥12.34', undefined],
@@ -201,7 +201,7 @@ test('删除钥匙串失败保留可重试记录；并发写拒绝，余额总�
   f.keys.delete = remove; await f.service.remove('relay');
   assert.deepEqual(f.raw().providers, {});
   let release!: () => void;
-  const waiting = new ApiProviders({ palHome: f.home, keychain: f.keys, changed: () => {}, fetch: async () => {
+  const waiting = new ApiProviders({ heyaHome: f.home, keychain: f.keys, changed: () => {}, fetch: async () => {
     await new Promise<void>(resolve => { release = resolve; }); return Response.json({ data: [] });
   } });
   const first = waiting.add(target, secret(), ['claude']);
@@ -228,7 +228,7 @@ test('已切换的 Agent catalog：新增账号可被目录找到，停启列表
   let listed = f.service.list().providers; assert.ok(Array.isArray(listed)); assert.equal(listed[0].bound[0].disabled, true);
   f.service.setDisabled('relay', false);
   listed = f.service.list().providers; assert.ok(Array.isArray(listed)); assert.equal(listed[0].bound[0].disabled, false);
-  const store = new Store(join(f.home, 'pal.db'));
+  const store = new Store(join(f.home, 'heya.db'));
   try {
     store.prepare("UPDATE agent_choice SET value=? WHERE key='main'").run(pickKey(pickOf('claude-code', 'api', '@default')));
     await assert.rejects(f.service.remove('relay'), code('in-use'));

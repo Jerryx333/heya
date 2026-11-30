@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // maxMessage is the contract's limit for a message, in Unicode code points.
@@ -53,7 +53,7 @@ func (s *State) LoadLatest(ctx context.Context) {
 		s.changed()
 		return
 	}
-	events := make([]palapi.Event, 0, len(page.Events))
+	events := make([]heyaapi.Event, 0, len(page.Events))
 	for i := len(page.Events) - 1; i >= 0; i-- {
 		events = append(events, page.Events[i])
 	}
@@ -92,7 +92,7 @@ func (s *State) LoadOlder(ctx context.Context) {
 		s.changed()
 		return
 	}
-	older := make([]palapi.Event, 0, len(page.Events))
+	older := make([]heyaapi.Event, 0, len(page.Events))
 	for i := len(page.Events) - 1; i >= 0; i-- {
 		if page.Events[i].ID >= before {
 			continue
@@ -119,7 +119,7 @@ func (s *State) Send(ctx context.Context, text string, attachments ...string) (s
 	if api == nil {
 		return "", errors.New(locales.ActionNotConnected())
 	}
-	clientID, err := palapi.NewClientID()
+	clientID, err := heyaapi.NewClientID()
 	if err != nil {
 		return "", err
 	}
@@ -128,15 +128,15 @@ func (s *State) Send(ctx context.Context, text string, attachments ...string) (s
 	return clientID, nil
 }
 
-// Handoff sends pal the command a task's report hands to it, by the
-// report's Ref; pal runs it without asking again. It shows in the main chat
+// Handoff sends heya the command a task's report hands to it, by the
+// report's Ref; heya runs it without asking again. It shows in the main chat
 // once the stream echoes it.
 func (s *State) Handoff(ctx context.Context, taskID int64, ref, command string) error {
 	api := s.currentAPI()
 	if api == nil {
 		return errors.New(locales.ActionNotConnected())
 	}
-	clientID, err := palapi.NewClientID()
+	clientID, err := heyaapi.NewClientID()
 	if err != nil {
 		return err
 	}
@@ -145,7 +145,7 @@ func (s *State) Handoff(ctx context.Context, taskID int64, ref, command string) 
 }
 
 // Retry sends a message that failed again, with the clientId it had, so
-// that pal takes it at most once.
+// that heya takes it at most once.
 func (s *State) Retry(ctx context.Context, clientID string) {
 	api := s.currentAPI()
 	if api == nil {
@@ -256,10 +256,10 @@ func (s *State) OpenTask(ctx context.Context, id int64) {
 
 // PeekTask reads one task's record without opening it in the right column: a
 // subtask's, shown on its parent's page.
-func (s *State) PeekTask(ctx context.Context, id int64) (palapi.TaskDetail, error) {
+func (s *State) PeekTask(ctx context.Context, id int64) (heyaapi.TaskDetail, error) {
 	api := s.currentAPI()
 	if api == nil {
-		return palapi.TaskDetail{}, errors.New("not connected")
+		return heyaapi.TaskDetail{}, errors.New("not connected")
 	}
 	return api.Task(ctx, id)
 }
@@ -291,11 +291,11 @@ func (s *State) readTask(ctx context.Context, id int64) error {
 	if s.taskFromID == id {
 		from = s.taskFrom
 	}
-	asked := s.taskSends // sends pal took before this page was asked for
+	asked := s.taskSends // sends heya took before this page was asked for
 	s.taskReads++
 	read := s.taskReads
 	s.mu.Unlock()
-	var detail palapi.TaskDetail
+	var detail heyaapi.TaskDetail
 	var err error
 	if from > 0 {
 		detail, err = api.TaskFrom(ctx, id, from)
@@ -325,7 +325,7 @@ func (s *State) readTask(ctx context.Context, id int64) error {
 	if from == 0 && s.api == api {
 		s.kept.keep(&detail, read)
 	}
-	// Words pal took before this page was asked for are on it now.
+	// Words heya took before this page was asked for are on it now.
 	s.taskMessages = slices.DeleteFunc(s.taskMessages, func(m taskMessage) bool {
 		return m.taskID == id && m.sent && m.sentSeq <= asked
 	})
@@ -349,7 +349,7 @@ func (s *State) readTask(ctx context.Context, id int64) error {
 }
 
 // CreateTask starts a task and refreshes the list.
-func (s *State) CreateTask(ctx context.Context, request palapi.CreateTaskRequest) (int64, error) {
+func (s *State) CreateTask(ctx context.Context, request heyaapi.CreateTaskRequest) (int64, error) {
 	api := s.currentAPI()
 	if api == nil {
 		return 0, errors.New(locales.ActionNotConnected())
@@ -363,7 +363,7 @@ func (s *State) CreateTask(ctx context.Context, request palapi.CreateTaskRequest
 	request.Cwd = homeRelative(request.Cwd)
 	response, err := api.CreateTask(ctx, request)
 	if err != nil {
-		var failure *palapi.Error
+		var failure *heyaapi.Error
 		if picked != request.Cwd && errors.As(err, &failure) && failure.Status == 400 && failure.Code == "cwd" {
 			return 0, errors.New(locales.ActionFolderLocal(request.Cwd))
 		}
@@ -374,7 +374,7 @@ func (s *State) CreateTask(ctx context.Context, request palapi.CreateTaskRequest
 	return response.ID, nil
 }
 
-// homeRelative writes a folder under this Mac's home as ~/…, so pal on another
+// homeRelative writes a folder under this Mac's home as ~/…, so heya on another
 // Mac (another user name) finds the same folder under its own home.
 func homeRelative(path string) string {
 	home, err := os.UserHomeDir()
@@ -427,11 +427,11 @@ func (s *State) SwitchTaskSeat(ctx context.Context, id int64, seat, effort, mode
 	return err
 }
 
-// switchError is what a failed model switch says under the box. A pal from before  knows no meteredOk and
+// switchError is what a failed model switch says under the box. A heya from before  knows no meteredOk and
 // answers the whole switch 400 invalid (工作单 228): said as an old version to update, only when this switch sent
 // it; any other invalid keeps the words it had.
 func switchError(err error, meteredOK bool) string {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if meteredOK && errors.As(err, &failure) && failure.Status == 400 && failure.Code == "invalid" {
 		return locales.Message("taskMeteredOldBackend")
 	}
@@ -441,7 +441,7 @@ func switchError(err error, meteredOK bool) string {
 // SwitchTaskSelection changes the model of a task another computer runs exactly, on New task's
 // own table; the choice is sent to that computer. A failure says why under the box, as a seat switch does.
 // meteredOK: the owner confirmed a model that computer runs only billed by use, for this task only.
-func (s *State) SwitchTaskSelection(ctx context.Context, id int64, selection palapi.Selection, meteredOK bool) error {
+func (s *State) SwitchTaskSelection(ctx context.Context, id int64, selection heyaapi.Selection, meteredOK bool) error {
 	api := s.currentAPI()
 	if api == nil {
 		return errors.New(locales.ActionNotConnected())
@@ -463,17 +463,17 @@ func (s *State) SwitchTaskSelection(ctx context.Context, id int64, selection pal
 
 // Withdraw takes a queued message back; its text and images come back for
 // the box. A message that already went in is an error saying so.
-func (s *State) Withdraw(ctx context.Context, id int64) (palapi.Withdrawn, error) {
+func (s *State) Withdraw(ctx context.Context, id int64) (heyaapi.Withdrawn, error) {
 	api := s.currentAPI()
 	if api == nil {
-		return palapi.Withdrawn{}, errors.New(locales.ActionNotConnected())
+		return heyaapi.Withdrawn{}, errors.New(locales.ActionNotConnected())
 	}
 	result, err := api.Withdraw(ctx, id)
 	return result, queueError(err)
 }
 
 // SendNow sends the queue in now, interrupting a turn at work.
-// Suggest is the grey text that may follow the draft; "" before pal is reached.
+// Suggest is the grey text that may follow the draft; "" before heya is reached.
 func (s *State) Suggest(ctx context.Context, text string, taskId int64) (string, error) {
 	api := s.currentAPI()
 	if api == nil {
@@ -527,7 +527,7 @@ func (s *State) taskAction(ctx context.Context, id int64, action string) error {
 	if api == nil {
 		return errors.New(locales.ActionNotConnected())
 	}
-	var result palapi.TaskMutation
+	var result heyaapi.TaskMutation
 	var err error
 	switch action {
 	case "stop":
@@ -537,7 +537,7 @@ func (s *State) taskAction(ctx context.Context, id int64, action string) error {
 	case "close":
 		result, err = api.CloseTask(ctx, id)
 	default:
-		return palapi.ErrBadRequest
+		return heyaapi.ErrBadRequest
 	}
 	if err != nil {
 		s.mu.Lock()
@@ -561,7 +561,7 @@ func (s *State) taskAction(ctx context.Context, id int64, action string) error {
 // describe turns an error into one Chinese line for the interface. It never
 // includes a response body, a key or a pairing code.
 func describe(err error) string {
-	var version *palapi.Error
+	var version *heyaapi.Error
 	if errors.As(err, &version) && version.Status == 426 && version.Code == "backend-too-old" {
 		return locales.AgentsOldBackend()
 	}
@@ -571,7 +571,7 @@ func describe(err error) string {
 	if err == nil {
 		return ""
 	}
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) {
 		switch {
 		case failure.Status == 401:
@@ -617,7 +617,7 @@ func describe(err error) string {
 		}
 		return locales.ActionRequestFailed(failure.Status)
 	}
-	var transport *palapi.TransportError
+	var transport *heyaapi.TransportError
 	if errors.As(err, &transport) {
 		return locales.ActionUnreachable()
 	}
@@ -639,16 +639,16 @@ func secretRefused(found string) string {
 // the code rather than a card.
 func describePairing(err error) string {
 	switch {
-	case errors.Is(err, palapi.ErrPairingExpired):
+	case errors.Is(err, heyaapi.ErrPairingExpired):
 		return locales.ActionPairingExpired()
-	case errors.Is(err, palapi.ErrPairingMalformed):
+	case errors.Is(err, heyaapi.ErrPairingMalformed):
 		return locales.ActionPairingInvalid()
-	case errors.Is(err, palapi.ErrPairingVersion):
+	case errors.Is(err, heyaapi.ErrPairingVersion):
 		return locales.ActionPairingVersion()
-	case errors.Is(err, palapi.ErrPairingAddress):
+	case errors.Is(err, heyaapi.ErrPairingAddress):
 		return locales.ActionPairingAddress()
 	}
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) && failure.Status == 403 && failure.Code == "local-only" {
 		return locales.Message("actionPairingLocalOnly")
 	}
@@ -658,7 +658,7 @@ func describePairing(err error) string {
 	if errors.As(err, &failure) && failure.Status == 429 {
 		return locales.ActionPairingRateLimited()
 	}
-	var transport *palapi.TransportError
+	var transport *heyaapi.TransportError
 	if errors.As(err, &transport) {
 		return locales.ActionConnectLater()
 	}
@@ -687,10 +687,10 @@ func TaskStatusLabel(status string) string {
 
 // UploadFile sends a local file now, so that Send only carries its ID; the
 // error is a sentence for the attachment strip.
-func (s *State) UploadFile(ctx context.Context, path, name string) (palapi.Attachment, error) {
+func (s *State) UploadFile(ctx context.Context, path, name string) (heyaapi.Attachment, error) {
 	api := s.currentAPI()
 	if api == nil {
-		return palapi.Attachment{}, errors.New(locales.ActionNotConnected())
+		return heyaapi.Attachment{}, errors.New(locales.ActionNotConnected())
 	}
 	a, err := api.UploadFile(ctx, path, name)
 	if err != nil {
@@ -700,10 +700,10 @@ func (s *State) UploadFile(ctx context.Context, path, name string) (palapi.Attac
 }
 
 // UploadBytes is UploadFile for data held in memory (a pasted screenshot).
-func (s *State) UploadBytes(ctx context.Context, name string, data []byte) (palapi.Attachment, error) {
+func (s *State) UploadBytes(ctx context.Context, name string, data []byte) (heyaapi.Attachment, error) {
 	api := s.currentAPI()
 	if api == nil {
-		return palapi.Attachment{}, errors.New(locales.ActionNotConnected())
+		return heyaapi.Attachment{}, errors.New(locales.ActionNotConnected())
 	}
 	a, err := api.UploadBytes(ctx, name, data)
 	if err != nil {
@@ -753,18 +753,18 @@ type uploadError struct {
 func (e uploadError) Error() string { return e.text }
 func (e uploadError) Unwrap() error { return e.err }
 
-// Unreachable is whether an upload failed only because pal could not be
+// Unreachable is whether an upload failed only because heya could not be
 // reached, as while it restarts.
 func Unreachable(err error) bool {
-	var transport *palapi.TransportError
-	var failure *palapi.Error
+	var transport *heyaapi.TransportError
+	var failure *heyaapi.Error
 	return errors.As(err, &transport) || errors.As(err, &failure) && failure.Status == 503
 }
 
 func describeUpload(err error) string {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	switch {
-	case errors.Is(err, palapi.ErrBadRequest):
+	case errors.Is(err, heyaapi.ErrBadRequest):
 		return locales.ActionFileUnreadable()
 	case errors.As(err, &failure) && failure.Status == 507:
 		return locales.ActionDiskFull()

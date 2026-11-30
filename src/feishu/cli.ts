@@ -1,5 +1,5 @@
 import { callName } from '../agent/personal.ts';
-// `pal feishu pause | resume | status | log [条数] | try <消息 ID> [--config <文件>] [--chat <chatId 或 name>] | crop <图> --box x,y,w,h [--local] [--out 路径]`:
+// `heya feishu pause | resume | status | log [条数] | try <消息 ID> [--config <文件>] [--chat <chatId 或 name>] | crop <图> --box x,y,w,h [--local] [--out 路径]`:
 // the Feishu group watcher's switch and record (docs/design/core.md「飞书群自动回复」).
 // The switch is a file the daemon reads before every judging turn, so it works
 // whether the daemon runs or not.
@@ -15,7 +15,7 @@ import { feishuLog, readLog, readPause, readState, setPause } from './state.ts';
 import { cropImage } from './crop.ts';
 import { imageBox } from './images.ts';
 import { FeishuWatcher } from './watch.ts';
-const USAGE = 'feishu: 用法 pal feishu pause | resume | status | log [条数] | try <消息 ID> [--config <文件>] [--chat <chatId 或 name>] | crop <图> --box x,y,w,h [--local] [--out 路径]';
+const USAGE = 'feishu: 用法 heya feishu pause | resume | status | log [条数] | try <消息 ID> [--config <文件>] [--chat <chatId 或 name>] | crop <图> --box x,y,w,h [--local] [--out 路径]';
 
 export async function feishuCli(home: string, args: string[], env: NodeJS.ProcessEnv = process.env, out = console.log, err = console.error,
   trialDeps = { larkCli, claudeJudge }): Promise<number> {
@@ -31,7 +31,7 @@ export async function feishuCli(home: string, args: string[], env: NodeJS.Proces
     try { out(await cropImage(value, box, flags[3], join(home, 'feishu', 'work', 'crops'), local ? 'crop' : 'mark')); return 0; }
     catch { err('feishu: 标红框失败'); return 1; }
   }
-  const by = env.PAL_AGENT_TOKEN ? 'session' : 'cli';
+  const by = env.HEYA_AGENT_TOKEN ? 'session' : 'cli';
   if ((action === 'pause' || action === 'resume') && args.length === 1) {
     const was = readPause(home).paused;
     setPause(home, action === 'pause', by, Date.now());
@@ -71,7 +71,7 @@ export async function feishuCli(home: string, args: string[], env: NodeJS.Proces
       if (!['--config', '--chat'].includes(flag) || !arg || arg.startsWith('--') || options.has(flag)) { err(USAGE); return 1; }
       options.set(flag, arg);
     }
-    if (env.PAL_AGENT_TOKEN) { err(`feishu: 试跑会给${callName()}发审批卡，只能在终端里跑`); return 1; }
+    if (env.HEYA_AGENT_TOKEN) { err(`feishu: 试跑会给${callName()}发审批卡，只能在终端里跑`); return 1; }
     let config: FeishuConfig | undefined;
     const full = readConfig(home), configFile = options.get('--config');
     try { config = configFile ? validateFeishu(JSON.parse(readFileSync(configFile, 'utf8'))) : full.feishu; }
@@ -105,7 +105,7 @@ async function trial(home: string, config: FeishuConfig, outlet: string, id: str
 
 async function trialMessage(home: string, config: FeishuConfig, outlet: string, lark: ReturnType<typeof larkCli>, chat: string,
   messages: Awaited<ReturnType<typeof lark.list>>, at: number, out: (line: string) => void, err: (line: string) => void, judge: ReturnType<typeof claudeJudge>): Promise<number> {
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const before = readLog(home, 1e9).length;
     const watcher = new FeishuWatcher({ home, config, store, lark, judge, outlet: () => outlet, now: () => Date.now(), log: err, persist: false });

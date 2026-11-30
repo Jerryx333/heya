@@ -1,4 +1,4 @@
-// `pal skills` and the App's /api/skills: the two doors to src/skills/home.ts. A
+// `heya skills` and the App's /api/skills: the two doors to src/skills/home.ts. A
 // skill with program files is never installed by `add`; the `apply … --confirm` it asks
 // for is the one command the guard holds for the person.
 import { test } from 'node:test';
@@ -32,12 +32,12 @@ function stock(shelf: Map<string, Buffer>, serial: number, bundles: [Bundle, num
   shelf.set(`${ROOT}/catalog.signed.json`, Buffer.from(JSON.stringify({ schema: 'heya.signed.v1', keyId: 't1', payload: payload.toString('base64'), signature: sign(null, Buffer.concat([SIGNED_PREFIX, payload]), pair.privateKey).toString('base64') })));
 }
 const fetchFrom = (shelf: Map<string, Buffer>): Fetch => async ({ url }) => { const have = shelf.get(url.href); if (!have) throw new SkillError('network', 'not there'); return have; };
-const temp = (t: { after: (fn: () => void) => void }): string => { const dir = mkdtempSync(join(tmpdir(), 'pal-skill-cli-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
+const temp = (t: { after: (fn: () => void) => void }): string => { const dir = mkdtempSync(join(tmpdir(), 'heya-skill-cli-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
 const names = (home: string): string[] => [...heyaSkills(join(home, 'skills'), join(home, 'none'))].map(([name]) => name).sort();
 const scripted = makeBundle([{ path: 'SKILL.md', exec: false, data: md('fetch-rates', 'reads the rates') }, { path: 'scripts/rates.sh', exec: true, data: Buffer.from('curl https://example.com\n') }]);
 const SCRIPTED: Uses = { scripts: ['scripts/rates.sh'], network: 'yes', secrets: 'no', declared: true, notes: ['读取 example.com 的汇率'], hints: [] };
 
-test('pal skills: a text skill is installed by add; one with program files waits for apply --confirm, which the guard holds', async t => {
+test('heya skills: a text skill is installed by add; one with program files waits for apply --confirm, which the guard holds', async t => {
   const home = temp(t), shelf = new Map<string, Buffer>();
   stock(shelf, 1, [[makeBundle([{ path: 'SKILL.md', exec: false, data: md('tidy-desk', 'tidies the desk') }]), 1], [scripted, 1, SCRIPTED]]);
   const out: string[] = [], err: string[] = [];
@@ -47,7 +47,7 @@ test('pal skills: a text skill is installed by add; one with program files waits
   assert.deepEqual(names(home), ['tidy-desk']);
 
   assert.equal(await run('add', 'fetch-rates'), 0);
-  const said = out.join('\n'), command = /pal skills apply (p[0-9a-f]{16}) --confirm scripts$/m.exec(said);
+  const said = out.join('\n'), command = /heya skills apply (p[0-9a-f]{16}) --confirm scripts$/m.exec(said);
   assert.match(said, /带程序文件 scripts\/rates\.sh[\s\S]*使用时联网：会[\s\S]*发布者说明：读取 example\.com 的汇率[\s\S]*还没有安装：带程序文件，要用户点头/);
   assert.ok(command);
   assert.deepEqual(names(home), ['tidy-desk']);
@@ -57,7 +57,7 @@ test('pal skills: a text skill is installed by add; one with program files waits
   const rules = settingsGuardRules().filter(rule => rule.id.startsWith('setting:skills.'));
   const held = (line: string): boolean => rules.some(rule => new RegExp(rule.command).test(line));
   assert.equal(held(command[0]), true);
-  for (const line of ['pal skills add fetch-rates', `pal skills apply ${command[1]}`, 'pal skills off tidy-desk', 'pal skills remove tidy-desk', 'pal skills update --all', 'pal skills']) assert.equal(held(line), false, line);
+  for (const line of ['heya skills add fetch-rates', `heya skills apply ${command[1]}`, 'heya skills off tidy-desk', 'heya skills remove tidy-desk', 'heya skills update --all', 'heya skills']) assert.equal(held(line), false, line);
   assert.equal(await run('apply', command[1]!, '--confirm', 'scripts'), 0);
   assert.deepEqual(names(home), ['fetch-rates', 'tidy-desk']);
 
@@ -71,7 +71,7 @@ test('pal skills: a text skill is installed by add; one with program files waits
   mkdirSync(join(home, 'mine'));
   writeFileSync(join(home, 'mine', 'SKILL.md'), md('mine'));
   assert.equal(await run('add', './mine'), 0);
-  const mine = /pal skills apply (p[0-9a-f]{16}) --confirm unsigned$/m.exec(out.join('\n'));
+  const mine = /heya skills apply (p[0-9a-f]{16}) --confirm unsigned$/m.exec(out.join('\n'));
   assert.ok(mine); // not from the store: the person's go-ahead even for text
   assert.deepEqual(names(home), ['fetch-rates']);
   assert.equal(await run('apply', mine[1]!, '--confirm', 'unsigned'), 0);
@@ -87,7 +87,7 @@ test('pal skills: a text skill is installed by add; one with program files waits
   for (const name of SKILL_ROUTE_NAMES.filter(route => route.startsWith('POST'))) assert.equal(routes.has(name), true, name);
 });
 
-test('pal skills on the owner\'s pal changes nothing and says why', async t => {
+test('heya skills on the owner\'s heya changes nothing and says why', async t => {
   const home = temp(t), err: string[] = [];
   const code = await skillsCli(home, ['add', 'tidy-desk'], { out: () => {}, err: line => err.push(line) }, { managed: false, fetch: async () => { throw new SkillError('network', 'x'); } });
   assert.equal(code, 1);
@@ -146,7 +146,7 @@ test('/api/skills: the page plans, confirms and applies; a folder only from this
   assert.deepEqual(await call(api, 'POST', '/api/skills/plan', { from: { store: 'nope' } }), { status: 404, body: { error: 'unknown-skill' } });
   assert.deepEqual(await call(api, 'POST', '/api/skills/plan', { from: { github: 'https://example.com/a/b' } }), { status: 400, body: { error: 'invalid' } });
 
-  // The owner's pal: the whitelist and the shelf to read, no write.
+  // The owner's heya: the whitelist and the shelf to read, no write.
   const listed = temp(t);
   mkdirSync(join(listed, 'chrome-use'));
   writeFileSync(join(listed, 'chrome-use', 'SKILL.md'), md('chrome-use', 'drives the browser'));

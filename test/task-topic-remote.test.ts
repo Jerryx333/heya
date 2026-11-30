@@ -89,7 +89,7 @@ test('a move ends the cards of the computer it left', t => {
   assert.equal(readTopicGate(store, { ...m, requestId: 'app:move-end-2' }, now, opts).kind, 'eligible');
 });
 
-test('closed by pal task close (closing first) on a task of the other computer: held words not sent by a reopen', t => {
+test('closed by heya task close (closing first) on a task of the other computer: held words not sent by a reopen', t => {
   const { store, now, handoff, accept } = setup(t), m = accept('app:cli');
   store.setAgentTaskStatus(m.taskId, 'closing', now);
   handoff.action(store.agentTask(m.taskId)!, 'close');
@@ -102,7 +102,7 @@ test('跨机拦截回报按发起端编号提醒一次，只有 Heya 恢复指�
   store.setEventOutlets({ ownerUserId: 'owner', alertOutlet: 'app' });
   const host = new Store(':memory:');
   t.after(() => host.close());
-  const mirror = new Handoff({ store: host, palHome: process.cwd(), now: () => now, poke() {}, log() {}, send: async () => ({ stored: [] }) } as never);
+  const mirror = new Handoff({ store: host, heyaHome: process.cwd(), now: () => now, poke() {}, log() {}, send: async () => ({ stored: [] }) } as never);
   const execution = host.createAgentTask({ title: 'Footer', cwd: process.cwd(), kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '原任务', now);
   host.prepare('INSERT INTO computer_hosted(origin,originTask,task,epoch,at) VALUES (?,?,?,?,?)').run('A', m.taskId, execution.id, 2, now);
   const source = 'agent:test-refusal';
@@ -155,7 +155,7 @@ test('未收到拦截回报时，拒绝消息和无来源重开都会回传拦�
   store.setEventOutlets({ ownerUserId: 'owner', alertOutlet: 'app' });
   const host = new Store(':memory:');
   t.after(() => host.close());
-  const mirror = new Handoff({ store: host, palHome: process.cwd(), now: () => now, poke() {}, log() {}, send: async () => ({ stored: [] }),
+  const mirror = new Handoff({ store: host, heyaHome: process.cwd(), now: () => now, poke() {}, log() {}, send: async () => ({ stored: [] }),
     taskAction: (id: number) => reopenTask(host, process.cwd(), id, undefined, new Set(), now, true) } as never);
   const execution = host.createAgentTask({ title: '任务', cwd: process.cwd(), kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '原任务', now);
   host.prepare('INSERT INTO computer_hosted(origin,originTask,task,epoch,at) VALUES (?,?,?,?,?)').run('A', m.taskId, execution.id, 2, now);

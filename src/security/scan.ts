@@ -2,7 +2,7 @@ import { firstLongest, secretSpans, type Span } from './secrets.ts';
 import { knownSecrets } from './redact.ts';
 
 // What a text sent to a third party has in it (docs/design.md「派单前检查」):
-// secrets (by shape, and the values pal remembers), personal data, and the
+// secrets (by shape, and the values heya remembers), personal data, and the
 // owner's own words. Personal data's rules follow magpie's (yetone/magpie@2c7f0ac,
 // internal/redact/redact.go:176-179, 373-451, 902-959, MIT). Nothing found is
 // told by its value: only its kind and a hint.

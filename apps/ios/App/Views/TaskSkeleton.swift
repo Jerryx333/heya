@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Grey stand-ins shaped like the task page's rows while pal is read:
+/// Grey stand-ins shaped like the task page's rows while heya is read:
 /// the whole page for a task this phone never kept, one report at the end while a kept record is brought up to date.
 /// A slow sheen runs across them; with Reduce Motion on they stay still. Read out as「正在更新…」.
 struct TaskSkeleton: View {
@@ -22,7 +22,7 @@ struct TaskSkeleton: View {
         .accessibilityLabel(L.task.updating)
     }
 
-    /// pal's side: the label line, then the text.
+    /// heya's side: the label line, then the text.
     private func report(lines: [CGFloat]) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             bar(width: 0.32, height: 10)

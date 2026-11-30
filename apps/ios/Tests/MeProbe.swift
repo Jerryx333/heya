@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Tests only: one signed `GET /api/me` through a v2 tunnel, to drive the relay end to end without an `APIClient`.
 /// (Until  the app sent it while the six digits were checked; signing in is enough now.)
@@ -12,7 +12,7 @@ struct MeProbe {
 
     enum Answer: Equatable {
         case me(MeResponse)
-        /// pal refused: `pending` while the Mac has not allowed it, `revoked` once it said no.
+        /// heya refused: `pending` while the Mac has not allowed it, `revoked` once it said no.
         case refused(status: Int, code: String)
     }
 

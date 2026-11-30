@@ -26,12 +26,12 @@ const CASES: Record<Exclude<Act, 'other'>, { hit: string[]; miss: string[] }> = 
     miss: ['git merge --abort', 'git merge-base main HEAD', 'git cherry-pick --abort', 'git log --merges', 'gh pr view 12'],
   },
   deploy: {
-    hit: ['cd /a && ./scripts/update-local.sh; git push -q origin main', 'bash scripts/update-local.sh', 'pal daemon restart --if-idle', 'npx wrangler pages deploy out',
-      'launchctl kickstart -k gui/501/ai.pal.daemon', 'npm publish', 'timeout 600 ./deploy.sh'],
-    miss: ['cat scripts/update-local.sh', 'rg install.sh docs', 'rg Artifact src', 'ls scripts/deploy.sh', 'pal status --json', 'launchctl list', 'npm run build'],
+    hit: ['cd /a && ./scripts/update-local.sh; git push -q origin main', 'bash scripts/update-local.sh', 'heya daemon restart --if-idle', 'npx wrangler pages deploy out',
+      'launchctl kickstart -k gui/501/ai.heya.daemon', 'npm publish', 'timeout 600 ./deploy.sh'],
+    miss: ['cat scripts/update-local.sh', 'rg install.sh docs', 'rg Artifact src', 'ls scripts/deploy.sh', 'heya status --json', 'launchctl list', 'npm run build'],
   },
   send: {
-    hit: ['pal send-image /tmp/a.png', 'gh pr create --title x --body y', 'gh issue comment 3 --body hi', 'lark-cli im +messages-send --chat-id oc_1 --text hi', 'chrome-use click "发送"'],
+    hit: ['heya send-image /tmp/a.png', 'gh pr create --title x --body y', 'gh issue comment 3 --body hi', 'lark-cli im +messages-send --chat-id oc_1 --text hi', 'chrome-use click "发送"'],
     miss: ['gh pr list', 'gh issue view 3', 'lark-cli im +messages-list --chat-id oc_1', 'cat send.txt', 'chrome-use fill @e1 "请发送报告"'],
   },
   pay: {
@@ -39,8 +39,8 @@ const CASES: Record<Exclude<Act, 'other'>, { hit: string[]; miss: string[] }> = 
     miss: ['chrome-use snapshot', 'chrome-use fill @e2 "付款说明"', 'rg 支付 src'],
   },
   dispatch: {
-    hit: ['aiw codex-sol /r 600 /tmp/brief.md --ro', 'aiw gpt /r 900 /tmp/brief.md', 'pal computer dispatch example-mac-b gpt /r /tmp/brief.md'],
-    miss: ['aiw status', 'aiw doctor', 'cat /tmp/aiw-brief.md', 'pal task list'],
+    hit: ['aiw codex-sol /r 600 /tmp/brief.md --ro', 'aiw gpt /r 900 /tmp/brief.md', 'heya computer dispatch example-mac-b gpt /r /tmp/brief.md'],
+    miss: ['aiw status', 'aiw doctor', 'cat /tmp/aiw-brief.md', 'heya task list'],
   },
 };
 for (const [act, { hit, miss }] of Object.entries(CASES) as [Act, { hit: string[]; miss: string[] }][]) {
@@ -100,7 +100,7 @@ test('认动作：改的是笔记、说明、临时文件时标出来；删仓�
   assert.equal(notePath('/Users/boss/code/app/docs/派单说明.md'), true);
   assert.equal(notePath('/Users/boss/code/app/src/a.ts'), false);
   // 任务自己的工作区目录名带 -wt-<编号>，里面的源码不是临时文件（评审 2）。
-  assert.deepEqual(classifyCall('Edit', { file_path: '/Users/example/code/ai/pal-wt-914/src/cli.ts' }), { acts: ['edit'], exempt: false, unknown: false });
+  assert.deepEqual(classifyCall('Edit', { file_path: '/Users/example/code/ai/heya-wt-914/src/cli.ts' }), { acts: ['edit'], exempt: false, unknown: false });
   // 仓库里的文件删了能从 git 找回：算改仓库，不算删老板的文件。
   assert.deepEqual(acts('rm src/old.ts'), ['edit']);
   assert.deepEqual(acts('cd /Users/boss/Documents && rm a.txt'), ['delete']);
@@ -210,8 +210,8 @@ test('配置不算笔记，记忆计划和笔记 Markdown 豁免', () => {
     assert.equal(classifyCall('Edit', { file_path }).exempt, true, file_path);
 });
 
-test('pal-aiw 和 slot 包装都认作派单', () => {
-  for (const command of ['bin/pal-aiw worker /repo prompt', 'aiw slot -- aiw worker /repo 30 /repo/order.md']) {
+test('heya-aiw 和 slot 包装都认作派单', () => {
+  for (const command of ['bin/heya-aiw worker /repo prompt', 'aiw slot -- aiw worker /repo 30 /repo/order.md']) {
     assert.ok(classifyShell(command).acts.includes('dispatch'), command);
     assert.equal(aiwCalls(command)?.calls.length, 1, command);
   }

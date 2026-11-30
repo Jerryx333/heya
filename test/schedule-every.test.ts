@@ -49,12 +49,12 @@ test('Q1 配置时区的日期边界与夏令时不改变间隔', () => {
 });
 
 test('Q1 当天补跑一次且重开后不重复，错过的日子不顺延', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-every-runs-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-every-runs-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   let store: Store | undefined;
   try {
-    store = new Store(join(home, 'pal.db'));
+    store = new Store(join(home, 'heya.db'));
     const now = new Date('2026-10-16T23:00:00+07:00');
     assert.deepEqual(dueSchedules([job], 'Asia/Jakarta', now, store.scheduleRuns()), run('2026-10-16'));
     const submissions: unknown[] = [];
@@ -66,13 +66,13 @@ test('Q1 当天补跑一次且重开后不重复，错过的日子不顺延', as
       authorId: 'owner', dm: true, content: '[定时任务 arch-review] 巡检',
     }]);
     assert.deepEqual(store.scheduleRuns().map(row => ({ ...row })), run('2026-10-16'));
-    store.close(); store = new Store(join(home, 'pal.db'));
+    store.close(); store = new Store(join(home, 'heya.db'));
     assert.deepEqual(dueSchedules([job], 'Asia/Jakarta', now, store.scheduleRuns()), []);
     assert.deepEqual(due('2026-10-17T12:00:00+07:00'), []);
     assert.deepEqual(dueSchedules([job], 'Asia/Jakarta', new Date('2026-10-19T12:00:00+07:00'), store.scheduleRuns()), run('2026-10-19'));
   } finally {
     store?.close();
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   }
 });
@@ -92,9 +92,9 @@ test('Q1 daily/weekdays 的到点、周末与已运行行为不变', () => {
 });
 
 test('Q1 配置接受合法间隔和日期，非法配置拒绝且不回显假密钥', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-every-config-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-every-config-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const secret = 'fake-every-secret-918';
   const read = (days: unknown) => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({
@@ -124,7 +124,7 @@ test('Q1 配置接受合法间隔和日期，非法配置拒绝且不回显假�
       return true;
     });
   } finally {
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   }
 });

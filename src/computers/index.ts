@@ -130,15 +130,15 @@ export function startComputers(options: ComputersOptions, transport?: { dial: No
   const sampler = new StatusSampler({
     ...agentStatusCache(options.store, options.now),
     computer: device, name, boot: randomBytes(8).toString('hex'),
-    // No fixed number of others' tasks here (「不做上限」): load alone decides, as for this pal's own.
+    // No fixed number of others' tasks here (「不做上限」): load alone decides, as for this heya's own.
     // A number set in settings (0 pauses) still holds.
     capacity: () => readSettings(options.home).capacity ?? NO_CAP,
     // Other computers' tasks running here now.
     running: () => Number((options.store.prepare("SELECT COUNT(*) AS n FROM computer_hosted h JOIN agent_tasks t ON t.id=h.task WHERE t.status='running'").get() as { n: number }).n),
-    // Every pal task running here (its own and hosted): placement counts them on both computers alike.
+    // Every heya task running here (its own and hosted): placement counts them on both computers alike.
     runningTasks: () => Number((options.store.prepare("SELECT COUNT(*) AS n FROM agent_tasks WHERE status='running'").get() as { n: number }).n),
     reserved: () => ({ cpu: 0, memMiB: 0 }),
-    // A Claude Code this pal gives its own token (agent.claudeTokenCommand, sessions get CLAUDE_CODE_OAUTH_TOKEN) is
+    // A Claude Code this heya gives its own token (agent.claudeTokenCommand, sessions get CLAUDE_CODE_OAUTH_TOKEN) is
     // signed in for its tasks, whatever `claude auth status` says of the Mac's own sign-in (example-mac-b).
     agents: async () => {
       subscriptions = await localSubscriptions(options.home); subscriptionsAt = options.now();
@@ -252,9 +252,9 @@ export function startComputers(options: ComputersOptions, transport?: { dial: No
     if (peers.length) sendOwedSettings(options.store, peers, ctx, options.now());
   };
   bindBackgroundComputers(options.store.db, () => directory.list());
-  // The live guard file, as the hook server judges this Mac's own sessions (pal-guard-live-file).
+  // The live guard file, as the hook server judges this Mac's own sessions (heya-guard-live-file).
   const liveGuard = () => { try { return parseGuard(readFileSync(guardPath(options.home), 'utf8')); } catch { return undefined; } };
-  const handoff = new Handoff({ store: options.store, palHome: options.home, now: options.now, taskDir: options.taskDir, poke: options.poke,
+  const handoff = new Handoff({ store: options.store, heyaHome: options.home, now: options.now, taskDir: options.taskDir, poke: options.poke,
     taskAction: options.taskAction, queueNow: options.queueNow, status: sample, taskStep: options.taskStep, switchSeat: options.switchSeat, outlet: options.outlet, kinds: options.kinds, log: options.log,
     judgeProtocol: status => directory.compatibility(status),
     peerStatus: device => directory.freshStatus(device),
@@ -296,7 +296,7 @@ export function startComputers(options: ComputersOptions, transport?: { dial: No
         const response = await session.request('POST', '/api/computer/inbox', { envelopes: outgoing }, { timeoutMs: 60_000 });
         if (response.status !== 200) throw new Error(`inbox ${response.status}`);
         const body = JSON.parse(response.body.toString()) as { stored?: unknown; pauses?: unknown };
-        // A switch counts as there only when that pal says it took it as one (an older pal acks it unread).
+        // A switch counts as there only when that heya says it took it as one (an older heya acks it unread).
         if (Array.isArray(body.pauses)) {
           const named = body.pauses.filter((id): id is string => typeof id === 'string');
           pausesAcked(options.store.db, peer, named); settingsAcked(options.store.db, peer, named); // the same answer names both
@@ -316,7 +316,7 @@ export function startComputers(options: ComputersOptions, transport?: { dial: No
     const response = await session.request('POST', '/api/computer/borrow', body, { timeoutMs });
     return { status: response.status, body: JSON.parse(response.body.toString() || '{}') };
   });
-  // Where a hosted task started: its ledger calls. An answer of 4xx is a refusal (an older pal has no such route, not its task).
+  // Where a hosted task started: its ledger calls. An answer of 4xx is a refusal (an older heya has no such route, not its task).
   const sendLedger = async (origin: string, body: LedgerCall): Promise<LedgerAnswer> => {
     let session;
     try { ({ session } = await directory.checkedSession(origin)); }
@@ -364,7 +364,7 @@ export function startComputers(options: ComputersOptions, transport?: { dial: No
       const response = await (await directory.checkedSession(peer)).session.request('POST', '/api/computer/stop', { task: originTask, epoch }, { timeoutMs: 120_000 });
       return response.status === 200 && (JSON.parse(response.body.toString()) as { stopped?: unknown }).stopped === true;
     } });
-  // A computer gone quiet whose pal is no longer loaded there is loaded again over SSH (heal.ts).
+  // A computer gone quiet whose heya is no longer loaded there is loaded again over SSH (heal.ts).
   // A test's own transport never reaches a real Mac over SSH.
   const heal = new RemoteHeal({ now: options.now, log: options.log, rows: () => directory.list(), ssh: () => [...readRegistry(options.home).computers, ...healHosts(options.home)],
     ...(transport ? { ensure: async () => ({ code: null, out: 'test transport' }) } : {}) });

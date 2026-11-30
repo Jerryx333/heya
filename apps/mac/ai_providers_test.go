@@ -10,22 +10,22 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// The fake pal's API provider answers (GET /api/ai/providers) and
+// The fake heya's API provider answers (GET /api/ai/providers) and
 // the providers it was asked to turn on and off.
 type fakeProviders struct {
 	migrationError error
 	syncRetry      func() error
 	mu             sync.Mutex
-	list           palapi.AIProviders
+	list           heyaapi.AIProviders
 	reads          int
 	calls          []string
-	inUse          map[string]string // provider id → pal's message when it is in use
+	inUse          map[string]string // provider id → heya's message when it is in use
 }
 
 var providersOf sync.Map // *testAPI -> *fakeProviders
@@ -34,18 +34,18 @@ func (f *testAPI) providersData() *fakeProviders {
 	v, _ := providersOf.LoadOrStore(f, &fakeProviders{})
 	return v.(*fakeProviders)
 }
-func (f *testAPI) AIProviders(context.Context) (palapi.AIProviders, error) {
+func (f *testAPI) AIProviders(context.Context) (heyaapi.AIProviders, error) {
 	d := f.providersData()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.reads++
-	var out palapi.AIProviders
+	var out heyaapi.AIProviders
 	b, _ := json.Marshal(struct {
-		Providers []palapi.AIProvider        `json:"providers"`
-		Migration palapi.ProviderMigration   `json:"migration"`
-		Sync      palapi.ProviderSync        `json:"sync"`
-		Elsewhere []palapi.ProviderElsewhere `json:"elsewhere"`
-		Legacy    []palapi.AILegacyProvider  `json:"legacy"`
+		Providers []heyaapi.AIProvider        `json:"providers"`
+		Migration heyaapi.ProviderMigration   `json:"migration"`
+		Sync      heyaapi.ProviderSync        `json:"sync"`
+		Elsewhere []heyaapi.ProviderElsewhere `json:"elsewhere"`
+		Legacy    []heyaapi.AILegacyProvider  `json:"legacy"`
 	}{d.list.Providers, d.list.Migration, d.list.Sync, d.list.Elsewhere, d.list.Legacy})
 	_ = json.Unmarshal(b, &out)
 	out.Unreadable = d.list.Unreadable
@@ -64,7 +64,7 @@ func (f *testAPI) SetAIProviderDisabled(_ context.Context, id string, disabled b
 	}
 	d.calls = append(d.calls, action+":"+id)
 	if message, ok := d.inUse[id]; ok && disabled {
-		return &palapi.AccountError{Code: "in-use", Message: message}
+		return &heyaapi.AccountError{Code: "in-use", Message: message}
 	}
 	for i := range d.list.Providers {
 		if d.list.Providers[i].ID == id {
@@ -76,7 +76,7 @@ func (f *testAPI) SetAIProviderDisabled(_ context.Context, id string, disabled b
 	return nil
 }
 
-// fakeKey is a key in the clear that pal never sends; the fixture slips it
+// fakeKey is a key in the clear that heya never sends; the fixture slips it
 // into the answer as an extra field, and no screen may show it.
 const fakeKey = "sk-live-NEVER-SHOWN-123456"
 
@@ -93,14 +93,14 @@ func providersFixture(t *testing.T) *testAPI {
 	td.mu.Lock()
 	td.ais.Sources[0].ID = "codex/sub"
 	td.ais.Sources = append(td.ais.Sources,
-		palapi.AISource{ID: "claude/default", Label: "Claude 订阅", Kind: "account", Vendor: "claude", Quota: []palapi.QuotaWindow{{Window: "5h", Used: 40, ResetsAt: &resets}}},
-		palapi.AISource{ID: "chatgpt/main", Label: "ChatGPT 订阅", Kind: "account", Vendor: "chatgpt"},
+		heyaapi.AISource{ID: "claude/default", Label: "Claude 订阅", Kind: "account", Vendor: "claude", Quota: []heyaapi.QuotaWindow{{Window: "5h", Used: 40, ResetsAt: &resets}}},
+		heyaapi.AISource{ID: "chatgpt/main", Label: "ChatGPT 订阅", Kind: "account", Vendor: "chatgpt"},
 	)
 	td.mu.Unlock()
 	d := api.agentsData()
 	d.mu.Lock()
-	d.page.Agents = append(d.page.Agents, palapi.AgentRow{ID: "chatgpt", Label: "Codex", On: true, SignedIn: &no,
-		Accounts: []palapi.AgentAccount{{ID: "main", Label: "ChatGPT 订阅", On: true, Cost: "subscription"}}})
+	d.page.Agents = append(d.page.Agents, heyaapi.AgentRow{ID: "chatgpt", Label: "Codex", On: true, SignedIn: &no,
+		Accounts: []heyaapi.AgentAccount{{ID: "main", Label: "ChatGPT 订阅", On: true, Cost: "subscription"}}})
 	d.mu.Unlock()
 	answer := `{"providers":[
 		{"id":"deepseek","name":"DeepSeek","keyMasked":"sk-••••3f9a","key":"` + fakeKey + `","agentsAvailable":["claude","codex"],"bound":[{"agent":"claude","account":"ds-claude","disabled":false,"inUse":false}]},
@@ -140,7 +140,7 @@ func noFakeKey(t *testing.T, tt *ui.Tester) {
 	}
 }
 
-// Subscriptions, then API provider's providers, then the older API keys, in pal's
+// Subscriptions, then API provider's providers, then the older API keys, in heya's
 // order; a week window says 本周已用 N%, a row without one only its reset.
 func TestAIProvidersListKindsAndOrder(t *testing.T) {
 	_, tt := readyProviders(t, providersFixture(t))
@@ -157,7 +157,7 @@ func TestAIProvidersListKindsAndOrder(t *testing.T) {
 	mustLabel(t, tt, "额度")
 	mustLabel(t, tt, "＋ 添加供应商")
 	mustLabel(t, tt, "本周已用 28%")
-	// 已登录 when pal says the subscription is signed in (第 2 屏), with its models.
+	// 已登录 when heya says the subscription is signed in (第 2 屏), with its models.
 	mustLabel(t, tt, "已登录 · 订阅 AI")
 	mustLabel(t, tt, "sk-••••3f9a · 能给 Claude Code、Codex 用")
 	mustLabel(t, tt, "旧的 API 密钥 · 给 Codex 用")
@@ -242,7 +242,7 @@ func TestAIProvidersLockedSwitchSaysWhy(t *testing.T) {
 }
 
 // A provider turned off stays where it is, greyed, saying so; its switch
-// sends disable and the list is read again. One in use says pal's reason on
+// sends disable and the list is read again. One in use says heya's reason on
 // its row.
 func TestAIProvidersSwitchAndOffInPlace(t *testing.T) {
 	api := providersFixture(t)
@@ -319,9 +319,9 @@ func TestAIProvidersUnreadable(t *testing.T) {
 // are found on this Mac.
 func emptyProvidersFixture() *testAPI {
 	api := &testAPI{}
-	api.teamData().ais = &palapi.AIs{}
+	api.teamData().ais = &heyaapi.AIs{}
 	yes := true
-	api.accounts().list.Local = []palapi.LocalCLI{
+	api.accounts().list.Local = []heyaapi.LocalCLI{
 		{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.0", SignedIn: &yes, MinVersion: "2.0.0"},
 		{Kind: "chatgpt", CLI: "Codex", Found: true, Version: "0.166.0", SignedIn: &yes, MinVersion: "0.165.0"},
 	}
@@ -350,7 +350,7 @@ func TestAIProvidersEmpty(t *testing.T) {
 		a := api.accounts()
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		return len(a.added) == 1 && a.added[0] == (palapi.NewAccount{Kind: "chatgpt", Local: true})
+		return len(a.added) == 1 && a.added[0] == (heyaapi.NewAccount{Kind: "chatgpt", Local: true})
 	})
 }
 
@@ -374,7 +374,7 @@ func TestAIProvidersShots(t *testing.T) {
 		if !shot.empty {
 			api = providersFixture(t)
 			yes := true
-			api.accounts().list.Local = []palapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.0", SignedIn: &yes, MinVersion: "2.0.0"}}
+			api.accounts().list.Local = []heyaapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.0", SignedIn: &yes, MinVersion: "2.0.0"}}
 		}
 		h := newTestApp(t, api, true)
 		h.waitReady(t)

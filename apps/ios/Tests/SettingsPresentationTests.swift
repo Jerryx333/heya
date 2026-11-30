@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 @MainActor
 final class SettingsPresentationTests: XCTestCase {
@@ -107,7 +107,7 @@ final class SettingsPresentationTests: XCTestCase {
         XCTAssertTrue(SettingsPresentation.unusual(Array(recent.prefix(3))).isEmpty)
     }
 
-    ///: pal marks a lane that followed the default split, so its reason may be in any language.
+    ///: heya marks a lane that followed the default split, so its reason may be in any language.
     func testRecentTellsDefaultPicksByTheirMark() throws {
         func item(_ id: Int, reason: String, byDefault: Bool) throws -> TeamRecent {
             let lane: [String: Any] = byDefault ? ["seat": "codex", "reason": reason, "byDefault": true] : ["seat": "codex", "reason": reason]

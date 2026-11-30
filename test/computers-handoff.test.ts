@@ -26,7 +26,7 @@ import { due } from '../src/computers/outbox.ts';
 import { buildGuard, matchGuard } from '../src/agent/guard.ts';
 import { forwardOwnerWrite } from '../src/computers/owner-writes.ts';
 import { hashAgentToken } from '../src/agent/token.ts';
-import { palBin, repoSyncBin, startTask, taskPrompt, taskReportText, switchTaskSeat } from '../src/agent/tasks.ts';
+import { heyaBin, repoSyncBin, startTask, taskPrompt, taskReportText, switchTaskSeat } from '../src/agent/tasks.ts';
 import type { SeatTable } from '../src/config/index.ts';
 import { taskPresentation, taskDetail } from '../src/channels/app/tasks.ts';
 import { tasksJson } from '../src/channels/app/task-routes.ts';
@@ -44,12 +44,12 @@ import { dirname } from 'node:path';
 
 // Two computers, A (where the owner starts tasks) and B (where they run), wired inbox to inbox.
 function pair(t: TestContext, extraFeatures: string[] = []) {
-  const dirs = [mkdtempSync(join(tmpdir(), 'pal-ho-a-')), mkdtempSync(join(tmpdir(), 'pal-ho-b-'))];
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = dirs[0];
-  const [a, b] = dirs.map(dir => new Store(join(dir, 'pal.db'))) as [Store, Store];
+  const dirs = [mkdtempSync(join(tmpdir(), 'heya-ho-a-')), mkdtempSync(join(tmpdir(), 'heya-ho-b-'))];
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = dirs[0];
+  const [a, b] = dirs.map(dir => new Store(join(dir, 'heya.db'))) as [Store, Store];
   for (const store of [a, b]) store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { a.close(); b.close(); for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   let now = 1_000;
   const actions: [number, string][] = [], retried: string[] = [];
   const steps = new Map<string, { summary: string; at: number }>();
@@ -63,10 +63,10 @@ function pair(t: TestContext, extraFeatures: string[] = []) {
   };
   const disabled = new Set<string>();
   const base = { featuresOf: () => ['exact-model-v1', 'settings-sync-v1', 'task-queue-now-v1', ...extraFeatures], now: () => now, kinds: ['claude', 'codex'], outlet: () => 'app', policy: () => buildGuard({}, [], 60_000) };
-  ha = new Handoff({ ...base, store: a, palHome: dirs[0]!, taskDir: () => join(dirs[0]!, 'tasks'), poke: () => { pokes.a++; },
+  ha = new Handoff({ ...base, store: a, heyaHome: dirs[0]!, taskDir: () => join(dirs[0]!, 'tasks'), poke: () => { pokes.a++; },
     log: line => { logs.a.push(line); },
     taskAction: async () => {}, send: async (_peer, envelopes) => (hb.inbox('A', { envelopes }).body as { stored: string[] }).stored });
-  const hostDeps: ConstructorParameters<typeof Handoff>[0] = { ...base, store: b, palHome: dirs[1]!, taskDir: () => join(dirs[1]!, 'tasks'), poke: () => { pokes.b++; },
+  const hostDeps: ConstructorParameters<typeof Handoff>[0] = { ...base, store: b, heyaHome: dirs[1]!, taskDir: () => join(dirs[1]!, 'tasks'), poke: () => { pokes.b++; },
     log: line => { logs.b.push(line); }, taskStep: (logical: string) => steps.get(logical) ?? null,
     switchSeat: (id, input) => switchTaskSeat(b, id, input, seats, disabled),
     queueNow: async requestId => { retried.push(requestId); },
@@ -125,7 +125,7 @@ test('搬走任务收到按钮交接结果，重发不重复且不冒充老板',
   const task = standIn(a, '开始'); ha.forward(task); await settle();
   const hosted = b.openAgentTasks()[0]!;
   const id = 'app:button-result';
-  a.addHandoff(id, task.id, 'pal task start --title 复盘 全量复盘', 2000);
+  a.addHandoff(id, task.id, 'heya task start --title 复盘 全量复盘', 2000);
   a.enqueueAgentRequest({ requestId: id, logical: 'main', destination: 'app', replyTo: id, content: '已点按钮' }, 2000);
   a.prepare("UPDATE agent_requests SET status='sent' WHERE requestId=?").run(id);
   a.enqueueAgentReply('button-reply', { to: 'app', replyTo: id, content: '已开任务 #1128', chunk: 0, chunks: 1 }, [id], 2100);
@@ -138,7 +138,7 @@ test('搬走任务收到按钮交接结果，重发不重复且不冒充老板',
   assert.equal(notes.length, 1);
   assert.match(notes[0]!.content, /已开任务 #1128/);
   assert.match(notes[0]!.content, /系统通知，不是用户的话/);
-  assert.equal(notes[0]!.origin, 'pal');
+  assert.equal(notes[0]!.origin, 'heya');
   assert.equal(requestProvenance(notes[0]!)?.kind, 'dispatch');
 });
 
@@ -152,7 +152,7 @@ test('开单派按设备号查找回连地址，替换仓库检查里的目标�
   const computers = [{ name: 'example-mac-b', host: 'example-mac-b', peer: 'B', sessions: { home: '/Users/test', back: 'example-mac-a' } }];
   writeFileSync(join(home, 'computers.json'), JSON.stringify({ computers }));
   const result = await startTask({ title: '仓库检查', prompt: '检查工作区', machine: 'example-mac-b' }, {
-    store: a, defaultCwd: home, kinds: ['claude'], palHome: home, destination: () => 'app', now: () => 1000, poke() {},
+    store: a, defaultCwd: home, kinds: ['claude'], heyaHome: home, destination: () => 'app', now: () => 1000, poke() {},
     peerNamed: name => namedPeer([{ id: 'B', name: 'example-userdeMacBook-Pro', mode: 'peer' }], computers, name),
     pin: () => ({ name: 'example-userdeMacBook-Pro' }),
   });
@@ -197,7 +197,7 @@ test('托管提示明确开子任务、补话和排定时经账本，只有管�
   ha.forward(standIn(a, '开始')); await settle();
   const hosted = b.openAgentTasks()[0]!;
   const prompt = b.queuedAgentRequests(`task:${hosted.id}`)[0]!.content;
-  assert.ok(prompt.includes('开子任务、给别的任务补话、排定时直接跑 pal task start/send、pal schedule add，会经账本转回发起那台办，不要写「交给 pal：」让老板点；只有关任务、重开、改名单这类才交给主会话'));
+  assert.ok(prompt.includes('开子任务、给别的任务补话、排定时直接跑 heya task start/send、heya schedule add，会经账本转回发起那台办，不要写「交给 heya：」让老板点；只有关任务、重开、改名单这类才交给主会话'));
 });
 
 test('隐私开关开启时，跨机初始和追加文字在传输前遮住密钥', async t => {
@@ -417,7 +417,7 @@ test('current peer owner message still interrupts its pending question without r
 test('a task moves whole: B runs it from A\'s first words, its report, plan and status come back', async t => {
   const { a, b, ha, settle } = pair(t);
   b.createAgentTask({ title: 'B 自己的', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'x', 500);
-  const task = standIn(a, `[pal 任务 #1] 比较一下。完成后跑 ${palBin} task plan`);
+  const task = standIn(a, `[heya 任务 #1] 比较一下。完成后跑 ${heyaBin} task plan`);
   ha.forward(a.agentTask(task.id)!);
   // Forwarded: done here, the task running there.
   assert.equal(a.queuedAgentRequests('task:1').length, 0);
@@ -426,8 +426,8 @@ test('a task moves whole: B runs it from A\'s first words, its report, plan and 
   assert.equal(hosted.length, 1);
   assert.equal(hosted[0]!.via, 'peer');
   const first = b.queuedAgentRequests(`task:${hosted[0]!.id}`)[0]!;
-  assert.match(first.content, /\[pal 任务 #1\] 比较一下/, 'A\'s task number and words');
-  assert.ok(first.content.includes(palBin));
+  assert.match(first.content, /\[heya 任务 #1\] 比较一下/, 'A\'s task number and words');
+  assert.ok(first.content.includes(heyaBin));
   // B's plan and its report come back to A's stand-in.
   setTaskPlan(b.db, hosted[0]!.id, ['读源码', '写对比'], 2_000);
   // B numbers it its own way; make that number differ from A's.
@@ -439,8 +439,8 @@ test('a task moves whole: B runs it from A\'s first words, its report, plan and 
   assert.deepEqual(taskPlan(a.db, task.id).map(step => step.text), ['读源码', '写对比']);
   const report = mainRequests(a).find(request => request.content.includes('比完了'));
   assert.ok(report, 'the report reached A\'s main queue as a task report');
-  assert.match(report.content, new RegExp(`^\\[pal 任务 #${task.id} `), 'under A\'s number');
-  assert.ok(report.content.includes(`[pal 任务 #${task.id} 报告结束]`));
+  assert.match(report.content, new RegExp(`^\\[heya 任务 #${task.id} `), 'under A\'s number');
+  assert.ok(report.content.includes(`[heya 任务 #${task.id} 报告结束]`));
   assert.ok(mainRequests(a).some(request => request.content.includes('会话退出')), 'errors come back too');
   // Delivered once, however often the rounds run.
   await settle();
@@ -449,7 +449,7 @@ test('a task moves whole: B runs it from A\'s first words, its report, plan and 
 
 test('a start that stopped on a screen there says which here, for the button under its notice', async t => {
   const { a, b, ha, settle } = pair(t);
-  const task = standIn(a, '[pal 任务 #1] 你好');
+  const task = standIn(a, '[heya 任务 #1] 你好');
   ha.forward(a.agentTask(task.id)!);
   await settle();
   const bId = b.openAgentTasks().find(t => t.via === 'peer')!.id;
@@ -575,7 +575,7 @@ test('a task the owner started on that computer stops when it refuses: never run
   ha.inbox('B', { envelopes: [{ id: 'r-1', task: task.id, epoch: 0, kind: 'refused', reason: 'start-failed' }] });
   assert.equal(a.queuedAgentRequests(`task:${task.id}`).length, 0, 'its first words do not run here');
   assert.equal(taskPin(a.db, task.id)!.refused, 'start-failed');
-  const lines = ((taskDetail(a, task.id) as any).timeline as { kind: string; text: string }[]).filter(entry => entry.kind === 'pal').map(entry => entry.text);
+  const lines = ((taskDetail(a, task.id) as any).timeline as { kind: string; text: string }[]).filter(entry => entry.kind === 'heya').map(entry => entry.text);
   assert.ok(lines.some(text => text.includes('mac-b') && text.includes('这单已停下')), lines.join('\n'));
   // Reopened, it would run here instead (codex-sol review): it stays as it is; a new task picks again.
   a.setAgentTaskStatus(task.id, 'stopped', 2_000);
@@ -614,7 +614,7 @@ test('a decision or memory the task settles there is the owner\'s here too, once
   ha.forward(a.agentTask(task.id)!);
   await settle();
   const hosted = b.openAgentTasks().find(row => row.via === 'peer')!;
-  b.createAgentSession({ logical: `task:${hosted.id}`, kind: 'claude', agentName: 'pal-task', cwd: '/tmp', tokenHash: hashAgentToken('tok-hosted') });
+  b.createAgentSession({ logical: `task:${hosted.id}`, kind: 'claude', agentName: 'heya-task', cwd: '/tmp', tokenHash: hashAgentToken('tok-hosted') });
   b.addDecision('do', '首页改版', '老板说按方案二', `#${hosted.id} 首页改版`);
   assert.equal(forwardOwnerWrite(b, 'tok-hosted', { what: 'decision', verdict: 'do', subject: '首页改版', content: '老板说按方案二', source: `#${hosted.id} 首页改版` }), true);
   assert.equal(forwardOwnerWrite(b, 'tok-hosted', { what: 'memory', kind: 'fact', subject: '咖啡', content: '老板喝美式' }), true);
@@ -627,7 +627,7 @@ test('a decision or memory the task settles there is the owner\'s here too, once
   assert.equal(a.cards().filter(card => card.subject === '咖啡').length, 1);
 });
 
-// codex-sol review of P4b (/Users/example/.pal/agent/tasks/762/review-P4b.out), one test each.
+// codex-sol review of P4b (/Users/example/.heya/agent/tasks/762/review-P4b.out), one test each.
 test('review 1: an answer only decides a card of that task that went from here', async t => {
   const { a, b, ha, hb, settle } = pair(t);
   const task = standIn(a, '开始');
@@ -895,7 +895,7 @@ test('私密任务跨机也能交给 private:false 账号', async t => {
 test('发送前发现旧对端就停止，拒收时间线使用中文（复现11、10）', t => {
   const { a } = pair(t);
   const stopped: number[] = [];
-  const handoff = new Handoff({ store: a, palHome: dirname(a.attachmentsDir), now: () => 1000,
+  const handoff = new Handoff({ store: a, heyaHome: dirname(a.attachmentsDir), now: () => 1000,
     kinds: ['claude'], log: () => {}, outlet: () => 'app', taskDir: () => '/unused', poke: () => {},
     featuresOf: () => [], taskAction: async id => { stopped.push(id); }, send: async () => [] });
   const task = a.createAgentTask({ title: '旧对端', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app', machine: 'peer:B',
@@ -1122,7 +1122,7 @@ test('a background command on the computer running a task reaches its row and co
   assert.deepEqual(row().background, []);
   assert.deepEqual([row().column, row().columnReason], ['waiting', 'scheduled']);
 
-  // An older pal's state has no background field: nothing is kept from the old one.
+  // An older heya's state has no background field: nothing is kept from the old one.
   ha.inbox('B', { envelopes: [{ id: 'legacy-bg', task: task.id, epoch: 0, kind: 'state', seq: 999, status: 'idle' }] });
   assert.deepEqual(row().background, []);
 });
@@ -1236,7 +1236,7 @@ test('a background start in the future is clamped to now', () => {
   assert.equal(future!.startedAt, now);
   const [past] = cleanBackground([{ kind: 'command', label: 'xcodebuild', startedAt: 5 }], now)!;
   assert.equal(past!.startedAt, 5);
-  assert.equal(cleanBackground(null, now), null, 'an older pal sends no field');
+  assert.equal(cleanBackground(null, now), null, 'an older heya sends no field');
 });
 
 // the owner changes a cross-computer exact task's model between turns. The choice alone goes
@@ -1747,7 +1747,7 @@ for (const supported of [false, true]) {
     await settle();
     const hosted = b.openAgentTasks()[0]!;
     const session = b.createAgentSession({ logical: `task:${hosted.id}`, kind: 'claude', cwd: hosted.cwd,
-      agentName: 'pal-hosted', tokenHash: hashAgentToken('fixture') }, now());
+      agentName: 'heya-hosted', tokenHash: hashAgentToken('fixture') }, now());
     const card = b.createApproval(`agent:${session.id}:run:retry:args:call`, 'Bash', { command: 'test-command' },
       'app', 60_000, now(), undefined, { noDeadline: true });
     await settle();

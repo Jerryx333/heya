@@ -54,7 +54,7 @@ export class Core {
       if (sync?.synchronous !== 2 || mode?.journal_mode !== 'wal') throw new Error('state.db requires WAL + FULL');
       const pragmas = { synchronous: 'FULL', journalMode: mode.journal_mode };
       storage = await SqliteStorage.open(db);
-      const routingStore = store ?? (ownedStore = new Store(join(dirname(path), 'pal.db')));
+      const routingStore = store ?? (ownedStore = new Store(join(dirname(path), 'heya.db')));
       const models = createModels();
       let ref: { provider: string; modelId: string };
       if (model.provider === 'faux') {
@@ -225,7 +225,7 @@ export class Core {
           const codes = ((entry.data as { diagnostics?: { code?: string }[] } | undefined)?.diagnostics ?? []).map(d => d.code);
           // Interrupted/aborted results carry the slot's last details: `started` is committed before spawning,
           // so its absence means the process never started (pi-durable also aborts calls it never began).
-          const outcome = (message.details as { pal?: ToolOutcome } | undefined)?.pal;
+          const outcome = (message.details as { heya?: ToolOutcome } | undefined)?.heya;
           const cut = codes.includes('interrupted') || codes.includes('aborted');
           if (outcome === 'not_run' || (outcome === undefined && (cut || codes.some(code => code !== 'truncated')))) continue;
           if (outcome === 'done' && !cut) done.push(message.toolName);

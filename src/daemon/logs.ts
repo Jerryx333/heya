@@ -34,7 +34,7 @@ export function rotateLog(path: string, maxBytes = 5 * 1024 * 1024, keepBytes = 
     const bytes = buffer.subarray(0, read);
     const newline = bytes.indexOf(10);
     const tail = bytes.subarray(newline < 0 ? bytes.length : newline + 1);
-    const output = Buffer.concat([Buffer.from(`[${now().toISOString()}] pal: log rotated, kept last ${tail.length} bytes\n`), tail]);
+    const output = Buffer.concat([Buffer.from(`[${now().toISOString()}] heya: log rotated, kept last ${tail.length} bytes\n`), tail]);
     ftruncateSync(fd, 0);
     let written = 0;
     while (written < output.length) written += writeSync(fd, output, written, output.length - written, written);

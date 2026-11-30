@@ -5,7 +5,7 @@ import { memoReport, memoRequest } from '../../store/task-memo.ts';
 import { taskTimeline } from './tasks.ts';
 
 // Heya's ⌘K search beyond what the App has loaded: the main chat's
-// words, the owner's and pal's replies, as far back as kept, and every task's
+// words, the owner's and heya's replies, as far back as kept, and every task's
 // whole timeline. Each word must be in a hit, ignoring case; newest first.
 
 // The main chat keeps its newest 60. Tasks keep their newest 10 each, for
@@ -17,7 +17,7 @@ export const SEARCH_TASK_HITS = 10, SEARCH_TASKS = 200;
 const SNIPPET_BEFORE = 40, SNIPPET_LENGTH = 200;
 
 export type SearchHit =
-  | { kind: 'chat'; id: number; at: number; who: 'owner' | 'pal'; text: string }
+  | { kind: 'chat'; id: number; at: number; who: 'owner' | 'heya'; text: string }
   | { kind: 'task'; task: number; title: string; status: AgentTaskStatus; dir: string; at: number; who: string; text: string };
 
 export function searchTerms(query: string): string[] {
@@ -44,15 +44,15 @@ export function searchSnippet(text: string, terms: string[]): string {
   return `${start > 0 ? '…' : ''}${chars.slice(start, end).join('')}${end < chars.length ? '…' : ''}`;
 }
 
-// The words the chat shows as the owner's or pal's (the Mac's chatOwner and
-// chatPal): not commands, scheduled runs, cards, or replies to task reports,
+// The words the chat shows as the owner's or heya's (the Mac's chatOwner and
+// chatHeya): not commands, scheduled runs, cards, or replies to task reports,
 // which are read in their tasks.
-function chatWho(event: ConversationEvent, withdrawn: Set<number>): 'owner' | 'pal' | undefined {
+function chatWho(event: ConversationEvent, withdrawn: Set<number>): 'owner' | 'heya' | undefined {
   const data = event.data ?? {};
   if (event.kind === 'in') return withdrawn.has(event.id) || data.handled === 'command' || data.via === 'schedule' ? undefined : 'owner';
   if (event.kind !== 'out' || data.highlightsOnly === true || data.type === 'approval' || data.type === 'question') return;
   if (Array.isArray(data.tasks) && data.tasks.length) return;
-  return 'pal';
+  return 'heya';
 }
 
 export function searchApp(store: Store, query: string): { hits: SearchHit[]; total: number } {
@@ -69,7 +69,7 @@ export function searchApp(store: Store, query: string): { hits: SearchHit[]; tot
   }
   // Building a timeline costs (about 3 ms a task on 11-03), so only the tasks
   // whose raw words could match get one: every entry's text is cut from a
-  // request's content or original words, or from pal's reply about it.
+  // request's content or original words, or from heya's reply about it.
   const replies = new Map<number, string[]>();
   for (const event of events) {
     const tasks = event.kind === 'out' && Array.isArray(event.data?.tasks) ? event.data.tasks : [];

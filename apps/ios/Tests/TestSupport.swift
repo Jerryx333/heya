@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// A fixed P-256 test key made with OpenSSL (`openssl ecparam -name prime256v1 -genkey`), so the expected
 /// public key, fingerprint and a signature over a known string all come from outside CryptoKit.
@@ -12,8 +12,8 @@ enum Fixture {
     /// SHA-256 of the 65-byte key, first 10 bytes, computed with Python's hashlib.
     static let fingerprint = "AF89-2B31-9BBC-6779-D291"
     /// `openssl dgst -sha256 -sign` over `opensslSigningString`.
-    static let opensslSignature = "MEUCIQDD9RhDVhNl8SZEFVfpYdHk/nefyI1BhyoLzLQ9OafawQIgTCrm9ySpebKbOul50umWc2sVdQV9dmMYXZP0u4buoFk="
-    static let opensslSigningString = "pal-app-v1\nGET\n/api/history?before=120&limit=50\n1792690000000\nAbCdEfGhIjKlMnOpQrStUv\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    static let opensslSignature = "MEUCIQDghYLlUDZK2SSTrFBes1SoEFAehXRX0KF50/5I762vLAIgY8l/jEY2T33p8CQf3jh7e4AozxpvfqwQNyBh8s1w9V8="
+    static let opensslSigningString = "heya-app-v1\nGET\n/api/history?before=120&limit=50\n1792690000000\nAbCdEfGhIjKlMnOpQrStUv\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
     static func key() -> SoftwareDeviceKey {
         try! SoftwareDeviceKey(rawRepresentation: privateKeyRaw)
@@ -23,12 +23,12 @@ enum Fixture {
         try P256.Signing.PublicKey(x963Representation: x963)
     }
 
-    /// `palapp:1:<base64url(JSON)>`
+    /// `heyaapp:1:<base64url(JSON)>`
     static func pairingString(url: String = "http://127.0.0.1:8790", code: String = "c29tZS1vbmUtdGltZS1jb2RlLTI0Ynl0ZXM",
                               exp: Date, extra: String = "") -> String {
         let millis = Int64(exp.timeIntervalSince1970 * 1000)
         let json = "{\"url\":\"\(url)\",\"code\":\"\(code)\",\"exp\":\(millis)\(extra)}"
-        return "palapp:1:" + Base64URL.encode(Data(json.utf8))
+        return "heyaapp:1:" + Base64URL.encode(Data(json.utf8))
     }
 }
 
@@ -52,14 +52,14 @@ struct RecordedRequest {
 
     /// Rebuilds the signing string from the headers and checks the signature with `publicKey`.
     func signatureValid(publicKey x963: Data) -> Bool {
-        guard let timestamp = header(PalSignature.Header.timestamp), let nonce = header(PalSignature.Header.nonce),
-              let signature = header(PalSignature.Header.signature).flatMap({ Data(base64Encoded: $0) }),
+        guard let timestamp = header(HeyaSignature.Header.timestamp), let nonce = header(HeyaSignature.Header.nonce),
+              let signature = header(HeyaSignature.Header.signature).flatMap({ Data(base64Encoded: $0) }),
               let key = try? P256.Signing.PublicKey(x963Representation: x963),
               let ecdsa = try? P256.Signing.ECDSASignature(derRepresentation: signature) else {
             return false
         }
-        let text = PalSignature.signingString(method: method, path: target, timestamp: timestamp, nonce: nonce,
-                                              bodySHA256: PalSignature.bodySHA256(body))
+        let text = HeyaSignature.signingString(method: method, path: target, timestamp: timestamp, nonce: nonce,
+                                              bodySHA256: HeyaSignature.bodySHA256(body))
         return key.isValidSignature(ecdsa, for: Data(text.utf8))
     }
 }

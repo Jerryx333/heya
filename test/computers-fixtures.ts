@@ -1,4 +1,4 @@
-// Shared by the computers tests: a device key, and the relay plus the other pal in one.
+// Shared by the computers tests: a device key, and the relay plus the other heya in one.
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { acceptHost, FRAME, frame, rawPublic, type E2ESession } from '../src/channels/app/relay.ts';
 import type { Signer, Socket } from '../src/computers/peer.ts';
@@ -13,7 +13,7 @@ export function device(id = 'd_' + 'a'.repeat(22)): { signer: Signer; x963: stri
   return { signer: { device: id, sign: m => sign('sha256', m, key) }, x963: devicePublic(der), der };
 }
 
-// The relay and the other pal in one: answers the challenge and hello the way /v3/peer
+// The relay and the other heya in one: answers the challenge and hello the way /v3/peer
 // does, then is the host half of the handshake (relay.ts acceptHost) and answers requests.
 export function fakeRelay(hostKey = generateKeyPairSync('x25519').privateKey, answer: Answer = (head, body) =>
   ({ status: 200, body: Buffer.from(`${head.method} ${head.path} ${body.length}`) }), listedKey?: Buffer) {

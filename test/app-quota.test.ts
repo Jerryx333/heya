@@ -13,7 +13,7 @@ const NOW = Date.parse('2026-10-30T02:00:00+07:00');
 const iso = (ms: number) => new Date(ms).toISOString();
 
 function caches(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-quota-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-quota-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const claude = join(dir, 'usage.json'), codex = join(dir, 'relay-quota.json');
   return {
@@ -90,7 +90,7 @@ test('quota: a cache older than 3 minutes is refreshed by its own command, at mo
   assert.equal(runs.length, 2);
 });
 
-test('quota: the refresh command gets {} on stdin and only PATH, HOME, LANG, PAL_HOME', async t => {
+test('quota: the refresh command gets {} on stdin and only PATH, HOME, LANG, HEYA_HOME', async t => {
   const c = caches(t), out = join(c.dir, 'out'), script = join(c.dir, 'refresh.sh');
   writeFileSync(script, `#!/bin/sh\n{ cat; echo; env | grep -c QUOTA_FAKE_SECRET; } > "${out}"\n`, { mode: 0o700 });
   process.env.QUOTA_FAKE_SECRET = 'quota-fake-secret-value';
@@ -106,8 +106,8 @@ test('quota: the refresh command gets {} on stdin and only PATH, HOME, LANG, PAL
 });
 
 test('quota: on GET /api/seats/status when configured, and config validation', t => {
-  const c = caches(t), home = mkdtempSync(join(tmpdir(), 'pal-quota-home-'));
-  const store = new Store(join(home, 'pal.db'));
+  const c = caches(t), home = mkdtempSync(join(tmpdir(), 'heya-quota-home-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   c.writeClaude(claudeCache);
   c.writeCodex(codexCache(NOW - 30_000, [item(9, NOW + 86_400_000)]));
@@ -120,7 +120,7 @@ test('quota: on GET /api/seats/status when configured, and config validation', t
   const config = (quota: unknown) => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['hello'] },
       discord: { transport: 'file', ownerUserId: 'owner', inbox: '/tmp/in', outbox: '/tmp/out' },
-      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'pal' }, app: { port: 8790, quota } }));
+      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'heya' }, app: { port: 8790, quota } }));
     return readConfig(home);
   };
   assert.deepEqual(config({ claude: { file: '/c/usage.json', refresh: ['/bin/ccstatusline'] }, codex: { file: '/c/q.json' } }).app?.quota,
@@ -131,7 +131,7 @@ test('quota: on GET /api/seats/status when configured, and config validation', t
     assert.throws(() => config(quota), /app\.quota/);
 });
 
-test('quota: pal sessions\' status line limits replace an older ccstatusline cache, and spare its request', t => {
+test('quota: heya sessions\' status line limits replace an older ccstatusline cache, and spare its request', t => {
   const c = caches(t), limits = join(c.dir, 'claude-rate-limits.json'), runs: string[][] = [];
   const quota = new Quota({ claude: { file: c.claude, refresh: ['/bin/claude-refresh'] } }, argv => runs.push(argv), limits);
   c.writeClaude(claudeCache, NOW - 3_600_000);
@@ -146,9 +146,9 @@ test('quota: pal sessions\' status line limits replace an older ccstatusline cac
   assert.equal(quota.read(NOW + 60_000)[0]?.windows[0]?.used, 40);
 });
 
-test('quota: bin/pal-statusline keeps the 5-hour and weekly limits, prints nothing, keeps nothing else', t => {
-  const c = caches(t), script = join(import.meta.dirname, '..', 'bin', 'pal-statusline');
-  const run = (input: string, env: Record<string, string> = { PAL_HOME: c.dir }) =>
+test('quota: bin/heya-statusline keeps the 5-hour and weekly limits, prints nothing, keeps nothing else', t => {
+  const c = caches(t), script = join(import.meta.dirname, '..', 'bin', 'heya-statusline');
+  const run = (input: string, env: Record<string, string> = { HEYA_HOME: c.dir }) =>
     execFileSync(script, { input, env: { PATH: process.env.PATH ?? '', ...env } }).toString();
   const input = { session_id: 'quota-fake-session', model: { id: 'claude-opus-5-5' }, account: { email: 'quota-fake@example.test', organization: ACCOUNT },
     rate_limits: { five_hour: { used_percentage: 3, resets_at: 1794500000 }, seven_day: { used_percentage: 9, resets_at: 1794600000 }, seven_day_opus: { used_percentage: 50 } } };
@@ -164,7 +164,7 @@ test('quota: bin/pal-statusline keeps the 5-hour and weekly limits, prints nothi
   assert.equal(run('{}', {}), '');
 });
 
-test('quota: the seats read the week from both pal-statusline formats, never the 5-hour window', t => {
+test('quota: the seats read the week from both heya-statusline formats, never the 5-hour window', t => {
   const c = caches(t), limits = join(c.dir, 'claude-rate-limits.json');
   const at = (ms: number) => utimesSync(limits, ms / 1000, ms / 1000);
   writeFileSync(limits, JSON.stringify({ week: { used: 12, resetsAt: (NOW + 86_400_000) / 1000 }, fiveHour: { used: 70, resetsAt: (NOW + 3_600_000) / 1000 } }));

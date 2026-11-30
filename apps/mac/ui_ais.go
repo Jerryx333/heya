@@ -1,10 +1,10 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 
@@ -14,7 +14,7 @@ import (
 // The old AI 来源 page is gone: the Agent page is the one place for
 // accounts, models and dispatch. What is left here is what its rows still need.
 
-func aiCost(model palapi.AIModel) string {
+func aiCost(model heyaapi.AIModel) string {
 	if model.Cost != nil {
 		if label := map[string]string{"free": locales.AisFree(), "subscription": locales.AisSubscription(), "credits": locales.AisCredits(), "metered": locales.AisMetered()}[*model.Cost]; label != "" {
 			return label
@@ -23,7 +23,7 @@ func aiCost(model palapi.AIModel) string {
 	return locales.CommonUnverified()
 }
 
-func sourceModelForSeat(source *palapi.AISource, seat string) *palapi.AIModel {
+func sourceModelForSeat(source *heyaapi.AISource, seat string) *heyaapi.AIModel {
 	if source == nil {
 		return nil
 	}
@@ -38,7 +38,7 @@ func sourceModelForSeat(source *palapi.AISource, seat string) *palapi.AIModel {
 // aiAccountMenu is an account card's ⋯ menu: rename, sign in again,
 // delete. It is drawn only for an account paired with a credential name; a
 // local or free account has no /api/accounts row to act on.
-func (a *App) aiAccountMenu(c *ui.Context, account palapi.Account, busy, signing bool) {
+func (a *App) aiAccountMenu(c *ui.Context, account heyaapi.Account, busy, signing bool) {
 	f := &a.accountForm
 	label := locales.AgentsAccountMenu(accountName(account.Label))
 	chip, open := a.agentCardMenu(c, "account:"+account.Name, label)
@@ -69,7 +69,7 @@ func (a *App) aiAccountMenu(c *ui.Context, account palapi.Account, busy, signing
 }
 
 // Translate reference keys supplied by the same server check that guards deletion.
-func accountUseLabels(account palapi.Account) string {
+func accountUseLabels(account heyaapi.Account) string {
 	labels := accountUses(account, true)
 	if len(labels) > 5 {
 		return locales.AisUseSummary(strings.Join(labels[:5], " · "), len(labels))
@@ -80,7 +80,7 @@ func accountUseLabels(account palapi.Account) string {
 // accountUses are the places using the account, each said once: the main
 // chat, lanes, rules counted, seats by name, and the tasks counted unless
 // tasks is false (a subscription's details count them on their own).
-func accountUses(account palapi.Account, tasks bool) []string {
+func accountUses(account heyaapi.Account, tasks bool) []string {
 	taskRefs, rules := map[string]bool{}, map[string]bool{}
 	for _, ref := range account.Seats {
 		if strings.HasPrefix(ref.Name, "task:") {
@@ -127,7 +127,7 @@ func accountUses(account palapi.Account, tasks bool) []string {
 }
 
 // aiAccountRename is the card's account name being changed, under its top line.
-func (a *App) aiAccountRename(c *ui.Context, account palapi.Account, busy bool) {
+func (a *App) aiAccountRename(c *ui.Context, account heyaapi.Account, busy bool) {
 	f := &a.accountForm
 	if f.renaming != account.Name {
 		return
@@ -146,7 +146,7 @@ func (a *App) aiAccountRename(c *ui.Context, account palapi.Account, busy bool) 
 }
 
 // aiAccountNotes explains terminal sign-in only after a definite signed-out read.
-func (a *App) aiAccountNotes(c *ui.Context, account palapi.Account) {
+func (a *App) aiAccountNotes(c *ui.Context, account heyaapi.Account) {
 	if account.SignedIn == nil || *account.SignedIn {
 		return
 	}

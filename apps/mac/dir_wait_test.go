@@ -7,17 +7,17 @@ import (
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestTaskDirWait: a task waiting for its directory says 「等目录」 on
 // its row and whom it waits for in its detail; 放行 lets it go ahead.
 func TestTaskDirWait(t *testing.T) {
-	wait := &palapi.TaskDirWait{Dir: "/srv/code/pal", Since: at(-2), Holder: palapi.TaskDirHolder{Kind: "task", Task: 12, Title: "改派单守卫"}}
-	task := palapi.Task{ID: 13, Title: "改任务页", Status: "idle", DisplayState: "working", CreatedAt: at(-30), Dir: "pal", Cwd: "/srv/code/pal", DirWait: wait}
-	holder := palapi.Task{ID: 12, Title: "改派单守卫", Status: "running", CreatedAt: at(-40), Dir: "pal", Cwd: "/srv/code/pal"}
-	api := &testAPI{tasks: []palapi.Task{task, holder}, task: palapi.TaskDetail{Task: task}}
+	wait := &heyaapi.TaskDirWait{Dir: "/srv/code/heya", Since: at(-2), Holder: heyaapi.TaskDirHolder{Kind: "task", Task: 12, Title: "改派单守卫"}}
+	task := heyaapi.Task{ID: 13, Title: "改任务页", Status: "idle", DisplayState: "working", CreatedAt: at(-30), Dir: "heya", Cwd: "/srv/code/heya", DirWait: wait}
+	holder := heyaapi.Task{ID: 12, Title: "改派单守卫", Status: "running", CreatedAt: at(-40), Dir: "heya", Cwd: "/srv/code/heya"}
+	api := &testAPI{tasks: []heyaapi.Task{task, holder}, task: heyaapi.TaskDetail{Task: task}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -27,7 +27,7 @@ func TestTaskDirWait(t *testing.T) {
 	tt.Frame()
 	mustClick(t, tt, "等目录 · 等 #12")
 	tt.Frame()
-	mustLabel(t, tt, "等 #12 改派单守卫 用完 /srv/code/pal：那边这一轮做完就自动开始")
+	mustLabel(t, tt, "等 #12 改派单守卫 用完 /srv/code/heya：那边这一轮做完就自动开始")
 	mustLabel(t, tt, "等目录 · #13 · 30 分钟前")
 	if dir := os.Getenv("HEYA_SHOT"); dir != "" {
 		saveShot(t, tt, filepath.Join(dir, "task-dir-wait.png"))
@@ -46,19 +46,19 @@ func TestTaskDirWait(t *testing.T) {
 }
 
 func TestDirWaitWords(t *testing.T) {
-	queued := palapi.TaskDirWait{Dir: "/srv/code/pal", Holder: palapi.TaskDirHolder{Kind: "task", Task: 3, Title: "先来的", Queued: true}}
+	queued := heyaapi.TaskDirWait{Dir: "/srv/code/heya", Holder: heyaapi.TaskDirHolder{Kind: "task", Task: 3, Title: "先来的", Queued: true}}
 	if got := dirWaitTip(queued); !strings.Contains(got, "#3 先来的（它也在等，排在前面）") {
 		t.Fatalf("queued tip = %q", got)
 	}
-	aiw := palapi.TaskDirWait{Dir: "/srv/code/pal", Holder: palapi.TaskDirHolder{Kind: "aiw", Seat: "codex"}}
+	aiw := heyaapi.TaskDirWait{Dir: "/srv/code/heya", Holder: heyaapi.TaskDirHolder{Kind: "aiw", Seat: "codex"}}
 	if dirWaitWho(aiw) != "aiw codex" || !strings.HasPrefix(dirWaitTip(aiw), "等 派给 codex 的单 用完") {
 		t.Fatalf("aiw = %q %q", dirWaitWho(aiw), dirWaitTip(aiw))
 	}
-	left := palapi.TaskDirWait{Dir: "/srv/code/pal", Holder: palapi.TaskDirHolder{Kind: "task", Task: 4, Title: "跑构建", Background: true}}
+	left := heyaapi.TaskDirWait{Dir: "/srv/code/heya", Holder: heyaapi.TaskDirHolder{Kind: "task", Task: 4, Title: "跑构建", Background: true}}
 	if got := dirWaitTip(left); !strings.HasPrefix(got, "等 #4 跑构建 后台的活 用完") {
 		t.Fatalf("background tip = %q", got)
 	}
-	if word, tip := taskRowWord(palapi.Task{Status: "running"}); word != taskStatusWord("running") || tip != "" {
+	if word, tip := taskRowWord(heyaapi.Task{Status: "running"}); word != taskStatusWord("running") || tip != "" {
 		t.Fatalf("plain row = %q %q", word, tip)
 	}
 }

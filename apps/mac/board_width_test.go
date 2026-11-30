@@ -9,7 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // boardTestApp opens a parent task with children and the owner's board, so the
@@ -17,13 +17,13 @@ import (
 func boardTestApp(t *testing.T, width int) (*testApp, *ui.Tester) {
 	t.Helper()
 	parent := int64(893)
-	row := palapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
+	row := heyaapi.Task{ID: parent, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done"}
 	detail := row
-	detail.Children = []palapi.TaskChild{
+	detail.Children = []heyaapi.TaskChild{
 		{ID: 905, Title: "写测试", Column: "running", Reason: "running"},
 		{ID: 909, Title: "上线验收", Column: "you", Reason: "card"},
 	}
-	api := &testAPI{tasks: []palapi.Task{row}, task: palapi.TaskDetail{Task: detail}}
+	api := &testAPI{tasks: []heyaapi.Task{row}, task: heyaapi.TaskDetail{Task: detail}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(parent)

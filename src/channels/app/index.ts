@@ -12,7 +12,7 @@ import { hasRoster } from '../../team/context.ts';
 import { teamRoute, teamRequest, TEAM_ROUTE_NAMES, teamLocalOnly } from './team-routes.ts';
 import { switchesRequest } from './switches-routes.ts';
 import { settingsRev } from '../../store/settings-rev.ts';
-// The pal App channel (docs/app-api.md): pairing, signed requests, history,
+// The heya App channel (docs/app-api.md): pairing, signed requests, history,
 // server-sent events and inbound messages over HTTP on 127.0.0.1. Outbound
 // messages need no transport of their own: the core records every message on
 // the owner's outlets as a conversation event, and "delivering" one to the App
@@ -78,7 +78,7 @@ export type AppChannelOptions = {
   localStatus?: (seat: import('../../config/index.ts').Seat) => ReturnType<AgentEndpointManager['status']>;
   // aiw's state directory, for which seats are dispatched to, paused or failing.
   aiwState?: string; todayAiwState?: string; // today-only resolved ledger path, including the bundled runtime
-  // quotaRun starts a quota refresh command (config.app.quota; tests pass a fake); claudeLimits is bin/pal-statusline's file.
+  // quotaRun starts a quota refresh command (config.app.quota; tests pass a fake); claudeLimits is bin/heya-statusline's file.
   quotaRun?: QuotaRun; claudeLimits?: string;
   // The owner's dispatch switch writes aiw's dispatch.json there; seats.log goes under this home.
   dispatchLogHome?: string;
@@ -88,9 +88,9 @@ export type AppChannelOptions = {
   aiwConfig?: { path: string; home: string }; accountOff?: ReadonlySet<string>; accounts?: AccountsApi; providers?: ApiProviders; /* 设置 → AI, provider-routes.ts */ skills?: SkillsApi; /* the skills page */ // and the seats whose account is stopped; the AI 账号 page
   // Reads Codex's model list for the seats' model menus; without it only Claude's are offered.
   codexModels?: CodexModelsRun;
-  // What Claude Code's model names stand for now; without it the Claude list is pal's own.
+  // What Claude Code's model names stand for now; without it the Claude list is heya's own.
   claudeModels?: ClaudeAliasRun;
-  // `<PAL_HOME>/review` when `review` is configured, for GET /api/review/search.
+  // `<HEYA_HOME>/review` when `review` is configured, for GET /api/review/search.
   reviewDir?: string;
   // The Macs whose work records are collected and when, for GET /api/review.
   reviewInfo?: { machines: string[]; at: string };
@@ -101,12 +101,12 @@ export type AppChannelOptions = {
   // The heya-relay repository (config.app.cloudUsers) for the 所有用户 page; tests pass a fake run.
   cloudUsers?: string; cloudUsersRun?: CloudUsersRun; cloudUsersFile?: string;
   researchRun?: ResearchRun;
-  courses?: AppHandler; aiOnce?: import('./ai-once-routes.ts').AiOnceRoute; doctor?: DoctorRunner; // POST /api/doctor, the same checks as `pal doctor --heya`
+  courses?: AppHandler; aiOnce?: import('./ai-once-routes.ts').AiOnceRoute; doctor?: DoctorRunner; // POST /api/doctor, the same checks as `heya doctor --heya`
   // The owner's other computers: their signed /api/computer/* and the Computers page.
   computers?: { retryDelivery?: () => void; resolveForwarded?: import('../../computers/handoff.ts').Handoff['resolveForwarded']; localToday?: import('../../computers/today-local.ts').LocalToday; directory?: Pick<import('../../computers/directory.ts').Directory, 'list' | 'session'>; undo?: import('../../computers/task-undo.ts').ComputerUndo; routes: import('../../computers/routes.ts').ComputerRoutes; list: () => unknown; name?: () => string; status?: () => import('../../computers/types.ts').ComputerStatus; select?: (task: import('../../store/index.ts').AgentTask, selection: import('../../models/types.ts').Selection, meteredOk?: boolean) => void };
   plugins?: PluginConfig[]; // config.app.plugins: the feature modules' services on this Mac (plugins.ts)
   // Where the github_daily job leaves each day's longer intros (`<date>.json`), for GET /api/github-daily, set only with the
-  // job (the GitHub page is there then); pal home, whose toolkit.json (the daily check of `use` on each Mac) GET /api/toolkit gives.
+  // job (the GitHub page is there then); heya home, whose toolkit.json (the daily check of `use` on each Mac) GET /api/toolkit gives.
   githubIntros?: string; toolkitHome?: string;
   // The small model behind POST /api/suggest (config.app.suggest); without it the route answers 503.
   suggest?: ReviewModel;
@@ -118,7 +118,7 @@ export type AppChannelOptions = {
   terminalTimeoutMs?: number;
   statusData?: () => unknown;
   taskData?: () => unknown[];
-  // What stops pal now: Claude logged out, out of quota, its token about to expire;
+  // What stops heya now: Claude logged out, out of quota, its token about to expire;
   // Heya shows them as a bar over the window until they are gone (the `alerts` frame). `feedback`: the drafts for Heya for friends' card (feedback.ts).
   alerts?: () => unknown[]; recheckClaude?: () => void; feedback?: () => unknown[];
   // Told when a minute's requests are refused, too many or slow in bulk (request-watch.ts).
@@ -132,9 +132,9 @@ export type AppChannelOptions = {
   progress?: Pick<AgentProgress, 'current' | 'subscribe'>;
   // The App listener and optional NotifyHub destination (tests use port 0).
   config: Pick<AppConfig, 'plugins' | 'port' | 'notify' | 'ownerSessions' | 'publicUrl' | 'access' | 'quota' | 'relay' | 'highlights' | 'places' | 'legacyLocalTcp' | 'autopilot'>;
-  // $PAL_HOME/relay.json: this pal's identity on the Heya relay (config.relay).
+  // $HEYA_HOME/relay.json: this heya's identity on the Heya relay (config.relay).
   relayPath?: string; relaySocket?: string; localSocket?: string;
-  // $PAL_HOME/cloud.json: this pal on the Heya cloud account (src/cloud/); absent, off.
+  // $HEYA_HOME/cloud.json: this heya on the Heya cloud account (src/cloud/); absent, off.
   cloudPath?: string;
   // Heya for friends without its account (cloud/lock.ts): requests but `me` are refused.
   cloudLock?: () => CloudLock | undefined;
@@ -188,7 +188,7 @@ const GITHUB_DAILY_DAYS = 60;
 const BACKLOG_LIMIT = 500;
 // Each stream reads this many events at a time from its own cursor.
 const PUSH_PAGE = 50;
-// The tasks and queue frames are read again once pal.db or the waiting tasks
+// The tasks and queue frames are read again once heya.db or the waiting tasks
 // change, and at least this often for what the store does not hold (a task's
 // step, its background commands, the clock).
 const FRAMES_STALE_MS = 2_000;
@@ -444,8 +444,8 @@ export class AppChannel implements Channel {
       if (request.localSocket) noteAppLocal(this.store, auth.deviceId, 'socket', this.now());
       else if (request.legacyLocal && (restricted || route === 'skills' && skillsLocalOnly(request))) noteAppLocal(this.store, auth.deviceId, 'tcp', this.now());
     }
-    this.touch(auth.deviceId, request.headers['x-pal-network']);
-    noteDeviceLang(this.store, auth.deviceId, request.headers['x-pal-lang']); // the language Heya shows there
+    this.touch(auth.deviceId, request.headers['x-heya-network']);
+    noteDeviceLang(this.store, auth.deviceId, request.headers['x-heya-lang']); // the language Heya shows there
     // A device the owner has not confirmed yet may only ask about itself.
     if (auth.status === 'pending' && route !== 'me') { response.error(403, 'pending'); return; }
     const locked = this.options.cloudLock?.();
@@ -477,7 +477,7 @@ export class AppChannel implements Channel {
     else if (route === 'search') searchRequest(this, request, response);
     else if (route === 'projects') projectsRequest(this, request, response);
     else if (route === 'project-describe') await projectDescribe(this, request, response, auth.deviceId);
-    else if (route === 'github-daily') /* The GitHub page shows the daily picks as pal sent them. */ response.json(200, redactValue({ days: this.store.scheduleReplies(GITHUB_DAILY_JOB, GITHUB_DAILY_DAYS)
+    else if (route === 'github-daily') /* The GitHub page shows the daily picks as heya sent them. */ response.json(200, redactValue({ days: this.store.scheduleReplies(GITHUB_DAILY_JOB, GITHUB_DAILY_DAYS)
       .map(day => { const intros = githubIntros(this.options.githubIntros, day.date); return Object.keys(intros).length ? { ...day, intros } : day; }) }));
     else if (route === 'toolkit' || route === 'outputs') response.json(200, route === 'toolkit' ? redactValue(toolkitView(this.options.toolkitHome)) : { outputs: taskOutputs(this.store) }); /* Outputs: local list and file download. */ else if (route === 'output-file') await sendOutputFile(this.store, request.query, response, signal);
     // The 要事 page: what stands, today's digests, the routine records; the owner can mark an alert seen.
@@ -601,7 +601,7 @@ export class AppChannel implements Channel {
     this.sessionState = { ...state };
     this.push();
   }
-  // None until a setting first changed, so a fresh pal's stream is as before.
+  // None until a setting first changed, so a fresh heya's stream is as before.
   private settingsFrame(): { settings?: { rev: number } } { const { rev } = settingsRev(this.store.db); return rev ? { settings: { rev } } : {}; }
   // Only what the stream does not have yet goes out, after a drain too: a frame
   // written into a pause was still written (sse.ts), and one that was refused
@@ -617,7 +617,7 @@ export class AppChannel implements Channel {
       // Until the first read there is none to send.
       ...(this.sessionsFrame === undefined || !this.wantsSessions.has(device) ? {} : { sessions: this.sessionsFrame }),
       ...(this.seatFrame === undefined || !this.wantsSeats.has(device) ? {} : { 'seat-status': this.seatFrame }),
-      // A settings change from anywhere, `pal team` in a task included: the App reads its settings again.
+      // A settings change from anywhere, `heya team` in a task included: the App reads its settings again.
       ...this.settingsFrame() };
     for (const [event, data] of Object.entries(snapshots)) {
       const json = JSON.stringify(data);
@@ -645,7 +645,7 @@ export class AppChannel implements Channel {
     let stream: Stream | undefined;
     const connection = this.hub!.open(deviceId, response.raw, () => { if (stream) this.pump(stream); });
     if (connection.closed) return;
-    if (request.headers['x-pal-circle-version'] === '2') registerCircleVersion(this, deviceId, (this.options.plugins ?? []).map(p => p.name));
+    if (request.headers['x-heya-circle-version'] === '2') registerCircleVersion(this, deviceId, (this.options.plugins ?? []).map(p => p.name));
     const { oldest, watermark } = this.store.eventBounds();
     let cursor = watermark, reset = false;
     if (header !== undefined) {
@@ -658,7 +658,7 @@ export class AppChannel implements Channel {
     if (!connection.send({ event: 'hello', data: { watermark, oldest, serverTime: this.now() } })) {
       connection.close(); return;
     }
-    stream = { connection, cursor, reset, live: new Map(), desktop: request.headers['x-pal-client'] === 'mac' };
+    stream = { connection, cursor, reset, live: new Map(), desktop: request.headers['x-heya-client'] === 'mac' };
     this.streams.add(stream);
     this.log(`app: device ${deviceId} opened an event stream`);
     if (this.seatFrame === undefined && this.wantsSeats.has(deviceId)) this.refreshSeatStatus();

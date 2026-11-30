@@ -51,7 +51,7 @@ export class NativeRuntime {
       environment: id => {
         const env = { ...toolEnvironment(), ...sessionDispatchEnv(deps.config, deps.home, deps.repoRoot) };
         return { ...env, PATH: `${join(deps.repoRoot, 'bin', 'agent')}:${join(deps.repoRoot, 'bin')}:${env.PATH ?? '/usr/bin:/bin'}`,
-          PAL_NODE: process.execPath, PAL_HOME: deps.home, PAL_AGENT_TOKEN: runtime.tokens.get(id)! } as Record<string, string>;
+          HEYA_NODE: process.execPath, HEYA_HOME: deps.home, HEYA_AGENT_TOKEN: runtime.tokens.get(id)! } as Record<string, string>;
       } });
     return runtime;
   }

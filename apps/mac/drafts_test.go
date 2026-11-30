@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 )
 
 // readDrafts is drafts.json once the writes on their way are done.

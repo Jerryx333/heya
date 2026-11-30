@@ -8,18 +8,18 @@ import { Core, Harness, context, getCurrentSystemPrompt } from '../src/core/inde
 import { readConfig } from '../src/config/index.ts';
 
 function fixture() {
-  const home = mkdtempSync(join(tmpdir(), 'pal-instructions-'));
-  const prior = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-instructions-'));
+  const prior = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const config = (instructions?: unknown, transport = 'file') => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({
       model: { provider: 'faux', responses: ['one', 'two', 'three', 'four'] }, instructions,
-      discord: { transport, ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out'), tokenEnv: 'PAL_OFFLINE_TOKEN' },
+      discord: { transport, ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out'), tokenEnv: 'HEYA_OFFLINE_TOKEN' },
     }));
     return readConfig(home);
   };
   return { home, config, cleanup() {
-    if (prior === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = prior;
+    if (prior === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = prior;
     rmSync(home, { recursive: true, force: true });
   } };
 }

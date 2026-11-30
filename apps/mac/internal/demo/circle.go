@@ -4,7 +4,7 @@ package demo
 
 import "encoding/json"
 
-// circle is English's companions (pal's /api/circle, not the plugin's):
+// circle is English's companions (heya's /api/circle, not the plugin's):
 // the visitor and three made-up people.
 type circle struct {
 	Me    circleMe     `json:"me"`

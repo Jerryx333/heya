@@ -39,7 +39,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => value !==
 const label = (value: unknown) => typeof value === 'string' && value.trim().length > 0 && [...value].length <= 40 && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value);
 
 // What runs an account's work: Claude Code or Codex, the native runtime, or aiw for pi,
-// which runs it only as dispatched work: no main session or seat of pal's is ever pi's.
+// which runs it only as dispatched work: no main session or seat of heya's is ever pi's.
 export const accountAgent = (account: Account): 'claude' | 'codex' | 'native-api' | 'aiw' =>
   account.kind === 'claude' ? 'claude' : account.kind === 'chatgpt' ? 'codex' : account.kind === 'native-api' ? 'native-api' : account.agent === 'pi' ? 'aiw' : account.agent;
 export function accountApi(account: Account | undefined): AgentApi | undefined {
@@ -84,9 +84,9 @@ export function validateAccounts(value: unknown, windows = isWindows): AccountTa
       requireValue(free === undefined || (isFreeSource(free) && account.agent === 'claude'), 'accounts.free must be a free source, for claude');
       const valid = validateApi(api, 'accounts', windows);
       requireValue(account.agent === 'codex' || valid.webSearch !== false, 'accounts.webSearch:false requires codex');
-      // A magpie-backed account takes its key from magpie at run time (`pal magpie key <id>`),
+      // A magpie-backed account takes its key from magpie at run time (`heya magpie key <id>`),
       // never a file of its own; the id is the magpie provider's.
-      // Any pal's bin/pal is taken on reading and today's is what runs: a config written by
+      // Any heya's bin/heya is taken on reading and today's is what runs: a config written by
       // Heya elsewhere (another checkout, the engine inside Heya.app) still loads, and the
       // command heals to this install's path rather than stopping the daemon.
       requireValue(magpie === undefined || provider === undefined, 'accounts.provider and magpie cannot coexist');
@@ -101,8 +101,8 @@ export function validateAccounts(value: unknown, windows = isWindows): AccountTa
       if (magpie !== undefined) {
         requireValue(typeof magpie === 'string' && MAGPIE_ID.test(magpie), 'accounts.magpie must be a magpie provider id');
         const [bin, ...rest] = valid.apiKeyCommand;
-        requireValue(free === undefined && isAbsolute(bin ?? '') && bin!.endsWith('/bin/pal') && JSON.stringify(rest) === JSON.stringify(['magpie', 'key', magpie]),
-          'accounts.apiKeyCommand must be `pal magpie key <id>` for the same id');
+        requireValue(free === undefined && isAbsolute(bin ?? '') && bin!.endsWith('/bin/heya') && JSON.stringify(rest) === JSON.stringify(['magpie', 'key', magpie]),
+          'accounts.apiKeyCommand must be `heya magpie key <id>` for the same id');
         valid.apiKeyCommand = magpieCommand(magpie);
       }
       // pi runs the one model it is given (aiw writes it into pi's provider): it has no default.
@@ -158,12 +158,12 @@ export function realPath(path: string): string {
   }
 }
 
-// The one way a magpie-backed account reads its key: the pal binary asks magpie for it
+// The one way a magpie-backed account reads its key: the heya binary asks magpie for it
 // (Claude Code's apiKeyHelper and Codex's auth.command both run this), so no key is stored
 // in Heya's own config.
-const PAL_BIN = fileURLToPath(new URL('../../bin/pal', import.meta.url));
+const HEYA_BIN = fileURLToPath(new URL('../../bin/heya', import.meta.url));
 export function magpieCommand(id: string): string[] {
-  return [PAL_BIN, 'magpie', 'key', id];
+  return [HEYA_BIN, 'magpie', 'key', id];
 }
 
 function freeApi(api: AgentApi, free: FreeSourceId, windows: boolean): boolean {
@@ -178,8 +178,8 @@ function freeApi(api: AgentApi, free: FreeSourceId, windows: boolean): boolean {
 
 // 小浣熊账号池：小浣熊要能当任务主导，Claude Code 直接接本机账号池的闸门，不走
 // src/free 的桥。名录卡片是 claude-code 下 cost credits、modelSource xhz 的那种（isPoolAccount），
-// 地址只许本机 http，钥匙只许账号池自己写的 cpa/client-key（运行时现读，pal 不看内容）；
-// 写法在 src/setup/xhz-pool.ts，入口是 `pal account add <名字> xhz-pool`。
+// 地址只许本机 http，钥匙只许账号池自己写的 cpa/client-key（运行时现读，heya 不看内容）；
+// 写法在 src/setup/xhz-pool.ts，入口是 `heya account add <名字> xhz-pool`。
 export const POOL_BASE = 'http://127.0.0.1:8329';
 export const POOL_MAKER = 'xhz';
 export const POOL_SMALL_MODEL = 'sn-sensenova-6-8-flash';

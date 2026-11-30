@@ -13,9 +13,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // A session's conversation (docs/design.md「会话详情改成对话」) as blocks:
@@ -23,12 +23,12 @@ import (
 // thinking in a row, which fold into one line each.
 type conversationBlock struct {
 	role     string // owner, agent, command, note, thinking
-	messages []palapi.SessionMessage
+	messages []heyaapi.SessionMessage
 	// stamp is the time under a reply: the last one before the owner speaks.
 	stamp bool
 }
 
-func conversationBlocks(messages []palapi.SessionMessage) []conversationBlock {
+func conversationBlocks(messages []heyaapi.SessionMessage) []conversationBlock {
 	var blocks []conversationBlock
 	for i := 0; i < len(messages); {
 		j := i + 1
@@ -56,7 +56,7 @@ func conversationBlocks(messages []palapi.SessionMessage) []conversationBlock {
 // sessionConversation is the conversation as a list that follows its end, as
 // the main chat does: the owner's words on the right in the chat's bubble,
 // replies as Markdown on the left.
-func (a *App) sessionConversation(c *ui.Context, id string, messages []palapi.SessionMessage) ui.Element {
+func (a *App) sessionConversation(c *ui.Context, id string, messages []heyaapi.SessionMessage) ui.Element {
 	blocks := conversationBlocks(messages)
 	a.sessionList.Key = func(i int) any {
 		first := blocks[i].messages[0]
@@ -166,7 +166,7 @@ func (a *App) conversationBlockView(c *ui.Context, id string, block conversation
 // foldChevron is a folded line's mark: › shut, ⌄ open.
 // joinTexts is the words of messages shown one under another, each after
 // prefix.
-func joinTexts(messages []palapi.SessionMessage, prefix, sep string) string {
+func joinTexts(messages []heyaapi.SessionMessage, prefix, sep string) string {
 	texts := make([]string, len(messages))
 	for i, message := range messages {
 		texts[i] = prefix + message.Text
@@ -178,7 +178,7 @@ func joinTexts(messages []palapi.SessionMessage, prefix, sep string) string {
 // one: a selection copies itself once it settles (// 「支持选择就复制到剪切板」), with Copy on the context menu.
 // Nothing shows on hover, so the list never moves under the
 // pointer.
-func (a *App) messageBlock(c *ui.Context, id string, message palapi.SessionMessage, text string, children func()) {
+func (a *App) messageBlock(c *ui.Context, id string, message heyaapi.SessionMessage, text string, children func()) {
 	key := fmt.Sprintf("%s/%d:%d", id, message.At, message.Seq)
 	block := ui.Column(c).Key(key).Gap(4).FillWidth().Selectable()
 	kit.MenuOn(c, block, func(m *kit.Menu) {
@@ -524,7 +524,7 @@ func (a *App) loadFullImage() {
 
 // pastedImages shows the owner's pasted images in the bubble, fetched
 // once each; a click shows one large.
-func (a *App) pastedImages(c *ui.Context, id string, message palapi.SessionMessage) {
+func (a *App) pastedImages(c *ui.Context, id string, message heyaapi.SessionMessage) {
 	p := kit.Colors(c.Theme().Dark)
 	set := make([]*sessionImage, message.Images)
 	for n := range set {

@@ -3,13 +3,13 @@ import { readFileSync, readlinkSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Release directories (docs/design/deploy-releases.md). The live checkout ~/code/ai/pal-live is a symlink to
-// ~/code/ai/pal-releases/<sha>, a read-only (chmod a-w + chflags uchg) export written only by bin/deploy-host. Node
-// resolves symlinks when loading modules, so import.meta.url names the release directory, never pal-live: every path
+// Release directories (docs/design/deploy-releases.md). The live checkout ~/code/ai/heya-live is a symlink to
+// ~/code/ai/heya-releases/<sha>, a read-only (chmod a-w + chflags uchg) export written only by bin/deploy-host. Node
+// resolves symlinks when loading modules, so import.meta.url names the release directory, never heya-live: every path
 // that is persisted or shown (launchd plists, hook paths, hints) must go through stableRoot(), never the module path.
 // Development checkouts have no manifest and keep working through git.
 
-export const MANIFEST = '.pal-release.json';
+export const MANIFEST = '.heya-release.json';
 
 export type ReleaseManifest = {
   version: 1;
@@ -18,7 +18,7 @@ export type ReleaseManifest = {
   node: string;        // node that ran npm ci
   digest: string;      // 'sha256:' + sha256 over sorted "<mode> <size> <sha256> <path>\n" of every entry except the manifest
   files: number;
-  liveLink: string;    // absolute stable path, $HOME/code/ai/pal-live
+  liveLink: string;    // absolute stable path, $HOME/code/ai/heya-live
 };
 
 const sourceRoot = resolve(fileURLToPath(new URL('../', import.meta.url)));

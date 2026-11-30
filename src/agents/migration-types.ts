@@ -12,5 +12,5 @@ export type MigrationReport = {
   pauses: { from: string; target: string; since: number }[];
   prefs: { from: string; source: string; trusted: boolean }[];
   unresolved: string[];
-  differences: { name: string; pal: { model?: string; effort?: string }; aiw: { model?: string; effort?: string } }[];
+  differences: { name: string; heya: { model?: string; effort?: string }; aiw: { model?: string; effort?: string } }[];
 };

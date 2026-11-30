@@ -33,7 +33,7 @@ test('tool lines: a model reads Chinese whatever Heya shows; the owner reads Hey
     assert.equal(toolSummary('Bash', run), '执行：run the tests', which);
     assert.equal(describeTool('Read', read), '读取 notes.txt', which);
     assert.equal(toolSummary('TodoWrite', {}), '更新待办', which);
-    // The card under its title: a command's own words, in either language, with no word of pal's to cut off.
+    // The card under its title: a command's own words, in either language, with no word of heya's to cut off.
     assert.equal(cardSummary('Bash', run), 'run the tests', which);
     assert.equal(bashWords({ command: 'git status --short' }), 'git status --short', which);
   }
@@ -106,14 +106,14 @@ const config = () => ({ model: { provider: 'faux', responses: ['x'] }, app: { po
   seats: { cc: { adapter: 'claude', label: 'claude', private: true, cost: 'paid' } },
   seatRoles: { write: [], review: [], draft: [] }, agent: { seat: 'cc', runtime: 'hc', hcBin: '/fake/herdr-core' } });
 function home(t: { after(fn: () => void): void }): string {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-l10n-accounts-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-l10n-accounts-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(join(dir, 'config.json'), JSON.stringify(config()));
   return dir;
 }
 const label = (dir: string, name: string) => JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8')).accounts[name].label;
 
-test('accounts: `pal account` (an AI reads it) stays Chinese in any language; Heya\'s page gets its own', async t => {
+test('accounts: `heya account` (an AI reads it) stays Chinese in any language; Heya\'s page gets its own', async t => {
   t.after(() => resetLangForTest());
   resetLangForTest('en');
   // The command's side: no words given, Chinese, though Heya shows English.
@@ -138,7 +138,7 @@ test('accounts: `pal account` (an AI reads it) stays Chinese in any language; He
   removeAccount(app, 'claude', en);
   // Through the route Heya calls.
   // No real CLI is asked (a Claude without local checks this Mac's sign-in): Claude Code not found.
-  const api = new AccountsApi({ palHome: app, repoRoot: '/unused', changed() {}, restarting: () => false, log() {}, now: () => 1,
+  const api = new AccountsApi({ heyaHome: app, repoRoot: '/unused', changed() {}, restarting: () => false, log() {}, now: () => 1,
     detect: localCliDetector(async () => ({ code: 127, stdout: '' })) });
   t.after(() => api.stop());
   const call = async (request: Partial<AppRequest>, body: Record<string, unknown> | undefined) => {
@@ -172,7 +172,7 @@ test('team pick: a default lane is marked, so Heya need not read the reason; its
 });
 
 test('rule uses: counted from the lane\'s mark in any language, and from the Chinese reason of a pick made before', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-l10n-rules-')), store = new Store(join(dir, 'pal.db'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-l10n-rules-')), store = new Store(join(dir, 'heya.db'));
   t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true }); resetLangForTest(); });
   store.db.prepare("INSERT INTO team_rules(kind,lane,seats,origin,uses,updatedAt) VALUES ('写代码','review','[\"qoder\"]','typed',0,1)").run();
   const uses = () => Number(store.db.prepare('SELECT uses FROM team_rules').get()!.uses);

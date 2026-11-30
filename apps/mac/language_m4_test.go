@@ -2,8 +2,8 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 	"strings"
 	"testing"
 )
@@ -34,7 +34,7 @@ func TestNewTaskPageEnglishM4(t *testing.T) {
 func TestTeamPageEnglishM4(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
-	view := appstate.TeamView{Policy: &palapi.Team{Guards: map[string]bool{"cross-vendor-review": true}}}
+	view := appstate.TeamView{Policy: &heyaapi.Team{Guards: map[string]bool{"cross-vendor-review": true}}}
 	tt := ui.NewTester(func(c *ui.Context) { h.a.ruleSwitches(c, view, false) }, 800, 500)
 	tt.Frame()
 	mustLabel(t, tt, "通用规则")

@@ -12,7 +12,7 @@ import (
 )
 
 // Decision: Claude Code the friend installed with npm under nvm is on
-// their PATH, not pal's. The guide finds it there, signed in, and goes on
+// their PATH, not heya's. The guide finds it there, signed in, and goes on
 // with it: nothing installed again, its node (beside it) found.
 func TestGuideGoesOnWithTheAgentOnTheUsersPath(t *testing.T) {
 	m := newMac(t, "Applications")
@@ -30,7 +30,7 @@ func TestGuideGoesOnWithTheAgentOnTheUsersPath(t *testing.T) {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	if s := m.guide.Snapshot(); s.Step != Done || s.Error != "" {
 		t.Fatalf("done: %+v", s)
@@ -100,7 +100,7 @@ func TestGuideInstallsAnewOverAnAgentTooOld(t *testing.T) {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	if s := m.guide.Snapshot(); s.Step != Done || s.Error != "" {
 		t.Fatalf("done: %+v", s)
@@ -111,7 +111,7 @@ func TestGuideInstallsAnewOverAnAgentTooOld(t *testing.T) {
 }
 
 // The user's PATH still finds the old one first: the guide stops and says
-// which, and does not start pal on it.
+// which, and does not start heya on it.
 func TestGuideStopsWhenTheOldAgentIsStillFound(t *testing.T) {
 	m := newMac(t, "Applications")
 	brew := filepath.Join(m.home, "brew", "bin")
@@ -135,8 +135,8 @@ func TestGuideStopsWhenTheOldAgentIsStillFound(t *testing.T) {
 	if !strings.Contains(said, "0.149.1") || !strings.Contains(said, "0.160.0") || !strings.Contains(said, filepath.Join(brew, "codex")) {
 		t.Fatalf("error: %q", said)
 	}
-	if _, err := os.Stat(filepath.Join(m.home, ".pal", "config.json")); err == nil {
-		t.Fatal("pal set up on the old agent")
+	if _, err := os.Stat(filepath.Join(m.home, ".heya", "config.json")); err == nil {
+		t.Fatal("heya set up on the old agent")
 	}
 }
 
@@ -156,7 +156,7 @@ func TestShellVersionAsksTheLoginShell(t *testing.T) {
 	if version, _ := m.guide.shellVersion(context.Background(), ClaudeCode); version != "" {
 		t.Fatalf("claude: %q", version)
 	}
-	// A function of the agent's name is not what pal's exec runs: the program on PATH is asked.
+	// A function of the agent's name is not what heya's exec runs: the program on PATH is asked.
 	rc := filepath.Join(m.root, "rc")
 	write(t, rc, "PATH=\""+bin+":$PATH\"\ncodex() { echo 'codex-cli 9.9.9'; }\n", 0o644)
 	bash := filepath.Join(m.root, "bash")

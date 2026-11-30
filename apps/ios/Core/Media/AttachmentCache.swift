@@ -28,7 +28,7 @@ final class AttachmentCache {
 
     nonisolated static var defaultDirectory: URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("pal-attachments", isDirectory: true)
+        return base.appendingPathComponent("heya-attachments", isDirectory: true)
     }
 
     /// The bytes of an attachment, from wherever they are nearest.

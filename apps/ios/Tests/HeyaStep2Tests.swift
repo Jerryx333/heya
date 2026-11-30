@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-@testable import Pal
+@testable import Heya
 
 /// Heya step 2: 「问你」, the plan, what runs after a task, pictures with an answer, Running.
 final class HeyaStep2Tests: XCTestCase {

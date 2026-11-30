@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// A time of day is 24-hour in both languages (the owner asked for 24-hour in English too).
 final class ClockFormatTests: XCTestCase {

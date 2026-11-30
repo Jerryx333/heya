@@ -19,27 +19,27 @@ async function waitFor<T>(pending: Promise<T>, timeout: number, failure: string)
   }
 }
 
-async function smokeRelease(node: string, pal: string, home: string): Promise<(typeof smokeChecks)[number][]> {
+async function smokeRelease(node: string, heya: string, home: string): Promise<(typeof smokeChecks)[number][]> {
   const passed: (typeof smokeChecks)[number][] = [];
   const systemRoot = process.env.SystemRoot ?? 'C:\\Windows';
   const env = {
     SystemRoot: systemRoot, WINDIR: systemRoot, ComSpec: join(systemRoot, 'System32', 'cmd.exe'),
     PATH: join(systemRoot, 'System32'), TEMP: home, TMP: home, USERPROFILE: home, HOME: home,
-    APPDATA: home, LOCALAPPDATA: home, ProgramFiles: home, PAL_HOME: home,
+    APPDATA: home, LOCALAPPDATA: home, ProgramFiles: home, HEYA_HOME: home,
   };
   mkdirSync(home);
-  const bootstrap = join(pal, 'bin', 'pal-bootstrap.mjs');
+  const bootstrap = join(heya, 'bin', 'heya-bootstrap.mjs');
   const run = (args: string[], timeout = 30_000, input = '', executable = node, childEnv: NodeJS.ProcessEnv = env) => spawnSync(executable, args, {
-    cwd: pal, env: childEnv, timeout, killSignal: 'SIGKILL', input, encoding: 'utf8', windowsHide: true,
+    cwd: heya, env: childEnv, timeout, killSignal: 'SIGKILL', input, encoding: 'utf8', windowsHide: true,
   });
   const check = (label: typeof smokeChecks[number], result: ReturnType<typeof run>, accept: boolean) => {
     if (result.error || !accept) throw new Error(`Windows 字节码冒烟失败：${label}（退出码 ${result.status}）`);
     passed.push(label);
     console.log(`Windows 字节码冒烟通过：${label}`);
   };
-  const version = JSON.parse(readFileSync(join(pal, 'package.json'), 'utf8')).version;
-  const launcher = run(['/d', '/c', 'bin\\pal.cmd', '--version'], 30_000, '', env.ComSpec);
-  check('pal --version', launcher, launcher.status === 0 && launcher.stdout.trim() === version);
+  const version = JSON.parse(readFileSync(join(heya, 'package.json'), 'utf8')).version;
+  const launcher = run(['/d', '/c', 'bin\\heya.cmd', '--version'], 30_000, '', env.ComSpec);
+  check('heya --version', launcher, launcher.status === 0 && launcher.stdout.trim() === version);
   const boot = run([bootstrap, '--version']);
   check('bootstrap', boot, boot.status === 0 && boot.stdout.trim() === version);
 
@@ -51,14 +51,14 @@ async function smokeRelease(node: string, pal: string, home: string): Promise<(t
   rmSync(key);
 
   const hookHome = join(home, 'hook');
-  const hook = run([join(pal, 'src', 'agent', 'hook-cli.ts'), 'SessionStart'], 30_000, '{}', node, {
-    ...env, PAL_HOME: hookHome, PAL_AGENT_TOKEN: 'windows-bytecode-hook-fixture',
+  const hook = run([join(heya, 'src', 'agent', 'hook-cli.ts'), 'SessionStart'], 30_000, '{}', node, {
+    ...env, HEYA_HOME: hookHome, HEYA_AGENT_TOKEN: 'windows-bytecode-hook-fixture',
   });
   const spool = join(hookHome, 'agent', 'spool');
   check('agent-hook', hook, hook.status === 0 && hook.stderr === '' &&
     existsSync(spool) && readdirSync(spool).filter(file => file.endsWith('.json')).length === 1);
-  const relay = run([join(pal, 'src', 'agent', 'remote-relay.ts'), 'smoke']);
-  check('relay', relay, relay.status === 2 && relay.stderr.includes('pal-remote: machine not set up for sessions'));
+  const relay = run([join(heya, 'src', 'agent', 'remote-relay.ts'), 'smoke']);
+  check('relay', relay, relay.status === 2 && relay.stderr.includes('heya-remote: machine not set up for sessions'));
 
   const inbox = join(home, 'inbox');
   writeFileSync(inbox, '');
@@ -68,7 +68,7 @@ async function smokeRelease(node: string, pal: string, home: string): Promise<(t
   }));
   const deadline = performance.now() + 30_000;
   const daemon = spawn(node, [bootstrap, 'daemon', '--windows-supervised'], {
-    cwd: pal, env, windowsHide: true, stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+    cwd: heya, env, windowsHide: true, stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
   });
   // Node may omit 'close' after the parent disconnects its own IPC channel.
   const exited = new Promise<number | null>(resolve => {
@@ -128,7 +128,7 @@ const release = JSON.parse(readFileSync(join(source, 'release.json'), 'utf8'));
 const engine = JSON.parse(readFileSync(join(source, 'engine', 'engine.json'), 'utf8'));
 const sourceFiles = Object.fromEntries(await fileHashes(source, true));
 if (release.channel !== 'friend' || release.platform !== 'win-x64' || engine.arch !== 'win-x64' ||
-    engine.bytecode !== false || engine.pal.commit !== release.commit || engine.node !== process.versions.node ||
+    engine.bytecode !== false || engine.heya.commit !== release.commit || engine.node !== process.versions.node ||
     Object.keys(sourceFiles).length !== Object.keys(release.files).length ||
     Object.entries(sourceFiles).some(([file, digest]) => digest !== release.files[file])) {
   throw new Error('输入版本、引擎或发行文件散列不匹配。');
@@ -137,8 +137,8 @@ const work = mkdtempSync(join(dirname(destination), '.heya-bytecode-'));
 try {
   const output = join(work, 'release');
   cpSync(source, output, { recursive: true, errorOnExist: true, force: false });
-  const pal = join(output, 'engine', 'pal');
-  const dist = join(pal, 'dist');
+  const heya = join(output, 'engine', 'heya');
+  const dist = join(heya, 'dist');
   // V8 serializes both the output filename and values affected by its random seed.
   const nodeArgs = ['--random-seed=42'];
   compileCachedBundles(engineNode, ENTRIES, dist, '.cjs', '.', { cwd: dist, nodeArgs });
@@ -157,24 +157,24 @@ try {
   }
   for (const entry of ENTRIES) {
     rmSync(join(dist, bundleName(entry) + '.cjs'));
-    writeFileSync(join(pal, entry), stub(entry));
+    writeFileSync(join(heya, entry), stub(entry));
   }
-  const stubs = [...ENTRIES, 'bin/pal-bootstrap.mjs'];
-  const stray = strayCode(pal, stubs);
+  const stubs = [...ENTRIES, 'bin/heya-bootstrap.mjs'];
+  const stray = strayCode(heya, stubs);
   if (stray.length || readdirSync(dist).some(file => file !== 'load.cjs' && !file.endsWith('.jsc'))) {
     throw new Error(`字节码目录含意外文件 ${stray.join(', ')}`);
   }
   let smoke: (typeof smokeChecks)[number][] | undefined;
   if (releaseBuild) {
-    smoke = await smokeRelease(join(output, 'engine', 'node.exe'), pal, join(work, 'smoke-home'));
+    smoke = await smokeRelease(join(output, 'engine', 'node.exe'), heya, join(work, 'smoke-home'));
     engine.bytecode = true;
   } else {
-    const env = { ...process.env, PAL_HOME: join(work, 'probe-home'), NODE_OPTIONS: '' };
-    const bootstrap = join(pal, 'bin', 'pal-bootstrap.mjs');
-    execFileSync(engineNode, [bootstrap, '--version'], { cwd: pal, env, timeout: 30_000, stdio: 'inherit' });
+    const env = { ...process.env, HEYA_HOME: join(work, 'probe-home'), NODE_OPTIONS: '' };
+    const bootstrap = join(heya, 'bin', 'heya-bootstrap.mjs');
+    execFileSync(engineNode, [bootstrap, '--version'], { cwd: heya, env, timeout: 30_000, stdio: 'inherit' });
     // Exercise the bundled key dispatch without ever reading a user's key.
     const keyProbe = spawnSync(engineNode, [bootstrap, 'read-key-file', '--help'], {
-      cwd: pal, env, timeout: 30_000, encoding: 'utf8',
+      cwd: heya, env, timeout: 30_000, encoding: 'utf8',
     });
     if (keyProbe.error || keyProbe.status !== 1 || keyProbe.stdout ||
         !keyProbe.stderr.includes('无法读取初始化密钥文件。')) {

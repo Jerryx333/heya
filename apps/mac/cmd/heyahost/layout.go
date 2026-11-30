@@ -1,6 +1,6 @@
 package main
 
-import "pal/apps/mac/internal/wininstall"
+import "heya/apps/mac/internal/wininstall"
 
 type activation = wininstall.Activation
 type installation = wininstall.Installation

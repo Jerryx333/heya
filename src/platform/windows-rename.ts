@@ -9,7 +9,7 @@ const nativeScript = `
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System.Runtime.InteropServices;
-public static class PalRename {
+public static class HeyaRename {
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
   private static extern bool MoveFileExW(string source, string destination, int flags);
   public static int Replace(string source, string destination) {
@@ -17,11 +17,11 @@ public static class PalRename {
   }
 }
 '@
-$code = [PalRename]::Replace($env:PAL_RENAME_SOURCE, $env:PAL_RENAME_DEST)
-foreach ($delay in ($env:PAL_RENAME_DELAYS -split ',')) {
+$code = [HeyaRename]::Replace($env:HEYA_RENAME_SOURCE, $env:HEYA_RENAME_DEST)
+foreach ($delay in ($env:HEYA_RENAME_DELAYS -split ',')) {
   if ($code -ne 32 -and $code -ne 33) { break }
   Start-Sleep -Milliseconds ([int]$delay)
-  $code = [PalRename]::Replace($env:PAL_RENAME_SOURCE, $env:PAL_RENAME_DEST)
+  $code = [HeyaRename]::Replace($env:HEYA_RENAME_SOURCE, $env:HEYA_RENAME_DEST)
 }
 [Console]::WriteLine($code)
 `;
@@ -36,8 +36,8 @@ export function replaceWindowsFile(source: string, destination: string, rename =
     const code = run(windowsSystem32('WindowsPowerShell\\v1.0\\powershell.exe', env),
       ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(nativeScript, 'utf16le').toString('base64')],
       {
-        env: { ...env, PAL_RENAME_SOURCE: toNamespacedPath(source), PAL_RENAME_DEST: toNamespacedPath(destination),
-          PAL_RENAME_DELAYS: retryDelays.map(delay => delay + Math.floor(random() * 10)).join(',') },
+        env: { ...env, HEYA_RENAME_SOURCE: toNamespacedPath(source), HEYA_RENAME_DEST: toNamespacedPath(destination),
+          HEYA_RENAME_DELAYS: retryDelays.map(delay => delay + Math.floor(random() * 10)).join(',') },
         encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], timeout: 60_000,
       }).trim();
     if (code !== '0') throw new Error(`Windows 私有文件替换失败（Win32 ${/^\d+$/.test(code) ? code : '未知'}）`, { cause: error });

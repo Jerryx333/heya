@@ -4,7 +4,7 @@ import { slimClaude, slimCodex } from './archive.ts';
 import { isSystemMessage } from '../agent/provenance.ts';
 
 export type ReviewTurn = { at: number; prompt: string; commands: string[]; reply: string; failed: boolean };
-export type ReviewSession = { tool: 'Claude Code' | 'Codex' | 'pal' | 'ChatGPT'; file: string; cwd: string | null; branch: string | null; title: string | null; turns: ReviewTurn[] };
+export type ReviewSession = { tool: 'Claude Code' | 'Codex' | 'heya' | 'ChatGPT'; file: string; cwd: string | null; branch: string | null; title: string | null; turns: ReviewTurn[] };
 export type ParseContext = { file: string; timezone: string; days: ReadonlySet<string>; agentHome?: string; archiveLine?: (day: string, line: string) => void };
 export type ParsedDays = { archive: Map<string, string[]>; sessions: Map<string, ReviewSession> };
 export interface LineParser { push(line: string): void; end(): ParsedDays }
@@ -37,7 +37,7 @@ function prompt(content: unknown, types: string[]): string {
   if (s.startsWith('<command-name>')) s = `[命令 ${s.match(/^<command-name>(.*?)<\/command-name>/s)?.[1] ?? ''}]`;
   return isSystemMessage(s) ? '' : s;
 }
-const keyCommand = /\b(git (commit|push|merge|tag|rebase|reset)|gh (pr|release|issue)|launchctl (bootstrap|bootout|kickstart)|aiw (write|review|draft|panel|goal|rate|note)|npm (test|run typecheck)|wrangler|pal launchd)\b/;
+const keyCommand = /\b(git (commit|push|merge|tag|rebase|reset)|gh (pr|release|issue)|launchctl (bootstrap|bootout|kickstart)|aiw (write|review|draft|panel|goal|rate|note)|npm (test|run typecheck)|wrangler|heya launchd)\b/;
 function command(turn: ReviewTurn, value: unknown) {
   const s = Array.isArray(value) ? value.filter(v => typeof v === 'string').join(' ') : str(value);
   const matched = s?.split(/\r?\n/).find(line => keyCommand.test(line));
@@ -69,7 +69,7 @@ function parser(ctx: ParseContext, codex: boolean): LineParser {
     if (!s || !date || at === undefined || !ctx.days.has(date)
       || (cwd !== null && /^\/(?:tmp|private\/tmp|var\/folders|private\/var\/folders)(?:\/|$)/.test(cwd))) return;
     const session: ReviewSession = result.sessions.get(date) ?? {
-      tool: (cwd && (cwd === ctx.agentHome || cwd.endsWith('/.pal/agent/home')) ? 'pal' : codex ? 'Codex' : 'Claude Code') as ReviewSession['tool'],
+      tool: (cwd && (cwd === ctx.agentHome || cwd.endsWith('/.heya/agent/home')) ? 'heya' : codex ? 'Codex' : 'Claude Code') as ReviewSession['tool'],
       file: posix.basename(ctx.file), cwd, branch, title: null, turns: [],
     };
     current = { at, prompt: s, commands: [], reply: '', failed: false };

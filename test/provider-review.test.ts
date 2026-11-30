@@ -35,13 +35,13 @@ for (const mode of ['preset', 'addresses', 'migration', 'legacy'] as const) {
       } else {
         const raw = f.raw();
         (raw.accounts ??= {}).old = { kind: 'api', label: '旧供应商', agent: 'codex', baseUrl: 'https://api.example.test/v1',
-          ...(mode === 'migration' ? { magpie: 'old', apiKeyCommand: ['/fake/bin/pal', 'magpie', 'key', 'old'] }
+          ...(mode === 'migration' ? { magpie: 'old', apiKeyCommand: ['/fake/bin/heya', 'magpie', 'key', 'old'] }
             : { apiKeyCommand: ['/usr/bin/security', 'find-generic-password', '-s', 'old', '-w'] }) };
         writeRaw(f.home, raw);
         if (mode === 'migration') {
           const dir = join(f.home, '.config/magpie'); mkdirSync(dir, { recursive: true });
           writeFileSync(join(dir, 'providers.json'), JSON.stringify({ providers: [{ id: 'old', name: '旧供应商', key, responses: 'https://api.example.test/v1' }] }));
-          assert.deepEqual((await migrateProviders({ palHome: f.home, home: f.home, applications: join(f.home, 'apps'), keychain: f.keys })).migrated, ['old']);
+          assert.deepEqual((await migrateProviders({ heyaHome: f.home, home: f.home, applications: join(f.home, 'apps'), keychain: f.keys })).migrated, ['old']);
         } else assert.equal((await adoptLegacyKeychains(f.home, f.keys, async () => ({ status: 0, stdout: key }))).migrated.length, 1);
         ids.push(Object.keys(f.raw().providers)[0]!);
         await f.service.migrateIdentity();
@@ -81,7 +81,7 @@ test('M5：配置回滚不产生墓碑，从对方恢复；重新添加不被旧
 test('H2：坏同步/迁移记录与占锁只留设置页原因；账本清理未知字段', async t => {
   for (const name of ['provider-sync.json', 'provider-migration.json', 'provider-migration.lock']) {
     const f = fixture(t, 'a'), lines: string[] = [];
-    const raw = f.raw(); (raw.accounts ??= {}).old = { kind: 'api', label: '旧供应商', agent: 'codex', magpie: 'old', baseUrl: 'https://example.test', apiKeyCommand: ['/fake/bin/pal', 'magpie', 'key', 'old'] };
+    const raw = f.raw(); (raw.accounts ??= {}).old = { kind: 'api', label: '旧供应商', agent: 'codex', magpie: 'old', baseUrl: 'https://example.test', apiKeyCommand: ['/fake/bin/heya', 'magpie', 'key', 'old'] };
     writeRaw(f.home, raw);
     const release = name.endsWith('.lock') ? acquireLock(join(f.home, name)) : undefined;
     if (!release) writeFileSync(join(f.home, name), '{"version":1,');
@@ -111,7 +111,7 @@ test('H2/L4：旧钥匙串纳入总期限取消后不写配置，免费账号不
   writeRaw(f.home, raw);
   const before = f.raw();
   let finish!: () => void, signal: AbortSignal | undefined;
-  const service = new ApiProviders({ palHome: f.home, keychain: f.keys, changed() {}, legacyRead: async (_argv, _input, s) => {
+  const service = new ApiProviders({ heyaHome: f.home, keychain: f.keys, changed() {}, legacyRead: async (_argv, _input, s) => {
     signal = s; await new Promise<void>(resolve => { finish = resolve; }); return { status: 0, stdout: secret() };
   } });
   t.after(() => service.close());
@@ -188,7 +188,7 @@ test('H2：迁移与纳入共用期限，未知模型扩展应用后不会反写
   assert.equal(saved.records[0].def.value.futureName, undefined);
   const f = fixture(t, 'c'), raw = f.raw(), key = secret();
   raw.accounts = {
-    migrating: { kind: 'api', label: '迁移', agent: 'codex', magpie: 'old', baseUrl: 'https://example.test', apiKeyCommand: ['/fake/bin/pal', 'magpie', 'key', 'old'] },
+    migrating: { kind: 'api', label: '迁移', agent: 'codex', magpie: 'old', baseUrl: 'https://example.test', apiKeyCommand: ['/fake/bin/heya', 'magpie', 'key', 'old'] },
     adopting: { kind: 'api', label: '纳入', agent: 'codex', baseUrl: 'https://other.test', apiKeyCommand: ['/usr/bin/security', 'find-generic-password', '-s', 'old', '-w'] },
   };
   writeRaw(f.home, raw);
@@ -197,7 +197,7 @@ test('H2：迁移与纳入共用期限，未知模型扩展应用后不会反写
   const read = f.keys.read.bind(f.keys);
   let first = true, legacyReadCalled = false, signaled = false;
   f.keys.read = async id => { if (first) { first = false; await new Promise(resolve => setTimeout(resolve, 20)); } return read(id); };
-  const service = new ApiProviders({ palHome: f.home, keychain: f.keys, changed() {}, legacyRead: async (_a, _i, signal) => new Promise((_resolve, reject) => {
+  const service = new ApiProviders({ heyaHome: f.home, keychain: f.keys, changed() {}, legacyRead: async (_a, _i, signal) => new Promise((_resolve, reject) => {
     legacyReadCalled = true;
     signal!.addEventListener('abort', () => { signaled = true; reject(new Error('aborted')); }, { once: true });
   }) });
@@ -394,7 +394,7 @@ test('B 双端核验后保留较大 UID，冲突、轮换与重复重放按已�
   assert.equal(tombstone.uid, next.uid);
   assert.equal(await a.keys.read(id), rotated);
   tombstone.deleted.value = true;
-  const restarted = new ApiProviders({ palHome: a.home, device: 'a', keychain: a.keys, changed() {} });
+  const restarted = new ApiProviders({ heyaHome: a.home, device: 'a', keychain: a.keys, changed() {} });
   t.after(() => restarted.close());
   assert.equal(new ProviderSync(a.home).retirementTarget(local), next.uid);
   await restarted.applyRemote({ version: 1, records: [tombstone], retired }, async () => undefined);
@@ -601,7 +601,7 @@ test('M3 已确认的远端订阅只关联本机匹配身份', () => {
 
 test('诊断配置合并 Claude 目录，保留 Codex 主聊天和旧模型选择', t => {
   const f = fixture(t, 'diagnosis');
-  const diagnosis = process.env.PAL_TEST_614_DIAGNOSIS;
+  const diagnosis = process.env.HEYA_TEST_614_DIAGNOSIS;
   const raw = diagnosis ? JSON.parse(readFileSync(join(diagnosis, 'config-迁移后.json'), 'utf8')) : {
     agentCatalogVersion: 1, agent: { kind: 'codex', account: 'main' },
     accounts: {

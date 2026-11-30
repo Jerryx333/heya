@@ -5,13 +5,13 @@ package main
 // report they answer.
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -20,14 +20,14 @@ import (
 // attachments and the report it answers.
 type sentMessage struct {
 	attachments []attachItem
-	reply       *palapi.TaskReply
+	reply       *heyaapi.TaskReply
 }
 
 // sendTaskMessage sends words to a task; reply is the report the box
 // answers, or nil. The words leave the box at once and wait at the end of
 // the timeline while they go;
 // if they fail, Put back returns them. Words that cannot go stay in the box.
-func (a *App) sendTaskMessage(id int64, text string, attachments []string, reply *palapi.TaskReply, source string) {
+func (a *App) sendTaskMessage(id int64, text string, attachments []string, reply *heyaapi.TaskReply, source string) {
 	clientID, err := a.state.BeginTaskReply(id, text, replyRef(reply), replySelection(reply), source, attachments...)
 	if err != nil {
 		a.taskSendErr[id] = err.Error()
@@ -121,7 +121,7 @@ func (a *App) taskMessageRow(c *ui.Context, id int64, message appstate.TaskMessa
 // shownOnPage reports whether the task's page or its queue already has
 // words that are still kept as sent: they show once, not twice. The queue
 // knows them by clientId; the timeline by the same words said just then.
-func shownOnPage(message appstate.TaskMessage, detail *palapi.TaskDetail, queue palapi.QueueView) bool {
+func shownOnPage(message appstate.TaskMessage, detail *heyaapi.TaskDetail, queue heyaapi.QueueView) bool {
 	if !message.Sent {
 		return false
 	}
@@ -143,27 +143,27 @@ func shownOnPage(message appstate.TaskMessage, detail *palapi.TaskDetail, queue 
 }
 
 // repliedTo takes the reply off the box once words answering it went in.
-func (a *App) repliedTo(id int64, reply *palapi.TaskReply) {
+func (a *App) repliedTo(id int64, reply *heyaapi.TaskReply) {
 	if current := a.taskReplying[id]; reply != nil && current != nil && *current == *reply {
 		delete(a.taskReplying, id)
 	}
 }
 
-func replyRef(reply *palapi.TaskReply) string {
+func replyRef(reply *heyaapi.TaskReply) string {
 	if reply == nil {
 		return ""
 	}
 	return reply.Ref
 }
 
-func replySelection(reply *palapi.TaskReply) string {
+func replySelection(reply *heyaapi.TaskReply) string {
 	if reply == nil {
 		return ""
 	}
 	return reply.Quote
 }
 
-// clipQuote keeps a selection to answer within the 2000 characters pal
+// clipQuote keeps a selection to answer within the 2000 characters heya
 // takes.
 func clipQuote(quote string) string {
 	quote = strings.TrimSpace(quote)
@@ -174,7 +174,7 @@ func clipQuote(quote string) string {
 }
 
 // replyBoxLine says over the box which one the words will answer.
-func replyBoxLine(reply *palapi.TaskReply) string {
+func replyBoxLine(reply *heyaapi.TaskReply) string {
 	what := "report"
 	if strings.HasPrefix(reply.Ref, "review:") {
 		what = "heya"
@@ -194,7 +194,7 @@ func replyBoxLine(reply *palapi.TaskReply) string {
 
 // replyEntryLine is the start of what the owner's words answered, or only
 // that it was a report once it left the page.
-func replyEntryLine(reply *palapi.TaskReply) string {
+func replyEntryLine(reply *heyaapi.TaskReply) string {
 	text := replyWords(reply)
 	if text == "" {
 		if strings.HasPrefix(reply.Ref, "review:") {
@@ -210,7 +210,7 @@ func replyEntryLine(reply *palapi.TaskReply) string {
 
 // replyWords is what the owner answered on one line: the part selected, or
 // the start of the report.
-func replyWords(reply *palapi.TaskReply) string {
+func replyWords(reply *heyaapi.TaskReply) string {
 	if reply.Quote != "" {
 		return "“" + strings.Join(strings.Fields(reply.Quote), " ") + "”"
 	}
@@ -227,7 +227,7 @@ func (a *App) retryTaskMessage(clientID string) {
 }
 
 // quietSend is how long words on their way look sent before Sending… shows.
-// From home the link to pal mostly answers within a tenth of a second and
+// From home the link to heya mostly answers within a tenth of a second and
 // now and then takes a second:
 // a label flashing for that is the loading the owner sees, so only a send
 // slower than this says so.
@@ -271,12 +271,12 @@ func (a *App) taskSendQuiet(c *ui.Context, id int64) bool {
 
 // timelineEntry is one entry of a task's timeline, as a chat (// 「改成左右对话，我自己的发言在右边」): the owner's words on the right in
 // the main chat's bubble, under their time and where they stand; what the
-// task and pal said on the left, under who said it and when. A report or
-// pal's word on it shows the replies it offers under it (replyButtons).
+// task and heya said on the left, under who said it and when. A report or
+// heya's word on it shows the replies it offers under it (replyButtons).
 //
 // answer, when set, puts Reply on a report's context menu: the box then
 // answers that one, or the part of it selected.
-func (a *App) timelineEntry(c *ui.Context, id int64, key string, entry palapi.TaskTimelineEntry, took int64, offer *replyOffer, answer func(quote string)) {
+func (a *App) timelineEntry(c *ui.Context, id int64, key string, entry heyaapi.TaskTimelineEntry, took int64, offer *replyOffer, answer func(quote string)) {
 	p := kit.Colors(c.Theme().Dark)
 	state := func() {
 		if word, tip, accent := entryState(entry.Status); word != "" {
@@ -287,8 +287,8 @@ func (a *App) timelineEntry(c *ui.Context, id int64, key string, entry palapi.Ta
 			kit.TagText(c, word, color, fill, line).Bold().Tooltip(tip)
 		}
 	}
-	if entry.Kind == "pal" && entry.Note != "" {
-		a.palNoteLine(c, key, entry)
+	if entry.Kind == "heya" && entry.Note != "" {
+		a.heyaNoteLine(c, key, entry)
 		return
 	}
 	if entry.Kind == "owner" {
@@ -347,14 +347,14 @@ func (a *App) timelineEntry(c *ui.Context, id int64, key string, entry palapi.Ta
 	})
 }
 
-// palNoteLine is what pal added to the task after its start, a quiet line
+// heyaNoteLine is what heya added to the task after its start, a quiet line
 // like the chat's system lines rather than a message (// 「按你的建议做」): what it added or the new dispatch, whole, and when the
 // owner said it in the main chat, which jumps there.
-func (a *App) palNoteLine(c *ui.Context, key string, entry palapi.TaskTimelineEntry) {
+func (a *App) heyaNoteLine(c *ui.Context, key string, entry heyaapi.TaskTimelineEntry) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Row(c).Gap(8).AlignItems(ui.Start).FillWidth().Padding(2, timelinePadding(entry.Kind)).Children(func() {
-		a.textBlock(c, key, ui.Column(c).Grow(1).Shrink(1), palNoteText(entry), func() {
-			ui.Text(c, palNoteText(entry)).FontSize(kit.FontBody).TextColor(p.Ink2).LineHeight(1.4).Pretty()
+		a.textBlock(c, key, ui.Column(c).Grow(1).Shrink(1), heyaNoteText(entry), func() {
+			ui.Text(c, heyaNoteText(entry)).FontSize(kit.FontBody).TextColor(p.Ink2).LineHeight(1.4).Pretty()
 		})
 		if cause := causeText(entry.Cause); cause != "" {
 			link := ui.ButtonBase(c).Shrink(0).Padding(0, 2).Radius(4).Cursor(ui.CursorPointer).Tooltip(locales.TasksShowChat())
@@ -369,9 +369,9 @@ func (a *App) palNoteLine(c *ui.Context, key string, entry palapi.TaskTimelineEn
 	})
 }
 
-// palNoteText is the words of pal's note line: what it added, or the
+// heyaNoteText is the words of heya's note line: what it added, or the
 // dispatch it changed to.
-func palNoteText(entry palapi.TaskTimelineEntry) string {
+func heyaNoteText(entry heyaapi.TaskTimelineEntry) string {
 	text := strings.TrimSpace(entry.Text)
 	if entry.Note == "auto-continue" || entry.Note == "auto-continue-cancelled" {
 		return text
@@ -382,9 +382,9 @@ func palNoteText(entry palapi.TaskTimelineEntry) string {
 	return locales.TasksAddedNote(text)
 }
 
-// causeText says when the owner said what pal acted on, in the main chat;
+// causeText says when the owner said what heya acted on, in the main chat;
 // no cause, nothing.
-func causeText(cause *palapi.TimelineCause) string {
+func causeText(cause *heyaapi.TimelineCause) string {
 	if cause == nil || cause.EventID == 0 {
 		return ""
 	}
@@ -401,7 +401,7 @@ func adviceButton() string { return locales.TasksAdvice() }
 // askedToDecide is a task waiting on the owner after a report with something
 // to decide: the report is the timeline's last entry, the task is idle and
 // nothing of the owner's waits to go in.
-func askedToDecide(detail *palapi.TaskDetail, queued int) bool {
+func askedToDecide(detail *heyaapi.TaskDetail, queued int) bool {
 	if detail == nil || detail.Task.Status != "idle" || len(detail.Timeline) == 0 || queued > 0 {
 		return false
 	}
@@ -416,7 +416,7 @@ func askedToDecide(detail *palapi.TaskDetail, queued int) bool {
 // answered reports whether the owner's words left the box after the entry
 // the page ends with: the button under that report leaves on its click, not
 // when the page next has the words or the task's answer (// 「按钮过了很久才没」). Words that failed went nowhere, so it is back.
-func (a *App) answered(id int64, detail *palapi.TaskDetail) bool {
+func (a *App) answered(id int64, detail *heyaapi.TaskDetail) bool {
 	at, ok := a.taskAnswered[id]
 	if !ok || len(detail.Timeline) == 0 || detail.Timeline[len(detail.Timeline)-1].At != at {
 		return false

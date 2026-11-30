@@ -10,7 +10,7 @@ import { pickWork, pickArgs } from '../src/team/pick-work.ts';
 import type { ModelSeat, Roster } from '../src/team/types.ts';
 
 test('git 工作区按元数据判定，agent_use 不带参数，非仓库和无 HEAD 均 unmet', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-worktree-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-worktree-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const needs = scan('执行 git commit');
   const git = (...args: string[]) => execFileSync('git', args, { cwd: home, stdio: 'pipe', timeout: 3000 });
@@ -52,7 +52,7 @@ test('git 工作区按元数据判定，agent_use 不带参数，非仓库和无
 });
 
 test('Git 超时或执行失败按不可用处理，不阻塞 pick', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-git-timeout-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-git-timeout-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const previous = process.env.PATH;
   t.after(() => { if (previous === undefined) delete process.env.PATH; else process.env.PATH = previous; });
@@ -83,8 +83,8 @@ for (const rule of environmentRules) test(`预检规则表：${rule.kind} 肯定
   assert.ok(scan(yes).some(need => need.kind === rule.kind));
   assert.ok(!scan(no).some(need => need.kind === rule.kind));
   const needs = scan(yes);
-  assert.ok(unmetEnvironment(needs, model('runner'), row, { cwd: '/workspace', home: '/Users/example', palHome: '/Users/example/state', readonly: false, noNet: true }).some(need => need.kind === rule.kind));
-  assert.deepEqual(unmetEnvironment(needs, model('runner'), { ...row, capabilities: [rule.kind === 'directory' ? 'outside' : rule.kind] }, { cwd: '/workspace', home: '/Users/example', palHome: '/Users/example/state', readonly: false, noNet: false }), []);
+  assert.ok(unmetEnvironment(needs, model('runner'), row, { cwd: '/workspace', home: '/Users/example', heyaHome: '/Users/example/state', readonly: false, noNet: true }).some(need => need.kind === rule.kind));
+  assert.deepEqual(unmetEnvironment(needs, model('runner'), { ...row, capabilities: [rule.kind === 'directory' ? 'outside' : rule.kind] }, { cwd: '/workspace', home: '/Users/example', heyaHome: '/Users/example/state', readonly: false, noNet: false }), []);
 });
 test('不把源码、否定或旧失败当环境要求', () => {
   assert.deepEqual(scan('修改 src/socket.ts 和 screenshot() 的排序；查看 apps/ios/Foo.swift；所有离线测试通过'), []);
@@ -95,7 +95,7 @@ test('不把源码、否定或旧失败当环境要求', () => {
 test('明确交付路径、shell 引号、scratch 与工作区边界', () => {
   const needs = scan('截图证据存到 ~/Downloads/证据/index.html；写到 "/outside/with spaces/"；保存到 $AIW_SCRATCH/result.md');
   assert.deepEqual(needs.filter(need => need.target).map(need => need.target), ['~/Downloads/证据', '/outside/with spaces/', '$AIW_SCRATCH']);
-  const options = { cwd: '/workspace', home: '/Users/example', palHome: '/Users/example/state', readonly: false, noNet: false };
+  const options = { cwd: '/workspace', home: '/Users/example', heyaHome: '/Users/example/state', readonly: false, noNet: false };
   assert.equal(deliveryTarget(needs, options.cwd, options.home), '/Users/example/Downloads/证据');
   assert.deepEqual(unmetEnvironment(needs, model('runner'), row, { ...options, deliver: '/Users/example/Downloads/证据' }).map(n => n.kind), ['screenshot', 'directory']);
   assert.equal(deliveryTarget(scan('写到 /workspace/result.md'), '/workspace', '/Users/example', '/Users/example/state'), undefined);
@@ -106,7 +106,7 @@ test('明确交付路径、shell 引号、scratch 与工作区边界', () => {
 test('--no-net 覆盖显式联网能力，参数不可重复', () => {
   assert.deepEqual(pickArgs(['--order', '1', '--no-net']), { action: 'pick', order: 1, noNet: true });
   assert.equal(pickArgs(['--no-net', '--no-net']), undefined);
-  assert.equal(unmetEnvironment(scan('需要联网'), model('runner'), { ...row, capabilities: ['network'] }, { cwd: '/workspace', home: '/Users/example', palHome: '/Users/example/state', readonly: false, noNet: true }).length, 1);
+  assert.equal(unmetEnvironment(scan('需要联网'), model('runner'), { ...row, capabilities: ['network'] }, { cwd: '/workspace', home: '/Users/example', heyaHome: '/Users/example/state', readonly: false, noNet: true }).length, 1);
 });
 test('先按原过滤和历史划范围，再稳定优先全部满足者（含第四位）', () => {
   const roster: Roster = { models: ['a', 'b', 'c', 'd'].map(model), sources: [] };
@@ -124,7 +124,7 @@ test('五张真实失败工作单回放：分别识别对应失败环境，不�
   let correct = 0;
   for (const fixture of fixtures) {
     const needs = environmentNeeds(fixture);
-    const unmet = unmetEnvironment(needs, model('runner'), row, { cwd: '/workspace/project', home: '/Users/example', palHome: '/Users/example/state', readonly: false, noNet: fixture.noNet });
+    const unmet = unmetEnvironment(needs, model('runner'), row, { cwd: '/workspace/project', home: '/Users/example', heyaHome: '/Users/example/state', readonly: false, noNet: fixture.noNet });
     assert.ok(unmet.some(need => need.kind === expected.get(fixture.runId)), `运行 ${fixture.runId}: ${JSON.stringify(unmet)}`);
     correct++;
   }
@@ -132,26 +132,26 @@ test('五张真实失败工作单回放：分别识别对应失败环境，不�
 });
 
 test('A：拒绝私密、自动执行、home 和 home 外目标，拒绝项不被 outside 能力抵消', () => {
-  const home = '/Users/example', options = { cwd: `${home}/project`, home, palHome: `${home}/state`, readonly: false, noNet: false };
+  const home = '/Users/example', options = { cwd: `${home}/project`, home, heyaHome: `${home}/state`, readonly: false, noNet: false };
   for (const target of [home, '/dev/null', '/tmp/result.md', `${home}-other/report.log`, `${home}/state/report.md`,
     ...[...PRIVATE, ...SENSITIVE, 'Library/LaunchAgents', '.config/autostart', '.local/bin', '.bashrc', '.zshrc', '.profile', '.config/fish/config.fish']
       .map(path => `${home}/${path}/`)]) {
     const needs = scan(`把成果写到 "${target}"`);
     assert.equal(needs.length, 1, target);
-    assert.equal(deliveryTarget(needs, options.cwd, home, options.palHome), undefined, target);
+    assert.equal(deliveryTarget(needs, options.cwd, home, options.heyaHome), undefined, target);
     assert.equal(unmetEnvironment(needs, model('runner'), { ...row, capabilities: ['outside'] }, options).length, 1, target);
   }
   // Check the original filename as well as its inferred delivery directory.
-  for (const target of ['~/.docker/config.json', '~/.ssh/', '~/.pal/x.md', '~/.zshrc', '~/Library/LaunchAgents/a.plist']) {
-    assert.equal(deliveryTarget(scan(`写到 ${target}`), options.cwd, home, options.palHome), undefined, target);
+  for (const target of ['~/.docker/config.json', '~/.ssh/', '~/.heya/x.md', '~/.zshrc', '~/Library/LaunchAgents/a.plist']) {
+    assert.equal(deliveryTarget(scan(`写到 ${target}`), options.cwd, home, options.heyaHome), undefined, target);
     assert.equal(unmetEnvironment(scan(`写到 ${target}`), model('runner'), row, options).length, 1, target);
   }
   const needs = scan('写到 ~/.ssh/；写到 ~/Downloads/report.log');
-  assert.equal(deliveryTarget(needs, options.cwd, home, options.palHome), `${home}/Downloads`);
-  assert.equal(deliveryTarget(scan('写到 ~/Downloads/.ssh-not-private/'), options.cwd, home, options.palHome), `${home}/Downloads/.ssh-not-private`);
+  assert.equal(deliveryTarget(needs, options.cwd, home, options.heyaHome), `${home}/Downloads`);
+  assert.equal(deliveryTarget(scan('写到 ~/Downloads/.ssh-not-private/'), options.cwd, home, options.heyaHome), `${home}/Downloads/.ssh-not-private`);
 });
-test('A：已有祖先的符号链接、PAL_HOME 别名和坏链接均不可用来交付', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-deliver-'));
+test('A：已有祖先的符号链接、HEYA_HOME 别名和坏链接均不可用来交付', t => {
+  const home = mkdtempSync(join(tmpdir(), 'heya-deliver-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   for (const dir of ['Downloads', '.ssh', 'state']) mkdirSync(join(home, dir));
   symlinkSync(join(home, '.ssh'), join(home, 'Downloads/secret'));

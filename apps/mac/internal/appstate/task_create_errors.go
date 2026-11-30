@@ -4,13 +4,13 @@ import (
 	"errors"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // describeTaskCreate names the field a new task's 400 complains about.
 func describeTaskCreate(err error) string {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) && failure.Status == 400 {
 		switch failure.Code {
 		case "title":

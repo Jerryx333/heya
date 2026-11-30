@@ -6,15 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"pal/apps/mac/internal/pages/today"
+	"heya/apps/mac/internal/pages/today"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // Numbers and cells transcribed from C1.html (2026-11-18), with sub-minute
@@ -23,20 +23,20 @@ import (
 //go:embed testdata/today-c1.json
 var todayC1 []byte
 
-func todayFixture(t *testing.T) palapi.TodayView {
+func todayFixture(t *testing.T) heyaapi.TodayView {
 	t.Helper()
-	var v palapi.TodayView
+	var v heyaapi.TodayView
 	if err := json.Unmarshal(todayC1, &v); err != nil {
 		t.Fatal(err)
 	}
 	return v
 }
 
-func (api *testAPI) Today(ctx context.Context) (palapi.TodayView, error) {
+func (api *testAPI) Today(ctx context.Context) (heyaapi.TodayView, error) {
 	if api.todayRead != nil {
 		return api.todayRead(ctx)
 	}
-	return palapi.TodayView{}, errors.New("no today fixture")
+	return heyaapi.TodayView{}, errors.New("no today fixture")
 }
 
 func TestTodayShots(t *testing.T) {
@@ -44,7 +44,7 @@ func TestTodayShots(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			v := todayFixture(t)
 			if kind == "empty" {
-				v = palapi.TodayView{From: v.From, UpdatedAt: v.UpdatedAt, To: v.To, Complete: true, Rings: []palapi.TodayRing{{Key: "heya", Name: "Heya", Cells: make([]float64, 96)}}}
+				v = heyaapi.TodayView{From: v.From, UpdatedAt: v.UpdatedAt, To: v.To, Complete: true, Rings: []heyaapi.TodayRing{{Key: "heya", Name: "Heya", Cells: make([]float64, 96)}}}
 			}
 			if kind == "partial" {
 				v.Complete = false
@@ -53,15 +53,15 @@ func TestTodayShots(t *testing.T) {
 			}
 			if kind == "offline" {
 				v.Complete = false
-				v.Machines = []palapi.TodayMachine{{Name: "Studio", OK: false, AsOf: v.To - 600000, Why: "offline"}, {Name: "Laptop", OK: false, Why: "unsupported"}}
+				v.Machines = []heyaapi.TodayMachine{{Name: "Studio", OK: false, AsOf: v.To - 600000, Why: "offline"}, {Name: "Laptop", OK: false, Why: "unsupported"}}
 			}
 			if kind == "pending" {
 				v.Complete = true
-				v.Machines = []palapi.TodayMachine{{Name: "Studio", Why: "pending"}}
+				v.Machines = []heyaapi.TodayMachine{{Name: "Studio", Why: "pending"}}
 			}
-			api := &testAPI{todayRead: func(context.Context) (palapi.TodayView, error) { return v, nil }}
+			api := &testAPI{todayRead: func(context.Context) (heyaapi.TodayView, error) { return v, nil }}
 			if kind != "empty" {
-				api.tasks = []palapi.Task{
+				api.tasks = []heyaapi.Task{
 					{ID: 1115, Title: "小红书多 Agent 笔记", Status: "idle", DisplayState: "done", CreatedAt: v.From, ReportedAt: v.To, LatestReport: "r1115", Unseen: true},
 					{ID: 1117, Title: "写稿：我用 Heya 管理会话", Status: "running", DisplayState: "working", CreatedAt: v.From, TurnAt: v.To},
 					{ID: 1118, Title: "为什么做 Heya", Status: "idle", DisplayState: "done", CreatedAt: v.From, ReportedAt: v.To},
@@ -132,7 +132,7 @@ func TestTodayShots(t *testing.T) {
 func TestTodayNavigationAndFailedRefresh(t *testing.T) {
 	v := todayFixture(t)
 	reads := 0
-	api := &testAPI{todayRead: func(context.Context) (palapi.TodayView, error) { reads++; return v, nil }}
+	api := &testAPI{todayRead: func(context.Context) (heyaapi.TodayView, error) { reads++; return v, nil }}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.now = func() time.Time { return time.UnixMilli(v.To) }
@@ -148,7 +148,7 @@ func TestTodayNavigationAndFailedRefresh(t *testing.T) {
 	if order := h.a.navOrder(h.a.state.Snapshot()); len(order) < 2 || order[1] != selHighlights || slices.Contains(order, selToday) || h.a.navCurrent() != selHighlights {
 		t.Fatal(order, h.a.navCurrent())
 	}
-	api.todayRead = func(context.Context) (palapi.TodayView, error) { return palapi.TodayView{}, errors.New("offline") }
+	api.todayRead = func(context.Context) (heyaapi.TodayView, error) { return heyaapi.TodayView{}, errors.New("offline") }
 	h.a.activateToday()
 	tt.Frame()
 	if !tt.HasText("今天的记录没读到，请重试") || !tt.HasText("Agent 7 小时 7 分") {

@@ -23,7 +23,7 @@ func legacyStatuslineVersion(root, image string, args []string) string {
 	samePath := func(arg, path string) bool {
 		return filepath.IsAbs(arg) && strings.EqualFold(filepath.Clean(arg), path)
 	}
-	if !samePath(args[0], image) || !samePath(args[1], filepath.Join(engine, "pal", "src", "agent", "statusline-cli.ts")) {
+	if !samePath(args[0], image) || !samePath(args[1], filepath.Join(engine, "heya", "src", "agent", "statusline-cli.ts")) {
 		return ""
 	}
 	return filepath.Base(version)

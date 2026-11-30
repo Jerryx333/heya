@@ -17,10 +17,10 @@ test('快照传输时限按大小增长并覆盖实测慢链路', () => {
 });
 
 test('主机压缩快照包含 WAL 中已提交的数据，传输进度只含计数', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-snapshot-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-snapshot-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  mkdirSync(join(home, '.pal-peer'));
-  const db = new DatabaseSync(join(home, '.pal-peer/pal.db'));
+  mkdirSync(join(home, '.heya-peer'));
+  const db = new DatabaseSync(join(home, '.heya-peer/heya.db'));
   t.after(() => db.close());
   db.exec("PRAGMA journal_mode=WAL; CREATE TABLE tasks (body TEXT); INSERT INTO tasks VALUES ('agent:private fixture')");
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
@@ -33,13 +33,13 @@ test('主机压缩快照包含 WAL 中已提交的数据，传输进度只含计
     const progress = [];
     const log = [];
     const { snapshot } = await makeHostStep(line => log.push(line))(
-      { name: 'fixture', home: '.pal-peer', label: 'ai.pal.peer-daemon' }, 'status', ['snapshot'], line => progress.push(line));
+      { name: 'fixture', home: '.heya-peer', label: 'ai.heya.peer-daemon' }, 'status', ['snapshot'], line => progress.push(line));
     const path = home + '/copy.db';
     const bytes = Buffer.from(snapshot, 'base64');
     const contents = gunzipSync(bytes);
     assert.ok(bytes.length < contents.length);
     writeFileSync(path, contents);
-    const source = new DatabaseSync(home + '/.pal-peer/pal.db', { readOnly: true });
+    const source = new DatabaseSync(home + '/.heya-peer/heya.db', { readOnly: true });
     const copy = new DatabaseSync(path, { readOnly: true });
     for (const query of ['PRAGMA integrity_check', 'PRAGMA foreign_key_check', 'SELECT * FROM sqlite_schema', 'SELECT * FROM tasks']) {
       assert.deepEqual(copy.prepare(query).all(), source.prepare(query).all());
@@ -54,7 +54,7 @@ test('主机压缩快照包含 WAL 中已提交的数据，传输进度只含计
 });
 
 test('快照失败和真实超时以及迁移文件失败均隐藏标准输出和私密 stderr', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-snapshot-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-snapshot-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const secret = 'agent:private fixture';
   const payload = Buffer.from(secret).toString('base64');
@@ -79,7 +79,7 @@ exit 9
     };
     const lines = [];
     const step = makeHostStep(line => lines.push(line));
-    const host = { name: 'fixture', ssh: 'fake', home: '.pal-peer', label: 'ai.pal.peer-daemon' };
+    const host = { name: 'fixture', ssh: 'fake', home: '.heya-peer', label: 'ai.heya.peer-daemon' };
     for (const [args, code] of [[['snapshot'], 9], [['snapshot', 'stall'], 124], [['migration-files'], 9]]) {
       await assert.rejects(step(host, 'status', args), error => {
         assert.ok(error.message.startsWith('fixture status ' + args[0] + '：退出 ' + code + '，已接收 ${payload.length} 字节'), error.message);
@@ -97,10 +97,10 @@ exit 9
 });
 
 test('每 20ms 持续提交时，主机快照包含已提交的 WAL 数据且完整', { timeout: 12_000 }, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-snapshot-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-snapshot-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  mkdirSync(join(home, '.pal-peer'));
-  const file = join(home, '.pal-peer/pal.db');
+  mkdirSync(join(home, '.heya-peer'));
+  const file = join(home, '.heya-peer/heya.db');
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA journal_mode=WAL; CREATE TABLE fixture (body);
     BEGIN;
@@ -119,7 +119,7 @@ test('每 20ms 持续提交时，主机快照包含已提交的 WAL 数据且完
   const closed = once(writer, 'close');
   t.after(async () => { writer.kill(); await closed; });
   assert.equal(String((await once(writer.stdout!, 'data'))[0]).trim(), 'ready');
-  const child = spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.pal-peer', 'ai.pal.peer-daemon', 'status', 'snapshot'], {
+  const child = spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.heya-peer', 'ai.heya.peer-daemon', 'status', 'snapshot'], {
     env: { ...process.env, HOME: home, TMPDIR: home }, encoding: 'utf8', timeout: 5000, killSignal: 'SIGKILL',
   });
   assert.equal(child.status, 0, String(child.error ?? child.stderr));
@@ -135,10 +135,10 @@ test('每 20ms 持续提交时，主机快照包含已提交的 WAL 数据且完
 
 for (const signal of ['SIGTERM', undefined] as const) {
   test(signal ? 'SIGTERM 停止卡住的备份并清理主机临时目录' : '主机准备超时停止备份并清理临时目录', { timeout: 5000 }, async t => {
-    const home = mkdtempSync(join(tmpdir(), 'pal-snapshot-'));
+    const home = mkdtempSync(join(tmpdir(), 'heya-snapshot-'));
     t.after(() => rmSync(home, { recursive: true, force: true }));
-    mkdirSync(join(home, '.pal-peer'));
-    new DatabaseSync(join(home, '.pal-peer/pal.db')).close();
+    mkdirSync(join(home, '.heya-peer'));
+    new DatabaseSync(join(home, '.heya-peer/heya.db')).close();
     const preload = join(home, 'stall.cjs');
     const marker = join(home, 'backup-entered');
     writeFileSync(preload, `
@@ -153,7 +153,7 @@ for (const signal of ['SIGTERM', undefined] as const) {
         globalThis.setTimeout = (fn, ms, ...args) => timer(fn, ms === 170000 ? 1000 : ms, ...args);
       }
     `);
-    const child = spawn('/bin/sh', [join(root, 'bin/deploy-host'), '.pal-peer', 'ai.pal.peer-daemon', 'status', 'snapshot'], {
+    const child = spawn('/bin/sh', [join(root, 'bin/deploy-host'), '.heya-peer', 'ai.heya.peer-daemon', 'status', 'snapshot'], {
       env: { ...process.env, HOME: home, TMPDIR: home, NODE_OPTIONS: '--require=' + preload },
       stdio: ['ignore', 'ignore', 'pipe'],
     });
@@ -169,6 +169,6 @@ for (const signal of ['SIGTERM', undefined] as const) {
     if (signal) child.kill(signal);
     assert.deepEqual(await closed, [signal ? 143 : 124, null]);
     if (!signal) assert.equal(stderr.trim(), '备份或压缩超时');
-    assert.ok(!readdirSync(home).some(name => name.startsWith('pal-deploy-db-')));
+    assert.ok(!readdirSync(home).some(name => name.startsWith('heya-deploy-db-')));
   });
 }

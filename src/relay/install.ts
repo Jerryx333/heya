@@ -1,8 +1,8 @@
 import { isWindows, macProgram, manualDaemon } from '../platform/index.ts';
 // Puts the relay service in place and keeps it current (docs/design/relay-service.md),
-// run by the daemon after it listens. Only when the daemon is launchd's ai.pal.daemon:
-// a manual `pal daemon`, tests and the standby Mac's ai.pal.standby-daemon dial
-// themselves instead. pal setup installs the same plist (setup/index.ts).
+// run by the daemon after it listens. Only when the daemon is launchd's ai.heya.daemon:
+// a manual `heya daemon`, tests and the standby Mac's ai.heya.standby-daemon dial
+// themselves instead. heya setup installs the same plist (setup/index.ts).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -10,7 +10,7 @@ import { launchdSafe } from '../daemon/launchd-safe.ts';
 import { spawnSync } from 'node:child_process';
 import { isRelayProcess, readServiceState, relayCode } from './owner.ts';
 
-export const RELAY_LABEL = 'ai.pal.relay';
+export const RELAY_LABEL = 'ai.heya.relay';
 export const relayPlistPath = (dir = join(homedir(), 'Library', 'LaunchAgents')) => join(dir, `${RELAY_LABEL}.plist`);
 
 /** The relay service process is up (it writes relay-service.json first thing, before it waits for relay.lock). */
@@ -22,7 +22,7 @@ export function relayServiceRunning(home: string, isRelay = isRelayProcess): boo
 /** Whether the relay service, not this daemon, dials: launchd runs this daemon and the service is installed and up.
  *  Installed but not up (crashed, held back by launchd, stepped aside): the daemon dials, and hands over once it is (codex-sol). */
 export function relayServiceManaged(home: string, env: NodeJS.ProcessEnv = process.env, plist = relayPlistPath()): boolean {
-  return !isWindows && env.XPC_SERVICE_NAME === 'ai.pal.daemon' && existsSync(plist) && relayServiceRunning(home);
+  return !isWindows && env.XPC_SERVICE_NAME === 'ai.heya.daemon' && existsSync(plist) && relayServiceRunning(home);
 }
 
 // Each returns whether launchctl succeeded. bootout and bootstrap go through bin/launchd-safe:
@@ -59,7 +59,7 @@ export type EnsureOptions = {
 export function ensureRelayService(options: EnsureOptions): 'installed' | 'started' | 'restarted' | 'ok' | 'failed' | 'skipped' {
   if (options.windows ?? isWindows) { (options.log ?? console.error)(manualDaemon); return 'skipped'; }
   const env = options.env ?? process.env;
-  if (env.XPC_SERVICE_NAME !== 'ai.pal.daemon') return 'skipped';
+  if (env.XPC_SERVICE_NAME !== 'ai.heya.daemon') return 'skipped';
   const { launchd, plist, home } = options;
   const want = options.render();
   let have = '';

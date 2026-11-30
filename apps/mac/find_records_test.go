@@ -10,9 +10,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // ⌘K searches the work records too (: 成果's 搜索 page moved there):
@@ -20,9 +20,9 @@ import (
 // nothing to open, so Return keeps the box and the side says so.
 func TestFindWorkRecords(t *testing.T) {
 	api := findTaskAPI()
-	api.search = func(string) palapi.AppSearch { return palapi.AppSearch{} }
-	api.review = testReview{local: true, info: palapi.ReviewInfo{Machines: []string{"mac-a"}, At: "04:30"},
-		search: palapi.ReviewSearch{Total: 1, Hits: []palapi.ReviewHit{
+	api.search = func(string) heyaapi.AppSearch { return heyaapi.AppSearch{} }
+	api.review = testReview{local: true, info: heyaapi.ReviewInfo{Machines: []string{"mac-a"}, At: "04:30"},
+		search: heyaapi.ReviewSearch{Total: 1, Hits: []heyaapi.ReviewHit{
 			{Source: "mac-a", Date: "2026-10-29", Header: "Claude Code · ~/code/rereel · main · 09:00–09:10 · 2 轮", Line: 12, Snippet: "采集程序在外置盘"},
 		}}}
 	h := newTestApp(t, api, true)
@@ -31,7 +31,7 @@ func TestFindWorkRecords(t *testing.T) {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("采集程序")
-	askPal(h, tt)
+	askHeya(h, tt)
 	h.waitUntil(t, "records searched", func(s appstate.Snapshot) bool { return s.Review.Searched == "采集程序" })
 	tt.Frame()
 	if !reflect.DeepEqual(api.review.searches, []string{"采集程序:365"}) {
@@ -70,9 +70,9 @@ func TestFindWorkRecords(t *testing.T) {
 	}
 }
 
-// A pal whose work records are not on this Mac has no 工作记录 button, and
+// A heya whose work records are not on this Mac has no 工作记录 button, and
 // ⌘K does not ask for them.
-func TestFindWorkRecordsOnlyOnPalsMac(t *testing.T) {
+func TestFindWorkRecordsOnlyOnHeyasMac(t *testing.T) {
 	api := findTaskAPI()
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -81,10 +81,10 @@ func TestFindWorkRecordsOnlyOnPalsMac(t *testing.T) {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("采集程序")
-	askPal(h, tt)
+	askHeya(h, tt)
 	tt.Frame()
 	if tt.HasText("工作记录") {
-		t.Fatalf("不在 pal 的 Mac 上不该有工作记录：%q", tt.Texts())
+		t.Fatalf("不在 heya 的 Mac 上不该有工作记录：%q", tt.Texts())
 	}
 	if len(api.review.searches) != 0 {
 		t.Fatal(api.review.searches)
@@ -95,8 +95,8 @@ func TestFindWorkRecordsOnlyOnPalsMac(t *testing.T) {
 // and the main chat's as findTaskAPI has them.
 func recordsAPI() *testAPI {
 	api := findTaskAPI()
-	api.search = func(string) palapi.AppSearch { return palapi.AppSearch{} }
-	api.review = testReview{local: true, search: palapi.ReviewSearch{Total: 2, Hits: []palapi.ReviewHit{
+	api.search = func(string) heyaapi.AppSearch { return heyaapi.AppSearch{} }
+	api.review = testReview{local: true, search: heyaapi.ReviewSearch{Total: 2, Hits: []heyaapi.ReviewHit{
 		{Source: "mac-a", Date: "2026-10-26", Header: "Codex · ~/code/old · main", Line: 3, Snippet: "前天的 Theme 和日报"},
 		{Source: "mac-b", Date: "2026-10-27", Header: "Claude Code · ~/code/new · main", Line: 9, Snippet: "今天的 Theme 和日报"},
 	}}}
@@ -110,7 +110,7 @@ func findRecordsOn(t *testing.T, h *testApp, words string) *ui.Tester {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type(words)
-	askPal(h, tt)
+	askHeya(h, tt)
 	h.waitUntil(t, "records searched", func(s appstate.Snapshot) bool { return !s.Review.Searching })
 	tt.Frame()
 	return tt
@@ -156,7 +156,7 @@ func TestFindOnlyMainChatAndRecords(t *testing.T) {
 // listed or not, the closed filter on or not.
 func TestFindWorkRecordsFailed(t *testing.T) {
 	api := recordsAPI()
-	api.review.searchErr = &palapi.Error{Status: 500, Code: "internal"}
+	api.review.searchErr = &heyaapi.Error{Status: 500, Code: "internal"}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := findRecordsOn(t, h, "Theme")
@@ -216,7 +216,7 @@ func TestFindWorkRecordsOutOfTaskFilters(t *testing.T) {
 // read then too when it was not yet.
 func TestFindWorkRecordsAskedLate(t *testing.T) {
 	api := recordsAPI()
-	api.review.info = palapi.ReviewInfo{Machines: []string{"mac-a"}, At: "04:30"}
+	api.review.info = heyaapi.ReviewInfo{Machines: []string{"mac-a"}, At: "04:30"}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := findRecordsOn(t, h, "Theme")

@@ -53,7 +53,7 @@ struct QueueView: Equatable, Decodable {
     }
 }
 
-/// One waiting message. `id` is its handle for withdrawing and Send now; `from` is `owner`, or `pal` for the main
+/// One waiting message. `id` is its handle for withdrawing and Send now; `from` is `owner`, or `heya` for the main
 /// session's follow-up to a task, which cannot be taken back.
 struct QueueItem: Equatable, Decodable, Identifiable {
     let id: Int64

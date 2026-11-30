@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 // TestWindowKeys: the window's keys are the owner's from 快捷键, not written

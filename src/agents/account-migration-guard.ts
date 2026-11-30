@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 // Run before config/key reads, and again under daemon ownership to close the lock race.
 export function assertAccountMigrationComplete(home: string): void {
   if (existsSync(join(home, 'account-identity.pending.json'))) throw new Error('account-identity-migration-pending');
-  const file = join(home, 'pal.db');
+  const file = join(home, 'heya.db');
   if (!existsSync(file)) return;
   // A short wait as the store's own busy_timeout: at a start right after a crash or beside a writer this read
   // otherwise failed at once with「database is locked」and the daemon exited.

@@ -1,7 +1,7 @@
 import { quietWatchReport, watchResult } from './schedule-watch.ts';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 
-// What each message pal sends to the owner's main outlet is, for Heya's 要事 page
+// What each message heya sends to the owner's main outlet is, for Heya's 要事 page
 // (): the page shows alerts,
 // approvals and questions no task owns, the daily digests and one-line records of
 // routine jobs; receipts, chatter and copies of what a task shows stay in the full
@@ -11,14 +11,14 @@ export const EVENT_CATEGORIES = ['alert', 'approval', 'question', 'digest', 'rec
 export type EventCategory = typeof EVENT_CATEGORIES[number];
 export type CategoryInput = { source: string; type: string; content: string; card?: Record<string, unknown> | null; replyTo?: string | null };
 
-// pal's notices that ask the owner to act (sign Claude in again, clear a dialog, look at a
+// heya's notices that ask the owner to act (sign Claude in again, clear a dialog, look at a
 // session that did not come up) or say the turn failed or broke off with its result unknown;
-// and the owner's own background scripts' alerts (`pal alert`, src/store/local-alerts.ts).
+// and the owner's own background scripts' alerts (`heya alert`, src/store/local-alerts.ts).
 const ALERT_SOURCE = /^(?:agent-notice:(?:login|claude-down|claude-token|blocked|stalled|endpoint|offline|restart-failed|interrupt-stuck|uncertain|interrupted)(?::|$)|agent-failure:|unanswered:|review-stale:|feishu-owner:|local-alert:)/;
-// pal saying it did what the owner just asked (a command, an answer typed as text, /stop).
+// heya saying it did what the owner just asked (a command, an answer typed as text, /stop).
 const RECEIPT_SOURCE = /^agent-notice:(?:stopped-by-owner|stopped|question-text|approval-text|task-reply|command|seat-failed|interrupted-esc)(?::|$)/;
-// The owner's 「交给 pal」 in Heya (POST /api/messages with handoff), as the main session gets it.
-const APP_HANDOFF = /^我在 Heya 点了任务 #\d+ 回报下的「交给 pal」/;
+// The owner's 「交给 heya」 in Heya (POST /api/messages with handoff), as the main session gets it.
+const APP_HANDOFF = /^我在 Heya 点了任务 #\d+ 回报下的「交给 heya」/;
 
 type Request = { requestId: string; replyTo: string; content: string; provenance: string | null };
 type Statements = {
@@ -36,7 +36,7 @@ function statements(db: DatabaseSync): Statements {
     db.exec('CREATE TABLE IF NOT EXISTS app_highlight_report_dismissals (ref TEXT PRIMARY KEY, dismissedAt INTEGER NOT NULL)');
     found = {
       batchOf: db.prepare("SELECT batchId FROM agent_requests WHERE requestId IN (?, 'discord:' || ?) AND batchId IS NOT NULL LIMIT 1"),
-      batch: db.prepare('SELECT requestId,replyTo,pal_request_content(requestId,content,archivedAt) AS content,provenance FROM agent_requests WHERE batchId=? ORDER BY createdAt,rowid'),
+      batch: db.prepare('SELECT requestId,replyTo,heya_request_content(requestId,content,archivedAt) AS content,provenance FROM agent_requests WHERE batchId=? ORDER BY createdAt,rowid'),
       question: db.prepare('SELECT logical FROM agent_questions WHERE id=?'),
       schedule: db.prepare('SELECT title FROM agent_schedules WHERE id=?'),
       outboxReply: db.prepare('SELECT replyTo FROM outbox WHERE sourceReplyId=? ORDER BY chunk LIMIT 1'),
@@ -54,7 +54,7 @@ function statements(db: DatabaseSync): Statements {
 
 // A scheduled job's run found a problem for the owner: the run says so
 // itself, its reply's (a task's: its report's) first line with words in it starting
-// 「有问题：」, Markdown marks aside. Told with each job pal set (src/agent/schedules.ts
+// 「有问题：」, Markdown marks aside. Told with each job heya set (src/agent/schedules.ts
 // TASK_JOB_NOTE); no guessing from other words.
 const PROBLEM = /^有问题[：:]/;
 const LINE_MARK = /^\s*(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s*)/;
@@ -62,7 +62,7 @@ const bare = (line: string): string => { let rest = line.replace(/\*\*|__|`/g, '
 export const flagsProblem = (text: string): boolean => PROBLEM.test(text.split('\n').map(bare).find(Boolean) ?? '');
 
 // Which scheduled jobs are routine (their result is one line in 记录) rather than a digest:
-// config `app.highlights.records`, each a config schedule's id or the title of a schedule pal set.
+// config `app.highlights.records`, each a config schedule's id or the title of a schedule heya set.
 export function setRecordJobs(db: DatabaseSync, jobs: readonly string[]): void {
   recordJobs.set(db, new Set(jobs));
 }
@@ -82,7 +82,7 @@ function requestsOf(db: DatabaseSync, replyTo: string): Request[] {
   return rows.length ? rows : [{ requestId: replyTo, replyTo: '', content: '', provenance: null }];
 }
 
-// A scheduled job's own name: a config schedule's id, or the title of a schedule pal set.
+// A scheduled job's own name: a config schedule's id, or the title of a schedule heya set.
 function jobNames(db: DatabaseSync, requestId: string): string[] {
   const cron = /^cron:([^:]+):/.exec(requestId)?.[1];
   if (cron) return [cron];

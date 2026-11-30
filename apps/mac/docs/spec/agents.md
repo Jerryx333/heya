@@ -12,7 +12,7 @@
   (until the stream sends `seat-status` frames, which then keep it current)
   and when opened. First "Usage" , the response's
   quota: a row per window ("Claude · Weekly", "Codex · Weekly"; only weekly
-  since pal) with "16% used" and when it resets ("resets 04:00", "resets
+  since heya) with "16% used" and when it resets ("resets 04:00", "resets
   tomorrow 03:00", "resets Nov 4 13:36", "Reset" once passed); hidden when
   the server sends none. On the Dispatch tab, "Send work to seats" is aiw's
   dispatch switch (PUT /api/dispatch): off until midnight, for 2 hours or until
@@ -31,7 +31,7 @@
   the switches, then reads the seats again; a new model keeps the tier when it
   takes it, else its own default. Opening the page reads the seats again too,
   for Codex's list.
-- New task has a Dispatch chip after Agent: Default (no allow, pal's order),
+- New task has a Dispatch chip after Agent: Default (no allow, heya's order),
   None (every role null) or a seat per job (Write, Review, Draft), picked in
   the same menu; a job not changed takes the first seat of its order that is
   not off. Seats that are off are greyed and cannot be picked. The choice
@@ -46,14 +46,14 @@
   from GET /api/tasks/lock when first opened, ticks the makers a task is
   locked to ("Locked · DeepSeek"). While locked: the box asks no model for
   grey text (composer.private), the Seat chip lists the locked makers' lead
-  seats only (the first by default), there is no Dispatch chip (pal hands
+  seats only (the first by default), there is no Dispatch chip (heya hands
   jobs to the lock's seats alone), and the notice of what a lock cannot stop
   shows under the box as a reminder, with nothing to tap. The lock is
   sent as `lock: {makers}` with no `allow`; a locked start does not become the
   next task's seat, and the lock turns off once the task starts.
 - A locked task (task.locked): its box asks no model for grey text, its bar
   shows "Locked · deepseek", its words stay out of the local completion
-  history, and its reports have no 「交给 pal」 (pal sends no `handoff`).
+  history, and its reports have no 「交给 heya」 (heya sends no `handoff`).
 
 ## 所有座位模型菜单
 
@@ -76,7 +76,7 @@
 - 模型每行对齐四列：模型、默认强度、在用、开关（末列保留 ⋯）。强度下拉关闭时只显示当前值，打开固定顺序低、中、高、很高、最高，保留单档暂停的禁用语义。保存通过 `agentSeatFor` 匹配本账号座位，显示 `seat.Effort`，使用现有 `SetSeatModel` 保留 `seat.Model` 只修改座位强度；`SeatSwitching` 期间不重复发送。不改账号 defaults；没有座位时禁用并显示目录默认档，提示「没有座位用这个模型」。原来的未指定强度与额外档位仍可读、分工选择器不变。
 - 「在用」按相同工具、账号和模型的主聊天及分工首选/备用展示，运行数只取同账号模型座位的 `working`，按座位去重；无用途时空白。删除右侧重复的模型/强度和常驻空闲标签。点击模型名或行尾 ⋯ 可打开「用作聊天 / 新建任务」菜单（换模型 「去掉」，走模型选择器）（仍须有可配对座位）。账号删除禁用原因直接写在菜单内（主聊天、具体分工、任务/规则个数及旧座位名）；终端登录说明仅在明确未登录时显示。
 - 数据边界：`/app/agents` 通过可选 aliasOf 提供后台已解析的同账号别名指向；没有按账号统计今日花费，不编数字、不隐藏未知模型。账号管理、账号池、守卫和规则仍沿用现有接口。列表/分组在 `ui_agents_list.go`，别名与目标仅在开关状态一致时合并，共同暂停/恢复并将别名对应主聊天和座位用途计入目标行；不一致各自单列。模型强度与用途在 `ui_agents_model.go`，卡片与菜单在 `ui_agents_detail.go`，标签/额度/别名显示辅助在 `ui_agents_meta.go`。
-- `internal/palapi/agents.go` 读 GET /app/agents、写 PUT /app/agents/team；rev 为不透明字符串，只发改动的 main、单个 lanes 项、`defaults` 或 `pauses`；旧的 `trusted` 写字段已移除。labels 用于 Pick 展示；按强度暂停只禁用对应 Pick；安装 null 不记为问题，登录 null 不显示账号头部标签。
+- `internal/heyaapi/agents.go` 读 GET /app/agents、写 PUT /app/agents/team；rev 为不透明字符串，只发改动的 main、单个 lanes 项、`defaults` 或 `pauses`；旧的 `trusted` 写字段已移除。labels 用于 Pick 展示；按强度暂停只禁用对应 Pick；安装 null 不记为问题，登录 null 不显示账号头部标签。
 - `internal/appstate/agents.go` 保存不可变页面与忙碌/错误状态，串行化读取及修改。成功采用完整回包；409 重新 GET，成功后提示再改一次，不重试写；400/422 原样呈现 error，不刷新页面；404 给旧后台说明。打开设置、切回新页及已有 team 刷新入口重读，未打开新页不额外读取。
 - `internal/demo/agents.go` 为网页演示提供相同接口的内存数据，也应用 pauses。两种语言在 locales；无窗口、签名和错误合同测试见 feature-map 的新 Agent 节。
 

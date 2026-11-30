@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class APIClientTests: XCTestCase {
 
@@ -21,7 +21,7 @@ final class APIClientTests: XCTestCase {
 
         XCTAssertEqual(server.requests.map(\.target), ["/api/me", "/api/history?before=120&limit=50", "/api/messages"])
         for request in server.requests {
-            XCTAssertEqual(request.header("X-Pal-Device"), "dev-1")
+            XCTAssertEqual(request.header("X-Heya-Device"), "dev-1")
             XCTAssertTrue(request.signatureValid(publicKey: Fixture.key().publicKeyX963), request.target)
             assertNoPrivateKey(in: request)
         }

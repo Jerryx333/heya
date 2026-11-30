@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // agentsPauseAPI answers the catalog write like the backend: an agent pause
@@ -13,11 +13,11 @@ type agentsPauseAPI struct {
 	*fakeAPI
 }
 
-func (f *agentsPauseAPI) Agents(context.Context) (palapi.AgentsPage, error) {
-	return palapi.AgentsPage{Rev: "rev"}, nil
+func (f *agentsPauseAPI) Agents(context.Context) (heyaapi.AgentsPage, error) {
+	return heyaapi.AgentsPage{Rev: "rev"}, nil
 }
 
-func (f *agentsPauseAPI) ChangeAgents(_ context.Context, change palapi.AgentsChange) (palapi.AgentsPage, error) {
+func (f *agentsPauseAPI) ChangeAgents(_ context.Context, change heyaapi.AgentsChange) (heyaapi.AgentsPage, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for _, pause := range change.Pauses {
@@ -30,21 +30,21 @@ func (f *agentsPauseAPI) ChangeAgents(_ context.Context, change palapi.AgentsCha
 			}
 		}
 	}
-	return palapi.AgentsPage{Rev: "rev"}, nil
+	return heyaapi.AgentsPage{Rev: "rev"}, nil
 }
 
 // TestChangeAgentsPauseRefreshesSeatStatus: a successful catalog pause reads
 // /api/seats/status before the write is done, so the page shows the stopped
 // seat without waiting for a frame or a later team refresh.
 func TestChangeAgentsPauseRefreshesSeatStatus(t *testing.T) {
-	api := &agentsPauseAPI{fakeAPI: &fakeAPI{seatStatus: palapi.SeatStatusResponse{Seats: []palapi.SeatStatus{
+	api := &agentsPauseAPI{fakeAPI: &fakeAPI{seatStatus: heyaapi.SeatStatusResponse{Seats: []heyaapi.SeatStatus{
 		{Name: "raccoon", State: "idle", Switchable: true},
 		{Name: "codex", State: "working", Switchable: true},
 	}}}}
 	state := New(Deps{})
 	state.api = api
-	ok := state.ChangeAgents(context.Background(), palapi.AgentsChange{
-		Pauses: []palapi.AgentPause{{Target: "agent:raccoon", Paused: true}},
+	ok := state.ChangeAgents(context.Background(), heyaapi.AgentsChange{
+		Pauses: []heyaapi.AgentPause{{Target: "agent:raccoon", Paused: true}},
 	})
 	if !ok {
 		t.Fatal("ChangeAgents failed")

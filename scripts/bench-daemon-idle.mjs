@@ -11,10 +11,10 @@ import { AppChannel } from '../src/channels/app/index.ts';
 import { taskData } from '../src/agent/tasks.ts';
 import { ReviewRunner } from '../src/review/runner.ts';
 import { deliverAgentSchedules } from '../src/agent/schedules.ts';
-const home = mkdtempSync(join(tmpdir(), 'pal-idle-bench-'));
-const previous = process.env.PAL_HOME;
-process.env.PAL_HOME = home;
-const store = new Store(join(home, 'pal.db'));
+const home = mkdtempSync(join(tmpdir(), 'heya-idle-bench-'));
+const previous = process.env.HEYA_HOME;
+process.env.HEYA_HOME = home;
+const store = new Store(join(home, 'heya.db'));
 let clock = Date.parse('2026-10-30T05:00:00Z');
 const fail = () => { throw new Error('unexpected external work'); };
 try {
@@ -73,5 +73,5 @@ try {
   console.log(JSON.stringify({ node: process.version, elapsedMs: performance.now() - start, cpuMs: { user: used.user / 1000, system: used.system / 1000, total: (used.user + used.system) / 1000 }, compiles, prepareMs, methodsByTime: top(methods, 'ms'), methodsByCalls: top(methods, 'calls'), sqlByTime: top(sqls, 'ms'), sqlByCalls: top(sqls, 'calls') }, null, 2));
 } finally {
   store.close(); rmSync(home, { recursive: true, force: true });
-  if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+  if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
 }

@@ -4,7 +4,7 @@ import { HerdrError } from '../src/agent/herdr.ts';
 import { windowsHcEnv } from '../src/platform/windows-hc.ts';
 import { isWindows } from '../src/platform/os.ts';
 import { accountsView } from '../src/setup/account.ts';
-// Accounts: who a seat's sessions run as, and `pal account` that keeps them.
+// Accounts: who a seat's sessions run as, and `heya account` that keeps them.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -35,7 +35,7 @@ function base(extra: Record<string, unknown> = {}) {
     seatRoles: { write: [], review: [], draft: [] }, agent: { seat: 'cc', runtime: 'hc', hcBin: '/fake/herdr-core' }, ...extra };
 }
 function write(t: TestContext, value: Record<string, unknown>) {
-  const home = tempDir(t, 'pal-accounts-');
+  const home = tempDir(t, 'heya-accounts-');
   writeFileSync(join(home, 'config.json'), JSON.stringify(value));
   return home;
 }
@@ -78,14 +78,14 @@ test('a relay account on a seat takes herdr-core; a stopped account takes its se
   assert.deepEqual([...accountOffSeats(seats, { relay: { ...relay, disabled: true }, other: { kind: 'chatgpt', label: 'o' } } as AccountTable)], ['cx']);
 });
 
-function sessions(t: TestContext, seats: SeatTable, accounts: AccountTable, home = tempDir(t, 'pal-accounts-session-')) {
-  const store = new Store(join(home, 'pal.db'));
+function sessions(t: TestContext, seats: SeatTable, accounts: AccountTable, home = tempDir(t, 'heya-accounts-session-')) {
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const starts: (StartClaudeOptions | StartCodexOptions)[] = [], envs: Record<string, string>[] = [];
   let agent: { pane_id: string; agent_status: string } | undefined;
   let taskSeat = 'cx', startError: HerdrError | undefined;
   const logs: string[] = [];
-  const config: AgentConfig = { seat: 'cc', kind: 'claude', herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
+  const config: AgentConfig = { seat: 'cc', kind: 'claude', herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
     rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
   writeFileSync(join(home, 'user-settings.json'), '{}');
   const ready = (options: { paneId: string }) => { agent = { pane_id: options.paneId, agent_status: 'idle' }; return { status: 'ready' as const, agent: agent as never }; };
@@ -140,7 +140,7 @@ function cli(t: TestContext, value: Record<string, unknown> = base()) {
   return { home, out, err, runs, run, fail: (next: number) => { code = next; }, raw: () => JSON.parse(readFileSync(join(home, 'config.json'), 'utf8')) };
 }
 
-test('pal account: a ChatGPT sign-in of its own under pal\'s home, one Claude, a seat put on it', t => {
+test('heya account: a ChatGPT sign-in of its own under heya\'s home, one Claude, a seat put on it', t => {
   const f = cli(t);
   assert.equal(f.run(['add', 'work', 'chatgpt', '--label', '工作']), 0);
   const home = join(f.home, 'accounts', 'work', 'codex');
@@ -170,7 +170,7 @@ test('pal account: a ChatGPT sign-in of its own under pal\'s home, one Claude, a
   // table, so stop and start are refused in words and nothing is written; the switched case is the next test.
   for (const args of [['disable', 'me'], ['disable', 'work'], ['enable', 'work']]) {
     assert.equal(f.run(args), 1, args.join(' '));
-    assert.match(f.err.at(-1)!, /Agent 设置还没切换完，先让 pal 后台完成升级再改账号/);
+    assert.match(f.err.at(-1)!, /Agent 设置还没切换完，先让 heya 后台完成升级再改账号/);
   }
   assert.equal(readFileSync(join(f.home, 'config.json'), 'utf8'), before, 'a refused change is never written');
   assert.equal(accountsView(f.home).accounts.find(row => row.name === 'work')!.disabled, false);
@@ -183,10 +183,10 @@ test('pal account: a ChatGPT sign-in of its own under pal\'s home, one Claude, a
   assert.equal(f.run(['remove', 'work']), 0);
   assert.equal(existsSync(join(f.home, 'accounts', 'work')), false);
   assert.equal(readConfig(f.home).accounts?.work, undefined);
-  assert.match(f.out.join('\n'), /pal daemon restart --if-idle/);
+  assert.match(f.out.join('\n'), /heya daemon restart --if-idle/);
 });
 
-test('pal account disable/enable on a switched Agent catalog: the chat\'s account is never stopped, another stops and starts', t => {
+test('heya account disable/enable on a switched Agent catalog: the chat\'s account is never stopped, another stops and starts', t => {
   const f = cli(t);
   const accounts = { me: { kind: 'claude' as const, label: 'Claude' }, work: { kind: 'chatgpt' as const, label: '工作', home: '/x/work' } };
   const models = [{ id: '@default', label: '工具默认' }];
@@ -208,7 +208,7 @@ test('pal account disable/enable on a switched Agent catalog: the chat\'s accoun
   assert.equal(readConfig(f.home).accounts?.work?.disabled, undefined);
 });
 
-test('pal account: a relay\'s key on stdin into a file only the owner reads, never printed, gone with it', t => {
+test('heya account: a relay\'s key on stdin into a file only the owner reads, never printed, gone with it', t => {
   const f = cli(t);
   assert.equal(f.run(['add', 'relay', 'api', '--agent', 'codex', '--base-url', 'https://relay.example.com/v1/', '--small-model', 'mini'], KEY), 1, 'no --key-stdin');
   assert.equal(f.run(['add', 'relay', 'api', '--agent', 'codex', '--base-url', 'https://relay.example.com/v1/', '--small-model', 'gpt-test', '--key-stdin'], 'sk a b'), 1);
@@ -229,7 +229,7 @@ test('pal account: a relay\'s key on stdin into a file only the owner reads, nev
 });
 
 test('account key plaintext stays in key files across Claude and Codex argv, environment, hooks and logs', async t => {
-  const secret = `pal-plaintext-scan-${randomBytes(20).toString('hex')}`;
+  const secret = `heya-plaintext-scan-${randomBytes(20).toString('hex')}`;
   const seats = { cc: { ...seat('claude', { account: 'relay-cc' }), canMain: true, canLead: true },
     cx: { ...seat('codex', { account: 'relay-cx' }), canMain: true, canLead: true } } as SeatTable;
   const f = cli(t, base({ agent: { seat: 'cc', runtime: 'hc', hcBin: isWindows ? 'C:\\tools\\hc.exe' : '/fake/hc' } }));
@@ -248,10 +248,10 @@ test('account key plaintext stays in key files across Claude and Codex argv, env
   const codex = runtime.starts[1] as StartCodexOptions;
   const settings = JSON.parse(readFileSync(claude.settingsPath, 'utf8'));
   assert.ok(settings.apiKeyHelper && Object.keys(settings.hooks).length);
-  assert.ok(codex.config.some(value => value.startsWith('model_providers.pal.auth.command=')));
+  assert.ok(codex.config.some(value => value.startsWith('model_providers.heya.auth.command=')));
   assert.ok(codex.config.some(value => value.startsWith('hooks.PreToolUse=')));
   const argv = [claudeStartArgv(claude), codexStartArgv(codex)];
-  const envs = runtime.envs.map(env => windowsHcEnv({ PAL_INHERITED_TEST_SECRET: secret }, env));
+  const envs = runtime.envs.map(env => windowsHcEnv({ HEYA_INHERITED_TEST_SECRET: secret }, env));
   assert.ok(runtime.logs.some(line => line.includes('agent_exited')));
   assert.ok(!JSON.stringify({ argv, envs, settings, logs: runtime.logs, out: f.out, err: f.err }).includes(secret));
 
@@ -297,7 +297,7 @@ test('a Codex session begun under another account starts afresh on its seat\'s, 
 });
 
 test('two names for one Codex sign-in are one: a .., a link, or no home beside ~/.codex', t => {
-  const dir = tempDir(t, 'pal-accounts-home-');
+  const dir = tempDir(t, 'heya-accounts-home-');
   symlinkSync(dir, `${dir}-link`);
   t.after(() => rmSync(`${dir}-link`, { force: true }));
   const pair = (a: unknown, b: unknown) => base({ accounts: { a: { kind: 'chatgpt', label: 'a', ...a as object }, b: { kind: 'chatgpt', label: 'b', ...b as object } } });
@@ -312,7 +312,7 @@ test('two names for one Codex sign-in are one: a .., a link, or no home beside ~
 });
 
 test('a task on another Mac does not move to a seat on an account of this one; a move between accounts starts afresh', t => {
-  const dbStore = new Store(join(tempDir(t, 'pal-account-switch-'), 'pal.db')); t.after(() => dbStore.close());
+  const dbStore = new Store(join(tempDir(t, 'heya-account-switch-'), 'heya.db')); t.after(() => dbStore.close());
   const seats = { cx: { ...seat('codex', { account: 'work' }), canMain: true, canLead: true }, cy: { ...seat('codex', { account: 'home' }), canMain: true, canLead: true },
     cz: { ...seat('codex'), canMain: true, canLead: true },
     lq: { ...seat('claude'), model: 'q', canMain: true, canLead: true, endpoint: { sshHost: 'mac-b', remotePort: 11434, localPort: 11435 } } } as SeatTable;
@@ -361,9 +361,9 @@ test('webSearch survives account validation, extraction, App views and Codex ses
   assert.doesNotThrow(() => validateAccounts({ relay: { kind: 'api', agent: 'claude', label: '中转站', ...api, webSearch: true } }));
 });
 
-// `pal account add <名字> claude` writes the account as before (not stopped), then asks Claude Code once whether
+// `heya account add <名字> claude` writes the account as before (not stopped), then asks Claude Code once whether
 // it is signed in; signed out, one line says to sign in. Signed in or not saying: nothing more; other kinds: not asked.
-test('pal account add claude says to sign in when Claude Code is not', t => {
+test('heya account add claude says to sign in when Claude Code is not', t => {
   for (const [signedIn, said] of [[false, ['还没登录 Claude Code：先跑 claude auth login']], [true, []], [null, []]] as const) {
     const home = write(t, base()), err: string[] = [];
     let asked = 0;
@@ -376,7 +376,7 @@ test('pal account add claude says to sign in when Claude Code is not', t => {
   }
 });
 
-test('pal account add api requires a nonblank --small-model before accepting key input', t => {
+test('heya account add api requires a nonblank --small-model before accepting key input', t => {
   const f = cli(t);
   for (const agent of ['claude', 'codex', 'pi']) for (const option of [[], ['--small-model', '  '], ['--small-model', '@default']]) {
     assert.equal(f.run(['add', 'relay', 'api', '--agent', agent, '--base-url', 'https://example.test', '--key-stdin', ...option], KEY), 1);

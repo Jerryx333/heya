@@ -40,7 +40,7 @@ import { pushToRemote, remoteDir, remoteHookBin, type RemoteHost } from './remot
 import { transcriptMissing, writePrivate } from './session-files.ts';
 import { claudeTurnFinished, emptyClaudeComposer } from './input-box.ts';
 const agy = () => profileOf('agy');
-// busy: up and working on something pal did not send, not a start that fails (router.ts waits).
+// busy: up and working on something heya did not send, not a start that fails (router.ts waits).
 // exited: the agent's terminal ended at start, with hc's exit code when it gave one.
 // firstDropped/startFailed: this start did not carry the offered batch (too long, or the process never ran); router.ts requeues.
 export type AgentSessionResult = { firstDropped?: true; startFailed?: true } & (
@@ -95,7 +95,7 @@ const handOverEvents = ['PostToolUse', 'PostToolUseFailure'];
 // A renamed tool only stops saving; test/agent-session.test.ts pins the list.
 export const TASK_DENIED_TOOLS = ['Workflow', 'AskUserQuestion', 'ReportFindings', 'SendFeedback'];
 // Artifact alone costs ~12.8K and few tasks publish pages (6 of 296 by 2026-11-07): off until
-// the task runs `pal task web`, which restarts its session with it.
+// the task runs `heya task web`, which restarts its session with it.
 export const TASK_WEB_TOOL = 'Artifact';
 // codex 0.163 (measured 2026-10-21): no StopFailure, Notification or PermissionRequest under
 // `--ask-for-approval never`; its only question tool is off outside plan mode.
@@ -105,14 +105,14 @@ const toml = tomlString;
 // Sessions skip the owner's user settings, but these preferences are not terminal roles: model/effort,
 // language, compact window, env, model switching, Remote Control off; hooks, plugins, status
 // line and user CLAUDE.md/rules are not copied (Claude's ancestor search could load them), though --model/--effort still override them.
-// Keys of the user settings' env that pick the service, the sign-in or the model names: pal decides these.
+// Keys of the user settings' env that pick the service, the sign-in or the model names: heya decides these.
 const SIGN_IN_ENV = ['ANTHROPIC_BASE_URL', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_CUSTOM_HEADERS',
   'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'];
 const USER_SERVICE_ENV = [...SIGN_IN_ENV, 'ANTHROPIC_BEDROCK_BASE_URL', 'ANTHROPIC_VERTEX_BASE_URL', 'ANTHROPIC_MODEL',
   'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_FABLE_MODEL', 'ANTHROPIC_DEFAULT_HAIKU_MODEL',
   'ANTHROPIC_SMALL_FAST_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL'];
 const USER_SETTINGS = ['model', 'language', 'effortLevel', 'modelSettings', 'autoCompactWindow', 'env', 'switchModelsOnFlag', 'disableRemoteControl'];
-// The owner's rtk hook, the one user-level hook pal sessions keep. A missing rtk is a no-op.
+// The owner's rtk hook, the one user-level hook heya sessions keep. A missing rtk is a no-op.
 const RTK_HOOK = { matcher: 'Bash', hooks: [{ type: 'command', command: 'command -v rtk >/dev/null 2>&1 || exit 0; exec rtk hook claude' }] };
 
 export class AgentSessionManager {
@@ -178,7 +178,7 @@ export class AgentSessionManager {
 
   private plugin(plugin: string): void {
     writePrivate(join(plugin, '.claude-plugin'), join(plugin, '.claude-plugin', 'plugin.json'),
-      JSON.stringify({ name: 'pal', version: '1.0.0', description: 'Skills pal gives its agent sessions' }));
+      JSON.stringify({ name: 'heya', version: '1.0.0', description: 'Skills heya gives its agent sessions' }));
     const source = this.deps.userSkillsDir ?? join(homedir(), '.claude', 'skills'), skills = join(plugin, 'skills');
     const wanted = new Map<string, string>();
     // A whitelisted name handed over to the skills page  is the page's to give or not:
@@ -198,7 +198,7 @@ export class AgentSessionManager {
     }
     // Heya for friends: the skills the friend's agent made or linked under <home>/skills
     // come without a whitelist, and Heya's own (heya-use, from the engine) last, so that nothing
-    // made there takes its name. The skills page's own  on every pal, the owner's too.
+    // made there takes its name. The skills page's own  on every heya, the owner's too.
     for (const [name, real] of heyaSkills(own, this.deps.heyaSkills ? resolve(this.deps.repoRoot, 'skills') : null)) wanted.set(name, real);
     for (const entry of readdirSync(skills)) {
       const path = join(skills, entry);
@@ -213,7 +213,7 @@ export class AgentSessionManager {
   }
 
   // Settings are per session row and carry the start generation, so ingest can tell this
-  // start's SessionStart from stale replays. Another Mac's hooks run its pal-hook shim.
+  // start's SessionStart from stale replays. Another Mac's hooks run its heya-hook shim.
   private settings(agent: string, session: AgentSession, gen: number, remote?: RemoteHost): string {
     const settingsPath = join(agent, `claude-settings-${session.id}.json`);
     const hook = hookCommand(this.deps.repoRoot, remote ? remoteHookBin(remote) : undefined);
@@ -260,7 +260,7 @@ export class AgentSessionManager {
     // Sessions run --dangerously-skip-permissions. Claude Code 2.1.318 shows its warning dialog at every
     // start unless loaded settings skip it, and the owner's user settings are not loaded.
     if (isTaskLogical(session.logical)) settings.permissions = { deny: [...TASK_DENIED_TOOLS, ...this.deps.task?.(session.logical)?.web ? [] : [TASK_WEB_TOOL]] };
-    // pal's own status line keeps Claude's weekly limit for the App; not on another Mac.
+    // heya's own status line keeps Claude's weekly limit for the App; not on another Mac.
     if (!remote) settings.statusLine = { type: 'command', command: statusLineCommand(this.deps.repoRoot), padding: 0 };
     writePrivate(agent, settingsPath, JSON.stringify({ ...settings, ...claudeStartSettings(userConfig), hooks: Object.fromEntries([
       ...[...events, ...isTaskLogical(session.logical) ? taskEvents : []].map(event => [event, [{ hooks: [{ type: 'command', command: `${hook} ${event} ${gen}`, timeout: 30 }] }]]),
@@ -436,7 +436,7 @@ export class AgentSessionManager {
               this.stalled.set(session.id, stalled);
             }
             if (!stalled.noticed && this.deps.now() - stalled.since >= 120_000) {
-              const who = isTaskLogical(session.logical) ? `任务 #${taskIdOf(session.logical)} 的会话` : 'pal ';
+              const who = isTaskLogical(session.logical) ? `任务 #${taskIdOf(session.logical)} 的会话` : 'heya ';
               await this.deps.notice('stalled', `${who}已经启动，但没收到它的启动事件（hook 可能没接上），消息先排着。`, isTaskLogical(session.logical) ? Number(session.logical.slice(5)) : undefined);
               stalled.noticed = true;
             }
@@ -474,7 +474,7 @@ export class AgentSessionManager {
         const previous = spec ? { seat: null, model: spec.model, effort: spec.effort } : store.previousAgentOptions(logical);
         const seat = spec ? spec.seat ?? null : previous?.seat ?? config.seat ?? null;
         session = store.createAgentSession({ logical, seat, kind: spec?.kind ?? (seat ? this.deps.seats?.[seat]?.adapter : undefined) ?? config.kind, model: previous?.model ?? null, effort: previous?.effort ?? null,
-          agentName: `pal-${label}-${randomBytes(5).toString('hex')}`, cwd: spec?.cwd ?? cwd, tokenHash: hashAgentToken(token) }, this.deps.now());
+          agentName: `heya-${label}-${randomBytes(5).toString('hex')}`, cwd: spec?.cwd ?? cwd, tokenHash: hashAgentToken(token) }, this.deps.now());
       }
       if (!isTaskLogical(logical)) {
         const persona = personaText(this.deps.repoRoot, this.deps.config.instructions, this.deps.seats, store.seatRoles(this.deps.seatRoles), this.deps.disabledSeats?.(), this.deps.discord !== false, this.deps.seats?.[session.seat ?? config.seat ?? '']?.cost !== 'free');
@@ -518,8 +518,8 @@ export class AgentSessionManager {
           // On another Mac only the token matters (its shims hand it back). oh-my-zsh's update
           // question would stop the login shell before the agent starts, here too: a task the
           // other computer handed over starts on this one's own login shell.
-          env: remote ? { PAL_AGENT_TOKEN: token!, DISABLE_AUTO_UPDATE: 'true', ...tokenEnv }
-            : { PAL_HOME: resolve(this.deps.home), PAL_AGENT_TOKEN: token!, PAL_NODE: stableNode(process.execPath), DISABLE_AUTO_UPDATE: 'true', ...tokenEnv, ...accountEnv(this.account(session)),
+          env: remote ? { HEYA_AGENT_TOKEN: token!, DISABLE_AUTO_UPDATE: 'true', ...tokenEnv }
+            : { HEYA_HOME: resolve(this.deps.home), HEYA_AGENT_TOKEN: token!, HEYA_NODE: stableNode(process.execPath), DISABLE_AUTO_UPDATE: 'true', ...tokenEnv, ...accountEnv(this.account(session)),
               // A friend's Mac: aiw from Heya's engine on its own Python (src/seats/runtime.ts).
               ...sessionDispatchEnv(this.deps, this.deps.home, this.deps.repoRoot) } });
         paneId = workspace.paneId;
@@ -562,13 +562,13 @@ export class AgentSessionManager {
       };
       if (session.kind === 'agy') {
         if (!herdr.startAgent || remote) throw new HerdrError(command, 'unsupported', 'agy start unavailable on this runtime');
-        const palHookBin = resolve(this.deps.repoRoot, 'bin', 'pal-hook'), ttlSec = Math.ceil(this.deps.approvalTtlMs / 1000);
-        try { await agy().prepare!({ palHome: this.deps.home, home: this.deps.agyHome ?? homedir(), palHookBin, ttlSec }); }
+        const heyaHookBin = resolve(this.deps.repoRoot, 'bin', 'heya-hook'), ttlSec = Math.ceil(this.deps.approvalTtlMs / 1000);
+        try { await agy().prepare!({ heyaHome: this.deps.home, home: this.deps.agyHome ?? homedir(), heyaHookBin, ttlSec }); }
         catch { throw new HerdrError(command, 'agy_hooks', 'Antigravity 钩子未就绪'); }
         const persona = personaText(this.deps.repoRoot, config.instructions, this.deps.seats, store.seatRoles(this.deps.seatRoles), this.deps.disabledSeats?.(), this.deps.discord !== false, seat?.cost !== 'free');
         writePrivate(agentDir, join(agentDir, `persona-${session.id}.md`), persona);
         issuing(); started = await herdr.startAgent({ ...common, cwd: session.cwd, argv: agy().startArgv({ cwd: session.cwd, model: model ?? undefined, effort, resumeId: session.sessionId ?? undefined, firstPrompt: carried }),
-          firstPrompt: carried, env: { PAL_HOOK_BIN: palHookBin, PAL_HOOK_FLAGS: this.guardFlags(session).trim(), ...agy().hookEnv({ gen, ttlSec, rowId: session.id }) } });
+          firstPrompt: carried, env: { HEYA_HOOK_BIN: heyaHookBin, HEYA_HOOK_FLAGS: this.guardFlags(session).trim(), ...agy().hookEnv({ gen, ttlSec, rowId: session.id }) } });
       } else if (session.kind === 'codex') {
         if (!herdr.startCodex) throw new HerdrError('agent start', 'unsupported', 'codex start unavailable');
         const pathPrefix = !remote && !(this.deps.windows ?? isWindows)
@@ -712,7 +712,7 @@ export class AgentSessionManager {
         this.deps.log('agent popup auto: quota');
         await this.notifyBlocked(session, screen);
         return true;
-      } catch { /* Told below, as a popup pal could not answer. */ }
+      } catch { /* Told below, as a popup heya could not answer. */ }
     }
     const popup = startPopupKeys(session.kind, screen);
     if (popup && this.deps.herdr.sendKeys) {
@@ -749,8 +749,8 @@ export class AgentSessionManager {
     if (!login && (!quiet || this.deps.now() - this.startingSince(session.id) < STARTING_STUCK_MS)) return undefined;
     const task = isTaskLogical(session.logical) ? this.deps.store.agentTask(taskIdOf(session.logical)) : undefined;
     const handle = attachHint(this.deps.config.herdrSession, this.deps.config.hcBin, session.agentName, undefined, this.deps.home);
-    const notice = login && task ? codexLoginNotice('这个任务的会话') : login ? `pal 的 Codex 没有登录，消息先排着。${handle}`
-      : startStuckNotice(screen, this.ownerLines(session), task ? '这个任务的会话' : 'pal ', task ? '' : handle);
+    const notice = login && task ? codexLoginNotice('这个任务的会话') : login ? `heya 的 Codex 没有登录，消息先排着。${handle}`
+      : startStuckNotice(screen, this.ownerLines(session), task ? '这个任务的会话' : 'heya ', task ? '' : handle);
     const same = told?.screen === notice.replace(/\d+/g, '');
     this.stuckTold.set(session.id, { gen, screen: notice.replace(/\d+/g, '') });
     if (same) return { state: 'blocked' };
@@ -772,7 +772,7 @@ export class AgentSessionManager {
   // requests without keeping another history of their content in the manager.
   private ownerLines(session: AgentSession): string[] {
     const prompts: string[] = [];
-    for (const request of this.deps.store.db.prepare('SELECT pal_request_content(requestId,content,archivedAt) AS content FROM agent_requests WHERE logical=?').iterate(session.logical)) {
+    for (const request of this.deps.store.db.prepare('SELECT heya_request_content(requestId,content,archivedAt) AS content FROM agent_requests WHERE logical=?').iterate(session.logical)) {
       prompts.push(...stripVTControlCharacters(String(request.content)).split(/\r?\n/).map(line => line.trim()).filter(Boolean));
     }
     return prompts;
@@ -780,13 +780,13 @@ export class AgentSessionManager {
 
   // Once per popup: the main session's goes to the owner; a task's goes the way
   // its reports do, to the main session, which knows the task and tells the owner
-  // (`pal task list` still shows it running).
+  // (`heya task list` still shows it running).
   private async notifyBlocked(session: AgentSession, screen: string): Promise<void> {
     if (this.blocked.has(session.id)) return;
     const prompts = this.ownerLines(session);
     const task = isTaskLogical(session.logical) ? this.deps.store.agentTask(taskIdOf(session.logical)) : undefined;
     const notice = task ? taskPopupNotice(screen, prompts, '这个任务的会话', session.kind)
-      : popupNotice(screen, prompts, 'pal ',
+      : popupNotice(screen, prompts, 'heya ',
         { run: attachCommand(this.deps.config.herdrSession, this.deps.config.hcBin, session.agentName, undefined, this.deps.home), leave: '按 Ctrl+\\ 分离' }, session.kind);
     if (task) this.deps.store.reportAgentTask(`task-blocked:${task.id}:${session.id}:${this.deps.now()}`, [], task.id,
       taskReportText(task, 'blocked', notice), 'answered', this.deps.now(), 'blocked', 'look');

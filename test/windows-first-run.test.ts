@@ -31,7 +31,7 @@ import { validateWindowsReleases, windowsToolReleases } from '../src/setup/windo
 import { extractCheckedWindowsTool, minimumWindowsTool, probeExecutable } from '../src/setup/windows-tool-setup.ts';
 
 function temporary(t: TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-windows-first-run-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-windows-first-run-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
@@ -112,7 +112,7 @@ test('Windows 普通账号在进程重启及活跃版本切换后仍能读取云
       'process.exitCode = windowsDesktopCredentials(process.argv[2], "cloud.json");',
     cli, verb,
   ], {
-    env: { ...process.env, LOCALAPPDATA: local, PAL_AGENT_TOKEN: '' }, input,
+    env: { ...process.env, LOCALAPPDATA: local, HEYA_AGENT_TOKEN: '' }, input,
     encoding: 'utf8', timeout: 120_000, windowsHide: true,
   });
   writeFileSync(active, '{"active":"version-1"}');
@@ -173,7 +173,7 @@ test('Windows 工具探测绑定现有原生程序，拒绝旧 Codex、预发行
   }).reason, 'non-native');
 });
 
-test('Windows 引导同 SID 跨 PAL_HOME 共用写锁，失败后可重入', async t => {
+test('Windows 引导同 SID 跨 HEYA_HOME 共用写锁，失败后可重入', async t => {
   const root = temporary(t), sid = 'S-1-5-21-1';
   await assert.rejects(withWindowsSetupLock(root, sid, async check => {
     check();
@@ -185,7 +185,7 @@ test('Windows 引导同 SID 跨 PAL_HOME 共用写锁，失败后可重入', asy
 
 test('Windows 首轮需要已配对设备、已确认的请求及同一请求真实送出的标记回复', t => {
   const root = temporary(t);
-  const db = new DatabaseSync(join(root, 'pal.db'));
+  const db = new DatabaseSync(join(root, 'heya.db'));
   t.after(() => db.close());
   db.exec(`CREATE TABLE app_devices(status, pairingId);
     CREATE TABLE conversation_events(id, key, kind, outlet, requestId, text, data);
@@ -332,7 +332,7 @@ test('Windows 引导验证并应用 Codex DeepSeek 的明确模型', t => {
 
 test('Windows 首轮只显示同一试发消息的模型服务失败', t => {
   const root = temporary(t);
-  const db = new DatabaseSync(join(root, 'pal.db'));
+  const db = new DatabaseSync(join(root, 'heya.db'));
   t.after(() => db.close());
   db.exec(`CREATE TABLE app_devices(status, pairingId);
     CREATE TABLE conversation_events(id, key, kind, outlet, requestId, text, data);
@@ -351,7 +351,7 @@ test('Windows 首轮只显示同一试发消息的模型服务失败', t => {
 
 test('覆盖安装保留已完成的 Windows 首次引导', t => {
   const home = temporary(t);
-  const diagnosis = process.env.PAL_TEST_614_DIAGNOSIS;
+  const diagnosis = process.env.HEYA_TEST_614_DIAGNOSIS;
   const path = join(home, 'config.json');
   const before = diagnosis ? readFileSync(join(diagnosis, 'config-迁移前.json')) : '{"providers":{"old":{},"deepseek":{}}}';
   const after = diagnosis ? readFileSync(join(diagnosis, 'config-迁移后.json')) : '{"providers":{"deepseek":{}}}';
@@ -388,7 +388,7 @@ test('merging a provider re-points the main choice and both session seats', t =>
   const home = temporary(t);
   const write = reportedMainChoices(home);
   initializeAgentChoices(home, write('before'));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   store.prepare("UPDATE agent_choice SET value=? WHERE key='main'").run(oldClaudeDeepSeek);
   const session = store.createAgentSession({ logical: 'main', kind: 'claude', seat: oldClaudeDeepSeek,
@@ -412,7 +412,7 @@ for (const ended of [false, true]) test(`reselecting Codex DeepSeek replaces the
   const home = temporary(t);
   const write = reportedMainChoices(home);
   initializeAgentChoices(home, write('onboarded'));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   store.prepare("UPDATE agent_choice SET value=? WHERE key='main'").run(codexDeepSeek);
   const session = store.createAgentSession({ logical: 'main', kind: 'claude', seat: claudeDeepSeek,
@@ -435,7 +435,7 @@ for (const ended of [false, true]) test(`reselecting Codex DeepSeek replaces the
 for (const busy of ['restart', 'queued-switch', 'fallback', 'fallback-action', 'in-flight'] as const) {
   test(`Windows startup preserves main session work: ${busy}`, t => {
     const home = temporary(t);
-    const store = new Store(join(home, 'pal.db'));
+    const store = new Store(join(home, 'heya.db'));
     t.after(() => store.close());
     const session = store.createAgentSession({ logical: 'main', kind: 'claude', seat: claudeDeepSeek,
       agentName: 'old-claude', cwd: home, tokenHash: 'a'.repeat(64) });
@@ -455,7 +455,7 @@ for (const busy of ['restart', 'queued-switch', 'fallback', 'fallback-action', '
 
 test('Windows setup ignores stale main-choice revisions', t => {
   const home = temporary(t);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   store.prepare("INSERT INTO agent_choice(key,value,rev) VALUES('main',?,2)").run(codexDeepSeek);
   const session = store.createAgentSession({ logical: 'main', kind: 'claude', seat: claudeDeepSeek,
@@ -471,7 +471,7 @@ test('Windows restart without reopening setup launches Codex on the saved DeepSe
   const home = temporary(t);
   const write = reportedMainChoices(home);
   initializeAgentChoices(home, write('onboarded'));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   store.prepare("UPDATE agent_choice SET value=? WHERE key='main'").run(codexDeepSeek);
   const old = store.createAgentSession({ logical: 'main', kind: 'claude', seat: 'claude-code/api:%40default',

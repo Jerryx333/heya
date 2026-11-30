@@ -26,8 +26,8 @@ export function habitsCommand(command: unknown): HabitsChange | undefined {
     head = doc[1]; text = doc[3];
   } else if (here) { head = here[1]; text = here[2].slice(1, -1) + '\n'; }
   // singleCommand strips wrappers; require the literal top-level program too.
-  if (!/^(?:[^\s'";&|]*\/)?pal\s+habits\s/.test(head)) return;
+  if (!/^(?:[^\s'";&|]*\/)?heya\s+habits\s/.test(head)) return;
   const argv = singleCommand(head);
-  if (argv?.[0] !== 'pal' || argv[1] !== 'habits' || (text !== undefined && argv[2] !== 'set')) return;
+  if (argv?.[0] !== 'heya' || argv[1] !== 'habits' || (text !== undefined && argv[2] !== 'set')) return;
   return normalizeHabits(argv.slice(2), text);
 }

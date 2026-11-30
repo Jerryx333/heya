@@ -150,7 +150,7 @@ struct LocalSeatStatus: Codable, Equatable {
     let seats: [Entry]
 }
 
-/// Only the roles the owner picked for this one task, each a seat or “不用” (sent as null). pal gives a role left out
+/// Only the roles the owner picked for this one task, each a seat or “不用” (sent as null). heya gives a role left out
 /// its own default when the task starts: the first seat in that role's dispatch order that is on, none while dispatch
 /// is off — so what the owner did not touch follows the Mac's settings.
 struct TaskSeatAllow: Encodable, Equatable {
@@ -175,7 +175,7 @@ struct CreateTaskRequest: Encodable, Equatable {
     var autopilot: Bool? = nil
     var selection: TaskSelection? = nil
     var meteredOk: Bool? = nil
-    // Left out: pal names the task from its prompt.
+    // Left out: heya names the task from its prompt.
     var title: String? = nil
     var prompt: String
     var attachments: [String]? = nil
@@ -186,7 +186,7 @@ struct CreateTaskRequest: Encodable, Equatable {
     var effort: String? = nil
     /// A locked task's makers; nil for an ordinary task.
     var lock: TaskLock? = nil
-    /// New task's 电脑: nil lets pal place it, "local" the Mac Heya talks to, else another computer's id.
+    /// New task's 电脑: nil lets heya place it, "local" the Mac Heya talks to, else another computer's id.
     var computer: String? = nil
 }
 
@@ -218,7 +218,7 @@ struct OtherComputer: Decodable, Equatable, Identifiable {
 /// A locked task's makers: `lock` in `POST /api/tasks`.
 struct TaskLock: Codable, Equatable { let makers: [String] }
 
-/// One maker pal offers for a lock: its seats, the lead ones (a task can be led from them) apart from those pal
+/// One maker heya offers for a lock: its seats, the lead ones (a task can be led from them) apart from those heya
 /// dispatches to.
 struct TaskLockChoice: Codable, Equatable {
     let maker: String

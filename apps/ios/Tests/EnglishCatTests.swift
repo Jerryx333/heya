@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// 打字小猫: the paw each key taps with, the setting (on, and on for a settings file from before the cat),
 /// that Reduce Motion leaves it sitting still, and that it stops moving eight seconds after the last key.

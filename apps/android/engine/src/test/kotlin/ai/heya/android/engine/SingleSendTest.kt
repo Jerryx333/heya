@@ -36,7 +36,7 @@ class SingleSendTest {
                 }
             }
         }
-        val api = SignedPalApi({ identity }, { transport }, RequestSigner(keys), { "en" }, trace = logs::add)
+        val api = SignedHeyaApi({ identity }, { transport }, RequestSigner(keys), { "en" }, trace = logs::add)
         api.request(testScope, "POST", "/api/tasks/1/messages", mapOf("clientId" to "once", "text" to "PRIVATE-BODY"))
         assertEquals(1, opens)
         assertEquals(listOf("post.begin clientId=once attempt=1", "post.result clientId=once attempt=1 status=200"), logs)

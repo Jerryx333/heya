@@ -3,23 +3,23 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // taskReopener is the part of the API that opens a closed task again.
 type taskReopener interface {
-	ReopenTask(ctx context.Context, id int64) (palapi.TaskReopened, error)
+	ReopenTask(ctx context.Context, id int64) (heyaapi.TaskReopened, error)
 }
 
 // ReopenTask opens a closed or stopped task again, on its old conversation
-// when pal can go on with it. The answer's Note, when pal started a new
+// when heya can go on with it. The answer's Note, when heya started a new
 // conversation instead, is for the page to show; failures go to TaskError.
-func (s *State) ReopenTask(ctx context.Context, id int64) (palapi.TaskReopened, error) {
+func (s *State) ReopenTask(ctx context.Context, id int64) (heyaapi.TaskReopened, error) {
 	api, ok := s.currentAPI().(taskReopener)
 	if !ok {
-		return palapi.TaskReopened{}, errors.New(locales.ActionNotConnected())
+		return heyaapi.TaskReopened{}, errors.New(locales.ActionNotConnected())
 	}
 	result, err := api.ReopenTask(ctx, id)
 	s.mu.Lock()

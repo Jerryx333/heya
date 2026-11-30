@@ -1,4 +1,4 @@
-import { palStateHome } from '../platform/index.ts';
+import { heyaStateHome } from '../platform/index.ts';
 // 旧账号 / 第三块迁移的只读兼容层；不查 PATH、不执行 magpie。
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -51,9 +51,9 @@ function portableDataDir(program: string, home: string, fallback: string): strin
   return data;
 }
 
-export function legacyConfigDir(home: string, palHome: string, applications = '/Applications'): string {
+export function legacyConfigDir(home: string, heyaHome: string, applications = '/Applications'): string {
   const paths = [join(home, '.local', 'bin', 'magpie'), join(applications, 'magpie.app', 'Contents', 'MacOS', 'magpie'),
-    ...(palHome ? [join(palHome, 'magpie', 'bin', 'magpie')] : [])];
+    ...(heyaHome ? [join(heyaHome, 'magpie', 'bin', 'magpie')] : [])];
   return magpieConfigDir(home, paths.find(isFile));
 }
 export class MagpieDataError extends Error {
@@ -145,13 +145,13 @@ export function providerKey(configDir: string, id: string, all = readProvidersRa
   const found = all.find(raw => str(raw.id) === id) ?? all.find(raw => Array.isArray(raw.was) && raw.was.includes(id));
   return found ? firstKey(found) : undefined;
 }
-export const magpieKeyUsage = 'usage: pal magpie key <provider id>';
+export const magpieKeyUsage = 'usage: heya magpie key <provider id>';
 
-// Only the tests point this elsewhere (PAL_MAGPIE_CONFIG_DIR); the real paths never set it.
+// Only the tests point this elsewhere (HEYA_MAGPIE_CONFIG_DIR); the real paths never set it.
 export function magpieConfigDirForCall(): string {
-  const override = process.env.PAL_MAGPIE_CONFIG_DIR;
+  const override = process.env.HEYA_MAGPIE_CONFIG_DIR;
   if (override) return override;
-  return legacyConfigDir(homedir(), palStateHome());
+  return legacyConfigDir(homedir(), heyaStateHome());
 }
 
 export async function magpieKeyCli(args: readonly string[]): Promise<number> {

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 const spokenContentURL = "x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent"

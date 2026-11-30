@@ -1,3 +1,4 @@
+import { clearLegacyEnvironment } from '../src/platform/legacy-brand.ts';
 import { spawn } from 'node:child_process';
 import { availableParallelism, setPriority } from 'node:os';
 import { localProcesses } from '../src/platform/index.ts';
@@ -23,7 +24,7 @@ for (let i = 0; i < args.length; i++) {
     concurrency = Number(value);
   } else if (arg === '--help' || arg === '-h') {
     console.log('Usage: npm test -- [-j N] [--durations] [test/file.test.ts ...]\n'
-      + `Default concurrency: ${defaultConcurrency}; maximum: ${maximum}. PAL_TEST_HEAVY=1 enables heavy cases. A case without its own timeout fails after 10 minutes (30 with PAL_TEST_HEAVY=1); PAL_TEST_TIMEOUT_MS overrides.`);
+      + `Default concurrency: ${defaultConcurrency}; maximum: ${maximum}. HEYA_TEST_HEAVY=1 enables heavy cases. A case without its own timeout fails after 10 minutes (30 with HEYA_TEST_HEAVY=1); HEYA_TEST_TIMEOUT_MS overrides.`);
     process.exit(0);
   } else if (arg.startsWith('-')) {
     console.error(`Unknown option: ${arg}`);
@@ -38,19 +39,20 @@ if (concurrency > maximum) {
 try { setPriority(0, 10); } catch { /* Best effort. */ }
 // A case with no timeout of its own that hangs (a daemon child that never exits) held npm test open.
 // Generous on purpose: under load slow cases take minutes; the heavy ones hold real deadlines.
-const timeout = /^[1-9]\d*$/.test(process.env.PAL_TEST_TIMEOUT_MS ?? '') ? Number(process.env.PAL_TEST_TIMEOUT_MS) : (process.env.PAL_TEST_HEAVY === '1' ? 30 : 10) * 60_000;
+const timeout = /^[1-9]\d*$/.test(process.env.HEYA_TEST_TIMEOUT_MS ?? '') ? Number(process.env.HEYA_TEST_TIMEOUT_MS) : (process.env.HEYA_TEST_HEAVY === '1' ? 30 : 10) * 60_000;
 console.error(`Test concurrency: ${concurrency} (${cores} CPUs); priority target: nice 10; per-test timeout ${timeout / 1000} s.`);
-// A PAL_HOME the shell exports (a Mac with a second pal has PAL_HOME=~/.pal-peer) is not the tests': a test that
+// A HEYA_HOME the shell exports (a Mac with a second heya has HEYA_HOME=~/.heya-peer) is not the tests': a test that
 // wants one makes its own temporary one (AGENTS.md「测试全部离线」; 待办 #6, #1270).
-const { PAL_HOME: _shellPalHome, ...inherited } = process.env;
+const { HEYA_HOME: _shellHeyaHome, ...inherited } = process.env;
+clearLegacyEnvironment(inherited);
 // Merge starts this script as a process-group leader and owns cancellation.
-const inGateGroup = process.env.PAL_TEST_IN_GATE_GROUP === '1';
+const inGateGroup = process.env.HEYA_TEST_IN_GATE_GROUP === '1';
 const spawnRunner = inGateGroup ? spawn : localProcesses.spawnDetached;
 const child = spawnRunner(process.execPath, [
   '--test', `--test-concurrency=${concurrency}`, `--test-timeout=${timeout}`,
   '--test-reporter', durations ? fileURLToPath(new URL('./test-reporter.mjs', import.meta.url)) : 'tap',
   ...(files.length ? files : ['test/**/*.test.ts']),
-  // TZ: pal falls back to the Mac's own timezone; tests were written for one fixed zone.
+  // TZ: heya falls back to the Mac's own timezone; tests were written for one fixed zone.
 ], { cwd: fileURLToPath(new URL('..', import.meta.url)), stdio: ['inherit', 'pipe', 'inherit'], env: { ...inherited, TZ: process.env.TZ || 'Asia/Shanghai',
   // Test files and the node children that inherit this share bin/'s compile cache.
   NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE || fileURLToPath(new URL('../.node-compile-cache', import.meta.url)) } });

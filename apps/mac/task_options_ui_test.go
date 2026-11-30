@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //: the model and computer menus both grey from GET /api/task-options's cells, and say why.
@@ -16,24 +16,24 @@ func TestTaskOptionsMenus(t *testing.T) {
 	low, med, high, home := "low", "medium", "high", "example-userdeMacBook-Pro"
 	tiers := []*string{&low, &med, &high}
 	anthropic, openai, qwen := "anthropic", "openai", "qwen"
-	o := palapi.TaskOptions{
-		Models: []palapi.TaskOptionModel{
-			{Choice: "anthropic/claude-opus-5-5", Selection: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: &anthropic, Efforts: tiers},
-			{Choice: "openai/gpt-6.1-sol", Selection: palapi.ModelRef{NS: "openai", ID: "gpt-6.1-sol"}, Label: "GPT-6.1-Sol", Maker: &openai, Efforts: tiers},
-			{Choice: "local/qwen36-heretic-pal", Selection: palapi.ModelRef{NS: "local", ID: "qwen36-heretic-pal"}, Label: "Qwen3.6 Heretic", Maker: &qwen, Efforts: []*string{nil}, Local: &home},
+	o := heyaapi.TaskOptions{
+		Models: []heyaapi.TaskOptionModel{
+			{Choice: "anthropic/claude-opus-5-5", Selection: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: &anthropic, Efforts: tiers},
+			{Choice: "openai/gpt-6.1-sol", Selection: heyaapi.ModelRef{NS: "openai", ID: "gpt-6.1-sol"}, Label: "GPT-6.1-Sol", Maker: &openai, Efforts: tiers},
+			{Choice: "local/qwen36-heretic-heya", Selection: heyaapi.ModelRef{NS: "local", ID: "qwen36-heretic-heya"}, Label: "Qwen3.6 Heretic", Maker: &qwen, Efforts: []*string{nil}, Local: &home},
 		},
-		Computers: []palapi.TaskOptionComputer{{ID: "local", Name: "ExampleMacBook-Pro", Self: true}, {ID: "d_1", Name: "example-userdeMacBook-Pro"}},
+		Computers: []heyaapi.TaskOptionComputer{{ID: "local", Name: "ExampleMacBook-Pro", Self: true}, {ID: "d_1", Name: "example-userdeMacBook-Pro"}},
 	}
 	for _, e := range tiers {
 		o.Cells = append(o.Cells,
-			palapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: e, Computer: "local", State: "ready", Billing: "subscription"},
-			palapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: e, Computer: "d_1", State: "ready", Billing: "subscription"},
-			palapi.TaskCell{Choice: "openai/gpt-6.1-sol", Effort: e, Computer: "local", State: "ready", Billing: "subscription"},
-			palapi.TaskCell{Choice: "openai/gpt-6.1-sol", Effort: e, Computer: "d_1", State: "blocked", Why: "model-missing"})
+			heyaapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: e, Computer: "local", State: "ready", Billing: "subscription"},
+			heyaapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: e, Computer: "d_1", State: "ready", Billing: "subscription"},
+			heyaapi.TaskCell{Choice: "openai/gpt-6.1-sol", Effort: e, Computer: "local", State: "ready", Billing: "subscription"},
+			heyaapi.TaskCell{Choice: "openai/gpt-6.1-sol", Effort: e, Computer: "d_1", State: "blocked", Why: "model-missing"})
 	}
 	o.Cells = append(o.Cells,
-		palapi.TaskCell{Choice: "local/qwen36-heretic-pal", Computer: "local", State: "blocked", Why: "model-missing"},
-		palapi.TaskCell{Choice: "local/qwen36-heretic-pal", Computer: "d_1", State: "ready", Billing: "free"})
+		heyaapi.TaskCell{Choice: "local/qwen36-heretic-heya", Computer: "local", State: "blocked", Why: "model-missing"},
+		heyaapi.TaskCell{Choice: "local/qwen36-heretic-heya", Computer: "d_1", State: "ready", Billing: "free"})
 	h := newTestApp(t, &testAPI{computers: sampleComputers()}, true)
 	h.waitReady(t)
 	h.a.taskOptions = &o
@@ -52,7 +52,7 @@ func TestTaskOptionsMenus(t *testing.T) {
 	h.a.computerMenu = true
 	shot("1-opus-computers.png", "ExampleMacBook-Pro", "example-userdeMacBook-Pro", "当前主机")
 	h.a.computerMenu = false
-	h.a.newModel = taskModelPick{"local/qwen36-heretic-pal", "qwen36-heretic-pal", ""}
+	h.a.newModel = taskModelPick{"local/qwen36-heretic-heya", "qwen36-heretic-heya", ""}
 	h.a.computerMenu = true
 	shot("2-qwen-computers.png", "没有这个模型或尚未登录")
 	h.a.computerMenu = false
@@ -79,17 +79,17 @@ func TestTaskOptionsMenus(t *testing.T) {
 
 func TestEmptyTaskOptionsUseLegacySeats(t *testing.T) {
 	a := &App{}
-	nonempty := palapi.TaskOptions{Models: []palapi.TaskOptionModel{{Choice: "anthropic/claude-opus-5-5"}}}
+	nonempty := heyaapi.TaskOptions{Models: []heyaapi.TaskOptionModel{{Choice: "anthropic/claude-opus-5-5"}}}
 	a.applyTaskOptions(nonempty, nil)
 	if a.taskOptions == nil {
 		t.Fatal("model catalog should enable the model menu")
 	}
-	a.applyTaskOptions(palapi.TaskOptions{}, nil)
+	a.applyTaskOptions(heyaapi.TaskOptions{}, nil)
 	if a.taskOptions != nil {
 		t.Fatal("empty catalog should use legacy seats")
 	}
 	a.applyTaskOptions(nonempty, nil)
-	a.applyTaskOptions(palapi.TaskOptions{}, errors.New("timeout"))
+	a.applyTaskOptions(heyaapi.TaskOptions{}, errors.New("timeout"))
 	if a.taskOptions == nil {
 		t.Fatal("a passing failure must keep the last table, not flip to the old menu")
 	}
@@ -99,10 +99,10 @@ func TestEmptyTaskOptionsUseLegacySeats(t *testing.T) {
 // In the three-column menu  the null tier has a readable name and its row just says 按量.
 func TestAutoPicksMeteredPinsComputer(t *testing.T) {
 	deepseek, low := "deepseek", "low"
-	o := palapi.TaskOptions{
-		Models:    []palapi.TaskOptionModel{{Choice: "deepseek/deepseek-v4-pro", Selection: palapi.ModelRef{NS: "deepseek", ID: "deepseek-v4-pro"}, Label: "DeepSeek V4 Pro", Maker: &deepseek, Efforts: []*string{nil, &low}}},
-		Computers: []palapi.TaskOptionComputer{{ID: "local", Name: "ExampleMacBook-Pro", Self: true}, {ID: "d_1", Name: "example-userdeMacBook-Pro"}},
-		Cells: []palapi.TaskCell{
+	o := heyaapi.TaskOptions{
+		Models:    []heyaapi.TaskOptionModel{{Choice: "deepseek/deepseek-v4-pro", Selection: heyaapi.ModelRef{NS: "deepseek", ID: "deepseek-v4-pro"}, Label: "DeepSeek V4 Pro", Maker: &deepseek, Efforts: []*string{nil, &low}}},
+		Computers: []heyaapi.TaskOptionComputer{{ID: "local", Name: "ExampleMacBook-Pro", Self: true}, {ID: "d_1", Name: "example-userdeMacBook-Pro"}},
+		Cells: []heyaapi.TaskCell{
 			{Choice: "deepseek/deepseek-v4-pro", Computer: "d_1", State: "blocked", Why: "model-missing"},
 			{Choice: "deepseek/deepseek-v4-pro", Computer: "local", State: "metered-consent", Billing: "metered"},
 			{Choice: "deepseek/deepseek-v4-pro", Effort: &low, Computer: "local", State: "ready"},
@@ -150,29 +150,29 @@ func TestTaskModelMenuThreeColumns(t *testing.T) {
 	anthropic, openai, deepseek := "anthropic", "openai", "deepseek"
 	// Deliberately scrambled: the menu must sort to low, medium, high, xhigh, max, then 默认.
 	efforts := []*string{str("high"), str("low"), str("max"), str("medium"), str("xhigh"), nil}
-	o := palapi.TaskOptions{
-		Models: []palapi.TaskOptionModel{
-			{Choice: "anthropic/claude-opus-5-5", Selection: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: &anthropic, Efforts: efforts},
-			{Choice: "openai/gpt-6.1-sol", Selection: palapi.ModelRef{NS: "openai", ID: "gpt-6.1-sol"}, Label: "GPT-6.1-Sol", Maker: &openai, Efforts: []*string{str("low"), str("high")}},
-			{Choice: "deepseek/deepseek-v4-pro", Selection: palapi.ModelRef{NS: "deepseek", ID: "deepseek-v4-pro"}, Label: "DeepSeek V4 Pro", Maker: &deepseek, Efforts: []*string{str("low"), str("high")}},
+	o := heyaapi.TaskOptions{
+		Models: []heyaapi.TaskOptionModel{
+			{Choice: "anthropic/claude-opus-5-5", Selection: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: &anthropic, Efforts: efforts},
+			{Choice: "openai/gpt-6.1-sol", Selection: heyaapi.ModelRef{NS: "openai", ID: "gpt-6.1-sol"}, Label: "GPT-6.1-Sol", Maker: &openai, Efforts: []*string{str("low"), str("high")}},
+			{Choice: "deepseek/deepseek-v4-pro", Selection: heyaapi.ModelRef{NS: "deepseek", ID: "deepseek-v4-pro"}, Label: "DeepSeek V4 Pro", Maker: &deepseek, Efforts: []*string{str("low"), str("high")}},
 		},
-		Computers: []palapi.TaskOptionComputer{{ID: "local", Name: "ExampleMacBook-Pro", Self: true}, {ID: "d_1", Name: "example-userdeMacBook-Pro"}},
+		Computers: []heyaapi.TaskOptionComputer{{ID: "local", Name: "ExampleMacBook-Pro", Self: true}, {ID: "d_1", Name: "example-userdeMacBook-Pro"}},
 	}
 	for _, e := range []string{"low", "medium", "high", "xhigh"} {
 		o.Cells = append(o.Cells,
-			palapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: &e, Computer: "local", State: "ready", Billing: "subscription"},
-			palapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: &e, Computer: "d_1", State: "ready", Billing: "subscription"})
+			heyaapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: &e, Computer: "local", State: "ready", Billing: "subscription"},
+			heyaapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: &e, Computer: "d_1", State: "ready", Billing: "subscription"})
 	}
 	o.Cells = append(o.Cells,
 		// The null effort is the metered account on Auto.
-		palapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Computer: "local", State: "metered-consent", Billing: "metered"},
-		palapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Computer: "d_1", State: "blocked", Why: "model-missing"},
+		heyaapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Computer: "local", State: "metered-consent", Billing: "metered"},
+		heyaapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Computer: "d_1", State: "blocked", Why: "model-missing"},
 		// max is blocked everywhere, so its tier row must be grey with why.
-		palapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: str("max"), Computer: "local", State: "blocked", Why: "effort-unsupported"},
-		palapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: str("max"), Computer: "d_1", State: "blocked", Why: "effort-unsupported"})
+		heyaapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: str("max"), Computer: "local", State: "blocked", Why: "effort-unsupported"},
+		heyaapi.TaskCell{Choice: "anthropic/claude-opus-5-5", Effort: str("max"), Computer: "d_1", State: "blocked", Why: "effort-unsupported"})
 	for _, choice := range []string{"openai/gpt-6.1-sol", "deepseek/deepseek-v4-pro"} {
 		for _, e := range []string{"low", "high"} {
-			o.Cells = append(o.Cells, palapi.TaskCell{Choice: choice, Effort: &e, Computer: "local", State: "ready"})
+			o.Cells = append(o.Cells, heyaapi.TaskCell{Choice: choice, Effort: &e, Computer: "local", State: "ready"})
 		}
 	}
 	h := newTestApp(t, &testAPI{computers: sampleComputers()}, true)

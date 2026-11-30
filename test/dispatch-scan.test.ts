@@ -14,7 +14,7 @@ import { redact, rememberSecret, streamingRedactor } from '../src/security/redac
 import { flowShapeDenied, readFlow, scanDispatch } from '../src/agent/dispatch-scan.ts';
 import { hint, scanText } from '../src/security/scan.ts';
 
-// Fake secrets of real shapes; none may come out of pal.
+// Fake secrets of real shapes; none may come out of heya.
 const GH = 'ghp_FAKEfake0123456789abcdefghijklmnop';
 const AWS = 'AKIAFAKEFAKE12345678';
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlLXVzZXIifQ.fakeSignature0123456789';
@@ -94,8 +94,8 @@ const roles: SeatRoles = { write: ['codex', 'qoder'], review: ['qoder'], draft: 
 
 const f_logs = (logs: string[]) => logs.filter(line => line.includes('"dispatch-scan"'));
 function fixture(t: TestContext, privacy = { words: [WORD], allow: [] as string[] }, table: SeatTable = seats) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-dispatch-scan-'));
-  const store = new Store(join(home, 'pal.db')), token = generateAgentToken(), logs: string[] = [];
+  const home = mkdtempSync(join(tmpdir(), 'heya-dispatch-scan-'));
+  const store = new Store(join(home, 'heya.db')), token = generateAgentToken(), logs: string[] = [];
   const session = store.createAgentSession({ logical: 'main', kind: 'claude', cwd: home, agentName: 'main', tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(session.id, { sessionId: 'main-id' });
   const guard = buildGuard({}, [], 60_000, { seats: true, review: true });
@@ -163,7 +163,7 @@ test('dispatch scan: capabilities after a dispatch retains content checks; befor
   assert.equal(f.scanned(), 'dispatch-shape');
   const flow = f.file('flow.json', JSON.stringify({ steps: [{ id: 'one', kind: 'fanout', seats: ['qoder'], prompt: '整理 README' }] }));
   const flowCommand = `aiw flow run ${flow}`;
-  const remote = `pal computer dispatch peer qoder repo ${clean}`;
+  const remote = `heya computer dispatch peer qoder repo ${clean}`;
   for (const command of [flowCommand, remote]) {
     const after = `${command}; aiw capabilities`, before = `aiw capabilities; ${command}`;
     assert.equal(scanDispatch(after, f.home, () => false, {}, readFlow(after, f.home)).action, 'pass', after);
@@ -177,7 +177,7 @@ test('dispatch scan: what cannot be read as a file is refused', async t => {
   mkdirSync(join(f.home, 'dir'));
   writeFileSync(join(f.home, 'big.md'), 'x'.repeat(1024 * 1024 + 1));
   writeFileSync(join(f.home, 'latin1.md'), Buffer.from([0xff, 0xfe, 0x41]));
-  const outside = mkdtempSync(join(tmpdir(), 'pal-dispatch-outside-'));
+  const outside = mkdtempSync(join(tmpdir(), 'heya-dispatch-outside-'));
   t.after(() => rmSync(outside, { recursive: true, force: true }));
   writeFileSync(join(outside, 'x.md'), 'x');
   symlinkSync(join(outside, 'x.md'), join(f.home, 'link.md'));
@@ -198,7 +198,7 @@ test('dispatch scan: what cannot be read as a file is refused', async t => {
   for (const command of unreadable) {
     const answer = await f.bash(command);
     assert.equal(answer.decision, 'deny', command); assert.equal(f.scanned(), 'dispatch-unreadable', command);
-    assert.match(String(answer.reason), /^pal 读不了派给 qoder 的说明文件或附件/);
+    assert.match(String(answer.reason), /^heya 读不了派给 qoder 的说明文件或附件/);
   }
   // A prompt file through a link is read as aiw reads it.
   symlinkSync(clean, join(f.home, 'prompt-link.md'));
@@ -210,7 +210,7 @@ test('dispatch scan: a free-seat dispatch must be the first command as written, 
   const f = fixture(t);
   // The hook cwd holds a clean prompt; another directory holds one with a secret under the same name.
   const clean = f.file('f.md', '整理 README');
-  const other = mkdtempSync(join(tmpdir(), 'pal-dispatch-other-'));
+  const other = mkdtempSync(join(tmpdir(), 'heya-dispatch-other-'));
   t.after(() => rmSync(other, { recursive: true, force: true }));
   writeFileSync(join(other, 'f.md'), `GITHUB_TOKEN=${GH}`);
   const wrapped = ['nice aiw qoder . 30 f.md', 'nice -n 5 aiw qoder . 30 f.md', 'nohup aiw qoder . 30 f.md', 'time aiw qoder . 30 f.md', 'command aiw qoder . 30 f.md',
@@ -328,13 +328,13 @@ test('dispatch scan: personal data and the owner words go to approval, bound to 
   const approved = f.bash(command);
   const row = await f.pending();
   const card = f.store.list().find(item => item.approvalId === row.id)!.content;
-  assert.match(card, /^pal 请求执行（派给免费座位 qoder 的说明含个人信息：EMAIL（l…，19 字符）、TERM（n…，8 字符）、PHONE（1…，11 字符））：\n为什么要批：派单说明里有你的个人信息，派出去后免费座位背后的外部模型会看到这些内容\n```bash\naiw qoder /);
+  assert.match(card, /^heya 请求执行（派给免费座位 qoder 的说明含个人信息：EMAIL（l…，19 字符）、TERM（n…，8 字符）、PHONE（1…，11 字符））：\n为什么要批：派单说明里有你的个人信息，派出去后免费座位背后的外部模型会看到这些内容\n```bash\naiw qoder /);
   assert.ok(f.store.decideApproval(row.id, 'approve', 'owner', 'owner'));
   assert.deepEqual(await approved, { decision: 'allow', via: 'discord' });
   // A browser click in the same call would go to model review; personal data goes to the owner instead.
   const clicked = f.bash(`${command} && chrome-use click @e1`);
   const click = await f.pending();
-  assert.match(f.store.list().find(item => item.approvalId === click.id)!.content, /^pal 请求执行（派给免费座位 qoder 的说明含个人信息/);
+  assert.match(f.store.list().find(item => item.approvalId === click.id)!.content, /^heya 请求执行（派给免费座位 qoder 的说明含个人信息/);
   assert.ok(f.store.decideApproval(click.id, 'approve', 'owner', 'owner'));
   assert.deepEqual(await clicked, { decision: 'allow', via: 'discord' });
   assert.equal(f.reviews(), 0, 'no model review stands in for the owner');
@@ -381,7 +381,7 @@ test('tasks led by a seat that may not take private content refuse secrets and p
 });
 
 test('config: privacy words and allow list default to none, and errors never show them', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-privacy-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-privacy-config-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const base = { model: { provider: 'faux', responses: [] }, discord: { transport: 'file', ownerUserId: 'owner', inbox: join(home, 'in'), outbox: join(home, 'out') } };
   const write = (extra: Record<string, unknown>) => writeFileSync(join(home, 'config.json'), JSON.stringify({ ...base, ...extra }));

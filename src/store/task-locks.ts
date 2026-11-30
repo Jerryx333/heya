@@ -1,12 +1,12 @@
 // Locked tasks' locks (src/agent/task-lock.ts): a table of its own, made on first use.
 // Written once, in the transaction that creates the task; triggers refuse UPDATE and DELETE,
-// so no later code path loosens a lock by accident (anyone who can write pal.db still can:
+// so no later code path loosens a lock by accident (anyone who can write heya.db still can:
 // the same user, which lockNotice says).
 import type { DatabaseSync } from 'node:sqlite';
 import type { TaskLock } from '../agent/task-lock.ts';
 
 const made = new WeakSet<DatabaseSync>();
-// Readers never make the table (a read changes nothing, `pal reflect` checks): no table, no locked task.
+// Readers never make the table (a read changes nothing, `heya reflect` checks): no table, no locked task.
 function exists(db: DatabaseSync): boolean {
   if (made.has(db)) return true;
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_locks'").get()) return false;
@@ -39,7 +39,7 @@ export function taskLock(db: DatabaseSync, taskId: number): TaskLock | undefined
     return { makers: Array.isArray(makers) ? makers.filter((maker): maker is string => typeof maker === 'string') : [] };
   } catch { return { makers: [] }; }
 }
-// Every locked task, closed ones too (the daily review and `pal history` keep leaving them out).
+// Every locked task, closed ones too (the daily review and `heya history` keep leaving them out).
 export function lockedTaskIds(db: DatabaseSync): Set<number> {
   if (!exists(db)) return new Set();
   return new Set((db.prepare('SELECT taskId FROM task_locks').all() as { taskId: number }[]).map(row => row.taskId));

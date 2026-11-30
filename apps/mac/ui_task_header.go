@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"os"
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -13,9 +13,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // taskPagePrefs is how the owner set up the top of a task's page (//):
@@ -83,7 +83,7 @@ func (a *App) saveTaskPage() {
 // question about who does such work. Folded it is the one line of title
 // and buttons; what an action just answered (Terminal did not open, the
 // reopen went on in a new conversation) and a question waiting still show.
-func (a *App) taskHeader(c *ui.Context, snapshot appstate.Snapshot, id int64, task palapi.Task, listed bool) {
+func (a *App) taskHeader(c *ui.Context, snapshot appstate.Snapshot, id int64, task heyaapi.Task, listed bool) {
 	p := kit.Colors(c.Theme().Dark)
 	folded := a.taskPage.HeaderFolded
 	pad := [2]float32{12, 10}
@@ -153,8 +153,8 @@ func (a *App) taskHeaderFold(c *ui.Context, folded bool) {
 
 // taskMeta is the state line's words: the same word as the task's row in
 // the list, its number and how long ago it last moved.
-func taskMeta(a *App, id int64, task palapi.Task) string {
-	// pal's group is on the list's row, not the detail's.
+func taskMeta(a *App, id int64, task heyaapi.Task) string {
+	// heya's group is on the list's row, not the detail's.
 	for _, row := range a.state.Snapshot().Tasks {
 		if row.ID == id && row.Column != "" {
 			task.Column = row.Column
@@ -176,8 +176,8 @@ func taskMeta(a *App, id int64, task palapi.Task) string {
 
 // taskNowLine is the one line under the title: what the task is doing
 // now, as the server reads the same facts and rules as the list's columns.
-// Nothing from an older pal.
-func (a *App) taskNowLine(c *ui.Context, task palapi.Task, p kit.Palette) {
+// Nothing from an older heya.
+func (a *App) taskNowLine(c *ui.Context, task heyaapi.Task, p kit.Palette) {
 	text := taskNowText(task, a.now())
 	if text == "" {
 		return
@@ -204,7 +204,7 @@ func (a *App) taskNowLine(c *ui.Context, task palapi.Task, p kit.Palette) {
 	})
 }
 
-func (a *App) taskNowActions(c *ui.Context, task palapi.Task) {
+func (a *App) taskNowActions(c *ui.Context, task heyaapi.Task) {
 	activity := task.Activity
 	if activity.Who == nil || activity.Who.ID <= 0 {
 		return
@@ -217,7 +217,7 @@ func (a *App) taskNowActions(c *ui.Context, task palapi.Task) {
 				switch action.ID {
 				case "copy-login":
 					// The pre-negotiation daemon exposed this action only for Claude.
-					command := "claude setup-token && pal claude-token set"
+					command := "claude setup-token && heya claude-token set"
 					if action.Body != nil && action.Body.Text != "" {
 						command = action.Body.Text
 					}
@@ -239,7 +239,7 @@ func (a *App) taskNowActions(c *ui.Context, task palapi.Task) {
 						a.selectTask(who.ID)
 					}
 					if action.MessageID != "" {
-						reply := &palapi.TaskReply{Ref: action.MessageID, Kind: "report"}
+						reply := &heyaapi.TaskReply{Ref: action.MessageID, Kind: "report"}
 						if action.Body != nil {
 							reply.Text, reply.Quote = action.Body.Text, clipQuote(action.Body.Text)
 						}
@@ -253,7 +253,7 @@ func (a *App) taskNowActions(c *ui.Context, task palapi.Task) {
 		endpoint, ok := strings.CutPrefix(action.Path, prefix+"/")
 		if action.Method == "open" && action.Path == prefix && who.ID != task.ID {
 			if kit.CompactOutlineButton(c, taskNowActionLabel(action)).Clicked() {
-				a.openChildRecord(task.ID, palapi.TaskChild{ID: who.ID, Title: who.Title, Column: "you", Reason: activity.Reason})
+				a.openChildRecord(task.ID, heyaapi.TaskChild{ID: who.ID, Title: who.Title, Column: "you", Reason: activity.Reason})
 			}
 			continue
 		}
@@ -300,7 +300,7 @@ func (a *App) taskNowActions(c *ui.Context, task palapi.Task) {
 	}
 }
 
-func taskNowActionLabel(action palapi.TaskActivityAction) string {
+func taskNowActionLabel(action heyaapi.TaskActivityAction) string {
 	switch action.ID {
 	case "retry":
 		return locales.CommonRetry()
@@ -321,7 +321,7 @@ func taskNowActionLabel(action palapi.TaskActivityAction) string {
 
 // taskNowText is what the now line says: 做完了 / Heya 在做：步骤 / 后台在跑：什么 · 多久 /
 // 在等 #子任务（它此刻一句） / 轮到你：几张卡或要你定 / 多久没动静 / 在等别的.
-func taskNowText(task palapi.Task, now time.Time) string {
+func taskNowText(task heyaapi.Task, now time.Time) string {
 	a := task.Activity
 	if a == nil {
 		return ""
@@ -390,7 +390,7 @@ func taskNowText(task palapi.Task, now time.Time) string {
 
 // childNowState is what the child a task waits on does now, in the same words
 // its card uses: what it left running, else the step it is on.
-func childNowState(a *palapi.TaskActivity, now time.Time) string {
+func childNowState(a *heyaapi.TaskActivity, now time.Time) string {
 	if len(a.Background) > 0 {
 		b := a.Background[0]
 		return locales.TaskNowBackground(b.Label, spanText(now.UnixMilli()-b.StartedAt))
@@ -426,13 +426,13 @@ func spanText(ms int64) string {
 // taskMoving says whether a task is at work now: the server's own moving
 // fact, a turn under way or something it left running, whatever the now line says.
 // Its plan's first unticked step shows 进行中 then.
-func taskMoving(task palapi.Task) bool {
+func taskMoving(task heyaapi.Task) bool {
 	return task.Activity != nil && task.Activity.Moving != nil && *task.Activity.Moving
 }
 
 // childMoving says whether a subtask is at work, by the server's moving for its
 // card. Missing activity does not invent current work.
-func childMoving(child palapi.TaskChild) bool {
+func childMoving(child heyaapi.TaskChild) bool {
 	return child.Moving != nil && *child.Moving
 }
 
@@ -458,12 +458,12 @@ func (a *App) taskPageSettings(c *ui.Context) {
 	})
 }
 
-func (a *App) taskDeliveryAction(page, target int64, action palapi.TaskActivityAction) {
+func (a *App) taskDeliveryAction(page, target int64, action heyaapi.TaskActivityAction) {
 	draft, editor := a.taskDraft(target), a.taskDraft(page)
 
 	if action.Path == "/api/outbox/resolve" && action.Method == "POST" {
 		if action.ID == "withdraw" {
-			a.withdrawToDraft(draft, editor, func(ctx context.Context) (palapi.Withdrawn, error) {
+			a.withdrawToDraft(draft, editor, func(ctx context.Context) (heyaapi.Withdrawn, error) {
 				return a.state.ResolveForwarded(ctx, action.MessageID, "drop")
 			})
 		} else {

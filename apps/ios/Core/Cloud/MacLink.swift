@@ -58,7 +58,7 @@ struct MacLink {
         return .failure(.signedOut)
     }
 
-    /// This phone is out: of the account (the relay turned the hello away), or the Mac turned it away (pal's 403).
+    /// This phone is out: of the account (the relay turned the hello away), or the Mac turned it away (heya's 403).
     /// The widget then shows 「还没连上 Mac」 instead of old tasks (codex-sol 第四轮).
     static func isOut(_ error: Error) -> Bool {
         guard let error = error as? APIError else { return false }

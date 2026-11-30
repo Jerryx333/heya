@@ -19,7 +19,7 @@ async function waitFor(check: () => boolean, diagnostics: () => string) {
 }
 
 test('dedup: restart handles duplicates before/after offset and durable-only admission', { timeout: 60_000 }, async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-dedup-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-dedup-'));
   const inbox = join(home, 'inbox.jsonl'), outbox = join(home, 'outbox.jsonl');
   let child: ChildProcess | undefined;
   let output = '';
@@ -29,13 +29,13 @@ test('dedup: restart handles duplicates before/after offset and durable-only adm
     ? readFileSync(outbox, 'utf8').trim().split('\n').filter(Boolean).map(line => { const { messageId: _, ...reply } = JSON.parse(line); return reply; }) : [];
   const send = (id: string, authorId = '111', content = 'hello') => appendFileSync(inbox, JSON.stringify({ id, authorId, dm: true, content }) + '\n');
   const start = async () => {
-    child = spawn(process.execPath, ['src/cli.ts', 'daemon'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PAL_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+    child = spawn(process.execPath, ['src/cli.ts', 'daemon'], { cwd: new URL('..', import.meta.url), env: { ...process.env, HEYA_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout!.on('data', chunk => { output += chunk; });
     child.stderr!.on('data', chunk => { output += chunk; });
     await waitFor(() => {
       assert.equal(child!.exitCode, null, output);
-      if (!existsSync(join(home, 'pal.db'))) return false;
-      const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+      if (!existsSync(join(home, 'heya.db'))) return false;
+      const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
       try {
         // Online VACUUM can briefly lock schema reads; wait instead of failing admission checks.
         db.exec('PRAGMA busy_timeout=5000');
@@ -64,8 +64,8 @@ test('dedup: restart handles duplicates before/after offset and durable-only adm
     assert.ok(!output.includes(secret));
     const rejected = output.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
     assert.deepEqual(rejected, [{ event: 'inbound-rejected', id: 'rejected', authorId: '999', reason: 'not-owner' }]);
-    // Re-read old inbox lines with pal.db's admission record still present.
-    let store = new Store(join(home, 'pal.db'));
+    // Re-read old inbox lines with heya.db's admission record still present.
+    let store = new Store(join(home, 'heya.db'));
     assert.equal(store.hasRequest('discord:rejected'), false);
     store.setOffset(inbox, 0);
     store.close();
@@ -73,8 +73,8 @@ test('dedup: restart handles duplicates before/after offset and durable-only adm
     await start();
     await waitFor(() => replies().length === 2, () => output);
     await stop();
-    // Simulate a crash between durable.submit and pal.db.recordRequest: durable is the authority.
-    store = new Store(join(home, 'pal.db'));
+    // Simulate a crash between durable.submit and heya.db.recordRequest: durable is the authority.
+    store = new Store(join(home, 'heya.db'));
     store.db.prepare('DELETE FROM accepted_requests').run();
     store.setOffset(inbox, 0);
     store.close();
@@ -83,7 +83,7 @@ test('dedup: restart handles duplicates before/after offset and durable-only adm
     await waitFor(() => replies().length === 3, () => output);
     await stop();
     assert.deepEqual(replies(), [{ replyTo: 'm1', content: 'r1', to: '111', chunk: 0, chunks: 1 }, { replyTo: 'm2', content: 'r2', to: '111', chunk: 0, chunks: 1 }, { replyTo: 'm3', content: 'r3', to: '111', chunk: 0, chunks: 1 }]);
-    store = new Store(join(home, 'pal.db'));
+    store = new Store(join(home, 'heya.db'));
     assert.equal(store.db.prepare('SELECT count(*) AS n FROM accepted_requests').get()!.n, 3);
     store.close();
     assert.ok(!output.includes(secret));

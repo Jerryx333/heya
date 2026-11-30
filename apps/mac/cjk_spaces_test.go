@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 // TestGlue: a space between the sentence's words and a name goes when both

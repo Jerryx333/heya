@@ -1,7 +1,7 @@
 import { say } from '../l10n/index.ts';
-// `pal claude-token set | status`: the long-lived token from `claude setup-token`
+// `heya claude-token set | status`: the long-lived token from `claude setup-token`
 // goes into the login keychain (through `security -i`, never in any process's
-// arguments), its expiry date into $PAL_HOME/claude-token.json; the daemon gives the
+// arguments), its expiry date into $HEYA_HOME/claude-token.json; the daemon gives the
 // token to every Claude session it starts and reminds the owner before it runs out.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,9 +12,9 @@ const USAGE = () => say().setupTokenUsage;
 const TOKEN = /^sk-ant-oat01-[A-Za-z0-9_-]{20,}$/;
 
 // The keychain item agent.claudeTokenCommand reads.
-export function tokenItem(palHome: string, user: string): { service: string; account: string } | undefined {
+export function tokenItem(heyaHome: string, user: string): { service: string; account: string } | undefined {
   let argv: unknown;
-  try { argv = (JSON.parse(readFileSync(join(palHome, 'config.json'), 'utf8')) as { agent?: { claudeTokenCommand?: unknown } }).agent?.claudeTokenCommand; }
+  try { argv = (JSON.parse(readFileSync(join(heyaHome, 'config.json'), 'utf8')) as { agent?: { claudeTokenCommand?: unknown } }).agent?.claudeTokenCommand; }
   catch { return undefined; }
   if (!Array.isArray(argv) || !argv.includes('find-generic-password')) return undefined;
   const s = argv.indexOf('-s'), a = argv.indexOf('-a');
@@ -24,11 +24,11 @@ export function tokenItem(palHome: string, user: string): { service: string; acc
 
 export type TokenIo = { read(): Promise<string>; out(line: string): void; err(line: string): void; now(): number };
 
-export async function claudeTokenCli(palHome: string, args: string[], io: TokenIo, m: Pick<Machine, 'run' | 'user'> = machine(palHome)): Promise<number> {
-  if (process.env.PAL_AGENT_TOKEN) { io.err(say().setupTokenOwnerOnly); return 1; }
-  const item = tokenItem(palHome, m.user);
+export async function claudeTokenCli(heyaHome: string, args: string[], io: TokenIo, m: Pick<Machine, 'run' | 'user'> = machine(heyaHome)): Promise<number> {
+  if (process.env.HEYA_AGENT_TOKEN) { io.err(say().setupTokenOwnerOnly); return 1; }
+  const item = tokenItem(heyaHome, m.user);
   if (args[0] === 'status' && args.length === 1) {
-    const record = readTokenRecord(palHome);
+    const record = readTokenRecord(heyaHome);
     const stored = item !== undefined && m.run(['security', 'find-generic-password', '-s', item.service, '-a', item.account]).status === 0;
     io.out(!item ? say().setupTokenNotConfigured
       : say().setupTokenStatus(item.service, stored, record?.expires, record ? tokenDaysLeft(record, io.now()) : undefined));
@@ -43,7 +43,7 @@ export async function claudeTokenCli(palHome: string, args: string[], io: TokenI
   const line = keychainLine(item.service, item.account, token);
   if (!line || m.run(['security', '-i'], { input: line }).status !== 0) { io.err(say().setupTokenWriteFailed(item.service)); return 1; }
   const expires = args[2] ?? yearFrom(io.now());
-  writeTokenRecord(palHome, { expires, setAt: io.now() });
+  writeTokenRecord(heyaHome, { expires, setAt: io.now() });
   io.out(say().setupTokenSaved(item.service, expires));
   return 0;
 }

@@ -13,15 +13,15 @@ import { Store } from '../src/store/index.ts';
 const OWNER = 'owner', SECRET = 'fake-approval-why-SECRET-81c2';
 const DIARY = { label: '碰日记', tool: '.*', input: '日记\\.md', why: '会读出你的日记原文' };
 function fixture(t: TestContext, guard: GuardFile = buildGuard({}, [], 60_000)) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-why-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-why-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: OWNER });
   const token = generateAgentToken();
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main', cwd: home, tokenHash: hashAgentToken(token) });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main', cwd: home, tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(session.id, { sessionId: 's-1' });
   const server = new AgentHookServer({ store, guard, ownerUserId: OWNER, destination: () => OWNER, now: () => Date.now(), log: () => {}, pollMs: 1 });
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   let serial = 0;
   // Ask for one tool call, read its card, then reject it so the hook returns.
   const card = async (tool: string, input: Record<string, unknown>) => {
@@ -70,7 +70,7 @@ test('cards: the longest label and why the config allows, with a full body, stay
   const card = await f.card('Bash', { command: `echo ${'x'.repeat(1600)}` });
   assert.ok(card.text.length <= 2000, String(card.text.length));
   const full = await f.card('Bash', { description: '😀'.repeat(300), command: `echo ${'x'.repeat(1600)}; rm -rf ${Array.from({ length: 12 }, (_, i) => `/very/long/${'p'.repeat(100)}/${i}`).join(' ')}` });
-  assert.ok(full.text.startsWith('pal：😀') && full.text.includes('要删除（删了找不回来）：') && full.text.includes('```bash'));
+  assert.ok(full.text.startsWith('heya：😀') && full.text.includes('要删除（删了找不回来）：') && full.text.includes('```bash'));
   assert.ok(full.text.length <= 2000, String(full.text.length));
 });
 
@@ -79,7 +79,7 @@ test('cards: Discord names the rule; the App, headed by it, says only what the s
   const f = fixture(t, buildGuard({}, [DIARY], 60_000));
   const rm = await f.card('Bash', { command: `rm -rf ~/old-project && git push -f # token ${SECRET}` });
   const lines = rm.text.split('\n');
-  assert.deepEqual(lines.slice(0, 4), ['pal 请求执行（强推）：', '要删除（删了找不回来）：', '- \\~/old-project', '为什么要批：命中「强推」，会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉']);
+  assert.deepEqual(lines.slice(0, 4), ['heya 请求执行（强推）：', '要删除（删了找不回来）：', '- \\~/old-project', '为什么要批：命中「强推」，会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉']);
   // The App's title is the rule, its why starts after the name.
   assert.equal(rm.app.label, '强推');
   assert.equal(rm.app.why, '会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉');
@@ -94,10 +94,10 @@ test('cards: Discord names the rule; the App, headed by it, says only what the s
   assert.equal(read.app.why, '会读出你的日记原文');
   assert.equal(read.app.summary, '读取 日记.md');
 
-  const schedule = await f.card('Bash', { command: "pal schedule add --title 查航班 --daily 08:00 '查一下明天的航班'" });
-  assert.equal(whyLine(schedule.text), '为什么要批：命中「排定时事项」，批准后 pal 到点会自己去做这件事，不用你再发话');
+  const schedule = await f.card('Bash', { command: "heya schedule add --title 查航班 --daily 08:00 '查一下明天的航班'" });
+  assert.equal(whyLine(schedule.text), '为什么要批：命中「排定时事项」，批准后 heya 到点会自己去做这件事，不用你再发话');
   assert.match(schedule.text, /为什么要批：.*\n1 分钟内有效，过期算不同意。/);
-  assert.equal(schedule.app.why, '批准后 pal 到点会自己去做这件事，不用你再发话');
+  assert.equal(schedule.app.why, '批准后 heya 到点会自己去做这件事，不用你再发话');
   // Under the title 排定时事项: which one and when, not the rule's name again.
   assert.equal(schedule.app.label, '排定时事项');
   assert.equal(schedule.app.summary, '查航班 · 每天 08:00');
@@ -112,7 +112,7 @@ test('cards: a guarded step that also deletes names what it deletes and keeps th
   const f = fixture(t);
   // The deletion is listed; the message still has the whole command, the App card none.
   const pushed = await f.card('Bash', { description: '清理并推送', command: 'rm -rf /srv/old && git push --force origin main' });
-  assert.match(pushed.text, /^pal：清理并推送\n要删除（删了找不回来）：\n- \/srv\/old\n为什么要批：.*\n```bash\nrm -rf \/srv\/old && git push --force origin main\n```/);
+  assert.match(pushed.text, /^heya：清理并推送\n要删除（删了找不回来）：\n- \/srv\/old\n为什么要批：.*\n```bash\nrm -rf \/srv\/old && git push --force origin main\n```/);
   assert.deepEqual([pushed.app.summary, pushed.app.detail, pushed.app.command], ['清理并推送', '要删除（删了找不回来）：\n- /srv/old', undefined]);
 });
 
@@ -134,7 +134,7 @@ test('cards: the App\'s summary and why, one by one', () => {
   // A description that itself starts with 执行： loses only the card's own prefix.
   assert.equal(cardSummary('Bash', { description: '执行：迁移', command: 'x' }), '执行：迁移');
   assert.equal(cardSummary('Read', { file_path: '/a/b.md' }), '读取 b.md');
-  assert.equal(cardSummary('mcp__pal__x_post', { text: 'hi' }), '调用 pal x_post');
+  assert.equal(cardSummary('mcp__heya__x_post', { text: 'hi' }), '调用 heya x_post');
   const guard = buildGuard({ tweet: { argv: ['x-use', 'post', '{text}'], level: 'danger', description: 'd', parameters: { text: { type: 'string' } }, required: ['text'] } as never },
     [{ label: '碰账本', tool: '.*', input: '账本' }, { label: '跑部署', tool: '^Bash$', command: '^deploy\\b' }, DIARY], 60_000);
   const of = (id: string) => ruleEffect(guard.rules.find(rule => rule.id === id)!);

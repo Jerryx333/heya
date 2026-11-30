@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"strings"
 )
 
@@ -16,20 +16,20 @@ import (
 // tested on hand-written active-shaped data, not through this helper.
 func fillAgentsFromLegacy(api *testAPI) {
 	ais, _ := api.AIs(context.Background())
-	ais.Accounts = nil // pal's 号s follow the rewritten sources (the fake makes them on each read)
+	ais.Accounts = nil // heya's 号s follow the rewritten sources (the fake makes them on each read)
 	accounts, _ := api.Accounts(context.Background())
 	policy, _ := api.Team(context.Background())
 	d := api.agentsData()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.getErr = nil
-	page := palapi.AgentsPage{Rev: "legacy-rev", Labels: map[string]string{}}
+	page := heyaapi.AgentsPage{Rev: "legacy-rev", Labels: map[string]string{}}
 	page.Team.Rev = page.Rev
-	seats := map[string]palapi.Seat{}
+	seats := map[string]heyaapi.Seat{}
 	for _, seat := range api.seats.Seats {
 		seats[seat.Name] = seat
 	}
-	accountFor := func(name string) *palapi.Account {
+	accountFor := func(name string) *heyaapi.Account {
 		for i := range accounts.Accounts {
 			if accounts.Accounts[i].Name == name {
 				return &accounts.Accounts[i]
@@ -37,7 +37,7 @@ func fillAgentsFromLegacy(api *testAPI) {
 		}
 		return nil
 	}
-	pickForSeat := map[string]palapi.AgentPick{}
+	pickForSeat := map[string]heyaapi.AgentPick{}
 	taken := map[string]bool{}
 	for i := range ais.Sources {
 		source := &ais.Sources[i]
@@ -61,7 +61,7 @@ func fillAgentsFromLegacy(api *testAPI) {
 		// The active catalog lists every paired source as an account; the legacy
 		// fixture's 「tool」 kind does not exist in real answers.
 		source.Kind = "account"
-		account := palapi.AgentAccount{ID: accountID, Label: accountID, On: !source.Paused}
+		account := heyaapi.AgentAccount{ID: accountID, Label: accountID, On: !source.Paused}
 		if credential != "" {
 			old := accountFor(credential)
 			if old != nil {
@@ -83,7 +83,7 @@ func fillAgentsFromLegacy(api *testAPI) {
 			if seat, ok := seats[listed.Seat]; ok && seat.Model != nil && *seat.Model != "" {
 				id = *seat.Model
 			}
-			model := palapi.AgentModel{ID: id, Label: listed.Label, On: !listed.Paused}
+			model := heyaapi.AgentModel{ID: id, Label: listed.Label, On: !listed.Paused}
 			if seat, ok := seats[listed.Seat]; ok {
 				model.DefaultEffort = deref(seat.Effort)
 				for _, option := range seatModelOptions(api.seats.Models, seat) {
@@ -93,18 +93,18 @@ func fillAgentsFromLegacy(api *testAPI) {
 				}
 			}
 			account.Models = append(account.Models, model)
-			pick := palapi.AgentPick{Agent: agentID, Account: accountID, Model: id}
+			pick := heyaapi.AgentPick{Agent: agentID, Account: accountID, Model: id}
 			page.Labels[pick.Key()] = listed.Label
 			if _, ok := pickForSeat[listed.Seat]; !ok {
 				pickForSeat[listed.Seat] = pick
 			}
 		}
 		if len(account.Models) > 0 {
-			account.Default = (palapi.AgentPick{Model: account.Models[0].ID, Effort: account.Models[0].DefaultEffort}).ModelKey()
+			account.Default = (heyaapi.AgentPick{Model: account.Models[0].ID, Effort: account.Models[0].DefaultEffort}).ModelKey()
 		}
-		page.Agents = append(page.Agents, palapi.AgentRow{ID: agentID, Label: source.Label, On: !source.Paused, Accounts: []palapi.AgentAccount{account}})
+		page.Agents = append(page.Agents, heyaapi.AgentRow{ID: agentID, Label: source.Label, On: !source.Paused, Accounts: []heyaapi.AgentAccount{account}})
 	}
-	pickOf := func(seat string) *palapi.AgentPick {
+	pickOf := func(seat string) *heyaapi.AgentPick {
 		pick, ok := pickForSeat[seat]
 		if !ok {
 			return nil
@@ -114,22 +114,22 @@ func fillAgentsFromLegacy(api *testAPI) {
 	for _, agent := range page.Agents {
 		for _, account := range agent.Accounts {
 			if len(account.Models) > 0 {
-				page.Team.Main = palapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: account.Models[0].ID}
+				page.Team.Main = heyaapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: account.Models[0].ID}
 			}
 		}
 	}
-	page.Team.Hand = map[string]palapi.AgentLane{}
-	hand := func(lane string) palapi.AgentLane {
-		var picks []palapi.AgentPick
+	page.Team.Hand = map[string]heyaapi.AgentLane{}
+	hand := func(lane string) heyaapi.AgentLane {
+		var picks []heyaapi.AgentPick
 		for _, seat := range policy.Fallback[lane] {
 			if pick := pickOf(seat); pick != nil {
 				picks = append(picks, *pick)
 			}
 		}
 		if len(picks) == 0 {
-			return palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "self"}, Backups: []palapi.AgentPick{}}
+			return heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "self"}, Backups: []heyaapi.AgentPick{}}
 		}
-		return palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "pick", Pick: &picks[0]}, Backups: picks[1:]}
+		return heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "pick", Pick: &picks[0]}, Backups: picks[1:]}
 	}
 	page.Team.Hand["change"] = hand("write")
 	page.Team.Hand["check"] = hand("review")
@@ -142,7 +142,7 @@ func fillAgentsFromLegacy(api *testAPI) {
 	td.mu.Unlock()
 }
 
-func agentPageForTest(api *testAPI) palapi.AgentsPage {
+func agentPageForTest(api *testAPI) heyaapi.AgentsPage {
 	d := api.agentsData()
 	d.mu.Lock()
 	defer d.mu.Unlock()

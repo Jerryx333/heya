@@ -1,13 +1,13 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // guideAPIForm is what the friend fills in to give the agent a relay's or a

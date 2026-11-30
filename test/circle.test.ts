@@ -10,7 +10,7 @@ import { CirclePrefs } from '../src/channels/app/circle-routes.ts';
 import { startCircleWatch } from '../src/channels/app/circle-watch.ts';
 
 function home(t: TestContext) {
-  const path = mkdtempSync(join(tmpdir(), 'pal-circle-'));
+  const path = mkdtempSync(join(tmpdir(), 'heya-circle-'));
   t.after(() => rmSync(path, { recursive: true, force: true }));
   return path;
 }

@@ -82,7 +82,7 @@ test('v3 suggestion 2 start, subsequent selections and move preserve raw account
   const f = fixture(t), file = starterConfig({ agent: 'codex', home: f.home });
   (file.agents as Catalog).codex!.accounts.main!.aliases = ['previous'];
   writeFileSync(join(f.home, 'config.json'), JSON.stringify(file)); initializeAgentChoices(f.home, file);
-  const host = new Handoff({ store: f.store, palHome: f.home, kinds: ['codex'], now: () => 1000,
+  const host = new Handoff({ store: f.store, heyaHome: f.home, kinds: ['codex'], now: () => 1000,
     taskDir: () => f.home, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {}, send: async () => [] });
   const raw = 'codex/previous:%40default';
   const task = f.store.createAgentTask({ title: 'Raw account', cwd: f.home, kind: 'codex', seat: raw,

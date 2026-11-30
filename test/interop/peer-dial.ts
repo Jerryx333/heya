@@ -1,4 +1,4 @@
-// Interop with the real Go relay (heya-relay relay/v3_pal_test.go runs this): pal's PeerSession
+// Interop with the real Go relay (heya-relay relay/v3_heya_test.go runs this): heya's PeerSession
 // opens /v3/peer as host A to host B and makes two signed requests. Not a node --test file.
 // argv[2]: JSON { url, device, keyDer (pkcs8 base64), host, hostKey (raw X25519 base64) }.
 import { createPrivateKey, sign } from 'node:crypto';

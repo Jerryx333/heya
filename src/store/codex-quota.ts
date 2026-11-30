@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-// The ChatGPT subscription limits last read from a Codex session pal ran ( ⑤a,
+// The ChatGPT subscription limits last read from a Codex session heya ran ( ⑤a,
 // src/agent/codex-limits.ts), one row per sign-in, keyed by its CODEX_HOME's real path on this
 // Mac. Besides that key only percentages, reset times and the plan's name: no account name, no
 // token, nothing read from inside the home. The table is made with the Store (ensureCodexQuota),

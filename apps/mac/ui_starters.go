@@ -1,17 +1,17 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"runtime"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/ui/kit"
 )
 
-// Starters (老板在  同意：Heya 朋友版先做开箱例子和成果页): on a pal
+// Starters (老板在  同意：Heya 朋友版先做开箱例子和成果页): on a heya
 // with no task yet, a friend who just set Heya up, the new task form offers a
 // few tasks to start with one click, so they see what Heya does. Only these
 // words go: general work any Claude Code or Codex can do on any Mac, nothing
@@ -50,7 +50,7 @@ func starters() []starter {
 	}
 }
 
-// showStarters is whether the form offers them: pal has said it has no task
+// showStarters is whether the form offers them: heya has said it has no task
 // at all, open or closed (before the list is read, nothing shows).
 func showStarters(s appstate.Snapshot) bool { return s.Tasks != nil && len(s.Tasks) == 0 }
 
@@ -61,7 +61,7 @@ func (a *App) startersView(c *ui.Context, snapshot appstate.Snapshot) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).Gap(10).FillWidth().Margin(10, 0, 0, 0).Children(func() {
 		ui.Text(c, locales.StartersTitle()).FontSize(kit.FontBody).Bold().TextColor(p.InkStrong)
-		// Outputs is only on the Mac pal runs on, as all of Review.
+		// Outputs is only on the Mac heya runs on, as all of Review.
 		if reviewShown(snapshot) {
 			ui.Text(c, locales.StartersOutputs()).FontSize(kit.FontBody).TextColor(p.Ink2)
 		}

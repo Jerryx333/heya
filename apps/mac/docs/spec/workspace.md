@@ -59,18 +59,18 @@
   Recent activity（默认，就是上面的 taskBefore）和 Date created（按 createdAt 新的在前，相同再按编号）。
   选了以后 Running、Done、Earlier、Closed 都按它排（`taskListsBefore`，在 splitTasks 里），置顶的仍在各组最前；
   Needs you（含新回报）不跟着变，照旧按最后动静；行上的时间也照旧是最后一次回报。
-  选择存 `~/.config/heya/task-sort`（recent / created），各台各存各的，不经 pal。
+  选择存 `~/.config/heya/task-sort`（recent / created），各台各存各的，不经 heya。
 - 置顶（「支持给task置顶」，「要做」iPhone 共用）：开着的任务行右键菜单 Pin to Top / Unpin
   （ 第 2 批起，行右键和任务页头右上 ⋯「任务操作」是同一份 `taskActions`：置顶、稍后看、复制编号、在访达中打开目录、
   设置打开时的在终端打开、分隔线下的关闭任务（只在它的页开着时写 ⌘⇧W）；访达只开详情 cwd 在这台 Mac 上的目录，
-  别的电脑、另一台 Mac 上的任务和 pal 不在本机时灰掉；页头不再单摆「关闭」「在终端打开」按钮）
-  （Closed 里的没有置顶；Needs you 的回报行照样有，`taskMenu`），调 `PUT /api/tasks/<id>/pin`，置顶存在 pal，
+  别的电脑、另一台 Mac 上的任务和 heya 不在本机时灰掉；页头不再单摆「关闭」「在终端打开」按钮）
+  （Closed 里的没有置顶；Needs you 的回报行照样有，`taskMenu`），调 `PUT /api/tasks/<id>/pin`，置顶存在 heya，
   列表里任务的 `pinned` 跟着 `tasks` 帧来。置顶的排在所在组（Running 或 Done，见下）最前、彼此仍按 taskBefore，不收进 Earlier，
   标题后面、时间前面有个小图钉（ 细节普查，原在标题前）；↑↓ 顺序同样（splitRunning、splitEarlierTasks 里的 pinnedFirst）。失败时第一个组标题下一行红字写「#N 没置顶成：原因」（App.markError，不管开着哪一页），点一下收起。
 - 稍后看（「放之后再看的会话」「有用但是现在不用」）：任务行右键 Save for Later / Remove from Later，开着关着都有
-  （Needs you 的回报行没有），调 `PUT /api/tasks/<id>/later`，存在 pal，iPhone 共用。标了的、不在跑的（`splitLater`）列在 Done 下面、Waiting（在等别的）上面、Closed 上面的 Later
+  （Needs you 的回报行没有），调 `PUT /api/tasks/<id>/later`，存在 heya，iPhone 共用。标了的、不在跑的（`splitLater`）列在 Done 下面、Waiting（在等别的）上面、Closed 上面的 Later
   （稍后在在等别的上面，；进行中、做完了都空时稍后是第一组，带排序按钮），
-  开着的和关着的一起按所选排序；在跑的照旧在 Running，跑完回 Later。pal 总把标了的任务放进列表，关了多久都在；不挡自动关单，点开关着的照常重新打开。失败提示同置顶。
+  开着的和关着的一起按所选排序；在跑的照旧在 Running，跑完回 Later。heya 总把标了的任务放进列表，关了多久都在；不挡自动关单，点开关着的照常重新打开。失败提示同置顶。
 - Running / Done 两组（「我们现在的done其实我没办法一眼看出来；running也没法一眼看出来」，，学 Linear 按状态分组；`ui_task_groups.go`）：原来的 Tasks 组拆成两组，看位置就知道状态。
   - Running：在跑、关闭中、停止中，和空闲但后台还在跑的（`taskUnderway`；有卡片在等的在跑任务也在这里，卡片在 Needs you）。等目录的（空闲但服务端说 working）也在 Running，行上照旧是「等目录」标签和提示，不写步骤、不算卡住。行上不再写 Running，改写这一轮正在做的那一步（`step.summary`）；没有步骤时写「还在做」，后台在跑的写 `taskBackgroundSummary`，关闭中、停止中写 Closing / Stopping。自己的回合已经结束、但服务端因有子任务在跑把它留在进行中（`columnReason` 为 `child`）时，行写「子任务在跑 · 子任务标题」，`childRunning.step` 有就再加「 · 步骤」，不写自己的做完了。方块是加粗描边、转圈用正文色（Heya 不在前台时照旧静止）。
   - 卡住（Linear 的 stale）：在跑的这一轮 30 分钟（`staleAfter`）没有新步骤，方块换成 danger 色的时钟，行上 danger 色写「9 小时 50 分没新动作 · 上一步」。从 `step.at` 和 `turnAt` 里较晚的一个算：步骤只在 daemon 内存里，重启就没了，`turnAt` 存在库里（docs/app-api.md）；旧 daemon 两样都没有时不算卡住。在跑的行每分钟重画一次，时长自己往前走。起因是：回报被扔、挂着 Running 10 小时没人发现。
@@ -82,10 +82,10 @@
 
 ## Heya Mac 体检
 
-- Settings → 反馈 顶部是体检区域：`开始体检`、`试答一句`，结果逐项显示状态图标加文字（不止靠颜色）、标题、查到什么；fail / warn 显示 fix 和 pal 给的按钮；标题里的版本是 App 自己的 `appVersion`（如 0.3.25），不是引擎 pal 的版本。Help → `体检…` 打开同一处；反馈对话框默认勾上「附上体检结果」，先跑一次再原样显示和发送；任务回报带结构化 `startExit` 时，回报下面给 `体检` 和 `发送反馈`（按字段判断，不匹配回报原话）。
+- Settings → 反馈 顶部是体检区域：`开始体检`、`试答一句`，结果逐项显示状态图标加文字（不止靠颜色）、标题、查到什么；fail / warn 显示 fix 和 heya 给的按钮；标题里的版本是 App 自己的 `appVersion`（如 0.3.25），不是引擎 heya 的版本。Help → `体检…` 打开同一处；反馈对话框默认勾上「附上体检结果」，先跑一次再原样显示和发送；任务回报带结构化 `startExit` 时，回报下面给 `体检` 和 `发送反馈`（按字段判断，不匹配回报原话）。
 - 反馈对话框最高为窗口高度减去上下留白（`MaxHeightPercent(94)`）：体检列表和 JSON 预览在对话框内部各自滚动，内容列可收缩，`取消`/`发送` 那一行永远留在对话框底部可见（1200×760 的无窗口测试覆盖）。
-- pal 的 action 只认七个整串：`login`（Agent 登录，按 `data.agent` 选 `claude auth login` 、`codex login` 或在终端启动 `agy`，不按文字猜）、`account`（打开设置 → 设备，Heya 账号，不是 Agent 登录）、`privacy`、`reinstall`、`settings`、`tasks`（`data.taskId` 有就选中那个任务，没有选 Needs you 第一行）、`terminal`（有 `data.launch` 时在终端里跑那条和任务相同的启动命令，目录用 `data.launchCwd`；没有就打开 Terminal）。`network` 不给按钮。
-- `POST /api/doctor` 的 `at` 是 ISO 字符串；Mac 用 `SlowHTTP`（5 分钟）请求，普通 30 秒不够逐项检查。诊断附件由 `report.CleanDiagnostics` 按白名单重建：键名和 pal 实际输出一致（`recordedVersion`、`minVersion`、`exitsLastHour`、`lastExitCode`、`errored`、`daysSinceContact`、`read`、`denied`、`signedIn`、`launchAgent` 等）；顶层的 `version` 是引擎 pal 的版本，另加 App 自己的 `appVersion`（都只放行版本格式）；屏幕去掉所有控制字符，终端宽度折行的行先拼起来再遮蔽，遮蔽 Bearer、带下划线前缀的键名、JSON 的 `"token": "…"`、JWT 和 32 位以上十六进制串；家目录换 `~`、用户名按单词边界换 `<user>`、主机名和电脑名换 `<host>`。
+- heya 的 action 只认七个整串：`login`（Agent 登录，按 `data.agent` 选 `claude auth login` 、`codex login` 或在终端启动 `agy`，不按文字猜）、`account`（打开设置 → 设备，Heya 账号，不是 Agent 登录）、`privacy`、`reinstall`、`settings`、`tasks`（`data.taskId` 有就选中那个任务，没有选 Needs you 第一行）、`terminal`（有 `data.launch` 时在终端里跑那条和任务相同的启动命令，目录用 `data.launchCwd`；没有就打开 Terminal）。`network` 不给按钮。
+- `POST /api/doctor` 的 `at` 是 ISO 字符串；Mac 用 `SlowHTTP`（5 分钟）请求，普通 30 秒不够逐项检查。诊断附件由 `report.CleanDiagnostics` 按白名单重建：键名和 heya 实际输出一致（`recordedVersion`、`minVersion`、`exitsLastHour`、`lastExitCode`、`errored`、`daysSinceContact`、`read`、`denied`、`signedIn`、`launchAgent` 等）；顶层的 `version` 是引擎 heya 的版本，另加 App 自己的 `appVersion`（都只放行版本格式）；屏幕去掉所有控制字符，终端宽度折行的行先拼起来再遮蔽，遮蔽 Bearer、带下划线前缀的键名、JSON 的 `"token": "…"`、JWT 和 32 位以上十六进制串；家目录换 `~`、用户名按单词边界换 `<user>`、主机名和电脑名换 `<host>`。
 
 ## Heya Mac logs
 
@@ -133,13 +133,13 @@
   notifications (how the last one went) and Automation for Ghostty
   (automation_darwin.go, read without asking), then the task sessions' and
   the daemon's Full Disk Access, Screen Recording and Accessibility from each
-  daemon's PAL_HOME/privacy, found through the daemons' LaunchAgents
+  daemon's HEYA_HOME/privacy, found through the daemons' LaunchAgents
   (appstate/privacy.go privacyPlaces). A Mac with no daemon says no tasks run
   on it. Opening the tab never
   makes macOS prompt.
 - 技能  is a Settings tab after AI (; friends never read
   商店 on it). It uses the eight signed
-  /api/skills endpoints (palapi/skills.go), with loading, list, pending plan
+  /api/skills endpoints (heyaapi/skills.go), with loading, list, pending plan
   and fixed error codes in appstate/skills.go. It reads at connection
   initialization, on opening Settings on the tab or choosing it, and on
   settings-frame revision changes;
@@ -152,7 +152,7 @@
   (group builtin) has no switch and no removal, and a borrowed one says so.
   Below it is a folded row, 这台电脑上还有 n 个技能没给 Heya 用: skills found in
   ~/.claude/skills, ~/.codex/skills and ~/.agents/skills that Heya does not
-  use; each row's 给 Heya 用 switch creates a link under PAL_HOME/skills and
+  use; each row's 给 Heya 用 switch creates a link under HEYA_HOME/skills and
   records the program in.borrowed (the original folder is never touched);
   不给 Heya 用 removes only that link. The search box narrows both parts; a hit
   below unfolds it, a part with no hit is not drawn, and no hit at all says
@@ -166,11 +166,11 @@
   removal, and 让 AI 介绍或修改, a task that explains the skill and changes it when
   asked, opened in the main window (internal/pages/skills/ask.go). A linked skill (the
   owner's own, handed over) is 移除d, its folder left; a borrowed one is 不给 Heya
-  用d, its folder left too. Only an older pal answers
+  用d, its folder left too. Only an older heya answers
   managed:false now, which hides every skill write entry, including the AI-writing shortcut,
   while allowing catalog refresh and read-only shelf/details. The page states
   changes take effect from the next new task. No dependency was added.
-- Accounts now lives inside AI (originally the first tab in  /; ui_accounts.go, appstate/accounts.go, palapi/accounts.go). One
+- Accounts now lives inside AI (originally the first tab in  /; ui_accounts.go, appstate/accounts.go, heyaapi/accounts.go). One
   concept for the person: an account is who does the work (a Claude
   subscription, one per Mac; ChatGPT subscriptions, each signed in on its
   own; an API, a relay or a model maker's), seats are its uses and are listed
@@ -178,32 +178,32 @@
   (docs/app-api.md「AI 账号」) when Settings or the tab opens. No accounts in the
   config: one line that this Mac uses Claude Code's and Codex's own sign-ins.
   Add: ChatGPT Subscription opens a panel with a Name (optional; blank is
-  ChatGPT 订阅, numbered past the ones there are,) and Sign In; then pal
+  ChatGPT 订阅, numbered past the ones there are,) and Sign In; then heya
   runs `codex login` in its own home
   and the page reads again every 2 s while it runs (the account comes only once
   the sign-in finished); Claude Subscription is greyed with a line once this
   Mac has one; API Key opens the first-run guide's form, and Test and Add runs
-  firstrun.ConnectAPI (the guide's check) before the key goes to pal, then
+  firstrun.ConnectAPI (the guide's check) before the key goes to heya, then
   clears the form; it takes a Name too (blank: the maker's, or Relay, numbered
   past the ones there are). Rename turns a card's name into a field, Save sends
   it (no restart). Sign In Again, Turn Off/On and Remove each ask first
   (App.confirm); the main chat's account cannot be turned off or removed, one
-  seats use cannot be removed. After a change pal restarts once idle, and the
-  page says so (restarting). pal's refusals show in English by code.
+  seats use cannot be removed. After a change heya restarts once idle, and the
+  page says so (restarting). heya's refusals show in English by code.
   Once the accounts make two seats (a Claude subscription alone makes a
   large and a small one) and the dispatch component is not installed, a card
   "Let Seats Hand Work to Each Other" asks for it (, decided): Install
   downloads it (progress in MB, read every 2 s like a sign-in), a failure says
-  why and offers Try Again; installed, pal restarts once idle and the seats come
+  why and offers Try Again; installed, heya restarts once idle and the seats come
   from the accounts (docs/design/seats.md「自动排座位和派单组件」).
-- Macs: Main Mac (pal-standby, docs/deploy.md) and, under it, 小浣熊账号池
+- Macs: Main Mac (heya-standby, docs/deploy.md) and, under it, 小浣熊账号池
   (appstate/xhzpool.go). That reads ~/.local/bin/xhz-pool (sample-exercises's
   bin/xhz-pool-switch.py) `status`: mode remote (this Mac uses the other's
   pool through an SSH tunnel), local (this Mac's stand-in pool) or home (the
   Mac the pool lives on), health, and how many accounts this Mac copied when.
   On remote 改用这台 asks, then runs `local`; on local 切回 <host> runs
   `remote`. The home Mac shows the pool only, nothing to switch. No script, no
-  section. Like Main Mac it does not go through pal.
+  section. Like Main Mac it does not go through heya.
 - Appearance shows each theme as a card: a small picture of Heya in it (its
   column, a card, the accent) in the look the system is in, the one in use
   outlined in the accent with a check. Picking one recolors every
@@ -233,15 +233,15 @@
 
 - 文字只用 7 档：11 辅助、13 正文、15 强调、17 节标题、21 页标题、27 总览、29 大数字（`FontCaption` … `FontNumber`）。图标、转圈按图形算，不受限。`TestTypeTiers` 扫 apps/mac 顶层源文件、Kit 和页面包（English 另有样子）。
 - 标签只有一种样子（`TagText`）：11 号、圆角 6、内边距 (1, 6)、1px 边，只换颜色；轮到你的状态加粗。只显示的输入框芯片照，不算标签。
-- 窗口快捷键和键帽提示都读快捷键设置（`windowKey`、`shortcutSymbols`），不写死。小键盘的数字和. - / 在窗口里和主键盘的同一个键一样；Plus、F13 以上、PrintScreen 只有菜单认。录制时窗口和菜单都不认的键（CapsLock、NumLock、ScrollLock、小键盘 + ×）不收，提示「这个键当不了快捷键，换一个」；全局「打开 Heya」另有注册方式，不走这条检查。只拦录制：手写配置文件和 `pal app shortcut` 仍按原来的校验。小键盘的 3 和主键盘的 3 在窗口里是同一个键，但重复检查按写法比，两者可设给不同动作（已知，未处理）。
+- 窗口快捷键和键帽提示都读快捷键设置（`windowKey`、`shortcutSymbols`），不写死。小键盘的数字和. - / 在窗口里和主键盘的同一个键一样；Plus、F13 以上、PrintScreen 只有菜单认。录制时窗口和菜单都不认的键（CapsLock、NumLock、ScrollLock、小键盘 + ×）不收，提示「这个键当不了快捷键，换一个」；全局「打开 Heya」另有注册方式，不走这条检查。只拦录制：手写配置文件和 `heya app shortcut` 仍按原来的校验。小键盘的 3 和主键盘的 3 在窗口里是同一个键，但重复检查按写法比，两者可设给不同动作（已知，未处理）。
 
-## Heya Mac pal notifications
+## Heya Mac heya notifications
 
 - appstate.HandleEvent 只把当前 SSE hello.watermark 之后、出口为 app 的
   out/reply 交给 NotifyChat（Discord 出口的回复不弹），按事件 ID 去重；首次事件和断线补传不通知，审批、提问
-  等其他事件不重复通知。标题「pal 回复了」，正文固定「点开看看」，点击
-  pal-chat:<事件 ID> 打开主会话，独立 pal-chat Group。
-- 首份任务列表只记基线。进入「需要你」后按来源任务和原因去重，过时提示不影响去重。做完且有新未读回报仍发「任务 #N 有回报」。需要你通知可显示当前原因，锁定任务显示通用文案。点击 `pal-task:<任务 ID>:<状态>:<回报 ID>` 打开任务详情。
+  等其他事件不重复通知。标题「heya 回复了」，正文固定「点开看看」，点击
+  heya-chat:<事件 ID> 打开主会话，独立 heya-chat Group。
+- 首份任务列表只记基线。进入「需要你」后按来源任务和原因去重，过时提示不影响去重。做完且有新未读回报仍发「任务 #N 有回报」。需要你通知可显示当前原因，锁定任务显示通用文案。点击 `heya-task:<任务 ID>:<状态>:<回报 ID>` 打开任务详情。
 - 仅 desktop 且 NotificationsSupported 才调用桌面；在 UI 线程读取当前页，
   Heya 在前台并正打开对应聊天/任务时不发，其他页面仍通知。
 - 声音（「heya 经常会发出除了任务声音以外的声音」，承接）：除菜单栏
@@ -255,7 +255,7 @@
 - 菜单栏「Send Test Notification」（ 定，排查用）：立刻弹一条
   「Heya 测试通知」，前台也弹（mygo 的通知代理在前台照样显示横幅），在
   goroutine 里发，不占界面线程（第一次要等系统权限弹窗的回答）；ID
-  pal-test:<纳秒>，点开打开 Heya 主窗口。
+  heya-test:<纳秒>，点开打开 Heya 主窗口。
 
 ## 告警红条
 
@@ -288,9 +288,9 @@ Mac 的任务和实时告警通知以首份列表为基线。同一次进入「�
 
 - 文件职责：`app_menu.go` 放系统菜单，`ui_chat_progress.go` 放聊天进度与输入区，`ui_find_modal.go` 放搜索弹层和命中预览；行为沿用原实现。
 
-## 界面不出现 pal
+## 界面统一称 Heya
 
-用户只认识 Heya：页面、按钮、提示、弹窗、首次引导、错误信息、通知、英文说明和 CHANGELOG 都不写「pal」，也不让用户去终端跑命令。代码标识符、注释、日志、给 AI 的提示词、协议字段（`X-Pal-*`、通知 ID 和分组）、磁盘路径不在此列。
+用户只认识 Heya：页面、按钮、提示、弹窗、首次引导、错误信息、通知、英文说明和 CHANGELOG 提到助手时统一写「Heya」，也不让用户去终端跑命令。代码标识符、注释、日志、给 AI 的提示词、协议字段（`X-Heya-*`、通知 ID 和分组）、磁盘路径不在此列。
 
 说法照 Ikaga：Ikaga 的 App、后台、命令行全都只叫 Ikaga（「Ikaga may be busy, or its connection slow.」「Quit Ikaga while a task runs?」），不另起「后台」「服务」这类词；说机器就说 this Mac / another Mac / the Mac that runs the task；外部工具照实叫（herdr、Claude Code、GitHub CLI）。对照：
 

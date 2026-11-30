@@ -18,27 +18,27 @@ import { addShadowCall, shadowCallsSince, shadowTableExists } from '../src/store
 import { Store } from '../src/store/index.ts';
 
 // 派单新流程第一步：影子判断只记不拦。开关关着和现在完全一样；它出什么错都不影响工具执行。
-const cli = fileURLToPath(new URL('../bin/pal-hook', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/heya-hook', import.meta.url));
 const SECRET = 'SECRET-fake-shadow-command-value-93c2';
 
 function fixture(t: TestContext) {
-  const root = mkdtempSync('/tmp/pal-shadow-'), home = join(root, 'home');
+  const root = mkdtempSync('/tmp/heya-shadow-'), home = join(root, 'home');
   mkdirSync(join(home, 'agent'), { recursive: true });
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   const guard = buildGuard({}, [], 60_000);
   writeGuard(home, guard);
   const logs: string[] = [];
   const session = (logical: string) => {
     const token = generateAgentToken();
-    const row = store.createAgentSession({ logical, kind: 'claude', agentName: `pal-${logical.replace(/\W/g, '')}-x`, cwd: home, tokenHash: hashAgentToken(token) });
+    const row = store.createAgentSession({ logical, kind: 'claude', agentName: `heya-${logical.replace(/\W/g, '')}-x`, cwd: home, tokenHash: hashAgentToken(token) });
     store.updateAgentSessionIds(row.id, { sessionId: `sess-${row.id}` });
     return { token, id: row.id, sessionId: `sess-${row.id}`, logical };
   };
   const server = new AgentHookServer({ store, ownerUserId: '111', guard, now: () => Date.now(), log: line => logs.push(line), pollMs: 10, destination: () => '111' });
-  // 钩子进程：真的 bin/pal-hook。
+  // 钩子进程：真的 bin/heya-hook。
   const hook = (who: { token: string; sessionId: string }, event: string, input: Record<string, unknown>) => new Promise<{ code: number | null; stdout: string; stderr: string }>(resolve => {
-    const child = spawn(cli, [event], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root, PAL_HOME: home, PAL_AGENT_TOKEN: who.token, TMPDIR: '/tmp/' } });
+    const child = spawn(cli, [event], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root, HEYA_HOME: home, HEYA_AGENT_TOKEN: who.token, TMPDIR: '/tmp/' } });
     let stdout = '', stderr = '';
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.stderr.on('data', chunk => { stderr += chunk; });
@@ -137,7 +137,7 @@ test('开关开着：整条链路记得下来，工具调用的答复不变，�
   // 逐条记录任务会话看不了，老板能看；关掉以后不再记，删表只有老板在关着时能做。
   assert.throws(() => shadowCli(['list'], f.home, task.token), /只有老板和主聊天能看/);
   assert.match(shadowCli(['list', '--verdict', 'delegate'], f.home, undefined), new RegExp(`#${id} · 主导 · 改文件 · 该派出去`));
-  assert.throws(() => shadowCli(['drop'], f.home, undefined), /先 pal shadow off/);
+  assert.throws(() => shadowCli(['drop'], f.home, undefined), /先 heya shadow off/);
   assert.match(shadowCli(['off'], f.home, undefined), /已关闭/);
   await f.hook(task, 'PreToolUse', { tool_name: 'Edit', tool_use_id: 'toolu_8', tool_input: { file_path: '/repo/src/a.ts' } });
   await delay(50);
@@ -205,11 +205,11 @@ test('影子判断抛错：答复照旧，工具照常执行，只多一行日�
   assert.equal(await one(request({ id: 't1', tool: 'Bash', acts: ['push'] }), signal), answer);
   assert.equal(f.logs.filter(line => line.includes('shadow-error')).length, 1);
   // 表坏了：真的钩子服务照常答复。
-  const brokenRoot = mkdtempSync('/tmp/pal-shadow-bad-'), badStore = new Store(join(brokenRoot, 'pal.db'));
+  const brokenRoot = mkdtempSync('/tmp/heya-shadow-bad-'), badStore = new Store(join(brokenRoot, 'heya.db'));
   t.after(() => { badStore.close(); rmSync(brokenRoot, { recursive: true, force: true }); });
   badStore.db.exec('CREATE TABLE shadow_calls (id INTEGER)');
   const badToken = generateAgentToken();
-  badStore.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-y', cwd: brokenRoot, tokenHash: hashAgentToken(badToken) });
+  badStore.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-y', cwd: brokenRoot, tokenHash: hashAgentToken(badToken) });
   const bad = shadowed(async () => answer, { home: f.home, store: badStore, now: () => 1, log: line => f.logs.push(line), later: sync });
   assert.equal(await bad({ ...request({ id: 't0', tool: 'Bash', acts: ['push'] }), token: badToken }, signal), answer);
   assert.equal(f.logs.filter(line => line.includes('shadow-error')).length, 2);
@@ -233,8 +233,8 @@ test('影子判断抛错：答复照旧，工具照常执行，只多一行日�
 });
 
 test('轻量模式：开着时记一条，关着时不记；影子判断抛错不影响工具执行', async t => {
-  const home = mkdtempSync('/tmp/pal-shadow-light-');
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync('/tmp/heya-shadow-light-');
+  const store = new Store(join(home, 'heya.db'));
   let core: Core | undefined;
   t.after(async () => { await core?.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
   const tool = { description: 'offline harmless command', argv: [process.execPath, '-e', "console.log('ok')"], parameters: {}, required: [], level: 'write' as const, timeoutMs: 5000, maxOutputChars: 100 };
@@ -271,8 +271,8 @@ test('轻量模式：开着时记一条，关着时不记；影子判断抛错�
 });
 
 test('轻量模式：影子判断的表坏了（每次记录都抛错），工具照常执行并回复', async t => {
-  const home = mkdtempSync('/tmp/pal-shadow-broken-');
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync('/tmp/heya-shadow-broken-');
+  const store = new Store(join(home, 'heya.db'));
   let core: Core | undefined;
   t.after(async () => { await core?.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
   // 一张列对不上的同名表：建索引就抛错。

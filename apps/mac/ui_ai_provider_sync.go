@@ -1,17 +1,17 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // aiSyncOnlyRows includes remote providers that cannot be used locally yet,
 // and subscription hints. A quarantine can be acknowledged from its row.
-func (a *App) aiSyncOnlyRows(list palapi.AIProviders, accounts appstate.AccountsView) []aiProviderRow {
+func (a *App) aiSyncOnlyRows(list heyaapi.AIProviders, accounts appstate.AccountsView) []aiProviderRow {
 	var rows []aiProviderRow
 	for i := range list.Sync.Pending {
 		pending := &list.Sync.Pending[i]
@@ -78,7 +78,7 @@ func (a *App) aiSyncOnlyRows(list palapi.AIProviders, accounts appstate.Accounts
 	return rows
 }
 
-func (a *App) aiProviderSyncLine(c *ui.Context, pending palapi.ProviderSyncState, local bool) {
+func (a *App) aiProviderSyncLine(c *ui.Context, pending heyaapi.ProviderSyncState, local bool) {
 	p := kit.Colors(c.Theme().Dark)
 	text, failed := pending.Reason, false
 	switch pending.State {
@@ -127,7 +127,7 @@ func (a *App) aiProviderSyncLine(c *ui.Context, pending palapi.ProviderSyncState
 	})
 }
 
-func (a *App) aiProviderConfirmationAction(c *ui.Context, pending palapi.ProviderSyncState, local bool) {
+func (a *App) aiProviderConfirmationAction(c *ui.Context, pending heyaapi.ProviderSyncState, local bool) {
 	label := locales.AiSyncKeepQuarantined()
 	local = local && pending.CanDelete && !pending.ArchiveOnly
 	if pending.ArchiveOnly {
@@ -164,7 +164,7 @@ func aiSyncReason(reason string) string {
 	return reason
 }
 
-func aiSyncBlocked(c *ui.Context, blocked []palapi.ProviderSyncBlocked) {
+func aiSyncBlocked(c *ui.Context, blocked []heyaapi.ProviderSyncBlocked) {
 	for _, block := range blocked {
 		text := locales.AiSyncBlocked(block.Computer, block.Reason)
 		if block.Reason == "对方公钥已变化，需要重新确认" { // l10n:content backend reason
@@ -175,7 +175,7 @@ func aiSyncBlocked(c *ui.Context, blocked []palapi.ProviderSyncBlocked) {
 }
 
 // aiSyncNotices keeps key replacement and legacy adoption failures visible in Settings.
-func aiSyncNotices(c *ui.Context, list palapi.AIProviders) {
+func aiSyncNotices(c *ui.Context, list heyaapi.AIProviders) {
 	p := kit.Colors(c.Theme().Dark)
 	for _, warning := range list.Sync.Warnings {
 		name := warning.Name

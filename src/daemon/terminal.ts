@@ -23,7 +23,7 @@ export function terminalPlace(agent: { herdrSession: string; hcBin: string }, ma
   return session => {
     const machine = machineOfTask(session);
     if (!machine) return { hcSession: agent.herdrSession, bin: agent.hcBin, machine: null, ssh: null };
-    // Where `pal computer sessions` expects herdr-core on that Mac.
+    // Where `heya computer sessions` expects herdr-core on that Mac.
     const host = hostOf(machine);
     return { hcSession: remoteSession, bin: host ? `${host.home}/.local/bin/herdr-core` : null, machine, ssh: host?.host ?? null };
   };

@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/features"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/features"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 const building = `{"jobs":[{"id":"j1","packId":"p1","title":"出差点咖啡","kind":"scene","state":"filling","done":6,"total":10}]}`
@@ -120,7 +120,7 @@ func TestBuildErrorsAndUnsupported(t *testing.T) {
 		if got := (BuildJob{State: "failed", Error: code}).Progress(); got != want {
 			t.Fatal(got)
 		}
-		f.answer = func(_, _ string, _ []byte) ([]byte, error) { return nil, &palapi.Error{Status: 400, Code: code} }
+		f.answer = func(_, _ string, _ []byte) ([]byte, error) { return nil, &heyaapi.Error{Status: 400, Code: code} }
 		m.BuildScene = "scene"
 		m.SubmitBuild()
 		if buildError(m.BuildFailure) != want {
@@ -131,7 +131,7 @@ func TestBuildErrorsAndUnsupported(t *testing.T) {
 		t.Fatal("split")
 	}
 	m.BuildSupported = true
-	f.answer = func(_, _ string, _ []byte) ([]byte, error) { return nil, &palapi.Error{Status: 404} }
+	f.answer = func(_, _ string, _ []byte) ([]byte, error) { return nil, &heyaapi.Error{Status: 404} }
 	m.RefreshBuilds()
 	if m.BuildSupported {
 		t.Fatal("Python entry visible")

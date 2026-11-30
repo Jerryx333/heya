@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The engine Heya for friends carries (scripts/engine.ts): Node beside
-// pal's source, and engine.json saying which commit of pal it is. An update of
+// heya's source, and engine.json saying which commit of heya it is. An update of
 // the App replaces the engine under the daemon that runs from it, which then
 // reads the new commit's files with the old one's code in memory, and the
 // hooks it serves run the new code. So the daemon looks at engine.json and,
@@ -20,14 +20,14 @@ export const ENGINE_CHECK_MS = 60_000;
 
 const COMMIT = /^[0-9a-f]{40}$/;
 
-// The commit of pal in the engine of file, or null: no engine there (the
+// The commit of heya in the engine of file, or null: no engine there (the
 // owner's checkout has no engine.json), or the file cannot be read, as while
 // an update moves the App.
 export function engineCommit(file = ENGINE_FILE): string | null {
   try {
     const value: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    const pal = value !== null && typeof value === 'object' ? (value as { pal?: unknown }).pal : undefined;
-    const commit = pal !== null && typeof pal === 'object' ? (pal as { commit?: unknown }).commit : undefined;
+    const heya = value !== null && typeof value === 'object' ? (value as { heya?: unknown }).heya : undefined;
+    const commit = heya !== null && typeof heya === 'object' ? (heya as { commit?: unknown }).commit : undefined;
     return typeof commit === 'string' && COMMIT.test(commit) ? commit : null;
   } catch { return null; }
 }

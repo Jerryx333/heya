@@ -8,8 +8,8 @@ export async function habitsCli(home: string, args: string[], io: { stdin(): str
   const [action, value] = args;
   if (args.length !== 2 || !(action === 'add' && value?.trim() && !/[\r\n\u2028\u2029]/.test(value)
     || action === 'rm' && /^[1-9]\d*$/.test(value ?? '') || action === 'set' && value === '-'))
-    throw new Error('Usage: pal habits show | add <sentence> | rm <number> | set -');
-  const token = process.env.PAL_AGENT_TOKEN;
+    throw new Error('Usage: heya habits show | add <sentence> | rm <number> | set -');
+  const token = process.env.HEYA_AGENT_TOKEN;
   if (!token) throw new Error(HABITS_DENIED);
   const text = action === 'set' ? io.stdin() : undefined;
   if (text !== undefined) validateHabits(text);

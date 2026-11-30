@@ -13,14 +13,14 @@ import { forwardedRows, forwardedState, recordForwarded } from '../src/computers
 import { legacyPeer } from './helpers/computer-legacy-peer.ts';
 
 function stores(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-compatibility-'));
-  const old = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-compatibility-'));
+  const old = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const a = new Store(join(home, 'a.db')), b = new Store(join(home, 'b.db'));
   t.after(() => {
     a.close(); b.close(); rmSync(home, { force: true, recursive: true });
-    if (old === undefined) delete process.env.PAL_HOME;
-    else process.env.PAL_HOME = old;
+    if (old === undefined) delete process.env.HEYA_HOME;
+    else process.env.HEYA_HOME = old;
   });
   return { home, a, b };
 }
@@ -60,7 +60,7 @@ test('新旧双向和新新交接实际发送开单与补话', async t => {
   let legacyReceive = false;
   let peerFeatures: string[] = main.status.features!;
   const outbound: string[] = [];
-  const base = { palHome: home, now: () => 1000, kinds: ['claude'], log: () => {}, outlet: () => 'app',
+  const base = { heyaHome: home, now: () => 1000, kinds: ['claude'], log: () => {}, outlet: () => 'app',
     taskDir: () => home, poke: () => {}, taskAction: async () => {}, policy: () => buildGuard({}, [], 60_000) };
   target = new Handoff({ ...base, store: b, featuresOf: () => peerFeatures,
     send: async (_peer, envelopes) => (source.inbox('B', { envelopes }).body as { stored: string[] }).stored });
@@ -94,7 +94,7 @@ test('新旧双向和新新交接实际发送开单与补话', async t => {
 test('未知信、stored 与回执可重发，原信去重且旧 epoch 只确认收件', async t => {
   const { home, a, b } = stores(t);
   const logs: string[] = [];
-  const handoff = (store: Store, features: string[]) => new Handoff({ store, palHome: home, now: () => 1000, kinds: [],
+  const handoff = (store: Store, features: string[]) => new Handoff({ store, heyaHome: home, now: () => 1000, kinds: [],
     log: line => logs.push(line), outlet: () => 'app', taskDir: () => home, poke: () => {},
     taskAction: async () => {}, featuresOf: () => features, send: async () => [] });
   const ha = handoff(a, [UNSUPPORTED_FEATURE]), hb = handoff(b, [UNSUPPORTED_FEATURE]);
@@ -230,7 +230,7 @@ test('生产 enqueue 的常量、展开对象和动态 kind 全部登记', () =>
 
 test('开单收到真实 unsupported 后终结同批信，搬走的旧纪元也清队列', t => {
   const { home, a } = stores(t);
-  const handoff = new Handoff({ store: a, palHome: home, now: () => 1000, kinds: [],
+  const handoff = new Handoff({ store: a, heyaHome: home, now: () => 1000, kinds: [],
     log() {}, outlet: () => 'app', taskDir: () => home, poke() {},
     taskAction: async () => {}, send: async () => [] });
   for (const currentEpoch of [1, 2]) {
@@ -256,7 +256,7 @@ test('开单收到真实 unsupported 后终结同批信，搬走的旧纪元也�
 
 test('结构非法的信有编号就确认，超长未知 kind 日志截断且回执保留原文', t => {
   const { home, a } = stores(t), logs: string[] = [];
-  const handoff = new Handoff({ store: a, palHome: home, now: () => 1000, kinds: [],
+  const handoff = new Handoff({ store: a, heyaHome: home, now: () => 1000, kinds: [],
     log: line => logs.push(line), outlet: () => 'app', taskDir: () => home, poke() {},
     taskAction: async () => {}, featuresOf: () => [UNSUPPORTED_FEATURE], send: async () => [] });
   const kind = 'future-'.repeat(20);

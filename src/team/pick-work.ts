@@ -1,7 +1,7 @@
 import { isAbsolute } from 'node:path';
 import type { Lane, ModelSeat, Roster } from './types.ts';
 
-export const SELF_PICK = '没有可用的别家座位，按 pal task self 自己做';
+export const SELF_PICK = '没有可用的别家座位，按 heya task self 自己做';
 export type WorkCandidate = { seat: string; reason: string };
 export type WorkExclusion = { seat: string; label: string; reason: string };
 export type WorkPick = { candidates: WorkCandidate[]; excluded: WorkExclusion[]; message: string; continued?: boolean };
@@ -26,7 +26,7 @@ export function pickArgs(args: readonly string[]): Record<string, unknown> | und
 const capabilityGap = (need: string): string => ({ socket: '没有座位声明能跑本地 socket 测试', screenshot: '没有座位声明能截图' } as Record<string, string>)[need]
   ?? `所需能力不具备或未核实：${need}`;
 const reviewGap = (seat: ModelSeat, writerMaker: string | null | undefined): string | undefined => {
-  if (!writerMaker) return '评审要先 pal task order --run 登记执行座位';
+  if (!writerMaker) return '评审要先 heya task order --run 登记执行座位';
   if (!seat.maker) return '评审须与工作单执行异厂商（座位厂商未核实）';
   if (seat.maker === writerMaker) return '评审须与工作单执行异厂商（同厂商）';
 };
@@ -119,7 +119,7 @@ export function pickWork(input: { roster: Roster; lane: Lane; order: string[]; n
   }
   // Review without a registered execution cannot know the writer's vendor; say
   // which command registers it instead of looking like「没有可用座位」.
-  const missingExecution = input.review && input.crossVendor && !input.writerMaker ? '评审要先 pal task order --run 登记执行座位。' : '';
+  const missingExecution = input.review && input.crossVendor && !input.writerMaker ? '评审要先 heya task order --run 登记执行座位。' : '';
   const stuck = previousModel && !continued ? `${reason}。` : '';
   const said = exclusionText(excluded, true);
   return { candidates: [], excluded, message: `${missingExecution}${stuck}${SELF_PICK}${said ? `。${said}` : ''}`, continued };

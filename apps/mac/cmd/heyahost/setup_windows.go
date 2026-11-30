@@ -104,7 +104,7 @@ func setupActivate(root, stage, id string) error {
 	}
 	found, err := locate(root, checkPath)
 	if err == nil {
-		err = runSetupPal(found, "daemon", "restart", "--if-idle")
+		err = runSetupHeya(found, "daemon", "restart", "--if-idle")
 	}
 	if err != nil {
 		// Activation is committed. Service setup can start a stopped task;
@@ -455,10 +455,10 @@ func runElevated(root string, args []string) error {
 }
 
 func serviceCommand(found installation, verb string) error {
-	return runSetupPal(found, "service", verb)
+	return runSetupHeya(found, "service", verb)
 }
 
-func runSetupPal(found installation, args ...string) error {
+func runSetupHeya(found installation, args ...string) error {
 	var buffer [32768]uint16
 	length, _, err := syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemWindowsDirectoryW").
 		Call(uintptr(unsafe.Pointer(&buffer[0])), uintptr(len(buffer)))
@@ -469,11 +469,11 @@ func runSetupPal(found installation, args ...string) error {
 	system := filepath.Join(windows, "System32")
 	cmd := exec.Command(found.Node, append([]string{found.Bootstrap}, args...)...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: createNoWindow}
-	cmd.Dir = filepath.Dir(found.PalHome)
+	cmd.Dir = filepath.Dir(found.HeyaHome)
 	for _, entry := range os.Environ() {
 		name, _, _ := strings.Cut(entry, "=")
 		name = strings.ToUpper(name)
-		if strings.HasPrefix(name, "NODE_") || strings.HasPrefix(name, "PAL_") {
+		if strings.HasPrefix(name, "NODE_") || strings.HasPrefix(name, "HEYA_") {
 			continue
 		}
 		switch name {
@@ -483,7 +483,7 @@ func runSetupPal(found installation, args ...string) error {
 		cmd.Env = append(cmd.Env, entry)
 	}
 	// Resolve scheduled-task modules and executables from the Windows installation.
-	cmd.Env = append(cmd.Env, "PAL_HOME="+found.PalHome,
+	cmd.Env = append(cmd.Env, "HEYA_HOME="+found.HeyaHome,
 		"SystemRoot="+windows, "windir="+windows, "ComSpec="+filepath.Join(system, "cmd.exe"),
 		"PATH="+system+";"+windows,
 		"PSModulePath="+filepath.Join(system, "WindowsPowerShell", "v1.0", "Modules"))
@@ -504,7 +504,7 @@ func setupService(root, verb, expectedSID string) error {
 		return err
 	}
 	if expectedSID != "" {
-		return elevatedTask(root, found.PalHome, verb, expectedSID)
+		return elevatedTask(root, found.HeyaHome, verb, expectedSID)
 	}
 	if verb == "install" && len(elevation) != 0 {
 		if err := runElevated(root, elevation); err != nil {
@@ -552,7 +552,7 @@ func removeInstallation(root string, deleteData bool) error {
 		return err
 	}
 	if deleteData {
-		if err := os.RemoveAll(filepath.Join(root, "pal")); err != nil {
+		if err := os.RemoveAll(filepath.Join(root, "heya")); err != nil {
 			return err
 		}
 	}

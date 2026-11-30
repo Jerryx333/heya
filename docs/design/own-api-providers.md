@@ -43,10 +43,10 @@ Heya 移除原供应商代理依赖，直接存储密钥、维护预设地址表
                "apiKeyCommand": ["/usr/bin/security","find-generic-password","-s","Heya API key","-a","<id>","-w"] } }
 ```
 
-- 钥匙串：service `Heya API key`（开发 PAL_HOME 用 `PAL_KEYCHAIN_SERVICE` 区分），account 为供应商 id；login 钥匙串不跨机同步。
+- 钥匙串：service `Heya API key`（开发 HEYA_HOME 用 `HEYA_KEYCHAIN_SERVICE` 区分），account 为供应商 id；login 钥匙串不跨机同步。
 - 账号校验：带 `provider` 的账号，命令必须正好是上面 7 段且 id 对得上；`magpie` 字段仍接受（没迁成的账号），两者不能同时出现。
 - 交给 Agent：`src/agent/api.ts` 的 `claudeApiSettings`（apiKeyHelper）和 `codexApiConfig`（auth.command + args）本来就吃 argv，不用改。
-- 暴露面：任何本机进程能跑 `security` 读到 key，与现在能跑 `pal magpie key` 相同，不变差。
+- 暴露面：任何本机进程能跑 `security` 读到 key，与现在能跑 `heya magpie key` 相同，不变差。
 
 ## 预设表
 
@@ -61,7 +61,7 @@ Heya 移除原供应商代理依赖，直接存储密钥、维护预设地址表
 
 ## 迁移
 
-daemon 启动时、座位初始化之前同步跑（上限 10 秒），另有 `pal provider migrate` 手动重跑：
+daemon 启动时、座位初始化之前同步跑（上限 10 秒），另有 `heya provider migrate` 手动重跑：
 
 1. 迁移前把配置备份成 `config.json.pre-1290`（旧版不认 `provider` 字段，降级要用）。
 2. 带 `magpie` 字段的账号按供应商 id 分组（`was` 别名照认）。
@@ -71,7 +71,7 @@ daemon 启动时、座位初始化之前同步跑（上限 10 秒），另有 `p
 
 - 幂等：以账号上还有没有 `magpie` 字段为准；中途断电重跑能接上。
 - 不写 magpie 的任何数据。
-- 失败记进 `$PAL_HOME/provider-migration.json`（只存 id、名字、原因、时间），列表接口另带稳定 `reasonCode`，Mac 按码取中英 locales（兼容旧后台已知原因，未知原因显示本地化重试提示）；界面与通知称「连接工具」「API 密钥」。同一失败只提醒一次；Mac 供应商页顶部「X 没迁成：原因 · 重试」；没迁成的那家 Agent 照常能用（旧 `pal magpie key` 改为读 `legacy-magpie.ts`，至少保留一个版本）。
+- 失败记进 `$HEYA_HOME/provider-migration.json`（只存 id、名字、原因、时间），列表接口另带稳定 `reasonCode`，Mac 按码取中英 locales（兼容旧后台已知原因，未知原因显示本地化重试提示）；界面与通知称「连接工具」「API 密钥」。同一失败只提醒一次；Mac 供应商页顶部「X 没迁成：原因 · 重试」；没迁成的那家 Agent 照常能用（旧 `heya magpie key` 改为读 `legacy-magpie.ts`，至少保留一个版本）。
 - magpie 里有、但没接成 Heya 账号的供应商不迁（Heya 从没用过它们），迁移结果里写一句「magpie 里还有 N 家没接到 Agent，没搬」。
 - 两台 Mac 各自迁；没有 magpie 数据又有绑定账号的那台报失败。
 
@@ -79,7 +79,7 @@ daemon 启动时、座位初始化之前同步跑（上限 10 秒），另有 `p
 
 后端删：`src/magpie/*`、`src/setup/magpie-account.ts`、`src/channels/app/magpie-routes.ts` 及对应测试和 `fixtures/magpie/`。
 后端改：`src/daemon/index.ts`、`src/channels/app/index.ts`、`src/setup/account.ts`、`src/config/accounts.ts`、`src/settings/items.ts`、`src/channels/app/usage-routes.ts`、`src/cli.ts`；文档 `docs/spec/providers.md` 两节、`docs/app-api.md`、`docs/design/seats.md`。
-Mac：`ui_ai_add.go` 去掉 magpieReady / installMagpie / aiMagpieCard 和相关判断；`ui_agents_connect.go`；`internal/palapi/providers.go`、`provider_add.go`；`internal/appstate/provider_add.go`、`providers.go`；文案 `aiAddMagpie*`、`aiAddInstallFailed`、`aiProvidersUnreadable`、`aiAddGroupRemote` 并重新生成 `catalog_gen.go`；新加迁移失败提示条、`ui_ai_usage.go` 写「这家查不了余额」；`docs/feature-map.md`。
+Mac：`ui_ai_add.go` 去掉 magpieReady / installMagpie / aiMagpieCard 和相关判断；`ui_agents_connect.go`；`internal/heyaapi/providers.go`、`provider_add.go`；`internal/appstate/provider_add.go`、`providers.go`；文案 `aiAddMagpie*`、`aiAddInstallFailed`、`aiProvidersUnreadable`、`aiAddGroupRemote` 并重新生成 `catalog_gen.go`；新加迁移失败提示条、`ui_ai_usage.go` 写「这家查不了余额」；`docs/feature-map.md`。
 
 ## 测试
 
@@ -116,10 +116,10 @@ Mac：`ui_ai_add.go` 去掉 magpieReady / installMagpie / aiMagpieCard 和相关
 
 ## 数据
 
-`$PAL_HOME/provider-sync.json`（0600，无任何密钥），`config.json` 结构不变。每个供应商一条：`uid`（随机，映射本机 id）、`def`（name/preset/endpoints）、`key`（keyRev/keyMasked）、`agents`（claude|codex）、`disabled[agent]`、`catalog`（agentId、models）、`deleted` 墓碑。
+`$HEYA_HOME/provider-sync.json`（0600，无任何密钥），`config.json` 结构不变。每个供应商一条：`uid`（随机，映射本机 id）、`def`（name/preset/endpoints）、`key`（keyRev/keyMasked）、`agents`（claude|codex）、`disabled[agent]`、`catalog`（agentId、models）、`deleted` 墓碑。
 - 账号名不同步，本机按 `(uid, agent)` 找账号。
 - 账号级非密钥设置（工作单 443）：可选的 `settings` 组按 Agent 带 `webSearch`、`smallModel`（来源是本机该供应商对应账号；不带 `apiKeyCommand`，`baseUrl` 由 endpoints 推），同样按 HLC 合并、进 `providersRev`。收方新建或更新账号时写上，`webSearch:false` 只对 codex 合法。旧版对端没有这组时不改动、不清除本机已有值；本机从没设过时不发这组。组内按 Agent 出行：确有值，或曾发过/应用过这个 Agent 的行而现在清掉（发空行，明确清除）才出行；从没设过的 Agent 不出行，收方对缺行的 Agent 不动本机值。同一 Agent 多账号时只同步第一个账号的设置（配置里的顺序，发方只取它、收方只写它，其余账号不动）。旧版收方只会把它当未知字段记下而不写账号，所以新版用账本里的 `settingsApplied` 单独记「本机真正写过的那份」，升级后补写。起因：帮手电脑的 mistral 是 `webSearch:false`，同步到主力 Mac 后丢了，Codex 带 web_search 工具被 Mistral 拒绝（3051）。
-- 供应商同步按 `(uid, agent)` 管带 `provider` 的 API 账号的停用状态（两台账号名可不同）；`pause-sync` 沿目录账号的 `credential` 查配置，收、发和 `pal computer pauses push` 都跳过这些 `account:` 开关，已排队的旧信在发出前也剔除。其余账号、工具和模型（含强度）仍按名字同步，沿用。
+- 供应商同步按 `(uid, agent)` 管带 `provider` 的 API 账号的停用状态（两台账号名可不同）；`pause-sync` 沿目录账号的 `credential` 查配置，收、发和 `heya computer pauses push` 都跳过这些 `account:` 开关，已排队的旧信在发出前也剔除。其余账号、工具和模型（含强度）仍按名字同步，沿用。
 - 每组字段带 HLC（毫秒 + 计数）和设备号，大者赢；两台同时换 key 后写赢，输方换成赢方的 key 并提示；删与改同时，删赢。
 - 墓碑长期保留（体量小），关机多久都能补删除。
 - 订阅凭据不进快照。
@@ -155,11 +155,11 @@ B 生成一次性 X25519 公钥连同 `uid、keyRev` 发给 A；A 核对 keyRev 
 
 ## 要改
 
-后台新增 `src/providers/sync.ts`（合并、HLC、provider-sync.json）、`src/providers/key-seal.ts`；改 `service.ts`（增删改写同步记录、`applyRemote` 复用忙锁）、`src/computers/index.ts`/`directory.ts`/`types.ts`（状态字段、两条路由、rev 变了就拉）、`provider-routes.ts`（sync、elsewhere）、`setup/account.ts`（订阅摘要）、迁移（旧写法纳入）；文档 spec、app-api。Mac：`palapi/providers.go`、`appstate/providers.go`、`ui_ai_providers.go`（同步状态行、elsewhere 行）、`ui_ai_provider_detail.go`、文案。分工页不用改：进了本机目录「添加备用」自然能选。
+后台新增 `src/providers/sync.ts`（合并、HLC、provider-sync.json）、`src/providers/key-seal.ts`；改 `service.ts`（增删改写同步记录、`applyRemote` 复用忙锁）、`src/computers/index.ts`/`directory.ts`/`types.ts`（状态字段、两条路由、rev 变了就拉）、`provider-routes.ts`（sync、elsewhere）、`setup/account.ts`（订阅摘要）、迁移（旧写法纳入）；文档 spec、app-api。Mac：`heyaapi/providers.go`、`appstate/providers.go`、`ui_ai_providers.go`（同步状态行、elsewhere 行）、`ui_ai_provider_detail.go`、文案。分工页不用改：进了本机目录「添加备用」自然能选。
 
 ## 测试
 
-单元：合并（同时改、删改冲突、乱序、墓碑）；两个服务实例 + 内存钥匙串 + 假 peer 端到端（添加、换 key、停用、删除、一方离线再上线）；密钥封装（附加数据篡改、keyRev 过期 409）；公钥变化阻断；随机 key 全文搜 provider-sync.json、pal.db（含 outbox）、日志、接口返回、提醒；旧写法纳入（合格、不合格）。路由：未签名或吊销 401、非 peer 403、旧版对端 404 不报错。Mac `go test ./...` 加截图。两台真机：帮手电脑 mistral 纳入同步后主力 Mac 出现并在「添加备用」里跑一单 Codex；主力换 key、停用，帮手跟着变；帮手关机时主力删一家，开机补上；只在一台登 ChatGPT，另一台显示「这台还没登录」；每步用 `security find-generic-password -s "Heya API key" -a <id>`（不带 -w）确认条目。
+单元：合并（同时改、删改冲突、乱序、墓碑）；两个服务实例 + 内存钥匙串 + 假 peer 端到端（添加、换 key、停用、删除、一方离线再上线）；密钥封装（附加数据篡改、keyRev 过期 409）；公钥变化阻断；随机 key 全文搜 provider-sync.json、heya.db（含 outbox）、日志、接口返回、提醒；旧写法纳入（合格、不合格）。路由：未签名或吊销 401、非 peer 403、旧版对端 404 不报错。Mac `go test ./...` 加截图。两台真机：帮手电脑 mistral 纳入同步后主力 Mac 出现并在「添加备用」里跑一单 Codex；主力换 key、停用，帮手跟着变；帮手关机时主力删一家，开机补上；只在一台登 ChatGPT，另一台显示「这台还没登录」；每步用 `security find-generic-password -s "Heya API key" -a <id>`（不带 -w）确认条目。
 
 ## 评审修正（工作单 422）
 

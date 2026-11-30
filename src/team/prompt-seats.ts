@@ -23,6 +23,6 @@ export function verifiedPromptAllow(store: Store, allow: TaskAllow, seats?: Seat
       && seatAdmission(store, seats, disabled, name, undefined, true, rows).ok
       && (need === undefined || workCapability(model, row, need, readonly));
   }).join('+') || null;
-  // Same needs as `pal task pick`: writing needs write; review and drafting ask nothing more (pick --review has need []).
+  // Same needs as `heya task pick`: writing needs write; review and drafting ask nothing more (pick --review has need []).
   return { write: keep('write', 'write', false), review: keep('review', undefined, true), draft: keep('draft', undefined, true) };
 }

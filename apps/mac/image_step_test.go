@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -99,11 +99,11 @@ func TestTaskImagesStepAcrossMessages(t *testing.T) {
 	if err := png.Encode(&two, image.NewRGBA(image.Rect(0, 0, 640, 400))); err != nil {
 		t.Fatal(err)
 	}
-	task := palapi.Task{ID: 4, Title: "左右切换", Status: "idle", DisplayState: "done", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, downloads: map[string][]byte{"a": one.Bytes(), "b": two.Bytes()},
-		task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{
-			{Kind: "owner", At: at(-3), Text: "多张图可以切换吗", Attachments: []palapi.Attachment{{ID: "a", Mime: "image/png"}}},
-			{Kind: "report", At: at(-1), Text: "改好了。", Attachments: []palapi.Attachment{{ID: "b", Mime: "image/png"}}},
+	task := heyaapi.Task{ID: 4, Title: "左右切换", Status: "idle", DisplayState: "done", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, downloads: map[string][]byte{"a": one.Bytes(), "b": two.Bytes()},
+		task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{
+			{Kind: "owner", At: at(-3), Text: "多张图可以切换吗", Attachments: []heyaapi.Attachment{{ID: "a", Mime: "image/png"}}},
+			{Kind: "report", At: at(-1), Text: "改好了。", Attachments: []heyaapi.Attachment{{ID: "b", Mime: "image/png"}}},
 		}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -148,10 +148,10 @@ func imageEscapeKeepsTask(t *testing.T, typed string) {
 	if err := png.Encode(&one, image.NewRGBA(image.Rect(0, 0, 300, 200))); err != nil {
 		t.Fatal(err)
 	}
-	task := palapi.Task{ID: 4, Title: "Esc", Status: "idle", DisplayState: "done", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, downloads: map[string][]byte{"a": one.Bytes()},
-		task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{
-			{Kind: "report", At: at(-1), Text: "改好了。", Attachments: []palapi.Attachment{{ID: "a", Mime: "image/png"}}},
+	task := heyaapi.Task{ID: 4, Title: "Esc", Status: "idle", DisplayState: "done", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, downloads: map[string][]byte{"a": one.Bytes()},
+		task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{
+			{Kind: "report", At: at(-1), Text: "改好了。", Attachments: []heyaapi.Attachment{{ID: "a", Mime: "image/png"}}},
 		}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)

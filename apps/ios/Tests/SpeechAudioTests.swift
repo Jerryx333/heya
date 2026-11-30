@@ -1,6 +1,6 @@
 import AVFoundation
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Opening Heya must not stop the owner's music: resting audio mixes with others, and a voice hands back to it.
 @MainActor

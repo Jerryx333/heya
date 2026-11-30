@@ -14,16 +14,16 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestImageRetainedHeap uses the real loaders and views, with the existing
-// in-process API fake (no HTTP listener, network, keychain or real PAL_HOME).
+// in-process API fake (no HTTP listener, network, keychain or real HEYA_HOME).
 // HeapAlloc is live Go heap after GC, not process footprint or GPU texture
 // memory; -v logs it. Before the images let their pixels go it was some
 // 210 MiB for eight.
 func TestImageRetainedHeap(t *testing.T) {
-	t.Setenv("PAL_HOME", t.TempDir())
+	t.Setenv("HEYA_HOME", t.TempDir())
 	const count = 8
 	data := noisyImagePNG(t)
 	for _, source := range []string{"Paste", "Attachment", "DraftBytes", "DraftPath", "ConversationFile"} {
@@ -33,12 +33,12 @@ func TestImageRetainedHeap(t *testing.T) {
 			h.waitReady(t)
 			a := h.a
 			var paths []string
-			var attachments []palapi.Attachment
+			var attachments []heyaapi.Attachment
 			var drafts []*attachDraft
 			for i := 0; i < count; i++ {
 				id := fmt.Sprintf("image-%d", i)
 				api.images[id+"/0"], api.downloads[id] = data, data
-				attachments = append(attachments, palapi.Attachment{ID: id, Mime: "image/png"})
+				attachments = append(attachments, heyaapi.Attachment{ID: id, Mime: "image/png"})
 				path := filepath.Join(t.TempDir(), id+".png")
 				if err := os.WriteFile(path, data, 0o600); err != nil {
 					t.Fatal(err)
@@ -51,7 +51,7 @@ func TestImageRetainedHeap(t *testing.T) {
 					switch source {
 					case "Paste":
 						for i := 0; i < count; i++ {
-							a.pastedImages(c, "session", palapi.SessionMessage{Ref: fmt.Sprintf("image-%d", i), Images: 1})
+							a.pastedImages(c, "session", heyaapi.SessionMessage{Ref: fmt.Sprintf("image-%d", i), Images: 1})
 						}
 					case "Attachment":
 						a.attachmentImages(c, attachments)

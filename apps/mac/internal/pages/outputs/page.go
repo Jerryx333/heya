@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"strings"
 )
 
@@ -17,11 +17,11 @@ type Host interface {
 	Relative(int64) string                     // UI thread.
 	SizeText(int64) string                     // UI thread.
 	OpenTask(int64)                            // UI thread.
-	IsLocal(palapi.Output) bool                // UI thread.
+	IsLocal(heyaapi.Output) bool                // UI thread.
 	FileIcon(*ui.Context, *ui.SVG)             // UI thread.
-	Preview(palapi.Output)                     // UI thread, may fetch in the background.
-	OpenFile(palapi.Output)                    // UI thread, may fetch in the background.
-	Reveal(palapi.Output)                      // UI thread, may fetch in the background.
+	Preview(heyaapi.Output)                     // UI thread, may fetch in the background.
+	OpenFile(heyaapi.Output)                    // UI thread, may fetch in the background.
+	Reveal(heyaapi.Output)                      // UI thread, may fetch in the background.
 	MenuOpen(string) *bool                     // UI thread.
 	MenuAction(*ui.Context, string, bool) bool // UI thread.
 }
@@ -44,11 +44,11 @@ func (p *Page) Filter(c *ui.Context) {
 func (p *Page) Left() {}
 
 // outputsShown is the list the page shows: one task's or all.
-func outputsShown(list []palapi.Output, task int64) []palapi.Output {
+func outputsShown(list []heyaapi.Output, task int64) []heyaapi.Output {
 	if task == 0 {
 		return list
 	}
-	var shown []palapi.Output
+	var shown []heyaapi.Output
 	for _, output := range list {
 		if output.Task == task {
 			shown = append(shown, output)
@@ -59,7 +59,7 @@ func outputsShown(list []palapi.Output, task int64) []palapi.Output {
 
 // outputLine is what the row says under the name: when, how big, then the
 // task, whose title may be long enough to be cut.
-func (a *Page) Line(output palapi.Output) string {
+func (a *Page) Line(output heyaapi.Output) string {
 	var parts []string
 	if at := a.host.Relative(output.At); at != "" {
 		parts = append(parts, at)
@@ -166,12 +166,12 @@ func outputsHead(c *ui.Context) {
 }
 
 // outputsFiltered keeps the files whose name, task title or number has every word of query.
-func outputsFiltered(list []palapi.Output, query string) []palapi.Output {
+func outputsFiltered(list []heyaapi.Output, query string) []heyaapi.Output {
 	words := strings.Fields(strings.ToLower(query))
 	if len(words) == 0 {
 		return list
 	}
-	var shown []palapi.Output
+	var shown []heyaapi.Output
 	for _, output := range list {
 		hay := strings.ToLower(fmt.Sprintf("%s %s #%d", output.Name, output.Title, output.Task))
 		all := true
@@ -189,7 +189,7 @@ func outputsFiltered(list []palapi.Output, query string) []palapi.Output {
 }
 
 // outputSizeText is the 大小 column: the size, 文件夹, or why the file is not there.
-func (a *Page) outputSizeText(output palapi.Output) string {
+func (a *Page) outputSizeText(output heyaapi.Output) string {
 	switch {
 	case output.Missing && output.Reason == "unsupported":
 		return locales.OutputsUnsupported(output.Elsewhere)
@@ -205,7 +205,7 @@ func (a *Page) outputSizeText(output palapi.Output) string {
 	return ""
 }
 
-func (a *Page) outputRow(c *ui.Context, output palapi.Output, wide bool) {
+func (a *Page) outputRow(c *ui.Context, output heyaapi.Output, wide bool) {
 	p := kit.Colors(c.Theme().Dark)
 	ink, faint := p.Ink, p.Ink3
 	if output.Missing {
@@ -264,7 +264,7 @@ func (a *Page) outputRow(c *ui.Context, output palapi.Output, wide bool) {
 }
 
 // outputMenu is a file's ⋯: preview, show in Finder, its task, only its task's files.
-func (a *Page) outputMenu(c *ui.Context, output palapi.Output) {
+func (a *Page) outputMenu(c *ui.Context, output heyaapi.Output) {
 	p := kit.Colors(c.Theme().Dark)
 	open := a.host.MenuOpen(fmt.Sprintf("output:%d:%s", output.Task, output.Path))
 	label := locales.OutputsMore(output.Name)

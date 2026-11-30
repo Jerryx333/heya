@@ -53,7 +53,7 @@ export type TaskFacts = {
   lastActivity: number;     // latest step or turn start, 0 when not known
   halfwayAsked: boolean;    // Heya asked it once where it stopped, and nothing was said to it since (task-halfway.ts)
   askedAt?: number;         // when that ask was made, 0 or absent when not asked this stretch
-  //: the destination that still holds (reported with `pal task end`, else read from the report).
+  //: the destination that still holds (reported with `heya task end`, else read from the report).
   destination?: TaskDestination;
   executing: boolean;       // a request really went into a turn here, or a state snapshot says it runs there
   terminalPermission?: boolean;
@@ -142,7 +142,7 @@ export function needsDestinationAsk(f: TaskFacts): boolean {
   return !f.work.length && !f.halfwayAsked && taskColumn(f).reason === 'asking';
 }
 
-// How far the task's words have got, from pal.db alone; the list and the checkup read it the same way.
+// How far the task's words have got, from heya.db alone; the list and the checkup read it the same way.
 // Really executing: a request went into a turn here, or the session runs a turn of its own with nothing queued;
 // on another computer, a state snapshot says it runs there with what was sent. A request only queued, or only
 // handed to the outbox, is not a turn.
@@ -203,7 +203,7 @@ const pendingDecision = (db: DatabaseSync, now: number, logical: string): boolea
     || db.prepare('SELECT 1 FROM agent_queue_holds WHERE logical=?').get(logical) !== undefined;
 };
 
-// The App's own column for every open Task, from pal.db alone: the
+// The App's own column for every open Task, from heya.db alone: the
 // checkup counts the reasons the Task page draws, never its own SQL's guess.
 // The step that keeps a turn from being quiet is the router's memory, so a
 // checkup reads the turn's start in the store, as taskTurnAt does.
@@ -227,7 +227,7 @@ export function openTaskColumns(db: DatabaseSync, now: number): OpenTaskColumn[]
     const lastActivity = delivery.executing ? observedTurnAt(db, task) : 0;
     const scheduled = db.prepare('SELECT 1 FROM agent_schedules WHERE task=? AND cancelledAt IS NULL AND doneAt IS NULL LIMIT 1').get(task.id) !== undefined
       || remoteScheduledInDb(db, task.id);
-    // Only a normal report's words speak for the round; a notice or an error is pal's own text.
+    // Only a normal report's words speak for the round; a notice or an error is heya's own text.
     const signals: DestinationSignals = report && event === 'report' ? reportSignals(db, task.id, report.requestId, report.content, scheduled, report.createdAt) : { scheduled };
     signals.background = work.length > 0;
     const destination = effectiveDestination(db, task.id, signals);

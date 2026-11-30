@@ -8,11 +8,11 @@ import { Store } from '../src/store/index.ts';
 const now = Date.parse('2026-10-23T06:00:00Z');
 const success = (value: unknown): ExecResult => ({ code: 0, signal: null, stdout: JSON.stringify(value), stderr: '' });
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-chatgpt-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-chatgpt-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const calls: string[][] = [], waits: number[] = [];
   const config = { timezone: 'Asia/Jakarta', review: { at: '04:30', backfillDays: 30, staleDays: 7, sources: [{ name: 'chatgpt', kind: 'chatgpt' as const, chromeUseBin: '/fake/chrome-use' }] } };
   const deps: CollectDeps = { homeDir: home, now: () => now, sleep: async ms => { waits.push(ms); }, exec: async (file, args, options) => { assert.equal(file, '/fake/chrome-use'); assert.equal(options.timeoutMs, 60000); calls.push(args); return success([]); } };
-  const open = () => new Store(join(home, 'pal.db'));
+  const open = () => new Store(join(home, 'heya.db'));
   return { home, config, deps, calls, waits, open };
 }
 test('seven days even with from; pagination, seconds/ISO, call spacing, created dates', async t => {
@@ -51,7 +51,7 @@ for (const [name, result, expected] of errors) test(`${name} sanitized failure, 
   const again = await collect(f.home, f.config, f.deps); assert.equal(again.sources[0].skipped, true); assert.equal(count, 1);
   for (const secret of ['fake-private@example.test', 'fake-profile-secret', 'sk-fakeChatgpt123']) {
     assert.ok(!JSON.stringify([r, again, db.readMetadata('reviewFailure:chatgpt')]).includes(secret));
-    assert.ok(!readFileSync(join(f.home, 'pal.db')).includes(Buffer.from(secret)));
+    assert.ok(!readFileSync(join(f.home, 'heya.db')).includes(Buffer.from(secret)));
   }
   assert.deepEqual(readdirSync(join(f.home, 'review', 'staging')), []);
   f.deps.now = () => now + 21600000; await collect(f.home, f.config, f.deps); assert.equal(count, 2);

@@ -41,9 +41,9 @@ test('circle NotifyHub payload uses configured source and redacts secrets; fallb
     payloads.push(JSON.parse(String(init.body))); return new Response(null, { status: 204 });
   });
   const secret = 'fake-circle-secret-4bca'; rememberSecret(secret);
-  notifyCircle({ url: 'http://127.0.0.1:9', source: 'pal', recipients: ['test-recipient'] }, { title: '写笔记', body: `小王 开始写笔记了 ${secret}`, now: 123 }, line => logs.push(line));
+  notifyCircle({ url: 'http://127.0.0.1:9', source: 'heya', recipients: ['test-recipient'] }, { title: '写笔记', body: `小王 开始写笔记了 ${secret}`, now: 123 }, line => logs.push(line));
   for (let i = 0; i < 10; i++) await Promise.resolve();
-  assert.equal(payloads[0].event_type, 'pal.circle');
+  assert.equal(payloads[0].event_type, 'heya.circle');
   assert.ok(payloads[0].message.summary.startsWith('小王 开始写笔记了'));
   assert.ok(!JSON.stringify(payloads).includes(secret)); assert.ok(!logs.join('').includes(secret));
   assert.equal(payloads[0].message.headline, '写笔记');

@@ -2,9 +2,9 @@ package appstate
 
 import (
 	"context"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The Toolkit page (docs/design.md「Heya 的全家桶页」) sits in the
@@ -13,15 +13,15 @@ import (
 
 // pagesAPI is what the review group's read-only pages read.
 type pagesAPI interface {
-	GitHubDaily(ctx context.Context) ([]palapi.GitHubDay, error)
-	Toolkit(ctx context.Context) (palapi.Toolkit, error)
-	Outputs(ctx context.Context) ([]palapi.Output, error)
+	GitHubDaily(ctx context.Context) ([]heyaapi.GitHubDay, error)
+	Toolkit(ctx context.Context) (heyaapi.Toolkit, error)
+	Outputs(ctx context.Context) ([]heyaapi.Output, error)
 	highlightsAPI
 }
 
 // RefreshToolkit reads the last check; only the latest read lands.
 func (s *State) RefreshToolkit(ctx context.Context) {
-	readLatest(s, ctx, &s.review.toolkitSeq, func(api API) (palapi.Toolkit, error) { return api.Toolkit(ctx) }, func(toolkit palapi.Toolkit, err error) {
+	readLatest(s, ctx, &s.review.toolkitSeq, func(api API) (heyaapi.Toolkit, error) { return api.Toolkit(ctx) }, func(toolkit heyaapi.Toolkit, err error) {
 		if err != nil {
 			s.review.ToolkitErr = keepError("toolkit", err)
 			return

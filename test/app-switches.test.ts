@@ -18,8 +18,8 @@ import { AgentHookServer } from '../src/agent/hook-server.ts';
 import { buildGuard } from '../src/agent/guard.ts';
 import { hashAgentToken } from '../src/agent/token.ts';
 function fixture(t: TestContext, active = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-team-')), previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), now = 1000000;
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-team-')), previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), now = 1000000;
   const app = new AppChannel({ store, config: { port: 0 }, now: () => now, log() {}, taskStart: { defaultCwd: home, kinds: ['claude'], destination: () => 'owner', poke() {} } });
   const key = deviceKey(), device = 'd'.repeat(22);
   store.createAppPairing(appCodeHash('test'), now + 1000, now);
@@ -27,7 +27,7 @@ function fixture(t: TestContext, active = true) {
   if (active) store.setAppDeviceStatus(device, 'active');
   const internals = app as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
-  t.after(() => { app.stop(); store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(() => { app.stop(); store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   async function call(method: string, pathname: string, body?: unknown, remoteAddress = '127.0.0.1', forwarded = false, signed = true, headers: Record<string, string> = {}) {
     const text = body === undefined ? '' : JSON.stringify(body); let result!: { status: number; body: any };
     const response = { json(status: number, body: unknown) { result = { status, body }; }, error(status: number, error: string) { result = { status, body: { error } }; } } as AppResponse;
@@ -96,7 +96,7 @@ test('task and main-chat tokens cannot write via HTTP or hook handler', async t 
     const token = (logical === 'main' ? 'a' : 'b').repeat(64);
     const row = f.store.createAgentSession({ logical, kind: 'claude', cwd: f.home, agentName: logical.replace(':', '-'), tokenHash: hashAgentToken(token) });
     f.store.updateAgentSessionIds(row.id, { sessionId: logical });
-    for (const headers of [{ authorization: `Bearer ${token}` }, { 'x-pal-agent-token': token }, { 'x-pal-device': token }] as Record<string, string>[]) {
+    for (const headers of [{ authorization: `Bearer ${token}` }, { 'x-heya-agent-token': token }, { 'x-heya-device': token }] as Record<string, string>[]) {
       const result = await f.call('POST', path, { handsoff: true, privacyMask: true, autopilotDefault: true }, '127.0.0.1', false, false, headers);
       assert.equal(result.status, 401); assert.ok(!JSON.stringify(result).includes(token));
     }

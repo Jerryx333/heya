@@ -1,4 +1,4 @@
-// a task on another computer closed by `pal task close` (marked closing here) must be
+// a task on another computer closed by `heya task close` (marked closing here) must be
 // closed there, not forwarded as if still open, which left it closing in Heya for good.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,8 +9,8 @@ import { AgentRouter } from '../src/agent/router.ts';
 import { Store, type AgentTask } from '../src/store/index.ts';
 
 for (const [marked, action] of [['closing', 'close'], ['stopping', 'stop']] as const) test(`a stand-in marked ${marked} here is sent ${action} on its computer, not forwarded`, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-peer-close-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-peer-close-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const forwarded: number[] = [], actions: [number, string][] = [];
   const router = new AgentRouter({ home, store, ownerUserId: 'owner', now: () => 1_000, log: () => {},
@@ -38,8 +38,8 @@ for (const [marked, action] of [['closing', 'close'], ['stopping', 'stop']] as c
 });
 
 test('/stop <n> of a stand-in stops it on its computer, not only here', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-peer-stop-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-peer-stop-'));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const actions: [number, string][] = [];

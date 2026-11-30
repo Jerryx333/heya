@@ -34,10 +34,10 @@ import { recordOrderRun, recordOrderResult } from '../src/store/task-order-runs.
 import { rememberSecret } from '../src/security/redact.ts';
 
 const NOW = Date.parse('2026-11-27T12:00:00+07:00');
-const SCHEDULE = 'pal schedule add --title 检查 --daily 08:00 看进度';
+const SCHEDULE = 'heya schedule add --title 检查 --daily 08:00 看进度';
 const ADD = { action: 'add', title: '检查', daily: '08:00', prompt: '看进度' };
 function fixture(t: TestContext, options: Partial<AgentHookServerDeps> = {}) {
-  const home = mkdtempSync('/tmp/pal-autopilot-'), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync('/tmp/heya-autopilot-'), store = new Store(join(home, 'heya.db'));
   let now = NOW, serial = 0;
   const aiwState = join(home, 'aiw'), aiwConfig = join(home, 'seats.json'), aiwPublicConfig = join(home, 'public.json');
   mkdirSync(join(aiwState, 'runs'), { recursive: true });
@@ -57,10 +57,10 @@ function fixture(t: TestContext, options: Partial<AgentHookServerDeps> = {}) {
     guard: buildGuard({}, [
       { id: 'feishu-send', tool: '^Bash$', command: '^lark-cli.*\\+messages-send', label: '发送' },
       { id: 'pay', tool: '^Bash$', command: '^chrome-use click.*付款', label: '付款' },
-    ], 60_000, { review: true, seats: true }), pollMs: 1, tasks: { defaultCwd: home, kinds: ['claude'], palHome: home, poke() {} }, ...options });
+    ], 60_000, { review: true, seats: true }), pollMs: 1, tasks: { defaultCwd: home, kinds: ['claude'], heyaHome: home, poke() {} }, ...options });
   function session(logical: string, kind: 'claude' | 'codex' = 'claude') {
     const token = generateAgentToken();
-    const row = store.createAgentSession({ logical, kind, agentName: `pal-auto-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, now);
+    const row = store.createAgentSession({ logical, kind, agentName: `heya-auto-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, now);
     store.setAgentSessionStatus(row.id, 'active', now);
     const sid = `s-${serial}`;
     store.updateAgentSessionIds(row.id, { sessionId: sid });
@@ -69,7 +69,7 @@ function fixture(t: TestContext, options: Partial<AgentHookServerDeps> = {}) {
       tool_input: { command }, cwd: home });
     const request = (content: string, provenance: Provenance, batchId?: string) => {
       const requestId = `request-${++serial}`;
-      store.enqueueAgentRequest({ requestId, logical, destination: 'owner', replyTo: 'owner', content, origin: provenance.kind === 'owner' ? 'owner' : 'pal', provenance }, now);
+      store.enqueueAgentRequest({ requestId, logical, destination: 'owner', replyTo: 'owner', content, origin: provenance.kind === 'owner' ? 'owner' : 'heya', provenance }, now);
       store.prepare("UPDATE agent_requests SET status='sent',batchId=?,sessionRow=? WHERE requestId=?").run(batchId ?? requestId, row.id, requestId);
       return requestId;
     };
@@ -106,7 +106,7 @@ test('自动驾驶 1/5 · 默认弹卡，签核开启后登记放行，关闭立
   setLang('zh-Hans');
   assert.equal(rule.label, '开启任务自动驾驶');
   main.owner('请开一个任务');
-  const command = 'pal task start --autopilot --title 检查 检查工作';
+  const command = 'heya task start --autopilot --title 检查 检查工作';
   const payload = taskStartArgs(command.split(' ').slice(3), f.home)!;
   assert.equal((await main.rpc('task', payload)).ok, false);
   assert.equal((await f.card(main.bash(command), 'approve')).decision, 'allow');
@@ -133,7 +133,7 @@ test('自动驾驶 1/5 · 默认弹卡，签核开启后登记放行，关闭立
 test('总开关开启时，主会话按老板口语派任务会自动开启，显式参数仍需许可', async t => {
   const f = fixture(t), main = f.session('main'), parent = f.makeTask();
   setAutopilotDefault(f.home, true);
-  const command = 'pal task start --title 检查 检查工作';
+  const command = 'heya task start --title 检查 检查工作';
   const payload = taskStartArgs(command.split(' ').slice(3), f.home)!;
   const run = async (session: typeof main, expected: boolean) => {
     const started = await session.rpc('task', payload);
@@ -218,7 +218,7 @@ test('自动驾驶 2 · 合入、发布、外发、付款、密码库、sudo、�
   };
   for (const [ref, needsCard] of [['HEAD:default-custom', true], ['HEAD:refs/heads/stable', true], ['HEAD:topic', false]] as const)
     assert.equal(await gitPushNeedsApproval(['git', 'push', 'origin', ref], f.home, true, read), needsCard);
-  const close = await task.bash(`pal task close ${task.id} 完成`);
+  const close = await task.bash(`heya task close ${task.id} 完成`);
   assert.equal(close.reason, TASK_CLOSE_FROM_TASK);
   assert.equal(autopilotGrants(f.store.db, task.id).length, 0);
 });
@@ -304,8 +304,8 @@ esac
 
 function postToolUse(home: string, token: string, payload: Record<string, unknown>): Promise<void> {
   return new Promise((resolve, reject) => {
-    const hook = spawn('bin/pal-hook', ['PostToolUse'], { env: {
-      ...process.env, PAL_NODE: process.execPath, PAL_HOME: home, PAL_AGENT_TOKEN: token,
+    const hook = spawn('bin/heya-hook', ['PostToolUse'], { env: {
+      ...process.env, HEYA_NODE: process.execPath, HEYA_HOME: home, HEYA_AGENT_TOKEN: token,
     }, stdio: ['pipe', 'ignore', 'pipe'] });
     let stderr = '';
     hook.stderr.on('data', chunk => { stderr += chunk; });
@@ -558,7 +558,7 @@ test('自动驾驶 4 · 平时任务回报不触发 Bark', { timeout: 8000 }, as
   const f = fixture(t), task = f.makeTask(true);
   const notify = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 202 }));
   const app = new AppChannel({ store: f.store,
-    config: { port: 0, notify: { url: 'http://localhost/notify', source: 'pal', recipients: ['owner'] } },
+    config: { port: 0, notify: { url: 'http://localhost/notify', source: 'heya', recipients: ['owner'] } },
     now: () => NOW, startedAt: NOW });
   t.after(() => app.close());
   await app.start();
@@ -572,7 +572,7 @@ test('自动驾驶 4/5 · Heya 连着也发日报，签名开关回显，批量�
   let now = NOW;
   const sent: unknown[] = [], closed: number[] = [];
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => { sent.push(JSON.parse(String(init.body))); return new Response(null, { status: 202 }); });
-  const app = new AppChannel({ store: f.store, config: { port: 0, notify: { url: 'http://localhost/notify', source: 'pal', recipients: ['owner'] } },
+  const app = new AppChannel({ store: f.store, config: { port: 0, notify: { url: 'http://localhost/notify', source: 'heya', recipients: ['owner'] } },
     now: () => now, timezone: 'Asia/Jakarta', startedAt: NOW - 3_600_000,
     taskAction: async (id, action, cascade, closeBlock) => {
       assert.equal(action, 'close');
@@ -716,7 +716,7 @@ test('自动驾驶后台评审 · 重启重新开库后续扫，跳过派单前�
   const stale = join(reviewMarkerDir(f.home), 'a'.repeat(64));
   writeFileSync(stale, '');
   f.db.exec('ALTER TABLE autopilot_pending_reviews DROP COLUMN state');
-  const reopened = new Store(join(f.home, 'pal.db'));
+  const reopened = new Store(join(f.home, 'heya.db'));
   const stop = new AbortController();
   try {
     const deps = { ...f.deps, store: reopened, log: (line: string) => assert.fail(line) };
@@ -748,11 +748,11 @@ test('自动驾驶后台评审 · 普通任务和没有匹配准入的回调不�
   assert.equal(pendingReviewCaptures(enabled.db)[0]?.state, 'hook');
   const probe = join(enabled.home, 'probe-node');
   writeFileSync(probe, '#!/bin/sh\nexit 42\n', { mode: 0o700 });
-  const env = { ...process.env, PAL_HOME: enabled.home, PAL_AGENT_TOKEN: ordinary.task.token, PAL_NODE: probe };
+  const env = { ...process.env, HEYA_HOME: enabled.home, HEYA_AGENT_TOKEN: ordinary.task.token, HEYA_NODE: probe };
   const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'aiw review /tmp 30 order.md' } });
   mkdirSync(join(enabled.home, 'agent', 'round-checks'), { recursive: true });
-  assert.equal(spawnSync('bin/pal-hook', ['PostToolUse'], { env, input }).status, 0);
-  assert.equal(spawnSync('bin/pal-hook', ['PostToolUse'], { env: { ...env, PAL_AGENT_TOKEN: enabled.task.token }, input }).status, 42);
+  assert.equal(spawnSync('bin/heya-hook', ['PostToolUse'], { env, input }).status, 0);
+  assert.equal(spawnSync('bin/heya-hook', ['PostToolUse'], { env: { ...env, HEYA_AGENT_TOKEN: enabled.task.token }, input }).status, 42);
 });
 
 test('自动驾驶评审 · 任务关闭自动驾驶后立即清除待捕获标记', async t => {

@@ -24,7 +24,7 @@ import type { AppResponse } from '../src/channels/app/http.ts';
 const KEY = 'ghp_FAKEfake0123456789abcdefghijklmnop';
 const URL = 'https://example.com/list?keyword=rust&code=1';
 function fixture(t: TestContext, mask = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-privacy-final-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-privacy-final-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   if (mask) setPrivacyMask(home, true);
   store.setEventOutlets({ ownerUserId: 'owner' });
@@ -93,7 +93,7 @@ for (const state of ['active', 'none', 'ended']) for (const alternative of [fals
   router.admit({ id: 'reply', requestId: 'discord:reply', authorId: 'owner', dm: true, content: '继续整理' });
   await router.pump(); await router.pump(); await router.pump();
   const notices = f.store.db.prepare("SELECT content FROM outbox WHERE sourceReplyId LIKE 'privacy:%'").all();
-  assert.equal(notices.filter(r => String(r.content).includes('pal privacy-mask consent reset account:hosted')).length, 1);
+  assert.equal(notices.filter(r => String(r.content).includes('heya privacy-mask consent reset account:hosted')).length, 1);
   assert.deepEqual(sent, alternative ? ['own'] : []);
   if (!alternative) assert.equal(f.store.agentRequest('discord:reply')?.status, 'queued');
 });
@@ -108,7 +108,7 @@ for (const mode of ['brief', 'attach', 'remote', 'task']) test(`F3 1 MiB 以上�
     assert.ok(!output.includes(path)); assert.equal(readFileSync(path, 'utf8'), text);
   } else {
     const brief = join(f.home, 'brief.txt'); writeFileSync(brief, '整理资料');
-    const command = mode === 'remote' ? `pal computer dispatch peer free project ${path}`
+    const command = mode === 'remote' ? `heya computer dispatch peer free project ${path}`
       : `aiw free ${f.home} 600 ${mode === 'attach' ? brief + ' --attach big.txt' : path}`;
     const scan = scanDispatch(command, f.home, () => false, { maskSecrets: true });
     assert.equal(scan.action, 'pass'); assert.ok(!('unscanned' in scan) || !scan.unscanned?.length);

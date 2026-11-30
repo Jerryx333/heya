@@ -11,7 +11,7 @@ import { redact } from '../security/redact.ts';
 // The owner's tool family: `use` (use-family) on this Mac and on each
 // computer in computers.json, once a day. Only `use status --json` and `use upgrade
 // --check --json`: nothing is upgraded, that waits for the owner. The result is kept in
-// $PAL_HOME/toolkit.json for the App's Toolkit page (GET /api/toolkit); a tool that has
+// $HEYA_HOME/toolkit.json for the App's Toolkit page (GET /api/toolkit); a tool that has
 // a newer version gets one Bark per new version.
 export type ToolState = 'current' | 'behind' | 'pinned' | 'manual' | 'failed' | 'unknown';
 // A fork repository use-family merges from upstream (~/.config/use-family/forks).
@@ -43,7 +43,7 @@ function writeToolkit(home: string, toolkit: Toolkit): void {
 }
 
 const HOST = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$/;
-// This Mac by the name the other Macs reach it by (`pal computer sessions` records it),
+// This Mac by the name the other Macs reach it by (`heya computer sessions` records it),
 // else its host name; then every registered computer with a usable SSH host.
 export function toolkitMachines(home: string): ToolkitMachines {
   const computers = readRegistry(home).computers.filter(c => HOST.test(c.host));
@@ -208,7 +208,7 @@ export function toolkitDue(last: number | undefined, at: number, timezone: strin
 
 export type ToolkitWatchDeps = { home: string; timezone: string; log(line: string): void; run?: UseRun; now(): number; alert(lines: string[]): void };
 // The daemon's: one check at a time, the first two minutes after start; a check made
-// with `pal toolkit check` counts, and its upgrades are told on the next look.
+// with `heya toolkit check` counts, and its upgrades are told on the next look.
 export function toolkitWatcher(deps: ToolkitWatchDeps, startedAt: number): { tick(at: number): void } {
   let running = false, looked = 0;
   const tell = () => {
@@ -228,9 +228,9 @@ export function toolkitWatcher(deps: ToolkitWatchDeps, startedAt: number): { tic
   };
 }
 
-// `pal toolkit`: one line per tool, the machines side by side.
+// `heya toolkit`: one line per tool, the machines side by side.
 export function toolkitText(toolkit: Toolkit | undefined): string {
-  if (!toolkit) return '还没有检查过；daemon 每天检查一次，或运行 pal toolkit check';
+  if (!toolkit) return '还没有检查过；daemon 每天检查一次，或运行 heya toolkit check';
   const cell = (c: ToolCell | undefined) => !c ? '—' : `${c.version ?? '?'}${c.state === 'behind' ? ` → ${c.latest ?? '新版'}` : c.state === 'pinned' ? '（固定）'
     : c.state === 'current' ? '' : `（${c.state}）`}${c.fork?.state === 'behind' ? `（fork 落后 ${c.fork.behind ?? '?'}）` : ''}`;
   const head = toolkit.machines.map(m => `${m.name}：${m.checkedAt === null ? '没查成' : new Date(m.checkedAt).toISOString()}${m.error ? `（上次 ${m.error}）` : ''}`);

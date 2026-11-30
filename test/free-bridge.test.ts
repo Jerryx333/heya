@@ -83,12 +83,12 @@ test('upstreamError: says what it means, and that nothing paid was used', () => 
 });
 
 function homes(t: import('node:test').TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-free-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-free-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const home = join(root, 'home'), palHome = join(root, 'pal');
+  const home = join(root, 'home'), heyaHome = join(root, 'heya');
   const auth = FREE_SOURCES.xhz.authFile(home);
   mkdirSync(dirname(auth), { recursive: true });
-  return { home, palHome, auth, signIn: (token: string) => writeFileSync(auth, JSON.stringify({ access_token: token }), { mode: 0o600 }) };
+  return { home, heyaHome, auth, signIn: (token: string) => writeFileSync(auth, JSON.stringify({ access_token: token }), { mode: 0o600 }) };
 }
 
 test('readToken: afresh each time; a link, an empty token or a half file is no sign-in', t => {
@@ -117,9 +117,9 @@ async function bridge(t: import('node:test').TestContext, answer: (seen: Seen) =
     seen.push(s);
     return answer(s);
   }) as typeof fetch;
-  const b: Bridge = await startFreeBridge({ port: 0, home: h.home, palHome: h.palHome, fetch: fake, log: line => logs.push(line) });
+  const b: Bridge = await startFreeBridge({ port: 0, home: h.home, heyaHome: h.heyaHome, fetch: fake, log: line => logs.push(line) });
   t.after(() => b.close());
-  const key = bridgeKey(h.palHome);
+  const key = bridgeKey(h.heyaHome);
   const call = (body: unknown, headers: Record<string, string> = { 'x-api-key': key }, path = '/free/xhz/v1/messages') =>
     fetch(`http://127.0.0.1:${b.port}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
   return { ...h, seen, logs, key, call };
@@ -206,17 +206,17 @@ test('bridge: one request at a time goes to the source', async t => {
   assert.equal(most, 1);
 });
 
-test('pal init --free and the probe: the files are checked, not its word', async t => {
+test('heya init --free and the probe: the files are checked, not its word', async t => {
   const { init } = await import('../src/setup/init.ts');
   const { probeFree, PROBE_LINE } = await import('../src/free/probe.ts');
   const { readFileSync, writeFileSync: write } = await import('node:fs');
   const h = homes(t);
-  init(h.palHome, { agent: 'claude', home: h.home, port: 18790, free: 'xhz' });
-  const config = JSON.parse(readFileSync(join(h.palHome, 'config.json'), 'utf8'));
+  init(h.heyaHome, { agent: 'claude', home: h.home, port: 18790, free: 'xhz' });
+  const config = JSON.parse(readFileSync(join(h.heyaHome, 'config.json'), 'utf8'));
   assert.deepEqual({ ...config.accounts.main, apiKeyCommand: undefined }, { kind: 'api', label: '小浣熊 · 免费', agent: 'claude', free: 'xhz',
     baseUrl: 'http://127.0.0.1:18797/free/xhz', apiKeyCommand: undefined, smallModel: 'sn-sensenova-6-8-flash' });
   assert.equal(config.agent.model, 'sn-sensenova-6-8-flash');
-  assert.throws(() => init(join(h.palHome, 'x'), { agent: 'codex', home: h.home, free: 'xhz' }), /只给 Claude Code/);
+  assert.throws(() => init(join(h.heyaHome, 'x'), { agent: 'codex', home: h.home, free: 'xhz' }), /只给 Claude Code/);
   let seen: string[] = [];
   const honest = async (args: string[], cwd: string) => {
     seen = args;
@@ -225,21 +225,21 @@ test('pal init --free and the probe: the files are checked, not its word', async
     write(join(cwd, 'result.txt'), '4\n');
     return { code: 0, out: 'done' };
   };
-  assert.equal((await probeFree(h.palHome, honest)).ok, true);
-  assert.ok(readFileSync(join(h.palHome, 'free', 'probe-ok'), 'utf8'), 'the guide is done only with this');
+  assert.equal((await probeFree(h.heyaHome, honest)).ok, true);
+  assert.ok(readFileSync(join(h.heyaHome, 'free', 'probe-ok'), 'utf8'), 'the guide is done only with this');
   assert.deepEqual(seen.slice(0, 5), ['-p', '--tools', 'Read,Edit,Write', '--allowedTools', 'Read,Edit,Write']);
   const settings = JSON.parse(seen[seen.indexOf('--settings') + 1]!);
   assert.equal(settings.env.ANTHROPIC_BASE_URL, 'http://127.0.0.1:18797/free/xhz');
   assert.equal(settings.disableAllHooks, true);
   const boaster = async () => ({ code: 0, out: 'done, all good' });
-  assert.match(((await probeFree(h.palHome, boaster)) as { why: string }).why, /没有把文件改对/);
+  assert.match(((await probeFree(h.heyaHome, boaster)) as { why: string }).why, /没有把文件改对/);
   const signedOut = async () => ({ code: 1, out: 'API Error: 400 小浣熊还没登录：打开小浣熊用你的账号登录。' });
-  assert.match(((await probeFree(h.palHome, signedOut)) as { why: string }).why, /^小浣熊还没登录/);
+  assert.match(((await probeFree(h.heyaHome, signedOut)) as { why: string }).why, /^小浣熊还没登录/);
 });
 
 test('a free account goes only through the bridge, and the source\'s words stay out of a stream', async () => {
   const { validateAccounts } = await import('../src/config/accounts.ts');
-  const ok = { kind: 'api', agent: 'claude', label: '小浣熊 · 免费', free: 'xhz', baseUrl: 'http://127.0.0.1:8797/free/xhz', apiKeyCommand: ['/bin/cat', '/x/.pal/free/bridge-key'], smallModel: MODEL };
+  const ok = { kind: 'api', agent: 'claude', label: '小浣熊 · 免费', free: 'xhz', baseUrl: 'http://127.0.0.1:8797/free/xhz', apiKeyCommand: ['/bin/cat', '/x/.heya/free/bridge-key'], smallModel: MODEL };
   assert.equal(validateAccounts({ main: ok })!.main!.kind, 'api');
   for (const bad of [{ baseUrl: 'https://paid.example' }, { apiKeyCommand: ['/bin/echo', 'k'] }, { smallModel: 'paid-model' }, { baseUrl: 'http://127.0.0.1:8797/free/other' }])
     assert.throws(() => validateAccounts({ main: { ...ok, ...bad } }), /free bridge/, JSON.stringify(bad));

@@ -48,13 +48,13 @@ test('within one class the account written first leads; aiw never leads', () => 
 });
 
 test('a stored main stays when a subscription is added later', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-default-main-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-default-main-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const raw = (agents: Catalog) => ({ agents, agentCatalogVersion: 1 });
   initializeAgentChoices(home, raw({ claude: { label: 'Claude Code', runner: 'claude', accounts: { key: metered } } }));
   const later: Catalog = { claude: { label: 'Claude Code', runner: 'claude', accounts: { key: metered, sub: subscription } } };
   initializeAgentChoices(home, raw(later));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const m = readTeam(store, later).main;
     assert.equal(`${m.agent}/${m.account}`, 'claude/key');

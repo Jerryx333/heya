@@ -1,6 +1,6 @@
 // The 所有用户 page (, decisions /): every
 // Heya cloud account with its sign-in methods and devices, read only, on the
-// owner's own Mac. pal runs heya-relay's deploy/accounts.sh (config
+// owner's own Mac. heya runs heya-relay's deploy/accounts.sh (config
 // app.cloudUsers: that repository), which copies each node's op log over ssh
 // and folds it; the nodes open nothing new. GET /api/cloud/users[?fresh=1|?last=1].
 // A run takes 10–30 s, so ?last=1 answers at once with the last list

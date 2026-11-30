@@ -31,8 +31,8 @@ function signRequest(key: Key, draft: Draft = {}): SignedRequest {
   const timestamp = String(draft.timestamp ?? OPEN), nonce = draft.nonce ?? newNonce();
   const digest = createHash('sha256').update(body).digest('hex');
   const signature = sign('sha256', Buffer.from(signingString(method, path, timestamp, nonce, digest)), key.privateKey).toString('base64');
-  const headers: IncomingHttpHeaders = { 'x-pal-timestamp': timestamp, 'x-pal-nonce': nonce, 'x-pal-signature': signature };
-  if (draft.device !== undefined) headers['x-pal-device'] = draft.device;
+  const headers: IncomingHttpHeaders = { 'x-heya-timestamp': timestamp, 'x-heya-nonce': nonce, 'x-heya-signature': signature };
+  if (draft.device !== undefined) headers['x-heya-device'] = draft.device;
   return { method, path, headers, body };
 }
 
@@ -50,10 +50,10 @@ function setup(limits: { perKeyNonces?: number; totalNonces?: number } = {}) {
 }
 
 test('app auth: signing string matches the contract', () => {
-  assert.equal(SIGNATURE_VERSION, 'pal-app-v1');
+  assert.equal(SIGNATURE_VERSION, 'heya-app-v1');
   const empty = createHash('sha256').update('').digest('hex');
   assert.equal(signingString('GET', '/api/history?before=120&limit=50', '1792690000000', 'n0nce_value-12345', empty),
-    `pal-app-v1\nGET\n/api/history?before=120&limit=50\n1792690000000\nn0nce_value-12345\n${empty}`);
+    `heya-app-v1\nGET\n/api/history?before=120&limit=50\n1792690000000\nn0nce_value-12345\n${empty}`);
 });
 
 test('app auth: fixed key fingerprint and strict public key parsing', () => {
@@ -111,8 +111,8 @@ test('app auth: changing method, path, query, body, timestamp or nonce fails', (
     ['query dropped', request => { request.path = '/api/history'; }],
     ['body', request => { request.body = Buffer.from('{"a":2}'); }],
     ['empty body', request => { request.body = Buffer.alloc(0); }],
-    ['timestamp', request => { request.headers['x-pal-timestamp'] = String(OPEN + 1); }],
-    ['nonce', request => { request.headers['x-pal-nonce'] = newNonce(); }],
+    ['timestamp', request => { request.headers['x-heya-timestamp'] = String(OPEN + 1); }],
+    ['nonce', request => { request.headers['x-heya-nonce'] = newNonce(); }],
   ];
   for (const [name, change] of tampering) {
     const request = signRequest(key, draft);
@@ -178,7 +178,7 @@ test('app auth: a replayed nonce is rejected', () => {
   assert.equal(verifier.verify(request, lookup).ok, true);
   assert.deepEqual(verifier.verify(request, lookup), UNAUTHORIZED);
   // Re-signed with the same nonce over a different request.
-  const nonce = request.headers['x-pal-nonce'] as string;
+  const nonce = request.headers['x-heya-nonce'] as string;
   assert.deepEqual(verifier.verify(signRequest(key, { device: id, nonce, path: '/api/me' }), lookup), UNAUTHORIZED);
 });
 
@@ -236,30 +236,30 @@ test('app auth: missing or malformed headers are 401', () => {
   const { verifier, lookup, add } = setup();
   const { key, id } = add();
   const variants: [string, (headers: IncomingHttpHeaders) => void][] = [
-    ['no device', headers => { delete headers['x-pal-device']; }],
-    ['short device', headers => { headers['x-pal-device'] = id.slice(1); }],
-    ['long device', headers => { headers['x-pal-device'] = `${id}A`; }],
-    ['device charset', headers => { headers['x-pal-device'] = `${id.slice(1)}.`; }],
-    ['no timestamp', headers => { delete headers['x-pal-timestamp']; }],
-    ['timestamp letters', headers => { headers['x-pal-timestamp'] = `${OPEN}a`; }],
-    ['timestamp leading zero', headers => { headers['x-pal-timestamp'] = `0${OPEN}`; }],
-    ['timestamp decimal', headers => { headers['x-pal-timestamp'] = `${OPEN}.0`; }],
-    ['timestamp seconds', headers => { headers['x-pal-timestamp'] = String(Math.floor(OPEN / 1000)); }],
-    ['timestamp too long', headers => { headers['x-pal-timestamp'] = '9'.repeat(17); }],
-    ['no nonce', headers => { delete headers['x-pal-nonce']; }],
-    ['short nonce', headers => { headers['x-pal-nonce'] = 'a'.repeat(15); }],
-    ['long nonce', headers => { headers['x-pal-nonce'] = 'a'.repeat(65); }],
-    ['nonce charset', headers => { headers['x-pal-nonce'] = `${'a'.repeat(20)}+/`; }],
-    ['repeated nonce header', headers => { headers['x-pal-nonce'] = `${headers['x-pal-nonce']}, ${headers['x-pal-nonce']}`; }],
-    ['nonce array', headers => { headers['x-pal-nonce'] = [headers['x-pal-nonce'] as string]; }],
-    ['no signature', headers => { delete headers['x-pal-signature']; }],
-    ['empty signature', headers => { headers['x-pal-signature'] = ''; }],
-    ['signature not base64', headers => { headers['x-pal-signature'] = '*'.repeat(96); }],
-    ['signature base64url charset', headers => { headers['x-pal-signature'] = 'A-B_'.repeat(24); }],
-    ['signature extra padding', headers => { headers['x-pal-signature'] = `${headers['x-pal-signature']}=`; }],
-    ['signature too long', headers => { headers['x-pal-signature'] = 'A'.repeat(200); }],
-    ['signature too short', headers => { headers['x-pal-signature'] = 'MAYCAQE='; }],
-    ['wrong signature', headers => { headers['x-pal-signature'] = 'MAYCAQECAQE='; }],
+    ['no device', headers => { delete headers['x-heya-device']; }],
+    ['short device', headers => { headers['x-heya-device'] = id.slice(1); }],
+    ['long device', headers => { headers['x-heya-device'] = `${id}A`; }],
+    ['device charset', headers => { headers['x-heya-device'] = `${id.slice(1)}.`; }],
+    ['no timestamp', headers => { delete headers['x-heya-timestamp']; }],
+    ['timestamp letters', headers => { headers['x-heya-timestamp'] = `${OPEN}a`; }],
+    ['timestamp leading zero', headers => { headers['x-heya-timestamp'] = `0${OPEN}`; }],
+    ['timestamp decimal', headers => { headers['x-heya-timestamp'] = `${OPEN}.0`; }],
+    ['timestamp seconds', headers => { headers['x-heya-timestamp'] = String(Math.floor(OPEN / 1000)); }],
+    ['timestamp too long', headers => { headers['x-heya-timestamp'] = '9'.repeat(17); }],
+    ['no nonce', headers => { delete headers['x-heya-nonce']; }],
+    ['short nonce', headers => { headers['x-heya-nonce'] = 'a'.repeat(15); }],
+    ['long nonce', headers => { headers['x-heya-nonce'] = 'a'.repeat(65); }],
+    ['nonce charset', headers => { headers['x-heya-nonce'] = `${'a'.repeat(20)}+/`; }],
+    ['repeated nonce header', headers => { headers['x-heya-nonce'] = `${headers['x-heya-nonce']}, ${headers['x-heya-nonce']}`; }],
+    ['nonce array', headers => { headers['x-heya-nonce'] = [headers['x-heya-nonce'] as string]; }],
+    ['no signature', headers => { delete headers['x-heya-signature']; }],
+    ['empty signature', headers => { headers['x-heya-signature'] = ''; }],
+    ['signature not base64', headers => { headers['x-heya-signature'] = '*'.repeat(96); }],
+    ['signature base64url charset', headers => { headers['x-heya-signature'] = 'A-B_'.repeat(24); }],
+    ['signature extra padding', headers => { headers['x-heya-signature'] = `${headers['x-heya-signature']}=`; }],
+    ['signature too long', headers => { headers['x-heya-signature'] = 'A'.repeat(200); }],
+    ['signature too short', headers => { headers['x-heya-signature'] = 'MAYCAQE='; }],
+    ['wrong signature', headers => { headers['x-heya-signature'] = 'MAYCAQECAQE='; }],
   ];
   for (const [name, change] of variants) {
     const request = signRequest(key, { device: id });
@@ -288,7 +288,7 @@ test('app auth: verifyPairing uses the key from the body and counts nonces per f
   const second = newKey();
   assert.deepEqual(pair(second), { ok: true, fingerprint: fingerprint(second.publicKey) });
   const unsigned = signRequest(second, { method: 'POST', path: '/api/pair' });
-  delete unsigned.headers['x-pal-signature'];
+  delete unsigned.headers['x-heya-signature'];
   assert.deepEqual(verifier.verifyPairing(unsigned, second.publicKey), UNAUTHORIZED);
   assert.deepEqual(pair(second, second.publicKey, { timestamp: clock.now - 60_001 }), UNAUTHORIZED);
   clock.now = STARTED + 30_000;
@@ -328,13 +328,13 @@ test('app auth: results and errors never carry keys, signatures, nonces or bodie
   const run = (draft: Draft, change?: (request: SignedRequest) => void) => {
     const request = signRequest(key, { device: id, method: 'POST', path: '/api/messages', body, ...draft });
     change?.(request);
-    seen.push(request.headers['x-pal-nonce'] as string, request.headers['x-pal-signature'] as string);
+    seen.push(request.headers['x-heya-nonce'] as string, request.headers['x-heya-signature'] as string);
     results.push(verifier.verify(request, lookup), verifier.verifyPairing(request, key.publicKey));
   };
   run({});
   run({}, request => { request.body = Buffer.from('{"text":"other"}'); });
   run({ timestamp: OPEN + 61_000 });
-  run({}, request => { request.headers['x-pal-nonce'] = 'short'; });
+  run({}, request => { request.headers['x-heya-nonce'] = 'short'; });
   clock.now = STARTED + 1_000;
   run({ timestamp: clock.now });
   assert.equal(results.length, 10);

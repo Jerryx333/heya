@@ -6,12 +6,12 @@ import { execFileSync } from 'node:child_process';
 
 const baselinePath = 'scripts/prompt-baseline.json';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const home = mkdtempSync(join(tmpdir(), 'pal-prompt-limit-'));
-process.env.PAL_HOME = home;
+const home = mkdtempSync(join(tmpdir(), 'heya-prompt-limit-'));
+process.env.HEYA_HOME = home;
 
 try {
   const { configurePersonal } = await import('../src/agent/personal.ts');
-  const { palBin, repoSyncBin, taskPrompt } = await import('../src/agent/task-paragraphs.ts');
+  const { heyaBin, repoSyncBin, taskPrompt } = await import('../src/agent/task-paragraphs.ts');
   const { lockedPrompt } = await import('../src/agent/task-lock.ts');
   const { HANDSOFF_PROMPT } = await import('../src/agent/handsoff-flag.ts');
   const { tierSteps } = await import('../src/agent/task-rules.ts');
@@ -25,15 +25,15 @@ try {
     dispatched: taskPrompt(2, body, allow, spec, true, false, [], true, 1),
     handsoff: taskPrompt(3, body, undefined, spec, true, false, [], true, 1, true) + HANDSOFF_PROMPT,
     locked: lockedPrompt(4, body, { makers: ['anthropic'] }, ['agent-a'], spec, true, []),
-    small: tierSteps('small', '/repo/bin/pal'),
-    simple: tierSteps('simple', '/repo/bin/pal'),
-    complex: tierSteps('complex', '/repo/bin/pal'),
+    small: tierSteps('small', '/repo/bin/heya'),
+    simple: tierSteps('simple', '/repo/bin/heya'),
+    complex: tierSteps('complex', '/repo/bin/heya'),
     handsoffAppendix: HANDSOFF_PROMPT,
     main: mainParagraphs('/repo'),
   };
   // A checkout's absolute path is installation data. Use a fixed fake path for measurement.
   const lengths = Object.fromEntries(Object.entries(samples).map(([name, prompt]) =>
-    [name, [...prompt.replaceAll(palBin, '/repo/bin/pal').replaceAll(repoSyncBin, '/repo/bin/repo-sync')].length]));
+    [name, [...prompt.replaceAll(heyaBin, '/repo/bin/heya').replaceAll(repoSyncBin, '/repo/bin/repo-sync')].length]));
   const args = process.argv.slice(2);
   const baselineRoot = args[0] === '--root' ? args[1]! : root;
   const path = join(baselineRoot, baselinePath);

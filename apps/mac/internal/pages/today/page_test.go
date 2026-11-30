@@ -8,7 +8,7 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"math"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"strings"
 	"testing"
 	"time"
@@ -16,14 +16,14 @@ import (
 
 type testHost struct {
 	now  func() time.Time
-	read func(context.Context) (palapi.TodayView, error)
+	read func(context.Context) (heyaapi.TodayView, error)
 }
 
 func (h *testHost) Now() time.Time                                          { return h.now() }
 func (*testHost) Context() context.Context                                  { return context.Background() }
 func (*testHost) Run(work func())                                           { work() }
 func (*testHost) Update(apply func())                                       { apply() }
-func (h *testHost) ReadToday(ctx context.Context) (palapi.TodayView, error) { return h.read(ctx) }
+func (h *testHost) ReadToday(ctx context.Context) (heyaapi.TodayView, error) { return h.read(ctx) }
 
 // Numbers and cells transcribed from C1.html (2026-11-18), with sub-minute
 // inactive agents merged into Other as the current /app/today contract requires.
@@ -31,9 +31,9 @@ func (h *testHost) ReadToday(ctx context.Context) (palapi.TodayView, error) { re
 //go:embed testdata/today-c1.json
 var todayC1 []byte
 
-func todayFixture(t *testing.T) palapi.TodayView {
+func todayFixture(t *testing.T) heyaapi.TodayView {
 	t.Helper()
-	var v palapi.TodayView
+	var v heyaapi.TodayView
 	if err := json.Unmarshal(todayC1, &v); err != nil {
 		t.Fatal(err)
 	}
@@ -42,9 +42,9 @@ func todayFixture(t *testing.T) palapi.TodayView {
 
 func TestTodayPendingRefreshBounded(t *testing.T) {
 	v := todayFixture(t)
-	v.Machines = []palapi.TodayMachine{{Name: "one", Why: "pending"}, {Name: "two", Why: "pending"}, {Name: "three", Why: "pending"}}
+	v.Machines = []heyaapi.TodayMachine{{Name: "one", Why: "pending"}, {Name: "two", Why: "pending"}, {Name: "three", Why: "pending"}}
 	reads := 0
-	api := &testHost{read: func(context.Context) (palapi.TodayView, error) { reads++; return v, nil }}
+	api := &testHost{read: func(context.Context) (heyaapi.TodayView, error) { reads++; return v, nil }}
 	host := api
 	h := New(host)
 	now := time.UnixMilli(v.To)
@@ -98,7 +98,7 @@ func TestTodayPendingRefreshBounded(t *testing.T) {
 	if !h.next.Equal(now.Add(3500 * time.Millisecond)) {
 		t.Fatal("reopening did not reset retries")
 	}
-	v.Machines[2] = palapi.TodayMachine{Name: "three", OK: true, AsOf: v.To}
+	v.Machines[2] = heyaapi.TodayMachine{Name: "three", OK: true, AsOf: v.To}
 	now = now.Add(3500 * time.Millisecond)
 	h.Refresh(now)
 	if !h.data.Machines[2].OK || !h.next.Equal(now.Add(time.Minute)) {
@@ -108,7 +108,7 @@ func TestTodayPendingRefreshBounded(t *testing.T) {
 	h.pendingRetries = todayPendingLimit
 	now = now.Add(time.Minute)
 	h.Refresh(now)
-	v.Machines[2] = palapi.TodayMachine{Name: "three", Why: "pending"}
+	v.Machines[2] = heyaapi.TodayMachine{Name: "three", Why: "pending"}
 	now = now.Add(time.Minute)
 	h.Refresh(now)
 	if !h.next.Equal(now.Add(3500 * time.Millisecond)) {
@@ -126,12 +126,12 @@ func TestTodayPendingRefreshBounded(t *testing.T) {
 
 func TestTodayFailedRefreshSharesPendingBudget(t *testing.T) {
 	v := todayFixture(t)
-	v.Machines = []palapi.TodayMachine{{Name: "peer", Why: "pending"}}
+	v.Machines = []heyaapi.TodayMachine{{Name: "peer", Why: "pending"}}
 	reads, fail := 0, false
-	api := &testHost{read: func(context.Context) (palapi.TodayView, error) {
+	api := &testHost{read: func(context.Context) (heyaapi.TodayView, error) {
 		reads++
 		if fail {
-			return palapi.TodayView{}, errors.New("disconnected")
+			return heyaapi.TodayView{}, errors.New("disconnected")
 		}
 		return v, nil
 	}}
@@ -169,7 +169,7 @@ func TestTodayFailedRefreshSharesPendingBudget(t *testing.T) {
 	}
 	// 成功且没有 pending 才清零；之后失败重新获得补拉预算。
 	fail = false
-	v.Machines[0] = palapi.TodayMachine{Name: "peer", OK: true, AsOf: v.To}
+	v.Machines[0] = heyaapi.TodayMachine{Name: "peer", OK: true, AsOf: v.To}
 	now = now.Add(time.Minute)
 	h.Refresh(now)
 	if h.failed || h.pendingRetries != 0 || !h.next.Equal(now.Add(time.Minute)) {
@@ -192,9 +192,9 @@ func TestTodayFailedRefreshSharesPendingBudget(t *testing.T) {
 	if h.ready || !h.failed || !h.next.Equal(now.Add(3500*time.Millisecond)) {
 		t.Fatal("initial failure did not retry")
 	}
-	host.read = func(context.Context) (palapi.TodayView, error) {
+	host.read = func(context.Context) (heyaapi.TodayView, error) {
 		h.Left()
-		return palapi.TodayView{}, errors.New("late failure")
+		return heyaapi.TodayView{}, errors.New("late failure")
 	}
 	now = now.Add(3500 * time.Millisecond)
 	h.Refresh(now)
@@ -230,7 +230,7 @@ func TestTodayTooltipAndKeyboard(t *testing.T) {
 	if got := todayTip(v.Rings[1], 44); got != "Codex · 11:00–11:15\n干了 50 分\n任务 #1124、#1125" {
 		t.Fatal(got)
 	}
-	if got := todayTip(palapi.TodayRing{Name: "Codex"}, 1); got != "Codex · 00:15–00:30 · 没干活" {
+	if got := todayTip(heyaapi.TodayRing{Name: "Codex"}, 1); got != "Codex · 00:15–00:30 · 没干活" {
 		t.Fatal(got)
 	}
 	if got := todayTip(v.Rings[0], 0); !strings.Contains(got, "等你批准 11 分") {
@@ -296,7 +296,7 @@ func TestTodayOtherComputerTasks(t *testing.T) {
 func TestTodayRefreshLifecycle(t *testing.T) {
 	v := todayFixture(t)
 	reads := 0
-	api := &testHost{read: func(context.Context) (palapi.TodayView, error) { reads++; return v, nil }}
+	api := &testHost{read: func(context.Context) (heyaapi.TodayView, error) { reads++; return v, nil }}
 	host := api
 	h := New(host)
 	now := time.UnixMilli(v.To)
@@ -324,7 +324,7 @@ func TestTodayRefreshLifecycle(t *testing.T) {
 	// A slow old call returns after an activation's new call has landed.
 	h.Enter()
 	calls := 0
-	host.read = func(ctx context.Context) (palapi.TodayView, error) {
+	host.read = func(ctx context.Context) (heyaapi.TodayView, error) {
 		calls++
 		out := v
 		if calls == 1 {
@@ -340,7 +340,7 @@ func TestTodayRefreshLifecycle(t *testing.T) {
 	if h.data.UpdatedAt != 2 {
 		t.Fatal("late response replaced newer data")
 	}
-	host.read = func(context.Context) (palapi.TodayView, error) {
+	host.read = func(context.Context) (heyaapi.TodayView, error) {
 		h.Left()
 		out := v
 		out.UpdatedAt = 3
@@ -370,7 +370,7 @@ func TestTodayDurationLevelsAndEmpty(t *testing.T) {
 	if math.Abs(todayTotal(v.Rings[0])-16707180) > 1 || v.Heya.WorkMs != 16706700 {
 		t.Fatal("fixture changed from C1 source values")
 	}
-	if todayExtra(palapi.TodayResults{}) != "" {
+	if todayExtra(heyaapi.TodayResults{}) != "" {
 		t.Fatal("zero extras shown")
 	}
 }

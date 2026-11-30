@@ -19,8 +19,8 @@ import { eventJson } from '../src/channels/app/event-json.ts';
 
 const SECRET = 'fake-notify-secret-a61b', RECIPIENT = 'fake-private-recipient-a61b';
 async function setup(t: TestContext, alerts: () => unknown[] = () => []) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-notify-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-notify-'));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   const requests: Record<string, any>[] = [], logs: string[] = [];
   let taskReads = 0;
@@ -35,7 +35,7 @@ async function setup(t: TestContext, alerts: () => unknown[] = () => []) {
   const address = server.address(); assert.ok(address && typeof address !== 'string');
   const url = `http://127.0.0.1:${address.port}/api/events`;
   rememberSecret(SECRET);
-  const channel = new AppChannel({ store, config: { port: 0, notify: { url, recipients: [RECIPIENT], source: 'pal' } }, alerts,
+  const channel = new AppChannel({ store, config: { port: 0, notify: { url, recipients: [RECIPIENT], source: 'heya' } }, alerts,
     startedAt: Date.now() - 120_000, statusMs: 60_000, taskData: () => { taskReads++; return taskData(store.agentTasksListed(0)); }, log: line => logs.push(line) });
   const port = await channel.start();
   t.after(async () => {
@@ -57,7 +57,7 @@ test('notify: config validates loopback, optional section, source and private er
   const base = { agent: { kind: 'claude', runtime: 'hc' }, model: { provider: 'faux', responses: [] }, discord: { transport: 'file', ownerUserId: 'owner', inbox: join(f.home, 'in'), outbox: join(f.home, 'out') } };
   const load = (notify: unknown) => { writeFileSync(join(f.home, 'config.json'), JSON.stringify({ ...base, app: { port: 8787, notify } })); return readConfig(f.home).app; };
   assert.deepEqual(load(undefined), { port: 8787 });
-  for (const url of ['http://127.0.0.1:8610/api/events', 'http://[::1]:8610/api/events']) for (const source of ['pal', 'knowledge']) {
+  for (const url of ['http://127.0.0.1:8610/api/events', 'http://[::1]:8610/api/events']) for (const source of ['heya', 'knowledge']) {
     assert.deepEqual(load({ url, source, recipients: [RECIPIENT, RECIPIENT + "-phone2"] })?.notify, { url, source, recipients: [RECIPIENT, RECIPIENT + "-phone2"] });
   }
   for (const notify of [null, [], SECRET, { url: SECRET, source: 'knowledge', recipients: [RECIPIENT, RECIPIENT + "-phone2"] },

@@ -88,7 +88,7 @@ test('暂停、能力、隐私与锁定硬限制：顺序里跳过，不替换�
   }
   for (const reason of ['未登记', '锁定不允许']) assert.match(pickWork({ ...input, order: ['cheap'], blocked: () => reason }).message, new RegExp(reason));
   const none = pickWork({ ...input, order: ['strong'], roster: { ...input.roster, models: [model('strong', 'other', { canWrite: false })] } });
-  assert.equal(none.candidates.length, 0); assert.match(none.message, /所需能力不具备/); assert.match(none.message, /pal task self/);
+  assert.equal(none.candidates.length, 0); assert.match(none.message, /所需能力不具备/); assert.match(none.message, /heya task self/);
 });
 test('评审底线开着时相对于工作单执行异厂商；关着时不比厂商；缺执行记录不能推荐', () => {
   const input = pure(), order = ['cheap', 'peer'];
@@ -96,7 +96,7 @@ test('评审底线开着时相对于工作单执行异厂商；关着时不比�
   assert.equal(pickWork({ ...input, lane: 'review', review: true, crossVendor: true, order, writerMaker: 'third' }).candidates.length, 1);
   assert.equal(pickWork({ ...input, lane: 'review', review: true, crossVendor: true, order, writerMaker: 'third' }).candidates[0]?.seat, 'cheap');
   assert.equal(pickWork({ ...input, lane: 'review', review: true, crossVendor: false, order, writerMaker: 'third' }).candidates[0]?.seat, 'cheap');
-  assert.match(pickWork({ ...input, lane: 'review', review: true, crossVendor: true, order }).message, /评审要先 pal task order --run 登记执行座位/);
+  assert.match(pickWork({ ...input, lane: 'review', review: true, crossVendor: true, order }).message, /评审要先 heya task order --run 登记执行座位/);
 });
 test('追加回原执行；同一条验收两次不过换顺序里的下一个；上次不可用也往下换', () => {
   const input = pure(), order = ['cheap', 'steady', 'strong'], previous = { seat: 'cheap', failures: 1 };
@@ -104,7 +104,7 @@ test('追加回原执行；同一条验收两次不过换顺序里的下一个�
   assert.equal(again.candidates[0]?.seat, 'cheap'); assert.equal(again.continued, true); assert.match(again.message, /追加交回同一执行/);
   const next = pickWork({ ...input, order, previous: { ...previous, failures: 2 } });
   assert.equal(next.candidates[0]?.seat, 'steady'); assert.match(next.message, /顺序里的下一个/); assert.match(next.message, /笔记/);
-  assert.match(pickWork({ ...input, order, previous: { seat: 'strong', failures: 2 } }).message, /pal task self/);
+  assert.match(pickWork({ ...input, order, previous: { seat: 'strong', failures: 2 } }).message, /heya task self/);
   // 上次执行现在用不了：只往后换，不退回它前面的（前面的可能正是这一单换下来的）。
   const broke = pickWork({ ...input, order, previous: { seat: 'steady', failures: 0 }, failed: new Set(['steady']) });
   assert.deepEqual(broke.candidates.map(item => item.seat), ['strong']); assert.match(broke.message, /上次执行不可用，换到顺序里的下一个/);
@@ -158,13 +158,13 @@ function taskAiw() {
 
 async function fixture(t: TestContext, on = true, allow?: string) {
   const f = catalogFixture(t, { catalog, main: pLead, aliases: { lead: pLead, cheap: pCheap, steady: pSteady, strong: pStrong }, aiw: taskAiw(), stateInSubdir: true });
-  const { home, palHome, store, seats } = f, token = '8'.repeat(64);
+  const { home, heyaHome, store, seats } = f, token = '8'.repeat(64);
   const aiwConfig = f.aiwConfig, aiwPublicConfig = join(home, 'public.json');
   const table = taskAiw();
   writeFileSync(aiwPublicConfig, JSON.stringify({ seats: {}, fallback: {} }));
   const roles = { write: ['cheap', 'steady', 'strong'], review: ['lead', 'strong'], draft: ['cheap'] };
   writePolicy(store, { ...defaultPolicy(), fallback: roles }, 1);
-  setHandsoff(palHome, on);
+  setHandsoff(heyaHome, on);
   let classified = 0;
   const created = await startTask({ title: '排序', prompt: '修排序', seat: 'lead', ...(allow ? { allow } : {}) }, {
     store, seats, seatRoles: roles, defaultCwd: home, kinds: ['claude', 'codex'], now: () => 1, poke() {}, destination: () => 'owner',
@@ -190,14 +190,14 @@ async function fixture(t: TestContext, on = true, allow?: string) {
     tool_input: { command: `aiw ${seat} ${home} 30 ${order.path} ${suffix}` } } }, new AbortController().signal);
   const dispatchCommand = (command: string) => server.handle({ v: 1, op: 'pretool', token, payload: { session_id: 'test-session', tool_name: 'Bash', tool_use_id: 'dispatch', cwd: home,
     tool_input: { command } } }, new AbortController().signal);
-  return { home, palHome, store, task, session, seats, deps, table, order, pick, run, result, dispatch, dispatchCommand, call, classified: () => classified };
+  return { home, heyaHome, store, task, session, seats, deps, table, order, pick, run, result, dispatch, dispatchCommand, call, classified: () => classified };
 }
 test('开关打开不预选、不分类；关闭保留旧分工；手动只记点名那一栏', async t => {
   const f = await fixture(t);
   assert.deepEqual(JSON.parse(f.task.allow!), { write: null, review: null, draft: null });
   await new Promise(resolve => setImmediate(resolve)); assert.equal(f.classified(), 0); assert.equal(f.task.pick, null);
   const content = String(f.store.prepare('SELECT content FROM agent_requests WHERE logical=?').get(f.session.logical)?.content);
-  assert.match(content, /pal task pick --order <编号>（跨工作区加 --dir <绝对路径>）/);
+  assert.match(content, /heya task pick --order <编号>（跨工作区加 --dir <绝对路径>）/);
   assert.doesNotMatch(content, /这一单可以派给|开任务时.*选的派单/);
   const old = await fixture(t, false);
   assert.equal(JSON.parse(old.task.allow!).write.split('+')[0], transport('cheap')); assert.equal(old.pick().error, 'pick-inactive');
@@ -214,8 +214,8 @@ test('开关打开不预选、不分类；关闭保留旧分工；手动只记�
 test('真守卫：无预选能派名单外；关闭开关恢复限制；暂停、停用、锁定仍拒绝', async t => {
   const f = await fixture(t);
   assert.equal((await f.dispatch('steady')).decision, 'allow');
-  setHandsoff(f.palHome, false); assert.equal((await f.dispatch('steady')).decision, 'deny');
-  setHandsoff(f.palHome, true);
+  setHandsoff(f.heyaHome, false); assert.equal((await f.dispatch('steady')).decision, 'deny');
+  setHandsoff(f.heyaHome, true);
   setPause(f.store, `model:${pickKey(pSteady)}`, true, 3); assert.equal((await f.dispatch('steady')).decision, 'deny');
   setPause(f.store, `model:${pickKey(pSteady)}`, false, 3);
   const changed = JSON.parse(readFileSync(f.deps.aiwConfig, 'utf8')); changed.seats.steady.disabled = true;
@@ -226,7 +226,7 @@ test('真守卫：无预选能派名单外；关闭开关恢复限制；暂停�
   const restricted = await fixture(t);
   setTaskLock(restricted.store.db, restricted.task.id, { makers: ['openai'] }, 3);
   assert.equal((await restricted.dispatch('steady', '--no-fallback --no-findings')).decision, 'deny');
-  const old = await fixture(t, false); setHandsoff(old.palHome, true);
+  const old = await fixture(t, false); setHandsoff(old.heyaHome, true);
   // It is not registered, so its own list still limits it (a task from before handsoff on).
   old.store.prepare('UPDATE agent_tasks SET allow=? WHERE id=?').run(JSON.stringify({ write: transport('cheap'), review: null, draft: null }), old.task.id);
   assert.equal((await old.dispatch('steady')).decision, 'deny', '开启不追溯旧任务');
@@ -253,7 +253,7 @@ test('工作单端到端：登记实际运行、持久化、同条两次 fail �
   const order = taskOrders(f.store.db, f.task.id)[0]!;
   assert.equal(executionHistory(f.store.db, order).failures, 0);
   assert.equal(orderRuns(f.store.db, order.id).length, 4);
-  const again = new Store(join(f.palHome, 'pal.db'));
+  const again = new Store(join(f.heyaHome, 'heya.db'));
   try { assert.equal(orderRuns(again.db, order.id).length, 4); } finally { again.close(); }
   assert.equal(taskPickCommand(f.deps, { ...f.session, logical: 'main' }, { action: 'pick' }).error, 'not-task');
   const listed = taskOrderCommand(f.store, f.session, { action: 'order', list: true }, 3);
@@ -350,7 +350,7 @@ test('跨工作区 pick --dir 导出附件，生成的命令通过真实守卫',
   f.seats.cheap!.private = false;
   const picked = f.pick({ dir });
   assert.equal(picked.ok, true);
-  assert.equal(String(picked.attachment), join(dir, `.pal-order-${f.order.id}-run-1.md`));
+  assert.equal(String(picked.attachment), join(dir, `.heya-order-${f.order.id}-run-1.md`));
   assert.equal(readFileSync(String(picked.attachment), 'utf8'), '执行输出');
   const command = (picked.commands as string[])[0]!;
   assert.ok(command.includes(`'${dir}'`));
@@ -374,7 +374,7 @@ test('漏传 --dir 后改派单目录：可信导出自动复制，修正路径�
   assert.equal(response.result, 'dispatch-shape');
   assert.equal(response.executed, false);
   assert.deepEqual(response.repair, { scope: 'exported-attachment-path-only', maxRetries: 1 });
-  const target = join(dir, `.pal-order-${f.order.id}-run-1.md`);
+  const target = join(dir, `.heya-order-${f.order.id}-run-1.md`);
   assert.equal(readFileSync(target, 'utf8'), '执行输出');
   assert.match(refusalReason(response, ''), /--dir/);
   assert.doesNotMatch(refusalReason(response, ''), /不授予重试|不许重试|立即停止/);
@@ -387,7 +387,7 @@ test('漏传 --dir 后改派单目录：可信导出自动复制，修正路径�
 test('附件仅认本任务的导出记录和摘要，伪造、改写、符号链接和目标冲突不复制', async t => {
   const f = await fixture(t), dir = join(f.home, 'worktree');
   mkdirSync(dir); await f.run('cheap', 'r1'); f.seats.cheap!.private = false;
-  const picked = f.pick(), source = String(picked.attachment), target = join(dir, `.pal-order-${f.order.id}-run-1.md`);
+  const picked = f.pick(), source = String(picked.attachment), target = join(dir, `.heya-order-${f.order.id}-run-1.md`);
   const command = (picked.commands as string[])[0]!.replace(`'${f.home}'`, `'${dir}'`);
   const refused = async () => assert.equal((await f.dispatchCommand(command)).result, 'dispatch-unreadable');
   writeFileSync(source, '改过'); await refused();
@@ -398,7 +398,7 @@ test('附件仅认本任务的导出记录和摘要，伪造、改写、符号�
   writeFileSync(source, '执行输出');
   f.store.prepare('UPDATE task_order_attachments SET taskId=?').run(f.task.id + 100);
   await refused();
-  assert.equal((await f.dispatchCommand(command.replace(source, join(f.home, '.pal-order-999-run-1.md')))).decision, 'deny');
+  assert.equal((await f.dispatchCommand(command.replace(source, join(f.home, '.heya-order-999-run-1.md')))).decision, 'deny');
 });
 test('复制后的附件仍扫描密钥，未给 --dir 不放宽内容门禁', async t => {
   const f = await fixture(t), dir = join(f.home, 'worktree');
@@ -425,7 +425,7 @@ test('第二轮 4：pick 和运行登记均支持有效表独有的可写座位'
     table.seats[transportName(pStrong, use)].disabled = true;
   }
   writeFileSync(f.deps.aiwConfig, JSON.stringify(table));
-  assert.match(String(f.pick().message), /pal task self/);
+  assert.match(String(f.pick().message), /heya task self/);
 });
 test('第二轮 7：执行验收跨过评审行，评审验收显式选择', async t => {
   const f = await fixture(t);
@@ -482,7 +482,7 @@ test('导出写入 git common info/exclude，重复导出不重复追加', async
   writeFileSync(exclude, '# 保留原内容');
   await f.run('cheap', 'r1');
   const picked = f.pick(); f.pick();
-  assert.equal(readFileSync(exclude, 'utf8'), '# 保留原内容\n.pal-order-*\n');
+  assert.equal(readFileSync(exclude, 'utf8'), '# 保留原内容\n.heya-order-*\n');
   assert.ok(git('check-ignore', String(picked.attachment)).trim());
 });
 test('pick 提示占用任务与工作树或只读建议，只读和自由任务不误报', async t => {
@@ -508,31 +508,31 @@ test('导出记录绑定 orderId/runId，改名的相同内容不能由守卫代
   const f = await fixture(t), dir = join(f.home, 'worktree'); mkdirSync(dir); f.seats.cheap!.private = false;
   await f.run('cheap', 'r1');
   const picked = f.pick(), source = String(picked.attachment);
-  const fake = join(f.home, '.pal-order-999-run-999.md'); writeFileSync(fake, '执行输出');
+  const fake = join(f.home, '.heya-order-999-run-999.md'); writeFileSync(fake, '执行输出');
   f.store.db.prepare('UPDATE task_order_attachments SET path=?').run(fake);
   const command = (picked.commands as string[])[0]!.replace(`'${f.home}'`, `'${dir}'`).replace(source, fake);
   assert.equal((await f.dispatchCommand(command)).result, 'dispatch-unreadable');
 });
 test('旧摘要记录不为任意同名文件提供复制资格', async t => {
   const f = await fixture(t), dir = join(f.home, 'worktree'); mkdirSync(dir); f.seats.cheap!.private = false;
-  const source = join(f.home, '.pal-order-99-run-99.md'); writeFileSync(source, '任意内容');
+  const source = join(f.home, '.heya-order-99-run-99.md'); writeFileSync(source, '任意内容');
   f.store.db.exec('CREATE TABLE task_order_attachments (taskId INTEGER, path TEXT, digest TEXT, PRIMARY KEY(taskId,path))');
   f.store.db.prepare('INSERT INTO task_order_attachments VALUES(?,?,?)').run(f.task.id, source, createHash('sha256').update('任意内容').digest('hex'));
   const response = await f.dispatchCommand(`aiw cheap '${dir}' 1200 '${f.order.path}' --attach '${source}' --no-fallback`);
   assert.equal(response.result, 'dispatch-unreadable');
 });
-test('pick --dir 拒绝 PAL_HOME、子目录及指向它的链接，允许相似前缀', async t => {
-  const f = await fixture(t), pal = join(f.home, '.pal'), link = join(f.home, 'alias');
-  symlinkSync(pal, link);
-  for (const dir of [pal, join(pal, 'agent'), link]) assert.equal(f.pick({ dir }).error, 'pick-dir-private');
-  const dir = join(f.home, '.pal-other'); mkdirSync(dir);
+test('pick --dir 拒绝 HEYA_HOME、子目录及指向它的链接，允许相似前缀', async t => {
+  const f = await fixture(t), heya = join(f.home, '.heya'), link = join(f.home, 'alias');
+  symlinkSync(heya, link);
+  for (const dir of [heya, join(heya, 'agent'), link]) assert.equal(f.pick({ dir }).error, 'pick-dir-private');
+  const dir = join(f.home, '.heya-other'); mkdirSync(dir);
   assert.equal(f.pick({ dir }).ok, true);
 });
 
 test('旧表经重新导出补齐编号；已有摘要不被覆盖', async t => {
   const f = await fixture(t); await f.run('cheap', 'r1');
   f.store.db.exec('CREATE TABLE task_order_attachments (taskId INTEGER, path TEXT, digest TEXT, PRIMARY KEY(taskId,path))');
-  const source = join(f.home, `.pal-order-${f.order.id}-run-1.md`), digest = createHash('sha256').update('执行输出').digest('hex');
+  const source = join(f.home, `.heya-order-${f.order.id}-run-1.md`), digest = createHash('sha256').update('执行输出').digest('hex');
   writeFileSync(source, '执行输出');
   f.store.db.prepare('INSERT INTO task_order_attachments VALUES(?,?,?)').run(f.task.id, source, digest);
   assert.equal(f.pick().attachment, source);
@@ -540,7 +540,7 @@ test('旧表经重新导出补齐编号；已有摘要不被覆盖', async t => 
   assert.equal(row.orderId, f.order.id); assert.equal(row.runId, 1); assert.equal(row.digest, digest);
 });
 test('显式私有目录被拒，默认目录仍沿用任务登记目录', async t => {
-  const f = await fixture(t), dir = join(f.home, '.pal', 'agent');
+  const f = await fixture(t), dir = join(f.home, '.heya', 'agent');
   f.store.db.prepare('UPDATE agent_tasks SET cwd=? WHERE id=?').run(dir, f.task.id);
   assert.equal(f.pick({ dir }).error, 'pick-dir-private');
   assert.equal(f.pick().ok, true);
@@ -681,7 +681,7 @@ test('底线开时评审缺执行记录提示先登记；同厂商单独写明�
   const input = { ...pure(), lane: 'review' as const, need: [], review: true, order: ['cheap', 'peer'] };
   const missing = pickWork({ ...input, crossVendor: true });
   assert.equal(missing.candidates.length, 0);
-  assert.match(missing.message, /评审要先 pal task order --run 登记执行座位/);
+  assert.match(missing.message, /评审要先 heya task order --run 登记执行座位/);
   const same = pickWork({ ...input, crossVendor: true, writerMaker: 'other' });
   assert.ok(same.excluded.some(item => item.seat === 'cheap' && /同厂商/.test(item.reason)));
   assert.deepEqual(same.candidates.map(item => item.seat), ['peer']);
@@ -785,9 +785,9 @@ test('预检：--no-net 透传、补做不重置同条失败、无法写版本�
   other.store.db.exec('PRAGMA query_only=OFF');
 });
 
-test('A：pick 对私密路径和实际 PAL_HOME 不带 deliver，保留补做项', async t => {
+test('A：pick 对私密路径和实际 HEYA_HOME 不带 deliver，保留补做项', async t => {
   const f = await fixture(t);
-  for (const target of ['~/.ssh/', '~/.pal/x.md', '/dev/null', `${f.palHome}/new/report.log`, '~/.local/bin/tool']) {
+  for (const target of ['~/.ssh/', '~/.heya/x.md', '/dev/null', `${f.heyaHome}/new/report.log`, '~/.local/bin/tool']) {
     taskOrderCommand(f.store, f.session, { action: 'order', id: f.order.id, doing: '修排序', notDoing: '不推送',
       context: '排序模块', acceptance: `把成果写到 ${target}`, risk: 'low' }, 4);
     const result = f.pick();
@@ -912,7 +912,7 @@ test('pick → command → gate：shell 调查不冒充评审，旧命令仍查�
   }
   assert.equal(orderRuns(f.store.db, Number(f.order.id)).length, 0, '推荐不是执行记录');
   const command = commands[0]!;
-  const reopened = new Store(join(f.palHome, 'pal.db'));
+  const reopened = new Store(join(f.heyaHome, 'heya.db'));
   try {
     const argv = aiwCalls(command)!.calls[0]!.argv;
     const seat = (picked.candidates as { seat: string }[])[0]!.seat;

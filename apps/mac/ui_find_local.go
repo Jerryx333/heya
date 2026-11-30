@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // What Find (ui_find.go) searches in the conversation shown, as loaded:
@@ -15,8 +15,8 @@ import (
 // under the line limit.
 
 // Search fills tasks outside the live list/detail; local state always wins.
-func (a *App) findTaskInfo(s appstate.Snapshot) map[int64]palapi.Task {
-	tasks := map[int64]palapi.Task{}
+func (a *App) findTaskInfo(s appstate.Snapshot) map[int64]heyaapi.Task {
+	tasks := map[int64]heyaapi.Task{}
 	if s.Find.Query != "" && s.Find.Query == strings.TrimSpace(a.findText) {
 		for _, hit := range s.Find.Hits {
 			if hit.Kind != "task" {
@@ -68,7 +68,7 @@ func (a *App) findHere(s appstate.Snapshot, terms []string) []findHit {
 	return nil
 }
 
-// findChat searches the main chat as loaded: the owner's words and pal's.
+// findChat searches the main chat as loaded: the owner's words and heya's.
 func (a *App) findChat(s appstate.Snapshot, terms []string, place string) []findHit {
 	rows := a.chatRows(s)
 	var hits []findHit
@@ -78,7 +78,7 @@ func (a *App) findChat(s appstate.Snapshot, terms []string, place string) []find
 		switch row.kind {
 		case chatOwner:
 			who = locales.FindLocalYou()
-		case chatPal:
+		case chatHeya:
 			who = assistantNameText()
 		default:
 			continue
@@ -123,7 +123,7 @@ func timelineWho(kind string) string {
 	switch kind {
 	case "owner":
 		return locales.FindLocalYou()
-	case "pal":
+	case "heya":
 		return assistantNameText()
 	case "report":
 		return locales.FindLocalReport()

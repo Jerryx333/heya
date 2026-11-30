@@ -30,7 +30,7 @@ function destructiveSql(path: string, source: string, statements: Map<string, st
     ts = load('typescript');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
-    throw new Refused('pal deploy 是开发机命令。SQL 变更检查需要 TypeScript，请在开发机的源码仓库运行 npm ci 安装开发依赖后重试。');
+    throw new Refused('heya deploy 是开发机命令。SQL 变更检查需要 TypeScript，请在开发机的源码仓库运行 npm ci 安装开发依赖后重试。');
   }
   const dropTable = /^DROP TABLE (?:IF EXISTS )?\S+/;
   const alterTable = /^ALTER TABLE (?:"[^"]+"|`[^`]+`|\[[^\]]+\]|\S+) ((?:DROP COLUMN|RENAME TO) \S+)/;

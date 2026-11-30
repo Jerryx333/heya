@@ -90,7 +90,7 @@ class ReviewQueueTest {
                 }
             }
         }
-        val api = SignedPalApi({ identity }, { transport }, RequestSigner(keys), { "en" }, { _, _ -> error("Must not invalidate tunnel") }, { pauses.add(it) })
+        val api = SignedHeyaApi({ identity }, { transport }, RequestSigner(keys), { "en" }, { _, _ -> error("Must not invalidate tunnel") }, { pauses.add(it) })
         assertEquals(true, api.request(testScope, "POST", "/api/tasks/1/messages")["ok"])
         assertEquals(listOf(2000L, 2000L), pauses); assertEquals(3, opens); assertFalse(closed)
     }

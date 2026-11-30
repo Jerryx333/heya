@@ -10,20 +10,20 @@
 
 - **加电脑**：mac-2 装 Heya、登录同一账号，用自己独立的 host 身份 enroll。别的电脑从账号设备名单里看到它，经中继 `/v3/peer` 拉状态，「电脑」页里就出现「mac-2 · 空闲 92% · 0/3 在跑 · Claude ✓ Codex ✓」。不用 SSH、Tailscale，也不用命令行。
 - **开单**：`placeTask` 把本机和所有在线电脑放在一起比**接下这单后的压力**，包括 CPU、内存、名额，有人在用的电脑预算打折扣；还要算上搬运代价，也就是要传的文件，和要借用的本机东西有多少次来回。选压力最低的那台，相差不大时留本机。先在那台 `reserve` 占资源，再把开单包交过去。发起那台只留一张代办卡：普通任务行，标着在哪台跑。
-- **跑的过程中**：执行那台把它当本机任务跑，守卫按「随单带来的规则快照」和「自己的规则」两套判定，任一拒绝就拒绝。往回只发事件：进度、要用户批的卡、回报、每轮结束的续跑点，还有转回发起那台执行的四类老板账本命令（`pal decision`、`pal memory`、`pal schedule`、`pal task send`）。老板在 Heya 里点审批、发消息，由发起那台转过去。打开终端或会话记录时，才按需去取。
-- **借用本机独有的东西**：任务在 mac-2 跑，但要用 example-mac-a 的手机、浏览器登录态、剪贴板、短信验证码、密码库或某个本机文件时，执行 `pal borrow <能力> -- <命令>`（总是借发起那台的）。这一步交给 example-mac-a 执行，example-mac-a 的守卫照常判定和审批，只把输出传回来。能力是固定名单，每个能力对应几个固定的命令行工具（chrome-use、iphone-use、message-use、1pass-use、cliplog、读指定文件），不是任意 shell；除「读文件」外，参数里不许出现本机路径，浏览器的上传、下载、读登录资料类子命令不借；密码库总要用户批。读文件（`files -- read <绝对路径>`）只在请求路径和真实路径均不属于 SENSITIVE、守卫存在且未命中规则时直接返回；命中 SENSITIVE、命中守卫规则或守卫缺失时仍走审批卡，批准后才读，拒绝返回 `rejected`。SENSITIVE 按家目录相对路径完整匹配或目录前缀（含 `/` 边界）匹配，包含 `.aws`、`.azure`、`.config/gcloud`、`.config/gh`、`.docker/config.json`、`.kube`、`.netrc`、`.npmrc`、`.pypirc`、`.git-credentials`、`.zsh_history`、`.bash_history`、`.claude`、`.codex`、`.config/claude`、`Library/Cookies`、`Library/Safari`、`Library/Messages`、`Library/Mail`、`Library/Application Support/Google/Chrome`、`Library/Application Support/Firefox`、`Library/Application Support/Microsoft Edge`、`Library/Application Support/BraveSoftware`；SENSITIVE 和 PRIVATE 按请求路径和真实路径两头判断；请求路径用 `path.resolve` 规范化、不跟随链接，真实路径用 `realpathSync.native` 取得磁盘上的实际大小写，相对 `homedir()` 和 `realpathSync.native(homedir())` 两种家目录前缀检查；家目录前缀和名单项比对一律忽略大小写，保留目录边界，任一命中即审批或拒绝。仍只读家目录内、非 PRIVATE 私密目录的单个普通文件，大小不超过 `OUTPUT_MAX * 0.7` 字节；读不到的文件（PRIVATE、不存在、超大、不在家目录、参数不是单个路径）在弹卡前就直接返回 `file`，不出白卡；批准后复查读取限制。
-- **动态调控**：本机任务新一轮要开始时问一次 `rebalance`。两台压力差超过门槛，而且搬运代价小，就把任务整单换到闲的那台。同一单至少隔 30 分钟才再换；只换在本机已经睡下（调度器确认没有后台工作后才让它睡）或没起过进程的任务；上锁、用本机账号的座位、目录里有未提交改动的不自动换。第一版换台**只带续跑点**：原任务说明、进度清单、最近三份回报、离开本机以来发给它而那边没报做完的消息，并在开头写明上一台的会话记录和未提交改动没带过来；会话记录和补丁的搬运留到下一版。用户要换时主会话用 `pal task move <编号> <local|电脑名>`。
+- **跑的过程中**：执行那台把它当本机任务跑，守卫按「随单带来的规则快照」和「自己的规则」两套判定，任一拒绝就拒绝。往回只发事件：进度、要用户批的卡、回报、每轮结束的续跑点，还有转回发起那台执行的四类老板账本命令（`heya decision`、`heya memory`、`heya schedule`、`heya task send`）。老板在 Heya 里点审批、发消息，由发起那台转过去。打开终端或会话记录时，才按需去取。
+- **借用本机独有的东西**：任务在 mac-2 跑，但要用 example-mac-a 的手机、浏览器登录态、剪贴板、短信验证码、密码库或某个本机文件时，执行 `heya borrow <能力> -- <命令>`（总是借发起那台的）。这一步交给 example-mac-a 执行，example-mac-a 的守卫照常判定和审批，只把输出传回来。能力是固定名单，每个能力对应几个固定的命令行工具（chrome-use、iphone-use、message-use、1pass-use、cliplog、读指定文件），不是任意 shell；除「读文件」外，参数里不许出现本机路径，浏览器的上传、下载、读登录资料类子命令不借；密码库总要用户批。读文件（`files -- read <绝对路径>`）只在请求路径和真实路径均不属于 SENSITIVE、守卫存在且未命中规则时直接返回；命中 SENSITIVE、命中守卫规则或守卫缺失时仍走审批卡，批准后才读，拒绝返回 `rejected`。SENSITIVE 按家目录相对路径完整匹配或目录前缀（含 `/` 边界）匹配，包含 `.aws`、`.azure`、`.config/gcloud`、`.config/gh`、`.docker/config.json`、`.kube`、`.netrc`、`.npmrc`、`.pypirc`、`.git-credentials`、`.zsh_history`、`.bash_history`、`.claude`、`.codex`、`.config/claude`、`Library/Cookies`、`Library/Safari`、`Library/Messages`、`Library/Mail`、`Library/Application Support/Google/Chrome`、`Library/Application Support/Firefox`、`Library/Application Support/Microsoft Edge`、`Library/Application Support/BraveSoftware`；SENSITIVE 和 PRIVATE 按请求路径和真实路径两头判断；请求路径用 `path.resolve` 规范化、不跟随链接，真实路径用 `realpathSync.native` 取得磁盘上的实际大小写，相对 `homedir()` 和 `realpathSync.native(homedir())` 两种家目录前缀检查；家目录前缀和名单项比对一律忽略大小写，保留目录边界，任一命中即审批或拒绝。仍只读家目录内、非 PRIVATE 私密目录的单个普通文件，大小不超过 `OUTPUT_MAX * 0.7` 字节；读不到的文件（PRIVATE、不存在、超大、不在家目录、参数不是单个路径）在弹卡前就直接返回 `file`，不出白卡；批准后复查读取限制。
+- **动态调控**：本机任务新一轮要开始时问一次 `rebalance`。两台压力差超过门槛，而且搬运代价小，就把任务整单换到闲的那台。同一单至少隔 30 分钟才再换；只换在本机已经睡下（调度器确认没有后台工作后才让它睡）或没起过进程的任务；上锁、用本机账号的座位、目录里有未提交改动的不自动换。第一版换台**只带续跑点**：原任务说明、进度清单、最近三份回报、离开本机以来发给它而那边没报做完的消息，并在开头写明上一台的会话记录和未提交改动没带过来；会话记录和补丁的搬运留到下一版。用户要换时主会话用 `heya task move <编号> <local|电脑名>`。
 - **断线**：发起那台 60 秒没有拉到执行那台的状态、也没有收到它任何已验签的入站请求（`state`、`report`、`ledger` 等都算），并且上一份读数已经过期清掉，任务行标成「可能失联」（`computer.quiet`）；5 分钟时告诉主会话一次，由它问用户要不要换台。`lastOk` 只表示状态拉取成功，`lastHeard` 表示收到那台已验签的入站请求，quiet 看两者的较大值；5 分钟提醒只看 `lastOk`，所以连不上它时照旧提醒，哪怕它还发得出请求。拉状态只断了重连一次、其中某个中转节点握手慢，不算失联：连另一台时哪个节点先通就用哪个，其余在后台收尾；一次拉取失败后每隔 2 秒再试一次，每台最多 3 次，只重拉还没用完的那几台，某台拉取成功就清它自己的计数，之后回到每 15 秒一拍。换台前先经签名通道请那台关掉自己那份（`/api/computer/stop`），那台确认已关才算停机（第一版的停机证明就是这个确认，不另签证书）；连不上时用户同意（`--confirm`）才换，并给那台留一条「已换走」，它回来后自己关掉、之后说的话一律丢弃。结果不确定的付款、发布、删除不自动重做。最后一轮没传回来的内容标成缺失，不假装接得上。反过来发起那台断了，执行那台照跑，事件攒着，连上后补发；要审批的卡在那一步等着。
 
 ## 一单一台、账本回家、子单回叫
 
 （2026-11-23）：提问卡也往返。执行那台的托管任务上待答的 `agent_questions`——也就是任务停下的卡（`task-stop.ts`）；任务里只有这一种卡：AI 的提问和计划（AskUserQuestion、ExitPlanMode）在任务会话本来就被拒（`hook-server.ts` 的 TASK_NO_QUESTION），不出卡——以前只有那台的 Heya 能看到，老板这台只收到「停下来等你选」的文字。现在照审批代办卡的写法：执行那台每轮扫一次，送 `question`（卡的内容、种类、到期时间，`computer_questioned` 防重）；发起那台在代办行上建同样的卡（callId `peer:<设备>:<任务>:q:<对方卡 id>`，只认最新一次搬家的 epoch、不超过对方的到期时间；卡和对应关系 `computer_questions` 在收件同一个事务里建，不会只建了卡没记关系），Heya 照常显示、照常答；答完送 `question-answer`，执行那台只认自己送出过的卡、按卡能收的答案（选项在范围内、单选只一个、计划才有批准/修改）记下，之后它自己的流程照办（停下卡由 `settleTaskStops` 接着办）；任一边结束另一边的卡跟着撤：那边答了、过期、作废送 `question-ended`（先于卡到的结束记墓碑 `computer_question_ends`，卡后到也不建）；这边没答就过期或作废送 `question-dropped`，那边按过期结束（停下卡走过期分支：放弃停下、告诉老板）；任务搬走时 `endStandInAsks` 撤掉这边的卡。代码在 `src/computers/handoff-asks.ts`，测试在 `test/computers-handoff.test.ts` 的「」几条。
 
-：托管任务的初始提示明确要求开子任务、给其他任务补话、排定时直接跑 `pal task start/send`、`pal schedule add`，经既有账本回发起端办理，不让老板再点「交给 pal」。关任务、重开、改名单仍交主会话，原有老板来源、审批和账本协议保持不变。按钮交接的主聊天结果作为系统补话排入原任务队列，搬走的任务也经既有 `Handoff.forward` 收到。
+：托管任务的初始提示明确要求开子任务、给其他任务补话、排定时直接跑 `heya task start/send`、`heya schedule add`，经既有账本回发起端办理，不让老板再点「交给 heya」。关任务、重开、改名单仍交主会话，原有老板来源、审批和账本协议保持不变。按钮交接的主聊天结果作为系统补话排入原任务队列，搬走的任务也经既有 `Handoff.forward` 收到。
 
-11-12 上线后实测：搬到另一台的 10 次里 7 次是做到一半按负载换台挪走的，续跑点丢了会话和未提交改动；「清理 example-mac-a 磁盘」被挪到 example-mac-b（换台算需求时 prompt 传空）；搬走的任务开单、补话、定时被 `MOVED_OUT` 一律拒绝（与上文「转回发起那台执行」不符），只能写「交给 pal：」让老板点；子单做完父单不知道。我和 codex-sol 各出一份设计，方向一致，以我的为底，补进对方的结果分类、按项目指定目录、每台排除原因、默认不阻塞父单、连不上先存后补。
+11-12 上线后实测：搬到另一台的 10 次里 7 次是做到一半按负载换台挪走的，续跑点丢了会话和未提交改动；「清理 example-mac-a 磁盘」被挪到 example-mac-b（换台算需求时 prompt 传空）；搬走的任务开单、补话、定时被 `MOVED_OUT` 一律拒绝（与上文「转回发起那台执行」不符），只能写「交给 heya：」让老板点；子单做完父单不知道。我和 codex-sol 各出一份设计，方向一致，以我的为底，补进对方的结果分类、按项目指定目录、每台排除原因、默认不阻塞父单、连不上先存后补。
 
-- **一单一台**：开单时挑一次，之后不再自动换台（删 `rebalance` 和路由器的 `away.moves`）。只剩老板 `pal task move` 和断线接手。开单时交给最闲的那台（「尽量把任务交给空闲的电脑，而不是某一台不空闲了才分出去」，取代  的本机过半才外派），差不到 0.05 时留本机。
+- **一单一台**：开单时挑一次，之后不再自动换台（删 `rebalance` 和路由器的 `away.moves`）。只剩老板 `heya task move` 和断线接手。开单时交给最闲的那台（「尽量把任务交给空闲的电脑，而不是某一台不空闲了才分出去」，取代  的本机过半才外派），差不到 0.05 时留本机。
 - **挑电脑先看有没有**：`needsOf` 分软需求（借用几步，算搬运代价）和硬需求（`this-mac`：标题或说明点名本机名、「这台/本机」，或弄本机磁盘； 起不再按部署、重启这类词判断）。有硬需求的只留本机；要用独有的东西（owns）的只在有的电脑里挑，见下文。每次挑选把每台的排除原因写进日志（`computer-placement` 的 `excluded`、`stays`）。手动换台时目录有未提交改动或未跟踪文件先拦下，加 `--confirm` 才换。
 - **子单跟父单**：子单优先父单所在那台（接得下、没有硬需求、且不比最闲的那台忙 0.05 以上时）。
 - （2026-11-17）：`task.send` 的空 cause 也可发送，标记自主来源并按发起端的任务号累计滚动一小时 6 条；非空 cause 仍核验，start、schedule.add 仍要求老板来源。见 `tasks.md`「任务自主补话」。
@@ -43,7 +43,7 @@
 
 - 只有点名这台（机器名、本机、这台）或弄这台的磁盘，才留在发起的那台。「部署、重启、换版、上线」这类词不再算：网站、服务两台都能做。
 - 独有的东西由每台在状态的 owns 里上报，任务按要用的东西只在有的电脑里挑（发起那台没有、别台有，就去别台）。现在只有一项：release-key，Heya 发版签名私钥（~/.config/heya/update-keys/mygo-update.key 或 HEYA_UPDATE_KEY），任务提到签名、公证、发版时需要。两台都有苹果开发证书，不算独有。
-- 分错了也有退路：缺一段就到那台另开子任务；pal borrow 只借白名单里的几样（读文件、剪贴板、短信等，src/computers/borrow.ts），重启、签名不在其中。
+- 分错了也有退路：缺一段就到那台另开子任务；heya borrow 只借白名单里的几样（读文件、剪贴板、短信等，src/computers/borrow.ts），重启、签名不在其中。
 - 发起那台没有、也没有哪台读数新鲜且有的：留在发起那台，日志 reason 写 nowhere，任务跑到签名那步自己会发现。
 
 ## 怎么平衡（； 的「更闲的接手」按这里的综合余量算）
@@ -60,7 +60,7 @@
 
 ## 今天总览跨机读取（ 第二步）
 
-- 接口和时间算法以 `today-overview.md` 第 5 节为准。`routes.ts` 固定表新增签名 GET `/api/computer/today?from=&to=`，`today-local.ts` 串行读取本 PAL_HOME 的会话、派单和审批；没有 Directory 引用，不递归请求。只发送未折叠的 96 格 `MachineDay`，任务号在回答方按请求者 origin 映射，转交和签名逻辑不变。
+- 接口和时间算法以 `today-overview.md` 第 5 节为准。`routes.ts` 固定表新增签名 GET `/api/computer/today?from=&to=`，`today-local.ts` 串行读取本 HEYA_HOME 的会话、派单和审批；没有 Directory 引用，不递归请求。只发送未折叠的 96 格 `MachineDay`，任务号在回答方按请求者 origin 映射，转交和签名逻辑不变。
 - 高风险评审修正（工作单 124）：只映射 epoch≥0 的托管记录，退役副本取 `computer_retired.originTask`；缺失退役记录只保留时长，非请求方归属只计 otherTasks 和时长，不传副本号。App/peer 各一个有界读取器；today 路由单独即时检查 Directory 的本机设置（enabled=false 或设备 mode 非 peer 则 403），不改变既有配对/转交路由；from∈[now−27h,now+5min]、to−from≤27h。发起方单独丢弃非法任务号并记 issue，保留电脑在线状态及用时。
 - App 本机计算与远端缓存分开：`today.ts` 用 Directory 的 `list/session`，首屏立即返回本机加缓存，后台每台最多 3 秒、同时最多两台。设备 ID 作缓存键（同名电脑不能互相覆盖），同物理电脑多实例仍各报自己的会话，不按机器显示名丢数据。每台回包独立更新；缓存只保留当天，删除/禁用设备即移除，旧日迟到回包不能写入新日。
 - 首次回包测偏差，必要时用平移后的窗口重问一次，共用本台 3 秒期限；只接受 RTT≤2 秒且偏差≤5 分钟的 MachineDay。合并前平移回本机按格取整，缓存失联只改窗口元数据，不延长格或运行计数。Mac 更新时间下提示断连时刻、旧版和时钟异常；没有当日缓存不编造时间。
@@ -83,7 +83,7 @@
   - 本地模型：发起方的座位只是本机连本地模型（有 endpoint、没有 account）时，用户点名另一台也放行，由那台自己登记的同名座位直连跑；`start` 带 `exact: true`，那台没有同名座位就当场回 `refused`（原因 `no-local-model`），不换同账号别的模型、也不落到主 Agent。派过去后再切回这个座位同样放行。自动分配和 SSH 电脑照旧只在本机跑。
 - `borrow.ts`：借用本机能力的两端。
 - `move.ts`：换台，包括动态调控和断线接手；含停机证明、续跑点、epoch CAS。
-- 接线：`tasks.ts startTask`、`router.ts`（代办卡的消息转给 away）、`hook-server.ts`（托管任务用快照判定，要批的卡变成事件）、`bin/pal`（四类账本命令和 borrow）。
+- 接线：`tasks.ts startTask`、`router.ts`（代办卡的消息转给 away）、`hook-server.ts`（托管任务用快照判定，要批的卡变成事件）、`bin/heya`（四类账本命令和 borrow）。
 - 退场：`remote-session.ts`、`remote-relay.ts`、`remote-setup.ts` 等老板两台切换完成后删除，迁移期保留。
 - 中继 heya-relay：新增 `/v3/peer`，同账号 host 对 host，握手绑定双方设备、节点、挑战和版本，帧格式同 v2，只搬密文，限流量，吊销即断。不放宽 `/v2/client`。
 - App：「电脑」页（`/api/computers`）。任务列表照旧只连发起那台，代办卡就是普通任务行。
@@ -107,10 +107,10 @@
 
 ## 身份、迁移、回滚
 
-- 每台 Mac 一个独立 host 身份。实际做法：example-mac-b 自己的 pal 放在单独的 `~/.pal-peer`（端口 8794、herdr 会话 `palp`、LaunchAgent `ai.pal.peer-*`，sample-private-project 的 `peer-pal.sh`），用自己登记的新身份；冷备照旧同步 example-mac-a 的 `cloud.json` 到 `~/.pal-standby`，只在接管时以 example-mac-a 身份跑。`standby.sh` 接管前停掉 peer（停不掉就不接管），交还、收拾后再起；peer 的启动命令自己看接管标记，开机登录时也不会和接管同跑。
+- 每台 Mac 一个独立 host 身份。实际做法：example-mac-b 自己的 heya 放在单独的 `~/.heya-peer`（端口 8794、herdr 会话 `heyap`、LaunchAgent `ai.heya.peer-*`，sample-private-project 的 `peer-heya.sh`），用自己登记的新身份；冷备照旧同步 example-mac-a 的 `cloud.json` 到 `~/.heya-standby`，只在接管时以 example-mac-a 身份跑。`standby.sh` 接管前停掉 peer（停不掉就不接管），交还、收拾后再起；peer 的启动命令自己看接管标记，开机登录时也不会和接管同跑。
 - `config.computers.mode.<名字> = 'ssh' | 'peer' | 'off'`：example-mac-b 先保持 `ssh`，也就是现状；切成 `peer` 后，新单整单搬过去，旧单照原路跑完。回滚就是改回 `ssh`，先排空或确认停掉已搬过去的单。
 - SSH 名和整单搬家的电脑是同一台时（如 SSH 名 example-mac-b、电脑页名 example-userdeMacBook-Pro），在 `computers.json` 那台的条目里写 `"peer": "<电脑页名字或设备号>"`：主聊天 `--machine example-mac-b` 就整单搬过去，不再走 SSH（； 走 SSH 时默认座位被暂停，会话一直没起，10 分钟后被误报成那台关机）。去掉这个字段就回到 SSH。
-- 发版顺序：中继先上 `/v3/peer`（向后兼容）→ pal 和 App → 老板两台切 `peer` → 朋友版发版。
+- 发版顺序：中继先上 `/v3/peer`（向后兼容）→ heya 和 App → 老板两台切 `peer` → 朋友版发版。
 
 ## 同时写和崩溃
 
@@ -134,15 +134,15 @@
 
 老板：「我们同账号的配置我推荐保持一致」。设置 → AI 里工具、账号、模型的开关（`pauses` 表里 `agent:` / `account:` / `model:` 开头的暂停）在账号的几台电脑之间保持一致（`src/computers/pause-sync.ts`）。
 
-- **记版本：** 不管谁改的（Heya、`pal ai pause` 这类命令行、别处同步来的），`setPause` 改动成功时在同一个事务里给这个开关记一个版本（`pause_clock(target, at, origin)`，`origin` 空是本机，否则是版本出自的那台的设备号）。本机版本取 `max(现在, 这个开关见过的最大版本+1)`：同一毫秒连改两次、或在一台时钟走在前面的电脑改过之后再改，新版本都更大。命令行另开的数据库连接也一样记，不靠后台在场。
+- **记版本：** 不管谁改的（Heya、`heya ai pause` 这类命令行、别处同步来的），`setPause` 改动成功时在同一个事务里给这个开关记一个版本（`pause_clock(target, at, origin)`，`origin` 空是本机，否则是版本出自的那台的设备号）。本机版本取 `max(现在, 这个开关见过的最大版本+1)`：同一毫秒连改两次、或在一台时钟走在前面的电脑改过之后再改，新版本都更大。命令行另开的数据库连接也一样记，不靠后台在场。
 - **发：** 后台每 5 秒（`computers/index.ts` 的定时）对每台在状态里声明 `pause-sync-v1` 的电脑（`PAUSE_SYNC_FEATURE`），把它还没收到过的版本（`pause_sent2(peer, target, at, origin, id, acked)` 记着放进发件箱的是哪个版本、哪封信、对方回执了没有；版本 at 或 origin 变了、或那封信没回执就不在发件箱里了（28 天过期，或对方不再声明而被扣下），就再发）以 `pause` 信（`task: 0`，target、paused、at、origin）放进现有发件箱，断线存着、连上后按顺序补发。不发回版本出自的那台。没声明的（旧版）一封不发；已经排进发件箱、发出前对方不再声明的，发的那一刻再查两次（`sendChecked`：开会话前、会话开好真正发出前各一次，`holdPauses`），从这一批和发件箱里拿掉、不发，等它声明以后再补发，兜底：开关信只有对方收件回复的 `pauses` 里点了名才算送到（`pausesAcked`）；旧版只回 `stored`、不点名，信被回执拿掉后仍算欠着，等对方再声明能收时补发。所以不会被旧版回执了丢掉（旧版收到这种信会当任务信处理、找不到任务 0 照样回执）。
 - **派单表：** 从别处同步来的开关改了 `pauses` 后，后台下一轮定时重写派单表（`refreshTable` → `syncTeam`），写失败留着标记下一轮再写。
 - **收：** 对方 `inbox` 先把 `pause` 信交给 pause-sync（`takePauses`），不进任务那一套，也不按收过的信号去重：每封各自一个事务按版本应用（同一版本再来不会改什么），旧版存过、没应用的信号升级后再来照样应用；回复的 `pauses` 只列这样应用过的。
 - **只同步两边都有的：** 发的一方只发自己名录里有的；收的一方用自己的名录核对（`catalogHas`：工具、该工具下的账号、该账号下的模型，模型不论强度），没有就丢掉、照常回执。旧的 `seat:` / `source:` 键不同步。账号按编号对：同一个订阅在两台编号不同（例如 example-mac-a 的 `claude-code/claude`、example-mac-b 的 `claude-code/main`）就对不上，不同步。
-- **与供应商同步分工：** 供应商同步按 `(uid, agent)` 管带 `provider` 的 API 账号的停用状态（两台账号名可不同）；`pause-sync` 沿目录账号的 `credential` 查配置，收、发和 `pal computer pauses push` 都跳过这些 `account:` 开关，已排队的旧信在发出前也剔除。其余账号、工具和模型（含强度）仍按名字同步，沿用。
+- **与供应商同步分工：** 供应商同步按 `(uid, agent)` 管带 `provider` 的 API 账号的停用状态（两台账号名可不同）；`pause-sync` 沿目录账号的 `credential` 查配置，收、发和 `heya computer pauses push` 都跳过这些 `account:` 开关，已排队的旧信在发出前也剔除。其余账号、工具和模型（含强度）仍按名字同步，沿用。
 - **只同步开关：** 信里只有上面几项，不带密钥、登录、账号本身。
 - **以后改的为准：** 收到的版本比本机记的新才改（版本相同按设备号大的为准，两边算法一样、结果确定）。
-- **第一次对齐：** `pal computer pauses push` 给这台名录里所有开关（工具、账号、模型和模型的每一档强度——六档都算，不管这台列了哪几档，对方可能列得多——开着的也算）记一个比本机所有版本都新的版本，后台照上面发出去：对方两边都有的照这台设，只有对方有的不动；比这个版本旧、还没送到的改动到了也推不翻。对方改了什么，每项一行写进它的后台日志和 `logs/seats.log`（`sync`）。 定以 example-mac-a 为准，所以在 example-mac-a 上跑。
+- **第一次对齐：** `heya computer pauses push` 给这台名录里所有开关（工具、账号、模型和模型的每一档强度——六档都算，不管这台列了哪几档，对方可能列得多——开着的也算）记一个比本机所有版本都新的版本，后台照上面发出去：对方两边都有的照这台设，只有对方有的不动；比这个版本旧、还没送到的改动到了也推不翻。对方改了什么，每项一行写进它的后台日志和 `logs/seats.log`（`sync`）。 定以 example-mac-a 为准，所以在 example-mac-a 上跑。
 - **界面：** Agent 页「工具」下面一行灰字写开关和哪几台同步（`agentsSyncNote`），只列状态里声明了 `pause-sync-v1` 的互联电脑（`/api/computers` 的 `reading.status.features`），一台都没有就不出现。
 - 验收：`test/pause-sync.test.ts`（两边都有的双向跟着变、只有一台有的不动、离线补发和以后改的为准、同毫秒先关再开、时钟偏差、push 遇上迟到的旧改动和两边都开着的项、命令行另开连接改的、对方还不能收时不发、能收后补发、push 打开对方单独关的强度、派单表重写和失败重试、没回执就不在发件箱的再发、同一时刻不同来源的版本照样转发）；Mac `agents_sync_note_test.go`。评审：工作单 （GPT-6-Astra 只读）第一轮 5 项、复审 5 项、第三轮 3 项、第四轮 1 项（换回旧版的一瞬间仍读旧的能力缓存：改成以对方回复点名为准）、第五轮 1 项（旧版留下的去重记录被当成已应用：开关信改为按版本、不按信号去重）都按上面改了。
 
@@ -152,9 +152,9 @@
 
 ### 比过的两种做法
 
-- **甲：每个写入口记版本**（开关同步的做法）。每条改设置的路（Heya 的接口、命令行、Mac 直接写的 `~/.config/heya` 文件）各自改完记一个版本。准，但入口散在十几处，Mac 直接写文件的那几项 pal 根本不在场，漏一处那一项就悄悄不同步。
+- **甲：每个写入口记版本**（开关同步的做法）。每条改设置的路（Heya 的接口、命令行、Mac 直接写的 `~/.config/heya` 文件）各自改完记一个版本。准，但入口散在十几处，Mac 直接写文件的那几项 heya 根本不在场，漏一处那一项就悄悄不同步。
 - **乙：后台看值**。每 5 秒把每一项读一遍，和上次看到的（`setting_clock.seen`）比，不一样就记一个本机新版本；不管谁改、怎么改都接得住，新加一项只要在清单里写读和写。代价是最多晚 5 秒、5 秒内两台都改同一项时按记版本的先后定。
-- **选乙**，补上甲的长处：收到别处的值写进去以后，`seen` 记成写完再读出来的本机值，不会当成本机改动再发回去；第一次看到某项只记下不发（版本 0），装上新版不会拿这台现在的样子去盖别的电脑——第一次对齐只靠 `pal computer settings push` 明确发起。开关仍走原来的记版本（`pause-sync.ts`），不改。
+- **选乙**，补上甲的长处：收到别处的值写进去以后，`seen` 记成写完再读出来的本机值，不会当成本机改动再发回去；第一次看到某项只记下不发（版本 0），装上新版不会拿这台现在的样子去盖别的电脑——第一次对齐只靠 `heya computer settings push` 明确发起。开关仍走原来的记版本（`pause-sync.ts`），不改。
 
 ### 收发
 
@@ -216,7 +216,7 @@
 
 ### 离线验收
 
-- `test/helpers/computer-legacy-peer.ts` 用独立的冻结收件白名单和 HTTP 路由夹具包两套临时 Store，按能力组合删减旧端 handler。旧端不发 minProtocol、此次新增能力或 unsupported，未知 kind 按旧 receive 记 seen、回 stored；已知业务可走现有 Handoff/BorrowDesk 和同步逻辑。供应商用假服务与封装响应，借用用假工具。沿用两库互接和内存 relay socket，临时 PAL_HOME，假时钟控制轮询、掉线和恢复，禁止真实网络与生产数据。
+- `test/helpers/computer-legacy-peer.ts` 用独立的冻结收件白名单和 HTTP 路由夹具包两套临时 Store，按能力组合删减旧端 handler。旧端不发 minProtocol、此次新增能力或 unsupported，未知 kind 按旧 receive 记 seen、回 stored；已知业务可走现有 Handoff/BorrowDesk 和同步逻辑。供应商用假服务与封装响应，借用用假工具。沿用两库互接和内存 relay socket，临时 HEYA_HOME，假时钟控制轮询、掉线和恢复，禁止真实网络与生产数据。
 - `test/computers-compatibility.test.ts` 与 `test/computers-compatibility-wire.test.ts` 导入夹具。统一入口 `scripts/test.mjs` 自动发现，单跑 `npm test -- test/computers-compatibility.test.ts`。
 
 | 组合 | 转任务 | 借能力 | 设置、暂停、供应商 |

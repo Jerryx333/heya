@@ -16,7 +16,7 @@ import { Store } from '../src/store/index.ts';
 // Rollout lines in the shape codex 0.163 wrote on 2026-10-21 (mac-a).
 const at = (ms: number) => new Date(ms).toISOString();
 const rollout = (lines: unknown[]) => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-codex-rollout-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-codex-rollout-'));
   const path = join(dir, 'rollout-2026-10-21T18-50-51-thread.jsonl');
   writeFileSync(path, lines.map(line => JSON.stringify(line)).join('\n') + '\n');
   return { path, done: () => rmSync(dir, { recursive: true, force: true }) };
@@ -47,15 +47,15 @@ test('codex rollout: context usage from the last token_count, turn outcome from 
 });
 
 function sessionFixture(t: TestContext, kind: 'claude' | 'codex') {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-codex-session-')));
-  const store = new Store(join(home, 'pal.db'));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-codex-session-')));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const starts: StartCodexOptions[] = [];
   let agent: { pane_id: string; agent_status: string } | undefined;
   let terminal: string | undefined = 't1';
   // The status a start reports: blocked when codex sits on a popup it reports no status for.
   const start = { status: 'idle' };
-  const config: AgentConfig = { kind, effort: 'max', herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
+  const config: AgentConfig = { kind, effort: 'max', herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
     rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
   const manager = new AgentSessionManager({ home, store, config, repoRoot: resolve(fileURLToPath(new URL('..', import.meta.url))),
     approvalTtlMs: 3_600_000, userSettingsPath: join(home, 'no-user-settings.json'), now: () => 1000, log: () => {}, ingest: () => {}, notice: () => {}, context: () => ({}),
@@ -69,7 +69,7 @@ function sessionFixture(t: TestContext, kind: 'claude' | 'codex') {
         agent = { pane_id: options.paneId, agent_status: start.status };
         return start.status === 'blocked' ? { status: 'blocked', code: 'agent_not_ready' } : { status: 'ready', agent: agent as never };
       },
-      async getAgent(name: string) { return name === store.currentAgentSession('main')?.agentName || name.startsWith('pal-task') ? agent as never : undefined; },
+      async getAgent(name: string) { return name === store.currentAgentSession('main')?.agentName || name.startsWith('heya-task') ? agent as never : undefined; },
       async readAgent() { return ''; },
     } });
   return { home, store, manager, starts, start, agent: () => agent };
@@ -85,8 +85,8 @@ test('a codex session starts with its hooks and trust as overrides, counts as ac
   assert.equal(session.status, 'active', 'SessionStart only comes with the first prompt');
   const hooks = start.config.filter(value => value.startsWith('hooks.'));
   assert.deepEqual(hooks.map(value => value.slice(6, value.indexOf('='))), ['SessionStart', 'UserPromptSubmit', 'Stop', 'SessionEnd', 'PreToolUse']);
-  assert.equal(hooks[0], `hooks.SessionStart=[{hooks=[{type="command",command="'${resolve('bin/pal-hook')}' SessionStart ${session.startGen}",timeout=30}]}]`);
-  assert.match(hooks.at(-1)!, /pal-hook' PreToolUse \d+ 3605000 codex",timeout=3665\}\]\}\]$/);
+  assert.equal(hooks[0], `hooks.SessionStart=[{hooks=[{type="command",command="'${resolve('bin/heya-hook')}' SessionStart ${session.startGen}",timeout=30}]}]`);
+  assert.match(hooks.at(-1)!, /heya-hook' PreToolUse \d+ 3605000 codex",timeout=3665\}\]\}\]$/);
   assert.ok(start.config.includes(`projects.${JSON.stringify(join(f.home, 'agent', 'home'))}.trust_level="trusted"`));
   assert.ok(start.config.includes('check_for_update_on_startup=false'));
   assert.equal((await f.manager.ensure('main')).state, 'ready');
@@ -116,12 +116,12 @@ test('a codex start that stopped on a popup becomes active once the popup is gon
   assert.equal(f.starts.length, 1, 'the running codex is kept');
 });
 
-test('pal-hook speaks codex for PreToolUse: an allow carries no permissionDecision, a deny does', async t => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-codex-hook-')));
+test('heya-hook speaks codex for PreToolUse: an allow carries no permissionDecision, a deny does', async t => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-codex-hook-')));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const hook = fileURLToPath(new URL('../bin/pal-hook', import.meta.url));
+  const hook = fileURLToPath(new URL('../bin/heya-hook', import.meta.url));
   const run = (args: string[], input: unknown) => new Promise<string>(done => {
-    const child = execFile(hook, args, { env: { PATH: `${resolve(process.execPath, '..')}:/usr/bin:/bin`, HOME: home, PAL_HOME: home, PAL_AGENT_TOKEN: 'a'.repeat(64) } },
+    const child = execFile(hook, args, { env: { PATH: `${resolve(process.execPath, '..')}:/usr/bin:/bin`, HOME: home, HEYA_HOME: home, HEYA_AGENT_TOKEN: 'a'.repeat(64) } },
       (_error, stdout) => done(stdout));
     child.stdin!.end(JSON.stringify(input));
   });
@@ -137,8 +137,8 @@ test('pal-hook speaks codex for PreToolUse: an allow carries no permissionDecisi
     { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', additionalContext: '老板已批准' } });
 });
 
-test('pal task start accepts --kind codex when the daemon offers it', t => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'pal-codex-kind-')));
+test('heya task start accepts --kind codex when the daemon offers it', t => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'heya-codex-kind-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.equal((parseTaskStart({ title: 'T', prompt: 'x', kind: 'codex' }, dir, ['claude', 'codex']) as { kind: string }).kind, 'codex');
   assert.deepEqual(parseTaskStart({ title: 'T', prompt: 'x', kind: 'codex' }, dir, ['claude']), { error: 'kind-unsupported' });
@@ -154,10 +154,10 @@ test('Codex 启动配置将 rm 指向回收站，并拒绝递归删除受保护�
   assert.equal(path.split(':')[0], resolve('bin/agent'));
   const protectedDir = join(f.home, 'keep'), ordinary = join(protectedDir, 'ordinary.txt');
   mkdirSync(protectedDir); writeFileSync(ordinary, 'recoverable');
-  const env = { HOME: f.home, PAL_HOME: f.home, PATH: path };
+  const env = { HOME: f.home, HEYA_HOME: f.home, PATH: path };
   // The rm wrapper deliberately skips system temporary paths. A fixture under
   // the writable checkout exercises its normal path, with a separate fake HOME.
-  const area = mkdtempSync(join(resolve('.'), '.pal-trash-test-'));
+  const area = mkdtempSync(join(resolve('.'), '.heya-trash-test-'));
   t.after(() => rmSync(area, { recursive: true, force: true }));
   const file = join(area, 'sample.txt'); writeFileSync(file, 'recoverable');
   assert.equal(spawnSync('/bin/sh', ['-c', 'rm "$1"', '--', file], { env }).status, 0);

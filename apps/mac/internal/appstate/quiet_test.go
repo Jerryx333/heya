@@ -9,18 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
-// restartingAPI is a pal whose daemon restarts: its stream drops and comes
+// restartingAPI is a heya whose daemon restarts: its stream drops and comes
 // back, and while it is down every read fails as a closed port would.
 type restartingAPI struct {
 	*fakeAPI
 	up chan bool
 }
 
-func (f *restartingAPI) Events(ctx context.Context, h palapi.EventHandlers) error {
+func (f *restartingAPI) Events(ctx context.Context, h heyaapi.EventHandlers) error {
 	for {
 		select {
 		case <-ctx.Done():
@@ -28,24 +28,24 @@ func (f *restartingAPI) Events(ctx context.Context, h palapi.EventHandlers) erro
 		case up := <-f.up:
 			h.Connection(up)
 			if up {
-				// A new daemon's stream: hello, then the lists, as pal's pump sends them.
-				h.Frame(palapi.StreamFrame{Name: "hello", Data: json.RawMessage(`{"watermark":0}`)})
-				h.Frame(palapi.StreamFrame{Name: "tasks", Data: json.RawMessage(`{"tasks":[{"id":7,"title":"t","status":"running"}]}`)})
+				// A new daemon's stream: hello, then the lists, as heya's pump sends them.
+				h.Frame(heyaapi.StreamFrame{Name: "hello", Data: json.RawMessage(`{"watermark":0}`)})
+				h.Frame(heyaapi.StreamFrame{Name: "tasks", Data: json.RawMessage(`{"tasks":[{"id":7,"title":"t","status":"running"}]}`)})
 			}
 		}
 	}
 }
 
-// Closing a task while pal is down fails as a closed port would.
-func (f *restartingAPI) CloseTask(context.Context, int64) (palapi.TaskMutation, error) {
-	return palapi.TaskMutation{}, &palapi.TransportError{Err: errors.New("connect: connection refused")}
+// Closing a task while heya is down fails as a closed port would.
+func (f *restartingAPI) CloseTask(context.Context, int64) (heyaapi.TaskMutation, error) {
+	return heyaapi.TaskMutation{}, &heyaapi.TransportError{Err: errors.New("connect: connection refused")}
 }
 
 func (f *restartingAPI) down(down bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if down {
-		f.taskErr = &palapi.TransportError{Err: errors.New("connect: connection refused")}
+		f.taskErr = &heyaapi.TransportError{Err: errors.New("connect: connection refused")}
 		f.historyErr = f.taskErr
 	} else {
 		f.taskErr, f.historyErr = nil, nil
@@ -60,24 +60,24 @@ func (f *restartingAPI) setReport(text string) {
 
 func restartingState(t *testing.T, quiet time.Duration) (*State, *restartingAPI, *atomic.Int32) {
 	t.Helper()
-	api := &restartingAPI{fakeAPI: &fakeAPI{meStatus: "active", tasks: []palapi.Task{{ID: 7, Title: "t", Status: "running"}},
-		task: palapi.TaskDetail{Task: palapi.Task{ID: 7, Title: "t", Status: "running", LatestReport: "before"}}}, up: make(chan bool)}
+	api := &restartingAPI{fakeAPI: &fakeAPI{meStatus: "active", tasks: []heyaapi.Task{{ID: 7, Title: "t", Status: "running"}},
+		task: heyaapi.TaskDetail{Task: heyaapi.Task{ID: 7, Title: "t", Status: "running", LatestReport: "before"}}}, up: make(chan bool)}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	store := palapi.NewMemoryStore()
-	key, err := palapi.GenerateKey()
+	store := heyaapi.NewMemoryStore()
+	key, err := heyaapi.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	der, err := palapi.MarshalPrivateKey(key)
+	der, err := heyaapi.MarshalPrivateKey(key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Save(palapi.Credentials{URL: "http://127.0.0.1:8790", DeviceID: "device", PrivateKey: der}); err != nil {
+	if err := store.Save(heyaapi.Credentials{URL: "http://127.0.0.1:8790", DeviceID: "device", PrivateKey: der}); err != nil {
 		t.Fatal(err)
 	}
 	var changes atomic.Int32
-	state := New(Deps{Store: store, NewClient: func(string, *palapi.Signer) (API, error) { return api, nil },
+	state := New(Deps{Store: store, NewClient: func(string, *heyaapi.Signer) (API, error) { return api, nil },
 		PollInterval: time.Hour, SessionsInterval: time.Hour, QuietFor: quiet, OnChange: func() { changes.Add(1) }})
 	state.Start(ctx)
 	api.up <- true
@@ -182,12 +182,12 @@ func TestOnlyUnreachableLoadsAreQuiet(t *testing.T) {
 		value string
 		quiet bool
 	}{
-		{loadError(&palapi.TransportError{Err: errors.New("x")}), true},
+		{loadError(&heyaapi.TransportError{Err: errors.New("x")}), true},
 		{loadError(context.DeadlineExceeded), true},
-		{loadError(&palapi.Error{Status: 503, Code: "starting"}), true},
-		{loadError(&palapi.Error{Status: 503, Code: "busy"}), false},
-		{loadError(&palapi.Error{Status: 500, Code: "internal"}), false},
-		{keepError("describe", &palapi.TransportError{Err: errors.New("x")}), false},
+		{loadError(&heyaapi.Error{Status: 503, Code: "starting"}), true},
+		{loadError(&heyaapi.Error{Status: 503, Code: "busy"}), false},
+		{loadError(&heyaapi.Error{Status: 500, Code: "internal"}), false},
+		{keepError("describe", &heyaapi.TransportError{Err: errors.New("x")}), false},
 		{"plain words", false},
 	} {
 		if got := unreachableLoad(c.value); got != c.quiet {
@@ -196,7 +196,7 @@ func TestOnlyUnreachableLoadsAreQuiet(t *testing.T) {
 	}
 }
 
-// pal slow under load, the stream still up: a read that timed out says nothing at
+// heya slow under load, the stream still up: a read that timed out says nothing at
 // first, and says it once the quiet window passed without a read that worked.
 func TestSlowReadOnlineIsQuietThenShows(t *testing.T) {
 	state, api, _ := restartingState(t, 150*time.Millisecond)

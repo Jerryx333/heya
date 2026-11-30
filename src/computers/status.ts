@@ -36,7 +36,7 @@ export type StatusDeps = {
   saveAgents?: (agents: ComputerStatus['agents']) => void;
   owns: () => Capability[];
   repos: () => { name: string; head: string }[];
-  // Every pal task running on this computer, its own and the ones it hosts (placement counts both); older pals lack it.
+  // Every heya task running on this computer, its own and the ones it hosts (placement counts both); older heyas lack it.
   runningTasks?: () => number;
   exec?: Exec; ticks?: () => Ticks; loadavg?: () => number[]; now?: () => number; cores?: number; memTotalMiB?: number;
 };
@@ -56,7 +56,7 @@ export function onBatteryOf(pmset: string): boolean | null {
   return null;
 }
 // vm_stat counts pages; free + inactive + speculative is what a new task can take without pressure.
-// Kept for older pals (and the older placement): inactive pages are often only cache, not really free.
+// Kept for older heyas (and the older placement): inactive pages are often only cache, not really free.
 export function memFreeMiBOf(vmStat: string): number | null {
   const page = Number(/page size of (\d+) bytes/.exec(vmStat)?.[1]);
   const count = (label: string) => Number(new RegExp(`${label}:\\s+(\\d+)\\.`).exec(vmStat)?.[1]);

@@ -2,7 +2,7 @@ import { safeguardedLogical } from './task-safeguards.ts';
 import type { AgentRequest, AgentSession, Store } from './index.ts';
 
 // Execution retries retain the requests (and their authorization), but never resend their text.
-export const CONTINUE_PROMPT = '[pal 设置] 上一条回复因网络或服务端中断，没收完整。断前做完的步骤都在当前会话里，请从断处接着做，不要重做已完成的操作。';
+export const CONTINUE_PROMPT = '[heya 设置] 上一条回复因网络或服务端中断，没收完整。断前做完的步骤都在当前会话里，请从断处接着做，不要重做已完成的操作。';
 export function ensureContinues(store: Store): void {
   store.db.exec(`CREATE TABLE IF NOT EXISTS agent_continues (
     root TEXT PRIMARY KEY, sessionRow INTEGER NOT NULL, attempts INTEGER NOT NULL, dueAt INTEGER NOT NULL, createdAt INTEGER NOT NULL, sessionId TEXT);

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type teamCountingAPI struct {
@@ -15,19 +15,19 @@ type teamCountingAPI struct {
 	aiReads   atomic.Int32
 }
 
-func (f *teamCountingAPI) Team(context.Context) (palapi.Team, error) {
+func (f *teamCountingAPI) Team(context.Context) (heyaapi.Team, error) {
 	f.teamReads.Add(1)
-	return palapi.Team{}, nil
+	return heyaapi.Team{}, nil
 }
-func (f *teamCountingAPI) AIs(context.Context) (palapi.AIs, error) {
+func (f *teamCountingAPI) AIs(context.Context) (heyaapi.AIs, error) {
 	f.aiReads.Add(1)
-	return palapi.AIs{}, nil
+	return heyaapi.AIs{}, nil
 }
 func (f *teamCountingAPI) ChangeTeam(context.Context, string, string, map[string]any) error {
 	return nil
 }
-func (f *teamCountingAPI) DraftTeamRule(context.Context, string) (palapi.RuleDraft, error) {
-	return palapi.RuleDraft{}, nil
+func (f *teamCountingAPI) DraftTeamRule(context.Context, string) (heyaapi.RuleDraft, error) {
+	return heyaapi.RuleDraft{}, nil
 }
 
 func TestTeamRefreshesOnFrameAndWriteNotSessionPolling(t *testing.T) {
@@ -57,7 +57,7 @@ func TestTeamRefreshesOnFrameAndWriteNotSessionPolling(t *testing.T) {
 }
 
 // TestSettingsFrameRefreshesSettings: a settings frame whose count moved means
-// a setting changed elsewhere (`pal team` from a task), so the team is
+// a setting changed elsewhere (`heya team` from a task), so the team is
 // read again; a repeated count (a reconnect) reads nothing.
 func TestSettingsFrameRefreshesSettings(t *testing.T) {
 	api := &teamCountingAPI{sessionAPI: &sessionAPI{fakeAPI: &fakeAPI{}}}

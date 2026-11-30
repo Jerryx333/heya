@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The `progress` frame: reading it, the status line's text, and the stop button.
 @MainActor

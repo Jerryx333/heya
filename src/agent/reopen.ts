@@ -32,7 +32,7 @@ const WHY: Record<ReopenWhy, string> = {
   seat: '原来的座位现在用不了，或任务换过座位',
   transcript: '原来会话的记录文件不在了',
 };
-// What the owner (Heya) and the main session (`pal task reopen`) are told when it starts afresh.
+// What the owner (Heya) and the main session (`heya task reopen`) are told when it starts afresh.
 export const reopenNote = (why: ReopenWhy): string =>
   say().taskReopenFresh(why);
 

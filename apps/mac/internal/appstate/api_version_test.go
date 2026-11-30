@@ -2,8 +2,8 @@ package appstate
 
 import (
 	"context"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 	"testing"
 	"time"
 )
@@ -11,7 +11,7 @@ import (
 type incompatibleAPI struct{ *fakeAPI }
 
 func (f *incompatibleAPI) CheckAPIVersion(context.Context) error {
-	return &palapi.Error{Status: 426, Code: "backend-too-old"}
+	return &heyaapi.Error{Status: 426, Code: "backend-too-old"}
 }
 func TestOldBackendDoesNotLoadPages(t *testing.T) {
 	api := &incompatibleAPI{&fakeAPI{meStatus: "active"}}
@@ -48,7 +48,7 @@ func TestVersionRefusalIsNeverQuiet(t *testing.T) {
 	s := New(Deps{})
 	s.setConnection(Connected, "")
 	s.setConnection(Reconnecting, "")
-	err := &palapi.Error{Status: 426, Code: "backend-too-old"}
+	err := &heyaapi.Error{Status: 426, Code: "backend-too-old"}
 	s.setConnection(connectionForError(err), keepError("describe", err))
 	view := s.Snapshot()
 	if view.Connection != Incompatible || view.Note != locales.AgentsOldBackend() {
@@ -61,11 +61,11 @@ func TestTemporaryFailureCannotUnlockRejectedVersion(t *testing.T) {
 	s := New(Deps{})
 	s.api = api
 	s.setConnection(Incompatible, "")
-	s.setConnection(connectionForError(&palapi.Error{Status: 503, Code: "busy"}), "")
+	s.setConnection(connectionForError(&heyaapi.Error{Status: 503, Code: "busy"}), "")
 	if s.currentAPI() != nil {
 		t.Fatal("temporary failure unlocked rejected API")
 	}
-	if _, err := s.CreateTask(context.Background(), palapi.CreateTaskRequest{Prompt: "hello"}); err == nil {
+	if _, err := s.CreateTask(context.Background(), heyaapi.CreateTaskRequest{Prompt: "hello"}); err == nil {
 		t.Fatal("task creation was allowed")
 	}
 	if len(api.createCalls) != 0 {
@@ -102,7 +102,7 @@ func TestObsoleteVersionCheckCannotUnlockCurrentAPI(t *testing.T) {
 
 // A backend newer than this App says to update the App, not 「已停用」.
 func TestNewerBackendSaysUpdateTheApp(t *testing.T) {
-	err := &palapi.Error{Status: 426, Code: "api-incompatible"}
+	err := &heyaapi.Error{Status: 426, Code: "api-incompatible"}
 	if got := describe(err); got != locales.AgentsOldApp() {
 		t.Fatalf("describe = %q", got)
 	}
@@ -116,12 +116,12 @@ type countingMessages struct {
 	reads chan struct{}
 }
 
-func (f *countingMessages) SessionMessages(context.Context, string, string) (palapi.SessionMessages, error) {
+func (f *countingMessages) SessionMessages(context.Context, string, string) (heyaapi.SessionMessages, error) {
 	select {
 	case f.reads <- struct{}{}:
 	default:
 	}
-	return palapi.SessionMessages{Messages: []palapi.SessionMessage{{Role: "agent", Text: "hi"}}}, nil
+	return heyaapi.SessionMessages{Messages: []heyaapi.SessionMessage{{Role: "agent", Text: "hi"}}}, nil
 }
 
 // The open session reads again once the backend is agreed on after a refusal,

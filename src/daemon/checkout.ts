@@ -11,17 +11,17 @@ import { enqueueLocalAlert } from '../store/local-alerts.ts';
 
 const run = promisify(execFile);
 
-// When invoked from a pal checkout, render paths to that checkout even if
-// the pal on PATH belongs to another checkout. Everywhere else use this installation.
+// When invoked from a heya checkout, render paths to that checkout even if
+// the heya on PATH belongs to another checkout. Everywhere else use this installation.
 export function renderCheckout(cwd?: string, explicit = false): string {
   if (cwd === undefined) return stableRoot();
   try {
     const release = releaseManifest(realpathSync(cwd));
     if (release) return release.liveLink;
     if (existsSync(join(cwd, '.git')) && existsSync(join(cwd, 'src', 'cli.ts'))
-      && JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')).name === 'pal') return resolve(cwd);
+      && JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')).name === 'heya') return resolve(cwd);
   } catch { /* No source checkout at cwd. */ }
-  if (explicit) throw new Error('指定的 --checkout 不是 pal 源码目录');
+  if (explicit) throw new Error('指定的 --checkout 不是 heya 源码目录');
   return stableRoot();
 }
 
@@ -62,7 +62,7 @@ export async function alertCheckout(store: Store, outlet: string, now: number, s
     const { checkoutTitle: title, checkoutBody } = say();
     const body = checkoutBody(stableRoot(), issues);
     console.error(`daemon: ${title}：${body}`);
-    enqueueLocalAlert(store, { key: 'pal-daemon-checkout', title, body, outlet }, now);
+    enqueueLocalAlert(store, { key: 'heya-daemon-checkout', title, body, outlet }, now);
   } catch {
     if (!stopping()) console.error(`daemon: ${say().checkoutCheckFailed}`);
   }

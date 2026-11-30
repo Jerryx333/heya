@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/cloud"
 )
 
 // 邀请码: on the

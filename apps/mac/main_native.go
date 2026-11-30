@@ -4,17 +4,18 @@ package main
 
 import (
 	_ "embed"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/legacybrand"
 	"log"
 	"os"
-	"pal/apps/mac/internal/flavor"
 	"path/filepath"
 	"runtime"
 
 	"github.com/egoist/mygo"
 
-	"pal/apps/mac/internal/applog"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/applog"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //go:embed resources/icon.png
@@ -22,6 +23,7 @@ var desktopIcon []byte
 
 // The desktop App; main_web.go is the website's demo.
 func main() {
+	legacybrand.Environment()
 	mygo.App.SetName("Heya")
 	if runtime.GOOS == "windows" {
 		// mygo restores the existing window on a repeated launch. Its socket
@@ -65,7 +67,7 @@ func main() {
 	})
 	mygo.App.OnNotificationClick(a.notificationClicked)
 	mygo.App.OnLocaleChanged(func(string) { a.relabel() })
-	palapi.Language = mygo.App.Locale
+	heyaapi.Language = mygo.App.Locale
 	// GitHub and Google sign-ins come back as heya://login?r=….
 	mygo.App.OnOpenURL(a.oauthURL)
 	mygo.App.OnDidBecomeActive(func() { a.setFront(true) })

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/cloud"
 )
 
 // codex-sol: after key-revoked the cloud key is new, so the
-// pairing with pal changes to it as well (one key, design §2.1).
+// pairing with heya changes to it as well (one key, design §2.1).
 func TestCloudKeyRevokedPairsAgain(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)

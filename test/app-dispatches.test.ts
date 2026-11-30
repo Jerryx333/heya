@@ -9,21 +9,21 @@ import { ownerSessionId } from '../src/channels/app/owner-sessions.ts';
 import { AppChannel } from '../src/channels/app/index.ts';
 
 test('seatStatus dispatches: ownership, rotated sessions, filtering, redaction, limits and no seats', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-dispatches-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-dispatches-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const now = Date.parse('2026-10-30T12:00:00+07:00'), dir = join(home, 'aiw');
   mkdirSync(join(dir, 'inflight'), { recursive: true });
-  mkdirSync(join(home, '.pal', 'owner-sessions', 'owner-id'), { recursive: true });
+  mkdirSync(join(home, '.heya', 'owner-sessions', 'owner-id'), { recursive: true });
   // Directory membership only: neither state nor transcripts should be read.
-  writeFileSync(join(home, '.pal', 'owner-sessions', 'not-directory'), '');
+  writeFileSync(join(home, '.heya', 'owner-sessions', 'not-directory'), '');
   for (const [index, logical, sid] of [[1, 'main', 'main-id'], [2, 'task:47', 'old-task'], [3, 'task:47', 'new-task']] as const) {
     const row = store.createAgentSession({ logical, kind: 'claude', agentName: "agent-" + index, cwd: home, tokenHash: String(index).repeat(64) }, now);
     store.updateAgentSessionIds(row.id, { sessionId: sid });
     if (sid === 'old-task') store.setAgentSessionStatus(row.id, 'ended', now);
   }
   const inflight = (name: string, more: Record<string, unknown>) => writeFileSync(join(dir, 'inflight', name + '.json'),
-    JSON.stringify({ pid: 1, host: 'mac', session: 'main-id', seat: 'alias', actual: 'codex', workdir: '/private/pal',
+    JSON.stringify({ pid: 1, host: 'mac', session: 'main-id', seat: 'alias', actual: 'codex', workdir: '/private/heya',
       started: (now - 120_000) / 1000, timeout: 2400, ro: false, ...more }));
   inflight('main', {});
   inflight('old', { session: 'old-task', ro: true });
@@ -56,7 +56,7 @@ test('seatStatus dispatches: ownership, rotated sessions, filtering, redaction, 
   assert.equal(running.length, 4);
   assert.deepEqual(running.map(d => JSON.stringify(d.owner)).sort(), [{ kind: 'main' }, { kind: 'task', task: 47 },
     { kind: 'task', task: 47 }, { kind: 'session', session: ownerSessionId('mac', 'owner-id') }].map(d => JSON.stringify(d)).sort());
-  assert.deepEqual(running.find(d => d.owner.kind === "main"), { owner: { kind: 'main' }, seat: 'codex', repo: 'pal', ro: false,
+  assert.deepEqual(running.find(d => d.owner.kind === "main"), { owner: { kind: 'main' }, seat: 'codex', repo: 'heya', ro: false,
     state: 'running', startedAt: now - 120_000, timeout: 2400 });
   // Unmatched and legacy host-less live records still contribute to the existing seat count.
   assert.equal(result.seats[0]!.working, 8);
@@ -86,14 +86,14 @@ test('seatStatus dispatches: ownership, rotated sessions, filtering, redaction, 
 });
 
 test('seatStatus dispatches: a run already in the ledger is not shown as running too', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-dispatches-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-dispatches-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const now = Date.parse('2026-10-30T12:00:00+07:00'), dir = join(home, 'aiw');
   mkdirSync(join(dir, 'inflight'), { recursive: true });
-  const row = { pid: 1, host: 'mac', session: 'main-id', actual: 'codex', workdir: '/w/pal', started: (now - 120_000) / 1000, timeout: 600, ro: false };
+  const row = { pid: 1, host: 'mac', session: 'main-id', actual: 'codex', workdir: '/w/heya', started: (now - 120_000) / 1000, timeout: 600, ro: false };
   writeFileSync(join(dir, 'inflight', 'ending.json'), JSON.stringify({ ...row, run_dir: '/runs/ending' }));
   writeFileSync(join(dir, 'inflight', 'other.json'), JSON.stringify({ ...row, run_dir: '/runs/other' }));
-  writeFileSync(join(dir, 'seat-ledger.jsonl'), JSON.stringify({ host: 'mac', session: 'main-id', actual: 'codex', workdir: '/w/pal',
+  writeFileSync(join(dir, 'seat-ledger.jsonl'), JSON.stringify({ host: 'mac', session: 'main-id', actual: 'codex', workdir: '/w/heya',
     run_dir: '/runs/ending', kind: 'ok', secs: 100, ts: new Date(now - 1000).toISOString() }));
   const result = seatStatus({ seats: {}, roles: { write: [], review: [], draft: [] }, tasks: [], now, aiwState: dir, host: 'mac',
     alive: pid => pid === 1, logicalBySessionId: id => id === 'main-id' ? 'main' : undefined });
@@ -101,7 +101,7 @@ test('seatStatus dispatches: a run already in the ledger is not shown as running
 });
 
 test('seatStatus dispatchToday: counts today\'s finished runs per session like aiw\'s statusline', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-dispatches-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-dispatches-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const now = new Date(2026, 9, 30, 15, 0).getTime(), dir = join(home, 'aiw');
   mkdirSync(dir, { recursive: true });

@@ -37,10 +37,10 @@ const failure = (error: string) => ({ code: 1, stdout: JSON.stringify({ ok: fals
 const verifyFailed = (value: Record<string, unknown>) => ({ code: 1, stdout: JSON.stringify({ ok: false, stage: 'verify', error: '已重新部署，但源站 90 秒内一直还在给这篇', ...value }) });
 
 function setup(t: TestContext, options: { research?: boolean; tasks?: boolean; run?: ResearchRun; namer?: (id: number, words: string) => void } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-research-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-research-'));
   const researchHome = join(home, 'sample-research-tool');
   mkdirSync(researchHome);
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.createAppPairing(appCodeHash('test-code'), now + day, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'Mac', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
   const calls: Call[] = [];
@@ -70,7 +70,7 @@ function setup(t: TestContext, options: { research?: boolean; tasks?: boolean; r
   const logs: string[] = [];
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, startedAt: now - 120_000, timezone: 'UTC', log: line => logs.push(line),
     ...(options.research === false ? {} : { researchHome, researchRun: run }),
-    ...(options.tasks ? { taskStart: { defaultCwd: home, kinds: ['claude'], palHome: home, destination: () => 'app', poke: () => {}, ...(options.namer ? { namer: options.namer } : {}) } } : {}) });
+    ...(options.tasks ? { taskStart: { defaultCwd: home, kinds: ['claude'], heyaHome: home, destination: () => 'app', poke: () => {}, ...(options.namer ? { namer: options.namer } : {}) } } : {}) });
   t.after(() => { channel.stop(); store.close(); rmSync(home, { recursive: true, force: true }); });
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: now - 120_000 });
@@ -273,7 +273,7 @@ test('new research starts a task in sample-research-tool that names itself, does
   assert.deepEqual(await request('POST', '/api/research?x=1', { question: 'x' }), { status: 400, data: { error: 'invalid' } });
 });
 
-test('new research with the small model: pal names it from the question, not the instructions, and the task is not asked to', async t => {
+test('new research with the small model: heya names it from the question, not the instructions, and the task is not asked to', async t => {
   const asked: Array<[number, string]> = [];
   const { store, request } = setup(t, { tasks: true, namer: (id, words) => { asked.push([id, words]); } });
   store.setAppDeviceStatus(DEVICE, 'active');
@@ -284,7 +284,7 @@ test('new research with the small model: pal names it from the question, not the
 });
 
 test('researchRun runs bin/research under this Node with the body on stdin, in its own group, and gives up after the timeout', async t => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-research-run-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-research-run-')));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(join(home, 'bin'));
   writeFileSync(join(home, 'bin', 'research'), [
@@ -292,12 +292,12 @@ test('researchRun runs bin/research under this Node with the body on stdin, in i
     "const args = process.argv.slice(2);",
     "if (args[0] === 'sleep') { setTimeout(() => {}, 60_000); } else {",
     "  const input = args.includes('-') ? readFileSync(0, 'utf8') : '';",
-    "  console.log(JSON.stringify({ ok: true, args, input, cwd: process.cwd(), path: process.env.PATH, secret: process.env.PAL_TEST_RESEARCH_SECRET ?? null }));",
+    "  console.log(JSON.stringify({ ok: true, args, input, cwd: process.cwd(), path: process.env.PATH, secret: process.env.HEYA_TEST_RESEARCH_SECRET ?? null }));",
     "}",
   ].join('\n'));
   chmodSync(join(home, 'bin', 'research'), 0o755);
-  process.env.PAL_TEST_RESEARCH_SECRET = 'fake-research-env-secret';
-  t.after(() => { delete process.env.PAL_TEST_RESEARCH_SECRET; });
+  process.env.HEYA_TEST_RESEARCH_SECRET = 'fake-research-env-secret';
+  t.after(() => { delete process.env.HEYA_TEST_RESEARCH_SECRET; });
   const run = researchRun(home);
   const body = '正文\n'.repeat(20_000);
   const { code, stdout } = await run(['edit', 'x', '--body-file', '-'], { input: body, timeoutMs: 10_000 });
@@ -337,12 +337,12 @@ test('over a real loopback socket a report body past 64 KiB is taken, other rout
 });
 
 test('config.app.researchHome must be an absolute path', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-research-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-research-config-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const config = (researchHome: unknown) => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['hello'] },
       discord: { transport: 'file', ownerUserId: 'owner', inbox: '/tmp/in', outbox: '/tmp/out' },
-      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'pal' }, app: { port: 8790, researchHome } }));
+      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'heya' }, app: { port: 8790, researchHome } }));
     return readConfig(home);
   };
   assert.equal(config('/Users/x/code/ai/sample-research-tool').app?.researchHome, '/Users/x/code/ai/sample-research-tool');

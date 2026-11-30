@@ -10,18 +10,18 @@ test('Windows bootstrap caches per release outside the immutable tree', () => {
   // ESM resolves the bootstrap through the real path, even when TMPDIR is /tmp on macOS.
   const local = mkdtempSync(join(realpathSync(tmpdir()), 'heya-cache-'));
   try {
-    const heya = join(local, 'Heya');
-    const release = join(heya, 'versions', 'v1.2.3-test');
-    const pal = join(release, 'engine', 'pal');
-    const bin = join(pal, 'bin');
-    const src = join(pal, 'src');
+    const install = join(local, 'Heya');
+    const release = join(install, 'versions', 'v1.2.3-test');
+    const heya = join(release, 'engine', 'heya');
+    const bin = join(heya, 'bin');
+    const src = join(heya, 'src');
     mkdirSync(bin, { recursive: true });
     mkdirSync(src);
-    writeFileSync(join(pal, 'package.json'), '{"type":"module"}');
+    writeFileSync(join(heya, 'package.json'), '{"type":"module"}');
     writeFileSync(join(src, 'compile-cache.ts'), 'export {};');
     writeFileSync(join(src, 'cli.ts'), 'export {};');
-    const bootstrap = join(bin, 'pal-bootstrap.mjs');
-    copyFileSync(new URL('../bin/pal-bootstrap.mjs', import.meta.url), bootstrap);
+    const bootstrap = join(bin, 'heya-bootstrap.mjs');
+    copyFileSync(new URL('../bin/heya-bootstrap.mjs', import.meta.url), bootstrap);
     const before = readdirSync(release, { recursive: true }).sort();
     const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `
       import { createRequire, syncBuiltinESMExports } from 'node:module';
@@ -32,10 +32,10 @@ test('Windows bootstrap caches per release outside the immutable tree', () => {
       Object.defineProperty(process, 'platform', { value: 'win32' });
       await import(${JSON.stringify(pathToFileURL(bootstrap).href)});
       console.log(JSON.stringify(cacheDirs));
-    `], { env: { SystemRoot: process.env.SystemRoot, LOCALAPPDATA: local, PAL_HOME: join(local, 'state') }, encoding: 'utf8' });
+    `], { env: { SystemRoot: process.env.SystemRoot, LOCALAPPDATA: local, HEYA_HOME: join(local, 'state') }, encoding: 'utf8' });
     assert.equal(child.status, 0, child.stderr);
     assert.deepEqual(readdirSync(release, { recursive: true }).sort(), before);
-    assert.deepEqual(JSON.parse(child.stdout), [join(heya, 'cache', 'v1.2.3-test')]);
+    assert.deepEqual(JSON.parse(child.stdout), [join(install, 'cache', 'v1.2.3-test')]);
   } finally {
     rmSync(local, { recursive: true, force: true });
   }

@@ -1,7 +1,7 @@
 import type { Store } from './index.ts';
 
 // Starts whose Agent exited at once. Kept here as well as in the router's
-// in-memory StartExits, so `pal doctor --heya` in another process can say how many
+// in-memory StartExits, so `heya doctor --heya` in another process can say how many
 // happened in the last hour and with which exit code without reading the log.
 // Its own table, made when first used (old databases have none).
 export type StartExitRow = { at: number; code?: number };

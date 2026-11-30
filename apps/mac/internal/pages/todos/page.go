@@ -2,10 +2,10 @@ package todos
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"sort"
 	"strings"
 	"unicode"
@@ -42,8 +42,8 @@ func todoGroup(origin string) string {
 }
 
 // todoGroups are the groups in name order, Other last; open items first in each.
-func todoGroups(items []palapi.Todo) ([]string, map[string][]palapi.Todo) {
-	byGroup := map[string][]palapi.Todo{}
+func todoGroups(items []heyaapi.Todo) ([]string, map[string][]heyaapi.Todo) {
+	byGroup := map[string][]heyaapi.Todo{}
 	for _, item := range items {
 		key := todoGroup(item.Origin)
 		byGroup[key] = append(byGroup[key], item)
@@ -96,7 +96,7 @@ func (a *Page) View(c *ui.Context, r appstate.ReviewView, pageSide float32) {
 	})
 }
 
-func (a *Page) Row(c *ui.Context, item palapi.Todo) {
+func (a *Page) Row(c *ui.Context, item heyaapi.Todo) {
 	p := kit.Colors(c.Theme().Dark)
 	closed := item.ClosedAt != 0
 	ink := p.Ink

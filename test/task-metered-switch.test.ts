@@ -38,20 +38,20 @@ const config = (home: string) => writeFileSync(join(home, 'config.json'), JSON.s
 
 // The computer the owner works at: Heya's routes and the Handoff that tells the computer B running the task.
 function origin(t: TestContext, peerOffers: Offer[] = offers, withCatalog = false) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-metered-switch-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-metered-switch-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   if (withCatalog) config(home);
-  const store = new Store(join(home, 'pal.db')), now = 1_000_000;
+  const store = new Store(join(home, 'heya.db')), now = 1_000_000;
   store.setEventOutlets({ ownerUserId: 'owner' });
   const seats = withCatalog ? activeSeats(store, agents as never) : {};
   let ha: Handoff | undefined;
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, seats, log: () => {}, taskAction: async () => ({ status: 'idle' }),
-    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], palHome: home, destination: () => 'app', poke: () => {} },
+    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], heyaHome: home, destination: () => 'app', poke: () => {} },
     taskData: () => taskData(store.agentTasksSince(0)),
     computers: { routes: { matches: () => false } as never, name: () => 'This Mac',
       list: () => [{ id: 'B', name: 'Studio', mode: 'peer', offers: peerOffers }],
       select: (task, selection, meteredOk) => ha?.select(task, selection, meteredOk) } });
-  ha = new Handoff({ store, palHome: home, now: () => now, taskDir: () => join(home, 'tasks'), poke: () => {},
+  ha = new Handoff({ store, heyaHome: home, now: () => now, taskDir: () => join(home, 'tasks'), poke: () => {},
     send: async () => [], taskAction: async () => {}, kinds: ['claude', 'codex'], outlet: () => 'app', log: () => {},
     featuresOf: () => ['exact-model-v1', 'settings-sync-v1'], policy: () => buildGuard({}, [], 60_000) });
   const key = deviceKey(), device = 'm'.repeat(22);
@@ -61,7 +61,7 @@ function origin(t: TestContext, peerOffers: Offer[] = offers, withCatalog = fals
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
   t.after(async () => { channel.stop(); await ha!.tick(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const peer = (title = '跨机 exact') => store.createAgentTask({ title, cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app',
     machine: 'peer:B', selection: JSON.stringify(opus) }, () => '比较三个库', now);
   const call = async (method: string, pathname: string, body?: unknown) => {
@@ -78,12 +78,12 @@ function origin(t: TestContext, peerOffers: Offer[] = offers, withCatalog = fals
 
 // The computer B running it: a subscription Opus and a metered DeepSeek, seats switched as the daemon does.
 function host(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-metered-host-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-metered-host-'));
   config(home);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
-  const handoff = new Handoff({ store, palHome: home, taskDir: () => join(home, 'tasks'), now: () => 1000, kinds: ['claude'], log: () => {},
+  const handoff = new Handoff({ store, heyaHome: home, taskDir: () => join(home, 'tasks'), now: () => 1000, kinds: ['claude'], log: () => {},
     outlet: () => 'app', poke: () => {}, taskAction: async () => {}, send: async () => [],
     switchSeat: (id: number, input: { seat: unknown; model?: unknown; effort?: unknown }) => switchTaskSeat(store, id, input, activeSeats(store, agents as never)) } as never);
   let n = 0;

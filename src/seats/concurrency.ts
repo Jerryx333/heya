@@ -33,9 +33,9 @@ export function locateAccount(catalog: Catalog, seat: string): { agent: string; 
 }
 
 // A count is a positive whole number: 0 is not a concurrency (aiw refuses it); switching a
-// seat off is `pal seat off`, a pause of its own.
+// seat off is `heya seat off`, a pause of its own.
 export function setSeatConcurrency(home: string, seat: string, count: number, now = Date.now()): ConcurrencyChange {
-  if (!/^[1-9]\d{0,8}$/.test(String(count))) throw new SeatConcurrencyError('invalid', '并发数要是正整数（停用座位用 pal seat off）');
+  if (!/^[1-9]\d{0,8}$/.test(String(count))) throw new SeatConcurrencyError('invalid', '并发数要是正整数（停用座位用 heya seat off）');
   const config = readConfig(home);
   if (config.agentCatalogVersion !== 1 || !config.agents) throw new SeatConcurrencyError('catalog', '这台还没有 Agent 名录，并发数改不了');
   const target = locateAccount(config.agents, seat);
@@ -51,7 +51,7 @@ export function setSeatConcurrency(home: string, seat: string, count: number, no
     return raw;
   });
   // The table aiw reads is derived: rebuilt here so dispatch sees the new number at once.
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const next = readConfig(home);
     if (next.aiwConfig) refreshAgentRuntime(store, next);

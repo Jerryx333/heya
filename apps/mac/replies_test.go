@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// TestReplyChoices: the replies pal and the tasks write for the owner, as
+// TestReplyChoices: the replies heya and the tasks write for the owner, as
 // they write them, are offered; what someone said, what was said before, a
 // reply's shape and quoted or code text are not.
 func TestReplyChoices(t *testing.T) {
@@ -61,12 +61,12 @@ func TestReplyChoices(t *testing.T) {
 	}
 }
 
-// TestReplyButtonsSendFromTheChat: pal's newest reply has a button for each
-// reply it offers, which sends the words to pal as the box would and leaves
+// TestReplyButtonsSendFromTheChat: heya's newest reply has a button for each
+// reply it offers, which sends the words to heya as the box would and leaves
 // what is in the box; an older one, before the owner spoke, has none, and
-// none shows while pal works on a round.
+// none shows while heya works on a round.
 func TestReplyButtonsSendFromTheChat(t *testing.T) {
-	api := &testAPI{history: palapi.HistoryPage{Oldest: 1, Watermark: 3, Events: []palapi.Event{
+	api := &testAPI{history: heyaapi.HistoryPage{Oldest: 1, Watermark: 3, Events: []heyaapi.Event{
 		{ID: 3, Kind: "out", Outlet: "app", Type: "reply", Text: "部署好了。\n\n你两分钟内能做的：回「上线」或「再等等」", CreatedAt: at(-1)},
 		{ID: 2, Kind: "in", Outlet: "app", Via: "app", Text: "部署好了吗", CreatedAt: at(-2)},
 		{ID: 1, Kind: "out", Outlet: "app", Type: "reply", Text: "要先部署吗？回「先部署」", CreatedAt: at(-3)},
@@ -84,7 +84,7 @@ func TestReplyButtonsSendFromTheChat(t *testing.T) {
 	h.a.state.HandleFrame(context.Background(), "progress", mustJSON(t, appstate.Progress{Phase: "working", StartedAt: at(-1)}))
 	tt.Frame()
 	if hasLabel(tt, "上线") {
-		t.Error("pal 在忙的时候不该有回复按钮")
+		t.Error("heya 在忙的时候不该有回复按钮")
 	}
 	h.a.state.HandleFrame(context.Background(), "progress", mustJSON(t, appstate.Progress{Phase: "done", StartedAt: at(-2), EndedAt: at(-1)}))
 	tt.Frame()
@@ -109,13 +109,13 @@ func TestReplyButtonsSendFromTheChat(t *testing.T) {
 	}
 }
 
-// TestReplyButtonsSendToTheTask: in a task, the report and pal's word on it
+// TestReplyButtonsSendToTheTask: in a task, the report and heya's word on it
 // since anyone last spoke to the task have the buttons, which send to that
 // task; none while it works or once closed, and none on an older report.
 func TestReplyButtonsSendToTheTask(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{
-		{Kind: "pal", At: at(-30), Text: "整理本周提交", ID: 1, Status: "answered"},
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{
+		{Kind: "heya", At: at(-30), Text: "整理本周提交", ID: 1, Status: "answered"},
 		{Kind: "report", At: at(-20), Text: "第一轮：回「旧的」"},
 		{Kind: "owner", At: at(-15), Text: "再看看", ID: 2, Status: "answered"},
 		{Kind: "report", At: at(-5), Text: "整理好了。直接回「按方案改」或「先不改」"},
@@ -134,7 +134,7 @@ func TestReplyButtonsSendToTheTask(t *testing.T) {
 		t.Error("老板回过话之前的回报不该还有按钮")
 	}
 
-	reload := func(status string, timeline ...palapi.TaskTimelineEntry) {
+	reload := func(status string, timeline ...heyaapi.TaskTimelineEntry) {
 		t.Helper()
 		api.mu.Lock()
 		api.task.Task.Status = status
@@ -161,25 +161,25 @@ func TestReplyButtonsSendToTheTask(t *testing.T) {
 	if call := api.sendCalls[0]; call.Text != "关 #7" || !strings.HasPrefix(call.ID, "task-7:") {
 		t.Fatalf("发错了：%+v", call)
 	}
-	reload("idle", palapi.TaskTimelineEntry{Kind: "owner", At: at(-1), Text: "关 #7", ID: 3, Status: "answered"})
+	reload("idle", heyaapi.TaskTimelineEntry{Kind: "owner", At: at(-1), Text: "关 #7", ID: 3, Status: "answered"})
 	// 关  is still there once, in the owner's bubble.
 	if hasLabel(tt, "按方案改") || countLabel(tt, "关 #7") != 1 {
 		t.Errorf("发出去以后按钮还在：%q", tt.Texts())
 	}
-	reload("closed", palapi.TaskTimelineEntry{Kind: "review", At: at(0), Text: "关掉了。要重开就回「重开」"})
+	reload("closed", heyaapi.TaskTimelineEntry{Kind: "review", At: at(0), Text: "关掉了。要重开就回「重开」"})
 	if hasLabel(tt, "重开") {
 		t.Error("关掉的任务不该有回复按钮")
 	}
 }
 
-// TestHandoffButtonSendsToPal: a report's 「交给 pal」 command  has a
-// button under it that sends pal that report's ref; once sent it says so.
-func TestHandoffButtonSendsToPal(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "领淘金币", Status: "idle", CreatedAt: at(-30)}
-	command := "pal schedule cancel 3"
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{
-		{Kind: "pal", At: at(-30), Text: "领淘金币", ID: 1, Status: "answered"},
-		{Kind: "report", At: at(-5), Ref: "report:r1", Handoff: command, Text: "要主会话取消。\n\n交给 pal：\n```\n" + command + "\n```"},
+// TestHandoffButtonSendsToHeya: a report's 「交给 heya」 command  has a
+// button under it that sends heya that report's ref; once sent it says so.
+func TestHandoffButtonSendsToHeya(t *testing.T) {
+	task := heyaapi.Task{ID: 7, Title: "领淘金币", Status: "idle", CreatedAt: at(-30)}
+	command := "heya schedule cancel 3"
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{
+		{Kind: "heya", At: at(-30), Text: "领淘金币", ID: 1, Status: "answered"},
+		{Kind: "report", At: at(-5), Ref: "report:r1", Handoff: command, Text: "要主会话取消。\n\n交给 heya：\n```\n" + command + "\n```"},
 	}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -187,7 +187,7 @@ func TestHandoffButtonSendsToPal(t *testing.T) {
 	mustClick(t, tt, "领淘金币")
 	h.waitUntil(t, "读到任务详情", func(s appstate.Snapshot) bool { return s.Task != nil })
 	tt.Frame()
-	if strings.Contains(strings.Join(tt.Texts(), "\n"), "交给 pal") {
+	if strings.Contains(strings.Join(tt.Texts(), "\n"), "交给 heya") {
 		t.Fatal("交接提示不应显示内部称呼")
 	}
 	mustClick(t, tt, "交给 Heya")
@@ -213,8 +213,8 @@ func TestHandoffButtonSendsToPal(t *testing.T) {
 }
 
 func TestHandoffDisplayKeepsCommands(t *testing.T) {
-	text := "说明\n\n**交给 pal：**\n```sh\npal task close 7\n交给 pal：\n```\n"
-	want := "说明\n\n**交给 Heya：**\n```sh\npal task close 7\n交给 pal：\n```\n"
+	text := "说明\n\n**交给 heya：**\n```sh\nheya task close 7\n交给 heya：\n```\n"
+	want := "说明\n\n**交给 Heya：**\n```sh\nheya task close 7\n交给 heya：\n```\n"
 	if got := handoffDisplayText(text); got != want {
 		t.Fatalf("显示内容不对：%q", got)
 	}
@@ -222,10 +222,10 @@ func TestHandoffDisplayKeepsCommands(t *testing.T) {
 
 func TestTaskAttentionReplyKeepsReportReference(t *testing.T) {
 	const ref = "report:attention-report"
-	task := palapi.Task{ID: 7, Title: "确认发布", Status: "idle", Column: "you", ColumnReason: "decide",
-		Activity: &palapi.TaskActivity{Kind: "you", Why: "是否发布？", Who: &palapi.TaskActivityWho{ID: 7, Title: "确认发布"},
-			Actions: []palapi.TaskActivityAction{{ID: "reply-item", Label: "回复", Method: "client", Path: "/api/tasks/7", MessageID: ref}}}}
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+	task := heyaapi.Task{ID: 7, Title: "确认发布", Status: "idle", Column: "you", ColumnReason: "decide",
+		Activity: &heyaapi.TaskActivity{Kind: "you", Why: "是否发布？", Who: &heyaapi.TaskActivityWho{ID: 7, Title: "确认发布"},
+			Actions: []heyaapi.TaskActivityAction{{ID: "reply-item", Label: "回复", Method: "client", Path: "/api/tasks/7", MessageID: ref}}}}
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 	h.waitReady(t)
 	tt := h.main(t)
 	mustClick(t, tt, "确认发布")

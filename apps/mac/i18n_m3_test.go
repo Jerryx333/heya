@@ -2,8 +2,8 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 	"testing"
 )
 
@@ -47,7 +47,7 @@ func TestResearchPageEnglish(t *testing.T) {
 			t.Fatalf("Chinese in English research: %q", text)
 		}
 	}
-	h.a.research.SetNote(h.a.research.TakedownNote(deferredText("researchDeleted", nil), palapi.ResearchTakedown{Deployed: true, Site: "unknown"}))
+	h.a.research.SetNote(h.a.research.TakedownNote(deferredText("researchDeleted", nil), heyaapi.ResearchTakedown{Deployed: true, Site: "unknown"}))
 	tt.Frame()
 	mustLabel(t, tt, "Deleted; whether Cloudflare still has the old page could not be checked")
 	showLanguage(t, tt, "zh-Hans")

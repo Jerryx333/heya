@@ -10,8 +10,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // TestSettingsPermissionsTab: Settings → Permissions lists each process's
@@ -218,7 +218,7 @@ func TestPermissionsOnAMacWithoutDaemon(t *testing.T) {
 }
 
 // TestPermissionsRecheckOnReturn: coming back from System Settings to
-// Permissions asks pal to check again.
+// Permissions asks heya to check again.
 func TestPermissionsRecheckOnReturn(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
@@ -228,7 +228,7 @@ func TestPermissionsRecheckOnReturn(t *testing.T) {
 	h.a.setFront(true)
 	time.Sleep(100 * time.Millisecond)
 	if _, err := os.Stat(request); err == nil {
-		t.Fatal("不在权限页，切回来不该请 pal 重读")
+		t.Fatal("不在权限页，切回来不该请 heya 重读")
 	}
 	h.a.settingsTab = tabPermissions
 	h.a.setFront(false)
@@ -239,5 +239,5 @@ func TestPermissionsRecheckOnReturn(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Fatal("在权限页切回 Heya，没有请 pal 重读")
+	t.Fatal("在权限页切回 Heya，没有请 heya 重读")
 }

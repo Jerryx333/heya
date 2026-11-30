@@ -5,10 +5,10 @@ import (
 	"slices"
 	"sort"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -22,21 +22,21 @@ import (
 // starts: not in Done, which keeps only what is finished (老板在  同意).
 // A task waiting on the owner with no card is here as on the iPhone.
 // Reports only to read are under New reports.
-func (a *App) reportTasks(s appstate.Snapshot) []palapi.Task {
+func (a *App) reportTasks(s appstate.Snapshot) []heyaapi.Task {
 	covered := map[int64]bool{}
 	for _, card := range openCards(s) {
 		if id := cardOn(card, s.Tasks); id != 0 {
 			covered[id] = true
 		}
 	}
-	var tasks []palapi.Task
+	var tasks []heyaapi.Task
 	for _, task := range s.Tasks {
 		kept := a.needsReport == task.ID && a.sel == taskSel(task.ID) && taskActive(task.Status)
 		if !covered[task.ID] && (taskAsks(task) || newReport(task, s.TaskUnread[task.ID] || kept)) {
 			tasks = append(tasks, task)
 		}
 	}
-	rank := func(task palapi.Task) int {
+	rank := func(task heyaapi.Task) int {
 		switch {
 		case taskAsks(task):
 			return 0
@@ -55,7 +55,7 @@ func (a *App) reportTasks(s appstate.Snapshot) []palapi.Task {
 // newReport is a finished task's report not opened yet, under 需要你 as New
 // reports until it is opened (which undoes 's dot in 做完了).
 // A task still running keeps its report in 进行中.
-func newReport(task palapi.Task, unread bool) bool {
+func newReport(task heyaapi.Task, unread bool) bool {
 	if !unread {
 		return false
 	}
@@ -64,7 +64,7 @@ func newReport(task palapi.Task, unread bool) bool {
 
 // taskAsks is a report row in Needs you: a report to decide on, a task waiting
 // on the owner, or one that failed. The other report rows are in New reports.
-func taskAsks(task palapi.Task) bool {
+func taskAsks(task heyaapi.Task) bool {
 	if columnKnown(task) {
 		return task.Column == "you"
 	}
@@ -72,7 +72,7 @@ func taskAsks(task palapi.Task) bool {
 }
 
 // splitReports separates tasks needing action from unopened reports, preserving order.
-func splitReports(tasks []palapi.Task) (asks, reports []palapi.Task) {
+func splitReports(tasks []heyaapi.Task) (asks, reports []heyaapi.Task) {
 	for _, task := range tasks {
 		if taskAsks(task) {
 			asks = append(asks, task)
@@ -84,7 +84,7 @@ func splitReports(tasks []palapi.Task) (asks, reports []palapi.Task) {
 }
 
 // taskFailed is an open task resting after a turn that errored.
-func taskFailed(task palapi.Task) bool {
+func taskFailed(task heyaapi.Task) bool {
 	return task.Status == "idle" && task.DisplayState == "error"
 }
 

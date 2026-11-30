@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// usersPage signs in on node and opens 所有用户 (pal has the page).
+// usersPage signs in on node and opens 所有用户 (heya has the page).
 func usersPage(t *testing.T, node *fakeNode) (*testApp, *testAPI) {
 	t.Helper()
-	api := &testAPI{cloudUsers: &palapi.CloudUsers{At: testNow.UnixMilli(), Accounts: []palapi.CloudUser{
+	api := &testAPI{cloudUsers: &heyaapi.CloudUsers{At: testNow.UnixMilli(), Accounts: []heyaapi.CloudUser{
 		{ID: "u_ann", Created: testNow.Add(-48 * time.Hour), Identities: []string{"a***@qq.com"}},
 		{ID: "u_zed", Created: testNow.Add(-24 * time.Hour), Identities: []string{"google: z***@gmail.com"}},
 	}}}

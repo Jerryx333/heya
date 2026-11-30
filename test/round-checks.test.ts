@@ -14,7 +14,7 @@ import { lang, setLang } from '../src/l10n/index.ts';
 
 function fixture(t: TestContext) {
   const previousLang = lang(); setLang('zh-Hans'); t.after(() => setLang(previousLang));
-  const home = mkdtempSync('/tmp/pal-round-'), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync('/tmp/heya-round-'), store = new Store(join(home, 'heya.db'));
   t.after(() => { try { store.close(); } catch { /* Closed explicitly by the failure test. */ } rmSync(home, { force: true, recursive: true }); });
   const task = store.createAgentTask({ title: 'check', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '说明', 100);
   const token = 'd'.repeat(64), session = store.createAgentSession({ logical: `task:${task.id}`, cwd: home, kind: 'claude', agentName: 'test', tokenHash: hashAgentToken(token) }, 100);
@@ -97,8 +97,8 @@ test('旧会话：无标记、无收工及上线字样的英文 Stop 仍问 daem
   t.after(() => listener.close());
   assert.equal(existsSync(join(f.home, 'agent/round-checks')), false);
   const run = (text: string) => new Promise<string>((resolve, reject) => {
-    const child = spawn(fileURLToPath(new URL('../bin/pal-hook', import.meta.url)), ['Stop'], {
-      env: { PATH: process.env.PATH, HOME: f.home, PAL_HOME: f.home, PAL_NODE: process.execPath, PAL_AGENT_TOKEN: f.token },
+    const child = spawn(fileURLToPath(new URL('../bin/heya-hook', import.meta.url)), ['Stop'], {
+      env: { PATH: process.env.PATH, HOME: f.home, HEYA_HOME: f.home, HEYA_NODE: process.execPath, HEYA_AGENT_TOKEN: f.token },
     });
     let stdout = '', stderr = '';
     child.stdout.on('data', data => { stdout += data; }); child.stderr.on('data', data => { stderr += data; });
@@ -120,7 +120,7 @@ test('只读：仓库 Edit 拒绝；笔记和临时目录允许；Read/Grep/测�
   const check = (p: Record<string, unknown>) => readonlyReason(f.store, f.session, p);
   assert.match(check(call('Edit', { file_path: '/repo/src/code.ts' }))!, /说了先别改/);
   assert.equal(check(call('Edit', { file_path: join(f.home, 'agent/tasks/notes.md') })), undefined);
-  assert.equal(check(call('Write', { file_path: '/tmp/pal-notes.txt' })), undefined);
+  assert.equal(check(call('Write', { file_path: '/tmp/heya-notes.txt' })), undefined);
   for (const tool of ['Read', 'Grep']) assert.equal(check(call(tool, { file_path: '/repo/code.ts' })), undefined);
   assert.equal(check(bash('npm test -- test/guard.test.ts')), undefined);
   for (const command of ['git commit -m x', 'git -C /repo reset --hard', 'git merge --abort', 'env X=1 bash -c "git rebase --quit"', 'git push --dry-run', 'git apply x.patch', 'sed -i x src/a.ts', 'aiw writer /repo 60 order.md']) assert.ok(check(bash(command)), command);
@@ -146,7 +146,7 @@ test('已上线：无部署退回一次，第二次 Stop（含重建 server）�
 });
 
 test('已上线：restart、可扩展部署脚本、wrangler/pages deploy 或 startedAt 晚于本轮均放行', t => {
-  for (const command of ['pal daemon restart', 'bash scripts/update-local.sh', './publish-dist.sh', 'wrangler pages deploy dist', 'pages deploy dist']) {
+  for (const command of ['heya daemon restart', 'bash scripts/update-local.sh', './publish-dist.sh', 'wrangler pages deploy dist', 'pages deploy dist']) {
     const f = fixture(t); f.owner('实现'); noteRoundTool(f.store, f.session, bash(command));
     assert.equal(roundStopReason(f.store, f.session, stop('已上线')), undefined, command);
   }
@@ -156,7 +156,7 @@ test('已上线：restart、可扩展部署脚本、wrangler/pages deploy 或 st
 
 test('已上线：查看脚本和 echo 命令不算部署，子代理 Stop 不退回', t => {
   const f = fixture(t); f.owner('实现');
-  noteRoundTool(f.store, f.session, bash('cat deploy/install.sh; echo "pal daemon restart"'));
+  noteRoundTool(f.store, f.session, bash('cat deploy/install.sh; echo "heya daemon restart"'));
   assert.equal(roundStopReason(f.store, f.session, { ...stop('已上线'), agent_id: 'sub' }), undefined);
   assert.match(roundStopReason(f.store, f.session, stop('已上线'))!, /没看到/);
 });
@@ -178,7 +178,7 @@ test('证据：git commit 无证据退回一次；存在的成果页或理由放
 });
 
 test('检查异常 fail-open；下一轮不继承部署记录或退回次数', t => {
-  const f = fixture(t); f.owner('实现'); noteRoundTool(f.store, f.session, bash('pal daemon restart'));
+  const f = fixture(t); f.owner('实现'); noteRoundTool(f.store, f.session, bash('heya daemon restart'));
   f.owner('再来一轮', 2); f.store.prepare("UPDATE agent_requests SET status='answered' WHERE requestId='owner-1'").run();
   assert.match(roundStopReason(f.store, f.session, stop('已上线'))!, /没看到/);
   f.store.close();
@@ -195,7 +195,7 @@ test('真实 hook：daemon 不可达时只读工具与两种 Stop 检查均放�
   const f = fixture(t); f.owner('先别改'); writeGuard(f.home, buildGuard({}, [], 1000));
   for (const [event, payload] of [['PreToolUse', call('Edit', { file_path: '/repo/code.ts' })], ['Stop', stop('已上线')], ['Stop', stop('成果缺失')]] as const) {
     const output = await new Promise<string>((resolve, reject) => {
-      const child = spawn(fileURLToPath(new URL('../bin/pal-hook', import.meta.url)), [event], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, PAL_NODE: process.execPath, HOME: f.home, PAL_HOME: f.home, PAL_AGENT_TOKEN: f.token } });
+      const child = spawn(fileURLToPath(new URL('../bin/heya-hook', import.meta.url)), [event], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HEYA_NODE: process.execPath, HOME: f.home, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: f.token } });
       let stdout = '', stderr = '';
       child.stdout.on('data', data => { stdout += data; }); child.stderr.on('data', data => { stderr += data; });
       child.on('error', reject); child.stdin.end(JSON.stringify(payload));
@@ -235,7 +235,7 @@ test('真实 socket：PreToolUse → PostToolUse → Stop，拒绝与退回一�
   writeFileSync(join(f.home, 'agent/round-checks', hashAgentToken(f.token)), '');
   const listener = await listenHookSocket(f.home, () => {}, f.server().handle); t.after(() => listener.close());
   const hook = (event: string, payload: Record<string, unknown>) => new Promise<Record<string, unknown> | undefined>((resolve, reject) => {
-    const child = spawn(fileURLToPath(new URL('../bin/pal-hook', import.meta.url)), [event], { env: { PATH: process.env.PATH, PAL_NODE: process.execPath, HOME: f.home, PAL_HOME: f.home, PAL_AGENT_TOKEN: f.token } });
+    const child = spawn(fileURLToPath(new URL('../bin/heya-hook', import.meta.url)), [event], { env: { PATH: process.env.PATH, HEYA_NODE: process.execPath, HOME: f.home, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: f.token } });
     let stdout = '', stderr = ''; child.stdout.on('data', data => { stdout += data; }); child.stderr.on('data', data => { stderr += data; });
     child.on('error', reject); child.stdin.end(JSON.stringify(payload));
     child.on('close', code => { assert.equal(code, 0, stderr); assert.ok(!stdout.includes(f.token) && !stderr.includes(f.token)); resolve(stdout ? JSON.parse(stdout) : undefined); });
@@ -244,7 +244,7 @@ test('真实 socket：PreToolUse → PostToolUse → Stop，拒绝与退回一�
   assert.equal(await hook('PreToolUse', call('Read', { file_path: '/repo/code.ts' })), undefined);
   f.owner('做吧', 2);
   assert.equal(await hook('PreToolUse', call('Edit', { file_path: '/repo/code.ts' })), undefined);
-  await hook('PostToolUseFailure', bash('pal daemon restart'));
+  await hook('PostToolUseFailure', bash('heya daemon restart'));
   await hook('PostToolUse', bash('git commit -m x'));
   const first = await hook('Stop', stop('已上线'));
   assert.equal(first?.decision, 'block'); assert.match(String(first?.reason), /没看到重启或部署/); assert.match(String(first?.reason), /证据页/);
@@ -258,7 +258,7 @@ test('本地工具事实不连 socket；Stop 合并事实，旧轮和失败/子�
   mkdirSync(join(f.home, 'agent/round-checks'), { recursive: true });
   writeFileSync(roundMarker(f.home, hashAgentToken(f.token)), '');
   recordRoundTool(f.home, f.token, bash('git commit -m x'));
-  recordRoundTool(f.home, f.token, { ...bash('pal daemon restart'), agent_id: 'sub' });
+  recordRoundTool(f.home, f.token, { ...bash('heya daemon restart'), agent_id: 'sub' });
   const entries = readRoundTools(f.home, f.token);
   assert.equal(entries.length, 1);
   assert.ok(!JSON.stringify(entries).includes('commit'));
@@ -286,8 +286,8 @@ test('真实 PostToolUse：无待交付消息仍记录事实，不需要 daemon/
   const f = fixture(t);
   mkdirSync(join(f.home, 'agent/round-checks'), { recursive: true });
   writeFileSync(roundMarker(f.home, hashAgentToken(f.token)), '');
-  const run = (event: string) => spawnSync(fileURLToPath(new URL('../bin/pal-hook', import.meta.url)), [event], {
-    env: { PATH: process.env.PATH, HOME: f.home, PAL_HOME: f.home, PAL_NODE: process.execPath, PAL_AGENT_TOKEN: f.token },
+  const run = (event: string) => spawnSync(fileURLToPath(new URL('../bin/heya-hook', import.meta.url)), [event], {
+    env: { PATH: process.env.PATH, HOME: f.home, HEYA_HOME: f.home, HEYA_NODE: process.execPath, HEYA_AGENT_TOKEN: f.token },
     input: JSON.stringify(bash('git commit -m x')), encoding: 'utf8', timeout: 3000,
   });
   assert.equal(run('PostToolUseFailure').status, 0);
@@ -317,7 +317,7 @@ test('small 普通编辑不查证据；高风险编辑合并其他提醒，只�
     const reason = roundStopReason(f.store, f.session, stop('已上线'))!;
     assert.match(reason, /没看到重启或部署/);
     assert.doesNotMatch(reason, /证据页/);
-    if (file.startsWith('src/agent')) assert.match(reason, /src\/agent\/hook-server\.ts.*pal task tier complex/);
+    if (file.startsWith('src/agent')) assert.match(reason, /src\/agent\/hook-server\.ts.*heya task tier complex/);
     else assert.doesNotMatch(reason, /高风险/);
     assert.equal(roundStopReason(f.store, f.session, stop('完成')), undefined);
   }
@@ -337,7 +337,7 @@ test('PostToolUse 记录 apply_patch 路径，后续普通文件不会挤掉高�
   assert.ok(!JSON.stringify(entries).includes('tool content'));
   assert.ok(entries.length <= 17);
   mergeRoundTools(f.store, f.session, entries);
-  assert.match(roundStopReason(f.store, f.session, stop('完成'))!, /src\/agent\/guard\.ts.*pal task tier complex/);
+  assert.match(roundStopReason(f.store, f.session, stop('完成'))!, /src\/agent\/guard\.ts.*heya task tier complex/);
   assert.equal(roundStopReason(f.store, f.session, stop('完成')), undefined);
 });
 
@@ -359,7 +359,7 @@ test('small 用报档 HEAD 检查已提交和未跟踪的改动，和 Stop 工�
       git('add', 'lib/guard.ts');
       git('-c', 'user.name=test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'edit');
     }
-    assert.match(roundStopReason(f.store, f.session, stop('完成'))!, /lib\/guard\.ts.*pal task tier complex/);
+    assert.match(roundStopReason(f.store, f.session, stop('完成'))!, /lib\/guard\.ts.*heya task tier complex/);
   }
 });
 
@@ -391,14 +391,14 @@ test('small 忽略未动的既有脏路径，普通 Edit 的 null 路径仍可�
   assert.equal(f.store.prepare('SELECT riskyPath FROM agent_round_path_edits').get()?.riskyPath, null);
   assert.equal(f.stop(), undefined);
   execFileSync('bash', ['-c', "sed 's/original/changed/' auth.ts > next && mv next auth.ts"], { cwd: f.repo });
-  assert.match(f.stop()!, /auth\.ts.*pal task tier complex/);
+  assert.match(f.stop()!, /auth\.ts.*heya task tier complex/);
 });
 
 test('small 提示报档后新增的高风险路径，Edit 记录独立于 Git 回退', t => {
   const f = tierCheckout(t);
   f.report();
   f.write('sync-x.mjs', 'new');
-  assert.match(f.stop()!, /sync-x\.mjs.*pal task tier complex/);
+  assert.match(f.stop()!, /sync-x\.mjs.*heya task tier complex/);
 
   const edited = tierCheckout(t);
   edited.write('auth.ts', 'already dirty');
@@ -406,7 +406,7 @@ test('small 提示报档后新增的高风险路径，Edit 记录独立于 Git �
   edited.write('auth.ts', 'edited');
   noteRoundTool(edited.store, edited.session, { ...call('Edit', { file_path: 'auth.ts' }), cwd: edited.repo });
   edited.write('auth.ts', 'already dirty');
-  assert.match(edited.stop()!, /auth\.ts.*pal task tier complex/);
+  assert.match(edited.stop()!, /auth\.ts.*heya task tier complex/);
 });
 
 test('small 重报刷新基准，既有脏文件同长度改写和删除均提示', t => {
@@ -420,7 +420,7 @@ test('small 重报刷新基准，既有脏文件同长度改写和删除均提�
     assert.equal(f.stop(), undefined);
     if (deleted) rmSync(join(f.repo, 'auth.ts'));
     else f.write('auth.ts', 'old');
-    assert.match(f.stop()!, /auth\.ts.*pal task tier complex/);
+    assert.match(f.stop()!, /auth\.ts.*heya task tier complex/);
   }
 });
 
@@ -447,7 +447,7 @@ test('small 兼容旧档位表并在重报时迁移，空基准和旧行区分',
   f.store.prepare("INSERT INTO agent_task_tier_context VALUES (?, ?, ?, 'owner-1')").run(f.id, root, head);
   assert.deepEqual(taskTier(f.store.db, f.id)?.git, { root, head });
   f.write('sync-x.mjs', 'existing');
-  assert.match(f.stop()!, /sync-x\.mjs.*pal task tier complex/);
+  assert.match(f.stop()!, /sync-x\.mjs.*heya task tier complex/);
   f.report();
   assert.deepEqual(Object.keys(taskTier(f.store.db, f.id)?.git?.baseline ?? {}), ['sync-x.mjs']);
 });
@@ -460,7 +460,7 @@ test('small 坏基准沿用旧路径检查，Stop 仍提醒核实已上线', t =
     f.store.prepare('UPDATE agent_task_tier_context SET baseline=? WHERE taskId=?').run(baseline, f.id);
     const reason = roundStopReason(f.store, f.session, stop('已上线'));
     assert.match(reason ?? '', /没看到重启或部署/, baseline);
-    assert.match(reason ?? '', /auth\.ts.*pal task tier complex/, baseline);
+    assert.match(reason ?? '', /auth\.ts.*heya task tier complex/, baseline);
     assert.equal(taskTier(f.store.db, f.id)?.git?.baseline, undefined, baseline);
   }
 });
@@ -496,7 +496,7 @@ test('small 三千未跟踪文件的报档和 Stop 耗时', t => {
   const stopMs = performance.now() - checking;
   f.write('.scan/sync-999.mjs', 'changed');
   const changed = performance.now();
-  assert.match(f.stop()!, /sync-999\.mjs.*pal task tier complex/);
+  assert.match(f.stop()!, /sync-999\.mjs.*heya task tier complex/);
   const changedMs = performance.now() - changed;
   t.diagnostic(`3000 个未跟踪文件，报档 ${reportMs.toFixed(1)} ms，Stop 未改 ${stopMs.toFixed(1)} ms、已改 ${changedMs.toFixed(1)} ms`);
   assert.ok(reportMs < 1500 && stopMs < 1500 && changedMs < 1500);

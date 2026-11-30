@@ -1,27 +1,27 @@
-# 部署 pal
+# 部署 heya
 
-LaunchAgent 需要用户登录后才运行：机器开机但无人登录时不会启动，注销后也不会继续运行。以下操作在跑 pal 的 Mac 上以运行 pal 的用户执行，不用 sudo。
+LaunchAgent 需要用户登录后才运行：机器开机但无人登录时不会启动，注销后也不会继续运行。以下操作在跑 heya 的 Mac 上以运行 heya 的用户执行，不用 sudo。
 
 ## 两台 Mac 上线
 
-主机的 `$PAL_HOME/config.json` 加入 `"deploy": {"host":"<主机 SSH 名>","peer":"<另一台 SSH 名>"}`。另一台的任务实例配置 `"deploy": {"host":"<主机 SSH 名>"}`。两端需以 SSH 非交互连接，主、备状态目录分别为对应账户的 `~/.pal`、`~/.pal-peer`，线上源码目录均为 `~/code/ai/pal-live`。主机登录图形会话后，用 `pal launchd render deploy --checkout <线上目录>` 生成模板，再用 `bin/launchd-safe ensure ai.pal.deploy <plist>` 安装。备用机无需这个模板。
+主机的 `$HEYA_HOME/config.json` 加入 `"deploy": {"host":"<主机 SSH 名>","peer":"<另一台 SSH 名>"}`。另一台的任务实例配置 `"deploy": {"host":"<主机 SSH 名>"}`。两端需以 SSH 非交互连接，主、备状态目录分别为对应账户的 `~/.heya`、`~/.heya-peer`，线上源码目录均为 `~/code/ai/heya-live`。主机登录图形会话后，用 `heya launchd render deploy --checkout <线上目录>` 生成模板，再用 `bin/launchd-safe ensure ai.heya.deploy <plist>` 安装。备用机无需这个模板。
 
-首次启用时，两台 daemon 都需要已运行支持 `pal status --json` 的 `commit` 字段的版本。没有历史部署记录时，编排器用 daemon 启动时记录的 `commit` 和线上 HEAD 比对，作为第一次预检的基线。
+首次启用时，两台 daemon 都需要已运行支持 `heya status --json` 的 `commit` 字段的版本。没有历史部署记录时，编排器用 daemon 启动时记录的 `commit` 和线上 HEAD 比对，作为第一次预检的基线。
 
-- `pal deploy --dry-run` 只读两台状态，输出目标、测试清单和数据兼容要求。预演使用本地已有的 `origin/main`。正式运行时先 fetch，再解析目标。
+- `heya deploy --dry-run` 只读两台状态，输出目标、测试清单和数据兼容要求。预演使用本地已有的 `origin/main`。正式运行时先 fetch，再解析目标。
 - `src/` 下的 DDL 变更触发数据库副本演练，覆盖 Store 构造时调用的各模块迁移。独立 cutover 由 daemon 启动时执行，超出副本演练覆盖范围。预演会列出可能不可逆的 DDL 及放行要求。供应商和账号等启动迁移相关模块有变时，也会演练旧版读取新版写出的文件。旧版读不了时，人工确认并使用 `--allow-schema` 才能继续正向部署。配置的 `agent.guard.rulesFile` 写成 `~/` 开头时，正向演练和自动回滚演练都把这个规则文件按原相对路径带进副本目录（路径只许普通字符、不经软链接、不超过 1 MiB，否则这一步报错），绝对路径照原样读取。
-- `pal deploy check [ref]` 用线上 Node 在临时 worktree 运行指定提交的测试门槛。部署时缺少通过记录会自动测。失败记录和报告包含脱敏的失败用例名及可取得的断言。
-- `pal deploy [ref] [--migrate <主机>] [--no-wait]` 在主机排队。`--migrate` 把点名的那台从 git 工作树迁到只读版本目录（见 [版本目录设计](design/deploy-releases.md#迁移每台一次点名的正式上线一台一台来)），不点名的上线不迁任何一台。默认等待，从对端提交后最多等 3 小时，超时退出 5，部署仍在进行，可用 `pal deploy status <id>` 继续查看。`--no-wait` 返回部署编号。状态和完整日志在主机的 `pal.db` 与 `$PAL_HOME/deploys/`。
-- `pal deploy status [id] [--json]` 查看两台后台、relay、Heya 和手机补装状态。Heya 报告列出各机从日志核实的换版前提交和换版后提交。后台遇到一次有证据的同提交账号变更重启时，重新观察 90 秒。待补装的手机写明真实原因，见下面「手机补装」。若后台一直忙，已切换的代码会在下一次后台统一重启时生效。
-- `pal deploy rollback [--to <commit>]` 恢复两台代码，保留通过演练的现有数据。自动回滚会另外恢复切换前的 [启动迁移文件快照](design/deploy.md#启动迁移文件和报告)，保留数据库。反向差异中发现可能不可逆的 DDL 时会在报告提示，并继续执行 Store 副本演练。演练失败或回滚失败时，按报告先核对两台 HEAD、后台 PID 和 `commit`，再参照本文回滚流程制定人工恢复步骤。
+- `heya deploy check [ref]` 用线上 Node 在临时 worktree 运行指定提交的测试门槛。部署时缺少通过记录会自动测。失败记录和报告包含脱敏的失败用例名及可取得的断言。
+- `heya deploy [ref] [--migrate <主机>] [--no-wait]` 在主机排队。`--migrate` 把点名的那台从 git 工作树迁到只读版本目录（见 [版本目录设计](design/deploy-releases.md#迁移每台一次点名的正式上线一台一台来)），不点名的上线不迁任何一台。默认等待，从对端提交后最多等 3 小时，超时退出 5，部署仍在进行，可用 `heya deploy status <id>` 继续查看。`--no-wait` 返回部署编号。状态和完整日志在主机的 `heya.db` 与 `$HEYA_HOME/deploys/`。
+- `heya deploy status [id] [--json]` 查看两台后台、relay、Heya 和手机补装状态。Heya 报告列出各机从日志核实的换版前提交和换版后提交。后台遇到一次有证据的同提交账号变更重启时，重新观察 90 秒。待补装的手机写明真实原因，见下面「手机补装」。若后台一直忙，已切换的代码会在下一次后台统一重启时生效。
+- `heya deploy rollback [--to <commit>]` 恢复两台代码，保留通过演练的现有数据。自动回滚会另外恢复切换前的 [启动迁移文件快照](design/deploy.md#启动迁移文件和报告)，保留数据库。反向差异中发现可能不可逆的 DDL 时会在报告提示，并继续执行 Store 副本演练。演练失败或回滚失败时，按报告先核对两台 HEAD、后台 PID 和 `commit`，再参照本文回滚流程制定人工恢复步骤。
 - 部署退出码 0 表示全部成功，1 表示失败且已回滚，2 表示上线门槛拒绝，3 表示部分成功或待生效，4 表示其他执行错误或回滚失败，5 表示发起端等待超时。
 
 ### 手机补装
 
-- 续签任务是 GUI 会话里的 LaunchAgent `<PAL_IOS_LABEL_PREFIX>.ios-autoresign`（两台都是 `ai.pal.ios-autoresign`），每 30 分钟跑一次线上目录 `~/code/ai/pal-live/apps/ios/scripts/autoresign.sh`，在 `$PAL_IOS_STATE/build/<sha>/apps/ios` 构建。签名要读登录钥匙串，经 ssh 直接跑会报 `errSecInternalComponent`，所以只能由这个任务来跑。
-- 上线到手机这一步（`deploy-host ios-target`）先把 `pal-ios-main` 指向已准备的版本，写入 `target` 和 `target-version`（`<提交> <由裸仓库算出的构建号>`，续签只认这一份配对），再用线上目录的 `install-autoresign.sh --print` 生成任务配置（环境里带 `PAL_IOS_APP_DIR`、`PAL_IOS_CONFIG`、`PAL_IOS_STATE`）。按 `launchctl print` 里实际加载的脚本和环境判断，和要的不一样（没装、跑的是别处的旧脚本、构建目录或配置路径变了）就经 `bin/launchd-safe` 装上或换上，然后触发。换任务时先拿续签自己的锁 `lock.d`（续签正在跑就等，最多 10 分钟；超过一小时的旧锁按续签脚本的规则清掉；已加载的旧任务用别的状态目录时两个目录的锁都拿；旧任务环境里没写状态目录时，按它读的配置或默认目录算），换完核对实际加载的脚本和环境，放锁再触发，免得卸载打断构建、把挪开的描述文件留在备份目录。等不到锁、装不上、被停用（不管是否已注册）、换装失败、换装后核对不符或触发失败时这一步报错并写明原因（新装失败恢复原 plist 或不留 plist，手动安装同样）。失败的这一步按部署编号留了记录，同一编号不会重跑，修好后下次上线（新编号）再换，不再从 ssh 硬跑续签。手动重装同样用线上目录：`~/code/ai/pal-live/apps/ios/scripts/install-autoresign.sh --app-dir ~/code/ai/pal-ios-main/apps/ios`。
+- 续签任务是 GUI 会话里的 LaunchAgent `<HEYA_IOS_LABEL_PREFIX>.ios-autoresign`（两台都是 `ai.heya.ios-autoresign`），每 30 分钟跑一次线上目录 `~/code/ai/heya-live/apps/ios/scripts/autoresign.sh`，在 `$HEYA_IOS_STATE/build/<sha>/apps/ios` 构建。签名要读登录钥匙串，经 ssh 直接跑会报 `errSecInternalComponent`，所以只能由这个任务来跑。
+- 上线到手机这一步（`deploy-host ios-target`）先把 `heya-ios-main` 指向已准备的版本，写入 `target` 和 `target-version`（`<提交> <由裸仓库算出的构建号>`，续签只认这一份配对），再用线上目录的 `install-autoresign.sh --print` 生成任务配置（环境里带 `HEYA_IOS_APP_DIR`、`HEYA_IOS_CONFIG`、`HEYA_IOS_STATE`）。按 `launchctl print` 里实际加载的脚本和环境判断，和要的不一样（没装、跑的是别处的旧脚本、构建目录或配置路径变了）就经 `bin/launchd-safe` 装上或换上，然后触发。换任务时先拿续签自己的锁 `lock.d`（续签正在跑就等，最多 10 分钟；超过一小时的旧锁按续签脚本的规则清掉；已加载的旧任务用别的状态目录时两个目录的锁都拿；旧任务环境里没写状态目录时，按它读的配置或默认目录算），换完核对实际加载的脚本和环境，放锁再触发，免得卸载打断构建、把挪开的描述文件留在备份目录。等不到锁、装不上、被停用（不管是否已注册）、换装失败、换装后核对不符或触发失败时这一步报错并写明原因（新装失败恢复原 plist 或不留 plist，手动安装同样）。失败的这一步按部署编号留了记录，同一编号不会重跑，修好后下次上线（新编号）再换，不再从 ssh 硬跑续签。手动重装同样用线上目录：`~/code/ai/heya-live/apps/ios/scripts/install-autoresign.sh --app-dir ~/code/ai/heya-ios-main/apps/ios`。
 - 续签从只读版本目录快检并克隆 iOS 源码和音效资源到可写构建目录，保留最近两份。没有新目标时沿用上次构建目录。
-- 续签脚本每次运行写 `last-run`（`时间 这一轮读到的目标提交`），并给每台手机写 `result-<设备哈希>`（`时间|结果|当时的目标提交`，结果是 offline、tools、signing、build、install、installed）。签名类只认明确的诊断（errSec…、`Command CodeSign failed`、`error: No profiles for`、`error: Signing for …` 等），另外构建成功但描述文件没续上也记签名；普通编译错误记 build。`pal deploy status` 只认目标提交和现在一致的结果；主机目标已换成更新的提交时，查旧部署写「主机目标已换成 <提交>，这次的版本不再补装」，不把新目标的原因写回旧部署。待补装原因按以下顺序取第一个成立的：
+- 续签脚本每次运行写 `last-run`（`时间 这一轮读到的目标提交`），并给每台手机写 `result-<设备哈希>`（`时间|结果|当时的目标提交`，结果是 offline、tools、signing、build、install、installed）。签名类只认明确的诊断（errSec…、`Command CodeSign failed`、`error: No profiles for`、`error: Signing for …` 等），另外构建成功但描述文件没续上也记签名；普通编译错误记 build。`heya deploy status` 只认目标提交和现在一致的结果；主机目标已换成更新的提交时，查旧部署写「主机目标已换成 <提交>，这次的版本不再补装」，不把新目标的原因写回旧部署。待补装原因按以下顺序取第一个成立的：
 
 | 状态里写的 | 意思 | 怎么办 |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ LaunchAgent 需要用户登录后才运行：机器开机但无人登录时不�
 | 续签任务用的是旧脚本，没有换版逻辑 | launchd 实际跑的不是线上目录的脚本 | 下次上线自动换；急的话手动重装 |
 | 正在构建或安装 | 续签正在跑（`lock.d` 在） | 等 |
 | 续签任务还没按新目标运行 | 还没有哪一轮读到这个目标（`last-run` 里的提交不是它） | 看 `launchd.err`；刚触发的稍等 |
-| 检出有改动／检出位置不符／目标提交拉取或切换失败／目标版本无法核实 | 换版被跳过（`target-status`） | 清理 `pal-ios-main` 检出或网络后等下一轮 |
+| 检出有改动／检出位置不符／目标提交拉取或切换失败／目标版本无法核实 | 换版被跳过（`target-status`） | 清理 `heya-ios-main` 检出或网络后等下一轮 |
 | 目标版本目录缺失或校验失败 | 续签无法准备目标源码（`release-missing`） | 重新部署目标版本 |
 | Mac 上找不到 Xcode 的 devicectl | `xcrun --find devicectl` 失败 | `xcode-select` 指回 Xcode |
 | 签名失败（钥匙串、证书或描述文件） | 构建输出里有签名类报错 | 看 `autoresign.log`；钥匙串锁着或 Xcode 账号掉了 |
@@ -45,23 +45,23 @@ LaunchAgent 需要用户登录后才运行：机器开机但无人登录时不�
 确认 Node ≥ 22.19、仓库及已安装的锁定依赖可用，先通过 `npm run -s typecheck` 和 `npm test`。从仓库目录设置命令搜索路径和状态目录（自定义时使用绝对路径）：
 
 ```sh
-cd ~/code/ai/pal
+cd ~/code/ai/heya
 export PATH="$PWD/bin:$PATH"
-export PAL_HOME="${PAL_HOME:-$HOME/.pal}"
-mkdir -p "$PAL_HOME/logs" ~/Library/LaunchAgents
-chmod 700 "$PAL_HOME" "$PAL_HOME/logs"
+export HEYA_HOME="${HEYA_HOME:-$HOME/.heya}"
+mkdir -p "$HEYA_HOME/logs" ~/Library/LaunchAgents
+chmod 700 "$HEYA_HOME" "$HEYA_HOME/logs"
 ```
 
-准备 `$PAL_HOME/config.json`，Discord 配置见 [discord-setup.md](discord-setup.md)；不用 Discord 时可以不写 `discord` 段，只用 Heya（要配 `app` 和分身模式，从 `deploy/config.app-only.example.json` 开始）。模型用 `apiKeyCommand`、Discord 用 `tokenCommand` 从运行用户的登录钥匙串读取密钥；登录钥匙串需解锁并授权实际 Node 可执行文件访问。LaunchAgent 不继承交互 shell 的环境变量，模板只设置 PAL_HOME 和 PATH，使用 `apiKeyEnv` / `tokenEnv` 时需另行提供对应的运行环境，不能把密钥写进 plist。PATH 默认 `/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin`；工具或密钥命令依赖其他目录时在配置里写 `"launchd": { "path": "..." }`，须为冒号分隔的绝对路径、无空项，否则 render 报 `Invalid config`。例如工具装在 `~/.local/bin` 时写 `<家目录>/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`。改 PATH 后重新 render 并重新加载才生效，不要再手工用 plutil 改 plist。
+准备 `$HEYA_HOME/config.json`，Discord 配置见 [discord-setup.md](discord-setup.md)；不用 Discord 时可以不写 `discord` 段，只用 Heya（要配 `app` 和分身模式，从 `deploy/config.app-only.example.json` 开始）。模型用 `apiKeyCommand`、Discord 用 `tokenCommand` 从运行用户的登录钥匙串读取密钥；登录钥匙串需解锁并授权实际 Node 可执行文件访问。LaunchAgent 不继承交互 shell 的环境变量，模板只设置 HEYA_HOME 和 PATH，使用 `apiKeyEnv` / `tokenEnv` 时需另行提供对应的运行环境，不能把密钥写进 plist。PATH 默认 `/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin`；工具或密钥命令依赖其他目录时在配置里写 `"launchd": { "path": "..." }`，须为冒号分隔的绝对路径、无空项，否则 render 报 `Invalid config`。例如工具装在 `~/.local/bin` 时写 `<家目录>/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`。改 PATH 后重新 render 并重新加载才生效，不要再手工用 plutil 改 plist。
 
 先停止任何手动启动的 daemon（向其 PID 发 SIGTERM 并等待退出），再渲染和加载：
 
 ```sh
-pal launchd render > ~/Library/LaunchAgents/ai.pal.daemon.plist
-plutil -lint ~/Library/LaunchAgents/ai.pal.daemon.plist
-bin/launchd-safe ensure ai.pal.daemon ~/Library/LaunchAgents/ai.pal.daemon.plist
-pal status --json
-launchctl print gui/$(id -u)/ai.pal.daemon
+heya launchd render > ~/Library/LaunchAgents/ai.heya.daemon.plist
+plutil -lint ~/Library/LaunchAgents/ai.heya.daemon.plist
+bin/launchd-safe ensure ai.heya.daemon ~/Library/LaunchAgents/ai.heya.daemon.plist
+heya status --json
+launchctl print gui/$(id -u)/ai.heya.daemon
 ```
 
 `render` 只向 stdout 打印 plist，不安装、不创建目录、不调用 launchctl。模板记录当前 `process.execPath` 和仓库 `src/cli.ts` 的绝对路径；移动仓库或换 Node 后需重新渲染。日志目录必须在 bootstrap 前存在。正常退出不会自动拉起；崩溃会拉起，间隔至少 10 秒。
@@ -71,67 +71,67 @@ daemon 启动及每日清理时，两个日志文件超过 5 MiB 就原地保留
 查看日志：
 
 ```sh
-tail -n 100 "$PAL_HOME/logs/daemon.out.log" "$PAL_HOME/logs/daemon.err.log"
+tail -n 100 "$HEYA_HOME/logs/daemon.out.log" "$HEYA_HOME/logs/daemon.err.log"
 ```
 
 ## 本机后台自愈
 
-在后台使用的上线目录运行以下命令，先确认 `$PAL_HOME/logs` 存在。peer 使用自己的 `PAL_HOME`，将命令里的 `watchdog` 换为 `peer-watchdog`（渲染类型、plist 文件名和标签）。`pal computer sessions` 也会根据远端已有的 peer daemon plist 生成 peer 模板，首次加载仍按下面的步骤执行。
+在后台使用的上线目录运行以下命令，先确认 `$HEYA_HOME/logs` 存在。peer 使用自己的 `HEYA_HOME`，将命令里的 `watchdog` 换为 `peer-watchdog`（渲染类型、plist 文件名和标签）。`heya computer sessions` 也会根据远端已有的 peer daemon plist 生成 peer 模板，首次加载仍按下面的步骤执行。
 
 ```sh
-plist="$HOME/Library/LaunchAgents/ai.pal.watchdog.plist"
-pal launchd render watchdog > "$plist.new" &&
+plist="$HOME/Library/LaunchAgents/ai.heya.watchdog.plist"
+heya launchd render watchdog > "$plist.new" &&
   plutil -lint "$plist.new" &&
   mv "$plist.new" "$plist" &&
-  bin/launchd-safe start ai.pal.watchdog "$plist"
+  bin/launchd-safe start ai.heya.watchdog "$plist"
 ```
 
-已经加载的 watchdog 需要换模板时，用 `bin/launchd-safe reload <标签> <现有 plist> <新 plist>`。保持同一个 `PAL_HOME`。watchdog 每 30 秒查一次，根据 daemon 启动时写下的模式决定是否探活分身 socket。新 PID 有 5 分钟启动宽限。日志在 `$PAL_HOME/logs/watchdog.log` 和 `watchdog.err.log`，每个文件达到 1 MiB 时轮转并保留一份旧日志。
+已经加载的 watchdog 需要换模板时，用 `bin/launchd-safe reload <标签> <现有 plist> <新 plist>`。保持同一个 `HEYA_HOME`。watchdog 每 30 秒查一次，根据 daemon 启动时写下的模式决定是否探活分身 socket。新 PID 有 5 分钟启动宽限。日志在 `$HEYA_HOME/logs/watchdog.log` 和 `watchdog.err.log`，每个文件达到 1 MiB 时轮转并保留一份旧日志。
 
 更换 daemon 模板用 `launchd-safe reload`，它在卸载和重新注册之间一直持有巡检用的锁。需要把 daemon 留在卸载状态进行迁移或维护时，先暂停对应实例。暂停文件内容为 Unix 过期秒数。以下示例暂停 15 分钟，维护完成删除即可立即恢复巡检。空文件或非法内容会维持暂停，直至修正或删除。
 
 ```sh
-printf '%s\n' "$(( $(date +%s) + 900))" > "$PAL_HOME/watchdog.pause"
+printf '%s\n' "$(( $(date +%s) + 900))" > "$HEYA_HOME/watchdog.pause"
 # 维护完成
-rm -f "$PAL_HOME/watchdog.pause"
+rm -f "$HEYA_HOME/watchdog.pause"
 ```
 
-要长期停用 daemon，用 `bin/launchd-safe stop <daemon 标签>`。watchdog 尊重 launchd 的停用状态和 `~/.pal-standby/ACTIVE`。跨机恢复也尊重停用状态与同一份暂停文件。暂停文件格式无效时会写日志并发一次告警，修正后才能继续巡检。
+要长期停用 daemon，用 `bin/launchd-safe stop <daemon 标签>`。watchdog 尊重 launchd 的停用状态和 `~/.heya-standby/ACTIVE`。跨机恢复也尊重停用状态与同一份暂停文件。暂停文件格式无效时会写日志并发一次告警，修正后才能继续巡检。
 
 ## 分身模式（herdr-core）
 
-分身的会话跑在 herdr-core（`hc`）里，由第二个 LaunchAgent `ai.pal.hc` 托管；pal 经它的 Unix socket（`~/.local/state/herdr-core/pal/pal.sock`）收发，令牌和老板消息不进任何进程的参数。它和 daemon 互不依赖：hc 不在时分身提示联系不上并自动重试，pal 重启也不影响 hc 里在跑的会话。不改 `~/.claude/settings.json`。要求 Claude Code ≥ 2.1.295、codex ≥ 0.165（更旧的不上报状态，分身会一直等不到空闲）。
+分身的会话跑在 herdr-core（`hc`）里，由第二个 LaunchAgent `ai.heya.hc` 托管；heya 经它的 Unix socket（`~/.local/state/herdr-core/heya/heya.sock`）收发，令牌和老板消息不进任何进程的参数。它和 daemon 互不依赖：hc 不在时分身提示联系不上并自动重试，heya 重启也不影响 hc 里在跑的会话。不改 `~/.claude/settings.json`。要求 Claude Code ≥ 2.1.295、codex ≥ 0.165（更旧的不上报状态，分身会一直等不到空闲）。
 
-旧的 herdr 托管方式（`ai.pal.herdr`、`pal launchd render herdr`、`agent.herdrBin`） 移除。`agent.runtime` 必须写 `"hc"`：没写或写了 `"herdr"` 的老配置 daemon 起不来，报错里写明怎么改，pal 不会替你悄悄换。还装着 `ai.pal.herdr` 的机器，换好后 `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.pal.herdr.plist` 并删掉那个 plist。
+旧的 herdr 托管方式（`ai.heya.herdr`、`heya launchd render herdr`、`agent.herdrBin`） 移除。`agent.runtime` 必须写 `"hc"`：没写或写了 `"herdr"` 的老配置 daemon 起不来，报错里写明怎么改，heya 不会替你悄悄换。还装着 `ai.heya.herdr` 的机器，换好后 `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.heya.herdr.plist` 并删掉那个 plist。
 
 ```sh
 curl -fsSL https://releases.herdr.dev/core/install.sh -o /tmp/hc-install.sh   # 先读一遍再跑
 HC_INSTALL_DIR=$HOME/.local/bin sh /tmp/hc-install.sh                          # 装到 ~/.local/bin/herdr-core
-pal launchd render hc > ~/Library/LaunchAgents/ai.pal.hc.plist
-plutil -lint ~/Library/LaunchAgents/ai.pal.hc.plist
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ai.pal.hc.plist
-HC_SESSION=pal ~/.local/bin/herdr-core server status   # 有 version 即可
+heya launchd render hc > ~/Library/LaunchAgents/ai.heya.hc.plist
+plutil -lint ~/Library/LaunchAgents/ai.heya.hc.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ai.heya.hc.plist
+HC_SESSION=heya ~/.local/bin/herdr-core server status   # 有 version 即可
 ```
 
-plist 用 `env -i` 只传 HOME、USER、LOGNAME、SHELL、LANG、TERM、PATH、HC_SESSION（PATH 同 `launchd.path`，要能找到 `claude`），分身 pane 只继承上面列出的变量。改 PATH 或 herdr-core 路径后重新 render、bootout、bootstrap。core 必须由这个 LaunchAgent 在登录会话里起（`serve` 前台运行，崩溃由 launchd 拉起，终端由独立的 holder 进程持有、不受影响）：从 SSH 或别的环境用 `hc` CLI 碰一个没在跑的 core，会按调用方的环境自动起一个，Claude 在那里读不到钥匙串，报 "Not logged in"。升级：`HC_SESSION=pal ~/.local/bin/herdr-core update`（分身不中断）。
+plist 用 `env -i` 只传 HOME、USER、LOGNAME、SHELL、LANG、TERM、PATH、HC_SESSION（PATH 同 `launchd.path`，要能找到 `claude`），分身 pane 只继承上面列出的变量。改 PATH 或 herdr-core 路径后重新 render、bootout、bootstrap。core 必须由这个 LaunchAgent 在登录会话里起（`serve` 前台运行，崩溃由 launchd 拉起，终端由独立的 holder 进程持有、不受影响）：从 SSH 或别的环境用 `hc` CLI 碰一个没在跑的 core，会按调用方的环境自动起一个，Claude 在那里读不到钥匙串，报 "Not logged in"。升级：`HC_SESSION=heya ~/.local/bin/herdr-core update`（分身不中断）。
 
-开启分身：在 `$PAL_HOME/config.json` 加 `"agent": { "kind": "claude", "runtime": "hc" }`（可选 `hcBin`，默认 `~/.local/bin/herdr-core`；`model`、`effort`、`instructions`、`guard.rules`），重启 daemon。第一次起分身会在 `$PAL_HOME/agent/home` 弹 Claude 的工作目录信任框，pal 会自动选 Yes（"Yes, I trust this folder"）；自动处理失败时才需要人工：老板在本机 `HC_SESSION=pal ~/.local/bin/herdr-core attach <分身名>` 进去，用方向键选 Yes 后回车（默认选中的是 "No, exit"，不要直接回车），然后按 Ctrl+\ 分离（不要退出 Claude）。之后检查 `$PAL_HOME/agent` 及其子目录为 0700，guard.json、CLAUDE.md、context 文件为 0600。
+开启分身：在 `$HEYA_HOME/config.json` 加 `"agent": { "kind": "claude", "runtime": "hc" }`（可选 `hcBin`，默认 `~/.local/bin/herdr-core`；`model`、`effort`、`instructions`、`guard.rules`），重启 daemon。第一次起分身会在 `$HEYA_HOME/agent/home` 弹 Claude 的工作目录信任框，heya 会自动选 Yes（"Yes, I trust this folder"）；自动处理失败时才需要人工：老板在本机 `HC_SESSION=heya ~/.local/bin/herdr-core attach <分身名>` 进去，用方向键选 Yes 后回车（默认选中的是 "No, exit"，不要直接回车），然后按 Ctrl+\ 分离（不要退出 Claude）。之后检查 `$HEYA_HOME/agent` 及其子目录为 0700，guard.json、CLAUDE.md、context 文件为 0600。
 
-旧会话转录存档：主会话换会话后，daemon 把旧会话的 Claude 转录或 codex rollout 以 gzip 存到 `$PAL_HOME/agent/transcripts/<会话编号>.jsonl.gz`（目录 0700、文件 0600，记在 `pal.db` 的 `agent_transcript_archives`）；启动时和之后每小时也补存一遍原文件还在、没存过或变长了的旧会话。`pal history` 先读原文件，原文件被 Claude Code 按保留期清掉以后读存档。保留上限在 `agent.transcripts`：`keepDays`（默认 365，7–3650，只留结束不满这么多天的会话）和 `maxMiB`（默认 1024，16–102400，总大小超了先删结束最早的）；超限删掉的会话不再重存。存档是原样副本，含工具输出，可能有密钥，不进每日备份；删掉某份或整个 `agent/transcripts` 目录后，原文件还在的会话下次扫描会重存，原文件已没有的就读不到了。代码回滚到不含这项的版本时目录和表都不会被读，留着无害。
+旧会话转录存档：主会话换会话后，daemon 把旧会话的 Claude 转录或 codex rollout 以 gzip 存到 `$HEYA_HOME/agent/transcripts/<会话编号>.jsonl.gz`（目录 0700、文件 0600，记在 `heya.db` 的 `agent_transcript_archives`）；启动时和之后每小时也补存一遍原文件还在、没存过或变长了的旧会话。`heya history` 先读原文件，原文件被 Claude Code 按保留期清掉以后读存档。保留上限在 `agent.transcripts`：`keepDays`（默认 365，7–3650，只留结束不满这么多天的会话）和 `maxMiB`（默认 1024，16–102400，总大小超了先删结束最早的）；超限删掉的会话不再重存。存档是原样副本，含工具输出，可能有密钥，不进每日备份；删掉某份或整个 `agent/transcripts` 目录后，原文件还在的会话下次扫描会重存，原文件已没有的就读不到了。代码回滚到不含这项的版本时目录和表都不会被读，留着无害。
 
-关闭分身（回滚）：从配置里去掉 `agent`，重启 daemon，私聊和老板频道回到轻量模式。hc 服务可以留着，或者 `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.pal.hc.plist` 一并停掉。
+关闭分身（回滚）：从配置里去掉 `agent`，重启 daemon，私聊和老板频道回到轻量模式。hc 服务可以留着，或者 `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.heya.hc.plist` 一并停掉。
 
 ### Claude 长期令牌
 
-配置里写 `agent.claudeTokenCommand: ["/usr/bin/security","find-generic-password","-s","pal-claude-oauth","-w"]` 和 `agent.fallbackSeat`（私密 codex 座位）。老板在这台 Mac 的终端里：
+配置里写 `agent.claudeTokenCommand: ["/usr/bin/security","find-generic-password","-s","heya-claude-oauth","-w"]` 和 `agent.fallbackSeat`（私密 codex 座位）。老板在这台 Mac 的终端里：
 
 ```sh
 claude setup-token          # 浏览器里点授权，终端打印一年期令牌
-pal claude-token set        # 粘贴令牌（不回显），写进登录钥匙串、记下到期日
-pal claude-token status     # 看钥匙串里有没有、还剩几天
+heya claude-token set        # 粘贴令牌（不回显），写进登录钥匙串、记下到期日
+heya claude-token status     # 看钥匙串里有没有、还剩几天
 ```
 
-存好后 daemon 之后起的 Claude 会话都带上它，不用重启；Claude 正出故障的话马上会试一次。备用机接管前在那台也跑一次。到期前 14 天 pal 会提醒、Heya 挂黄条，`pal doctor` 那一项变红。
+存好后 daemon 之后起的 Claude 会话都带上它，不用重启；Claude 正出故障的话马上会试一次。备用机接管前在那台也跑一次。到期前 14 天 heya 会提醒、Heya 挂黄条，`heya doctor` 那一项变红。
 
 ## 每日工作复盘
 
@@ -152,75 +152,75 @@ ChatGPT 来源目前不收（部署清单里没有）。以后要收时，须在
 
 核实列表的 `id`、`updated`（ISO 字符串或秒），详情的 `messages` 及每条消息的 `role`、`text`、`created`、`end_turn`，也检查项目里的对话是否包含在列表中（未核实）。还需在 launchd 环境下确认 chrome-use 能连接该资料（未核实）。输出是私人工作记录，只在本机核对。
 
-上线按「停止与升级」流程：停 daemon、备份、升级代码，在配置里加上部署清单的这几段（配置保持 0600），重启。过了 `review.at` 才启动的，daemon 会马上在后台起首轮补收（每个来源补 30 天，量大，可能要十几分钟到几十分钟，不挡消息和日程）。05:00 已过时 `work_review` 也会马上跑一次，这时补收多半还没完，它看到没有待复盘的日子就静默结束，第二天 05:00 才是第一次真正的复盘。想在重启前先看补收结果，也可以停机时手动跑 `pal review collect`（会拉长停机时间）。
+上线按「停止与升级」流程：停 daemon、备份、升级代码，在配置里加上部署清单的这几段（配置保持 0600），重启。过了 `review.at` 才启动的，daemon 会马上在后台起首轮补收（每个来源补 30 天，量大，可能要十几分钟到几十分钟，不挡消息和日程）。05:00 已过时 `work_review` 也会马上跑一次，这时补收多半还没完，它看到没有待复盘的日子就静默结束，第二天 05:00 才是第一次真正的复盘。想在重启前先看补收结果，也可以停机时手动跑 `heya review collect`（会拉长停机时间）。
 
 补收完看每个来源收到了哪天、有没有失败类别：
 
 ```sh
-pal review status --json
+heya review status --json
 ```
 
-抽查一份摘要和一份存档：status 给出 review 目录，摘要在 `digests/<来源>/<日期>.md`，存档在 `archive/<来源>/<YYYY>/<MM>/<日期>.jsonl.zst`。pal 没有解压命令时，用 Node 26 的 `zlib.zstdDecompressSync` 读取，例如：
+抽查一份摘要和一份存档：status 给出 review 目录，摘要在 `digests/<来源>/<日期>.md`，存档在 `archive/<来源>/<YYYY>/<MM>/<日期>.jsonl.zst`。heya 没有解压命令时，用 Node 26 的 `zlib.zstdDecompressSync` 读取，例如：
 
 ```sh
 /opt/homebrew/bin/node --input-type=module -e 'import { readFileSync } from "node:fs"; import { zstdDecompressSync } from "node:zlib"; process.stdout.write(zstdDecompressSync(readFileSync(process.argv[1])))' <存档路径>
 ```
 
-也可用 `zstd -dc <存档路径>`。确认存档中没有 `toolUseResult`、图片已替换，并确认另一台 Mac 上 `.pal-review-mirror` 目录权限是 0700（macOS 可用 `ssh <host> 'stat -f %Lp.pal-review-mirror'` 检查）。
+也可用 `zstd -dc <存档路径>`。确认存档中没有 `toolUseResult`、图片已替换，并确认另一台 Mac 上 `.heya-review-mirror` 目录权限是 0700（macOS 可用 `ssh <host> 'stat -f %Lp.heya-review-mirror'` 检查）。
 
-第二天 05:00 看复盘；没变化不发消息，可看 `pal review status --json` 的 pending 是否清零。周一 09:00 看未收尾清单，首轮是 2026-10-26。
+第二天 05:00 看复盘；没变化不发消息，可看 `heya review status --json` 的 pending 是否清零。周一 09:00 看未收尾清单，首轮是 2026-10-26。
 
-收集失败时从 `pal review status --json` 看失败类别；超过 `staleDays` 天没收上来，daemon 会在老板频道提醒（没配老板频道则私聊）。检查 SSH 和远端是否开机联网（收 ChatGPT 时还要看登录状态）。
+收集失败时从 `heya review status --json` 看失败类别；超过 `staleDays` 天没收上来，daemon 会在老板频道提醒（没配老板频道则私聊）。检查 SSH 和远端是否开机联网（收 ChatGPT 时还要看登录状态）。
 
 ## 源码版的上线目录
 
-开发在 `~/code/ai/pal` 或各自的 worktree。后台入口是 `~/code/ai/pal-live`，它链接到 `~/code/ai/pal-releases/<sha>`。部署从 `pal-releases/repo.git` 准备包含依赖和清单的只读版本，核对两台的账本后原子换链接并请求空闲重启。清理保留最近五份和仍被引用或使用的版本。迁移先用旧部署流程上线支持版本目录的提交，再用新流程迁移。旧工作树保存在 `pal-live.legacy`，回滚到旧提交时恢复。两台 Mac 的源码上线流程见 [两台 Mac 上线](#两台-mac-上线)。
+开发在 `~/code/ai/heya` 或各自的 worktree。后台入口是 `~/code/ai/heya-live`，它链接到 `~/code/ai/heya-releases/<sha>`。部署从 `heya-releases/repo.git` 准备包含依赖和清单的只读版本，核对两台的账本后原子换链接并请求空闲重启。清理保留最近五份和仍被引用或使用的版本。迁移先用旧部署流程上线支持版本目录的提交，再用新流程迁移。旧工作树保存在 `heya-live.legacy`，回滚到旧提交时恢复。两台 Mac 的源码上线流程见 [两台 Mac 上线](#两台-mac-上线)。
 
-在 `pal-live` 根目录执行 `pal launchd render`，模板的 `ProgramArguments` 指向该目录的 `src/cli.ts`。把渲染出的新 plist 换上去用 `bin/launchd-safe reload <标签> ~/Library/LaunchAgents/<标签>.plist <新plist>`：它先卸下、等旧任务和进程都退干净，再装（launchd 拒绝时重试），装完核实；新的装不上就换回原 plist 再装回。不要手写 `launchctl bootout` 再 `bootstrap`：旧任务还没退干净时 launchd 报「5: Input/output error」，服务就此没有注册，KeepAlive 也拉不回来。有意停掉用 `launchd-safe stop`（记成 disabled，自动拉起会跳过），恢复用 `launchd-safe start`。
+在 `heya-live` 根目录执行 `heya launchd render`，模板的 `ProgramArguments` 指向该目录的 `src/cli.ts`。把渲染出的新 plist 换上去用 `bin/launchd-safe reload <标签> ~/Library/LaunchAgents/<标签>.plist <新plist>`：它先卸下、等旧任务和进程都退干净，再装（launchd 拒绝时重试），装完核实；新的装不上就换回原 plist 再装回。不要手写 `launchctl bootout` 再 `bootstrap`：旧任务还没退干净时 launchd 报「5: Input/output error」，服务就此没有注册，KeepAlive 也拉不回来。有意停掉用 `launchd-safe stop`（记成 disabled，自动拉起会跳过），恢复用 `launchd-safe start`。
 
-另一台 Mac 的 pal 服务意外没注册时，这台会经 ssh 把它装回（`src/computers/heal.ts`）：电脑列表里那台的状态拉取和它发来的请求都停了满 2 分钟（本机刚启动也从启动时算起），就 `ssh <主机> sh -s ensure-all`，把 `bin/launchd-safe` 从标准输入送过去，对那台 `~/Library/LaunchAgents` 里的 `ai.pal.daemon` / `ai.pal.peer-daemon` 执行 ensure：已注册、有意停用（disabled）、备用机接管中都不动。同一次掉线 10 分钟最多试一次，结果记在 daemon 日志的 `computer-heal`。ssh 主机来自 `computers.json` 里带 `peer` 的那条；对方的注册表里没有回来的那条时（只用来拉起、不派任务），写在对方 `<PAL_HOME>/heal.json`：`{"computers":[{"computer":"<这台的设备 id 或名字>","host":"<那台 ssh 到这台的主机名>"}]}`。跨机托管设置也从当前 pal 源码目录取转发脚本。daemon 启动时检查版本目录的只读权限和 `uchg`，旧工作树继续检查 Git 状态。发现问题时写日志并告警。打包版和 Node 测试环境跳过该检查。Mac App 照旧用 `apps/mac/scripts/update-local.sh`。
+另一台 Mac 的 heya 服务意外没注册时，这台会经 ssh 把它装回（`src/computers/heal.ts`）：电脑列表里那台的状态拉取和它发来的请求都停了满 2 分钟（本机刚启动也从启动时算起），就 `ssh <主机> sh -s ensure-all`，把 `bin/launchd-safe` 从标准输入送过去，对那台 `~/Library/LaunchAgents` 里的 `ai.heya.daemon` / `ai.heya.peer-daemon` 执行 ensure：已注册、有意停用（disabled）、备用机接管中都不动。同一次掉线 10 分钟最多试一次，结果记在 daemon 日志的 `computer-heal`。ssh 主机来自 `computers.json` 里带 `peer` 的那条；对方的注册表里没有回来的那条时（只用来拉起、不派任务），写在对方 `<HEYA_HOME>/heal.json`：`{"computers":[{"computer":"<这台的设备 id 或名字>","host":"<那台 ssh 到这台的主机名>"}]}`。跨机托管设置也从当前 heya 源码目录取转发脚本。daemon 启动时检查版本目录的只读权限和 `uchg`，旧工作树继续检查 Git 状态。发现问题时写日志并告警。打包版和 Node 测试环境跳过该检查。Mac App 照旧用 `apps/mac/scripts/update-local.sh`。
 
 ## 停止与升级
 
-先按上文暂停 watchdog，再卸载服务并等待 `pal status --json` 显示 `running: false`，进程完全退出后再备份、升级。卸载失败时检查服务是否仍运行，不要继续复制活跃数据库。
+先按上文暂停 watchdog，再卸载服务并等待 `heya status --json` 显示 `running: false`，进程完全退出后再备份、升级。卸载失败时检查服务是否仍运行，不要继续复制活跃数据库。
 
 ```sh
-launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.pal.daemon.plist
-pal status --json
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.heya.daemon.plist
+heya status --json
 ```
 
 如果这次升级需要支持完整还原，在升级前等 daemon 停稳，再逐项确认可能被整理清理的供应商凭据在本机私有存储中有可读备份。
 
 1. 用停机时的 `config.json` 列出 `providers` 的原始 ID，再把供应商清理日志中的待清理 ID 和账号配置引用的旧凭据位置补入清单。对照 `provider-sync.json` 记录可确认的 UID、已应用 `keyRev` 和指纹。无法确定会清理哪些条目时，按全部条目核对。
-2. 逐个用本机钥匙串或私有凭据存储读出原引用，在同一私有存储中建立独立于活动条目的备份，按原 ID 和已应用世代登记备份引用。Mac 钥匙串服务默认为 `Heya API key`，若配置用了其他服务或旧钥匙串命令，按实际引用找。Windows 的引用对应 `PAL_HOME/provider-keys/key-<id>.secret`。
+2. 逐个用本机钥匙串或私有凭据存储读出原引用，在同一私有存储中建立独立于活动条目的备份，按原 ID 和已应用世代登记备份引用。Mac 钥匙串服务默认为 `Heya API key`，若配置用了其他服务或旧钥匙串命令，按实际引用找。Windows 的引用对应 `HEYA_HOME/provider-keys/key-<id>.secret`。
 3. 从备份引用逐项读回，在本机内存中与原值比较，并确认清单中每个原 ID 都能对应到正确世代。只记录备份引用和核对结果。读不到、读回不一致或无法核对原引用时，先补齐该项再开始需要完整还原的升级。密钥只经私有存储及其本机工具传递，避免出现在命令参数、终端输出或常规文件快照中。
 
-记录旧代码版本、Node 路径和依赖版本，保留可恢复的旧代码与依赖。每日备份时刻会自动只保留最新 3 个手动备份目录（`backup.keepManual`），需要长期保留的备份请移出 `$PAL_HOME/backups/`。备份 `state.db`、`pal.db`、`pal-archive.db`（有就带， 旧请求正文）及存在的 `-wal` / `-shm`，同时保留配置、供应商账本、已有的供应商迁移配置备份和旧 plist：
+记录旧代码版本、Node 路径和依赖版本，保留可恢复的旧代码与依赖。每日备份时刻会自动只保留最新 3 个手动备份目录（`backup.keepManual`），需要长期保留的备份请移出 `$HEYA_HOME/backups/`。备份 `state.db`、`heya.db`、`heya-archive.db`（有就带， 旧请求正文）及存在的 `-wal` / `-shm`，同时保留配置、供应商账本、已有的供应商迁移配置备份和旧 plist：
 
 ```sh
 (
 set -e
-backup_dir="$PAL_HOME/backups/$(date +%Y%m%d-%H%M%S)"
+backup_dir="$HEYA_HOME/backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$backup_dir"
-chmod 700 "$PAL_HOME/backups" "$backup_dir"
-for db in state.db pal.db pal-archive.db; do
-  [ "$db" = pal-archive.db ] && [ ! -f "$PAL_HOME/$db" ] && continue
-  cp -p "$PAL_HOME/$db" "$backup_dir/$db"
+chmod 700 "$HEYA_HOME/backups" "$backup_dir"
+for db in state.db heya.db heya-archive.db; do
+  [ "$db" = heya-archive.db ] && [ ! -f "$HEYA_HOME/$db" ] && continue
+  cp -p "$HEYA_HOME/$db" "$backup_dir/$db"
   for suffix in -wal -shm; do
-    if [ -f "$PAL_HOME/$db$suffix" ]; then
-      cp -p "$PAL_HOME/$db$suffix" "$backup_dir/$db$suffix"
+    if [ -f "$HEYA_HOME/$db$suffix" ]; then
+      cp -p "$HEYA_HOME/$db$suffix" "$backup_dir/$db$suffix"
     fi
   done
 done
-cp -p "$PAL_HOME/config.json" "$backup_dir/config.json"
+cp -p "$HEYA_HOME/config.json" "$backup_dir/config.json"
 for file in provider-sync.json config.json.pre-1290 config.json.pre-provider-sync config.json.pre-provider-identity provider-identity-cleanup.json; do
-  if [ -f "$PAL_HOME/$file" ]; then
-    cp -p "$PAL_HOME/$file" "$backup_dir/$file"
+  if [ -f "$HEYA_HOME/$file" ]; then
+    cp -p "$HEYA_HOME/$file" "$backup_dir/$file"
   fi
 done
-cp -p ~/Library/LaunchAgents/ai.pal.daemon.plist "$backup_dir/ai.pal.daemon.plist"
-if [ -f ~/Library/LaunchAgents/ai.pal.hc.plist ]; then
-  cp -p ~/Library/LaunchAgents/ai.pal.hc.plist "$backup_dir/ai.pal.hc.plist"
+cp -p ~/Library/LaunchAgents/ai.heya.daemon.plist "$backup_dir/ai.heya.daemon.plist"
+if [ -f ~/Library/LaunchAgents/ai.heya.hc.plist ]; then
+  cp -p ~/Library/LaunchAgents/ai.heya.hc.plist "$backup_dir/ai.heya.hc.plist"
 fi
 )
 ```
@@ -229,22 +229,22 @@ fi
 
 ## 锁文件
 
-`$PAL_HOME/daemon.lock` 与 `daemon.lock.guard` 是单实例锁，**daemon 运行时禁止删除、移动或替换**这两个文件。daemon 停止后也无需手动清理它们。
+`$HEYA_HOME/daemon.lock` 与 `daemon.lock.guard` 是单实例锁，**daemon 运行时禁止删除、移动或替换**这两个文件。daemon 停止后也无需手动清理它们。
 
 ## 回滚
 
-**回滚前检查（第 2 期起）**：不论只换代码，还是连数据库一起恢复，都要在 bootout 并等待 daemon 完全退出后、换代码之前，确认 hook spool 目录 `$PAL_HOME/agent/spool` 为空，且 `agent_requests` 没有 `sending`、`sent` 的在途轮次。以下两条只读检查都应无输出（spool 目录尚未创建也视为空）：
+**回滚前检查（第 2 期起）**：不论只换代码，还是连数据库一起恢复，都要在 bootout 并等待 daemon 完全退出后、换代码之前，确认 hook spool 目录 `$HEYA_HOME/agent/spool` 为空，且 `agent_requests` 没有 `sending`、`sent` 的在途轮次。以下两条只读检查都应无输出（spool 目录尚未创建也视为空）：
 
 ```sh
-if [ -d "$PAL_HOME/agent/spool" ]; then
-  find "$PAL_HOME/agent/spool" -mindepth 1 -maxdepth 1 -print
+if [ -d "$HEYA_HOME/agent/spool" ]; then
+  find "$HEYA_HOME/agent/spool" -mindepth 1 -maxdepth 1 -print
 fi
-sqlite3 -readonly "$PAL_HOME/pal.db" "SELECT requestId, logical, status FROM agent_requests WHERE status IN ('sending', 'sent');"
+sqlite3 -readonly "$HEYA_HOME/heya.db" "SELECT requestId, logical, status FROM agent_requests WHERE status IN ('sending', 'sent');"
 ```
 
-只换代码、回到 （旧请求归档）之前的版本时，旧代码不认识 `pal-archive.db`，已归档的旧请求会读成空白：bootout 后、换代码前，先用当前代码把正文全部放回 `pal.db`：`PATH=/opt/homebrew/bin:$PATH PAL_HOME="$PAL_HOME" node scripts/unarchive-requests.ts`，应输出 `restored N` 且退出码 0（有归档库里找不到的会列出个数并以 1 退出，先查清再回滚）；再用 `sqlite3 -readonly "$PAL_HOME/pal.db" "SELECT count(*) FROM agent_requests WHERE archivedAt IS NOT NULL;"` 确认为 0。
+只换代码、回到 （旧请求归档）之前的版本时，旧代码不认识 `heya-archive.db`，已归档的旧请求会读成空白：bootout 后、换代码前，先用当前代码把正文全部放回 `heya.db`：`PATH=/opt/homebrew/bin:$PATH HEYA_HOME="$HEYA_HOME" node scripts/unarchive-requests.ts`，应输出 `restored N` 且退出码 0（有归档库里找不到的会列出个数并以 1 退出，先查清再回滚）；再用 `sqlite3 -readonly "$HEYA_HOME/heya.db" "SELECT count(*) FROM agent_requests WHERE archivedAt IS NOT NULL;"` 确认为 0。
 
-任何一项不满足，先用当前版本再启动一次 daemon，等 spool 处理完、在途那一轮收尾（被打断且 herdr 为 idle 或 done 的轮次满 60 秒可兜底；仍为 working 等状态则继续等），再 bootout、等待进程退出并重查。旧代码不认识 `interrupted`、`ended` 和 `agent_interrupts`：按被打断收尾后才到的 Stop、StopFailure 会被当成「不是 pal 发起的轮次」发给老板，尚未收尾的打断记录则会被忽略，因此回滚前必须先排空。
+任何一项不满足，先用当前版本再启动一次 daemon，等 spool 处理完、在途那一轮收尾（被打断且 herdr 为 idle 或 done 的轮次满 60 秒可兜底；仍为 working 等状态则继续等），再 bootout、等待进程退出并重查。旧代码不认识 `interrupted`、`ended` 和 `agent_interrupts`：按被打断收尾后才到的 Stop、StopFailure 会被当成「不是 heya 发起的轮次」发给老板，尚未收尾的打断记录则会被忽略，因此回滚前必须先排空。
 
 回退供应商整理这次升级的代码时，保留合并后的配置、供应商账本、数据库和本机密钥存储。兼容回滚版本 254d1f71 可以直接使用这些绑定和密钥。
 
@@ -252,22 +252,22 @@ sqlite3 -readonly "$PAL_HOME/pal.db" "SELECT requestId, logical, status FROM age
 
 1. 另存升级后的配置、供应商账本、清理日志和数据库及 sidecar。核对停机备份之后发生的换钥和明确删除，先确定这些变更如何保留。配置备份可能早于此次升级，恢复以同一停机快照为准。
 2. 通过本机私有凭据存储恢复原供应商 ID 下的密钥，并逐项验证可读。整理删除的重复凭据，在确认保留项仍是原凭据世代后，可用保留项恢复到旧 ID。无法确认世代时，从安全备份找回对应凭据，再继续恢复。
-3. 恢复同一快照的供应商账本、数据库和关联清理日志。快照中没有供应商账本或清理日志时，移走升级后同名文件并留存。对每库先移走当前 `-wal` / `-shm`，再恢复快照中存在的同名文件。若快照里没有 `pal-archive.db`，保留现有归档库及对应日志。
+3. 恢复同一快照的供应商账本、数据库和关联清理日志。快照中没有供应商账本或清理日志时，移走升级后同名文件并留存。对每库先移走当前 `-wal` / `-shm`，再恢复快照中存在的同名文件。若快照里没有 `heya-archive.db`，保留现有归档库及对应日志。
 4. 恢复同一快照的 `config.json`，复查旧绑定的凭据引用和数据库选择，再用旧代码、锁定依赖及对应 Node 启动。
 
-从每日备份恢复须先在选定备份目录执行 `gunzip -c state.db.gz > state.db` 和 `gunzip -c pal.db.gz > pal.db`（有 `pal-archive.db.gz` 时再 `gunzip -c pal-archive.db.gz > pal-archive.db`；它存满 30 天的旧请求正文，缺了旧任务记录只显示「已归档」的提示），再按上述停机与 sidecar 清理步骤把这些库恢复到 `$PAL_HOME`（`pal-archive.db` 同样先移走它当前的 `-wal` / `-shm`；备份里没有归档库时保留现有的）；旧版未压缩备份直接使用 `.db`。
+从每日备份恢复须先在选定备份目录执行 `gunzip -c state.db.gz > state.db` 和 `gunzip -c heya.db.gz > heya.db`（有 `heya-archive.db.gz` 时再 `gunzip -c heya-archive.db.gz > heya-archive.db`；它存满 30 天的旧请求正文，缺了旧任务记录只显示「已归档」的提示），再按上述停机与 sidecar 清理步骤把这些库恢复到 `$HEYA_HOME`（`heya-archive.db` 同样先移走它当前的 `-wal` / `-shm`；备份里没有归档库时保留现有的）；旧版未压缩备份直接使用 `.db`。
 
 恢复旧 plist（前提是其 Node 和仓库路径仍有效），或用旧版本重新 render；通过 `plutil -lint` 后结束维护暂停，再用 `bin/launchd-safe ensure <标签> <plist>` 加载。查看状态、日志并确认私聊可用。恢复升级前数据库会舍弃升级后产生的状态，可能重放已发送的回复；恢复前核对这段期间的消息与备份，保留升级后备份用于人工核查。
 
 ## 换电脑
 
-清单是私有仓库里的 `machine.json`（见下面「私有配置」）：pal 靠的兄弟仓库（克隆地址、放哪、怎么装）、技能来源目录、不属于任何仓库的本机命令（能装的带安装命令，不能的带说明）、要在跑的常驻服务、钥匙串密钥各用什么命令取（`keychain[].command`，打印密钥到 stdout；`hint` 写取不到时先做什么，比如解锁密码库）、要有的命令、装不了的手动事项。改了配置用到新的仓库或密钥，同步补进清单。没有私有仓库时清单为空，只按 `config.json` 检查。
+清单是私有仓库里的 `machine.json`（见下面「私有配置」）：heya 靠的兄弟仓库（克隆地址、放哪、怎么装）、技能来源目录、不属于任何仓库的本机命令（能装的带安装命令，不能的带说明）、要在跑的常驻服务、钥匙串密钥各用什么命令取（`keychain[].command`，打印密钥到 stdout；`hint` 写取不到时先做什么，比如解锁密码库）、要有的命令、装不了的手动事项。改了配置用到新的仓库或密钥，同步补进清单。没有私有仓库时清单为空，只按 `config.json` 检查。
 
 旧电脑：
 
 ```sh
-pal migrate export ~/pal-migrate.tgz      # 两库 VACUUM INTO 快照 + 任务、附件、记录、配置；0600
-bin/launchd-safe stop ai.pal.daemon       # 同一个 Discord 机器人不能两台一起跑
+heya migrate export ~/heya-migrate.tgz      # 两库 VACUUM INTO 快照 + 任务、附件、记录、配置；0600
+bin/launchd-safe stop ai.heya.daemon       # 同一个 Discord 机器人不能两台一起跑
 ```
 
 不带走：`backups/`、`trash/`、`logs/`、agent Chrome 的浏览器配置 `agent-chrome/profile*`（几个 GB，登录态换机也用不了，到新电脑重新登录；守护脚本照带）、`config.json.bak-*` 这些旧副本、锁文件和 socket。包里有对话记录和工具输出，可能含密钥，只经自己的设备传（AirDrop、移动硬盘），别放网盘。
@@ -275,28 +275,28 @@ bin/launchd-safe stop ai.pal.daemon       # 同一个 Discord 机器人不能两
 新电脑（先装 Homebrew、node、gh 并 `gh auth login`，解锁清单里取密钥要用的密码库）：
 
 ```sh
-gh repo clone <你的 pal 仓库> ~/code/ai/pal && cd ~/code/ai/pal && npm ci
+gh repo clone <你的 heya 仓库> ~/code/ai/heya && cd ~/code/ai/heya && npm ci
 gh repo clone <你的私有仓库> <config.json 的 private 写的位置>
-PAL_NODE=/opt/homebrew/bin/node bin/pal setup --dry-run --from ~/pal-migrate.tgz   # 先看要做什么
-PAL_NODE=/opt/homebrew/bin/node bin/pal setup --from ~/pal-migrate.tgz --start
-bin/pal doctor                              # 逐项看还缺什么，每项带修法
+HEYA_NODE=/opt/homebrew/bin/node bin/heya setup --dry-run --from ~/heya-migrate.tgz   # 先看要做什么
+HEYA_NODE=/opt/homebrew/bin/node bin/heya setup --from ~/heya-migrate.tgz --start
+bin/heya doctor                              # 逐项看还缺什么，每项带修法
 ```
 
-`setup` 每步都可重跑：缺的仓库才克隆（GitHub 上的用 `gh repo clone`，跟着 `gh auth login` 选的协议走，不用配 ssh 密钥），`provides` 缺了才跑安装命令；清单 `tools` 里带安装命令的缺了就在家目录跑；`agent.skills` 里缺的技能，从 `skillSources` 里第一个有 `<名>/SKILL.md` 的目录软链到 `~/.claude/skills`；导入只往空的 `PAL_HOME` 里导，已有 `pal.db` 或 `config.json` 就拒绝；用户名或家目录换了，配置里的绝对路径和钥匙串账号改成这台的，旧值记在 `migrated-from.json`；钥匙串缺的条目跑清单里它的 `command` 取，经 `security -i` 的标准输入写入（密钥不进任何进程参数、不打印）；LaunchAgent 按 `pal launchd render` 的结果写入，`--start` 才 bootstrap。最后跑一遍 doctor。只看不改：`--dry-run`，和 `doctor` 一样可以在 pal 会话里跑；其余只能老板在终端跑。
+`setup` 每步都可重跑：缺的仓库才克隆（GitHub 上的用 `gh repo clone`，跟着 `gh auth login` 选的协议走，不用配 ssh 密钥），`provides` 缺了才跑安装命令；清单 `tools` 里带安装命令的缺了就在家目录跑；`agent.skills` 里缺的技能，从 `skillSources` 里第一个有 `<名>/SKILL.md` 的目录软链到 `~/.claude/skills`；导入只往空的 `HEYA_HOME` 里导，已有 `heya.db` 或 `config.json` 就拒绝；用户名或家目录换了，配置里的绝对路径和钥匙串账号改成这台的，旧值记在 `migrated-from.json`；钥匙串缺的条目跑清单里它的 `command` 取，经 `security -i` 的标准输入写入（密钥不进任何进程参数、不打印）；LaunchAgent 按 `heya launchd render` 的结果写入，`--start` 才 bootstrap。最后跑一遍 doctor。只看不改：`--dry-run`，和 `doctor` 一样可以在 heya 会话里跑；其余只能老板在终端跑。
 
-doctor 查：Node 版本、`config.json` 校验、私有仓库在不在（配了 `private` 时）、`pal.db`、清单里的命令在 launchd PATH 上、清单仓库和它们装出来的文件、配置里写到的家目录下的每个文件（状态目录和 `~/.cache` 除外）、`agent.skills` 在 `~/.claude/skills`（缺了说从哪个来源链）、清单 `services` 的常驻服务已加载（只查，不装，给重建说明）、配置读的钥匙串条目（不带 `-w`，不读出密钥）、LaunchAgent 和渲染结果一致且已加载。退出码 0 表示全部正常。
+doctor 查：Node 版本、`config.json` 校验、私有仓库在不在（配了 `private` 时）、`heya.db`、清单里的命令在 launchd PATH 上、清单仓库和它们装出来的文件、配置里写到的家目录下的每个文件（状态目录和 `~/.cache` 除外）、`agent.skills` 在 `~/.claude/skills`（缺了说从哪个来源链）、清单 `services` 的常驻服务已加载（只查，不装，给重建说明）、配置读的钥匙串条目（不带 `-w`，不读出密钥）、LaunchAgent 和渲染结果一致且已加载。退出码 0 表示全部正常。
 
 技能和通用工具的装法因老板而异，写进私有仓库的清单或它的说明里。
 
 ## 私有配置
 
-老板自己的东西不进 pal 仓库，放在老板的私有仓库里（确定，学 *-use 全家桶的公开核心 + 私有 overlay）：
+老板自己的东西不进 heya 仓库，放在老板的私有仓库里（确定，学 *-use 全家桶的公开核心 + 私有 overlay）：
 
 - 完整的 `config.json` 正本：模型、工具清单、`agent.instructions`（接在人设末尾的「老板的补充说明」：称呼、旧名、机器名、私人技能）、`agent.guard.rules`（老板自己工具的守卫规则，可带固定 `id`，如 `mail-send`，审批卡和日志里用它）、座位、定时。
 - `machine.json`：换电脑清单（上一节）。
-- 冷备脚本、LaunchAgent 之类只属于这位老板的运维脚本，以及核对这份配置的测试（读 pal 的代码跑，pal 改了接口时一起跑）。
+- 冷备脚本、LaunchAgent 之类只属于这位老板的运维脚本，以及核对这份配置的测试（读 heya 的代码跑，heya 改了接口时一起跑）。
 
-`config.json` 的 `private`（绝对路径或 `~/` 开头）或环境变量 `PAL_PRIVATE` 指向私有仓库，`pal doctor`、`pal setup` 从那里读清单；daemon 运行时不读私有仓库，配置都已在 `config.json` 里。改配置在私有仓库里改、提交，再装到 `$PAL_HOME/config.json` 并重启 daemon；不要只改线上那份。
+`config.json` 的 `private`（绝对路径或 `~/` 开头）或环境变量 `HEYA_PRIVATE` 指向私有仓库，`heya doctor`、`heya setup` 从那里读清单；daemon 运行时不读私有仓库，配置都已在 `config.json` 里。改配置在私有仓库里改、提交，再装到 `$HEYA_HOME/config.json` 并重启 daemon；不要只改线上那份。
 
 ## 备份与架构巡检
 
@@ -306,19 +306,19 @@ doctor 查：Node 版本、`config.json` 校验、私有仓库在不在（配了
 
 2026-10-15 老板关闭定时巡检，部署配置不再含巡检日程，`arch_review` 仅用户要求时调用。`schedules` 只有每日 22:30 的记忆整理 `memory_digest`，回复发老板私聊。
 
-`bin/pal-outer arch-review <repo>` 只接受 `PAL_OUTER_REPOS` 列出的仓库名，以 0600 临时文件传入模板，调用只读 aiw 并透传输出与退出码，成败都删除临时文件。巡检直接输出最多 5 条纯文本提案，允许重复提案。工具层负责脱敏与截断。
+`bin/heya-outer arch-review <repo>` 只接受 `HEYA_OUTER_REPOS` 列出的仓库名，以 0600 临时文件传入模板，调用只读 aiw 并透传输出与退出码，成败都删除临时文件。巡检直接输出最多 5 条纯文本提案，允许重复提案。工具层负责脱敏与截断。
 
 ## 备用机（冷备）
 
-两台 Mac 互为冷备时，手动接管、交还，不做自动接管（两台之间断网会被当成停电，两边同时回 Discord、记录分叉。，，决定 79、84）。同步、接管、交还的脚本只属于这位老板的两台电脑，放在私有仓库里，装成 `~/.local/bin/pal-standby`；步骤写在私有仓库的说明里。
+两台 Mac 互为冷备时，手动接管、交还，不做自动接管（两台之间断网会被当成停电，两边同时回 Discord、记录分叉。，，决定 79、84）。同步、接管、交还的脚本只属于这位老板的两台电脑，放在私有仓库里，装成 `~/.local/bin/heya-standby`；步骤写在私有仓库的说明里。
 
-**升级 Agent 名录后的同步顺序**：example-mac-a 和 example-mac-b 必须都换到含  的版本，并各自成功启动过一次，之后才能互相同步 `pal.db`。新代码在切换完成的库里删掉 `seat_roles`、`seat_models` 和 `team_policy` 的 `fallback`/`fallbackOwned`/`migrated` 列；旧代码读同一份库会抛错（`team/policy.ts` 读 `fallback`），派单全停。新版开过的库不能再给旧版用；`backup/pal.pre-agents.db` 只是切换前的备份，不含切换后的数据。发现一台还是旧版就先停下同步，把那台升级并启动成功一次再继续。
+**升级 Agent 名录后的同步顺序**：example-mac-a 和 example-mac-b 必须都换到含  的版本，并各自成功启动过一次，之后才能互相同步 `heya.db`。新代码在切换完成的库里删掉 `seat_roles`、`seat_models` 和 `team_policy` 的 `fallback`/`fallbackOwned`/`migrated` 列；旧代码读同一份库会抛错（`team/policy.ts` 读 `fallback`），派单全停。新版开过的库不能再给旧版用；`backup/heya.pre-agents.db` 只是切换前的备份，不含切换后的数据。发现一台还是旧版就先停下同步，把那台升级并启动成功一次再继续。
 
-pal 侧相关入口：
+heya 侧相关入口：
 
-- `$PAL_HOME/standby.json` 让 daemon 在另一台接管时不启动（`src/daemon/standby.ts`）：`{"host":"<另一台的 ssh 名>","marker":"<那台家目录下的接管标记>","stop":[<让位时停的 LaunchAgent>],"start":[<让位时起的 LaunchAgent，plist 在 ~/.pal-standby/launchd/>],"unless":"<本机家目录下表示已接回的标记>"}`。启动前 ssh 看标记，在就记下 `$PAL_HOME/standby.yielded` 并退出 0。launchd 和本机 watchdog 尊重退出码 0。任务已卸载时，本机和跨机自愈也尊重让位记录。交还脚本对已注册的 daemon 执行 `launchctl kickstart -k`。daemon 未注册时，脚本的 `lsafe load` 调用单标签 `launchd-safe ensure`，清除让位记录后按常规流程注册。daemon 正常启动时，确认无需让位后也会清除让位记录。同步也要排除让位记录。连不上照常启动；正常退出后 20 秒内的重启（`pal daemon restart`、换引擎）先照常启动、在后台看标记，标记在就照样让位并退出 0，省下每次重启约 1 秒的 ssh（`$PAL_HOME/daemon-stopped-at` 只读一次；让位或带退出码的退出不写它，所以让位后的下一次启动照旧先看标记；后台查到标记时还没装好信号处理就直接退出 0）；本机有 `unless` 标记时不看那台的标记。它不在 plist 里，重装 launchd 不影响；同步时要排除它。常驻中转进程 `ai.pal.relay`也要在让位时停：主机的 `standby.json` 的 `stop` 里加上 `ai.pal.relay`；它自己启动时、被中转顶掉时也看这个标记，在就让位、退出 0。交还时 daemon 起来后会把它重新加载。备用机上跑的是 `ai.pal.standby-daemon`，不装常驻进程，daemon 自己连中转。
-- Heya Mac 设置页「Macs」分页（原「Main Mac」）读本机 `~/.local/bin/pal-standby status --json`，显示哪台是主机，「设成主机」跑本机的 `pal-standby takeover`；不经 pal，pal 停着也能用。没装这个脚本时显示看不了。
-- 同一分页的「小浣熊账号池」读本机 `~/.local/bin/xhz-pool status`（链到 sample-exercises 的 `bin/xhz-pool-switch.py`），显示账号池在哪台、能不能用、本机留的账号是几时拷的；没有常驻池子的那台可以「改用这台」（跑 `local`）和「切回」（跑 `remote`）。同样不经 pal；没装脚本就不显示。
+- `$HEYA_HOME/standby.json` 让 daemon 在另一台接管时不启动（`src/daemon/standby.ts`）：`{"host":"<另一台的 ssh 名>","marker":"<那台家目录下的接管标记>","stop":[<让位时停的 LaunchAgent>],"start":[<让位时起的 LaunchAgent，plist 在 ~/.heya-standby/launchd/>],"unless":"<本机家目录下表示已接回的标记>"}`。启动前 ssh 看标记，在就记下 `$HEYA_HOME/standby.yielded` 并退出 0。launchd 和本机 watchdog 尊重退出码 0。任务已卸载时，本机和跨机自愈也尊重让位记录。交还脚本对已注册的 daemon 执行 `launchctl kickstart -k`。daemon 未注册时，脚本的 `lsafe load` 调用单标签 `launchd-safe ensure`，清除让位记录后按常规流程注册。daemon 正常启动时，确认无需让位后也会清除让位记录。同步也要排除让位记录。连不上照常启动；正常退出后 20 秒内的重启（`heya daemon restart`、换引擎）先照常启动、在后台看标记，标记在就照样让位并退出 0，省下每次重启约 1 秒的 ssh（`$HEYA_HOME/daemon-stopped-at` 只读一次；让位或带退出码的退出不写它，所以让位后的下一次启动照旧先看标记；后台查到标记时还没装好信号处理就直接退出 0）；本机有 `unless` 标记时不看那台的标记。它不在 plist 里，重装 launchd 不影响；同步时要排除它。常驻中转进程 `ai.heya.relay`也要在让位时停：主机的 `standby.json` 的 `stop` 里加上 `ai.heya.relay`；它自己启动时、被中转顶掉时也看这个标记，在就让位、退出 0。交还时 daemon 起来后会把它重新加载。备用机上跑的是 `ai.heya.standby-daemon`，不装常驻进程，daemon 自己连中转。
+- Heya Mac 设置页「Macs」分页（原「Main Mac」）读本机 `~/.local/bin/heya-standby status --json`，显示哪台是主机，「设成主机」跑本机的 `heya-standby takeover`；不经 heya，heya 停着也能用。没装这个脚本时显示看不了。
+- 同一分页的「小浣熊账号池」读本机 `~/.local/bin/xhz-pool status`（链到 sample-exercises 的 `bin/xhz-pool-switch.py`），显示账号池在哪台、能不能用、本机留的账号是几时拷的；没有常驻池子的那台可以「改用这台」（跑 `local`）和「切回」（跑 `remote`）。同样不经 heya；没装脚本就不显示。
 
 ## App 入口
 
@@ -379,9 +379,9 @@ security add-generic-password -U -s <client secret 服务名> -a <账户> -w
 
 ### app 配置段示例
 
-`app` 段：端口、`publicUrl`（真实主机名）、Access token 从登录钥匙串读的命令、可选的 NotifyHub 提醒。真实主机名、收件人 key 只进老板的私有配置，不进 pal 仓库；示例里用 `app-hostname.invalid` 这类永远解析不到的占位，忘了换时配对直接失败，Access token 不会发到别处。
+`app` 段：端口、`publicUrl`（真实主机名）、Access token 从登录钥匙串读的命令、可选的 NotifyHub 提醒。真实主机名、收件人 key 只进老板的私有配置，不进 heya 仓库；示例里用 `app-hostname.invalid` 这类永远解析不到的占位，忘了换时配对直接失败，Access token 不会发到别处。
 
-手工配置时，合入 `$PAL_HOME/config.json`（`<端口整数>` 替换为 1024–65535 的整数）：
+手工配置时，合入 `$HEYA_HOME/config.json`（`<端口整数>` 替换为 1024–65535 的整数）：
 
 ```json
 {
@@ -406,32 +406,32 @@ App 不在前台时，审批、提问和计划确认经 NotifyHub 发 Bark 提�
     "notify": {
       "url": "http://127.0.0.1:8610/api/events",
       "recipients": ["<手机一收件人 key>", "<手机二收件人 key>"],
-      "source": "pal"
+      "source": "heya"
     }
   }
 }
 ```
 
-在 NotifyHub 主机运行 `$HOME/.local/bin/notify-admin --actor pal recipients --limit 100`，按返回的姓名核对老板并取其 `key`（不是 Bark 设备 key）；再用 `recipient <key>` 查看详情，确认接收人启用且 Bark 渠道已启用绑定。先在 NotifyHub 加入 `pal` 来源；每个收件人都要有来源 `pal`、类型 `pal.*` 的订阅，否则可能返回 202 却不投递。管理界面不展示内部 recipient_key，不要从界面猜值。不要把命令输出、真实 key 或配置提交到仓库。
+在 NotifyHub 主机运行 `$HOME/.local/bin/notify-admin --actor heya recipients --limit 100`，按返回的姓名核对老板并取其 `key`（不是 Bark 设备 key）；再用 `recipient <key>` 查看详情，确认接收人启用且 Bark 渠道已启用绑定。先在 NotifyHub 加入 `heya` 来源；每个收件人都要有来源 `heya`、类型 `heya.*` 的订阅，否则可能返回 202 却不投递。管理界面不展示内部 recipient_key，不要从界面猜值。不要把命令输出、真实 key 或配置提交到仓库。
 
-`url` 仅接受 127.0.0.1 或::1 的 HTTP 地址，不接受域名、凭据、查询串或片段。未配置 `notify` 时不发送。`source` 的校验保持不变；示例使用 `pal`。`recipients` 必填，1–5 个不同的 key，旧字段 `recipient` 报配置错误。
+`url` 仅接受 127.0.0.1 或::1 的 HTTP 地址，不接受域名、凭据、查询串或片段。未配置 `notify` 时不发送。`source` 的校验保持不变；示例使用 `heya`。`recipients` 必填，1–5 个不同的 key，旧字段 `recipient` 报配置错误。
 
-事件使用 canonical message，`audience.recipient_keys` 包含全部配置收件人，一个事件只发一次请求，并指定 `channels: ["bark"]`。提醒只放标题和一句脱敏摘要：审批「pal 等你批准：<label>」（无 label 用 summary，均无则省略冒号和后文），提问「pal 有个问题等你回答」，计划「pal 有个计划等你确认」。不放命令全文、参数或问题原文。NotifyHub 按来源、event_key 等去重；pal 不重试。真机需另验通知点击的 `pal://` 跳转（见 App API 合同）。
+事件使用 canonical message，`audience.recipient_keys` 包含全部配置收件人，一个事件只发一次请求，并指定 `channels: ["bark"]`。提醒只放标题和一句脱敏摘要：审批「heya 等你批准：<label>」（无 label 用 summary，均无则省略冒号和后文），提问「heya 有个问题等你回答」，计划「heya 有个计划等你确认」。不放命令全文、参数或问题原文。NotifyHub 按来源、event_key 等去重；heya 不重试。真机需另验通知点击的 `heya://` 跳转（见 App API 合同）。
 
 ### 启动顺序与上线验证
 
 先启动 daemon，确认 App 通道在 `127.0.0.1:<app.port>` 监听，再加载 cloudflared 的 LaunchAgent。
 
 - 不带 token 请求公网入口，被 Access 挡住（403 或跳登录页）。
-- 带 token、不带 pal 签名请求 `/api/me`，由 pal 拒绝（401）；daemon 启动保护期结束后验证。
-- 手机登录 Heya 账号（ 起手机不再用配对码，`pal app pair` 只给本机 Mac App），确认发消息和 SSE 都可用。
+- 带 token、不带 heya 签名请求 `/api/me`，由 heya 拒绝（401）；daemon 启动保护期结束后验证。
+- 手机登录 Heya 账号（ 起手机不再用配对码，`heya app pair` 只给本机 Mac App），确认发消息和 SSE 都可用。
 - 配了 `notify` 时：App 切到后台，让分身发起一个审批，确认手机收到 Bark，点开直接跳到那张卡片；App 在前台时不收到提醒。
 
 ### Heya 中转（和 Cloudflare 隧道并行）
 
-中转服务另行部署，部署步骤见中转服务的 `docs/deploy.md`。pal 这边：
+中转服务另行部署，部署步骤见中转服务的 `docs/deploy.md`。heya 这边：
 
-1. `pal app relay`：生成 `~/.pal/relay.json`（只生成一次），打印要加进中转账号文件的一项（只有哈希）和主机 ID。
+1. `heya app relay`：生成 `~/.heya/relay.json`（只生成一次），打印要加进中转账号文件的一项（只有哈希）和主机 ID。
 2. 把那一项合进中转的账号文件（中转几秒内自动重读）。
 3. 线上配置的 `app` 段加 `"relay": {"url": "wss://<中转主机名>"}`（可选 `"name"`，默认取本机名），按上面的流程重启 daemon，日志出现 `relay: connected as <主机 ID 前 6 位>`。
 4. 本机配对的 Mac 上的 Heya 自己经 `GET /api/relay` 取到中转信息，设置里可以改走中转（手机走 Heya 账号的 v2 中转，不用这一项）。

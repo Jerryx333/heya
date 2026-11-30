@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -28,7 +28,7 @@ func (a *App) openAISubscriptionDetail(id string) {
 }
 
 // aiSubscriptionSourceByID is the subscription source with this id, nil when none.
-func aiSubscriptionSourceByID(ais *palapi.AIs, id string) *palapi.AISource {
+func aiSubscriptionSourceByID(ais *heyaapi.AIs, id string) *heyaapi.AISource {
 	if ais == nil {
 		return nil
 	}
@@ -67,11 +67,11 @@ func (a *App) aiSubscriptionBody(c *ui.Context, snapshot appstate.Snapshot) bool
 
 // aiSubscriptionPage is the body: the path with the switch and ⋯, the
 // account, the models, the Agents and what uses it.
-func (a *App) aiSubscriptionPage(c *ui.Context, snapshot appstate.Snapshot, source palapi.AISource, row aiProviderRow, agents appstate.AgentsView, accounts appstate.AccountsView) {
+func (a *App) aiSubscriptionPage(c *ui.Context, snapshot appstate.Snapshot, source heyaapi.AISource, row aiProviderRow, agents appstate.AgentsView, accounts appstate.AccountsView) {
 	p := kit.Colors(c.Theme().Dark)
 	d := &a.aiDetail
 	agent, account := aiAgentAccount(agents.Page, source.ID)
-	var old *palapi.Account
+	var old *heyaapi.Account
 	if account != nil {
 		old = oldAccountFor(accounts.List, account.Credential)
 	}
@@ -116,7 +116,7 @@ func (a *App) aiSubscriptionPage(c *ui.Context, snapshot appstate.Snapshot, sour
 
 // aiSubscriptionMenu is the ⋯ menu: 重新登录 where the list's row offers it,
 // then 删除 last and red, grey with why while something uses the account.
-func (a *App) aiSubscriptionMenu(c *ui.Context, row aiProviderRow, old *palapi.Account, accounts appstate.AccountsView) {
+func (a *App) aiSubscriptionMenu(c *ui.Context, row aiProviderRow, old *heyaapi.Account, accounts appstate.AccountsView) {
 	p := kit.Colors(c.Theme().Dark)
 	d := &a.aiDetail
 	chip, open := a.agentCardMenu(c, "subscription:"+row.id, locales.AiDetailMenu(row.name))
@@ -145,7 +145,7 @@ func (a *App) aiSubscriptionMenu(c *ui.Context, row aiProviderRow, old *palapi.A
 
 // deleteSubscription asks first and removes the account as the Agent page's
 // 删除 does; done, back to the list (read again by the change itself).
-func (a *App) deleteSubscription(account palapi.Account) {
+func (a *App) deleteSubscription(account heyaapi.Account) {
 	d := &a.aiDetail
 	d.confirmingDelete = true
 	request, ctx := d.request, a.context()
@@ -172,7 +172,7 @@ func (a *App) deleteSubscription(account palapi.Account) {
 
 // aiSubscriptionAccount is the account's card: how its sign-in is (the list's
 // words) and its quota windows, week first; none read says so.
-func (a *App) aiSubscriptionAccount(c *ui.Context, source palapi.AISource, row aiProviderRow) {
+func (a *App) aiSubscriptionAccount(c *ui.Context, source heyaapi.AISource, row aiProviderRow) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).FillWidth().Gap(8).Margin(8, 0, 0, 0).Children(func() {
 		aiDetailHeading(c, locales.AiSubAccount(), "")
@@ -204,9 +204,9 @@ func (a *App) aiSubscriptionAccount(c *ui.Context, source palapi.AISource, row a
 	})
 }
 
-// aiSubscriptionWindows are the week window, then the 5-hour one, when pal has them.
-func aiSubscriptionWindows(quota []palapi.QuotaWindow) []palapi.QuotaWindow {
-	var out []palapi.QuotaWindow
+// aiSubscriptionWindows are the week window, then the 5-hour one, when heya has them.
+func aiSubscriptionWindows(quota []heyaapi.QuotaWindow) []heyaapi.QuotaWindow {
+	var out []heyaapi.QuotaWindow
 	for _, window := range []string{"week", "5h"} {
 		for _, each := range quota {
 			if each.Window == window {
@@ -220,7 +220,7 @@ func aiSubscriptionWindows(quota []palapi.QuotaWindow) []palapi.QuotaWindow {
 
 // aiSubscriptionQuota is one window: 本周已用 N% and when it resets (this
 // Mac's time zone), a thin bar across the card under them.
-func (a *App) aiSubscriptionQuota(c *ui.Context, quota palapi.QuotaWindow) {
+func (a *App) aiSubscriptionQuota(c *ui.Context, quota heyaapi.QuotaWindow) {
 	p := kit.Colors(c.Theme().Dark)
 	percent := fmt.Sprintf("%.0f", quota.Used)
 	text := locales.AgentsWeekUsed(percent)
@@ -249,7 +249,7 @@ func (a *App) aiSubscriptionQuota(c *ui.Context, quota palapi.QuotaWindow) {
 // aiSubscriptionModels is the models: the Agent page's rows (default effort,
 // in use, switch and ⋯ as there); without the Agent page's account, the
 // /app/ais models read only.
-func (a *App) aiSubscriptionModels(c *ui.Context, snapshot appstate.Snapshot, source palapi.AISource, view appstate.AgentsView, agent *palapi.AgentRow, account *palapi.AgentAccount) {
+func (a *App) aiSubscriptionModels(c *ui.Context, snapshot appstate.Snapshot, source heyaapi.AISource, view appstate.AgentsView, agent *heyaapi.AgentRow, account *heyaapi.AgentAccount) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).FillWidth().Gap(8).Margin(8, 0, 0, 0).Children(func() {
 		aiDetailHeading(c, locales.AiDetailModels(), locales.AiSubModelsNote())
@@ -291,7 +291,7 @@ func (a *App) aiSubscriptionModels(c *ui.Context, snapshot appstate.Snapshot, so
 // one switch there could be is the one at the top right (启用) — no second
 // one here. Its own Agent says whether it is on; the others are grey and say
 // why not.
-func (a *App) aiSubscriptionAgents(c *ui.Context, source palapi.AISource, row aiProviderRow, agent *palapi.AgentRow) {
+func (a *App) aiSubscriptionAgents(c *ui.Context, source heyaapi.AISource, row aiProviderRow, agent *heyaapi.AgentRow) {
 	p := kit.Colors(c.Theme().Dark)
 	tool, _, _ := strings.Cut(source.ID, "/")
 	own := aiServedAgent(tool)
@@ -340,7 +340,7 @@ func (a *App) aiSubscriptionAgents(c *ui.Context, source palapi.AISource, row ai
 // aiSubscriptionUses is 正在用这个订阅: how many tasks going on use the account
 // (its task:<id> uses, each task once, as the Agent page counts them), then
 // the main chat and seats using it.
-func aiSubscriptionUses(c *ui.Context, old *palapi.Account) {
+func aiSubscriptionUses(c *ui.Context, old *heyaapi.Account) {
 	p := kit.Colors(c.Theme().Dark)
 	tasks := map[string]bool{}
 	var uses []string
@@ -375,7 +375,7 @@ func aiSubscriptionUses(c *ui.Context, old *palapi.Account) {
 }
 
 // aiServedAgent is the Agent page's tool id as the providers' Agents are
-// named: pal's claude-code is claude, claude-api the direct one.
+// named: heya's claude-code is claude, claude-api the direct one.
 func aiServedAgent(tool string) string {
 	switch tool {
 	case "claude-code":

@@ -1,10 +1,10 @@
 import SwiftUI
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// English's tab and the shell's word on the tasks while the owner practises.
 final class FeatureShellTests: XCTestCase {
-    /// English has a tab of its own, only when pal serves it; a feature in the Apps group stays there.
+    /// English has a tab of its own, only when heya serves it; a feature in the Apps group stays there.
     @MainActor func testPlacement() async {
         XCTAssertEqual(EnglishFeature.feature.placement, .tab)
         let notes = HeyaFeature(name: "notes", title: "Notes", icon: "note", detail: "") { _ in AnyView(EmptyView()) }
@@ -22,7 +22,7 @@ final class FeatureShellTests: XCTestCase {
         XCTAssertTrue(FeatureRegistry.appsGroup(model.apps.names).isEmpty)
         let old = FeatureTabsModel(client: StubServer { _ in .error(404, "not-found") }.client())
         await old.apps.load()
-        XCTAssertTrue(FeatureRegistry.tabs(old.apps.names).isEmpty)  // an old pal: no English tab
+        XCTAssertTrue(FeatureRegistry.tabs(old.apps.names).isEmpty)  // an old heya: no English tab
     }
 
     // MARK: The word on the tasks

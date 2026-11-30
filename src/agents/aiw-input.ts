@@ -54,7 +54,7 @@ export function readAiwInput(config: Pick<Config, 'aiwConfig'> & { seats?: Confi
   let publicPath = options.publicPath ?? (sibling !== localPath && existsSync(sibling) ? sibling : undefined);
   if (!publicPath) {
     const candidates = [resolve(import.meta.dirname, '../../../aiw/seats.json')];
-    for (const bin of [process.env.PAL_AIW_BIN, join(homedir(), '.local/bin/aiw'), ...(process.env.PATH ?? '').split(':').filter(Boolean).map(p => join(p, 'aiw'))]) {
+    for (const bin of [process.env.HEYA_AIW_BIN, join(homedir(), '.local/bin/aiw'), ...(process.env.PATH ?? '').split(':').filter(Boolean).map(p => join(p, 'aiw'))]) {
       if (!bin || !existsSync(bin)) continue;
       const real = realpathSync(bin); candidates.push(join(dirname(real), '../seats.json'), join(dirname(real), 'seats.json'));
     }

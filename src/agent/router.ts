@@ -53,7 +53,7 @@ export type AgentRouterDeps = {
   ownerUserId: string; homeChannelId?: string;
   // Configured defaults, shown by /status; rotation thresholds.
   windows?: boolean; launchReloadPending?(): boolean; model?: string; effort?: string; rotate?: RotateConfig; seats?: SeatTable; seat?: string;
-  // The configured dispatch order, and the seats the owner switched off, for the [pal 设置] line.
+  // The configured dispatch order, and the seats the owner switched off, for the [heya 设置] line.
   seatRoles?: SeatRoles; disabledSeats?(): ReadonlySet<string>;
   // The owner's dispatch switch (aiw off); until in ms, null until turned back on.
   dispatchState?(): { off: boolean; until: number | null };
@@ -113,7 +113,7 @@ export class AgentRouter {
   private readonly sentCheck = new Map<string, { batchId: string | null; at: number }>();
   // Per task: since when its session has not been ready for a queued batch.
   private readonly notReadySince = new Map<string, number>(); private readonly starts = new StartWaits();
-  // Starts whose agent exited at once, by task; also kept in the store for `pal doctor --heya`.
+  // Starts whose agent exited at once, by task; also kept in the store for `heya doctor --heya`.
   private readonly exits: StartExits;
   // Per task on another Mac: since when that Mac has not answered while a turn was out.
   private readonly machineDownSince = new Map<string, number>();
@@ -144,7 +144,7 @@ export class AgentRouter {
   };
 
   // Where a question raised during the current turn goes: the outlet of the
-  // batch being answered, or the default outlet for turns pal did not start.
+  // batch being answered, or the default outlet for turns heya did not start.
   outlet = (logical: string): string => {
     const destination = this.deps.store.newestInFlightAgentRequests(logical).at(-1)?.destination;
     return destination === undefined || destination === HANDOFF_OUTLET ? this.defaultDestination(logical) : destination;
@@ -155,8 +155,8 @@ export class AgentRouter {
   // waits is the answer, not a new message. An unquoted 「批准」 never decides an
   // approval; a quoted one that decided nothing answers no question either. In
   // the App only a card's own buttons and box decide or answer: its chat is a
-  // new message, apart from pal's commands (owner decision 2026-10-22). A quoted
-  // reply to pal's line about tasks answers no question: it goes to the task when
+  // new message, apart from heya's commands (owner decision 2026-10-22). A quoted
+  // reply to heya's line about tasks answers no question: it goes to the task when
   // that is one still open (toTask), else it is a new message.
   // Returns what the message did, or false when it is a new message.
   // acceptMessage calls this inside its transaction, so every write here goes
@@ -179,7 +179,7 @@ export class AgentRouter {
     const { store, ownerUserId, now } = this.deps;
     if (message.replyToId) {
       if (store.answerQuestionByReply(message.replyToId, outlet, author, ownerUserId, message.content, now())) return 'question';
-      // Quoting pal's line about tasks binds the words to them: they go to the
+      // Quoting heya's line about tasks binds the words to them: they go to the
       // task when it is one still open, else they are a new message (toTask).
       const quoted = this.rootBound(message) ? store.quotedMessage(message.replyToId, outlet) : undefined;
       if (quoted?.tasks.length) return owner && this.toTask(message, quoted, outlet) ? 'task' : false;
@@ -200,16 +200,16 @@ export class AgentRouter {
     return isOwnerPrivate(outletOf(message, this.deps), this.deps);
   }
 
-  // The owner quoting, on Discord, pal's one line about a task's report talks to
+  // The owner quoting, on Discord, heya's one line about a task's report talks to
   // that task, as its page in the App does:
-  // the words go into it with pal's whole reply to quote, and a notice says so.
+  // the words go into it with heya's whole reply to quote, and a notice says so.
   // A line about several tasks, or a task no longer open, stays for the main
   // session. No secret check as the App's: Discord's words come masked (redactValue).
   private toTask(message: InboundMessage, quoted: { tasks: number[]; text: string; reply?: string }, outlet: string): boolean {
     const { store, now } = this.deps;
     const task = quoted.tasks.length === 1 ? store.agentTask(quoted.tasks[0]!) : undefined;
     if (!task || !store.sendAgentTask(task.id, message.content, now(), { requestId: message.requestId, text: message.content,
-      quoted: quoteLines({ by: 'pal', text: quoted.reply ?? quoted.text }, true) })) return false;
+      quoted: quoteLines({ by: 'heya', text: quoted.reply ?? quoted.text }, true) })) return false;
     this.notice(`task-reply:${message.id}`, say().noticeTaskReply(task.id, task.title), outlet);
     return true;
   }
@@ -250,7 +250,7 @@ export class AgentRouter {
     this.poke();
   };
 
-  // pal's own commands; everything else, including Claude's slash commands,
+  // heya's own commands; everything else, including Claude's slash commands,
   // goes into the session unchanged. Commands needing herdr run in dispatch.
   private readonly actions: (() => Promise<void>)[] = [];
   private command(message: InboundMessage, outlet: string): boolean {
@@ -403,7 +403,7 @@ export class AgentRouter {
     });
   }
   taskUndo(id: number, request: string, revision: string, confirmed: boolean, mode: 'step' | 'turn' = 'turn') { return this.queued(() => undoTask(this.deps.store, this.deps.sessions, id, request, revision, confirmed, this.deps.now, mode)); }
-  // `pal task reopen` and Heya's Reopen (reopen.ts), on the same queue.
+  // `heya task reopen` and Heya's Reopen (reopen.ts), on the same queue.
   reopen(id: number, byOwner: boolean): Promise<ReopenResult> {
     return this.queued(() => reopenTask(this.deps.store, this.deps.home, id, this.deps.seats, this.deps.disabledSeats?.() ?? new Set(), this.deps.now(), byOwner, why => this.event('task', [], why ? `reopened:${why}` : 'reopened', taskLogical(id)), session => this.stuck.endSession(this.deps.sessions, session, this.deps.now(), at => this.pokeIn(at - this.deps.now()))));
   }
@@ -533,7 +533,7 @@ export class AgentRouter {
   private restored = new Set<number>();
 
   // While Claude is out of order, a short call now and then says whether it is back;
-  // a new token (pal claude-token set) is tried at once.
+  // a new token (heya claude-token set) is tried at once.
   checkClaude(force = false): void {
     const { store, now } = this.deps;
     const alert = store.claudeAlert(), stamp = this.deps.tokenStamp?.();
@@ -672,7 +672,7 @@ export class AgentRouter {
     if (this.reconcile(sent, 0)) return;
     // The owner's new message already ended this turn; the agent is gone too.
     if (store.agentInterrupt(sent[0].batchId!)) { this.interrupted(sent, 'gone'); return; }
-    this.uncertain(sent, 'interrupted', 'pal 上一轮被中断，结果未知，没有自动重做', this.outletOf(batch));
+    this.uncertain(sent, 'interrupted', 'heya 上一轮被中断，结果未知，没有自动重做', this.outletOf(batch));
   }
 
   private async dispatch(): Promise<void> {
@@ -723,7 +723,7 @@ export class AgentRouter {
     const task = memoTask(store, id), logical = taskLogical(id);
     if (!task) { this.exits.clear(logical); return; }
     if (isPeerMachine(task.machine)) {
-      if (task.status === 'closing' || task.status === 'stopping') { this.deps.away?.action(task, task.status === 'closing' ? 'close' : 'stop'); return; } // `pal task close` here: said there as Heya's Close is, or it stayed closing
+      if (task.status === 'closing' || task.status === 'stopping') { this.deps.away?.action(task, task.status === 'closing' ? 'close' : 'stop'); return; } // `heya task close` here: said there as Heya's Close is, or it stayed closing
       if (taskSafeguard(store.db, id)) return; if (task.status === 'idle' && this.deps.away) this.deps.halfway?.(task); /* asked, then forwarded */ if (!this.deps.native || this.deps.native.allow(logical)) this.deps.away?.forward(task); return;
     }
     if (task.status === 'closing' || task.status === 'stopping') { await this.closeTask(task, task.status === 'closing' ? 'closed' : 'stopped'); return; }
@@ -981,10 +981,10 @@ export class AgentRouter {
         return;
       }
     }
-    if (handedAt !== undefined) { this.uncertain(batch, 'interrupted', 'pal 上一轮被中断，结果未知，没有自动重做'); return; }
+    if (handedAt !== undefined) { this.uncertain(batch, 'interrupted', 'heya 上一轮被中断，结果未知，没有自动重做'); return; }
     // The agent is gone: no Stop can follow, so a finished turn counts at once.
     if (this.reconcile(batch, 0)) return;
-    this.uncertain(batch, 'interrupted', 'pal 上一轮被中断，结果未知，没有自动重做');
+    this.uncertain(batch, 'interrupted', 'heya 上一轮被中断，结果未知，没有自动重做');
   }
 
   // A turn of a task on another Mac that stays unreachable is given up, the task kept (interrupted ones too).
@@ -995,7 +995,7 @@ export class AgentRouter {
     this.machineDownSince.set(logical, since);
     if (now() - since < MACHINE_DOWN_LIMIT_MS) return;
     this.machineDownSince.delete(logical); this.interruptTimes.delete(logical);
-    await this.giveUp(task, batch, `${task.machine} 连不上了（可能停电、断网或合上了盖子），这个任务断在半路，这一轮的结果拿不回来；任务还开着，${task.machine} 回来后再发一条会接着做，急的话可以让 pal 在本机重开。`, false);
+    await this.giveUp(task, batch, `${task.machine} 连不上了（可能停电、断网或合上了盖子），这个任务断在半路，这一轮的结果拿不回来；任务还开着，${task.machine} 回来后再发一条会接着做，急的话可以让 heya 在本机重开。`, false);
   }
   // The owner's new message interrupted this turn (docs/design.md「防误操作」).
   // Esc first, as /stop does: the voided approvals and ended questions are
@@ -1034,7 +1034,7 @@ export class AgentRouter {
     if (agent === undefined) return this.interrupted(batch, 'gone');
     if (session.kind === 'agy' && (agent.agent_status === 'idle' || agent.agent_status === 'done') && this.reconcile(batch, 0)) { this.interruptTimes.delete(logical); return true; }
     if (fallback) {
-      // Long past the hold, no hook waits on pal any more: idle means the turn is over.
+      // Long past the hold, no hook waits on heya any more: idle means the turn is over.
       if (agent.agent_status === 'idle' || agent.agent_status === 'done') return this.interrupted(batch, 'unconfirmed');
       if (logical === 'main') this.notice(`interrupt-stuck:${batchId}`, INTERRUPT_STUCK(), this.outletOf(batch));
     } else if (interrupt.keys === 1 && herdr.sendKeys && interrupt.keysAt !== null && now() - interrupt.keysAt >= ESC_AGAIN_MS

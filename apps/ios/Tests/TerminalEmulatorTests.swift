@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class TerminalEmulatorTests: XCTestCase {
     private func rows(_ t: TerminalEmulator) -> [String] { t.screen.map(TerminalEmulator.text) }

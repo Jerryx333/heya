@@ -3,7 +3,7 @@ import Observation
 
 /// The Review group on the iPhone: the to-dos, which can be closed,
 /// and research-use's reports, which can be started, edited, published, taken down and deleted as on the Mac
-///. Search and Projects stay on the Mac. A pal that still keeps these to the
+///. Search and Projects stay on the Mac. A heya that still keeps these to the
 /// Mac answers 403 `local-only`; the group then hides until the next launch.
 @MainActor @Observable
 final class ReviewModel {
@@ -22,7 +22,7 @@ final class ReviewModel {
     var message: String? { messageText?.value }
     var researchMessage: String? { researchMessageText?.value }
     private(set) var closing: Set<Int> = []
-    /// What a research write is doing, "Publishing and checking the site…"; one at a time, as pal runs them.
+    /// What a research write is doing, "Publishing and checking the site…"; one at a time, as heya runs them.
     var researchBusy: String? { busyText?.value }
     /// How the last research write went, or why it failed.
     var researchNote: String? {
@@ -43,9 +43,9 @@ final class ReviewModel {
 
     var openCount: Int { todos.filter(\.isOpen).count }
 
-    /// The Review pages this pal has beyond the to-dos (`GET /api/todos` `pages`); nil from a pal too old to say.
+    /// The Review pages this heya has beyond the to-dos (`GET /api/todos` `pages`); nil from a heya too old to say.
     private(set) var pages: [String]?
-    /// Research and Toolkit only where the pal has them: a friend's pal has neither (as the Mac App).
+    /// Research and Toolkit only where the heya has them: a friend's heya has neither (as the Mac App).
     var hasResearch: Bool { pages?.contains("research") ?? true }
     var hasToolkit: Bool { pages?.contains("toolkit") ?? true }
 

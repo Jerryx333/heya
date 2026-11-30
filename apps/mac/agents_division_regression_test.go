@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // R1: connecting from the 「添加备用」 picker should add a backup, not replace the lane's primary.
@@ -19,7 +19,7 @@ func TestDivisionBackupConnectKeepsPrimary(t *testing.T) {
 		d := api.agentsData()
 		d.mu.Lock()
 		defer d.mu.Unlock()
-		d.page.Agents = append(d.page.Agents, palapi.AgentRow{ID: "new-tool", Label: "New tool", On: true, Accounts: []palapi.AgentAccount{{ID: "new-account", Credential: "xai-claude", Label: "New account", Cost: "metered", On: true, Models: []palapi.AgentModel{{ID: "new-model", Label: "New model", On: true}}}}})
+		d.page.Agents = append(d.page.Agents, heyaapi.AgentRow{ID: "new-tool", Label: "New tool", On: true, Accounts: []heyaapi.AgentAccount{{ID: "new-account", Credential: "xai-claude", Label: "New account", Cost: "metered", On: true, Models: []heyaapi.AgentModel{{ID: "new-model", Label: "New model", On: true}}}}})
 	}
 	h, tt := readyAgents(t, api)
 	h.a.state.RefreshProviders(context.Background())
@@ -50,7 +50,7 @@ func TestDivisionCorruptPreferences(t *testing.T) {
 	api := agentsFixture()
 	d := api.agentsData()
 	connected := d.page
-	d.page.Team.Main = palapi.AgentPick{}
+	d.page.Team.Main = heyaapi.AgentPick{}
 	h, tt := readyAgents(t, api)
 	if err := os.MkdirAll(filepath.Dir(h.a.divisionPreferencePath()), 0700); err != nil {
 		t.Fatal(err)
@@ -72,7 +72,7 @@ func TestDivisionNoPreferencePath(t *testing.T) {
 	api := agentsFixture()
 	d := api.agentsData()
 	connected := d.page
-	d.page.Team.Main = palapi.AgentPick{}
+	d.page.Team.Main = heyaapi.AgentPick{}
 	h, tt := readyAgents(t, api)
 	h.a.themeFile = ""
 	showAgentSegment(h.a, tt, agentSegDivision)
@@ -103,7 +103,7 @@ func TestDivisionSummaryPluralEnglish(t *testing.T) {
 
 func TestDivisionInheritedReviewSameMaker(t *testing.T) {
 	api := agentsFixture()
-	api.agentsData().page.Team.Hand["check"] = palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "self"}}
+	api.agentsData().page.Team.Hand["check"] = heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "self"}}
 	h, tt := readyAgents(t, api)
 	showAgentSegment(h.a, tt, agentSegDivision)
 	mustLabel(t, tt, locales.AiReviewSelfSameMaker())

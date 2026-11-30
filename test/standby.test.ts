@@ -7,7 +7,7 @@ import type { spawnSync } from 'node:child_process';
 import { markCleanStop, readStandby, RECENT_STOP_MS, standbyAfterRestart, standbyHolds, yieldToStandby } from '../src/daemon/standby.ts';
 
 function withHome(body: string | undefined, run: (home: string) => void): void {
-  const home = mkdtempSync(join(tmpdir(), 'pal-standby-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-standby-'));
   try {
     if (body !== undefined) writeFileSync(join(home, 'standby.json'), body);
     run(home);
@@ -24,40 +24,40 @@ test('no standby.json: starts as usual without asking anyone', () => {
 });
 
 test('standby.json is checked before it reaches the ssh command line', () => {
-  withHome('{"host":"mac-b; rm -rf ~","marker":".pal-standby/ACTIVE"}', home => assert.throws(() => readStandby(home), /host/));
+  withHome('{"host":"mac-b; rm -rf ~","marker":".heya-standby/ACTIVE"}', home => assert.throws(() => readStandby(home), /host/));
   withHome('{"host":"mac-b","marker":"$(touch x)"}', home => assert.throws(() => readStandby(home), /marker/));
-  withHome('{"host":"mac-b","marker":".pal-standby/ACTIVE","stop":["com.at.cloudflared-pal","bad label"]}', home => {
-    assert.deepEqual(readStandby(home), { host: 'mac-b', marker: '.pal-standby/ACTIVE', stop: ['com.at.cloudflared-pal'] });
+  withHome('{"host":"mac-b","marker":".heya-standby/ACTIVE","stop":["com.at.cloudflared-heya","bad label"]}', home => {
+    assert.deepEqual(readStandby(home), { host: 'mac-b', marker: '.heya-standby/ACTIVE', stop: ['com.at.cloudflared-heya'] });
   });
-  withHome('{"host":"mac-b","marker":".pal-standby/ACTIVE","start":["ai.heya.tunnel-peer","../x y"]}', home => {
+  withHome('{"host":"mac-b","marker":".heya-standby/ACTIVE","start":["ai.heya.tunnel-peer","../x y"]}', home => {
     assert.deepEqual(readStandby(home)!.start, ['ai.heya.tunnel-peer']);
   });
 });
 
 test('yields only when the standby answers and holds the marker', () => {
-  const standby = { host: 'mac-b', marker: '.pal-standby/ACTIVE' };
+  const standby = { host: 'mac-b', marker: '.heya-standby/ACTIVE' };
   assert.equal(standbyHolds(standby, ssh(0)), true);
   assert.equal(standbyHolds(standby, ssh(1)), false, 'marker missing');
   assert.equal(standbyHolds(standby, ssh(255)), false, 'standby unreachable');
   assert.equal(standbyHolds(standby, ssh(null)), false, 'ssh timed out');
 });
 
-test('a Mac that took pal back ignores the stale marker of the one that was down', () => {
-  withHome('{"host":"127.0.0.1","marker":".pal-standby/ACTIVE","unless":".pal-standby/RECLAIMED"}', home => {
-    assert.equal(readStandby(home)!.unless, '.pal-standby/RECLAIMED');
-    mkdirSync(join(home, '.pal-standby'));
-    writeFileSync(join(home, '.pal-standby', 'RECLAIMED'), '');
+test('a Mac that took heya back ignores the stale marker of the one that was down', () => {
+  withHome('{"host":"127.0.0.1","marker":".heya-standby/ACTIVE","unless":".heya-standby/RECLAIMED"}', home => {
+    assert.equal(readStandby(home)!.unless, '.heya-standby/RECLAIMED');
+    mkdirSync(join(home, '.heya-standby'));
+    writeFileSync(join(home, '.heya-standby', 'RECLAIMED'), '');
     // Never reaches ssh: the local file settles it.
     assert.equal(yieldToStandby(home, () => {}, home), false);
   });
-  withHome('{"host":"mac-b","marker":".pal-standby/ACTIVE","unless":"$(x)"}', home => assert.throws(() => readStandby(home), /unless/));
+  withHome('{"host":"mac-b","marker":".heya-standby/ACTIVE","unless":"$(x)"}', home => assert.throws(() => readStandby(home), /unless/));
 });
 
 test('right after a clean stop the standby is asked in the background; a crash or an older stop asks first', async () => {
   const { EventEmitter } = await import('node:events');
-  const home = mkdtempSync(join(tmpdir(), 'pal-standby-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-standby-'));
   try {
-    writeFileSync(join(home, 'standby.json'), '{"host":"mac-b","marker":".pal-standby/ACTIVE"}');
+    writeFileSync(join(home, 'standby.json'), '{"host":"mac-b","marker":".heya-standby/ACTIVE"}');
     const asked: string[][] = [];
     const answer = (code: number | null) => ((_command: string, args: string[]) => {
       asked.push(args);
@@ -71,7 +71,7 @@ test('right after a clean stop the standby is asked in the background; a crash o
     assert.ok(later, 'stopped two seconds ago: start at once');
     assert.equal(await later, false);
     assert.equal(existsSync(join(home, 'daemon-stopped-at')), false, 'read once');
-    assert.deepEqual(asked.at(-1)!.slice(-2), ['mac-b', 'test -e .pal-standby/ACTIVE']);
+    assert.deepEqual(asked.at(-1)!.slice(-2), ['mac-b', 'test -e .heya-standby/ACTIVE']);
     markCleanStop(home, 1_000_000);
     const lines: string[] = [];
     assert.equal(await standbyAfterRestart(home, line => lines.push(line), home, 1_000_000 + 2_000, answer(0)), true, 'the standby holds the marker: step aside');

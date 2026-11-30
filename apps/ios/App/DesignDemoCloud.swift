@@ -1,7 +1,7 @@
 #if DEBUG
 import SwiftUI
 
-/// The Heya account pages for the design demo (`-PalDesignDemo cloud-login | cloud-code | cloud-approval |
+/// The Heya account pages for the design demo (`-HeyaDesignDemo cloud-login | cloud-code | cloud-approval |
 /// cloud-hosts | cloud-account | cloud-approve`): a signed-in model on a made-up node whose answers are `response(_:)`.
 enum DemoCloud {
     static let hostKey = Data(repeating: 7, count: 32)

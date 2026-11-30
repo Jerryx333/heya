@@ -41,6 +41,7 @@ function Owner($t) {
   if ($t.Principal.UserId -match '^S-1-') { return $t.Principal.UserId }
   return ([Security.Principal.NTAccount]::new($t.Principal.UserId)).Translate([Security.Principal.SecurityIdentifier]).Value
 }
+` + legacyTaskRemoval + `
 if ($old -and (Owner $old) -cne $sid) { throw 'Existing task owner mismatch' }
 if ($env:HEYA_TASK_VERB -eq 'uninstall') {
   if ($old) { Unregister-ScheduledTask @key -Confirm:$false }
@@ -98,9 +99,10 @@ func elevatedTask(root, home, verb, sid string) error {
 	cmd.Env = []string{
 		"SystemRoot=" + windows, "windir=" + windows, "PATH=" + system,
 		"PSModulePath=" + filepath.Join(ps, "Modules"),
-		"HEYA_TASK_SID=" + sid, "HEYA_TASK_NAME=HeyaPal-" + hex.EncodeToString(name[:16]),
+		"HEYA_TASK_SID=" + sid, "HEYA_TASK_NAME=ai.heya." + hex.EncodeToString(name[:16]),
 		"HEYA_TASK_VERB=" + verb, "HEYA_TASK_EXE=" + exe, "HEYA_TASK_CWD=" + root,
 		"HEYA_TASK_ARGS=service " + hex.EncodeToString(key[:16]),
+		legacyTaskEnvironment(root, home, sid),
 	}
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	return cmd.Run()

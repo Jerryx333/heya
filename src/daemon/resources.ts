@@ -156,7 +156,7 @@ export type ResourceMetrics = NonNullable<Awaited<ReturnType<typeof collectResou
 
 export function resourceThresholds(env = process.env) {
   const number = (key: string, fallback: number, min = 0, max = 100) => {
-    const value = env['PAL_RESOURCE_' + key];
+    const value = env['HEYA_RESOURCE_' + key];
     const parsed = Number(value);
     return value?.trim() && Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
   };
@@ -185,16 +185,16 @@ export function resourceAlerts(metrics: ResourceMetrics, limits = resourceThresh
       `TCP ${tcp.connections} 条，临时端口 ${tcp.range.first}–${tcp.range.last} 已见 ${tcp.ports} 个（${percent(tcp.percent)}）。${halves}。TIME_WAIT ${tcp.timeWait} 条，无所属进程。lsof 可见进程排名：${processes || '未取得'}。`,
       '检查排名靠前的进程或其容器，降低连接并发并排查未关闭的连接。', critical);
   }
-  for (const [key, label, files] of [['system-files', '系统', metrics.systemFiles], ['process-files', 'pal 进程', metrics.processFiles]] as const) {
+  for (const [key, label, files] of [['system-files', '系统', metrics.systemFiles], ['process-files', 'heya 进程', metrics.processFiles]] as const) {
     if (files?.percent !== undefined && files.percent > limits.files) {
       const top = metrics.topFileProcess;
-      const attribution = key === 'process-files' ? `pal PID ${process.pid}。` :
+      const attribution = key === 'process-files' ? `heya PID ${process.pid}。` :
         top ? `lsof 可见句柄最多的是 ${top.command}（PID ${top.pid}，${top.files} 个）。` : '未取得进程排名。';
       add(key, `${label}文件句柄不足`, `${label}已用 ${files.used}/${files.limit}（${percent(files.percent)}）。${attribution}`,
-        key === 'system-files' ? '用 lsof 按 PID 检查打开文件最多的进程，排查句柄泄漏。' : '用 lsof 检查 pal 进程打开的文件和套接字，排查句柄泄漏。');
+        key === 'system-files' ? '用 lsof 按 PID 检查打开文件最多的进程，排查句柄泄漏。' : '用 lsof 检查 heya 进程打开的文件和套接字，排查句柄泄漏。');
     }
   }
-  for (const [key, label, disk] of [['home-disk', 'PAL_HOME', metrics.homeDisk], ['root-disk', '根卷', metrics.rootDisk]] as const) {
+  for (const [key, label, disk] of [['home-disk', 'HEYA_HOME', metrics.homeDisk], ['root-disk', '根卷', metrics.rootDisk]] as const) {
     if (key === 'root-disk' && sameDisk(metrics)) continue;
     if (disk && (disk.freePercent < limits.diskPercent && disk.freeBytes < limits.diskGiB * GiB)) {
       add(key, `${label}磁盘空间不足`, `${label}剩余 ${(disk.freeBytes / GiB).toFixed(1)} GiB（${percent(disk.freePercent)}）。`,
@@ -236,7 +236,7 @@ export function watchResources(home: string, store: Store, now = Date.now, optio
   env?: NodeJS.ProcessEnv; platform?: NodeJS.Platform; run?: Run;
 } = {}): () => void {
   const env = options.env ?? process.env;
-  if (!(options.platform === undefined ? isDarwin : options.platform === 'darwin') || env.PAL_RESOURCE_MONITOR === 'off') return () => {};
+  if (!(options.platform === undefined ? isDarwin : options.platform === 'darwin') || env.HEYA_RESOURCE_MONITOR === 'off') return () => {};
   const limits = resourceThresholds(env);
   const controller = new AbortController();
   let collecting = false;

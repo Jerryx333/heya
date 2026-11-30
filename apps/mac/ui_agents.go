@@ -1,10 +1,10 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 	"time"
@@ -88,7 +88,7 @@ func (a *App) agentsSegments(snapshot appstate.Snapshot) []struct{ key, label st
 }
 
 // agentsRulesShown says whether the rules under 分工 have anything to say:
-// pal can draft a rule, there is one, or a pick went another way.
+// heya can draft a rule, there is one, or a pick went another way.
 func agentsRulesShown(team appstate.TeamView) bool {
 	policy := team.Policy
 	if policy == nil {
@@ -143,7 +143,7 @@ func (a *App) agentsSegmentBar(c *ui.Context, segments []struct{ key, label stri
 
 // agentsNotices are the add flows' running state and the hand-over
 // component's download, above the list and a tool's details alike.
-// The download card shows whenever pal says it is needed, not only while the
+// The download card shows whenever heya says it is needed, not only while the
 // add panel is open.
 func (a *App) agentsNotices(c *ui.Context, accounts appstate.AccountsView) {
 	if accounts.List == nil {
@@ -170,7 +170,7 @@ func (a *App) agentAddPanel(c *ui.Context, accounts appstate.AccountsView, busy 
 	a.accountAdd(c, accounts, busy, accounts.List.Login != nil && accounts.List.Login.State == "running")
 }
 
-func agentByID(page *palapi.AgentsPage, id string) *palapi.AgentRow {
+func agentByID(page *heyaapi.AgentsPage, id string) *heyaapi.AgentRow {
 	if page == nil {
 		return nil
 	}
@@ -182,7 +182,7 @@ func agentByID(page *palapi.AgentsPage, id string) *palapi.AgentRow {
 	return nil
 }
 
-func (a *App) anyAgentHasXhz(snapshot appstate.Snapshot, agents []palapi.AgentRow) bool {
+func (a *App) anyAgentHasXhz(snapshot appstate.Snapshot, agents []heyaapi.AgentRow) bool {
 	for _, agent := range agents {
 		if a.agentHasXhz(snapshot, agent) {
 			return true
@@ -199,7 +199,7 @@ func (a *App) agentsRules(c *ui.Context, view appstate.TeamView) {
 	if policy == nil {
 		return
 	}
-	// Without the small model pal can neither write a draft nor tell what kind of work a task is: no entry, and no empty section.
+	// Without the small model heya can neither write a draft nor tell what kind of work a task is: no entry, and no empty section.
 	canDraft := policy.DraftOn == nil || *policy.DraftOn
 	seatSection(c, locales.AiCardRules(), "", func() {
 		wrote := false
@@ -241,7 +241,7 @@ func (a *App) agentAssignmentRow(c *ui.Context, view appstate.AgentsView, snapsh
 	p, page := kit.Colors(c.Theme().Dark), view.Page
 	current := page.Team.Main
 	if lane != "main" {
-		current = palapi.AgentPick{}
+		current = heyaapi.AgentPick{}
 		if pick := page.Team.Hand[lane].Primary.Pick; pick != nil {
 			current = *pick
 		}
@@ -275,7 +275,7 @@ func (a *App) agentAssignmentRow(c *ui.Context, view appstate.AgentsView, snapsh
 }
 
 // agentAssignmentBody is a lane's right column: the dropdown, its note and menu, the hints and the backups.
-func (a *App) agentAssignmentBody(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, lane, title, note string, current palapi.AgentPick, who string, open *bool, sameMaker, connected bool) {
+func (a *App) agentAssignmentBody(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, lane, title, note string, current heyaapi.AgentPick, who string, open *bool, sameMaker, connected bool) {
 	p, page := kit.Colors(c.Theme().Dark), view.Page
 	{
 		row := kit.InsetRing(ui.ButtonBase(c).Label(locales.AgentsChoose(title)).Disabled(view.Busy).FillWidth().
@@ -304,25 +304,25 @@ func (a *App) agentAssignmentBody(c *ui.Context, view appstate.AgentsView, snaps
 			if lane != "main" {
 				if agentChoiceItem(c, locales.AgentsSelf(), locales.AgentsSelfNote(), current.Agent == "") && !view.Busy {
 					*open = false
-					a.saveAgentLane(*page, lane, palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "self"}, Backups: []palapi.AgentPick{}})
+					a.saveAgentLane(*page, lane, heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "self"}, Backups: []heyaapi.AgentPick{}})
 				}
 				menuRule(c)
 			}
-			a.agentPickSteps(c, *page, snapshot, "primary:"+lane, current, open, nil, view.Busy, func(pick palapi.AgentPick) {
+			a.agentPickSteps(c, *page, snapshot, "primary:"+lane, current, open, nil, view.Busy, func(pick heyaapi.AgentPick) {
 				if lane == "main" {
-					change := palapi.AgentsChange{Rev: page.Rev, Main: &pick}
+					change := heyaapi.AgentsChange{Rev: page.Rev, Main: &pick}
 					// A backup made main leaves the backups; the rest keep their order.
 					if slices.Contains(page.Team.MainBackups, pick) {
-						backups := slices.DeleteFunc(slices.Clone(page.Team.MainBackups), func(p palapi.AgentPick) bool { return p == pick })
+						backups := slices.DeleteFunc(slices.Clone(page.Team.MainBackups), func(p heyaapi.AgentPick) bool { return p == pick })
 						change.MainBackups = &backups
 					}
 					a.saveAgents(change)
 					return
 				}
 				plan := page.Team.Hand[lane]
-				plan.Primary = palapi.AgentAssignment{Kind: "pick", Pick: &pick}
+				plan.Primary = heyaapi.AgentAssignment{Kind: "pick", Pick: &pick}
 				// Promoting a backup removes its duplicate; the remaining order is unchanged.
-				plan.Backups = slices.DeleteFunc(slices.Clone(plan.Backups), func(p palapi.AgentPick) bool { return p == pick })
+				plan.Backups = slices.DeleteFunc(slices.Clone(plan.Backups), func(p heyaapi.AgentPick) bool { return p == pick })
 				a.saveAgentLane(*page, lane, plan)
 			})
 		})
@@ -355,29 +355,29 @@ func (a *App) agentMenu(key string) *bool {
 	}
 	return a.modelMenus[key]
 }
-func (a *App) saveAgents(change palapi.AgentsChange) {
+func (a *App) saveAgents(change heyaapi.AgentsChange) {
 	ctx := a.context()
 	a.run(func() { a.state.ChangeAgents(ctx, change) })
 }
-func (a *App) saveAgentLane(page palapi.AgentsPage, lane string, plan palapi.AgentLane) {
+func (a *App) saveAgentLane(page heyaapi.AgentsPage, lane string, plan heyaapi.AgentLane) {
 	if plan.Backups == nil {
-		plan.Backups = []palapi.AgentPick{}
+		plan.Backups = []heyaapi.AgentPick{}
 	}
-	a.saveAgents(palapi.AgentsChange{Rev: page.Rev, Lanes: map[string]palapi.AgentLane{lane: plan}})
+	a.saveAgents(heyaapi.AgentsChange{Rev: page.Rev, Lanes: map[string]heyaapi.AgentLane{lane: plan}})
 }
 
 // agentLanePlan is a lane's plan; main's is its first choice and its backups ( ④c1).
-func agentLanePlan(page palapi.AgentsPage, lane string) palapi.AgentLane {
+func agentLanePlan(page heyaapi.AgentsPage, lane string) heyaapi.AgentLane {
 	if lane == "main" {
 		main := page.Team.Main
-		return palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "pick", Pick: &main}, Backups: page.Team.MainBackups}
+		return heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "pick", Pick: &main}, Backups: page.Team.MainBackups}
 	}
 	return page.Team.Hand[lane]
 }
 
-func agentPickLabel(page palapi.AgentsPage, pick palapi.AgentPick) string {
+func agentPickLabel(page heyaapi.AgentsPage, pick heyaapi.AgentPick) string {
 	if label := page.Labels[pick.Key()]; label != "" {
-		return accountName(label) // pal's words name the account as it was added
+		return accountName(label) // heya's words name the account as it was added
 	}
 	base := pick
 	base.Effort = ""
@@ -392,10 +392,10 @@ func agentPickLabel(page palapi.AgentsPage, pick palapi.AgentPick) string {
 }
 
 // agentPickNames is a pick said by the names the page has for its tool,
-// account and model, when pal sent no label for it ( 细节普查: the
+// account and model, when heya sent no label for it ( 细节普查: the
 // dropdown showed 「claude-code · sub · opus」); an ID only where nothing
 // names it, a model ID as people say it.
-func agentPickNames(page palapi.AgentsPage, pick palapi.AgentPick) string {
+func agentPickNames(page heyaapi.AgentsPage, pick heyaapi.AgentPick) string {
 	agent, account, model := pick.Agent, pick.Account, modelName(&pick.Model, pick.Model)
 	for _, row := range page.Agents {
 		if row.ID != pick.Agent {
@@ -421,7 +421,7 @@ func agentPickNames(page palapi.AgentsPage, pick palapi.AgentPick) string {
 	return strings.Join([]string{agent, account, model}, " · ")
 }
 
-func agentModelPicks(agent palapi.AgentRow, account palapi.AgentAccount, model palapi.AgentModel) []palapi.AgentPick {
+func agentModelPicks(agent heyaapi.AgentRow, account heyaapi.AgentAccount, model heyaapi.AgentModel) []heyaapi.AgentPick {
 	efforts := model.Efforts
 	if len(efforts) == 0 {
 		efforts = []string{model.DefaultEffort}
@@ -429,13 +429,13 @@ func agentModelPicks(agent palapi.AgentRow, account palapi.AgentAccount, model p
 	if model.AllowDefaultEffort && !slices.Contains(efforts, "") {
 		efforts = append([]string{""}, efforts...)
 	}
-	picks := make([]palapi.AgentPick, 0, len(efforts))
+	picks := make([]heyaapi.AgentPick, 0, len(efforts))
 	for _, effort := range efforts {
-		picks = append(picks, palapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID, Effort: effort})
+		picks = append(picks, heyaapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID, Effort: effort})
 	}
 	return picks
 }
-func agentPickOn(agent palapi.AgentRow, account palapi.AgentAccount, model palapi.AgentModel, pick palapi.AgentPick) bool {
+func agentPickOn(agent heyaapi.AgentRow, account heyaapi.AgentAccount, model heyaapi.AgentModel, pick heyaapi.AgentPick) bool {
 	base := pick
 	base.Effort = ""
 	return agent.On && account.On && model.On && !slices.Contains(model.PausedPicks, pick.Key()) && !slices.Contains(model.PausedPicks, base.Key())
@@ -443,7 +443,7 @@ func agentPickOn(agent palapi.AgentRow, account palapi.AgentAccount, model palap
 
 // checkSameMakerNote says whom a 做完把关 entry is the same maker as (as the backend compares it): 改东西's
 // first choice by name, or main when main does 改东西 itself.
-func checkSameMakerNote(page palapi.AgentsPage) string {
+func checkSameMakerNote(page heyaapi.AgentsPage) string {
 	if change, ok := page.Team.Hand["change"]; ok && change.Primary.Kind == "pick" && change.Primary.Pick != nil {
 		return locales.AgentsCheckSameMakerAs(agentPickLabel(page, *change.Primary.Pick))
 	}
@@ -452,13 +452,13 @@ func checkSameMakerNote(page palapi.AgentsPage) string {
 
 // checkSameMaker: a 做完把关 entry the backend lists as 改东西's maker, while 「换一家公司检查」 is on. The App
 // does not guess makers from names.
-func checkSameMaker(page palapi.AgentsPage, snapshot appstate.Snapshot, pick palapi.AgentPick) bool {
+func checkSameMaker(page heyaapi.AgentsPage, snapshot appstate.Snapshot, pick heyaapi.AgentPick) bool {
 	policy := snapshot.Team.Policy
 	return policy != nil && policy.Guards["cross-vendor-review"] && slices.Contains(page.CheckSameMaker, pick.Key())
 }
 
 // agentPickPaused: the pick's tool, account, model or tier is paused. One the catalog no longer has is not.
-func agentPickPaused(page palapi.AgentsPage, pick palapi.AgentPick) bool {
+func agentPickPaused(page heyaapi.AgentsPage, pick heyaapi.AgentPick) bool {
 	for _, agent := range page.Agents {
 		for _, account := range agent.Accounts {
 			for _, model := range account.Models {
@@ -470,8 +470,8 @@ func agentPickPaused(page palapi.AgentsPage, pick palapi.AgentPick) bool {
 	}
 	return false
 }
-func agentChoices(page palapi.AgentsPage) []palapi.AgentPick {
-	var picks []palapi.AgentPick
+func agentChoices(page heyaapi.AgentsPage) []heyaapi.AgentPick {
+	var picks []heyaapi.AgentPick
 	for _, agent := range page.Agents {
 		for _, account := range agent.Accounts {
 			for _, model := range account.Models {
@@ -489,18 +489,18 @@ func (a *App) savePause(view appstate.AgentsView, target string, paused bool) {
 	if view.Page == nil {
 		return
 	}
-	a.saveAgents(palapi.AgentsChange{Rev: view.Page.Rev, Pauses: []palapi.AgentPause{{Target: target, Paused: paused}}})
+	a.saveAgents(heyaapi.AgentsChange{Rev: view.Page.Rev, Pauses: []heyaapi.AgentPause{{Target: target, Paused: paused}}})
 }
-func (a *App) savePauses(view appstate.AgentsView, pauses []palapi.AgentPause) {
+func (a *App) savePauses(view appstate.AgentsView, pauses []heyaapi.AgentPause) {
 	if view.Page == nil || len(pauses) == 0 {
 		return
 	}
-	a.saveAgents(palapi.AgentsChange{Rev: view.Page.Rev, Pauses: pauses})
+	a.saveAgents(heyaapi.AgentsChange{Rev: view.Page.Rev, Pauses: pauses})
 }
 
 // agentEfforts orders the five editable default tiers. Existing other
 // tiers remain visible as the current value and retain their pause semantics.
-func agentEfforts(model palapi.AgentModel) []string {
+func agentEfforts(model heyaapi.AgentModel) []string {
 	if len(model.Efforts) > 0 {
 		order := []string{"low", "medium", "high", "xhigh", "max"}
 		out := slices.DeleteFunc(slices.Clone(model.Efforts), func(e string) bool { return !slices.Contains(order, e) })
@@ -521,7 +521,7 @@ func agentEfforts(model palapi.AgentModel) []string {
 	}
 	return nil
 }
-func agentTierPaused(model palapi.AgentModel, base palapi.AgentPick, effort string) bool {
+func agentTierPaused(model heyaapi.AgentModel, base heyaapi.AgentPick, effort string) bool {
 	if slices.Contains(model.PausedPicks, base.Key()) {
 		return true
 	}
@@ -532,14 +532,14 @@ func agentTierPaused(model palapi.AgentModel, base palapi.AgentPick, effort stri
 
 // agentModelPauses is the model switch's write. Off pauses the whole model; on clears that pause
 // and every tier pause under this model, so the page reads back the same as the backend.
-func agentModelPauses(model palapi.AgentModel, base palapi.AgentPick, on bool) []palapi.AgentPause {
+func agentModelPauses(model heyaapi.AgentModel, base heyaapi.AgentPick, on bool) []heyaapi.AgentPause {
 	if !on {
-		return []palapi.AgentPause{{Target: "model:" + base.Key(), Paused: true}}
+		return []heyaapi.AgentPause{{Target: "model:" + base.Key(), Paused: true}}
 	}
-	pauses := []palapi.AgentPause{{Target: "model:" + base.Key(), Paused: false}}
+	pauses := []heyaapi.AgentPause{{Target: "model:" + base.Key(), Paused: false}}
 	for _, pick := range model.PausedPicks {
 		if pick != base.Key() && strings.HasPrefix(pick, base.Key()+"@") {
-			pauses = append(pauses, palapi.AgentPause{Target: "model:" + pick, Paused: false})
+			pauses = append(pauses, heyaapi.AgentPause{Target: "model:" + pick, Paused: false})
 		}
 	}
 	return pauses
@@ -552,7 +552,7 @@ func agentModelPauses(model palapi.AgentModel, base palapi.AgentPick, on bool) [
 // tool's rename, sign-in and delete on the other's. Neither side may be empty;
 // an old backend that sends no credential gets no actions rather than a guess
 //.
-func oldAccountFor(list *palapi.AccountsResponse, credential string) *palapi.Account {
+func oldAccountFor(list *heyaapi.AccountsResponse, credential string) *heyaapi.Account {
 	if list == nil || credential == "" {
 		return nil
 	}
@@ -564,7 +564,7 @@ func oldAccountFor(list *palapi.AccountsResponse, credential string) *palapi.Acc
 	return nil
 }
 
-func aiSourceByID(ais *palapi.AIs, id string) *palapi.AISource {
+func aiSourceByID(ais *heyaapi.AIs, id string) *heyaapi.AISource {
 	if ais == nil {
 		return nil
 	}
@@ -583,7 +583,7 @@ func aiSourceByID(ais *palapi.AIs, id string) *palapi.AISource {
 // nor a model running somewhere proves which account the source is. An account
 // without its own source shows no quota or credits rather than another
 // account's.
-func agentSourceFor(ais *palapi.AIs, agent palapi.AgentRow, account palapi.AgentAccount) *palapi.AISource {
+func agentSourceFor(ais *heyaapi.AIs, agent heyaapi.AgentRow, account heyaapi.AgentAccount) *heyaapi.AISource {
 	if ais == nil {
 		return nil
 	}
@@ -594,7 +594,7 @@ func agentSourceFor(ais *palapi.AIs, agent palapi.AgentRow, account palapi.Agent
 // its default tier and the chat/new-task actions. The source is the
 // account's own, so a seat listed there belongs to that account; the label is
 // not a link.
-func agentSeatFor(snapshot appstate.Snapshot, source *palapi.AISource, model palapi.AgentModel, catalogs ...[]palapi.AgentModel) *palapi.Seat {
+func agentSeatFor(snapshot appstate.Snapshot, source *heyaapi.AISource, model heyaapi.AgentModel, catalogs ...[]heyaapi.AgentModel) *heyaapi.Seat {
 	if source == nil {
 		return nil
 	}
@@ -620,7 +620,7 @@ func agentSeatFor(snapshot appstate.Snapshot, source *palapi.AISource, model pal
 // read-only. The catalog answer carries no capability, so this is known only
 // when the source is paired; an unknown one stays listed and the backend
 // answers a refused save.
-func agentModelReadOnly(snapshot appstate.Snapshot, agent palapi.AgentRow, account palapi.AgentAccount, model palapi.AgentModel) bool {
+func agentModelReadOnly(snapshot appstate.Snapshot, agent heyaapi.AgentRow, account heyaapi.AgentAccount, model heyaapi.AgentModel) bool {
 	source := agentSourceFor(snapshot.Team.AIs, agent, account)
 	seat := agentSeatFor(snapshot, source, model, account.Models)
 	if seat == nil {
@@ -632,7 +632,7 @@ func agentModelReadOnly(snapshot appstate.Snapshot, agent palapi.AgentRow, accou
 
 // agentHasXhz says whether the tool's card is where the 小浣熊 pool belongs
 //: under the source that has the xhz seat.
-func (a *App) agentHasXhz(snapshot appstate.Snapshot, agent palapi.AgentRow) bool {
+func (a *App) agentHasXhz(snapshot appstate.Snapshot, agent heyaapi.AgentRow) bool {
 	for _, account := range agent.Accounts {
 		source := agentSourceFor(snapshot.Team.AIs, agent, account)
 		if source == nil {

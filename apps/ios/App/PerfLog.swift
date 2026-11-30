@@ -1,11 +1,11 @@
 import QuartzCore
 import UIKit
 
-/// Counts what a page does while it is used, for「卡」reports: launch with `-PalPerfLog 1` and each second
+/// Counts what a page does while it is used, for「卡」reports: launch with `-HeyaPerfLog 1` and each second
 /// that something happened prints one line, `PERF page=2 text.update=412/36ms … stall=3/184ms` (times a name was hit
 /// / the main-thread time inside it; `stall`: frames more than two late / the worst gap). Off, a hit is one branch.
 enum PerfLog {
-    static let on = UserDefaults.standard.bool(forKey: "PalPerfLog")
+    static let on = UserDefaults.standard.bool(forKey: "HeyaPerfLog")
     nonisolated(unsafe) private static var counts: [String: (n: Int, ms: Double)] = [:]
     nonisolated(unsafe) private static var meter: Meter?
 

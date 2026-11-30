@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/heyacli"
 )
 
 // ready starts the App: it reads what the last run kept, makes the main
@@ -30,8 +30,8 @@ func (a *App) ready() {
 	a.loadSeat()
 	a.loadDrafts()
 	ctx := a.context()
-	// A Heya carrying pal on a Mac without it sets pal up first, then pairs.
-	if where := (palcli.Where{}); runtime.GOOS != "windows" && firstrun.Needed(where) {
+	// A Heya carrying heya on a Mac without it sets heya up first, then pairs.
+	if where := (heyacli.Where{}); runtime.GOOS != "windows" && firstrun.Needed(where) {
 		a.personal.guide = true
 		a.guide = firstrun.New(firstrun.Options{Where: where, OpenAgy: openAgyTerminal, OnChange: a.stateChanged, OnDone: func() { go a.state.Start(ctx) }})
 	}

@@ -1,14 +1,14 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // taskBackgroundView is what a task left running, at the foot of its page:
@@ -57,7 +57,7 @@ type backgroundLine struct{ kind, label, elapsed string }
 // each with what it is for and how long it has run, so an idle task that still
 // builds or still has agents researching does not look done (「我看
 // 不出在不在跑」, 2026-11-02「在干活的时候我需要知道在干什么活」); none, no lines.
-func taskBackgroundLines(task palapi.Task, now time.Time) (title string, lines []backgroundLine) {
+func taskBackgroundLines(task heyaapi.Task, now time.Time) (title string, lines []backgroundLine) {
 	all := len(task.Background)
 	if all == 0 {
 		return "", nil
@@ -77,7 +77,7 @@ func taskBackgroundLines(task palapi.Task, now time.Time) (title string, lines [
 
 // backgroundNext is how long until one of what the task left running reads a
 // different time; none, 0.
-func backgroundNext(task palapi.Task, now time.Time) time.Duration {
+func backgroundNext(task heyaapi.Task, now time.Time) time.Duration {
 	var next time.Duration
 	for _, b := range task.Background {
 		if wait := elapsedNext(now.UnixMilli() - b.StartedAt); next == 0 || wait < next {
@@ -89,7 +89,7 @@ func backgroundNext(task palapi.Task, now time.Time) time.Duration {
 
 // backgroundKind says what runs: an agent, a server left up, or a shell
 // command (all a server before  lists, without a kind).
-func backgroundKind(b palapi.TaskBackground) string {
+func backgroundKind(b heyaapi.TaskBackground) string {
 	if b.Kind == "agent" {
 		return locales.TaskBackgroundAgent()
 	}
@@ -101,7 +101,7 @@ func backgroundKind(b palapi.TaskBackground) string {
 
 // taskBackgroundSummary counts what runs by kind, for the row of a task that
 // reads Running only for it.
-func taskBackgroundSummary(task palapi.Task, clocks ...time.Time) string {
+func taskBackgroundSummary(task heyaapi.Task, clocks ...time.Time) string {
 	var latest *int64
 	for _, b := range task.Background {
 		if b.Kind == "command" && !b.Service && b.ActiveAt != nil && (latest == nil || *b.ActiveAt > *latest) {

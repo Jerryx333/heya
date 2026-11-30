@@ -13,11 +13,11 @@ import (
 	"github.com/egoist/mygo/audio"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/features"
-	"pal/apps/mac/internal/features/english"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/features"
+	"heya/apps/mac/internal/features/english"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 func (f *testAPI) Plugins(context.Context) ([]string, error) {
@@ -32,7 +32,7 @@ func (f *testAPI) Plugin(_ context.Context, method, name, path string, body []by
 	answer := f.plugin
 	f.mu.Unlock()
 	if answer == nil {
-		return nil, &palapi.Error{Status: 404, Code: "not-found"}
+		return nil, &heyaapi.Error{Status: 404, Code: "not-found"}
 	}
 	return answer(method, name, path, body)
 }
@@ -44,7 +44,7 @@ const appsBatch = `{"version":1,"today":{"typed":1,"seconds":90},"items":[
   {"id":"b","text":"OK bro","zh":"好的 bro","steps":[]}]}`
 
 // English opens in the right column  with its own native page: the
-// entry card, a round read through pal, the keyboard straight into the
+// entry card, a round read through heya, the keyboard straight into the
 // slots once the column has it, ⌘→ to the next screen, Esc back.
 func TestAppsEnglish(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
@@ -129,15 +129,15 @@ func TestAppsEnglish(t *testing.T) {
 	}
 }
 
-// An old pal without the route (404) shows no Apps group.
-func TestAppsOldPal(t *testing.T) {
-	api := &testAPI{pluginsErr: &palapi.Error{Status: 404, Code: "not-found"}}
+// An old heya without the route (404) shows no Apps group.
+func TestAppsOldHeya(t *testing.T) {
+	api := &testAPI{pluginsErr: &heyaapi.Error{Status: 404, Code: "not-found"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
 	tt.Frame()
 	if tt.HasText("Apps") || tt.HasText("English") {
-		t.Fatal("Apps shown on an old pal")
+		t.Fatal("Apps shown on an old heya")
 	}
 }
 
@@ -175,7 +175,7 @@ func TestAppsHidden(t *testing.T) {
 	}
 }
 
-// A restarted pal may serve new features: each time it is back online the
+// A restarted heya may serve new features: each time it is back online the
 // list is asked again, one question at a time, and an answer from before
 // it came back is dropped.
 func TestAppsAskedAgainOnReconnect(t *testing.T) {
@@ -210,13 +210,13 @@ func TestAppsAskedAgainOnReconnect(t *testing.T) {
 		t.Fatal("asked again while the first question was out")
 	}
 	api.mu.Lock()
-	api.plugins = nil // what pal said before it came back
+	api.plugins = nil // what heya said before it came back
 	api.mu.Unlock()
 	for _, fn := range stale {
 		fn()
 	}
 	if len(h.a.apps.names) != 0 {
-		t.Fatal("an answer from before pal came back was kept", h.a.apps.names)
+		t.Fatal("an answer from before heya came back was kept", h.a.apps.names)
 	}
 	api.mu.Lock()
 	api.plugins = []string{"english"}
@@ -226,7 +226,7 @@ func TestAppsAskedAgainOnReconnect(t *testing.T) {
 	if len(shownFeatures(h.a.apps.names)) != 1 {
 		t.Fatal(h.a.apps.names)
 	}
-	runQueued()         // a page told it is connected may ask pal something of its own
+	runQueued()         // a page told it is connected may ask heya something of its own
 	h.a.askApps(online) // still online: not asked again
 	if len(queued) != 0 {
 		t.Fatal("asked again while online")

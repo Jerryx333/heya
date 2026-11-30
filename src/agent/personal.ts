@@ -1,4 +1,4 @@
-import { palStateHome } from '../platform/index.ts';
+import { heyaStateHome } from '../platform/index.ts';
 import { pastCallNames } from './past-call-names.ts';
 import { personalConfig } from '../config/personal.ts';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync } from 'node:fs';
@@ -11,9 +11,9 @@ let rememberedNames: string[] = [];
 let stateHome: string | undefined;
 const listeners = new Set<() => void>();
 export const callName = (): string => options.callName ?? '用户';
-export const personalHome = (): string => stateHome ?? palStateHome();
+export const personalHome = (): string => stateHome ?? heyaStateHome();
 export function configurePersonal(next: PersonalOptions = {}, home?: string): void {
-  if ((home ?? process.env.PAL_HOME) !== (stateHome ?? process.env.PAL_HOME)) rememberedNames = [];
+  if ((home ?? process.env.HEYA_HOME) !== (stateHome ?? process.env.HEYA_HOME)) rememberedNames = [];
   else if (options.callName && options.callName !== next.callName) rememberedNames = [...new Set([...rememberedNames, options.callName])].slice(-20);
   options = { ...next }; stateHome = home;
   for (const listener of listeners) listener();
@@ -24,7 +24,7 @@ export function onPersonalChange(listener: () => void): void { listeners.add(lis
 export const ownerNames = (): string[] => [...new Set(['用户', '你', callName(), ...rememberedNames, ...(initializing ? [] : pastCallNames(personalHome()))])];
 export const escapePattern = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const ownerPattern = (): string => `(?:${ownerNames().map(escapePattern).join('|')})`;
-export function personalDirectory(settings = options, home = stateHome ?? palStateHome()): string {
+export function personalDirectory(settings = options, home = stateHome ?? heyaStateHome()): string {
   const path = typeof settings.personal === 'string' ? settings.personal : join(home, 'persona');
   return path.startsWith('~/') ? join(homedir(), path.slice(2)) : path;
 }

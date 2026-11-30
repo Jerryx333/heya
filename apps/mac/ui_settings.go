@@ -1,14 +1,14 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"runtime"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // Settings groups work, AI sources and devices in one window.
@@ -78,7 +78,7 @@ func (a *App) selectSettings() {
 		a.run(func() { a.state.RefreshToolkit(ctx) })
 		a.runDoctor(false)
 	}
-	a.cloudUsers.Refresh(false) // also finds out whether pal has the tab
+	a.cloudUsers.Refresh(false) // also finds out whether heya has the tab
 	if a.settingsTab == tabCloudUsers {
 		a.refreshInvites()
 	}
@@ -225,7 +225,7 @@ func infoRow(c *ui.Context, label, value string, mono bool) {
 }
 
 // routeRow switches between the pairing address and the Heya relay;
-// shown once pal's relay details are known.
+// shown once heya's relay details are known.
 func (a *App) routeRow(c *ui.Context, snapshot appstate.Snapshot) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Row(c).Padding(10, 14).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
@@ -235,9 +235,9 @@ func (a *App) routeRow(c *ui.Context, snapshot appstate.Snapshot) {
 		}
 		ui.Text(c, locales.SettingsRoute()).FontSize(kit.FontBody).TextColor(p.Ink2).Width(88)
 		ui.Text(c, word).FontSize(kit.FontBody).TextColor(p.Ink).Grow(1)
-		label, route := locales.SettingsUseRelay(), palapi.RouteRelay
+		label, route := locales.SettingsUseRelay(), heyaapi.RouteRelay
 		if snapshot.ViaRelay {
-			label, route = locales.SettingsUseDirect(), palapi.RouteDirect
+			label, route = locales.SettingsUseDirect(), heyaapi.RouteDirect
 		}
 		if kit.OutlineButton(c, label).Clicked() {
 			a.run(func() { _ = a.state.SetRoute(route) })

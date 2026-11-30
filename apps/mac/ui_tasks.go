@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 	"time"
@@ -11,9 +11,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // taskTileState maps the task contract and its pending approval to the shared
@@ -40,11 +40,11 @@ func taskTileState(status string, waiting, unread bool) (state string, accent bo
 }
 
 // taskRowNav uses the same square, spacing and type as a session row.
-func (a *App) taskRowNav(c *ui.Context, task palapi.Task, waiting, unread bool) {
+func (a *App) taskRowNav(c *ui.Context, task heyaapi.Task, waiting, unread bool) {
 	a.taskNavRow(c, task, waiting, unread, false)
 }
 
-func (a *App) taskNavRow(c *ui.Context, task palapi.Task, waiting, unread, report bool) {
+func (a *App) taskNavRow(c *ui.Context, task heyaapi.Task, waiting, unread, report bool) {
 	p := kit.Colors(c.Theme().Dark)
 	state, label, tip, id, accent := taskNavStatus(task, waiting, unread, report)
 	// Resting on the row only says what runs on; the status word is already on
@@ -71,7 +71,7 @@ func (a *App) taskNavRow(c *ui.Context, task palapi.Task, waiting, unread, repor
 					// The number reports use, on the second line so the title
 					// starts at the edge (「把编号放到第二排吧」); one line high like the place.
 					ui.Text(c, taskNumber(task.ID)).Font("monospace").FontSize(kit.FontCaption).LineHeight(1).TextColor(p.Ink3).SingleLine()
-					a.dispatchCount(c, a.state.Snapshot(), palapi.DispatchOwner{Kind: "task", Task: task.ID})
+					a.dispatchCount(c, a.state.Snapshot(), heyaapi.DispatchOwner{Kind: "task", Task: task.ID})
 					a.taskRowLabel(c, task, look, label, accent)
 					taskPlace(c, task, row.Hovered() || a.navCurrent() == id, look.underway || look.quiet && task.WaitingFor != nil)
 				})
@@ -88,7 +88,7 @@ func (a *App) taskNavRow(c *ui.Context, task palapi.Task, waiting, unread, repor
 }
 
 // newTaskPane starts a task: one box for what to do, the directory and
-// the agent under it. pal names the task from what it says.
+// the agent under it. heya names the task from what it says.
 func (a *App) newTaskPane(c *ui.Context, snapshot appstate.Snapshot) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Scroll(c).Grow(1).Padding(36, 40).Children(func() {
@@ -227,7 +227,7 @@ func (a *App) rememberDir(dir string) {
 	a.recentDirs = kept
 }
 
-// recentDirs are the directories tasks worked in, which pal keeps (used last
+// recentDirs are the directories tasks worked in, which heya keeps (used last
 // first), then the ones chosen here that no task has used yet.
 func recentDirs(used, chosen []string) []string {
 	dirs := append([]string(nil), used...)
@@ -252,8 +252,8 @@ func shortPath(path string) string {
 	return path
 }
 
-func leadSeats(seats []palapi.Seat) []palapi.Seat {
-	var lead []palapi.Seat
+func leadSeats(seats []heyaapi.Seat) []heyaapi.Seat {
+	var lead []heyaapi.Seat
 	for _, seat := range seats {
 		if seat.CanLead {
 			lead = append(lead, seat)
@@ -266,7 +266,7 @@ func leadSeats(seats []palapi.Seat) []palapi.Seat {
 // the model has no tidy name (a local one), or Default for an old task. What
 // its session really runs on comes first once the detail has it, marked when
 // Opus's safeguards put that model in: "Opus 4.8（被安全机制换的）· low".
-func taskModelName(task palapi.Task, seats []palapi.Seat) string {
+func taskModelName(task heyaapi.Task, seats []heyaapi.Seat) string {
 	label := locales.TasksDefault()
 	if task.Seat != nil && *task.Seat != "" {
 		label = *task.Seat
@@ -304,7 +304,7 @@ func (a *App) taskDetail(c *ui.Context, snapshot appstate.Snapshot) {
 	if detail != nil && detail.Task.ID != id {
 		detail = nil
 	}
-	task, listed := palapi.Task{}, false
+	task, listed := heyaapi.Task{}, false
 	for _, t := range snapshot.Tasks {
 		if t.ID == id {
 			task, listed = t, true
@@ -347,12 +347,12 @@ func (a *App) taskDetail(c *ui.Context, snapshot appstate.Snapshot) {
 		for _, item := range queue.Items {
 			waiting[item.ID] = true
 		}
-		// What the task and pal said since anyone last spoke to the task
+		// What the task and heya said since anyone last spoke to the task
 		// offers the replies written for the owner while the box is there
 		// and the task waits; a click is a message from the box (		// 「点了后就类似我在会话窗口回复」).
 		offerFrom := 0
 		for i, entry := range detail.Timeline {
-			if entry.Kind == "owner" || entry.Kind == "pal" {
+			if entry.Kind == "owner" || entry.Kind == "heya" {
 				offerFrom = i + 1
 			}
 		}
@@ -364,7 +364,7 @@ func (a *App) taskDetail(c *ui.Context, snapshot appstate.Snapshot) {
 		var pics []galleryPic
 		for _, entry := range detail.Timeline {
 			switch {
-			case entry.Status == "queued" && waiting[entry.ID], entry.Kind == "pal" && entry.Note != "":
+			case entry.Status == "queued" && waiting[entry.ID], entry.Kind == "heya" && entry.Note != "":
 			case entry.Kind == "report" || entry.Kind == "review":
 				pics = reportPics(pics, entry.Attachments)
 			default:
@@ -385,7 +385,7 @@ func (a *App) taskDetail(c *ui.Context, snapshot appstate.Snapshot) {
 			if entry.Ref != "" && taskActive(detail.Task.Status) {
 				answer = func(quote string) {
 					a.focusTaskReply = true
-					a.taskReplying[id] = &palapi.TaskReply{Ref: entry.Ref, Kind: entry.Kind, At: entry.At, Text: strings.Join(strings.Fields(entry.Text), " "), Quote: clipQuote(quote)}
+					a.taskReplying[id] = &heyaapi.TaskReply{Ref: entry.Ref, Kind: entry.Kind, At: entry.At, Text: strings.Join(strings.Fields(entry.Text), " "), Quote: clipQuote(quote)}
 				}
 			}
 			if entry.Ref != "" && entry.Ref == a.taskJump {
@@ -437,7 +437,7 @@ func (a *App) taskDetail(c *ui.Context, snapshot appstate.Snapshot) {
 // taskFooter is what is latest, under the timeline and over the box, as in
 // the main chat: the cards the task waits on, answered in place (// 2026-10-29「授权也应该在会话底部」), and its step while it works, so
 // neither is ever scrolled away above old messages.
-func (a *App) taskFooter(c *ui.Context, snapshot appstate.Snapshot, id int64, detail *palapi.TaskDetail) {
+func (a *App) taskFooter(c *ui.Context, snapshot appstate.Snapshot, id int64, detail *heyaapi.TaskDetail) {
 	p := kit.Colors(c.Theme().Dark)
 	// The task's own cards and its subtasks': a subtask has no page of its
 	// own, so its card is answered here.
@@ -447,7 +447,7 @@ func (a *App) taskFooter(c *ui.Context, snapshot appstate.Snapshot, id int64, de
 			cards = append(cards, card)
 		}
 	}
-	var children []palapi.TaskChild
+	var children []heyaapi.TaskChild
 	step, background, failure, active := "", "", "", false
 	var running []backgroundLine
 	if detail != nil {
@@ -464,7 +464,7 @@ func (a *App) taskFooter(c *ui.Context, snapshot appstate.Snapshot, id int64, de
 			c.After(next)
 		}
 	}
-	owner := palapi.DispatchOwner{Kind: "task", Task: id}
+	owner := heyaapi.DispatchOwner{Kind: "task", Task: id}
 	if len(cards) == 0 && len(children) == 0 && step == "" && background == "" && failure == "" && !active && snapshot.SeatStatus == nil {
 		return
 	}
@@ -515,7 +515,7 @@ func (a *App) taskFooter(c *ui.Context, snapshot appstate.Snapshot, id int64, de
 // taskStepText is a running task's turn in the main chat's words: how long
 // it has run when the timeline says when it started, then its latest step;
 // a task that is not working says only the step it still has, if any.
-func taskStepText(detail *palapi.TaskDetail, now time.Time) string {
+func taskStepText(detail *heyaapi.TaskDetail, now time.Time) string {
 	if detail.Task.Status != "running" {
 		if step := detail.Task.Step; step != nil && step.Summary != "" {
 			return locales.TasksRecentStep(step.Summary)
@@ -538,7 +538,7 @@ func taskStepText(detail *palapi.TaskDetail, now time.Time) string {
 // but not before the report ahead of it: words queued behind a turn wait for
 // it (, each reply under how long it took). Words of a
 // turn cut short start nothing; a report with no words before it, no time.
-func turnTimes(timeline []palapi.TaskTimelineEntry) (took map[int]int64, current int64) {
+func turnTimes(timeline []heyaapi.TaskTimelineEntry) (took map[int]int64, current int64) {
 	took = map[int]int64{}
 	var words, now, lastEnd int64
 	earliest := func(at, than int64) int64 {
@@ -549,7 +549,7 @@ func turnTimes(timeline []palapi.TaskTimelineEntry) (took map[int]int64, current
 	}
 	for i, entry := range timeline {
 		switch entry.Kind {
-		case "owner", "pal":
+		case "owner", "heya":
 			switch entry.Status {
 			case "sending", "sent":
 				now = earliest(entry.At, now)
@@ -573,11 +573,11 @@ func turnTimes(timeline []palapi.TaskTimelineEntry) (took map[int]int64, current
 // or agents running in the background; an error stays an error, and a server
 // it left up is no work under way (老板 「启动了个后台服务，就一直在
 // running，看起来就好像没干完似的」).
-func taskStillRunning(task palapi.Task) bool { return task.StillRunning() }
+func taskStillRunning(task heyaapi.Task) bool { return task.StillRunning() }
 
 // taskComposer speaks to the task. Its directory and agent are fixed once
 // it starts, so the bar only shows them.
-func (a *App) taskComposer(c *ui.Context, detail *palapi.TaskDetail, queue palapi.QueueView, snapshot appstate.Snapshot) {
+func (a *App) taskComposer(c *ui.Context, detail *heyaapi.TaskDetail, queue heyaapi.QueueView, snapshot appstate.Snapshot) {
 	seats := snapshot.Seats
 	p := kit.Colors(c.Theme().Dark)
 	id := detail.Task.ID
@@ -652,7 +652,7 @@ func quickAsks() []quickReply {
 
 // taskSuggestReply offers suggestReply once the task has reported, except
 // while the button under the report offers it (askedToDecide).
-func taskSuggestReply(detail *palapi.TaskDetail, queued int) string {
+func taskSuggestReply(detail *heyaapi.TaskDetail, queued int) string {
 	if askedToDecide(detail, queued) {
 		return ""
 	}

@@ -17,7 +17,7 @@ import { NO_CAP } from '../../computers/types.ts';
 const readiness = new WeakMap<AppChannel, import('../../computers/types.ts').ComputerStatus['agents']>();
 export async function refreshModelReadiness(app: AppChannel): Promise<void> {
   if (app.options.computers?.status) return;
-  const home = app.options.taskStart?.palHome;
+  const home = app.options.taskStart?.heyaHome;
   if (!home) return;
   try {
     const token = !!readConfig(home).agent?.claudeTokenCommand;
@@ -34,8 +34,8 @@ export function appModelFacts(app: AppChannel) {
   const localStatus = status ?? { computer: 'local', name: hostname(), boot: '', protocol: 1, cores: 1,
     cpuIdle: 1, memTotalMiB: 1, memFreeMiB: 1, memPressure: null, userActive: null, onBattery: null,
     capacity: NO_CAP, running: 0, reserved: { cpu: 0, memMiB: 0 }, agents: readiness.get(app) ?? [], owns: localOwns(), repos: [] };
-  const live = liveModels(app.store, app.options.taskStart?.palHome, status ?? (readiness.has(app) ? localStatus : undefined));
-  const home = app.options.taskStart?.palHome;
+  const live = liveModels(app.store, app.options.taskStart?.heyaHome, status ?? (readiness.has(app) ? localStatus : undefined));
+  const home = app.options.taskStart?.heyaHome;
   let peerAllowed = false;
   try { peerAllowed = !!home && readSettings(home).enabled !== false && !!parseGuard(readFileSync(guardPath(home!), 'utf8')); } catch { /* No policy means no cross-computer task. */ }
   return { ...live, self: { id: 'local', name: app.options.computers?.name?.() ?? hostname(),
@@ -114,7 +114,7 @@ export function exactTask(app: AppChannel, body: Record<string, unknown>): { exa
 
 // The runtime a task another computer runs is recorded as: what that computer offers the model with, else the runner this
 // Mac has for the same model ('s rule), never this Mac's default kind (2026-11-20: Opus tasks sent to the other Mac
-// were recorded and listed as codex, the main's kind). Undefined only when an older pal says nothing and this Mac lacks the model.
+// were recorded and listed as codex, the main's kind). Undefined only when an older heya says nothing and this Mac lacks the model.
 export function exactKind(selection: import('../../models/types.ts').Selection, computer: string,
   facts: Pick<ReturnType<typeof appModelFacts>, 'peers' | 'bindings' | 'catalog'>): 'claude' | 'codex' | 'agy' | undefined {
   const sameModel = (s: import('../../models/types.ts').Selection) => choiceKey(s.model) === choiceKey(selection.model);
@@ -171,7 +171,7 @@ export function exactTaskSwitch(app: AppChannel, task: import('../../store/index
   // reopen here may rebind by it. Not another task's, a subtask's or a move's (move.ts sends false).
   const consent = meteredOk && needsConsent;
   let previous: import('../../models/types.ts').Selection | null = null;
-  try { previous = parseSelection(JSON.parse(task.selection)); } catch { /* Written by pal; a broken one is replaced. */ }
+  try { previous = parseSelection(JSON.parse(task.selection)); } catch { /* Written by heya; a broken one is replaced. */ }
   const changed = !previous || selectionKey(previous) !== selectionKey(selection);
   if (changed) {
     app.store.transaction(() => {

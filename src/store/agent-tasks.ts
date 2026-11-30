@@ -29,20 +29,20 @@ export type AgentTask = {
   id: number; title: string; cwd: string; kind: string; model: string | null; effort: string | null; seat: string | null; allow: string | null;
   // Where the main session's replies about this task go (its outlet when the task started).
   outlet: string; status: AgentTaskStatus; turns: number; createdAt: number; updatedAt: number; closedAt: number | null;
-  // 1 while the title stands in for the one the task gives itself (`pal task title`).
+  // 1 while the title stands in for the one the task gives itself (`heya task title`).
   titlePending?: number | null;
-  // The registered computer (`pal computer`) the session runs on; null on this Mac.
+  // The registered computer (`heya computer`) the session runs on; null on this Mac.
   machine?: string | null;
   // 'app' when the owner opened it in Heya: its approvals show in the task there.
   via?: string | null;
-  // The task whose session started this one; null when pal or the owner did.
+  // The task whose session started this one; null when heya or the owner did.
   parent?: number | null;
-  // 'path' or 'name' when pal chose the directory from what the task says; null when given or the default.
+  // 'path' or 'name' when heya chose the directory from what the task says; null when given or the default.
   cwdAuto?: string | null;
   pick?: string | null;
   lead?: string | null;
   selection?: string | null;
-  web?: number | null; // 1 once the task ran `pal task web` : its sessions start with Artifact
+  web?: number | null; // 1 once the task ran `heya task web` : its sessions start with Artifact
 };
 export type AgentTaskSnapshot = { taskId: number; root: string | null; baseTree: string | null; failure: string | null; createdAt: number };
 export const taskLogical = (id: number): string => `task:${id}`;
@@ -51,7 +51,7 @@ export const taskLogical = (id: number): string => `task:${id}`;
 // Inbound attachments are checked and used in that same transaction: a failed
 // creation leaves them unused.
 // ownerText: the owner's own words when the owner started it (the App's
-// New task), kept on the first request for the timeline; it is still pal's
+// New task), kept on the first request for the timeline; it is still heya's
 // dispatch to the task.
 export function createAgentTask(store: Store, input: Pick<AgentTask, 'title' | 'cwd' | 'kind' | 'model' | 'effort' | 'outlet'> & Partial<Pick<AgentTask, 'seat' | 'allow' | 'machine' | 'via' | 'parent' | 'cwdAuto' | 'pick' | 'selection'>> & { handsOff?: boolean; titlePending?: boolean; inbound?: InboundData; ownerText?: string; lock?: TaskLock; inside?: (id: number) => void }, content: (id: number) => string, now = Date.now()): AgentTask {
   return store.transaction(() => insertAgentTask(store, input, content, now));
@@ -96,7 +96,7 @@ export function agentTask(store: Store, id: number): AgentTask | undefined {
   const task = store.prepare('SELECT * FROM agent_tasks WHERE id=?').get(id) as AgentTask | undefined;
   return task && projectTask(store, task);
 }
-// The owner moved an open task on this Mac to another directory: no longer pal's guess.
+// The owner moved an open task on this Mac to another directory: no longer heya's guess.
 export function moveAgentTask(store: Store, id: number, cwd: string, now = Date.now()): boolean { return store.prepare("UPDATE agent_tasks SET cwd=?, cwdAuto=NULL, updatedAt=? WHERE id=? AND machine IS NULL AND status IN ('running','idle')").run(cwd, now, id).changes === 1; }
 // Whether the owner has spoken in this task: started it in the App, or wrote into it.
 export function agentTaskOwnerSpoke(store: Store, id: number): boolean {
@@ -148,7 +148,7 @@ export function sendAgentTask(store: Store, id: number, content: string, now = D
     if (taskSafeguard(store.db, id)) return false;
     if (!owner && requestId && store.agentRequest(requestId)?.logical === taskLogical(id)) return true;
     flushTaskTopics(store, id, now);
-    // The owner's words release a hold (docs/design.md「 实现方案」); pal's follow-up waits behind it, the task staying as it was.
+    // The owner's words release a hold (docs/design.md「 实现方案」); heya's follow-up waits behind it, the task staying as it was.
     if (owner) store.releaseAgentQueue(taskLogical(id), now);
     const held = store.agentQueueHeld(taskLogical(id)), batch = owner ? store.newestInFlightAgentRequests(taskLogical(id)) : [];
     store.prepare(`UPDATE agent_tasks SET status=${held ? 'status' : "'running'"},turns=turns+1,updatedAt=? WHERE id=?`).run(now, id);
@@ -225,7 +225,7 @@ export function reportAgentTask(store: Store, source: string, requestIds: string
           ...(startExit ? { startExit: true } : {}) } }, now);
       if (event === 'report') store.attachReportImages(reportId, content, now, task.machine);
       // A 「收工」 report of a task another started: that one hears how it ended (task-family.ts).
-      // Read from the task's own words: the report comes wrapped (tasks.ts taskReportText), its last line pal's
+      // Read from the task's own words: the report comes wrapped (tasks.ts taskReportText), its last line heya's
       // end marker, so 「收工」 was never seen there (:  said it,  heard nothing).
       const words = reportEnd(reportParts(taskId, content)[0]);
       // One that still asks the owner something has not ended (as settled.ts reads it; aiw codex 评审).

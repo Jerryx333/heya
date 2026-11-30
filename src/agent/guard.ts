@@ -1,3 +1,4 @@
+import { commandName } from '../platform/legacy-brand.ts';
 import { packageCommand, releaseCommand, sshCommandIndex } from './release-guard.ts';
 import { exportGitConfig, gitConfigAlias, gitRule } from './git-command-guard.ts';
 import { githubRepositoryWrite, githubWriteRule } from './github-write-guard.ts';
@@ -27,20 +28,20 @@ export const AGENT_TIMEOUT_MARGIN_S = 60;
 // Names where the owner approved: Heya or Discord; unknown, neither.
 export const ownerApproved = (via?: unknown): string =>
   `这条命令命中了守卫规则，${callName()}已${via === 'app' ? '在 Heya 审批中' : via === 'discord' ? '在 Discord 审批中' : ''}批准，现在执行。`;
-export const MODEL_REVIEWED = '这条操作已经过 pal 的复核，现在执行。';
+export const MODEL_REVIEWED = '这条操作已经过 heya 的复核，现在执行。';
 
 const bash = '^Bash$';
-// Only what any install has: pal itself, git, the keychain and sudo. Rules for the
+// Only what any install has: heya itself, git, the keychain and sudo. Rules for the
 // tools one owner happens to have (mail, messages, chat apps) live in that owner's
 // config.agent.guard.rules, with their own ids.
 export const DEFAULT_RULES: GuardRule[] = [
   // Closing a task asks the owner first (owner decision 2026-10-22); hook-server
   // handles this rule itself. It comes first so that a command chaining it with
   // another guarded command is refused outright instead of being approved as a whole.
-  { id: 'task-close', get label() { return say().approvalCloseLabel; }, tool: bash, command: String.raw`^pal\s+task\s+close\b`,
+  { id: 'task-close', get label() { return say().approvalCloseLabel; }, tool: bash, command: String.raw`^heya\s+task\s+close\b`,
     get why() { return say().approvalCloseWhy; } },
   { id: 'autopilot-on', get label() { return say().approvalAutopilotLabel; }, tool: bash, builtin: 'autopilot-on', get why() { return say().approvalAutopilotWhy; } },
-  { id: 'schedule-add', get label() { return say().approvalScheduleLabel; }, tool: bash, command: String.raw`^pal\s+schedule\s+add\b`,
+  { id: 'schedule-add', get label() { return say().approvalScheduleLabel; }, tool: bash, command: String.raw`^heya\s+schedule\s+add\b`,
     get why() { return say().approvalScheduleWhy; } },
   // Git rules parse the real subcommand, so a commit message mentioning
   // "push -f" is not a force push.
@@ -385,7 +386,7 @@ export function normalize(argv: string[], nestedOut: string[] | ((command: strin
     }
     break;
   }
-  if (rest.length) rest[0] = basename(rest[0]);
+  if (rest.length) rest[0] = commandName(rest[0]);
   const aiw = classifyAiw(rest);
   if (aiw?.kind === 'wrapper') return [{ argv: rest, sudo }, ...normalize(aiw.inner, nestedOut, depth + 1, inspect, config).map(item => ({ ...item, sudo: sudo || item.sudo }))];
   return [{ argv: rest, sudo, ...(rest[0] === 'git' && gitConfigAlias(config) ? { configAlias: true } : {}) }];
@@ -428,11 +429,11 @@ export { AIW_ROLES } from './aiw-command.ts';
 const aiwDispatch = (argv: string[]) => ['dispatch', 'invalid'].includes(classifyAiw(argv)?.kind ?? '');
 // `aiw flow …` dispatches to the seats its flow file names; only `aiw flow status <dir>` reads and dispatches nothing.
 const aiwFlow = (argv: readonly string[]) => classifyAiw(argv)?.kind === 'flow';
-// A `pal computer dispatch <computer> <seat> <project> <promptfile>` call's seat:
+// A `heya computer dispatch <computer> <seat> <project> <promptfile>` call's seat:
 // a cross-machine dispatch runs an agent on another Mac, so it asks the owner the
 // same way `aiw <seat>` does (and dispatch-scan reads its prompt file first).
 export const remoteDispatchSeat = (argv: readonly string[]): string | undefined =>
-  argv[0] === 'pal' && argv[1] === 'computer' && argv[2] === 'dispatch' && !!argv[4] && !argv[4].startsWith('-') ? argv[4] : undefined;
+  argv[0] === 'heya' && argv[1] === 'computer' && argv[2] === 'dispatch' && !!argv[4] && !argv[4].startsWith('-') ? argv[4] : undefined;
 // The `aiw <seat> …` calls in a Bash command, each with the index of the
 // top-level simple command it is in (-1 inside `$(…)`, `sh -c` or eval), and
 // how many top-level simple commands there are; undefined when unparseable.
@@ -473,7 +474,7 @@ export function commandInvocations(command: string): string[][] {
   }
   return invocations;
 }
-// The `pal computer dispatch <computer> <seat> …` calls, same shape as aiwCalls, so
+// The `heya computer dispatch <computer> <seat> …` calls, same shape as aiwCalls, so
 // dispatch-scan can read a cross-machine dispatch's prompt file before it leaves.
 export function remoteDispatchCalls(command: string): DispatchCalls { return dispatchCalls(command, argv => remoteDispatchSeat(argv) !== undefined); }
 
@@ -547,7 +548,7 @@ export function matchGuard(file: GuardFile, toolName: string, toolInput: unknown
     for (const { argv, sudo, configAlias } of (rule.builtin === 'release' || rule.builtin === 'repository-write' ? [...texts, ...remote] : texts)) {
       if (rule.id === 'sudo' && sudo) return { id: rule.id, label: rule.label };
       if (!argv.length) continue;
-      if (rule.builtin === 'autopilot-on' && argv[0] === 'pal' && argv[1] === 'task' && argv[2] === 'start' && argv.slice(3).includes('--autopilot')
+      if (rule.builtin === 'autopilot-on' && argv[0] === 'heya' && argv[1] === 'task' && argv[2] === 'start' && argv.slice(3).includes('--autopilot')
         || rule.builtin === 'github-write' && githubWriteRule(argv)
         || rule.builtin === 'release' && releaseCommand(argv)
         || rule.builtin === 'repository-write' && githubRepositoryWrite(argv)
@@ -581,7 +582,7 @@ function shellSyntax(command: string): boolean {
 // The whole Bash command as exactly one simple command: nothing nested, no wrapper,
 // the program reduced to its basename. Anything else (lists, pipes, background,
 // subshells, redirections, expansions, text the parser cannot follow) is undefined.
-// `pal task close <id> [reason words…]` and a direct Feishu send are read so.
+// `heya task close <id> [reason words…]` and a direct Feishu send are read so.
 export function singleCommand(command: string): string[] | undefined {
   if (shellSyntax(command)) return;
   try {
@@ -597,7 +598,7 @@ export function singleCommand(command: string): string[] | undefined {
 export function taskCloseCommand(command: string): { id: number; reason: string } | undefined {
   const argv = singleCommand(command);
   if (!argv) return;
-  if (argv[0] !== 'pal' || argv[1] !== 'task' || argv[2] !== 'close' || !/^[1-9]\d{0,8}$/.test(argv[3] ?? '')) return;
+  if (argv[0] !== 'heya' || argv[1] !== 'task' || argv[2] !== 'close' || !/^[1-9]\d{0,8}$/.test(argv[3] ?? '')) return;
   return { id: Number(argv[3]), reason: argv.slice(4).join(' ').trim() };
 }
 
@@ -606,11 +607,11 @@ export function scheduleAddCommand(command: string): string[] | undefined {
   if (shellSyntax(command)) return;
   try {
     const commands = simpleCommands(command), nested: string[] = [];
-    if (commands.length !== 1 || basename(commands[0][0] ?? '') !== 'pal') return;
+    if (commands.length !== 1 || commandName(commands[0][0] ?? '') !== 'heya') return;
     const candidates = normalize(commands[0], nested);
     if (nested.length || candidates.length !== 1 || candidates[0].sudo) return;
     const argv = candidates[0].argv;
-    if (argv[0] === 'pal' && argv[1] === 'schedule' && argv[2] === 'add') return argv.slice(2);
+    if (argv[0] === 'heya' && argv[1] === 'schedule' && argv[2] === 'add') return argv.slice(2);
   } catch (error) { if (!(error instanceof Unparseable)) throw error; }
 }
 

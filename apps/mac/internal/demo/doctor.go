@@ -5,14 +5,14 @@ package demo
 import (
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// demoDoctor is the check-up the website's demo pal answers: one
+// demoDoctor is the check-up the website's demo heya answers: one
 // failure and one warning among the passes, so the page can show what a
 // friend would see.
-func demoDoctor(now time.Time, answer bool) []palapi.DoctorCheck {
-	checks := []palapi.DoctorCheck{
+func demoDoctor(now time.Time, answer bool) []heyaapi.DoctorCheck {
+	checks := []heyaapi.DoctorCheck{
 		{ID: "daemon", Status: "ok", Title: "后台在跑", Detail: "Heya 连得上这台 Mac 的后台。", // l10n:content 演示数据
 			Data: map[string]any{"version": "0.3.25"}},
 		{ID: "herdr", Status: "ok", Title: "Agent 用的终端在跑", Detail: "已装好，服务应答正常。", // l10n:content 演示数据
@@ -37,7 +37,7 @@ func demoDoctor(now time.Time, answer bool) []palapi.DoctorCheck {
 			Data: map[string]any{"permissions": map[string]any{"full_disk_access": "granted", "screen_recording": "granted", "accessibility": "granted"}}},
 	}
 	if answer {
-		checks = append(checks, palapi.DoctorCheck{ID: "agent-answer", Status: "ok", Title: "Agent 答了一句", // l10n:content 演示数据
+		checks = append(checks, heyaapi.DoctorCheck{ID: "agent-answer", Status: "ok", Title: "Agent 答了一句", // l10n:content 演示数据
 			Detail: "它回了一个词，说明能正常干活。"}) // l10n:content 演示数据
 	}
 	return checks

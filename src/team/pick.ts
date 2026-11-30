@@ -38,7 +38,7 @@ export function taskLaneChoice(input: { allow: string | null | undefined; lane: 
   return resolveLane({ lane: input.lane, kind: input.kind, policy: input.policy, explicit, ...(input.dispatchOff ? { dispatchOff: true } : {}) });
 }
 
-// The classified kind a task was given (pal's pick record), for matching a rule at dispatch time.
+// The classified kind a task was given (heya's pick record), for matching a rule at dispatch time.
 export function taskKind(pick: string | null | undefined): string | null {
   try {
     const value = pick ? JSON.parse(pick) as { kind?: unknown } : undefined;

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { redact } from '../security/redact.ts';
 import { parseQuery, scoreFields, snippet, type Aliases } from '../store/terms.ts';
 import { shiftDay, validDate } from './collect.ts';
-// `pal review search` (docs/design.md「跨项目找上下文」): keyword hits in the daily
+// `heya review search` (docs/design.md「跨项目找上下文」): keyword hits in the daily
 // work digests, one per owner turn, so the main session can find which day and
 // directory mentioned something before handing that part to a subagent.
 const sourcePattern = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -30,7 +30,7 @@ export type ReviewSearchOptions = { today: string; days?: number; aliases?: Alia
 // `line` is the 1-based line of the turn in `<root>/<source>/<date>.md`; `header` is its section ('' before any).
 export type ReviewHit = { source: string; date: string; header: string; line: number; snippet: string };
 const hitLine = (hit: ReviewHit) => `- ${hit.source} · ${hit.date} · ${hit.header || '（无节标题）'} · 第 ${hit.line} 行：${hit.snippet}`;
-// The hits `pal review search` lists and the App's GET /api/review/search returns:
+// The hits `heya review search` lists and the App's GET /api/review/search returns:
 // the same order and the same caps (`limit` hits, `maxChars` of CLI lines, the first always fits).
 export function findDigestHits(reviewDir: string, text: string, options: ReviewSearchOptions): { root: string; hits: ReviewHit[]; total: number } {
   const query = parseQuery(text, options.aliases, 8);

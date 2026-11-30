@@ -2,7 +2,7 @@ import { macProgram } from '../platform/index.ts';
 import { spawnSync } from 'node:child_process';
 
 // A key the person types into a dialog on this Mac's screen: what a task's AI runs
-// `pal account add … --key-dialog` with. The input is hidden; what is typed goes from
+// `heya account add … --key-dialog` with. The input is hidden; what is typed goes from
 // osascript's stdout into the key file and nowhere else — not the terminal, the
 // conversation or a log. The prompt goes in as an argument, never into the script text.
 // Undefined when cancelled, timed out (5 minutes) or no one is at the screen.

@@ -3,18 +3,18 @@ package main
 import (
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
-// Settings → AI → 供应商: one row a 号 as pal counts them (/app/ais accounts,
+// Settings → AI → 供应商: one row a 号 as heya counts them (/app/ais accounts,
 //,), not one an Agent page entry: its name, models, how it is
-// paid, sign-in and quota are pal's. The switch pauses all its entries; its
+// paid, sign-in and quota are heya's. The switch pauses all its entries; its
 // details are its first entry's.
 
-// aiSubscriptionRows are the subscription rows: pal's 号s billed by
-// subscription; from an older pal without them, its subscription sources by
+// aiSubscriptionRows are the subscription rows: heya's 号s billed by
+// subscription; from an older heya without them, its subscription sources by
 // their names alone.
 func (a *App) aiSubscriptionRows(snapshot appstate.Snapshot, agents appstate.AgentsView, accounts appstate.AccountsView, now int64) []aiProviderRow {
 	ais := snapshot.Team.AIs
@@ -22,7 +22,7 @@ func (a *App) aiSubscriptionRows(snapshot appstate.Snapshot, agents appstate.Age
 	if ais.Accounts == nil {
 		for _, source := range ais.Sources {
 			if aiSubscriptionSource(source) {
-				account := palapi.AIAccount{ID: source.ID, Label: source.Label, Billing: source.Billing, Entries: []string{source.ID}, Paused: source.Paused, Quota: source.Quota}
+				account := heyaapi.AIAccount{ID: source.ID, Label: source.Label, Billing: source.Billing, Entries: []string{source.ID}, Paused: source.Paused, Quota: source.Quota}
 				// Signed in as the Agent page and the account list say.
 				if agent, entry := aiAgentAccount(agents.Page, source.ID); entry != nil {
 					account.SignedIn, account.Credential = agent.SignedIn, entry.Credential
@@ -49,9 +49,9 @@ func (a *App) aiSubscriptionRows(snapshot appstate.Snapshot, agents appstate.Age
 }
 
 // aiFreeRows are the free sources already set up (小浣熊, OpenCode, Qwen Code,
-// WorkBuddy: pal's 号s billed free): shown so they can be turned
+// WorkBuddy: heya's 号s billed free): shown so they can be turned
 // off, tagged 免费, with no way to add one and no details page. From an older
-// pal without 号s, none.
+// heya without 号s, none.
 func (a *App) aiFreeRows(snapshot appstate.Snapshot, agents appstate.AgentsView, accounts appstate.AccountsView, now int64) []aiProviderRow {
 	var rows []aiProviderRow
 	for _, account := range snapshot.Team.AIs.Accounts {
@@ -69,7 +69,7 @@ func (a *App) aiFreeRows(snapshot appstate.Snapshot, agents appstate.AgentsView,
 }
 
 // aiSubscriptionRow is one 号's row.
-func (a *App) aiSubscriptionRow(account palapi.AIAccount, snapshot appstate.Snapshot, agents appstate.AgentsView, accounts appstate.AccountsView, now int64) aiProviderRow {
+func (a *App) aiSubscriptionRow(account heyaapi.AIAccount, snapshot appstate.Snapshot, agents appstate.AgentsView, accounts appstate.AccountsView, now int64) aiProviderRow {
 	row := aiProviderRow{kind: providerSubscription, id: account.ID, name: accountName(account.Label), billing: account.Billing, off: account.Paused,
 		status: aiModelsLine(account.Models), credential: account.Credential}
 	for i := range account.Quota {
@@ -87,10 +87,10 @@ func (a *App) aiSubscriptionRow(account palapi.AIAccount, snapshot appstate.Snap
 	if entry != nil {
 		// Off when none of its entries is on, as the Agent page says: it is read again
 		// right after the switch, /app/ais only later.
-		pauses := make([]palapi.AgentPause, 0, len(account.Entries))
+		pauses := make([]heyaapi.AgentPause, 0, len(account.Entries))
 		row.off = true
 		for _, id := range account.Entries {
-			pauses = append(pauses, palapi.AgentPause{Target: "account:" + id})
+			pauses = append(pauses, heyaapi.AgentPause{Target: "account:" + id})
 			if agent, entry := aiAgentAccount(agents.Page, id); entry != nil && entry.On && agent.On {
 				row.off = false
 			}
@@ -108,7 +108,7 @@ func (a *App) aiSubscriptionRow(account palapi.AIAccount, snapshot appstate.Snap
 	} else if agents.Page != nil {
 		row.locked = locales.AiProvidersNoAccount()
 	}
-	// pal's sign-in; where it cannot tell, the account list's for its credential.
+	// heya's sign-in; where it cannot tell, the account list's for its credential.
 	signedIn, old := account.SignedIn, oldAccountFor(accounts.List, account.Credential)
 	if signedIn == nil && old != nil {
 		signedIn = old.SignedIn
@@ -128,9 +128,9 @@ func (a *App) aiSubscriptionRow(account palapi.AIAccount, snapshot appstate.Snap
 // aiModelsShown is how many model names a subscription's line lists before 等 N 个.
 const aiModelsShown = 4
 
-// aiModelsLine is a 号's models on its line: pal's names, at most four, then
+// aiModelsLine is a 号's models on its line: heya's names, at most four, then
 // 等 N 个 (N all of them).
-func aiModelsLine(models []palapi.AIAccountItem) string {
+func aiModelsLine(models []heyaapi.AIAccountItem) string {
 	names := make([]string, 0, len(models))
 	for _, model := range models {
 		names = append(names, model.Label)

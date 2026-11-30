@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Session changes (the `session` frame and the rules), commands as muted lines, and unknown data.
 @MainActor
@@ -214,8 +214,8 @@ final class SessionAndCommandTests: XCTestCase {
         let quoted = try APIClient.encode(MessageRequest(clientId: "c", text: "Q\nA", quote: MessageQuote(id: "q1", index: 0)))
         XCTAssertEqual(try JSONSerialization.jsonObject(with: quoted) as? NSDictionary,
                        ["clientId": "c", "text": "Q\nA", "quote": ["target": "question", "id": "q1", "index": 0]] as NSDictionary)
-        let handed = try APIClient.encode(MessageRequest(clientId: "c", text: "pal task list", handoff: MessageHandoff(task: 7, ref: "report:r1")))
+        let handed = try APIClient.encode(MessageRequest(clientId: "c", text: "heya task list", handoff: MessageHandoff(task: 7, ref: "report:r1")))
         XCTAssertEqual(try JSONSerialization.jsonObject(with: handed) as? NSDictionary,
-                       ["clientId": "c", "text": "pal task list", "handoff": ["task": 7, "ref": "report:r1"]] as NSDictionary)
+                       ["clientId": "c", "text": "heya task list", "handoff": ["task": 7, "ref": "report:r1"]] as NSDictionary)
     }
 }

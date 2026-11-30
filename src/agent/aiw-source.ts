@@ -2,7 +2,7 @@ import { basename, isAbsolute } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { commandInvocations } from './guard.ts';
 
-const sourceName = /^(?:AIW_\w+|PAL_AIW_BIN|QWEN_BIN|QWEN_HOME|PATH|HOME|BASH_ENV|ENV|ZDOTDIR|SHELLOPTS|BASHOPTS)$/;
+const sourceName = /^(?:AIW_\w+|HEYA_AIW_BIN|QWEN_BIN|QWEN_HOME|PATH|HOME|BASH_ENV|ENV|ZDOTDIR|SHELLOPTS|BASHOPTS)$/;
 const sourceAssignment = (word: string) => word.includes('=') && sourceName.test(word.split('=', 1)[0]) && word !== 'AIW_NO_FORWARD=1';
 export function aiwSourceRefusal(command: string, bin?: string): string | undefined {
   for (const argv of commandInvocations(command)) {

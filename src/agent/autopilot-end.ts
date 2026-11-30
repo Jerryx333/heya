@@ -11,7 +11,7 @@ import { acceptanceFacts, judgeAcceptance } from './autopilot-accept.ts';
 import type { Store } from '../store/index.ts';
 
 export type TaskEndResponse = { ok: true; id: number; destination: TaskDestination; note?: string } | { ok: false; error: string; note?: string };
-// `pal task end …`, from the task's own session only: where this round left. `external`
+// `heya task end …`, from the task's own session only: where this round left. `external`
 // is checked when displayed: Stop has not recorded this turn's new background work yet.
 export function reportTaskEnd(store: Store, logical: string, payload: Record<string, unknown>, now = Date.now()): TaskEndResponse {
   if (!isTaskLogical(logical)) return { ok: false, error: 'not-task' };
@@ -28,7 +28,7 @@ export function reportTaskEnd(store: Store, logical: string, payload: Record<str
     && !store.agentTaskHasOpenSchedule(id)) return { ok: false, error: 'external-no-schedule' };
   const left = destination === 'done' ? planLeft(store.db, id) : [];
   const automatic = autopilotOn(store.db, id);
-  if (left.length && !automatic) return { ok: false, error: 'plan-incomplete', note: `计划还差第 ${left.join('、')} 步；完成并附验收，或用 pal task plan --drop <第几步> 标记不用做，再报 end done。` };
+  if (left.length && !automatic) return { ok: false, error: 'plan-incomplete', note: `计划还差第 ${left.join('、')} 步；完成并附验收，或用 heya task plan --drop <第几步> 标记不用做，再报 end done。` };
   store.transaction(() => {
     const row = store.setTaskDestination(id, destination as TaskDestination, note, now, undefined, item);
     if (automatic && destination === 'done') {
@@ -47,7 +47,7 @@ export function reportTaskEnd(store: Store, logical: string, payload: Record<str
   });
   const warn = destination === 'external' && !store.agentTaskHasOpenSchedule(id)
     && !backgroundItems(store.currentAgentSession(logical)?.background, now)?.some(item => !item.service);
-  return { ok: true, id, destination: destination as TaskDestination, ...(warn ? { note: '如果本轮刚派了执行方或后台命令，可以忽略这条。否则这一轮没有后台活也没有定时，external 会被当作没报去向：在等别的任务或别人，先 pal schedule add 排一个复查定时；自己这部分已交出去，改报 done 并写明交给了谁' } : {}) };
+  return { ok: true, id, destination: destination as TaskDestination, ...(warn ? { note: '如果本轮刚派了执行方或后台命令，可以忽略这条。否则这一轮没有后台活也没有定时，external 会被当作没报去向：在等别的任务或别人，先 heya schedule add 排一个复查定时；自己这部分已交出去，改报 done 并写明交给了谁' } : {}) };
 }
 
 // A task's final report supplies the evidence line and fixes the time used by

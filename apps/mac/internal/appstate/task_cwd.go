@@ -3,14 +3,14 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // taskMover is the server call behind MoveTask.
 type taskMover interface {
-	MoveTask(ctx context.Context, id int64, cwd string) (palapi.TaskMoved, error)
+	MoveTask(ctx context.Context, id int64, cwd string) (heyaapi.TaskMoved, error)
 }
 
 // MoveTask moves an open task to another directory: the turn under

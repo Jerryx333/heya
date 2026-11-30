@@ -1,7 +1,7 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
-/// The 要事 page (docs/app-api.md「要事页」): decoding, an older pal, the three parts, 「知道了」, cards answered
+/// The 要事 page (docs/app-api.md「要事页」): decoding, an older heya, the three parts, 「知道了」, cards answered
 /// in place, refetching after live frames, and the full record without the copies of tasks' approvals.
 @MainActor
 final class HighlightsTests: XCTestCase {
@@ -30,7 +30,7 @@ final class HighlightsTests: XCTestCase {
         jsonText(["pending": [
             "live": [["key": "claude-auth", "level": "error", "title": "Claude 登录失效", "fix": "在终端运行 claude login", "since": 1_792_689_000_000],
                      ["key": "broken"]],
-            "alerts": [["eventId": 812, "createdAt": 1_792_689_500_000, "line": "pal 卡在一个界面弹窗上。", "text": "pal 卡在一个界面弹窗上。\n\n全文", "extra": true],
+            "alerts": [["eventId": 812, "createdAt": 1_792_689_500_000, "line": "heya 卡在一个界面弹窗上。", "text": "heya 卡在一个界面弹窗上。\n\n全文", "extra": true],
                        ["eventId": 811, "createdAt": 1_792_689_400_000, "line": "", "text": "第一行\n第二行"],
                        ["line": "没有 eventId 的丢掉"]],
             "cards": [["target": "approval", "id": a1, "eventId": 30, "createdAt": 1_792_689_600_000, "approval": approval],
@@ -43,7 +43,7 @@ final class HighlightsTests: XCTestCase {
           "records": [["eventId": 880, "createdAt": 1_792_680_000_000, "title": "推特关注取关", "line": "关注 4 人", "text": "关注 4 人"],
                       ["createdAt": 1_792_679_000_000, "title": "每天领淘金币", "line": "领到 30", "text": "领到 30", "task": 385, "ref": "report:task-report:cd"],
                       "坏的"],
-          "later": ["a field from a newer pal"]] as [String: Any])
+          "later": ["a field from a newer heya"]] as [String: Any])
     }
 
     func testDecodesThePageAndDropsWhatItCannotRead() throws {
@@ -68,10 +68,10 @@ final class HighlightsTests: XCTestCase {
         XCTAssertEqual(decodeEvent(jsonText(["id": 3, "kind": "out", "type": "reply", "text": "x", "category": "someday"])).category, .chatter)
         XCTAssertEqual(decodeEvent(jsonText(["id": 4, "kind": "out", "type": "reply", "text": "x", "category": 7])).category, nil,
                        "a value of the wrong type is ignored, the event kept")
-        XCTAssertNil(decodeEvent(eventJSON(5)).category, "an older pal sends none")
+        XCTAssertNil(decodeEvent(eventJSON(5)).category, "an older heya sends none")
     }
 
-    func testAnOlderPalWithoutThePageSaysSo() async {
+    func testAnOlderHeyaWithoutThePageSaysSo() async {
         let server = StubServer { _ in .error(404, "not-found") }
         let chat = makeChat(server)
         await chat.highlights.load()
@@ -100,7 +100,7 @@ final class HighlightsTests: XCTestCase {
         let model = chat.highlights
         await model.load()
         let cards = model.cards(chat)
-        XCTAssertEqual(cards.count, 2, "pal's approval and its question")
+        XCTAssertEqual(cards.count, 2, "heya's approval and its question")
         XCTAssertTrue(cards.allSatisfy { $0.state.phase == .open })
         XCTAssertFalse(model.pendingIsEmpty(cards: cards))
         XCTAssertEqual(model.data.digests.count, 3)
@@ -258,7 +258,7 @@ final class HighlightsTests: XCTestCase {
         XCTAssertNil(chat.highlights.frameTask, "the same report again")
     }
 
-    /// The full record keeps pal's own cards but no copy of a task's approval, waiting or settled: it is answered in the
+    /// The full record keeps heya's own cards but no copy of a task's approval, waiting or settled: it is answered in the
     /// task. Task approvals still wait in the task's page, from the pending list.
     func testTheFullRecordSkipsTasksApprovals() async throws {
         let own = approvalEventJSON(2, approvalId: hexId(2))

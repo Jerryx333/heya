@@ -1,6 +1,6 @@
 import { localSocketPath } from '../channels/app/origin.ts';
 import { appStopSignals } from '../platform/index.ts';
-// `pal app pair --local | devices | revoke`: pairing the Mac App on this machine and managing devices from the
+// `heya app pair --local | devices | revoke`: pairing the Mac App on this machine and managing devices from the
 // terminal (docs/design.md「自研 App 前端」, the App contract「配对」). Phones sign in to the Heya account:
 // there is no code for them any more.
 import { forgetSuspendedRosterDevice } from '../cloud/roster.ts';
@@ -18,8 +18,8 @@ import { createPairInvite, PAIRING_TTL_MS } from './pairing.ts';
 import { ensureRelayIdentity, relayAccountEntry, relayClientInfo } from '../channels/app/relay.ts';
 import { hostname } from 'node:os';
 export { PAIRING_TTL_MS } from './pairing.ts';
-const USAGE = 'app: 用法 pal app pair --local | pal app devices | pal app revoke <设备 ID 或名字>；pair --local 可加 --confirm-fingerprint <指纹> 自动确认（大写十六进制，每 4 位一组，共 5 组，用 - 连接）；pal app relay 生成中转身份并打印中转要登记的一项';
-// `pal app pair` without --local was the phone's QR code ( took it out).
+const USAGE = 'app: 用法 heya app pair --local | heya app devices | heya app revoke <设备 ID 或名字>；pair --local 可加 --confirm-fingerprint <指纹> 自动确认（大写十六进制，每 4 位一组，共 5 组，用 - 连接）；heya app relay 生成中转身份并打印中转要登记的一项';
+// `heya app pair` without --local was the phone's QR code ( took it out).
 export const PHONE_SIGNS_IN = 'app: iPhone 现在用 Heya 账号登录（在 iPhone 的 Heya 里登录就能用），不再用配对码；要让新设备进账号，在已登录的 Mac 或 iPhone 的 Heya 账号里批准。Mac 上的 Heya 自己配对这台 Mac，不用跑这条。';
 const STATUS: Record<AppDevice['status'], string> = { pending: '待确认', active: '可用', revoked: '已吊销' };
 // Printed for each line typed before any device asked to pair; the line is dropped.
@@ -184,7 +184,7 @@ async function pair(home: string, confirmFingerprint?: string, confirmAfterSave 
   const config = readConfig(home);
   if (!config.app) { console.error('app: 先在配置里加 app 段'); return 1; }
   const url = `http://127.0.0.1:${config.app.port}`;
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   const controller = new AbortController();
   const signals = appStopSignals;
   const cancel = () => controller.abort();
@@ -196,8 +196,8 @@ async function pair(home: string, confirmFingerprint?: string, confirmAfterSave 
   }
 }
 
-// Creates $PAL_HOME/relay.json once and prints what the relay's account file
-// needs (hashes only) and this pal's host ID; the tokens and key stay here.
+// Creates $HEYA_HOME/relay.json once and prints what the relay's account file
+// needs (hashes only) and this heya's host ID; the tokens and key stay here.
 function relay(home: string): number {
   const path = join(home, 'relay.json');
   const { identity, created } = ensureRelayIdentity(path);
@@ -213,7 +213,7 @@ function relay(home: string): number {
 function devices(home: string): number {
   const timezone = existsSync(join(home, 'config.json')) ? readConfig(home).timezone ?? defaultTimezone() : defaultTimezone();
   const time = (ms: number) => { const local = localTime(new Date(ms), timezone); return `${local.date} ${local.time.slice(0, 5)}`; };
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const list = store.appDevices();
     if (!list.length) console.log('还没有配对过设备。');
@@ -225,7 +225,7 @@ function devices(home: string): number {
 
 // By device ID, or by a name unique among the devices not revoked.
 function revoke(home: string, target: string): number {
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const list = store.appDevices();
     let device = list.find(item => item.id === target);
@@ -237,7 +237,7 @@ function revoke(home: string, target: string): number {
       }
       device = named[0];
     }
-    if (!device) { console.error('app: 没有这台设备（按设备 ID 或没吊销的设备名找）；pal app devices 列出全部设备'); return 1; }
+    if (!device) { console.error('app: 没有这台设备（按设备 ID 或没吊销的设备名找）；heya app devices 列出全部设备'); return 1; }
     if (device.status === 'revoked') {
       forgetSuspendedRosterDevice(store, device.id);
       console.log(`设备「${shown(device.name)}」（${device.id}）已经吊销过了。`);

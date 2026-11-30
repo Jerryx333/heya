@@ -1,10 +1,10 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -34,7 +34,7 @@ func sessionState(state string) string {
 	}
 	return state
 }
-func (a *App) selectOwnerSession(session palapi.OwnerSession) {
+func (a *App) selectOwnerSession(session heyaapi.OwnerSession) {
 	a.needsReport = 0
 	defer a.updateTray()
 	a.openedHere[session.ID] = session.Since
@@ -123,12 +123,12 @@ func (a *App) sessionsGroup(c *ui.Context, s appstate.Snapshot) {
 		}
 	})
 }
-func waitingSessionText(session palapi.OwnerSession, labels sessionLabelSet) (title, line string) {
+func waitingSessionText(session heyaapi.OwnerSession, labels sessionLabelSet) (title, line string) {
 	return locales.SessionsAgentWaiting(agentName(session.Agent), labels.names[session.ID]),
 		strings.TrimSpace(session.Tool + " · " + session.Summary)
 }
 
-func (a *App) ownerSessionRow(c *ui.Context, session palapi.OwnerSession, waiting bool, labels sessionLabelSet) {
+func (a *App) ownerSessionRow(c *ui.Context, session heyaapi.OwnerSession, waiting bool, labels sessionLabelSet) {
 	p := kit.Colors(c.Theme().Dark)
 	id := sessionSel(session.ID)
 	if waiting {
@@ -146,7 +146,7 @@ func (a *App) ownerSessionRow(c *ui.Context, session palapi.OwnerSession, waitin
 				title, line := waitingSessionText(session, labels)
 				ui.Text(c, title).FontSize(kit.FontBody).TextColor(p.Ink).SingleLine()
 				ui.Text(c, line).FontSize(kit.FontBody).TextColor(p.Ink2).SingleLine()
-				a.dispatchCount(c, a.state.Snapshot(), palapi.DispatchOwner{Kind: "session", Session: session.ID})
+				a.dispatchCount(c, a.state.Snapshot(), heyaapi.DispatchOwner{Kind: "session", Session: session.ID})
 				ui.Text(c, when).FontSize(kit.FontCaption).TextColor(p.Ink3).SingleLine()
 			})
 		})
@@ -177,7 +177,7 @@ func (a *App) ownerSessionRow(c *ui.Context, session palapi.OwnerSession, waitin
 						kit.TagText(c, sessionChip(session), color, fill, line).Bold()
 						// The agent as a small mark, its name on hover (						// 「claude 这种改成图标占位小一些」).
 						agentMark(c, session.Agent)
-						a.dispatchCount(c, a.state.Snapshot(), palapi.DispatchOwner{Kind: "session", Session: session.ID})
+						a.dispatchCount(c, a.state.Snapshot(), heyaapi.DispatchOwner{Kind: "session", Session: session.ID})
 					})
 				})
 			})
@@ -189,7 +189,7 @@ func (a *App) ownerSessionRow(c *ui.Context, session palapi.OwnerSession, waitin
 }
 func (a *App) ownerSessionPane(c *ui.Context, s appstate.Snapshot) {
 	p := kit.Colors(c.Theme().Dark)
-	var session palapi.OwnerSession
+	var session heyaapi.OwnerSession
 	for _, item := range s.OwnerSessions {
 		if sessionSel(item.ID) == a.sel {
 			session = item
@@ -243,7 +243,7 @@ func (a *App) ownerSessionPane(c *ui.Context, s appstate.Snapshot) {
 						ui.Text(c, conversationNote(view.MessagesUnavailable, session.State == "done")).FontSize(kit.FontBody).TextColor(p.Ink3)
 					}
 					if session.Summary != "" {
-						// pal keeps only the first 120 characters of the last words.
+						// heya keeps only the first 120 characters of the last words.
 						caption := locales.SessionsLastReply()
 						if utf8.RuneCountInString(session.Summary) >= 120 {
 							caption = locales.SessionsLastReplyTruncated()
@@ -258,17 +258,17 @@ func (a *App) ownerSessionPane(c *ui.Context, s appstate.Snapshot) {
 				})
 			})
 		}
-		a.dispatchStatus(c, s, palapi.DispatchOwner{Kind: "session", Session: session.ID})
+		a.dispatchStatus(c, s, heyaapi.DispatchOwner{Kind: "session", Session: session.ID})
 	})
 }
 
 // splitSessions keeps the done sessions already looked at apart, for the
 // Earlier fold, except the ones opened while the App runs: a click marks a
 // session seen, and it must not fold away under the pointer. Both parts go
-// waiting, working, done, newest first; seen or not never moves a row (pal
+// waiting, working, done, newest first; seen or not never moves a row (heya
 // sorts unseen first, which would move it on the next refresh).
-func (a *App) splitSessions(all []palapi.OwnerSession) (shown, earlier []palapi.OwnerSession) {
-	sorted := append([]palapi.OwnerSession(nil), all...)
+func (a *App) splitSessions(all []heyaapi.OwnerSession) (shown, earlier []heyaapi.OwnerSession) {
+	sorted := append([]heyaapi.OwnerSession(nil), all...)
 	rank := map[string]int{"waiting": 0, "working": 1, "done": 2}
 	// By project directory first, in
 	// the order of their names, so a group never moves as states change.
@@ -306,7 +306,7 @@ type sessionLabelSet struct {
 	hosts bool
 }
 
-func sessionLabels(all []palapi.OwnerSession) sessionLabelSet {
+func sessionLabels(all []heyaapi.OwnerSession) sessionLabelSet {
 	count := map[string]int{}
 	hosts := map[string]bool{}
 	for _, session := range all {
@@ -330,7 +330,7 @@ func sessionLabels(all []palapi.OwnerSession) sessionLabelSet {
 
 // title is what a row calls a session: the owner's first words in it, else
 // the agent's name with the start of its ID.
-func (l sessionLabelSet) title(session palapi.OwnerSession) string {
+func (l sessionLabelSet) title(session heyaapi.OwnerSession) string {
 	title := session.Title
 	if title == "" {
 		short := session.ID
@@ -359,7 +359,7 @@ func stateDot(c *ui.Context, state string) {
 
 // sessionTile is the row's square: a check when done (the accent while
 // unseen), a spinner while it works, a raised hand while it waits.
-func (a *App) sessionTile(c *ui.Context, session palapi.OwnerSession, yours bool) {
+func (a *App) sessionTile(c *ui.Context, session heyaapi.OwnerSession, yours bool) {
 	if !yours && sessionDone(session.State) {
 		a.taskTile(c, "done", false, false) // a task's done disc: done looks one way in the column
 		return
@@ -405,7 +405,7 @@ func (a *App) statusTile(c *ui.Context, state string, yours bool) {
 }
 
 // sessionChip is the state in words, and for one waiting, what it waits for.
-func sessionChip(session palapi.OwnerSession) string {
+func sessionChip(session heyaapi.OwnerSession) string {
 	switch session.State {
 	case "working":
 		return locales.SessionsWorking()

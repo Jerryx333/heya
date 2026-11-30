@@ -53,7 +53,7 @@ export async function watchSource(deps: Deps): Promise<() => void> {
         }
         return;
       }
-      // Started from the pre-migration worktree, and pal-live has since become a release link: restart once onto it.
+      // Started from the pre-migration worktree, and heya-live has since become a release link: restart once onto it.
       if (!deps.git && linkedCommit(stableRoot()) && !stopped) {
         addRestartRequest(deps.db, (deps.now ?? Date.now)(), '代码更新');
         requested = true;

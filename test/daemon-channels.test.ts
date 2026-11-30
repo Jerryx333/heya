@@ -78,7 +78,7 @@ function fakeChannel(name: string, events: string[], display = true) {
 // start that made the home removes it.
 async function start(t: TestContext, options: { home?: string; app?: boolean; display?: boolean; config?: Record<string, unknown>;
   channel?: DaemonOptions['channel']; daemon?: DaemonOptions } = {}) {
-  const home = options.home ?? mkdtempSync(join(tmpdir(), 'pal-channels-'));
+  const home = options.home ?? mkdtempSync(join(tmpdir(), 'heya-channels-'));
   if (!options.home) writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: ['done'], tokensPerSecond: 0 },
     discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'inbox'), outbox: join(home, 'outbox') }, ...options.config }));
@@ -135,18 +135,18 @@ test('daemon channels: each row goes to its outlet\'s channel; a hung Discord se
 
 test('daemon CLI clears a stale standby yield marker before daemon initialization', t => {
   if (process.platform === 'win32') return t.skip('冷备只用于 macOS');
-  const home = mkdtempSync(join(tmpdir(), 'pal-standby-return-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-standby-return-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const marker = join(home, 'standby.yielded');
   writeFileSync(join(home, 'handback'), '');
-  writeFileSync(join(home, 'standby.json'), JSON.stringify({ host: 'standby', marker: '.pal-standby/ACTIVE', unless: 'handback' }));
+  writeFileSync(join(home, 'standby.json'), JSON.stringify({ host: 'standby', marker: '.heya-standby/ACTIVE', unless: 'handback' }));
   writeFileSync(join(home, 'config.json'), 'invalid JSON');
   for (const mode of ['cold start', 'clean restart']) {
     writeFileSync(marker, '');
     if (mode === 'clean restart') writeFileSync(join(home, 'daemon-stopped-at'), String(Date.now()));
     const result = spawnSync(process.execPath, ['src/cli.ts', 'daemon'], {
       cwd: join(import.meta.dirname, '..'), encoding: 'utf8', timeout: 5000,
-      env: { ...process.env, HOME: home, PAL_HOME: home, PAL_WATCHDOG: 'off' },
+      env: { ...process.env, HOME: home, HEYA_HOME: home, HEYA_WATCHDOG: 'off' },
     });
     assert.equal(result.status, 1, result.error?.message ?? result.stderr);
     assert.match(result.stderr, /Cannot read valid config.json/);
@@ -160,7 +160,7 @@ test('daemon channels: checkout diagnostics stay out of offline test startup', {
   await waitFor(() => d.row('first-app-frame').status === 'sent');
   assert.deepEqual(d.app.sent.map(message => message.content), ['first frame']);
   const alerts = d.store.db.prepare("SELECT name FROM sqlite_master WHERE name='local_alerts'").get();
-  if (alerts) assert.equal(d.store.db.prepare("SELECT key FROM local_alerts WHERE key='pal-daemon-checkout'").get(), undefined);
+  if (alerts) assert.equal(d.store.db.prepare("SELECT key FROM local_alerts WHERE key='heya-daemon-checkout'").get(), undefined);
   assert.ok(d.logs.every(line => !line.includes('代码目录有改动')));
 });
 
@@ -180,7 +180,7 @@ test('daemon channels: without an App channel, App rows stay pending and untouch
   assert.ok(!d.logs.some(line => line.includes('reply a1')));
 });
 
-// An agent that answers each prompt as the agent daemon tests' fake does: pal's
+// An agent that answers each prompt as the agent daemon tests' fake does: heya's
 // own hook command records the turn, so the reply takes the normal path to the
 // outbox. The hooks run after the prompt is delivered, as a real agent's do;
 // their failures land in `failures`.
@@ -265,17 +265,17 @@ for (const stuck of ['discord', 'app'] as const) {
 }
 
 // deploy/config.app-only.example.json has no Discord at all: Heya is the only way
-// in. doctor passes it (but for what `pal setup --start` and herdr-core bring), the
+// in. doctor passes it (but for what `heya setup --start` and herdr-core bring), the
 // daemon starts on it, and an App message and a scheduled job both answer in the App.
 // The example says Claude Code; codex works the same way in its place.
 for (const kind of ['claude', 'codex'] as const)
 test(`daemon channels: the app-only example config runs with no Discord channel, everything answers in the App (${kind})`, { timeout: 30_000 }, async t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-app-only-')), palHome = join(root, '.pal');
+  const root = mkdtempSync(join(tmpdir(), 'heya-app-only-')), heyaHome = join(root, '.heya');
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  mkdirSync(palHome);
+  mkdirSync(heyaHome);
   const example = JSON.parse(readFileSync(new URL('../deploy/config.app-only.example.json', import.meta.url), 'utf8'));
   assert.equal(example.discord, undefined);
-  writeFileSync(join(palHome, 'config.json'), JSON.stringify({ ...example, agent: { ...example.agent, kind },
+  writeFileSync(join(heyaHome, 'config.json'), JSON.stringify({ ...example, agent: { ...example.agent, kind },
     // A new Mac's launchd PATH: not this machine's /opt/homebrew/bin, where claude or codex may be (待办 #6, #1270).
     launchd: { ...example.launchd, path: '/usr/bin:/bin:/usr/sbin:/sbin' },
     // A faux model and a schedule a minute from now; agent mode as the example has it.
@@ -285,10 +285,10 @@ test(`daemon channels: the app-only example config runs with no Discord channel,
   // The clock moves a second each time the test looks, so batching and the schedule both come due.
   let clock = new Date(2026, 10, 3, 0, 0, 30).getTime();
   const tick = () => { clock += 1000; return false; };
-  const d = await start(t, { home: palHome, channel: () => { throw new Error('no Discord channel in app-only mode'); },
+  const d = await start(t, { home: heyaHome, channel: () => { throw new Error('no Discord channel in app-only mode'); },
     daemon: { herdr: replyingHerdr(failures), now: () => new Date(clock) } });
   d.app.inbox.push({ message: appMessage('in-1'), offset: 0 });
-  // The App message and the scheduled job (where pal speaks on its own: with no
+  // The App message and the scheduled job (where heya speaks on its own: with no
   // Discord, the App) both reach the main session and are answered in the App.
   const requests = () => d.store.db.prepare('SELECT requestId,logical,destination,status FROM agent_requests ORDER BY requestId').all().map(row => ({ ...row }));
   // A slow machine polls more, so this clock can pass 30 s before the answer and the App gets a progress line
@@ -307,8 +307,8 @@ test(`daemon channels: the app-only example config runs with no Discord channel,
 
   // doctor: everything passes but the LaunchAgents (the relay service too, docs/design/relay-service.md), herdr-core and the agent's own CLI, which setup and the owner install.
   const run: Run = argv => ({ status: argv[0] === 'launchctl' ? 113 : 0, stdout: '' });
-  const checks = doctor({ home: root, palHome, manifest: EMPTY_MANIFEST, run, uid: 501, user: 'me', launchAgents: join(root, 'LaunchAgents'), nodeVersion: '26.0.0', env: {} });
-  assert.deepEqual(checks.filter(check => !check.ok).map(check => check.name), [kind === 'codex' ? 'Codex（codex）' : 'Claude Code（claude）', '配置用到 ~/.local/bin/herdr-core', 'LaunchAgent ai.pal.daemon', 'LaunchAgent ai.pal.relay', 'LaunchAgent ai.pal.hc']);
+  const checks = doctor({ home: root, heyaHome, manifest: EMPTY_MANIFEST, run, uid: 501, user: 'me', launchAgents: join(root, 'LaunchAgents'), nodeVersion: '26.0.0', env: {} });
+  assert.deepEqual(checks.filter(check => !check.ok).map(check => check.name), [kind === 'codex' ? 'Codex（codex）' : 'Claude Code（claude）', '配置用到 ~/.local/bin/herdr-core', 'LaunchAgent ai.heya.daemon', 'LaunchAgent ai.heya.relay', 'LaunchAgent ai.heya.hc']);
 });
 
 // Agent mode on an injected clock, with an agent that is always working: a
@@ -319,7 +319,7 @@ async function agentMode(t: TestContext, { app = true, display = true } = {}) {
   const herdr = () => ({ getAgent: async () => ({ pane_id: 'pane-1', agent_status: 'working' as const }),
     prompt: unexpected, createWorkspace: unexpected, paneTerminal: unexpected, closeWorkspace: unexpected, startClaude: unexpected, readAgent: unexpected });
   const d = await start(t, { app, display, config: { agent: { kind: 'claude', runtime: 'hc' } }, daemon: { herdr, now: () => new Date(clock.now) } });
-  const session = d.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-test', cwd: d.home, tokenHash: 'a'.repeat(64) }, clock.now);
+  const session = d.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-test', cwd: d.home, tokenHash: 'a'.repeat(64) }, clock.now);
   const begin = (id: string, destination: string) => {
     d.store.enqueueAgentRequest({ requestId: id, logical: 'main', destination, replyTo: id, content: 'do it' }, clock.now);
     d.store.transitionAgentRequests([id], 'sending', { batchId: `batch-${id}`, sessionRow: session.id }, clock.now);
@@ -407,7 +407,7 @@ test('daemon channels: after one channel fails, the rest of another channel\'s r
   // receive at once: d3 was never handed over.
   assert.deepEqual(d.discord.inbox.map(item => item.message.id), ['d3']);
   assert.ok(!d.logs.some(line => line.includes('wind-down')));
-  const store = new Store(join(d.home, 'pal.db'));
+  const store = new Store(join(d.home, 'heya.db'));
   try {
     assert.deepEqual(['d1', 'd2', 'd3'].map(id => store.hasRequest(`discord:${id}`)), [true, false, false]);
     assert.equal(store.readMetadata('lastError'), 'Daemon operation failed');
@@ -443,7 +443,7 @@ test('daemon channels: file inbox lines not admitted before a failure keep the o
   resume();
   await assert.rejects(d.running, error => error === failed);
   assert.deepEqual(handed, ['f1', 'f2']);
-  const store = new Store(join(d.home, 'pal.db'));
+  const store = new Store(join(d.home, 'heya.db'));
   try {
     assert.equal(store.offset(join(d.home, 'inbox')), Buffer.byteLength(lines[0]));
     assert.deepEqual(['f1', 'f2', 'f3'].map(id => store.hasRequest(`discord:${id}`)), [true, false, false]);
@@ -475,7 +475,7 @@ test('daemon channels: shutdown lets an in-flight delivery finish before closing
   assert.deepEqual(d.events.slice(sentAt + 1).filter(event => event.endsWith(':close')).sort(), ['app:close', 'discord:close']);
   assert.ok(d.events.slice(0, sentAt).every(event => !event.endsWith(':close')));
   // The finished send was recorded before the store closed; the next row was left for later.
-  const db = new DatabaseSync(join(d.home, 'pal.db'), { readOnly: true });
+  const db = new DatabaseSync(join(d.home, 'heya.db'), { readOnly: true });
   try {
     assert.deepEqual(db.prepare('SELECT sourceReplyId,status,attempts FROM outbox ORDER BY id').all().map(row => ({ ...row })),
       [{ sourceReplyId: 'app', status: 'sent', attempts: 1 }, { sourceReplyId: 'app-later', status: 'pending', attempts: 0 }]);
@@ -498,7 +498,7 @@ test('daemon channels: after a fatal receive error a hung send holds up the exit
   // One wait, not one per wind-down call; then channels and the store closed as usual.
   assert.deepEqual(d.logs.filter(line => line.includes('wind-down')), ['Daemon wind-down deadline exceeded; in-flight sends uncertain']);
   assert.ok(d.events.includes('discord:close') && d.events.includes('app:close'));
-  const store = new Store(join(d.home, 'pal.db'));
+  const store = new Store(join(d.home, 'heya.db'));
   try {
     assert.equal(store.readMetadata('lastError'), 'Discord connection lost; restarting');
     assert.equal(store.list()[0].status, 'sending', 'the hung send is left for startup recovery');
@@ -506,7 +506,7 @@ test('daemon channels: after a fatal receive error a hung send holds up the exit
 });
 
 test('daemon channels: owner catalog starts with external dispatch and no bundled engine', { timeout: 20_000 }, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-catalog-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-catalog-'));
   const { starterConfig } = await import('../src/setup/init.ts');
   const { initializeAgentChoices } = await import('../src/agents/initialize.ts');
   const bin = join(home, 'component/bin/aiw');
@@ -515,10 +515,10 @@ test('daemon channels: owner catalog starts with external dispatch and no bundle
   chmodSync(bin, 0o700);
   writeFileSync(join(home, 'component/tools.json'), JSON.stringify({ version: 1, capabilities: ['tool-templates-v1'],
     tools: { codex: { kind: 'cli', adapter: 'codex', bin: 'codex', argv_rw: ['exec'], argv_ro: ['exec'] } } }));
-  const previous = process.env.PAL_AIW_BIN;
-  process.env.PAL_AIW_BIN = bin;
+  const previous = process.env.HEYA_AIW_BIN;
+  process.env.HEYA_AIW_BIN = bin;
   t.after(() => {
-    if (previous === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = previous;
+    if (previous === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = previous;
     rmSync(home, { recursive: true, force: true });
   });
   const config = { ...starterConfig({ agent: 'codex', home }), app: undefined,
@@ -540,7 +540,7 @@ test('daemon channels: owner catalog starts with external dispatch and no bundle
 // what crashed the start on 11-13 and its neighbours leave dispatch waiting, never the daemon down.
 async function catalogHome(t: TestContext, aiw: 'missing' | 'old' | 'ok', table: boolean, templates: unknown = { version: 1, capabilities: ['tool-templates-v1'],
     tools: { codex: { kind: 'cli', adapter: 'codex', bin: 'codex', argv_rw: ['exec'], argv_ro: ['exec'] } } }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-catalog-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-catalog-'));
   const { starterConfig } = await import('../src/setup/init.ts');
   const { initializeAgentChoices } = await import('../src/agents/initialize.ts');
   const bin = join(home, 'component/bin/aiw');
@@ -550,10 +550,10 @@ async function catalogHome(t: TestContext, aiw: 'missing' | 'old' | 'ok', table:
     chmodSync(bin, 0o700);
   }
   writeFileSync(join(home, 'component/tools.json'), JSON.stringify(templates));
-  const previous = process.env.PAL_AIW_BIN;
-  process.env.PAL_AIW_BIN = bin;
+  const previous = process.env.HEYA_AIW_BIN;
+  process.env.HEYA_AIW_BIN = bin;
   t.after(() => {
-    if (previous === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = previous;
+    if (previous === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = previous;
     rmSync(home, { recursive: true, force: true });
   });
   const config = { ...starterConfig({ agent: 'codex', home }), app: undefined,
@@ -602,7 +602,7 @@ test('daemon：供应商迁移完成后才初始化服务，失败绑定保留�
   let checked = false;
   const d = await start(t, {
     config: { accounts: Object.fromEntries(['good', 'missing'].map(id => [id, { kind: 'api', agent: 'claude', label: id,
-      baseUrl: 'https://example.test', magpie: id, apiKeyCommand: ['/fake/bin/pal', 'magpie', 'key', id] }])) },
+      baseUrl: 'https://example.test', magpie: id, apiKeyCommand: ['/fake/bin/heya', 'magpie', 'key', id] }])) },
     daemon: { providerMigration: { home: legacyHome, applications: join(legacyHome, 'apps'), keychain: keys } },
     channel: config => {
       const saved = JSON.parse(readFileSync(join(config.transport === 'file' ? join(config.inbox, '..') : '', 'config.json'), 'utf8'));
@@ -628,7 +628,7 @@ for (const failure of ['sync-json', 'migration-json', 'lock', 'slow-keychain'] a
     writeFileSync(join(home, 'config.json'), JSON.stringify({
       model: { provider: 'faux', responses: ['done'], tokensPerSecond: 0 },
       discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'inbox'), outbox: join(home, 'outbox') },
-      accounts: { old: { kind: 'api', label: '旧供应商', agent: 'claude', magpie: 'old', baseUrl: 'https://example.test', apiKeyCommand: ['/fake/bin/pal', 'magpie', 'key', 'old'] } },
+      accounts: { old: { kind: 'api', label: '旧供应商', agent: 'claude', magpie: 'old', baseUrl: 'https://example.test', apiKeyCommand: ['/fake/bin/heya', 'magpie', 'key', 'old'] } },
     }));
     let unlock: (() => void) | undefined;
     if (failure === 'sync-json') writeFileSync(join(home, 'provider-sync.json'), '{"version":1,');
@@ -650,7 +650,7 @@ for (const failure of ['sync-json', 'migration-json', 'lock', 'slow-keychain'] a
 }
 
 test('daemon alerts prefer agent.cliAlert with app.notify also configured', { skip: process.platform === 'win32' }, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-cli-alerts-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-cli-alerts-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const script = join(home, 'capture-alert');
   writeFileSync(script, `#!/bin/sh
@@ -661,7 +661,7 @@ printf '%s\\n' "$1" >> "$0.log"
     model: { provider: 'faux', responses: ['done'] },
     discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'inbox'), outbox: join(home, 'outbox') },
     agent: { kind: 'claude', runtime: 'hc', cliAlert: { command: [script], recipients } },
-    app: { port: 8790, notify: { url: 'http://127.0.0.1:9/api/events', recipients: ['fallback'], source: 'pal' } },
+    app: { port: 8790, notify: { url: 'http://127.0.0.1:9/api/events', recipients: ['fallback'], source: 'heya' } },
   }));
   let now = Date.parse('2026-11-27T10:00:00Z'), ready = false, fetches = 0;
   let watchAlert: AppChannelOptions['watchAlert'];

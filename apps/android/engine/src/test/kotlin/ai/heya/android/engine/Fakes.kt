@@ -38,7 +38,7 @@ internal class FakeStream(val status: Int = 200, val headers: List<Pair<String, 
     override suspend fun head() = ResponseHead(status, headers)
     override fun close() { closed = true; input.close() }
 }
-internal open class FakeApi : PalApi {
+internal open class FakeApi : HeyaApi {
     val requests = mutableListOf<Triple<String, String, Any?>>()
     val cursors = mutableListOf<Long?>()
     val stream = FakeStream()

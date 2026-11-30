@@ -12,21 +12,21 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/features"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/features"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 const throwCircle = `{"me":{"key":"me","name":"example-user","named":true,"hidden":false,"throws":true},"peers":[{"key":"0123456789ab","name":"el","online":true,"active":true,"today":3,"streak":1},{"key":"bbbbbbbbbbbb","name":"测试号","online":false,"active":false,"today":0,"streak":0}],"prefs":{"notifyStarts":true},"ammo":2}`
 
 // TestThrow: throwing posts the picked item at the key and takes the
-// ammo pal says; consecutive throws succeed, and no ammo or refusal says so.
+// ammo heya says; consecutive throws succeed, and no ammo or refusal says so.
 func TestThrow(t *testing.T) {
 	f := serve("{}")
 	ammo := 1
 	f.answer = func(method, path string, body []byte) ([]byte, error) {
 		if path == "/api/circle/throw" {
 			if ammo == 0 {
-				return []byte(`{"error":"no-ammo","ammo":0}`), &palapi.Error{Status: 409, Code: "no-ammo"}
+				return []byte(`{"error":"no-ammo","ammo":0}`), &heyaapi.Error{Status: 409, Code: "no-ammo"}
 			}
 			ammo--
 			return []byte(`{"ammo":` + string(rune('0'+ammo)) + `}`), nil
@@ -52,7 +52,7 @@ func TestThrow(t *testing.T) {
 	if len(posted(f, "/api/circle/throw")) != 1 || m.Throws.note != "每打对一题攒一个" {
 		t.Fatal("no ammo should not send", m.Throws.note)
 	}
-	// A screen typed right: pal says one more; a whole sentence also offers 扔给 el？ (the one online).
+	// A screen typed right: heya says one more; a whole sentence also offers 扔给 el？ (the one online).
 	throwAnswer := f.answer
 	f.answer = func(method, path string, body []byte) ([]byte, error) {
 		if path == "/api/circle/earn" {
@@ -74,7 +74,7 @@ func TestThrow(t *testing.T) {
 	m.Circle.Ammo = &one
 	now = now.Add(3 * time.Second)
 	f.answer = func(_, path string, _ []byte) ([]byte, error) {
-		return nil, &palapi.Error{Status: 403, Code: "closed"}
+		return nil, &heyaapi.Error{Status: 403, Code: "closed"}
 	}
 	m.Throw("0123456789ab", "el", "egg")
 	if m.Throws.note != "对方现在不收" {
@@ -172,7 +172,7 @@ func TestThrowCard(t *testing.T) {
 	m.Circle.Ammo = nil
 	tt.Frame()
 	if tt.HasText("扔什么") {
-		t.Fatal("an older pal shows no throwing")
+		t.Fatal("an older heya shows no throwing")
 	}
 	*m.Circle = old
 }
@@ -196,7 +196,7 @@ func shot(t *testing.T, tt *ui.Tester, name string) {
 	}
 }
 
-// TestEarnPerScreen: every screen typed right asks pal for
+// TestEarnPerScreen: every screen typed right asks heya for
 // one more — word, phrase and sentence alike — not a skipped one, not one
 // typed again after ⌘←; the +1 shows at the top of the page for a moment.
 func TestEarnPerScreen(t *testing.T) {

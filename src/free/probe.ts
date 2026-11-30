@@ -1,5 +1,5 @@
 import { localProcesses } from '../platform/index.ts';
-// `pal free probe`: the first-run guide's「试一下」for a free source. Not one
+// `heya free probe`: the first-run guide's「试一下」for a free source. Not one
 // question: Claude Code, with the session's own settings (through the bridge, on the free
 // model), does a real file task in a practice folder, and the files are checked after,
 // not its word. Only Read, Edit and Write, inside that folder; no hooks, no MCP, nothing
@@ -14,7 +14,7 @@ import { loginShell, shellQuote } from '../security/shell.ts';
 import { say } from '../l10n/index.ts';
 
 export const PROBE_LINE = 'Heya 已接通';
-export const probedPath = (palHome: string) => join(palHome, 'free', 'probe-ok');
+export const probedPath = (heyaHome: string) => join(heyaHome, 'free', 'probe-ok');
 export type ProbeResult = { ok: true; dir: string } | { ok: false; why: string };
 export type ProbeRun = (args: string[], cwd: string, prompt: string, timeoutMs: number) => Promise<{ code: number | null; out: string }>;
 
@@ -29,7 +29,7 @@ export function probeArgs(settings: Record<string, unknown>, model: string): str
 const runClaude: ProbeRun = (args, cwd, prompt, timeoutMs) => new Promise(resolve => {
   const shell = loginShell();
   const script = `exec ${['claude', ...args].map(shellQuote).join(' ')} >&3 3>&-`;
-  const child = localProcesses.spawnDetached(shell, ['-l', '-c', script, 'pal-free-probe'], {
+  const child = localProcesses.spawnDetached(shell, ['-l', '-c', script, 'heya-free-probe'], {
     cwd, stdio: ['pipe', 'ignore', 'ignore', 'pipe'],
     env: { HOME: process.env.HOME, USER: process.env.USER, LANG: process.env.LANG ?? 'en_US.UTF-8', PATH: process.env.PATH, SHELL: shell, DISABLE_AUTO_UPDATE: 'true' },
   });
@@ -44,14 +44,14 @@ const runClaude: ProbeRun = (args, cwd, prompt, timeoutMs) => new Promise(resolv
   child.once('close', code => { clearTimeout(timer); killGroup(child, 'SIGKILL'); resolve({ code, out }); });
 });
 
-export async function probeFree(palHome: string, run: ProbeRun = runClaude, timeoutMs = 240_000): Promise<ProbeResult> {
+export async function probeFree(heyaHome: string, run: ProbeRun = runClaude, timeoutMs = 240_000): Promise<ProbeResult> {
   let config: ReturnType<typeof readConfig>;
-  try { config = readConfig(palHome); } catch { return { ok: false, why: say().freeProbeNoConfig }; }
+  try { config = readConfig(heyaHome); } catch { return { ok: false, why: say().freeProbeNoConfig }; }
   const name = config.agent?.account, account = name ? config.accounts?.[name] : undefined;
   if (account?.kind !== 'api' || !account.free || !config.agent?.api) return { ok: false, why: say().freeProbeNotFree };
   const model = config.agent.model ?? account.smallModel;
   if (!model) return { ok: false, why: say().freeProbeNoModel };
-  const dir = join(palHome, 'free', `probe-${Date.now()}`);
+  const dir = join(heyaHome, 'free', `probe-${Date.now()}`);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   // Words it cannot guess: the check reads what it really wrote.
   const lines = [0, 1, 2].map(() => `练习-${randomBytes(4).toString('hex')}`);
@@ -71,13 +71,13 @@ export async function probeFree(palHome: string, run: ProbeRun = runClaude, time
   if (result.trim() !== '4') return { ok: false, why: say().freeProbeWrongCount };
   // The guide is done only with this (Needed in Heya reads it): a try that failed, or
   // Heya quit meanwhile, has the guide back on its next start (codex-sol).
-  writeFileSync(probedPath(palHome), `${new Date().toISOString()}\n`, { mode: 0o600 });
+  writeFileSync(probedPath(heyaHome), `${new Date().toISOString()}\n`, { mode: 0o600 });
   return { ok: true, dir };
 }
 
-export async function freeCli(palHome: string, args: string[], out = console.log): Promise<number> {
-  if (args[0] !== 'probe' || args.length !== 1) { out(JSON.stringify({ ok: false, why: '用法 pal free probe' })); return 1; }
-  const result = await probeFree(palHome);
+export async function freeCli(heyaHome: string, args: string[], out = console.log): Promise<number> {
+  if (args[0] !== 'probe' || args.length !== 1) { out(JSON.stringify({ ok: false, why: '用法 heya free probe' })); return 1; }
+  const result = await probeFree(heyaHome);
   out(JSON.stringify(result));
   return result.ok ? 0 : 1;
 }

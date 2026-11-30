@@ -8,7 +8,7 @@ import { clearAgentPendingAction } from '../store/agent-sessions.ts';
 // away, a workspace that will not close. It threw on every pass, a second apart, its
 // pendingAction stayed, and what was queued never went in, nobody told: a task's 10-minute start
 // limit came after it. Now each is tried again RETRY_MS later; a restart for new options (model,
-// effort, `pal task web`, a lost login) is dropped after TRIES failures and the queue goes to the
+// effort, `heya task web`, a lost login) is dropped after TRIES failures and the queue goes to the
 // session as it is; an end (a switch, a rotation) keeps being tried, the task under its start
 // limit, the main session's owner told once.
 type Sessions = { restart?(session: AgentSession): Promise<boolean> };

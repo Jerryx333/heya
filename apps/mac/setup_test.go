@@ -7,11 +7,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // The setup shell  stays until the guide is done and Heya is paired
@@ -31,7 +31,7 @@ func TestSetupNeeded(t *testing.T) {
 	if setupNeeded(done, appstate.Connected) {
 		t.Error("连上以后还停在配置")
 	}
-	// A new install's pal locked until it joins: the locked page says so, with its
+	// A new install's heya locked until it joins: the locked page says so, with its
 	// error and buttons, not 「正在连接…」 (codex-sol).
 	if setupNeeded(done, appstate.Locked) {
 		t.Error("锁着还停在配置，看不到接入的错误和按钮")
@@ -42,7 +42,7 @@ func TestSetupNeeded(t *testing.T) {
 // new task page saying what to do; the owner's build, with no guide,
 // opens on the pairing page as before.
 func TestFriendOpensOnTheMainWindow(t *testing.T) {
-	a := newAppWith(appstate.Deps{Store: palapi.NewMemoryStore()})
+	a := newAppWith(appstate.Deps{Store: heyaapi.NewMemoryStore()})
 	a.state.Start(t.Context())
 	tt := ui.NewTester(a.mainView, 1120, 760)
 	tt.Frame()
@@ -149,7 +149,7 @@ func TestSetupShellPages(t *testing.T) {
 					t.Errorf("%s: 没有「%s」：%q", page.name, text, tt.Texts())
 				}
 			}
-			for _, text := range append(page.not, "pal") {
+			for _, text := range append(page.not, "heya") {
 				if tt.HasText(text) {
 					t.Errorf("%s: 不该有「%s」", page.name, text)
 				}
@@ -181,7 +181,7 @@ func TestSetupConnectingAfterUnpair(t *testing.T) {
 // Once Heya answered after the guide, a later unpair is the pairing page's,
 // as on the owner's build, not the setup shell's again.
 func TestSetupOverLeavesItToThePairingPage(t *testing.T) {
-	a := newAppWith(appstate.Deps{Store: palapi.NewMemoryStore()})
+	a := newAppWith(appstate.Deps{Store: heyaapi.NewMemoryStore()})
 	a.state.Start(t.Context())
 	a.guide = firstrun.New(firstrun.Options{})
 	a.setupOver = true
@@ -193,7 +193,7 @@ func TestSetupOverLeavesItToThePairingPage(t *testing.T) {
 }
 
 func TestSetupShowsUnsupportedBackend(t *testing.T) {
-	a := newAppWith(appstate.Deps{Store: palapi.NewMemoryStore()})
+	a := newAppWith(appstate.Deps{Store: heyaapi.NewMemoryStore()})
 	snapshot := appstate.Snapshot{Connection: appstate.Incompatible, Note: locales.AgentsOldBackend()}
 	tt := ui.NewTester(func(c *ui.Context) { a.setupConnecting(c, snapshot) }, 600, 240)
 	tt.Frame()

@@ -8,42 +8,42 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func seatsAPI() *testAPI {
 	errText, errAt := "503", at(-120)
 	hour, day := at(60), at(24*60)
 	return &testAPI{
-		seats: palapi.SeatsResponse{
-			Seats: []palapi.Seat{
+		seats: heyaapi.SeatsResponse{
+			Seats: []heyaapi.Seat{
 				{Name: "claude-opus", Label: "Opus 5.5", Adapter: "claude", Cost: "paid", CanMain: true, CanLead: true},
 				{Name: "codex", Label: "Codex · gpt-6.1-sol", Adapter: "codex", Cost: "paid", CanLead: true},
 				{Name: "codex-sol", Label: "Codex 只读 · gpt-6.1-sol", Short: "Codex 只读", Adapter: "codex", Cost: "paid", CanLead: true},
 				{Name: "qoder", Label: "Qoder", Adapter: "aiw", Cost: "free"},
 				{Name: "doubao", Label: "豆包", Adapter: "aiw", Cost: "free"},
 			},
-			Roles: palapi.SeatRoles{Write: []string{"codex"}, Review: []string{"codex-sol", "qoder"}, Draft: []string{"qoder"}},
+			Roles: heyaapi.SeatRoles{Write: []string{"codex"}, Review: []string{"codex-sol", "qoder"}, Draft: []string{"qoder"}},
 		},
-		seatStatus: palapi.SeatStatusResponse{Seats: []palapi.SeatStatus{
+		seatStatus: heyaapi.SeatStatusResponse{Seats: []heyaapi.SeatStatus{
 			{Name: "claude-opus", State: "idle"},
 			{Name: "codex", State: "working", Working: 1, Switchable: true},
 			{Name: "codex-sol", State: "idle", Disabled: true, Switchable: true},
 			{Name: "qoder", State: "error", Error: &errText, ErrorAt: &errAt, Switchable: true},
 			{Name: "doubao", State: "idle", Switchable: true},
-		}, Quota: []palapi.Quota{
-			{Name: "claude", Windows: []palapi.QuotaWindow{{Window: "5h", Used: 16, ResetsAt: &hour}, {Window: "week", Used: 40, ResetsAt: &day}}},
-			{Name: "codex", Windows: []palapi.QuotaWindow{{Window: "week", Used: 9}}},
+		}, Quota: []heyaapi.Quota{
+			{Name: "claude", Windows: []heyaapi.QuotaWindow{{Window: "5h", Used: 16, ResetsAt: &hour}, {Window: "week", Used: 40, ResetsAt: &day}}},
+			{Name: "codex", Windows: []heyaapi.QuotaWindow{{Window: "week", Used: 9}}},
 		}},
 	}
 }
 
 func TestRaccoonSeatListedAndSwitch(t *testing.T) {
 	api := seatsAPI()
-	seat := palapi.Seat{Name: "raccoon", Label: "浣熊 · DeepSeek V4.1 Flash", Short: "浣熊", Adapter: "aiw", Cost: "free"}
+	seat := heyaapi.Seat{Name: "raccoon", Label: "浣熊 · DeepSeek V4.1 Flash", Short: "浣熊", Adapter: "aiw", Cost: "free"}
 	api.seats.Seats = append(api.seats.Seats, seat)
-	api.seatStatus.Seats = append(api.seatStatus.Seats, palapi.SeatStatus{Name: "raccoon", State: "idle", Switchable: true})
+	api.seatStatus.Seats = append(api.seatStatus.Seats, heyaapi.SeatStatus{Name: "raccoon", State: "idle", Switchable: true})
 	fillAgentsFromLegacy(api)
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -67,9 +67,9 @@ func TestRaccoonSeatListedAndSwitch(t *testing.T) {
 	h.waitUntil(t, "停用浣熊", func(s appstate.Snapshot) bool { return !h.a.state.AgentsView().Busy })
 	d := api.agentsData()
 	d.mu.Lock()
-	bodies := append([]palapi.AgentsChange(nil), d.bodies...)
+	bodies := append([]heyaapi.AgentsChange(nil), d.bodies...)
 	d.mu.Unlock()
-	if len(bodies) != 1 || bodies[0].Pauses[0] != (palapi.AgentPause{Target: "agent:raccoon", Paused: true}) {
+	if len(bodies) != 1 || bodies[0].Pauses[0] != (heyaapi.AgentPause{Target: "agent:raccoon", Paused: true}) {
 		t.Fatalf("错误的座位开关请求：%v", bodies)
 	}
 	// The catalog pause names the tool; like the old source switch it stops the
@@ -82,7 +82,7 @@ func TestAgentModelMenuHasNoModelSwap(t *testing.T) {
 	api := seatsAPI()
 	current := "qwen-one"
 	api.seats.Seats[3].Model = &current
-	api.seats.Models.Seats = map[string][]palapi.ModelOption{
+	api.seats.Models.Seats = map[string][]heyaapi.ModelOption{
 		"qoder": {{ID: "qwen-one", Label: "Qwen One"}, {ID: "qwen-two", Label: "Qwen Two"}},
 	}
 	fillAgentsFromLegacy(api)
@@ -122,12 +122,12 @@ func TestSeatsPageSwitchesDispatchAndSeats(t *testing.T) {
 	sub, free := "subscription", "free"
 	// Labels that tell a tool's own switch from a model's: real sources are
 	// named 「Codex」 and 「Codex · gpt-6.1-sol」, not the same words twice.
-	api.teamData().ais = &palapi.AIs{Sources: []palapi.AISource{
-		{ID: "tool:claude-opus", Label: "Opus 5.5", Kind: "account", Models: []palapi.AIModel{{Seat: "claude-opus", Label: "Opus 5.5 模型", Cost: &sub, State: "idle", Dispatchable: true}}},
-		{ID: "tool:codex", Label: "Codex · gpt-6.1-sol", Kind: "account", Models: []palapi.AIModel{{Seat: "codex", Label: "GPT-6.1-Sol", Cost: &sub, State: "working", Dispatchable: true}}},
-		{ID: "tool:codex-sol", Label: "Codex 只读 · gpt-6.1-sol", Kind: "account", Models: []palapi.AIModel{{Seat: "codex-sol", Label: "只读模型", Cost: &sub, State: "idle", Paused: true, Dispatchable: true}}},
-		{ID: "tool:qoder", Label: "Qoder", Kind: "tool", Models: []palapi.AIModel{{Seat: "qoder", Label: "Qoder 模型", Cost: &free, State: "error", Dispatchable: true}}},
-		{ID: "tool:doubao", Label: "豆包", Kind: "tool", Models: []palapi.AIModel{{Seat: "doubao", Label: "豆包模型", Cost: &free, State: "idle", Dispatchable: true}}},
+	api.teamData().ais = &heyaapi.AIs{Sources: []heyaapi.AISource{
+		{ID: "tool:claude-opus", Label: "Opus 5.5", Kind: "account", Models: []heyaapi.AIModel{{Seat: "claude-opus", Label: "Opus 5.5 模型", Cost: &sub, State: "idle", Dispatchable: true}}},
+		{ID: "tool:codex", Label: "Codex · gpt-6.1-sol", Kind: "account", Models: []heyaapi.AIModel{{Seat: "codex", Label: "GPT-6.1-Sol", Cost: &sub, State: "working", Dispatchable: true}}},
+		{ID: "tool:codex-sol", Label: "Codex 只读 · gpt-6.1-sol", Kind: "account", Models: []heyaapi.AIModel{{Seat: "codex-sol", Label: "只读模型", Cost: &sub, State: "idle", Paused: true, Dispatchable: true}}},
+		{ID: "tool:qoder", Label: "Qoder", Kind: "tool", Models: []heyaapi.AIModel{{Seat: "qoder", Label: "Qoder 模型", Cost: &free, State: "error", Dispatchable: true}}},
+		{ID: "tool:doubao", Label: "豆包", Kind: "tool", Models: []heyaapi.AIModel{{Seat: "doubao", Label: "豆包模型", Cost: &free, State: "idle", Dispatchable: true}}},
 	}}
 	fillAgentsFromLegacy(api)
 	h := newTestApp(t, api, true)
@@ -153,7 +153,7 @@ func TestSeatsPageSwitchesDispatchAndSeats(t *testing.T) {
 	}
 	// Neither of the owner's scripts is on this test Mac, so no Macs tab.
 	if tt.HasText("Macs") {
-		t.Error("Macs tab without pal-standby or the xhz pool")
+		t.Error("Macs tab without heya-standby or the xhz pool")
 	}
 	// The tools are one list; each tool's models and their state tags are in
 	// its details.
@@ -186,10 +186,10 @@ func TestSeatsPageSwitchesDispatchAndSeats(t *testing.T) {
 	h.waitUntil(t, "打开 codex-sol", func(s appstate.Snapshot) bool { return !h.a.state.AgentsView().Busy })
 	d := api.agentsData()
 	d.mu.Lock()
-	bodies := append([]palapi.AgentsChange(nil), d.bodies...)
+	bodies := append([]heyaapi.AgentsChange(nil), d.bodies...)
 	d.mu.Unlock()
-	if len(bodies) != 2 || bodies[0].Pauses[0] != (palapi.AgentPause{Target: "agent:qoder", Paused: true}) ||
-		bodies[1].Pauses[0] != (palapi.AgentPause{Target: "model:codex-sol/default:codex-sol", Paused: false}) {
+	if len(bodies) != 2 || bodies[0].Pauses[0] != (heyaapi.AgentPause{Target: "agent:qoder", Paused: true}) ||
+		bodies[1].Pauses[0] != (heyaapi.AgentPause{Target: "model:codex-sol/default:codex-sol", Paused: false}) {
 		t.Fatalf("开关请求不对：%v", bodies)
 	}
 	// The spans only show once the switch is off; turning it off lasts until midnight.
@@ -211,9 +211,9 @@ func TestSeatsPageSwitchesDispatchAndSeats(t *testing.T) {
 		t.Errorf("开关请求不对：%q，想要 %q", got, want)
 	}
 
-	// A switch pal refuses says why and changes nothing.
+	// A switch heya refuses says why and changes nothing.
 	d.mu.Lock()
-	d.putErr = &palapi.Error{Status: 503}
+	d.putErr = &heyaapi.Error{Status: 503}
 	d.mu.Unlock()
 	showAgentSegment(h.a, tt, agentSegAgents)
 	h.a.agentsTool = ""
@@ -243,7 +243,7 @@ func TestNewTaskDispatchMenu(t *testing.T) {
 		return s.SeatStatus != nil && len(s.Seats) > 0 && s.Team.AIs != nil && s.Team.Policy != nil
 	})
 	tt := h.main(t)
-	send := func(text string) palapi.CreateTaskRequest {
+	send := func(text string) heyaapi.CreateTaskRequest {
 		t.Helper()
 		api.mu.Lock()
 		before := len(api.creates)
@@ -312,11 +312,11 @@ func TestNewTaskDispatchMenu(t *testing.T) {
 	}
 }
 
-// While dispatch is off, 默认 hands nothing out (pal's startTask): the
+// While dispatch is off, 默认 hands nothing out (heya's startTask): the
 // chip says so, and a role left on 默认 goes out as none.
 func TestNewTaskDispatchMenuWhileOff(t *testing.T) {
 	api := seatsAPI()
-	api.seatStatus.Dispatch = palapi.DispatchState{Off: true}
+	api.seatStatus.Dispatch = heyaapi.DispatchState{Off: true}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.waitUntil(t, "座位状态", func(s appstate.Snapshot) bool {
@@ -375,14 +375,14 @@ func TestQuotaText(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	ms := func(t time.Time) *int64 { v := t.UnixMilli(); return &v }
 	for _, c := range []struct {
-		window      palapi.QuotaWindow
+		window      heyaapi.QuotaWindow
 		used, reset string
 	}{
-		{palapi.QuotaWindow{Window: "week", Used: 0}, "已用 0%", ""},
-		{palapi.QuotaWindow{Window: "5h", Used: 16.4, ResetsAt: ms(testNow.Add(2 * time.Hour))}, "已用 16%", "重置于 17:04"},
-		{palapi.QuotaWindow{Window: "week", Used: 40, ResetsAt: ms(time.Date(2026, 10, 28, 3, 0, 0, 0, time.Local))}, "已用 40%", "明天重置于 03:00"},
-		{palapi.QuotaWindow{Window: "week", Used: 9, ResetsAt: ms(time.Date(2026, 11, 4, 13, 36, 0, 0, time.Local))}, "已用 9%", "重置于 11月4日 13:36"},
-		{palapi.QuotaWindow{Window: "week", Used: 40, ResetsAt: ms(testNow.Add(-time.Minute))}, "已重置", ""},
+		{heyaapi.QuotaWindow{Window: "week", Used: 0}, "已用 0%", ""},
+		{heyaapi.QuotaWindow{Window: "5h", Used: 16.4, ResetsAt: ms(testNow.Add(2 * time.Hour))}, "已用 16%", "重置于 17:04"},
+		{heyaapi.QuotaWindow{Window: "week", Used: 40, ResetsAt: ms(time.Date(2026, 10, 28, 3, 0, 0, 0, time.Local))}, "已用 40%", "明天重置于 03:00"},
+		{heyaapi.QuotaWindow{Window: "week", Used: 9, ResetsAt: ms(time.Date(2026, 11, 4, 13, 36, 0, 0, time.Local))}, "已用 9%", "重置于 11月4日 13:36"},
+		{heyaapi.QuotaWindow{Window: "week", Used: 40, ResetsAt: ms(testNow.Add(-time.Minute))}, "已重置", ""},
 	} {
 		if used, reset := h.a.quotaText(c.window); used != c.used || reset != c.reset {
 			t.Errorf("额度写成「%s」「%s」，想要「%s」「%s」", used, reset, c.used, c.reset)
@@ -414,12 +414,12 @@ func TestAgentModelRowsShowModelAndEffort(t *testing.T) {
 	api.seats.Seats[0].Model, api.seats.Seats[0].Effort = str("claude-opus-5-5"), str("low")
 	api.seats.Seats[1].Model, api.seats.Seats[1].Effort = str("gpt-6.1-sol"), str("medium")
 	api.seats.Seats[2].Model = str("gpt-6.1-sol")
-	api.seats.Seats = append(api.seats.Seats, palapi.Seat{Name: "local-qwen", Label: "本地 Qwen", Adapter: "claude", Cost: "free", Local: true, Model: str("qwen36")})
-	api.seatStatus.Seats = append(api.seatStatus.Seats, palapi.SeatStatus{Name: "local-qwen", State: "idle"})
+	api.seats.Seats = append(api.seats.Seats, heyaapi.Seat{Name: "local-qwen", Label: "本地 Qwen", Adapter: "claude", Cost: "free", Local: true, Model: str("qwen36")})
+	api.seatStatus.Seats = append(api.seatStatus.Seats, heyaapi.SeatStatus{Name: "local-qwen", State: "idle"})
 	all := []string{"low", "medium", "high", "xhigh", "max", "ultra"}
-	api.seats.Models = palapi.SeatModels{
-		Claude: []palapi.ModelOption{{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: all[:5]}, {ID: "claude-sonnet-5-5", Label: "Sonnet 5.5", Efforts: all[:5]}},
-		Codex:  []palapi.ModelOption{{ID: "gpt-6-astra", Label: "GPT-6-Astra", Efforts: all}, {ID: "gpt-6-luna", Label: "GPT-6-Luna", Efforts: []string{"low", "max"}, DefaultEffort: str("max")}},
+	api.seats.Models = heyaapi.SeatModels{
+		Claude: []heyaapi.ModelOption{{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: all[:5]}, {ID: "claude-sonnet-5-5", Label: "Sonnet 5.5", Efforts: all[:5]}},
+		Codex:  []heyaapi.ModelOption{{ID: "gpt-6-astra", Label: "GPT-6-Astra", Efforts: all}, {ID: "gpt-6-luna", Label: "GPT-6-Luna", Efforts: []string{"low", "max"}, DefaultEffort: str("max")}},
 	}
 	fillAgentsFromLegacy(api)
 	h := newTestApp(t, api, true)
@@ -479,7 +479,7 @@ func TestAgentModelRowsShowModelAndEffort(t *testing.T) {
 // them apart by tier, and a seat with none keeps its name alone.
 func TestDispatchNamesSeatsWithTheirTier(t *testing.T) {
 	low, medium := "low", "medium"
-	snapshot := appstate.Snapshot{Seats: []palapi.Seat{
+	snapshot := appstate.Snapshot{Seats: []heyaapi.Seat{
 		{Name: "claude-opus", Label: "Opus 5.5", Short: "Opus", Effort: &low},
 		{Name: "claude-sonnet", Label: "Opus 5.5", Short: "Opus", Effort: &medium},
 		{Name: "qoder", Label: "Qoder"},
@@ -495,7 +495,7 @@ func TestDispatchNamesSeatsWithTheirTier(t *testing.T) {
 //; only a seat that can lead or hold the chat offers them.
 func TestSeatSessionActionsRespectCapabilities(t *testing.T) {
 	api := seatsAPI()
-	api.seats.Main = &palapi.MainSeat{Seat: "codex", Label: "Codex"}
+	api.seats.Main = &heyaapi.MainSeat{Seat: "codex", Label: "Codex"}
 	fillAgentsFromLegacy(api)
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -539,8 +539,8 @@ func TestSeatSessionActionsRespectCapabilities(t *testing.T) {
 }
 
 func TestSeatPriorityDoesNotMutateSnapshotsAndFiltersDispatchCandidates(t *testing.T) {
-	original := palapi.SeatRoles{Write: []string{"codex"}, Review: []string{"qoder", "codex-sol"}, Draft: []string{"qoder"}}
-	changed := palapi.SeatRoles{Write: append([]string(nil), original.Write...), Review: []string{}, Draft: append([]string(nil), original.Draft...)}
+	original := heyaapi.SeatRoles{Write: []string{"codex"}, Review: []string{"qoder", "codex-sol"}, Draft: []string{"qoder"}}
+	changed := heyaapi.SeatRoles{Write: append([]string(nil), original.Write...), Review: []string{}, Draft: append([]string(nil), original.Draft...)}
 	changed.Write[0] = "other"
 	if original.Write[0] != "codex" || len(original.Review) != 2 || len(changed.Review) != 0 {
 		t.Fatal("编辑修改了旧快照")

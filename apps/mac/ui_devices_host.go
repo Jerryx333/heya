@@ -2,7 +2,7 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 )
 
 type devicesHost struct{ a *App }

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// "N 件事等你回": the count (frames win over the fetched list) and the list that keeps answered cards.
 @MainActor
@@ -109,7 +109,7 @@ final class PendingTests: XCTestCase {
             case 1: return Self.list([Self.approvalItem(a1, eventId: 10), Self.questionItem(q1, index: 0, eventId: 11, answered: false)])
             case 2: return Self.list([Self.approvalItem(a1, eventId: 10), Self.questionItem(q1, index: 0, eventId: 11, answered: false)])
             default:
-                // a1 is settled; pal asked something new.
+                // a1 is settled; heya asked something new.
                 return Self.list([Self.questionItem(q1, index: 0, eventId: 11, answered: false),
                                   Self.questionItem(q2, index: 0, eventId: 14, answered: false)])
             }

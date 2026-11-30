@@ -9,18 +9,18 @@ import { fileURLToPath } from 'node:url';
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const shim = join(repo, 'bin', 'agent', 'rm');
 
-// A home outside the temporary directories (inside this checkout) holding PAL_HOME,
+// A home outside the temporary directories (inside this checkout) holding HEYA_HOME,
 // and a scratch directory inside them.
 function fixture(t: { after: (fn: () => void) => void }) {
   const home = join(repo, `.rm-test-${process.pid}-${Math.random().toString(36).slice(2)}`);
-  const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'pal-rm-')));
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'heya-rm-')));
   mkdirSync(home);
   const fakeTrash = join(scratch, 'trash');
   writeFileSync(fakeTrash, '#!/bin/zsh -f\n/bin/mv -- "$1" "'+scratch+'/collected-${1:t}"\n', { mode: 0o700 });
-  t.after(() => { try { chmodSync(join(home, '.pal', 'trash'), 0o700); } catch { /* Not made. */ } rmSync(home, { recursive: true, force: true }); rmSync(scratch, { recursive: true, force: true }); });
-  const bin = join(realpathSync(home), '.pal', 'trash');
+  t.after(() => { try { chmodSync(join(home, '.heya', 'trash'), 0o700); } catch { /* Not made. */ } rmSync(home, { recursive: true, force: true }); rmSync(scratch, { recursive: true, force: true }); });
+  const bin = join(realpathSync(home), '.heya', 'trash');
   const run = (args: string[], env: Record<string, string> = {}) => {
-    const result = spawnSync(shim, args, { cwd: home, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: home, PAL_HOME: join(home, '.pal'), TMPDIR: scratch, PAL_TRASH_COMMAND: fakeTrash, ...env } });
+    const result = spawnSync(shim, args, { cwd: home, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: home, HEYA_HOME: join(home, '.heya'), TMPDIR: scratch, HEYA_TRASH_COMMAND: fakeTrash, ...env } });
     return { code: result.status, stderr: result.stderr };
   };
   const entries = () => existsSync(bin) ? readdirSync(bin).sort() : [];
@@ -29,7 +29,7 @@ function fixture(t: { after: (fn: () => void) => void }) {
   return { home, scratch, bin, run, entries, origins, make };
 }
 
-test('agent rm: a recursive delete outside the temporary directories goes to pal\'s trash with its origin', t => {
+test('agent rm: a recursive delete outside the temporary directories goes to heya\'s trash with its origin', t => {
   const f = fixture(t);
   const work = realpathSync(f.make(join(f.home, 'proj', 'output'))), tmp = f.make(join(f.scratch, 'out'));
   assert.deepEqual(f.run(['-rf', 'proj/output', tmp]), { code: 0, stderr: '' });
@@ -51,7 +51,7 @@ test('agent rm: capacity cleanup moves oldest entries and keeps aged entries bel
   const f = fixture(t);
   for (const name of ['a', 'b', 'c']) {
     f.make(join(f.home, 'proj', name), 40_000);
-    assert.equal(f.run(['-rf', `proj/${name}`], { PAL_TRASH_MAX_KB: '100' }).code, 0);
+    assert.equal(f.run(['-rf', `proj/${name}`], { HEYA_TRASH_MAX_KB: '100' }).code, 0);
     const entry = f.entries().find(entry => readFileSync(join(f.bin, entry, 'origin'), 'utf8').trim().endsWith(`/${name}`))!;
     const created = new Date(Date.now() - (3 - ['a', 'b', 'c'].indexOf(name)) * 1000);
     utimesSync(join(f.bin, entry), created, created);
@@ -74,9 +74,9 @@ test('agent rm: protected directories refuse the whole call and nothing is remov
   f.make(join(f.home, 'code', 'ai', 'x'));
   f.make(join(f.home, 'proj', 'repo', '.git'));
   f.make(join(f.home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs'));
-  f.make(join(f.home, '.pal', 'state'));
+  f.make(join(f.home, '.heya', 'state'));
   symlinkSync(f.home, join(f.home, 'proj', 'to-home'));
-  for (const target of [f.home, join(f.home, 'proj'), 'code/ai', 'proj/repo', 'proj/repo/', 'Library/Mobile Documents/com~apple~CloudDocs', 'proj/to-home/', '.pal']) {
+  for (const target of [f.home, join(f.home, 'proj'), 'code/ai', 'proj/repo', 'proj/repo/', 'Library/Mobile Documents/com~apple~CloudDocs', 'proj/to-home/', '.heya']) {
     const result = f.run(['-rf', tmp, target]);
     assert.equal(result.code, 1, target);
     assert.match(result.stderr, /拒绝删除受保护的目录/, target);
@@ -104,16 +104,16 @@ test('agent rm: non-recursive calls, missing targets and a trash that cannot be 
   chmodSync(f.bin, 0o500);
   const failed = f.run(['-rf', 'proj/x']);
   assert.equal(failed.code, 1);
-  assert.match(failed.stderr, /移进 pal 回收站失败/);
+  assert.match(failed.stderr, /移进 heya 回收站失败/);
   assert.ok(existsSync(join(f.home, 'proj', 'x', 'f')));
 });
 
 test('agent rm: SessionStart puts bin/agent first on the session PATH, once', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-rm-hook-')), envFile = join(dir, 'env.sh');
+  const dir = mkdtempSync(join(tmpdir(), 'heya-rm-hook-')), envFile = join(dir, 'env.sh');
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const source of ['startup', 'resume']) {
-    const result = spawnSync(join(repo, 'bin', 'pal-hook'), ['SessionStart', '1'], { input: JSON.stringify({ source }), encoding: 'utf8',
-      env: { PATH: process.env.PATH, PAL_HOME: join(dir, 'home'), PAL_AGENT_TOKEN: 'x', CLAUDE_ENV_FILE: envFile } });
+    const result = spawnSync(join(repo, 'bin', 'heya-hook'), ['SessionStart', '1'], { input: JSON.stringify({ source }), encoding: 'utf8',
+      env: { PATH: process.env.PATH, HEYA_HOME: join(dir, 'home'), HEYA_AGENT_TOKEN: 'x', CLAUDE_ENV_FILE: envFile } });
     assert.equal(result.status, 0, result.stderr);
   }
   assert.equal(readFileSync(envFile, 'utf8'), `export PATH='${join(repo, 'bin', 'agent')}':"$PATH"\n`);

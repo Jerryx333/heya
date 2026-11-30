@@ -12,10 +12,10 @@ import { AgentSessionManager } from '../src/agent/session.ts';
 import type { StartClaudeOptions } from '../src/agent/herdr.ts';
 
 function fixture(t: import('node:test').TestContext, first = false) {
- const home = mkdtempSync(join(tmpdir(), 'pal-undo-')), previous = process.env.PAL_HOME;
- process.env.PAL_HOME = home;
- const store = new Store(join(home,'pal.db'));
- t.after(() => { store.close(); rmSync(home,{recursive:true,force:true}); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+ const home = mkdtempSync(join(tmpdir(), 'heya-undo-')), previous = process.env.HEYA_HOME;
+ process.env.HEYA_HOME = home;
+ const store = new Store(join(home,'heya.db'));
+ t.after(() => { store.close(); rmSync(home,{recursive:true,force:true}); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
  const task = store.createAgentTask({title:'Undo fixture',cwd:home,kind:'claude',model:null,effort:null,outlet:'app'}, id => taskPrompt(id,'initial'), 100);
  const logical = `task:${task.id}`;
  const session = store.createAgentSession({logical,kind:'claude',agentName:'undo-fixture',cwd:home,tokenHash:'a'.repeat(64)},101);
@@ -42,7 +42,7 @@ async function startTask(f: ReturnType<typeof fixture>) {
  const starts: StartClaudeOptions[] = [];
  const manager = new AgentSessionManager({
   home: f.task.cwd, store: f.store, repoRoot: f.task.cwd, approvalTtlMs: 1000,
-  config: {kind:'claude',herdrSession:'pal',runtime:'hc',hcBin:'/fake/hc',guard:{rules:[]},rotate:{contextRatio:0.6,windowTokens:200_000,idleHours:6},transcripts:{keepDays:365,maxMiB:1024}},
+  config: {kind:'claude',herdrSession:'heya',runtime:'hc',hcBin:'/fake/hc',guard:{rules:[]},rotate:{contextRatio:0.6,windowTokens:200_000,idleHours:6},transcripts:{keepDays:365,maxMiB:1024}},
   userSettingsPath: join(f.task.cwd,'absent-settings.json'),
   task: () => f.task, context: () => ({handoff:'task system context'}),
   now: () => 400, log: () => {}, ingest: () => {}, notice: () => {},
@@ -337,7 +337,7 @@ const unavailableCases: [string, (f:ReturnType<typeof fixture>)=>void, ('step'|'
  ['session-changing',f=>{ f.store.prepare("UPDATE agent_sessions SET pendingAction='restart' WHERE id=?").run(f.session.id); }],
  ['session-id-missing',f=>{ f.store.prepare('UPDATE agent_sessions SET sessionId=NULL WHERE id=?').run(f.session.id); }],
  ['running-queued',f=>{ f.store.enqueueAgentRequest({requestId:'queued',logical:f.logical,destination:'app',replyTo:f.logical,content:'queued'},250); }],
- ['no-owner-message',f=>{ f.store.prepare(`UPDATE agent_requests SET provenance='{"kind":"handoff"}',originalText=NULL,origin='pal' WHERE logical=?`).run(f.logical); }],
+ ['no-owner-message',f=>{ f.store.prepare(`UPDATE agent_requests SET provenance='{"kind":"handoff"}',originalText=NULL,origin='heya' WHERE logical=?`).run(f.logical); }],
  ['owner-prompt-missing',f=>{ f.store.prepare('UPDATE agent_requests SET promptId=NULL WHERE requestId=?').run(f.request); }],
  ['transcript-missing',f=>{ rmSync(f.path); }],
  ['merged-requests',f=>{ f.store.prepare("UPDATE agent_requests SET batchId='merged' WHERE logical=?").run(f.logical); }],

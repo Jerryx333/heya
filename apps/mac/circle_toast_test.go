@@ -7,7 +7,7 @@ import (
 )
 
 // TestArrivalToast: someone come online shows at the window's top for
-// the seconds pal said, then goes; the same name again is one banner, and a
+// the seconds heya said, then goes; the same name again is one banner, and a
 // click puts it away early.
 func TestArrivalToast(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)

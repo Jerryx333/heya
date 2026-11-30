@@ -20,14 +20,14 @@
 - B 的 `division_operations` 操作账本、每个写入都带 `mutationId`：开单本来就是同步一个事务，规则有 revision 足够。
 - B 的 `lead / primary` 两个新概念：谁跑任务会话照旧走 `withMainSeat`，不新加行为面。
 - B 的 `config.json.sources`：来源由账号和 aiw provider 派生，不新增配置段。
-- B 的「恢复暂停要等 aiw 确认」：评委指出会死锁；改为 pal 内部两个方向都立即生效，aiw 表派生写失败就记日志、下次启动重写，期间准入仍拦。
+- B 的「恢复暂停要等 aiw 确认」：评委指出会死锁；改为 heya 内部两个方向都立即生效，aiw 表派生写失败就记日志、下次启动重写，期间准入仍拦。
 - B 的「保证另一家检查真的发生」（`ReviewEvidence`）：方向对，但范围大，放第二期；第一期勾上后只保证检查名额是另一家，任务卡写明「检查是否做完看回报」。
 - 跨机：开单在主机挑好、准入在主机守卫判；远端执行端版本确认放第二期。
 
 ---
 
 
-一句话：用户看到的规则、偏好、底线是一份**策略**（pal.db 一张表），开单时由一个**纯函数**把「这单的种类 + 策略 + 可用模型快照」编译成今天已有的 `TaskAllow {write, draft}` 加理由。任务提示词、aiw 协议、`allow` 列全不动。暂停只有一处真相：pal.db 的 `pauses` 表，其余三种旧停用都变成它的派生或只读输入。
+一句话：用户看到的规则、偏好、底线是一份**策略**（heya.db 一张表），开单时由一个**纯函数**把「这单的种类 + 策略 + 可用模型快照」编译成今天已有的 `TaskAllow {write, draft}` 加理由。任务提示词、aiw 协议、`allow` 列全不动。暂停只有一处真相：heya.db 的 `pauses` 表，其余三种旧停用都变成它的派生或只读输入。
 
 ## 1. 调用方怎么用
 
@@ -55,7 +55,7 @@ Mac App 读两份快照：
 ```go
 team, _:= client.Team(ctx)   // 分工页：偏好、底线、规则（含用过次数）、最近自动分配、总开关
 ais, _:= client.AIs(ctx)     // AI 页：来源 → 模型，计费、状态、暂停、用在哪些规则、额度
-client.SetPause(ctx, palapi.PauseTarget{Source: "workbuddy"}, true)
+client.SetPause(ctx, heyaapi.PauseTarget{Source: "workbuddy"}, true)
 client.SetPreference(ctx, "balanced")
 client.SetGuard(ctx, "cross-vendor-review", true)
 ```
@@ -123,7 +123,7 @@ export function draftRule(text: string, roster: Roster): Promise<Omit<Rule, 'id'
 export function migrateTeam(store: Store, config: Config, aiw: AiwSeats, now: number): void { throw new Error('not implemented'); }
 ```
 
-Go 端（`internal/palapi`）：
+Go 端（`internal/heyaapi`）：
 
 ```go
 type Team struct { DispatchOn bool; Preference string; Guards []Guard; Rules []Rule; Recent []RecentPick }
@@ -144,7 +144,7 @@ type PauseTarget struct { Source, Seat string } // 恰好一个非空
 - `src/agent/router.ts`：`/seat` 和「用作聊天」拒绝 pausedSeats 里的。
 - Mac：`ui_team.go`（分工页）、`ui_ais.go`（AI 页，吸收 ui_accounts/ui_seats）、`ui_devices.go`（重排）；`internal/appstate/team.go`。
 
-## 4. 存储（pal.db）
+## 4. 存储（heya.db）
 
 ```sql
 CREATE TABLE team_policy (id INTEGER PRIMARY KEY CHECK (id=1), preference TEXT NOT NULL DEFAULT 'balanced',
@@ -158,14 +158,14 @@ ALTER TABLE agent_tasks ADD COLUMN pick TEXT;  -- PickWhy JSON，任务卡和「
 CREATE TABLE source_prefs (source TEXT PRIMARY KEY, trusted INTEGER NOT NULL DEFAULT 0, creditsMode TEXT);
 ```
 
-- 真相：策略、规则、暂停、来源偏好都在 pal.db（App 改不用整份写 config，不用重启）。
+- 真相：策略、规则、暂停、来源偏好都在 heya.db（App 改不用整份写 config，不用重启）。
 - 派生：aiw 表 `disabled`、`roles`（每次变更后重写，和今天 `writeAiwSeatTable` 同路径）；「最近这样分」= `agent_tasks.pick` 最近 N 条 `by='auto'`。
-- 只读输入：config 的 `accounts.*.disabled` 迁移时进 pauses，之后 pal 不再读它（`pal doctor` 提示可删）；aiw seats.local.json 老板手写的 `disabled` 迁移时进 pauses，之后由 pal 写回。
+- 只读输入：config 的 `accounts.*.disabled` 迁移时进 pauses，之后 heya 不再读它（`heya doctor` 提示可删）；aiw seats.local.json 老板手写的 `disabled` 迁移时进 pauses，之后由 heya 写回。
 - `free_only/expects_credits`：creditsMode 改了写进 aiw 对应键（`writeAiwSeatKeys`），aiw 执行端照旧按它拦。
 
 ## 5. 配置和部署
 
-- 不用重启：策略、规则、暂停都是 pal.db + 派生写 aiw 表；`accounts` 增删仍走现有 config 写入 + 空闲重启。
+- 不用重启：策略、规则、暂停都是 heya.db + 派生写 aiw 表；`accounts` 增删仍走现有 config 写入 + 空闲重启。
 - 迁移在 daemon 启动时跑一次（事务；migrated=1 后跳过）。
 - 跨机任务：开单在主机上挑好 allow 再转发。 修订：用户亲开或发过话的普通任务同步独立派单授权，远端不再按 allow 或默认顺序重复限制；其他任务仍按 allow 派。暂停、锁定和隐私检查照旧，协议见 `docs/design/computers.md`。
 - 主会话通知：改策略/暂停沿用 `seat_roles` 的 notifiedSession 机制，通知文案改成「分工变了：…」。

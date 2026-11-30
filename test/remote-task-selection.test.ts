@@ -8,8 +8,8 @@ import type { SeatTable } from '../src/config/index.ts';
 import { Store } from '../src/store/index.ts';
 import { startTask, type TaskStartDeps } from '../src/agent/tasks.ts';
 
-// a task Auto places on another pal of the owner's travels as a Selection (the model identity and
-// tier New task's exact table uses), so that pal starts the runtime the model needs instead of this Mac's
+// a task Auto places on another heya of the owner's travels as a Selection (the model identity and
+// tier New task's exact table uses), so that heya starts the runtime the model needs instead of this Mac's
 // default kind, and Heya can change the model there. No conversion: it stays here.
 const agents = {
   'claude-code': { label: 'Claude Code', runner: 'claude' as const, accounts: { home: {
@@ -19,17 +19,17 @@ const agents = {
 };
 
 function fixture(t: TestContext, place: () => string | undefined) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-remote-selection-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-remote-selection-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: [], tokensPerSecond: 0 },
     discord: { transport: 'file', ownerUserId: 'owner', inbox: join(home, 'in'), outbox: join(home, 'out'), failSends: 0 },
     outbox: { retryBaseMs: 1000 }, agents,
   }));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const seats: SeatTable = activeSeats(store, agents);
-  const deps: TaskStartDeps = { store, defaultCwd: home, kinds: ['codex', 'claude'], palHome: home,
+  const deps: TaskStartDeps = { store, defaultCwd: home, kinds: ['codex', 'claude'], heyaHome: home,
     destination: () => 'app', now: () => 1_000_000, poke() {}, seats, place };
   return { home, store, seats, deps };
 }
@@ -70,7 +70,7 @@ test('换算不出 selection 的任务留在本机，不自动外派', async t =
   assert.equal(task.selection, null);
 });
 
-// review: `--machine <name>` meaning another pal goes there exact too, so Heya can change its model;
+// review: `--machine <name>` meaning another heya goes there exact too, so Heya can change its model;
 // without a model to convert it still goes, pinned, as a `peer:` one named directly does.
 test('按名字点名另一台：带模型的任务带着 selection 走，没模型的照旧点名过去', async t => {
   const f = fixture(t, () => undefined);

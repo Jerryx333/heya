@@ -10,20 +10,20 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // 所有用户 (): every Heya cloud
-// account with how it signs in and its devices, read only. pal on the
-// owner's Mac reads both nodes (GET /api/cloud/users); a pal without it, or
-// a Heya reaching pal through a tunnel, has no such tab.
+// account with how it signs in and its devices, read only. heya on the
+// owner's Mac reads both nodes (GET /api/cloud/users); a heya without it, or
+// a Heya reaching heya through a tunnel, has no such tab.
 type Page struct {
 	host    Host
-	shown   bool // pal has the page
+	shown   bool // heya has the page
 	loading bool
-	data    *palapi.CloudUsers
+	data    *heyaapi.CloudUsers
 	err     *string
 }
 
@@ -36,9 +36,9 @@ type Host interface {
 	// Update is called by a worker and executes apply on the UI thread.
 	Update(apply func())
 	// Users is called off the UI thread.
-	Users(ctx context.Context, fresh bool) (palapi.CloudUsers, error)
+	Users(ctx context.Context, fresh bool) (heyaapi.CloudUsers, error)
 	// LastUsers is called off the UI thread.
-	LastUsers(ctx context.Context) (palapi.CloudUsers, error)
+	LastUsers(ctx context.Context) (heyaapi.CloudUsers, error)
 	// Now is called during UI rendering.
 	Now() time.Time
 	// SignedIn is called during UI rendering and returns the account and device IDs.
@@ -62,14 +62,14 @@ func (u *Page) AccountName(account string) string {
 	if u.data != nil {
 		for _, acct := range u.data.Accounts {
 			if acct.ID == account {
-				return cloudUserRows([]palapi.CloudUser{acct}, "", nil)[0].title
+				return cloudUserRows([]heyaapi.CloudUser{acct}, "", nil)[0].title
 			}
 		}
 	}
 	return ""
 }
 
-// Refresh reads the page; fresh asks pal to read the nodes again.
+// Refresh reads the page; fresh asks heya to read the nodes again.
 func (u *Page) Refresh(fresh bool) {
 	if u.loading {
 		return
@@ -77,7 +77,7 @@ func (u *Page) Refresh(fresh bool) {
 	u.loading = true
 	ctx := u.host.Context()
 	u.host.Run(func() {
-		// The read runs a script against both servers, 10–30 s: first pal's
+		// The read runs a script against both servers, 10–30 s: first heya's
 		// last list, which is at once, so the tab and the last accounts show now.
 		if !fresh && u.cloudUsersLast(ctx) {
 			return
@@ -86,10 +86,10 @@ func (u *Page) Refresh(fresh bool) {
 		u.host.Update(func() {
 			u.loading = false
 			switch {
-			case errors.Is(err, palapi.ErrNoCloudUsers):
+			case errors.Is(err, heyaapi.ErrNoCloudUsers):
 				u.shown, u.data, u.err = false, nil, nil
 			case err != nil:
-				// pal has the page but could not read it now: the tab stays, with 重试.
+				// heya has the page but could not read it now: the tab stays, with 重试.
 				detail := err.Error()
 				u.shown, u.err = true, &detail
 			default:
@@ -99,13 +99,13 @@ func (u *Page) Refresh(fresh bool) {
 	})
 }
 
-// cloudUsersLast shows pal's last list; true when pal has no such page, so
+// cloudUsersLast shows heya's last list; true when heya has no such page, so
 // there is nothing more to read.
 func (u *Page) cloudUsersLast(ctx context.Context) bool {
 	last, err := u.host.LastUsers(ctx)
-	none := errors.Is(err, palapi.ErrNoCloudUsers)
+	none := errors.Is(err, heyaapi.ErrNoCloudUsers)
 	if err != nil && !none {
-		return false // an older pal, or not reached: the slow read says
+		return false // an older heya, or not reached: the slow read says
 	}
 	u.host.Update(func() {
 		switch {
@@ -241,7 +241,7 @@ type cloudUserDevice struct {
 
 // cloudUserRows orders the accounts for reading: this Mac's own first, then
 // by who was here last; accounts never seen go last, newest first.
-func cloudUserRows(accounts []palapi.CloudUser, self string, selfDevices []string) []cloudUserRow {
+func cloudUserRows(accounts []heyaapi.CloudUser, self string, selfDevices []string) []cloudUserRow {
 	rows := make([]cloudUserRow, 0, len(accounts))
 	for _, acct := range accounts {
 		row := cloudUserRow{self: self != "" && acct.ID == self, created: acct.Created}
@@ -287,7 +287,7 @@ func cloudUserRows(accounts []palapi.CloudUser, self string, selfDevices []strin
 // foldUserDevices folds an account's records into machines by name: those
 // with a record still in the account (newest seen first), and the names of
 // the rest.
-func foldUserDevices(records []palapi.CloudUserDevice, selfDevices []string) (live []cloudUserDevice, removed []string) {
+func foldUserDevices(records []heyaapi.CloudUserDevice, selfDevices []string) (live []cloudUserDevice, removed []string) {
 	var order []string
 	byName := map[string]*cloudUserDevice{}
 	alive := map[string]bool{}
@@ -372,7 +372,7 @@ func cloudUsersSummary(rows []cloudUserRow, at int64, now time.Time) string {
 
 }
 
-// cloudUsersSyncNote speaks only when the two nodes disagree (pal's sync
+// cloudUsersSyncNote speaks only when the two nodes disagree (heya's sync
 // line: 「注意：海外节点 64 条、国内节点 60 条，还没同步齐」).
 func cloudUsersSyncNote(sync string) string {
 	rest, ok := strings.CutPrefix(sync, "注意：") // l10n:content 匹配服务端发来的文字

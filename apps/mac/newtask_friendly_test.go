@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // newTaskOptionsTester opens New task with the seats page's seats; friend
@@ -17,13 +17,13 @@ func newTaskOptionsTester(t *testing.T, friend bool) (*testApp, *ui.Tester) {
 	t.Helper()
 	api := seatsAPI()
 	if friend {
-		api.seats.SeatPlan = palapi.SeatPlan{Recommended: &palapi.SeatRoles{Write: []string{"codex"}}}
+		api.seats.SeatPlan = heyaapi.SeatPlan{Recommended: &heyaapi.SeatRoles{Write: []string{"codex"}}}
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.waitUntil(t, "座位状态", func(s appstate.Snapshot) bool { return s.SeatStatus != nil && len(s.Seats) > 0 })
 	h.a.sel, h.a.newSeat = selNew, "claude-opus"
-	h.a.lock = newTaskLock{options: &palapi.TaskLockOptions{Makers: []palapi.TaskLockChoice{{Maker: "anthropic", Label: "Anthropic", Lead: []string{"claude-opus"}}}}}
+	h.a.lock = newTaskLock{options: &heyaapi.TaskLockOptions{Makers: []heyaapi.TaskLockChoice{{Maker: "anthropic", Label: "Anthropic", Lead: []string{"claude-opus"}}}}}
 	tt := ui.NewTester(h.a.mainView, 1120, 760)
 	tt.Frame()
 	return h, tt

@@ -48,8 +48,8 @@ async function migrate(root: string, home: string, host: Host) {
       console.error(stages[stage]);
       process.exitCode = 1;
     }
-  `, join(home, 'pal.db')], { cwd: root, timeout: 60_000,
-    env: { HOME: home, PAL_HOME: home, PATH: '/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin' } })
+  `, join(home, 'heya.db')], { cwd: root, timeout: 60_000,
+    env: { HOME: home, HEYA_HOME: home, PATH: '/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin' } })
     .catch(() => ({ code: 125, out: '', err: '' }));
   if (result.code) {
     const stage = result.err.trimEnd().split('\n').at(-1);
@@ -64,11 +64,11 @@ export async function checkCompatibility(repo: string, hosts: Host[], prev: stri
   try {
     await withWorktree(repo, commit, async next => {
       for (const [i, host] of hosts.entries()) {
-        const home = await mkdtemp(join(tmpdir(), 'pal-deploy-compat-'));
+        const home = await mkdtemp(join(tmpdir(), 'heya-deploy-compat-'));
         try {
           const snapshot = (await step(host, 'status', ['snapshot'], options.reportProgress)).snapshot;
           if (!snapshot) throw new Error('一致性备份为空');
-          const db = join(home, 'pal.db');
+          const db = join(home, 'heya.db');
           try {
             await pipeline([Buffer.from(snapshot, 'base64')], createGunzip(), createWriteStream(db, { mode: 0o600 }));
           }

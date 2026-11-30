@@ -1,9 +1,9 @@
 import { taskSendGate } from './outbound.ts';
 import type { ComputerStatus } from './types.ts';
-// What a task that runs here for another computer settles for the owner (`pal decision add`,
-// `pal memory add`) belongs to the pal the owner started it on (docs/design/computers.md
+// What a task that runs here for another computer settles for the owner (`heya decision add`,
+// `heya memory add`) belongs to the heya the owner started it on (docs/design/computers.md
 // 「确定过的事」): it is kept here as before and goes there too, by the outbox. The task's
-// own session is known by its token (PAL_AGENT_TOKEN), as the CLI knows it elsewhere.
+// own session is known by its token (HEYA_AGENT_TOKEN), as the CLI knows it elsewhere.
 import type { Store } from '../store/index.ts';
 import { hashAgentToken } from '../agent/token.ts';
 import { enqueue, type Envelope } from './outbox.ts';

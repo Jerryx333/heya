@@ -3,10 +3,10 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"reflect"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // RefreshSeatStatus reads GET /api/seats/status for the seats page and its
@@ -24,7 +24,7 @@ func (s *State) RefreshSeatStatus(ctx context.Context) {
 }
 
 // applySeatStatus takes a seat status read or pushed in a seat-status frame.
-func (s *State) applySeatStatus(status palapi.SeatStatusResponse) {
+func (s *State) applySeatStatus(status heyaapi.SeatStatusResponse) {
 	s.mu.Lock()
 	same := s.seatStatus != nil && reflect.DeepEqual(*s.seatStatus, status)
 	s.seatStatus = &status
@@ -81,7 +81,7 @@ func (s *State) switching(ctx context.Context, what string, call func(API) error
 
 // describeSwitch says why a switch did not happen.
 func describeSwitch(err error) string {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) {
 		switch failure.Code {
 		case "aiw-config":

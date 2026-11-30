@@ -8,7 +8,7 @@
 
 ## 怎么操作和截图
 
-- Debug 构建带 -PalDesignDemo <page> 启动，按可见按钮文字或无障碍标签点按，截图用 SimRun 或 `scripts/design-shots.sh`。完整步骤见仓库根目录 skills/heya-repro/SKILL.md。演示数据使用保留域名 `example.invalid`。
+- Debug 构建带 -HeyaDesignDemo <page> 启动，按可见按钮文字或无障碍标签点按，截图用 SimRun 或 `scripts/design-shots.sh`。完整步骤见仓库根目录 skills/heya-repro/SKILL.md。演示数据使用保留域名 `example.invalid`。
 
 | 离线演示页 | 打开的画面 |
 | --- | --- |
@@ -24,7 +24,7 @@
 | children-board | 子任务看板，有待批与后台在跑的子任务 |
 | children-home | 父任务行与子任务计数 |
 | closesheet | 自动弹出关任务确认卡 |
-| newtask | New task 标签，框里预填一句话、目录 `/work/pal` |
+| newtask | New task 标签，框里预填一句话、目录 `/work/heya` |
 | newtask-friend | 同上，但座位带 `recommended`，委派和锁两行不出 |
 | settings | Settings 标签首页 |
 | agents / agents-friend / agents-old | Agent 页：多工具 / 单工具 / 旧后台提示 |
@@ -39,7 +39,7 @@
 | cloud-account | Heya 账号页 |
 | cloud-approve | 账号页批准或拒绝新设备 |
 | chat | 完整记录，有表格、图片、审批和任务回复 |
-| highlights | 要事页，-PalDemoScroll bottom 从页底开始 |
+| highlights | 要事页，-HeyaDemoScroll bottom 从页底开始 |
 | todo | To-do 页 |
 | research | Research 列表 |
 | report | Research → 报告「编程代理怎么记住上下文」 |
@@ -52,7 +52,7 @@
 
 ## 底栏（Home / English / New task / 设置）
 
-- 文件：`App/PalApp.swift`、`App/Features/FeatureRegistry.swift`。
+- 文件：`App/HeyaApp.swift`、`App/Features/FeatureRegistry.swift`。
 - 测试：`Tests/FeatureShellTests.swift`（`testPlacement`、`testTabsModel`、`testBarAwayInARound`）。
 - 怎么点到：始终在底部；推入任务页、完整记录，键盘弹出，English 练习中都会让开；按钮文字 Home、English、New task、设置；离线演示 newtask / settings / english。
 
@@ -67,13 +67,13 @@
 
 - 文件：`App/Views/HomeView.swift`、`App/DesignDemo.swift`、`Core/API/APIVersion.swift`、`Core/SSE/LiveConnection.swift`。
 - 测试：`Tests/APIVersionTests.swift`、`Tests/CloudTests.swift`。
-- 怎么点到：连接接口大版本不兼容的 Mac，首页顶部显示「需要升级」。下拉重查。离线演示 -PalDesignDemo backend-too-old / app-too-old。
-- 主聊天发件箱：`Core/Chat/MessageDelivery.swift`、`App/Views/ChatRowView.swift`、`Core/L10n/Texts/ChatText.swift`。离线截图用 `-PalDesignDemo send-after-mac-upgrade`。
+- 怎么点到：连接接口大版本不兼容的 Mac，首页顶部显示「需要升级」。下拉重查。离线演示 -HeyaDesignDemo backend-too-old / app-too-old。
+- 主聊天发件箱：`Core/Chat/MessageDelivery.swift`、`App/Views/ChatRowView.swift`、`Core/L10n/Texts/ChatText.swift`。离线截图用 `-HeyaDesignDemo send-after-mac-upgrade`。
 
 ## Needs you / New reports
 
 - 文件：`Core/Chat/HomeLogic.swift`、`App/Views/HomeView.swift`、`Core/L10n/Texts/HomeText.swift`。
-- 子任务出错的离线演示用 `-PalDesignDemo children-error-row` 看首页，或 `-PalDesignDemo children-error` 直接看详情和按钮。
+- 子任务出错的离线演示用 `-HeyaDesignDemo children-error-row` 看首页，或 `-HeyaDesignDemo children-error` 直接看详情和按钮。
 - 测试：`Tests/HomeTests.swift`、`Tests/RedesignTests.swift`、`Tests/HeyaStep2Tests.swift`（`testAskedToDecide`、`testTasksNeedingTheOwnerComeFirst`、`testHomeLinesForPendingItems`）。
 - 怎么点到：Home 顶部；没有就整组不出现；组标题 Needs you、New reports；pill 文字 Needs you、Question、Error、New report；离线演示 home / columns。
 
@@ -85,19 +85,19 @@
 - 「需要你」中，ask/do 的具体事项显示在卡片副文，最多两行。任务页顶部同样读取 `activity.why`。
 - 等待原因文件：`Core/API/TaskWaitReason.swift`、`Core/API/Phase2Models.swift`、`Core/Chat/HomeLogic.swift`、`Core/L10n/Texts/HomeText.swift`、`App/Views/HomeView.swift`、`App/DesignDemo.swift`。
 - 测试：`Tests/Phase2DecodingTests.swift`、`Tests/HomeTests.swift`、`Tests/ChatModelTests.swift`。
-- 截图：以 `-PalDesignDemo` 分别启动 `wait-approval`、`wait-question`、`wait-do`、`wait-auth`、`wait-error`、`wait-stale`，首页「需要你」只显示对应的 `activity.why` 和场景副标题，登录电脑和过时提示在同一句；其他分栏由 `rowDetail` 显示 `waitReason`。`HomeTests.testWaitingRowPrefersScheduleToExternalReason` 核对「在等别的」定时行优先显示。
+- 截图：以 `-HeyaDesignDemo` 分别启动 `wait-approval`、`wait-question`、`wait-do`、`wait-auth`、`wait-error`、`wait-stale`，首页「需要你」只显示对应的 `activity.why` 和场景副标题，登录电脑和过时提示在同一句；其他分栏由 `rowDetail` 显示 `waitReason`。`HomeTests.testWaitingRowPrefersScheduleToExternalReason` 核对「在等别的」定时行优先显示。
 
 ## 任务页（总览）
 
 - 文件：`App/Views/TaskBackgroundList.swift`、`Core/Chat/TaskAlert.swift`、`App/TaskAlertPlayer.swift`、`App/Views/TaskSkeleton.swift`、`App/Views/TasksView.swift`、`App/Views/TaskUsageView.swift`、`Core/API/Phase2Models.swift`、`Core/Chat/TaskPanelModel.swift`、`Core/Chat/TaskTurns.swift`、`Core/Chat/TaskRecords.swift`、`Core/Chat/Drafts.swift`、`Core/API/QueueModels.swift`、`Core/API/Phase3Models.swift`。
 - 「轮到你」由 `TaskOwnerActions` 和 `TaskNowLine` 显示原因与操作，模型在 `Core/API/TaskFamilyModels.swift`，查看子任务沿用 `ChildRecordSheet`，关闭目标任务沿用 `CloseTaskSheet`，卡住时长由 `TaskNowText` 更新。 没说清去向时只提供「关掉」。 消息未送达时可以重发、撤回到目标任务输入框或关闭任务。 跨机动作支持发件箱请求体，发送或撤回的冲突显示具体原因；动作目标消失时保留已载入的任务页。 任务详情的 `TaskOwnerActions` 接收服务端的引用回报、新任务草稿及终端登录操作。
 - 测试：`Tests/TaskAlertTests.swift`、`Tests/Phase3Tests.swift`、`Tests/RedesignTests.swift`、`Tests/TaskImageTests.swift`、`Tests/TaskReopenTests.swift`、`Tests/DraftsTests.swift`、`Tests/HeyaStep2Tests.swift`、`Tests/TaskRecordsTests.swift`。
-- 怎么点到：Home 任意任务行；聊天里的任务行；小组件 pal://task/<id>；New task 开始后的「Task #N started · Open」；查找结果；要事的「在任务 #N」和「回复」；右上 Close / Reopen、Search this conversation、Open the task's terminal；离线演示 task / taskplan / taskidle / closesheet / taskbg。
+- 怎么点到：Home 任意任务行；聊天里的任务行；小组件 heya://task/<id>；New task 开始后的「Task #N started · Open」；查找结果；要事的「在任务 #N」和「回复」；右上 Close / Reopen、Search this conversation、Open the task's terminal；离线演示 task / taskplan / taskidle / closesheet / taskbg。
 
 ## 任务页：时间线与回报卡
 
 - 文件：`App/Views/TaskTimeline.swift`、`App/Views/TasksView.swift`、`App/Views/ReadingFold.swift`、`App/Views/FlowLayout.swift`、`Core/Chat/TaskTurns.swift`、`Core/Chat/Timeline.swift`。
-- 测试：`Tests/RedesignTests.swift`、`Tests/Phase3Tests.swift`、`Tests/TaskImageTests.swift`（`testReplyChoicesMatchTheMac`、`testTurnTimes`、`testAskedToDecide`、`testTaskDetailDecoding`、`testPalNotesAndCauses`、`testTimelineAttachmentsAndOldFields`）。
+- 测试：`Tests/RedesignTests.swift`、`Tests/Phase3Tests.swift`、`Tests/TaskImageTests.swift`（`testReplyChoicesMatchTheMac`、`testTurnTimes`、`testAskedToDecide`、`testTaskDetailDecoding`、`testHeyaNotesAndCauses`、`testTimelineAttachmentsAndOldFields`）。
 - 怎么点到：任务页中间；打开停在底部；按钮文字 按建议做、交给 Heya；回复按钮就是回报里引号中的字；Stop and edit、Copy；离线演示 task / taskidle。
 
 ## 任务页：计划清单
@@ -117,7 +117,7 @@
 
 - 文件：`App/Views/SelectableText.swift`、`App/Views/TaskReplyLines.swift`、`App/Views/TasksView.swift`、`Core/Chat/HighlightHandoff.swift`。
 - 测试：`Tests/Phase3Tests.swift`、`Tests/SelectableTextTests.swift`、`Tests/HighlightsTests.swift`、`Tests/DraftsTests.swift`（`testReplyToOneReport`）。
-- 怎么点到：长按回报或 pal 的话，或选中一段，系统菜单最前面；读屏用动作「Reply to this」；要事的「回复」也落到这里；Cancel reply；菜单文字 Reply、Reply to Selection；动作 Reply to this；离线演示 task。
+- 怎么点到：长按回报或 heya 的话，或选中一段，系统菜单最前面；读屏用动作「Reply to this」；要事的「回复」也落到这里；Cancel reply；菜单文字 Reply、Reply to Selection；动作 Reply to this；离线演示 task。
 
 ## 任务页：输入框、停止、排队、改了重发、换模型
 
@@ -235,15 +235,15 @@
 
 ## English（功能模块）
 
-- 文件：`Features/English/EnglishView.swift`、`Features/English/EnglishModel.swift`、`Features/English/L10n/EnglishText.swift`、`Features/English/L10n/EnglishFailure.swift`、`Features/English/EnglishPages.swift`、`Features/English/EnglishTyping.swift`、`Features/English/EnglishKeyboard.swift`、`Features/English/EnglishKeys.swift`、`Features/English/EnglishVoice.swift`、`Features/English/EnglishSound.swift`、`Features/English/EnglishEffects.swift`、`Features/English/EnglishSettings.swift`、`App/Features/FeatureRegistry.swift`、`App/Views/FeatureTab.swift`、`App/PalApp.swift`、`Core/Chat/FeatureWatch.swift`、`Core/Features/FeatureContext.swift`、`App/SpeechAudio.swift`。
+- 文件：`Features/English/EnglishView.swift`、`Features/English/EnglishModel.swift`、`Features/English/L10n/EnglishText.swift`、`Features/English/L10n/EnglishFailure.swift`、`Features/English/EnglishPages.swift`、`Features/English/EnglishTyping.swift`、`Features/English/EnglishKeyboard.swift`、`Features/English/EnglishKeys.swift`、`Features/English/EnglishVoice.swift`、`Features/English/EnglishSound.swift`、`Features/English/EnglishEffects.swift`、`Features/English/EnglishSettings.swift`、`App/Features/FeatureRegistry.swift`、`App/Views/FeatureTab.swift`、`App/HeyaApp.swift`、`Core/Chat/FeatureWatch.swift`、`Core/Features/FeatureContext.swift`、`App/SpeechAudio.swift`。
 - 测试：`Tests/EnglishTests.swift`、`Tests/FeatureShellTests.swift`（`testApostropheNormalizationAndInput`、`testOmittedApostrophes`、`testMisplacedApostrophesAndFeedback`、`testHardwareApostrophes`、`testMissedApostropheWordKeepsOldKey`、`testHomeIgnoresLateRound`、`testShownWhileLoadingGoesHome`）。
 - 怎么点到：底栏 Home 后面的 English 格；底栏 English；label 退出这组、练习设置、「课程目录：…」、「第 N 句…」、Delete、Letters / Digits、「连对 N」、「N 件新的事等你定」；离线演示 english / english-none / english-dot / english-done / english-left。
 
 ## 小组件（Widget）
 
-- 文件：`Core/Cloud/MacLink.swift`、`Widget/PalWidget.swift`、`Widget/HomeWidgetView.swift`、`Core/Widget/WidgetSnapshot.swift`。
+- 文件：`Core/Cloud/MacLink.swift`、`Widget/HeyaWidget.swift`、`Widget/HomeWidgetView.swift`、`Core/Widget/WidgetSnapshot.swift`。
 - 测试：`Tests/WidgetTests.swift`、`Tests/MacLinkTests.swift`。
-- 怎么点到：主屏幕添加小组件；点一行经 pal://task/<id> 打开任务页；label「连不上，显示的是上次的」。
+- 怎么点到：主屏幕添加小组件；点一行经 heya://task/<id> 打开任务页；label「连不上，显示的是上次的」。
 
 ## 分享扩展（Share）
 
@@ -315,7 +315,7 @@
 
 - 文件：`Features/English/EnglishLessons.swift`、`Features/English/EnglishLessonControls.swift`、`Features/English/EnglishPages.swift`、`Features/English/EnglishModel.swift`、`App/DesignDemo.swift`。
 - 测试：`Tests/EnglishLessonTests.swift`（`testUndoOfferAndReturnedDraftDecodeWithoutLosingWords`）。
-- 怎么点到：English → 自由练 → 课程：按课程展开课列表，current 课优先，显示百分比与已学次数；没有 course 的归自己做的；离线演示 -PalDesignDemo english。
+- 怎么点到：English → 自由练 → 课程：按课程展开课列表，current 课优先，显示百分比与已学次数；没有 course 的归自己做的；离线演示 -HeyaDesignDemo english。
 
 ## English 按键特效
 
@@ -348,7 +348,7 @@
 - 测试：`Tests/TaskTopBarTests.swift`、`Tests/TaskBackSwipeTests.swift`、`Tests/HomeTests.swift`。
 - 怎么点到：打开任务详情，在时间线上向下滑，再反向滑动恢复顶栏。
 
-「需要你」详情可确认完成、引用事项或打开终端，要事告警可打开关联任务。Claude 登录告警提示在终端输入 `/login`，并可重新检测。首页显示醒目的告警条，Bark 链接从 App 入口直达。对应 `App/Views/TaskUsageView.swift`、`App/Views/TaskChildrenView.swift`、`App/Views/HighlightsView.swift`、`App/Views/HomeView.swift`、`App/PalApp.swift`。
+「需要你」详情可确认完成、引用事项或打开终端，要事告警可打开关联任务。Claude 登录告警提示在终端输入 `/login`，并可重新检测。首页显示醒目的告警条，Bark 链接从 App 入口直达。对应 `App/Views/TaskUsageView.swift`、`App/Views/TaskChildrenView.swift`、`App/Views/HighlightsView.swift`、`App/Views/HomeView.swift`、`App/HeyaApp.swift`。
 
 ## 任务自动驾驶与日报
 

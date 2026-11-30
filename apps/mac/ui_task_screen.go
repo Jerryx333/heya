@@ -3,9 +3,9 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // screenButton is the button under a notice that the task's session stopped on a screen
@@ -13,7 +13,7 @@ import (
 // (Sign in) or any other (Take a look). Either opens the task's terminal, whatever
 // Settings says of the header's Open in Terminal: what is left there is for a person. Only
 // under the task's latest report while it is open, the one still standing.
-func (a *App) screenButton(c *ui.Context, id int64, entry palapi.TaskTimelineEntry) {
+func (a *App) screenButton(c *ui.Context, id int64, entry heyaapi.TaskTimelineEntry) {
 	if entry.Screen != "login" && entry.Screen != "look" {
 		return
 	}
@@ -34,7 +34,7 @@ func (a *App) screenButton(c *ui.Context, id int64, entry palapi.TaskTimelineEnt
 }
 
 // latestReport is whether entry is the last report in timeline.
-func latestReport(timeline []palapi.TaskTimelineEntry, entry palapi.TaskTimelineEntry) bool {
+func latestReport(timeline []heyaapi.TaskTimelineEntry, entry heyaapi.TaskTimelineEntry) bool {
 	for i := len(timeline) - 1; i >= 0; i-- {
 		if timeline[i].Kind == "report" {
 			return timeline[i].Ref == entry.Ref && timeline[i].At == entry.At

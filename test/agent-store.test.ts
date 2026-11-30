@@ -10,20 +10,20 @@ import { generateAgentToken, hashAgentToken } from '../src/agent/token.ts';
 import { rememberSecret } from '../src/security/redact.ts';
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-agent-store-'));
-  const path = join(home, 'pal.db');
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-agent-store-'));
+  const path = join(home, 'heya.db');
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   let store = new Store(path);
   t.after(() => {
     store.close();
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   });
   return { home, path, get store() { return store; },
     reopen(options?: { owner?: boolean }) { store.close(); store = new Store(path, options); return store; } };
 }
-function session(store: Store, logical = 'main', agentName = 'pal-main') {
+function session(store: Store, logical = 'main', agentName = 'heya-main') {
   return store.createAgentSession({ logical, kind: 'claude', model: 'opus', agentName, cwd: '/tmp/agent',
     tokenHash: hashAgentToken(generateAgentToken()) }, 10);
 }
@@ -129,7 +129,7 @@ test('agent sessions: token hashing, uniqueness, IDs, lifecycle and persistence'
   assert.equal(tokenHash, createHash('sha256').update(token).digest('hex'));
   assert.ok(tokenHash !== token);
   assert.match(tokenHash, /^[0-9a-f]{64}$/);
-  const input = { logical: 'main', kind: 'claude', agentName: 'pal-main', cwd: f.home, tokenHash };
+  const input = { logical: 'main', kind: 'claude', agentName: 'heya-main', cwd: f.home, tokenHash };
   const row = store.createAgentSession(input, 100);
   assert.equal(row.status, 'starting');
   assert.equal(row.createdAt, 100);
@@ -174,7 +174,7 @@ test('agent sessions: token hashing, uniqueness, IDs, lifecycle and persistence'
   store.setAgentSessionStatus(row.id, 'ended', 121);
   assert.equal(store.currentAgentSession('main'), undefined);
   assert.equal(store.agentSessionByTokenHash(tokenHash)?.endedAt, 120);
-  const next = session(store, 'main', 'pal-next');
+  const next = session(store, 'main', 'heya-next');
   const reopened = f.reopen();
   assert.equal(reopened.currentAgentSession('main')?.id, next.id);
   assert.equal(reopened.agentSessionByTokenHash(tokenHash)?.sessionId, 'claude-session');
@@ -253,7 +253,7 @@ test('agent requests: only the specified transitions are allowed; every failed b
   assert.throws(() => store.transitionAgentRequests(['discord:first', 'missing'], 'sending', { batchId: 'rollback', sessionRow: row.id }), /Invalid agent request/);
   assert.deepEqual(store.agentRequest('discord:first'), before);
   assert.throws(() => store.transitionAgentRequests(['discord:first'], 'sending'), /requires a batch/);
-  const other = session(store, 'other', 'pal-other');
+  const other = session(store, 'other', 'heya-other');
   assert.throws(() => store.transitionAgentRequests(['discord:first'], 'sending', { batchId: 'wrong', sessionRow: other.id }), /mismatch/);
   assert.deepEqual(store.agentRequest('discord:first'), before);
   store.db.prepare("UPDATE agent_requests SET status='sending' WHERE requestId IN ('discord:first','discord:second')").run();
@@ -322,7 +322,7 @@ test('old agent_sessions gains nullable workspace/terminal columns without chang
     CREATE UNIQUE INDEX agent_sessions_current ON agent_sessions(logical) WHERE status!='ended';`);
   // A row as old code wrote it, before any of the newer columns existed.
   f.store.db.prepare(`INSERT INTO agent_sessions(logical,kind,model,agentName,paneId,sessionId,cwd,tokenHash,status,createdAt)
-    VALUES ('main','claude',NULL,'pal-main-old','old-pane','old-session','/tmp',?,'starting',1000)`).run('a'.repeat(64));
+    VALUES ('main','claude',NULL,'heya-main-old','old-pane','old-session','/tmp',?,'starting',1000)`).run('a'.repeat(64));
   const before = f.store.currentAgentSession('main')!;
   const old = f.store.currentAgentSession('main')!;
   assert.ok(!f.store.db.prepare('PRAGMA table_info(agent_sessions)').all().some(row => ['workspaceId', 'terminalId', 'startGen'].includes(String(row.name))));
@@ -345,7 +345,7 @@ test('rotating session tokens validates hashes, preserves identity and persists 
     assert.deepEqual(store.currentAgentSession('main'), row);
   }
   assert.throws(() => store.rotateAgentSessionToken(999, tokenHash), /not found/);
-  const other = session(store, 'other', 'pal-other');
+  const other = session(store, 'other', 'heya-other');
   assert.throws(() => store.rotateAgentSessionToken(row.id, other.tokenHash), /UNIQUE constraint/);
   store.rotateAgentSessionToken(row.id, tokenHash);
   assert.equal(store.agentSessionByTokenHash(row.tokenHash), undefined);

@@ -1356,18 +1356,18 @@ func (msgs Messages) HeyaHostInstallKeyMismatch() string {
 	return Catalog.Format(msgs.locale, "heyaHostInstallKeyMismatch", nil)
 }
 
-// HeyaHostInstallRecordMismatch says "Windows 安装记录与当前 SID 或 PAL_HOME 不匹配"
+// HeyaHostInstallRecordMismatch says "Windows 安装记录与当前 SID 或 HEYA_HOME 不匹配"
 // in the language the app shows.
 //
 // HeyaHost: The Windows installation record does not match the current SID
-// or PAL_HOME
+// or HEYA_HOME
 func HeyaHostInstallRecordMismatch() string { return In(i18n.Locale()).HeyaHostInstallRecordMismatch() }
 
-// HeyaHostInstallRecordMismatch says "Windows 安装记录与当前 SID 或 PAL_HOME 不匹配"
+// HeyaHostInstallRecordMismatch says "Windows 安装记录与当前 SID 或 HEYA_HOME 不匹配"
 // in the language of msgs.
 //
 // HeyaHost: The Windows installation record does not match the current SID
-// or PAL_HOME
+// or HEYA_HOME
 func (msgs Messages) HeyaHostInstallRecordMismatch() string {
 	return Catalog.Format(msgs.locale, "heyaHostInstallRecordMismatch", nil)
 }
@@ -1728,18 +1728,18 @@ func (msgs Messages) DoctorRunning() string {
 	return Catalog.Format(msgs.locale, "doctorRunning", nil)
 }
 
-// DoctorOldPal says "Heya 还没更新，更新后再体检。"
+// DoctorOldHeya says "Heya 还没更新，更新后再体检。"
 // in the language the app shows.
 //
-// doctor：oldPal
-func DoctorOldPal() string { return In(i18n.Locale()).DoctorOldPal() }
+// doctor：oldHeya
+func DoctorOldHeya() string { return In(i18n.Locale()).DoctorOldHeya() }
 
-// DoctorOldPal says "Heya 还没更新，更新后再体检。"
+// DoctorOldHeya says "Heya 还没更新，更新后再体检。"
 // in the language of msgs.
 //
-// doctor：oldPal
-func (msgs Messages) DoctorOldPal() string {
-	return Catalog.Format(msgs.locale, "doctorOldPal", nil)
+// doctor：oldHeya
+func (msgs Messages) DoctorOldHeya() string {
+	return Catalog.Format(msgs.locale, "doctorOldHeya", nil)
 }
 
 // DoctorFailed says "体检没跑成：{detail}"
@@ -6653,7 +6653,7 @@ func (msgs Messages) ActionRequestFailed(value int) string {
 // ActionRequestRefused says "Heya 没接住（{status}：{code}）"
 // in the language the app shows.
 //
-// Heya: a request pal refused with a code this version cannot explain yet;
+// Heya: a request heya refused with a code this version cannot explain yet;
 // the code says which check it was.
 func ActionRequestRefused(status int, code string) string {
 	return In(i18n.Locale()).ActionRequestRefused(status, code)
@@ -6662,7 +6662,7 @@ func ActionRequestRefused(status int, code string) string {
 // ActionRequestRefused says "Heya 没接住（{status}：{code}）"
 // in the language of msgs.
 //
-// Heya: a request pal refused with a code this version cannot explain yet;
+// Heya: a request heya refused with a code this version cannot explain yet;
 // the code says which check it was.
 func (msgs Messages) ActionRequestRefused(status int, code string) string {
 	return Catalog.Format(msgs.locale, "actionRequestRefused", map[string]any{"status": status, "code": code})
@@ -33905,7 +33905,7 @@ func (msgs Messages) AiUsageBalanceUnreadable() string {
 // AiUsageBalancesReading says "正在读余额…"
 // in the language the app shows.
 //
-// 设置 → AI → 用量：pal
+// 设置 → AI → 用量：heya
 // 还在后台读余额、还没有余额项时（第一次打开），几秒后会再拉（
 // 第⑤步）
 func AiUsageBalancesReading() string { return In(i18n.Locale()).AiUsageBalancesReading() }
@@ -33913,7 +33913,7 @@ func AiUsageBalancesReading() string { return In(i18n.Locale()).AiUsageBalancesR
 // AiUsageBalancesReading says "正在读余额…"
 // in the language of msgs.
 //
-// 设置 → AI → 用量：pal
+// 设置 → AI → 用量：heya
 // 还在后台读余额、还没有余额项时（第一次打开），几秒后会再拉（
 // 第⑤步）
 func (msgs Messages) AiUsageBalancesReading() string {
@@ -36877,14 +36877,14 @@ func (msgs Messages) SettingsToolboxEvery() string {
 // HighlightsPartsNoOutputs says "要处理 · 今天"
 // in the language the app shows.
 //
-// 左栏要事行副标题：没有成果页的机器（不在 pal
+// 左栏要事行副标题：没有成果页的机器（不在 heya
 // 本机）
 func HighlightsPartsNoOutputs() string { return In(i18n.Locale()).HighlightsPartsNoOutputs() }
 
 // HighlightsPartsNoOutputs says "要处理 · 今天"
 // in the language of msgs.
 //
-// 左栏要事行副标题：没有成果页的机器（不在 pal
+// 左栏要事行副标题：没有成果页的机器（不在 heya
 // 本机）
 func (msgs Messages) HighlightsPartsNoOutputs() string {
 	return Catalog.Format(msgs.locale, "highlightsPartsNoOutputs", nil)
@@ -36999,8 +36999,8 @@ func (msgs Messages) ModelPickerFirstSource(source string) string {
 // CloudAccountRemovedAnswered says "这条通知已失效，已按你的选择移除「{name}」"
 // in the language the app shows.
 //
-// 新设备通知：pal 已不认这条通知（另一个 Heya
-// 先答了，或这台 pal
+// 新设备通知：heya 已不认这条通知（另一个 Heya
+// 先答了，或这台 heya
 // 不在账号里），这边点移除照样从账号移除
 func CloudAccountRemovedAnswered(name string) string {
 	return In(i18n.Locale()).CloudAccountRemovedAnswered(name)
@@ -37009,8 +37009,8 @@ func CloudAccountRemovedAnswered(name string) string {
 // CloudAccountRemovedAnswered says "这条通知已失效，已按你的选择移除「{name}」"
 // in the language of msgs.
 //
-// 新设备通知：pal 已不认这条通知（另一个 Heya
-// 先答了，或这台 pal
+// 新设备通知：heya 已不认这条通知（另一个 Heya
+// 先答了，或这台 heya
 // 不在账号里），这边点移除照样从账号移除
 func (msgs Messages) CloudAccountRemovedAnswered(name string) string {
 	return Catalog.Format(msgs.locale, "cloudAccountRemovedAnswered", map[string]any{"name": name})

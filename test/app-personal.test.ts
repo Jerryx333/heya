@@ -14,8 +14,8 @@ import { neutralize } from '../src/agent/provenance.ts';
 import { settingsRev } from '../src/store/settings-rev.ts';
 import { personaText } from '../src/agent/persona.ts';
 function fixture(t: TestContext, active = true, managed = false) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-team-')), previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), now = 1000000;
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-team-')), previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), now = 1000000;
   const app = new AppChannel({ callNameManaged: managed, store, config: { port: 0 }, now: () => now, log() {} });
   writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] }, discord: { transport: 'file', ownerUserId: 'owner', inbox: join(home, 'in'), outbox: join(home, 'out') }, agent: { kind: 'claude', runtime: 'hc', personal: join(home, 'persona') } }));
   const key = deviceKey(), device = 'd'.repeat(22);
@@ -24,7 +24,7 @@ function fixture(t: TestContext, active = true, managed = false) {
   if (active) store.setAppDeviceStatus(device, 'active');
   const internals = app as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
-  t.after(() => { app.stop(); configurePersonal({}, home); store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(() => { app.stop(); configurePersonal({}, home); store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   async function call(method: string, pathname: string, body?: unknown, remoteAddress = '127.0.0.1', forwarded = false, signed = true) {
     const text = body === undefined ? '' : JSON.stringify(body); let result!: { status: number; body: any };
     const response = { json(status: number, body: unknown) { result = { status, body }; }, error(status: number, error: string) { result = { status, body: { error } }; } } as AppResponse;
@@ -61,7 +61,7 @@ test('habits read/write and call name validated, persisted and activated without
   assert.equal(callName(), '小林'); assert.match(personaText('/repo'), /小林的个人助手/);
   assert.equal(personalDirectory(), join(f.home, 'persona'));
   assert.equal(JSON.parse(readFileSync(join(f.home, 'config.json'), 'utf8')).agent.callName, '小林');
-  for (const value of ['a\nb', '[pal]', 'a b', 'pal', 'x'.repeat(41), 12, null]) assert.equal((await f.call('PUT', name, { callName: value })).status, 400);
+  for (const value of ['a\nb', '[heya]', 'a b', 'heya', 'x'.repeat(41), 12, null]) assert.equal((await f.call('PUT', name, { callName: value })).status, 400);
   assert.equal(callName(), '小林');
   assert.equal((await f.call('PUT', name, { callName: '' })).status, 200); assert.equal(callName(), '用户');
   assert.ok(!Object.hasOwn(JSON.parse(readFileSync(join(f.home, 'config.json'), 'utf8')).agent, 'callName'));
@@ -104,7 +104,7 @@ test('broken habits are reported and preserved by App, errors explain invalid na
     assert.equal((await f.call('PUT', '/api/settings/habits', { text: 'b', base: habitsBase('') })).body.error, 'habits-invalid');
     assert.deepEqual(readFileSync(path), raw);
   }
-  for (const [callName, code] of [['x'.repeat(41), 'call-name-too-long'], ['a b', 'call-name-invalid'], ['[a]', 'call-name-invalid'], ['pal', 'call-name-reserved']]) {
+  for (const [callName, code] of [['x'.repeat(41), 'call-name-too-long'], ['a b', 'call-name-invalid'], ['[a]', 'call-name-invalid'], ['heya', 'call-name-reserved']]) {
     assert.equal((await f.call('PUT', '/api/settings/call-name', { callName })).body.error, code);
   }
 });

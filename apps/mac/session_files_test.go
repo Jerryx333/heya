@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 )
 
 func TestSessionFilesAreSavedAndPruned(t *testing.T) {

@@ -114,12 +114,12 @@ export function scheduleCause(store: Store, logical = 'main'): { ownerWords: str
   return { ownerWords: owner ? clip(redact(owner), 300) : null,
     source: provenance && provenance.kind !== 'owner' ? provenanceLabel(provenance) : '系统消息' };
 }
-export function scheduleMessage(add: ScheduleAdd, cause: ReturnType<typeof scheduleCause>, timezone: string, now: number, minutes: number | undefined, why?: string, who = 'pal'): string {
+export function scheduleMessage(add: ScheduleAdd, cause: ReturnType<typeof scheduleCause>, timezone: string, now: number, minutes: number | undefined, why?: string, who = 'heya'): string {
   const when = 'after' in add.rule ? `${scheduleRuleText(add.rule)}，只跑一次` : `${scheduleRuleText(add.rule)}，下一次是 ${nextSchedule(add.rule, timezone, now)}（${timezone}）`;
   return `${who} 想排一个定时事项 #?：${redact(add.title)}\n时间：${when}\n到点要做：${clip(redact(add.prompt), 1500)}${Array.from(redact(add.prompt)).length > 1500 ? '（后文省略）' : ''}${add.until ? `\n盯到：${redact(add.until)}；最多 ${add.days} 天` : ""}\n起因：${cause.ownerWords === null ? `这一轮不是${callName()}发起的（来自 ${cause.source}）` : `${callName()}原话「${cause.ownerWords}」`}\n${why ? `为什么要批：${why}\n` : ''}${minutes === undefined ? '审批不过期。' : `${minutes} 分钟内有效，过期算不同意。`}点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。`;
 }
 export const scheduleRefused = (expired: boolean, reason?: string) => `${callName()}没同意排这个定时事项${expired ? `（审批过期，${callName()}没有回复）` : ''}，没有创建。${reason ? `${callName()}的理由（${callName()}的原话）：${redact(reason)}。` : ''}不要换写法或换工具去排；需要的话用文字问${callName()}。`;
-// What each run of a schedule pal set is told about its result: a problem
+// What each run of a schedule heya set is told about its result: a problem
 // goes to 待处理 on Heya's 要事 page when the reply's (in a task: the report's) first line
 // says so (src/store/categories.ts flagsProblem); else it is a digest, or a record line.
 export function deliverAgentSchedules(store: Store, timezone: string, now: Date): number {
@@ -145,7 +145,7 @@ export function deliverAgentSchedules(store: Store, timezone: string, now: Date)
       if (!on(local) || !timeReached(local.time, time)) continue;
     }
     const job = stamp({ kind: 'later', id: row.id }, `排于 ${wall(row.createdAt, timezone)}。${callName()}当时的原话：${row.ownerWords === null ? `排的时候不是${callName()}发起的` : `「${row.ownerWords}」`}。${late}\n到点要做的事：${row.prompt}`, row.title);
-    const content = `${job}\n${row.until ? `盯到什么为止：${row.until}。本轮结束前执行 pal schedule result later:${row.id}:${local.date} unchanged|changed|found <说明>（三选一：没变化/有新情况/盯到了）。found 的说明必须含链接或「原文摘录：…」。漏报按有新情况处理。` : TASK_JOB_NOTE}`;
+    const content = `${job}\n${row.until ? `盯到什么为止：${row.until}。本轮结束前执行 heya schedule result later:${row.id}:${local.date} unchanged|changed|found <说明>（三选一：没变化/有新情况/盯到了）。found 的说明必须含链接或「原文摘录：…」。漏报按有新情况处理。` : TASK_JOB_NOTE}`;
     // Used only when the task that set it is no longer open (store.deliverAgentSchedule).
     const task = row.task == null ? undefined : `#${row.task} ${store.agentTask(row.task)?.title ?? ''}`.trim();
     const main = task && `${content}\n（这条原是任务 ${task} 排的，任务已关，转来主会话。）`;
@@ -177,7 +177,7 @@ export function afterDone(store: Store, id: number, since: number, now: number):
   return running ? undefined : 'reported';
 }
 
-// 「至 23:59」today, 「至 2026-10-31 00:00」otherwise (the dispatch switch's end, router's [pal 设置] line).
+// 「至 23:59」today, 「至 2026-10-31 00:00」otherwise (the dispatch switch's end, router's [heya 设置] line).
 export function untilText(until: number | null, timezone: string | undefined, now: number): string {
   if (until === null) return `直到${callName()}打开`;
   const zone = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;

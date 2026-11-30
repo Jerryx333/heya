@@ -14,7 +14,7 @@ extension ChatModel {
         return display
     }
 
-    /// Commands (`/stop`, `/status`) do not count: they are not the next thing for pal to do.
+    /// Commands (`/stop`, `/status`) do not count: they are not the next thing for heya to do.
     private func ownerWroteAfter(_ endedAt: Int64?) -> Bool {
         if queue.items.contains(where: { $0.failure == nil && !$0.isCommand }) || queue.delivered.contains(where: { !$0.message.isCommand }) {
             return true

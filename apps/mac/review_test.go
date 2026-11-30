@@ -3,36 +3,36 @@ package main
 import (
 	"context"
 	"fmt"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"reflect"
 	"slices"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // testReview is the review routes of testAPI. Unless local is set they
-// answer 403 local-only, as for a Mac that reaches pal through the tunnel,
+// answer 403 local-only, as for a Mac that reaches heya through the tunnel,
 // so the other view tests never see the Review group.
 type testReview struct {
 	local  bool
-	todos  []palapi.Todo
+	todos  []heyaapi.Todo
 	closes []string
-	// info empty answers 404 not-found, as an older pal does.
-	info     palapi.ReviewInfo
-	search   palapi.ReviewSearch
+	// info empty answers 404 not-found, as an older heya does.
+	info     heyaapi.ReviewInfo
+	search   heyaapi.ReviewSearch
 	searches []string
 	// searchErr fails every search with it.
 	searchErr error
-	projects  []palapi.Project
-	saved     []palapi.Project
+	projects  []heyaapi.Project
+	saved     []heyaapi.Project
 	deleted   []string
 	// DescribeProject calls as path:name.
 	described []string
 	// research is the reports with their bodies; saves as slug:title:question:body,
 	// removals and new questions as they came. researchFail answers that code.
-	research        []palapi.ResearchReport
+	research        []heyaapi.ResearchReport
 	researchSaved   []string
 	researchDeleted []string
 	researchStarted []string
@@ -41,36 +41,36 @@ type testReview struct {
 	// published report's delete or unpublish answers researchTakedown (OK and
 	// Deployed set); a publish is live unless researchNotLive.
 	researchActions  []string
-	researchTakedown palapi.ResearchTakedown
+	researchTakedown heyaapi.ResearchTakedown
 	researchNotLive  bool
 	// github is the daily picks, newest first; githubReads counts the reads.
-	github      []palapi.GitHubDay
+	github      []heyaapi.GitHubDay
 	githubReads int
 	// toolkit is the last check of the tool family; toolkitReads counts the reads.
-	toolkit      palapi.Toolkit
+	toolkit      heyaapi.Toolkit
 	toolkitReads int
-	// pages is what the to-do list says of the optional pages (nil: an older pal).
+	// pages is what the to-do list says of the optional pages (nil: an older heya).
 	pages []string
 	// outputs is the files tasks made; outputsReads counts the reads.
-	outputs      []palapi.Output
+	outputs      []heyaapi.Output
 	outputsReads int
 }
 
-var localOnlyErr = &palapi.Error{Status: 403, Code: "local-only"}
+var localOnlyErr = &heyaapi.Error{Status: 403, Code: "local-only"}
 
-func (f *testAPI) Todos(context.Context) (palapi.TodoList, error) {
+func (f *testAPI) Todos(context.Context) (heyaapi.TodoList, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.review.local {
-		return palapi.TodoList{}, localOnlyErr
+		return heyaapi.TodoList{}, localOnlyErr
 	}
-	return palapi.TodoList{Items: append([]palapi.Todo(nil), f.review.todos...), Pages: slices.Clone(f.review.pages)}, nil
+	return heyaapi.TodoList{Items: append([]heyaapi.Todo(nil), f.review.todos...), Pages: slices.Clone(f.review.pages)}, nil
 }
-func (f *testAPI) CloseTodo(_ context.Context, id int64, note string) (palapi.Todo, error) {
+func (f *testAPI) CloseTodo(_ context.Context, id int64, note string) (heyaapi.Todo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.review.local {
-		return palapi.Todo{}, localOnlyErr
+		return heyaapi.Todo{}, localOnlyErr
 	}
 	f.review.closes = append(f.review.closes, fmt.Sprintf("%d:%s", id, note))
 	for i, item := range f.review.todos {
@@ -79,37 +79,37 @@ func (f *testAPI) CloseTodo(_ context.Context, id int64, note string) (palapi.To
 			return f.review.todos[i], nil
 		}
 	}
-	return palapi.Todo{}, &palapi.Error{Status: 404, Code: "not-found"}
+	return heyaapi.Todo{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 }
-func (f *testAPI) SearchReview(_ context.Context, query string, days int) (palapi.ReviewSearch, error) {
+func (f *testAPI) SearchReview(_ context.Context, query string, days int) (heyaapi.ReviewSearch, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.review.local {
-		return palapi.ReviewSearch{}, localOnlyErr
+		return heyaapi.ReviewSearch{}, localOnlyErr
 	}
 	f.review.searches = append(f.review.searches, fmt.Sprintf("%s:%d", query, days))
 	return f.review.search, f.review.searchErr
 }
-func (f *testAPI) ReviewInfo(context.Context) (palapi.ReviewInfo, error) {
+func (f *testAPI) ReviewInfo(context.Context) (heyaapi.ReviewInfo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.review.local {
-		return palapi.ReviewInfo{}, localOnlyErr
+		return heyaapi.ReviewInfo{}, localOnlyErr
 	}
 	if f.review.info.At == "" {
-		return palapi.ReviewInfo{}, &palapi.Error{Status: 404, Code: "not-found"}
+		return heyaapi.ReviewInfo{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 	}
 	return f.review.info, nil
 }
-func (f *testAPI) Projects(context.Context, string) ([]palapi.Project, error) {
+func (f *testAPI) Projects(context.Context, string) ([]heyaapi.Project, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.review.local {
 		return nil, localOnlyErr
 	}
-	return append([]palapi.Project(nil), f.review.projects...), nil
+	return append([]heyaapi.Project(nil), f.review.projects...), nil
 }
-func (f *testAPI) SaveProject(_ context.Context, project palapi.Project) (palapi.Project, error) {
+func (f *testAPI) SaveProject(_ context.Context, project heyaapi.Project) (heyaapi.Project, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.saved = append(f.review.saved, project)
@@ -127,7 +127,7 @@ func (f *testAPI) DescribeProject(_ context.Context, path, name string, again bo
 	defer f.mu.Unlock()
 	f.review.described = append(f.review.described, fmt.Sprintf("%s:%s:%v", path, name, again))
 	if path == "/missing" {
-		return 0, &palapi.Error{Status: 400, Code: "cwd"}
+		return 0, &heyaapi.Error{Status: 400, Code: "cwd"}
 	}
 	return 7, nil
 }
@@ -135,7 +135,7 @@ func (f *testAPI) DeleteProject(_ context.Context, path string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.deleted = append(f.review.deleted, path)
-	next := []palapi.Project{}
+	next := []heyaapi.Project{}
 	for _, project := range f.review.projects {
 		if project.Path != path {
 			next = append(next, project)
@@ -156,7 +156,7 @@ func TestReviewHiddenThroughTheTunnel(t *testing.T) {
 }
 
 func TestReviewTodos(t *testing.T) {
-	api := &testAPI{review: testReview{local: true, todos: []palapi.Todo{
+	api := &testAPI{review: testReview{local: true, todos: []heyaapi.Todo{
 		{ID: 1, Title: "合并任务", Detail: "第一行\n第二行", Origin: "mac-a 工作记录 2026-10-24", CreatedAt: at(-60)},
 		{ID: 2, Title: "查卡片", Detail: "详情", Origin: "mac-b 工作记录 2026-10-24", CreatedAt: at(-60)},
 		{ID: 3, Title: "早做完的", Detail: "x", Origin: "mac-a 工作记录 2026-10-23", CreatedAt: at(-120), ClosedAt: at(-30), CloseNote: "核过了"},
@@ -200,16 +200,16 @@ func TestReviewTodos(t *testing.T) {
 	mustLabel(t, tt, "2 项待办 · 最近 7 天关闭的显示为灰色")
 }
 
-// The work records' note (⌘K's 工作记录 tip) names pal's Macs and collection time, and speaks in
-// general until pal has said them (an older pal never does).
+// The work records' note (⌘K's 工作记录 tip) names heya's Macs and collection time, and speaks in
+// general until heya has said them (an older heya never does).
 func TestSearchHint(t *testing.T) {
 	for _, c := range []struct {
-		info palapi.ReviewInfo
+		info heyaapi.ReviewInfo
 		want string
 	}{
-		{palapi.ReviewInfo{}, "搜索你的 Mac上你问 Claude Code 和 Codex 的事。\n今天的记录明天早上就能搜到。"},
-		{palapi.ReviewInfo{Machines: []string{"mac-a"}, At: "04:30"}, "搜索mac-a上你问 Claude Code 和 Codex 的事。\n今天的记录明天 04:30 后就能搜到。"},
-		{palapi.ReviewInfo{Machines: []string{"a", "b", "c"}, At: "05:10"}, "搜索a、b 和 c上你问 Claude Code 和 Codex 的事。\n今天的记录明天 05:10 后就能搜到。"},
+		{heyaapi.ReviewInfo{}, "搜索你的 Mac上你问 Claude Code 和 Codex 的事。\n今天的记录明天早上就能搜到。"},
+		{heyaapi.ReviewInfo{Machines: []string{"mac-a"}, At: "04:30"}, "搜索mac-a上你问 Claude Code 和 Codex 的事。\n今天的记录明天 04:30 后就能搜到。"},
+		{heyaapi.ReviewInfo{Machines: []string{"a", "b", "c"}, At: "05:10"}, "搜索a、b 和 c上你问 Claude Code 和 Codex 的事。\n今天的记录明天 05:10 后就能搜到。"},
 	} {
 		if got := searchHint(c.info); got != c.want {
 			t.Errorf("%v: %q", c.info, got)
@@ -218,7 +218,7 @@ func TestSearchHint(t *testing.T) {
 }
 
 func TestReviewProjectsPage(t *testing.T) {
-	api := &testAPI{review: testReview{local: true, projects: []palapi.Project{
+	api := &testAPI{review: testReview{local: true, projects: []heyaapi.Project{
 		{Path: "~/code/rereel", Name: "rereel", Summary: "视频采集\n第二行", CreatedAt: at(-100), UpdatedAt: at(-50)},
 		{Path: "~/code/old", Name: "old", Summary: "旧的"},
 	}}}
@@ -263,7 +263,7 @@ func TestReviewProjectsPage(t *testing.T) {
 }
 
 func TestReviewProjectsAdd(t *testing.T) {
-	api := &testAPI{review: testReview{local: true, projects: []palapi.Project{{Path: "~/code/old", Name: "old", Summary: "旧的"}}}}
+	api := &testAPI{review: testReview{local: true, projects: []heyaapi.Project{{Path: "~/code/old", Name: "old", Summary: "旧的"}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.waitUntil(t, "to-dos", func(s appstate.Snapshot) bool { return s.Review.Ready })
@@ -271,7 +271,7 @@ func TestReviewProjectsAdd(t *testing.T) {
 	openAchievement(t, tt, "项目")
 	h.waitUntil(t, "projects", func(s appstate.Snapshot) bool { return s.Review.ProjectsReady })
 	tt.Frame()
-	// Add is one click: the folder dialog, then straight to pal. Cancelling does nothing.
+	// Add is one click: the folder dialog, then straight to heya. Cancelling does nothing.
 	folder := ""
 	h.a.pickFolder = func(string, string) string { return folder }
 	mustClick(t, tt, "添加")
@@ -292,14 +292,14 @@ func TestReviewProjectsAdd(t *testing.T) {
 		t.Fatal(h.a.projects.ErrorText(), api.review.described)
 	}
 	// The task's report reads the cards again and ends the watch.
-	h.a.projects.WatchTask([]palapi.Task{{ID: 6, ReportedAt: 1}, {ID: 7, Status: "running"}})
+	h.a.projects.WatchTask([]heyaapi.Task{{ID: 6, ReportedAt: 1}, {ID: 7, Status: "running"}})
 	if h.a.projects.PendingTask() != 7 {
 		t.Fatal("stopped watching before the report")
 	}
 	api.mu.Lock()
-	api.review.projects = append(api.review.projects, palapi.Project{Path: "~/code/new", Name: "新项目", Summary: "AI 写的说明"})
+	api.review.projects = append(api.review.projects, heyaapi.Project{Path: "~/code/new", Name: "新项目", Summary: "AI 写的说明"})
 	api.mu.Unlock()
-	h.a.projects.WatchTask([]palapi.Task{{ID: 7, Status: "idle", ReportedAt: 99}})
+	h.a.projects.WatchTask([]heyaapi.Task{{ID: 7, Status: "idle", ReportedAt: 99}})
 	h.waitUntil(t, "read again", func(s appstate.Snapshot) bool { return len(s.Review.Projects) == 2 })
 	if h.a.projects.PendingTask() != 0 {
 		t.Fatal("still watching")

@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-@testable import Pal
+@testable import Heya
 
 final class TaskTopBarTests: XCTestCase {
     func testFirstMeasuredHeightCorrectsFallbackWithoutAnimation() {

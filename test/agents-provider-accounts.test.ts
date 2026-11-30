@@ -20,7 +20,7 @@ const opus = { id: 'opus', label: 'opus', allowDefaultEffort: true, efforts };
 const gpt = ['GPT-6-Astra', 'GPT-6.1-Sol', 'GPT-6-Sol', 'GPT-6-Luna'].map(label => ({ id: label.toLowerCase(), label, maker: 'openai', efforts: [...efforts, 'ultra'] }));
 
 function fixture(t: { after(fn: () => void): void }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-provider-accounts-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-provider-accounts-')), store = new Store(join(home, 'heya.db'));
   const work = join(home, 'codex-work'); mkdirSync(work); writeFileSync(join(work, 'auth.json'), JSON.stringify({ tokens: { account_id: 'fixture-work' } }));
   const codexHome = process.env.CODEX_HOME; process.env.CODEX_HOME = join(home, 'codex-own'); // no auth.json: signed out
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (codexHome === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = codexHome; });
@@ -90,5 +90,5 @@ test('quota only where it is surely the 号’s: Claude’s own login; never Cod
   assert.deepEqual(list.slice(1).map(a => a.quota), list.slice(1).map(() => undefined));
   assert.equal(list[4]!.signedIn, false);
   assert.equal(list[5]!.signedIn, true);
-  assert.equal(list[0]!.signedIn, null, 'Claude keeps its sign-in in the keychain: pal cannot tell');
+  assert.equal(list[0]!.signedIn, null, 'Claude keeps its sign-in in the keychain: heya cannot tell');
 });

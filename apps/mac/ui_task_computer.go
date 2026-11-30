@@ -5,14 +5,14 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
-// computerChip is New task's 电脑: Auto lets pal hand the
-// task to the idlest computer; the Mac pal runs on, or another of the
+// computerChip is New task's 电脑: Auto lets heya hand the
+// task to the idlest computer; the Mac heya runs on, or another of the
 // account's, keeps it there, and a start that one cannot take fails saying
 // why. The list is Settings → 设备's (GET /api/computers), read while the
 // page is drawn; with no other computer there is nothing to pick, no chip.
@@ -69,14 +69,14 @@ func (a *App) hostName() string {
 }
 
 // taskComputer is the computer the new task asks for: the pick as made, even
-// when that computer has gone from the list since. pal then refuses the start
+// when that computer has gone from the list since. heya then refuses the start
 // saying so; turning it into Auto would hand the task to another computer
 // unasked (codex-sol review).
 func (a *App) taskComputer() string { return a.newComputer }
 
-// peerComputers are the ones pal can hand a task to (mode "peer").
-func peerComputers(list []palapi.Computer) []palapi.Computer {
-	var peers []palapi.Computer
+// peerComputers are the ones heya can hand a task to (mode "peer").
+func peerComputers(list []heyaapi.Computer) []heyaapi.Computer {
+	var peers []heyaapi.Computer
 	for _, computer := range list {
 		if computer.Mode == "peer" {
 			peers = append(peers, computer)
@@ -87,7 +87,7 @@ func peerComputers(list []palapi.Computer) []palapi.Computer {
 
 // computerLabel is what the chip says: Auto, the host, or the computer picked
 // (by the name it had when picked, if it has gone from the list since).
-func computerLabel(pick, host, picked string, peers []palapi.Computer) string {
+func computerLabel(pick, host, picked string, peers []heyaapi.Computer) string {
 	switch pick {
 	case "":
 		return locales.TasksComputerAuto()
@@ -103,7 +103,7 @@ func computerLabel(pick, host, picked string, peers []palapi.Computer) string {
 }
 
 // computerNote says why one may not take a task: offline, or every slot taken.
-func computerNote(computer palapi.Computer) string {
+func computerNote(computer heyaapi.Computer) string {
 	if computer.Reading == nil {
 		return locales.TasksComputerOffline()
 	}

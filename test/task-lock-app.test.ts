@@ -1,4 +1,4 @@
-// Locked tasks in Heya's API: what a lock offers, the lock on the task, no 「交给 pal」,
+// Locked tasks in Heya's API: what a lock offers, the lock on the task, no 「交给 heya」,
 // no move to a seat outside it.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,12 +24,12 @@ const seats: SeatTable = {
 };
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-lock-app-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), now = 1_000_000;
+  const home = mkdtempSync(join(tmpdir(), 'heya-lock-app-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), now = 1_000_000;
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, seats, mainSeat: 'claude-opus', seatRoles: { write: ['codex', 'qoder'], review: [], draft: [] },
     taskData: () => taskData(store.agentTasksSince(0)),
-    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], palHome: home, destination: () => 'app', poke: () => {} } });
+    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], heyaHome: home, destination: () => 'app', poke: () => {} } });
   const key = deviceKey(), device = 'l'.repeat(22);
   store.createAppPairing(appCodeHash('code'), now + 1000, now);
   store.claimAppPairing(appCodeHash('code'), { id: device, name: 'mac', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
@@ -37,7 +37,7 @@ function fixture(t: TestContext) {
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
   t.after(() => { channel.stop(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const call = async (method: string, pathname: string, body?: unknown) => {
     const text = body === undefined ? '' : JSON.stringify(body);
     let result!: { status: number; body: any };
@@ -50,7 +50,7 @@ function fixture(t: TestContext) {
   return { home, store, call, now };
 }
 
-test('Heya: the lock offered, a locked task shown as locked, its report with no 「交给 pal」, no seat outside the lock', async t => {
+test('Heya: the lock offered, a locked task shown as locked, its report with no 「交给 heya」, no seat outside the lock', async t => {
   const f = fixture(t);
   assert.deepEqual(await f.call('GET', '/api/tasks/lock'), { status: 200, body: { notice: lockNotice(), makers: [
     { maker: 'deepseek', label: 'DeepSeek', lead: ['deepseek-lead'], dispatch: ['deepseek'] },
@@ -64,10 +64,10 @@ test('Heya: the lock offered, a locked task shown as locked, its report with no 
   const task = f.store.agentTask(id)!;
   assert.deepEqual((await f.call('GET', `/api/tasks/${id}`)).body.task.locked, { makers: ['deepseek'] });
   assert.equal((await f.call('GET', `/api/tasks/${plain}`)).body.task.locked, undefined);
-  const command = "pal schedule add --title x --daily 09:00 'y'";
-  f.store.reportAgentTask('lock-r1', [`task:${id}:1`], id, taskReportText(task, 'report', `做完了。\n\n交给 pal：\n\`\`\`bash\n${command}\n\`\`\``), 'answered', f.now + 1);
+  const command = "heya schedule add --title x --daily 09:00 'y'";
+  f.store.reportAgentTask('lock-r1', [`task:${id}:1`], id, taskReportText(task, 'report', `做完了。\n\n交给 heya：\n\`\`\`bash\n${command}\n\`\`\``), 'answered', f.now + 1);
   const report = (await f.call('GET', `/api/tasks/${id}`)).body.timeline.find((row: { kind: string }) => row.kind === 'report');
-  assert.equal(report.handoff, undefined, 'no 「交给 pal」 on a locked task');
+  assert.equal(report.handoff, undefined, 'no 「交给 heya」 on a locked task');
   assert.deepEqual(await f.call('POST', '/api/messages', { clientId: randomUUID(), text: 'x', handoff: { task: id, ref: report.ref } }), { status: 409, body: { error: 'locked' } });
   assert.deepEqual(await f.call('PUT', `/api/tasks/${id}/seat`, { seat: 'codex' }), { status: 400, body: { error: 'lock-seat' } });
   assert.equal((await f.call('PUT', `/api/tasks/${plain}/seat`, { seat: 'claude-opus' })).status, 200, 'an ordinary task moves as before');

@@ -22,7 +22,7 @@ function raw(n: number): RawEvent {
 }
 
 function pair(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-triage-duty-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-triage-duty-'));
   const stores = [new Store(join(home, 'a.db')), new Store(join(home, 'b.db'))];
   for (const store of stores) store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { for (const s of stores) s.close(); rmSync(home, { recursive: true, force: true }); });
@@ -206,7 +206,7 @@ test('t8: A → B → A handover advances A’s unprocessed row without a mirror
 });
 
 test('the duty default may name this Mac by the name the others reach it back by (example-mac-a is not its host name)', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-triage-alias-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-triage-alias-'));
   const store = new Store(join(home, 'a.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const other: ComputerRow = { id: 'dev-B', name: 'example-userdeMacBook-Pro', mode: 'peer', lastOk: START };
@@ -220,7 +220,7 @@ test('the duty default may name this Mac by the name the others reach it back by
 });
 
 test('the duty computer mirrors only to computers whose status keeps a duty', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-triage-mirror-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-triage-mirror-'));
   const store = new Store(join(home, 'a.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const duty = { computer: 'dev-A', epoch: 0, at: 0 };

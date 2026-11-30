@@ -93,8 +93,8 @@ export function shortcutCli(args: string[], io: { out(line: string): void; err(l
     return 0;
   }
   if (!((action === 'set' && args.length === 3) || (action === 'reset' && args.length <= 2)))
-    return fail('用法 pal app shortcut list | set <id> <按键> | reset [<id>]');
-  if (id !== undefined && !definition(id)) return fail('未知快捷键 id，请先运行 pal app shortcut list');
+    return fail('用法 heya app shortcut list | set <id> <按键> | reset [<id>]');
+  if (id !== undefined && !definition(id)) return fail('未知快捷键 id，请先运行 heya app shortcut list');
   let next: Values = { ...values };
   try {
     if (action === 'reset' && id === undefined) next = {};

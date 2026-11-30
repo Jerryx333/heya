@@ -1,11 +1,11 @@
-// TUI popups of the agent sessions: which ones pal answers itself, and the
+// TUI popups of the agent sessions: which ones heya answers itself, and the
 // words the owner gets for the rest. Split out of session.ts.
 import { redact } from '../security/redact.ts';
 
 const RULE = /^\s*[─━═-]{8,}\s*$/;
 // How the owner takes over the agent's terminal, and leaves it again.
 export type Attach = { run: string; leave: string };
-const HERDR_ATTACH: Attach = { run: 'herdr session attach pal', leave: '从 herdr 分离' };
+const HERDR_ATTACH: Attach = { run: 'herdr session attach heya', leave: '从 herdr 分离' };
 const trustPopup = (screen: string) => /trust this folder/i.test(screen) && /Quick safety check|Accessing workspace|trust this directory/i.test(screen);
 
 // Task reports are read as ordinary messages in Heya, never as a terminal.
@@ -36,7 +36,7 @@ export function taskPopupNotice(screen: string, prompts: readonly string[], who:
 // itself, not even once the limit is back ( still sat on it after the reset). Only the menu as the last thing on the
 // screen counts, with its cursor on one option: the same words further up are output, an example or an answered
 // menu. A box of another kind (a command to approve, the folder trust) has no such option and is never this.
-// pal answers it with Esc, the menu's cancel: no option is chosen, so the paid one cannot be.
+// heya answers it with Esc, the menu's cancel: no option is chosen, so the paid one cannot be.
 // The notices  still say nothing of quota when the owner's own words carry the line, pasted in to ask about
 // it; the Esc and the end before a switch do not look at that (workbuddy 评审: every message the task ever got
 // counts there, so a task once asked about the menu would sit on a real one for good, and the worst a wrong Esc does
@@ -114,7 +114,7 @@ export function codexPopupKeys(screen: string): { kind: string; keys: string[] }
   return { kind: 'trust', keys: [...Array(Math.abs(destination - selected)).fill(destination > selected ? 'down' : 'up'), 'enter'] };
 }
 
-// The start popup pal answers for this Agent (docs/design/agent.md「启动弹窗自动处理」): Claude's folder trust
+// The start popup heya answers for this Agent (docs/design/agent.md「启动弹窗自动处理」): Claude's folder trust
 // (Yes) and external imports (No), codex's folder trust (Yes). A Task's start (session.ts handleBlocked) and the
 // checkup's real start (hc.ts startDoctor) both answer through this, so the checkup tests the same path.
 export function startPopupKeys(kind: string, screen: string): { kind: string; keys: string[] } | undefined {
@@ -137,13 +137,13 @@ export function codexModelRefused(screen: string, prompts: readonly string[] = [
 
 // A readable notice for a TUI popup: known popups are explained in words,
 // others are shown as a masked excerpt inside a code block.
-export function popupNotice(screen: string, prompts: readonly string[], who = 'pal ', attach: Attach = HERDR_ATTACH, kind = 'claude'): string {
+export function popupNotice(screen: string, prompts: readonly string[], who = 'heya ', attach: Attach = HERDR_ATTACH, kind = 'claude'): string {
   const agent = kind === 'codex' ? 'Codex' : kind === 'agy' ? 'Antigravity' : 'Claude';
   const handle = `请在本机终端运行 \`${attach.run}\` 处理，处理完${attach.leave}（不要退出 ${agent}）。`;
   const refused = kind === 'codex' ? codexModelRefused(screen, prompts) : undefined;
   if (refused !== undefined)
     return `${who}停住了，不是弹窗：Codex 用 ChatGPT 账号请求模型 ${refused} 被拒绝（model_not_found），发给它的消息都没做。多半是这台电脑上的 Codex 版本太旧（0.149.1 被拒过，0.160.0 和 0.166.0 正常），也可能是这个账号的套餐不含这个模型。请把 Codex 升到最新版，或在 Heya 设置里给这个 Agent 换一个模型，然后关掉这个任务、重新开一个。`;
-  // The main session's quota menu is closed by pal as a task's is: nothing for the owner to do at the terminal.
+  // The main session's quota menu is closed by heya as a task's is: nothing for the owner to do at the terminal.
   const quota = kind === 'claude' ? quotaTold(screen, prompts) : undefined;
   if (quota) return quotaNotice(who, quota);
   if (kind === 'codex' && codexTrustPopup(screen)) {

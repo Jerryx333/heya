@@ -13,7 +13,7 @@ import { seatCli } from '../src/seats/cli.ts';
 const MODEL = 'xhz/m';
 
 function sandbox(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-seat-concurrency-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-seat-concurrency-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const aiw = join(home, 'aiw-seats.json');
   const config = {
@@ -36,7 +36,7 @@ function sandbox(t: TestContext) {
   writeFileSync(join(home, 'agent-tools.json'), JSON.stringify({ version: 1, capabilities: ['tool-templates-v1'],
     tools: { 'agent-use': { kind: 'agent_use', provider: 'pi' }, codex: { kind: 'cli', adapter: 'codex' } } }));
   // A catalog machine's choices: the cutover is done and a main seat is chosen (readConfig checks both).
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   store.prepare("INSERT OR REPLACE INTO migration_state(key,value) VALUES('agent-catalog-cutover-v1','done')").run();
   store.prepare("INSERT OR REPLACE INTO agent_choice(key,value,rev) VALUES('main','codex/main:gpt-main',1)").run();
   // The seat's aiw name, as the owner's table has it beside the pick rows.
@@ -92,7 +92,7 @@ test('seat concurrency names the seat as an account seat or agent/account; refus
   refused('nope', 2);
 });
 
-test('pal seat concurrency and the seat switch work on a catalog machine with no seat table of its own', t => {
+test('heya seat concurrency and the seat switch work on a catalog machine with no seat table of its own', t => {
   const box = sandbox(t);
   const set = run(box.home, ['concurrency', 'xhz', '2']);
   assert.equal(set.code, 0, set.err);

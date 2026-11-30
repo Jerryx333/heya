@@ -1,7 +1,7 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
-/// Tasks pinned to the top of the list, shared with the Mac through pal.
+/// Tasks pinned to the top of the list, shared with the Mac through heya.
 final class PinTests: XCTestCase {
     func testPinnedOpenTasksListFirst() throws {
         let tasks = try APIClient.decode(TaskList.self, Data(#"""

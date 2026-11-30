@@ -9,10 +9,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // TestTaskBoardShots saves the subtasks board  for the owner to look
@@ -28,37 +28,37 @@ func TestTaskBoardShots(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	parent := palapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "pal", CreatedAt: at(-30), ReportedAt: at(-5),
+	parent := heyaapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Dir: "heya", CreatedAt: at(-30), ReportedAt: at(-5),
 		DisplayState: "waiting", Column: "you", ColumnReason: "card",
-		ChildNeeds:  []palapi.TaskChild{{ID: 909, Title: "上线验收", Reason: "card"}},
-		ChildCounts: &palapi.TaskChildCounts{You: 1, Running: 1, Waiting: 1, Done: 1, Total: 4}}
-	other := palapi.Task{ID: 901, Title: "整理周报", Status: "idle", Dir: "pal", CreatedAt: at(-40), ReportedAt: at(-12), DisplayState: "done"}
+		ChildNeeds:  []heyaapi.TaskChild{{ID: 909, Title: "上线验收", Reason: "card"}},
+		ChildCounts: &heyaapi.TaskChildCounts{You: 1, Running: 1, Waiting: 1, Done: 1, Total: 4}}
+	other := heyaapi.Task{ID: 901, Title: "整理周报", Status: "idle", Dir: "heya", CreatedAt: at(-40), ReportedAt: at(-12), DisplayState: "done"}
 	// The row shot needs a listed parent without a card of its own (a task with
 	// a card waits in Needs you as the card, not as its row).
-	rowTask := palapi.Task{ID: 894, Title: "跨机派单（本周）", Status: "idle", Dir: "pal", CreatedAt: at(-35), ReportedAt: at(-6), DisplayState: "done",
-		ChildCounts: &palapi.TaskChildCounts{You: 1, Running: 1, Waiting: 1, Done: 1, Total: 4}}
+	rowTask := heyaapi.Task{ID: 894, Title: "跨机派单（本周）", Status: "idle", Dir: "heya", CreatedAt: at(-35), ReportedAt: at(-6), DisplayState: "done",
+		ChildCounts: &heyaapi.TaskChildCounts{You: 1, Running: 1, Waiting: 1, Done: 1, Total: 4}}
 	detail := parent
-	detail.Children = []palapi.TaskChild{
-		{ID: 905, Title: "写测试", Column: "done", Reason: "done", Plan: &palapi.TaskChildPlan{Done: 3, Total: 3}},
-		{ID: 909, Title: "上线验收", Column: "you", Reason: "card", Plan: &palapi.TaskChildPlan{Done: 4, Total: 6}, Machine: "example-mac-b", LastActionAt: at(-6)},
-		{ID: 912, Title: "整理文档", Column: "running", Reason: "background", Plan: &palapi.TaskChildPlan{Done: 2, Total: 5},
+	detail.Children = []heyaapi.TaskChild{
+		{ID: 905, Title: "写测试", Column: "done", Reason: "done", Plan: &heyaapi.TaskChildPlan{Done: 3, Total: 3}},
+		{ID: 909, Title: "上线验收", Column: "you", Reason: "card", Plan: &heyaapi.TaskChildPlan{Done: 4, Total: 6}, Machine: "example-mac-b", LastActionAt: at(-6)},
+		{ID: 912, Title: "整理文档", Column: "running", Reason: "background", Plan: &heyaapi.TaskChildPlan{Done: 2, Total: 5},
 			Step: "改 README 的安装一节", Machine: "example-mac-a", LastActionAt: at(-18),
-			Background: []palapi.TaskBackground{{Kind: "agent", Label: "codex 复审", StartedAt: at(-3)}}},
-		{ID: 915, Title: "对账脚本", Column: "waiting", Reason: "scheduled", Plan: &palapi.TaskChildPlan{Done: 1, Total: 4},
+			Background: []heyaapi.TaskBackground{{Kind: "agent", Label: "codex 复审", StartedAt: at(-3)}}},
+		{ID: 915, Title: "对账脚本", Column: "waiting", Reason: "scheduled", Plan: &heyaapi.TaskChildPlan{Done: 1, Total: 4},
 			Step: "等写测试的结果", Machine: "example-mac-a", LastActionAt: at(-32)},
 	}
-	timeline := []palapi.TaskTimelineEntry{
-		{Kind: "pal", At: at(-33), Text: "把派单拆成四路：写测试、上线验收、整理文档、对账脚本，各自在跑，右边能看到每路做到哪。"},
+	timeline := []heyaapi.TaskTimelineEntry{
+		{Kind: "heya", At: at(-33), Text: "把派单拆成四路：写测试、上线验收、整理文档、对账脚本，各自在跑，右边能看到每路做到哪。"},
 		{Kind: "owner", At: at(-20), Text: "example-mac-b 那边换新版前先告诉我"},
 		{Kind: "report", At: at(-5), Text: "写测试那一路做完了：新加的 12 个测试都过了。上线验收要在 example-mac-b 上清掉旧的构建目录，等你批一条命令。"},
 	}
 	child, parentID := int64(909), int64(893)
-	card := palapi.PendingItem{Target: "approval", ID: "ap-child", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 907,
-		Approval: &palapi.Approval{ID: "ap-child", Tool: "Bash", Preview: "rm -rf build", ExpiresAt: at(30), Task: &child},
+	card := heyaapi.PendingItem{Target: "approval", ID: "ap-child", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 907,
+		Approval: &heyaapi.Approval{ID: "ap-child", Tool: "Bash", Preview: "rm -rf build", ExpiresAt: at(30), Task: &child},
 		Task:     &parentID, Child: &child}
-	api := &testAPI{tasks: []palapi.Task{parent, other, rowTask}, task: palapi.TaskDetail{Task: detail, Timeline: timeline},
-		pending: []palapi.PendingItem{card}, taskByID: map[int64]palapi.TaskDetail{
-			909: {Task: palapi.Task{ID: 909, Title: "上线验收", Status: "idle", Parent: 893}, Timeline: []palapi.TaskTimelineEntry{
+	api := &testAPI{tasks: []heyaapi.Task{parent, other, rowTask}, task: heyaapi.TaskDetail{Task: detail, Timeline: timeline},
+		pending: []heyaapi.PendingItem{card}, taskByID: map[int64]heyaapi.TaskDetail{
+			909: {Task: heyaapi.Task{ID: 909, Title: "上线验收", Status: "idle", Parent: 893}, Timeline: []heyaapi.TaskTimelineEntry{
 				{Kind: "owner", At: at(-20), Text: "换新版前先告诉我"},
 				{Kind: "report", At: at(-6), Text: "在 example-mac-b 上换新版，旧的构建目录要清掉，等你批。"},
 			}},
@@ -100,11 +100,11 @@ func TestTaskBoardShots(t *testing.T) {
 }
 
 func TestTaskNeedsYouRowNamesFailedChild(t *testing.T) {
-	parent := palapi.Task{ID: 893, Title: "跨机派单", Status: "running", DisplayState: "waiting",
+	parent := heyaapi.Task{ID: 893, Title: "跨机派单", Status: "running", DisplayState: "waiting",
 		Column: "you", ColumnReason: "error",
-		Activity: &palapi.TaskActivity{Kind: "you", Reason: "error", Why: "子任务 #909 出错了",
-			Who: &palapi.TaskActivityWho{ID: 909, Title: "上线验收"}}}
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{parent}}, true)
+		Activity: &heyaapi.TaskActivity{Kind: "you", Reason: "error", Why: "子任务 #909 出错了",
+			Who: &heyaapi.TaskActivityWho{ID: 909, Title: "上线验收"}}}
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{parent}}, true)
 	h.waitReady(t)
 	tt := ui.NewTester(h.a.mainView, 1280, 860)
 	tt.Frame()
@@ -120,9 +120,9 @@ func TestTaskNeedsYouRowNamesFailedChild(t *testing.T) {
 
 func TestTaskOwnerItem(t *testing.T) {
 	why := "请在手机上打开账户设置，进入设备管理，核对待授权设备名称、所在位置和发起时间，确认都与这一轮发出的请求一致后，再点本次授权。"
-	task := palapi.Task{ID: 893, Title: "核对设备授权", Status: "idle", Column: "you", ColumnReason: "do",
-		Activity: &palapi.TaskActivity{Kind: "you", Reason: "do", Why: why}}
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+	task := heyaapi.Task{ID: 893, Title: "核对设备授权", Status: "idle", Column: "you", ColumnReason: "do",
+		Activity: &heyaapi.TaskActivity{Kind: "you", Reason: "do", Why: why}}
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 	h.waitReady(t)
 	tt := ui.NewTester(h.a.mainView, 1024, 768)
 	tt.Frame()
@@ -147,20 +147,20 @@ func TestTaskNowActions(t *testing.T) {
 		{"halfway", "没说清去向", []string{"close"}, []string{"关掉 #909"}, []string{"close"}},
 	} {
 		t.Run(scenario.reason, func(t *testing.T) {
-			child := palapi.TaskChild{ID: 909, Title: "上线验收", Column: "you", Reason: scenario.reason}
+			child := heyaapi.TaskChild{ID: 909, Title: "上线验收", Column: "you", Reason: scenario.reason}
 			reason := "子任务 #909 " + scenario.why
-			activity := &palapi.TaskActivity{Kind: "you", Reason: scenario.reason,
-				Who: &palapi.TaskActivityWho{ID: child.ID, Title: child.Title}, Why: reason}
+			activity := &heyaapi.TaskActivity{Kind: "you", Reason: scenario.reason,
+				Who: &heyaapi.TaskActivityWho{ID: child.ID, Title: child.Title}, Why: reason}
 			now := testNow
 			if scenario.reason == "quiet-stuck" {
 				activity.Kind, activity.Stuck, activity.Minutes = "quiet", true, 45
 				activity.Since = now.Add(-45 * time.Minute).UnixMilli()
-				if got := taskNowText(palapi.Task{ID: 893, Activity: activity}, now.Add(time.Minute)); got != "轮到你：子任务 #909 卡住 46 分钟" {
+				if got := taskNowText(heyaapi.Task{ID: 893, Activity: activity}, now.Add(time.Minute)); got != "轮到你：子任务 #909 卡住 46 分钟" {
 					t.Fatalf("elapsed text did not advance: %q", got)
 				}
 			}
 			for i, id := range scenario.ids {
-				action := palapi.TaskActivityAction{ID: id, Label: scenario.labels[i], Method: "POST", Path: "/api/tasks/909/" + scenario.paths[i]}
+				action := heyaapi.TaskActivityAction{ID: id, Label: scenario.labels[i], Method: "POST", Path: "/api/tasks/909/" + scenario.paths[i]}
 				if scenario.paths[i] == "messages" {
 					action.Body = &struct {
 						Text string `json:"text"`
@@ -168,18 +168,18 @@ func TestTaskNowActions(t *testing.T) {
 				}
 				activity.Actions = append(activity.Actions, action)
 			}
-			parent := palapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Column: "you", Activity: activity,
-				Children: []palapi.TaskChild{child}, ChildNeeds: []palapi.TaskChild{child}, ChildCounts: &palapi.TaskChildCounts{You: 1, Total: 1}}
-			api := &testAPI{tasks: []palapi.Task{parent}, task: palapi.TaskDetail{Task: parent}}
+			parent := heyaapi.Task{ID: 893, Title: "跨机派单", Status: "idle", Column: "you", Activity: activity,
+				Children: []heyaapi.TaskChild{child}, ChildNeeds: []heyaapi.TaskChild{child}, ChildCounts: &heyaapi.TaskChildCounts{You: 1, Total: 1}}
+			api := &testAPI{tasks: []heyaapi.Task{parent}, task: heyaapi.TaskDetail{Task: parent}}
 			api.onCloseTask = func(id int64) {
 				if id != child.ID {
 					return
 				}
-				parent.Activity, parent.ChildNeeds = &palapi.TaskActivity{Kind: "done"}, nil
+				parent.Activity, parent.ChildNeeds = &heyaapi.TaskActivity{Kind: "done"}, nil
 				parent.Column = "done"
-				parent.Children = []palapi.TaskChild{{ID: child.ID, Title: child.Title, Column: "closed", Reason: "closed"}}
-				parent.ChildCounts = &palapi.TaskChildCounts{Done: 1, Total: 1}
-				api.tasks, api.task.Task = []palapi.Task{parent}, parent
+				parent.Children = []heyaapi.TaskChild{{ID: child.ID, Title: child.Title, Column: "closed", Reason: "closed"}}
+				parent.ChildCounts = &heyaapi.TaskChildCounts{Done: 1, Total: 1}
+				api.tasks, api.task.Task = []heyaapi.Task{parent}, parent
 			}
 			h := newTestApp(t, api, true)
 			h.waitReady(t)
@@ -244,16 +244,16 @@ func TestTaskNowActions(t *testing.T) {
 
 func TestTaskNowOpensGrandchildRecord(t *testing.T) {
 	const parentID, childID = 893, 909
-	child := palapi.TaskChild{ID: childID, Title: "上线验收", Column: "you", Reason: "decide"}
-	parent := palapi.Task{ID: parentID, Title: "跨机派单", Status: "idle", Column: "you",
-		ChildNeeds: []palapi.TaskChild{child}, Children: []palapi.TaskChild{{ID: 900, Title: "中间任务"}},
-		Activity: &palapi.TaskActivity{Kind: "you", Reason: child.Reason, Why: "子任务 #909 要你定",
-			Who:     &palapi.TaskActivityWho{ID: child.ID, Title: child.Title},
-			Actions: []palapi.TaskActivityAction{{ID: "look", Method: "open", Path: "/api/tasks/909"}}}}
-	api := &testAPI{tasks: []palapi.Task{parent}, task: palapi.TaskDetail{Task: parent},
-		taskByID: map[int64]palapi.TaskDetail{childID: {
-			Task:     palapi.Task{ID: childID, Parent: 900, Title: child.Title, Status: "idle"},
-			Timeline: []palapi.TaskTimelineEntry{{Kind: "report", Text: "要你定：选哪个版本", At: at(-1)}},
+	child := heyaapi.TaskChild{ID: childID, Title: "上线验收", Column: "you", Reason: "decide"}
+	parent := heyaapi.Task{ID: parentID, Title: "跨机派单", Status: "idle", Column: "you",
+		ChildNeeds: []heyaapi.TaskChild{child}, Children: []heyaapi.TaskChild{{ID: 900, Title: "中间任务"}},
+		Activity: &heyaapi.TaskActivity{Kind: "you", Reason: child.Reason, Why: "子任务 #909 要你定",
+			Who:     &heyaapi.TaskActivityWho{ID: child.ID, Title: child.Title},
+			Actions: []heyaapi.TaskActivityAction{{ID: "look", Method: "open", Path: "/api/tasks/909"}}}}
+	api := &testAPI{tasks: []heyaapi.Task{parent}, task: heyaapi.TaskDetail{Task: parent},
+		taskByID: map[int64]heyaapi.TaskDetail{childID: {
+			Task:     heyaapi.Task{ID: childID, Parent: 900, Title: child.Title, Status: "idle"},
+			Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", Text: "要你定：选哪个版本", At: at(-1)}},
 		}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -282,15 +282,15 @@ func TestTaskUndeliveredActions(t *testing.T) {
 			method, retry, drop = "POST", "/api/outbox/resolve", "/api/outbox/resolve"
 		}
 		t.Run(name, func(t *testing.T) {
-			task := palapi.Task{ID: 909, Title: "上线验收", Status: "idle", Column: "you", ColumnReason: "undelivered",
-				Activity: &palapi.TaskActivity{Kind: "you", Reason: "undelivered", Why: why,
-					Who: &palapi.TaskActivityWho{ID: 909, Title: "上线验收"},
-					Actions: []palapi.TaskActivityAction{
+			task := heyaapi.Task{ID: 909, Title: "上线验收", Status: "idle", Column: "you", ColumnReason: "undelivered",
+				Activity: &heyaapi.TaskActivity{Kind: "you", Reason: "undelivered", Why: why,
+					Who: &heyaapi.TaskActivityWho{ID: 909, Title: "上线验收"},
+					Actions: []heyaapi.TaskActivityAction{
 						{ID: "resend", Label: "重发", Method: "POST", MessageID: id, Path: retry},
 						{ID: "withdraw", Label: "撤回这条", Method: method, MessageID: id, Path: drop},
 						{ID: "close", Method: "POST", Path: "/api/tasks/909/close"},
 					}}}
-			api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}, withdrawn: palapi.Withdrawn{Text: "带回的原文"}}
+			api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}, withdrawn: heyaapi.Withdrawn{Text: "带回的原文"}}
 			h := newTestApp(t, api, true)
 			h.waitReady(t)
 			h.a.selectTask(task.ID)
@@ -317,21 +317,21 @@ func TestTaskUndeliveredActions(t *testing.T) {
 func TestTaskForwardedWithdrawalNotice(t *testing.T) {
 	const id = "abcdefghijklmno1"
 	const why = "消息 45 分钟没送出去（发往另一台 Mac）。消息正在发送，或还有后续消息依赖它，暂时无法撤回。"
-	resend := palapi.TaskActivityAction{ID: "resend", Label: "重发", Method: "POST", Path: "/api/outbox/resolve", MessageID: id}
-	withdraw := palapi.TaskActivityAction{ID: "withdraw", Label: "撤回这条", Method: "POST", Path: "/api/outbox/resolve", MessageID: id}
+	resend := heyaapi.TaskActivityAction{ID: "resend", Label: "重发", Method: "POST", Path: "/api/outbox/resolve", MessageID: id}
+	withdraw := heyaapi.TaskActivityAction{ID: "withdraw", Label: "撤回这条", Method: "POST", Path: "/api/outbox/resolve", MessageID: id}
 	for _, code := range []string{"", "dependent", "sent"} {
 		t.Run(code, func(t *testing.T) {
-			actions := []palapi.TaskActivityAction{resend}
+			actions := []heyaapi.TaskActivityAction{resend}
 			reason := why
 			if code != "" {
 				actions = append(actions, withdraw)
 				reason = "消息 45 分钟没送出去（发往另一台 Mac）"
 			}
-			actions = append(actions, palapi.TaskActivityAction{ID: "close", Method: "POST", Path: "/api/tasks/909/close"})
-			task := palapi.Task{ID: 909, Title: "上线验收", Status: "idle", Column: "you", ColumnReason: "undelivered",
-				Activity: &palapi.TaskActivity{Kind: "you", Reason: "undelivered", Why: reason,
-					Who: &palapi.TaskActivityWho{ID: 909, Title: "上线验收"}, Actions: actions}}
-			api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}
+			actions = append(actions, heyaapi.TaskActivityAction{ID: "close", Method: "POST", Path: "/api/tasks/909/close"})
+			task := heyaapi.Task{ID: 909, Title: "上线验收", Status: "idle", Column: "you", ColumnReason: "undelivered",
+				Activity: &heyaapi.TaskActivity{Kind: "you", Reason: "undelivered", Why: reason,
+					Who: &heyaapi.TaskActivityWho{ID: 909, Title: "上线验收"}, Actions: actions}}
+			api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}
 			h := newTestApp(t, api, true)
 			h.waitReady(t)
 			h.a.selectTask(task.ID)
@@ -342,7 +342,7 @@ func TestTaskForwardedWithdrawalNotice(t *testing.T) {
 			name := "unavailable"
 			if code != "" {
 				api.mu.Lock()
-				api.withdrawEr = &palapi.Error{Status: 409, Code: code}
+				api.withdrawEr = &heyaapi.Error{Status: 409, Code: code}
 				api.mu.Unlock()
 				mustClick(t, tt, "撤回这条")
 				want := locales.QueueWithdrawDependent()
@@ -378,32 +378,32 @@ func TestNeedsYouEvidence(t *testing.T) {
 	}
 	for _, scenario := range []struct {
 		name, why string
-		actions   []palapi.TaskActivityAction
+		actions   []heyaapi.TaskActivityAction
 	}{
-		{"do", "请核对上线记录", []palapi.TaskActivityAction{{ID: "done-item", Label: "我做好了", Method: "POST", Path: "/api/tasks/893/messages", Body: &struct {
+		{"do", "请核对上线记录", []heyaapi.TaskActivityAction{{ID: "done-item", Label: "我做好了", Method: "POST", Path: "/api/tasks/893/messages", Body: &struct {
 			Text string `json:"text"`
 		}{Text: "做好了"}}}},
-		{"decide", "请决定是否继续上线", []palapi.TaskActivityAction{{ID: "reply-item", Label: "回复", Method: "client", Path: "/api/tasks/893", MessageID: "report:task-report-demo"}}},
-		{"safeguard", "操作被安全审查拦下", []palapi.TaskActivityAction{
+		{"decide", "请决定是否继续上线", []heyaapi.TaskActivityAction{{ID: "reply-item", Label: "回复", Method: "client", Path: "/api/tasks/893", MessageID: "report:task-report-demo"}}},
+		{"safeguard", "操作被安全审查拦下", []heyaapi.TaskActivityAction{
 			{ID: "close", Label: "关掉 #893", Method: "POST", Path: "/api/tasks/893/close"},
 			{ID: "new-task", Label: "开新任务换个做法", Method: "client", Path: "/api/tasks/893"},
 		}},
-		{"auth", "要去测试电脑登录", []palapi.TaskActivityAction{
+		{"auth", "要去测试电脑登录", []heyaapi.TaskActivityAction{
 			{ID: "copy-login", Label: "复制登录命令", Method: "client", Path: "/api/tasks/893"},
 			{ID: "terminal", Label: "打开终端", Method: "client", Path: "/api/tasks/893"},
 			{ID: "signed-in", Label: "登好了继续", Method: "POST", Path: "/api/tasks/893/messages", Body: &struct {
 				Text string `json:"text"`
 			}{Text: "继续"}},
 		}},
-		{"blocked", "任务卡在终端弹窗，等你处理", []palapi.TaskActivityAction{
+		{"blocked", "任务卡在终端弹窗，等你处理", []heyaapi.TaskActivityAction{
 			{ID: "terminal", Label: "打开终端", Method: "client", Path: "/api/tasks/893"},
 		}},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
-			task := palapi.Task{ID: 893, Title: "上线验收", Status: "idle", Column: "you", Activity: &palapi.TaskActivity{
-				Kind: "you", Why: scenario.why, Who: &palapi.TaskActivityWho{ID: 893, Title: "上线验收"}, Actions: scenario.actions,
+			task := heyaapi.Task{ID: 893, Title: "上线验收", Status: "idle", Column: "you", Activity: &heyaapi.TaskActivity{
+				Kind: "you", Why: scenario.why, Who: &heyaapi.TaskActivityWho{ID: 893, Title: "上线验收"}, Actions: scenario.actions,
 			}}
-			h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+			h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 			h.waitReady(t)
 			h.a.selectTask(task.ID)
 			h.a.state.OpenTask(context.Background(), task.ID)
@@ -426,9 +426,9 @@ func TestNeedsYouAlertEvidence(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	data := palapi.Highlights{Pending: palapi.HighlightsPending{
-		Live:   []palapi.Alert{{Key: "claude-auth", Level: "error", Title: "Claude 登录失效", Fix: "在测试电脑的终端重新登录", Actions: []string{"copy-login", "recheck-claude"}}},
-		Alerts: []palapi.HighlightItem{{EventID: 1, Task: 893, Actions: []string{"open-task"}, Line: "任务会话启动后没有收到挂钩事件"}},
+	data := heyaapi.Highlights{Pending: heyaapi.HighlightsPending{
+		Live:   []heyaapi.Alert{{Key: "claude-auth", Level: "error", Title: "Claude 登录失效", Fix: "在测试电脑的终端重新登录", Actions: []string{"copy-login", "recheck-claude"}}},
+		Alerts: []heyaapi.HighlightItem{{EventID: 1, Task: 893, Actions: []string{"open-task"}, Line: "任务会话启动后没有收到挂钩事件"}},
 	}}
 	h := newTestApp(t, &testAPI{highlights: testHighlights{data: data}}, true)
 	h.waitReady(t)
@@ -444,7 +444,7 @@ func TestNeedsYouNotificationTextEvidence(t *testing.T) {
 	if dir == "" {
 		t.Skip("HEYA_SHOT not set")
 	}
-	task := palapi.Task{Title: "上线验收", Activity: &palapi.TaskActivity{Why: "要去测试电脑登录"}}
+	task := heyaapi.Task{Title: "上线验收", Activity: &heyaapi.TaskActivity{Why: "要去测试电脑登录"}}
 	title, body := taskNotificationText(task)
 	tt := ui.NewTester(func(c *ui.Context) {
 		p := kit.Colors(c.Theme().Dark)

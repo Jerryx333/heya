@@ -12,25 +12,25 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 func TestTaskIslandProgress(t *testing.T) {
 	for _, test := range []struct {
 		name  string
-		plan  *palapi.TaskPlan
+		plan  *heyaapi.TaskPlan
 		want  float32
 		known bool
 	}{
 		{"no plan", nil, 0, false},
-		{"empty plan", &palapi.TaskPlan{}, 0, false},
-		{"started", &palapi.TaskPlan{Total: 4}, 0, true},
-		{"half done", &palapi.TaskPlan{Done: 2, Total: 4}, .5, true},
-		{"all done", &palapi.TaskPlan{Done: 4, Total: 4}, 1, true},
-		{"inconsistent count", &palapi.TaskPlan{Done: 5, Total: 4}, 1, true},
+		{"empty plan", &heyaapi.TaskPlan{}, 0, false},
+		{"started", &heyaapi.TaskPlan{Total: 4}, 0, true},
+		{"half done", &heyaapi.TaskPlan{Done: 2, Total: 4}, .5, true},
+		{"all done", &heyaapi.TaskPlan{Done: 4, Total: 4}, 1, true},
+		{"inconsistent count", &heyaapi.TaskPlan{Done: 5, Total: 4}, 1, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got, known := islandProgress(test.plan)
@@ -43,7 +43,7 @@ func TestTaskIslandProgress(t *testing.T) {
 
 func TestTaskIslandLifecycle(t *testing.T) {
 	now := time.Now()
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 1, Column: "running", Status: "idle"},
 		{ID: 2, Status: "running"},
 		{ID: 3, Column: "waiting", Status: "running"},
@@ -84,20 +84,20 @@ func TestTaskIslandNeeds(t *testing.T) {
 	a := &App{}
 	now := time.Now()
 	card := appstate.Card{EventID: 21, Target: "approval", ID: "approval-1"}
-	session := palapi.OwnerSession{ID: "waiting", State: "waiting"}
-	ask := palapi.Task{ID: 1, Column: "you", Status: "idle", Advice: true}
-	report := palapi.Task{ID: 2, Column: "done", Status: "idle"}
+	session := heyaapi.OwnerSession{ID: "waiting", State: "waiting"}
+	ask := heyaapi.Task{ID: 1, Column: "you", Status: "idle", Advice: true}
+	report := heyaapi.Task{ID: 2, Column: "done", Status: "idle"}
 	s := appstate.Snapshot{TaskUnread: map[int64]bool{report.ID: true}}
 	island := &a.taskIsland
-	observe := func(at time.Time, running ...palapi.Task) {
+	observe := func(at time.Time, running ...heyaapi.Task) {
 		island.observe(s, running, a.askOrder(s), at)
 	}
 	observe(now)
 	s.Pending, s.PendingReady = []appstate.Card{card}, true
 	observe(now)
-	s.OwnerSessions, s.SessionsLoaded = []palapi.OwnerSession{session}, true
+	s.OwnerSessions, s.SessionsLoaded = []heyaapi.OwnerSession{session}, true
 	observe(now)
-	s.Tasks = []palapi.Task{ask, report}
+	s.Tasks = []heyaapi.Task{ask, report}
 	observe(now)
 	want := []string{cardSel(card), waitingSessionSel(session.ID), reportSel(ask.ID)}
 	rows := island.rows()
@@ -135,19 +135,19 @@ func TestTaskIslandNeeds(t *testing.T) {
 	s.Pending, s.OwnerSessions = nil, nil
 	running := ask
 	running.Status, running.Column = "running", "running"
-	s.Tasks = []palapi.Task{running, report}
+	s.Tasks = []heyaapi.Task{running, report}
 	observe(now, running)
 	if len(island.rows()) != 1 || island.rows()[0].needsYou() {
 		t.Fatal("handled needs remain")
 	}
-	s.Tasks = []palapi.Task{ask, report}
+	s.Tasks = []heyaapi.Task{ask, report}
 	observe(now)
 	rows = island.rows()
 	//: a new need shows collapsed.
 	if len(rows) != 1 || rows[0].navID != reportSel(ask.ID) || island.expanded || len(island.recent) != 1 {
 		t.Fatalf("new need should replace its recent row and stay collapsed: %+v", rows)
 	}
-	s.Tasks = []palapi.Task{{ID: ask.ID, Column: "done", Status: "idle"}, report}
+	s.Tasks = []heyaapi.Task{{ID: ask.ID, Column: "done", Status: "idle"}, report}
 	observe(now.Add(4 * time.Second))
 	if len(island.rows()) != 0 || island.expanded {
 		t.Fatal("handled need lingered as a recent row")
@@ -164,22 +164,22 @@ func TestTaskIslandShots(t *testing.T) {
 }
 
 func shotTaskIsland(t *testing.T, dir, theme string) {
-	cardOwner := palapi.Task{ID: 1380, Title: "对比朋友版和我的差异", Status: "idle", Column: "you",
-		Activity: &palapi.TaskActivity{Kind: "you", Why: "1 张卡等你批"}}
-	ask := palapi.Task{ID: 1385, Title: "英语课程包同步", Status: "idle", Column: "you", ColumnReason: "decide", Advice: true,
-		Plan: &palapi.TaskPlan{Done: 2, Total: 3, Steps: []palapi.PlanStep{
+	cardOwner := heyaapi.Task{ID: 1380, Title: "对比朋友版和我的差异", Status: "idle", Column: "you",
+		Activity: &heyaapi.TaskActivity{Kind: "you", Why: "1 张卡等你批"}}
+	ask := heyaapi.Task{ID: 1385, Title: "英语课程包同步", Status: "idle", Column: "you", ColumnReason: "decide", Advice: true,
+		Plan: &heyaapi.TaskPlan{Done: 2, Total: 3, Steps: []heyaapi.PlanStep{
 			{Text: "拉取课程", Done: true}, {Text: "比较改动", Done: true}, {Text: "合并课程"},
 		}}}
-	one := palapi.Task{ID: 1392, Title: "Heya 屏幕任务进度岛", Status: "running", Column: "running", CreatedAt: at(-5),
-		Step: &palapi.TaskStep{Summary: "正在接入待办卡片", At: at(-1)},
-		Plan: &palapi.TaskPlan{Done: 2, Total: 4, Steps: []palapi.PlanStep{{Text: "其他任务的步骤"}}}}
-	two := palapi.Task{ID: 1388, Title: "查 12 月雅加达飞上海机票", Status: "running", Column: "running", CreatedAt: at(-6),
-		Step: &palapi.TaskStep{Summary: "正在对比携程和飞猪", At: at(-2)}, Plan: &palapi.TaskPlan{Done: 1, Total: 5}}
-	done := palapi.Task{ID: 1383, Title: "整理会议纪要", Status: "running", Column: "running"}
+	one := heyaapi.Task{ID: 1392, Title: "Heya 屏幕任务进度岛", Status: "running", Column: "running", CreatedAt: at(-5),
+		Step: &heyaapi.TaskStep{Summary: "正在接入待办卡片", At: at(-1)},
+		Plan: &heyaapi.TaskPlan{Done: 2, Total: 4, Steps: []heyaapi.PlanStep{{Text: "其他任务的步骤"}}}}
+	two := heyaapi.Task{ID: 1388, Title: "查 12 月雅加达飞上海机票", Status: "running", Column: "running", CreatedAt: at(-6),
+		Step: &heyaapi.TaskStep{Summary: "正在对比携程和飞猪", At: at(-2)}, Plan: &heyaapi.TaskPlan{Done: 1, Total: 5}}
+	done := heyaapi.Task{ID: 1383, Title: "整理会议纪要", Status: "running", Column: "running"}
 	pending := approvalItem()
 	pending.Task, pending.Approval.Task = &cardOwner.ID, &cardOwner.ID
 	pending.Approval.Summary = "程序里删除文件"
-	api := &testAPI{pending: []palapi.PendingItem{pending}, tasks: []palapi.Task{cardOwner, ask}}
+	api := &testAPI{pending: []heyaapi.PendingItem{pending}, tasks: []heyaapi.Task{cardOwner, ask}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	oldTheme := kit.ActiveTheme()
@@ -204,9 +204,9 @@ func shotTaskIsland(t *testing.T, dir, theme string) {
 		}
 		tt.Frame()
 	}
-	setTasks := func(tasks ...palapi.Task) {
+	setTasks := func(tasks ...heyaapi.Task) {
 		api.mu.Lock()
-		api.tasks = append([]palapi.Task{cardOwner, ask}, tasks...)
+		api.tasks = append([]heyaapi.Task{cardOwner, ask}, tasks...)
 		api.mu.Unlock()
 		h.a.state.RefreshTasks(t.Context())
 		tt.Frame()
@@ -300,7 +300,7 @@ func shotTaskIsland(t *testing.T, dir, theme string) {
 	}
 }
 
-func islandApprovalItems() (palapi.PendingItem, palapi.PendingItem) {
+func islandApprovalItems() (heyaapi.PendingItem, heyaapi.PendingItem) {
 	first, second := approvalItem(), approvalItem()
 	first.Approval.Label = "程序里删除文件"
 	first.Approval.Summary = "在 main 测试和本单测试上都跑一遍"
@@ -319,7 +319,7 @@ func islandApprovalItems() (palapi.PendingItem, palapi.PendingItem) {
 func TestTaskIslandApprovalActions(t *testing.T) {
 	t.Run("审批与拒绝确认", func(t *testing.T) {
 		first, second := islandApprovalItems()
-		api := &testAPI{pending: []palapi.PendingItem{first, second}}
+		api := &testAPI{pending: []heyaapi.PendingItem{first, second}}
 		h := newTestApp(t, api, true)
 		h.waitReady(t)
 		s := &h.a.taskIsland
@@ -401,9 +401,9 @@ func TestTaskIslandApprovalShots(t *testing.T) {
 			second.ExpiresAt = now.Add(5 * time.Minute).UnixMilli()
 			snapshot := appstate.Snapshot{
 				Pending: []appstate.Card{{PendingItem: first}, {PendingItem: second}},
-				Tasks:   []palapi.Task{{ID: 1, Title: "请定上线时间", Status: "idle", Column: "you"}},
+				Tasks:   []heyaapi.Task{{ID: 1, Title: "请定上线时间", Status: "idle", Column: "you"}},
 			}
-			running := []palapi.Task{
+			running := []heyaapi.Task{
 				{ID: 2, Title: "跑构建测试", Status: "running", Column: "running"},
 				{ID: 3, Title: "整理发布说明", Status: "running", Column: "running"},
 			}
@@ -437,7 +437,7 @@ func TestTaskIslandScrollsWithinHalfTheScreen(t *testing.T) {
 			first, second := islandApprovalItems()
 			snapshot := appstate.Snapshot{Pending: []appstate.Card{{PendingItem: first}, {PendingItem: second}}}
 			for id := int64(1); id <= 12; id++ {
-				snapshot.Tasks = append(snapshot.Tasks, palapi.Task{
+				snapshot.Tasks = append(snapshot.Tasks, heyaapi.Task{
 					ID: id, Title: fmt.Sprintf("待处理 %d", id), Status: "idle", Column: "you",
 				})
 			}

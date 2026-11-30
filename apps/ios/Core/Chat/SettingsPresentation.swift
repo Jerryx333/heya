@@ -15,7 +15,7 @@ enum SettingsPresentation {
     static func rule(_ rule: TeamRule, label: (String) -> String) -> String {
         L.settings.ruleUses(rule.seats.isEmpty ? L.settings.none : rule.seats.map(label).joined(separator: " → "), count: rule.uses)
     }
-    /// A lane that just followed the default split needs no mention. pal marks it (`byDefault`) in whatever
+    /// A lane that just followed the default split needs no mention. heya marks it (`byDefault`) in whatever
     /// language the reason is; picks kept from before are told by their Chinese words, and older tasks still say 「沿用原有分工」.
     static func isDefaultReason(_ lane: TeamRecent.Pick.Lane) -> Bool {
         let reason = lane.reason

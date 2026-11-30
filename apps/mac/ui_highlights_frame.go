@@ -1,14 +1,14 @@
 package main
 
 import (
-	"pal/apps/mac/internal/pages/highlights"
+	"heya/apps/mac/internal/pages/highlights"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // 要事 holds three parts ( 第 1 批, 统一设计「主窗口骨架」): 要处理 ⌘1 (the
@@ -43,8 +43,8 @@ func highlightsPart(sel string) int {
 	return -1
 }
 
-// achievementsShown are 成果's pages this pal has: only pal's own Mac
-// has them (reviewShown), files once there are some, the side pages pal serves.
+// achievementsShown are 成果's pages this heya has: only heya's own Mac
+// has them (reviewShown), files once there are some, the side pages heya serves.
 func achievementsShown(s appstate.Snapshot) []string {
 	if !reviewShown(s) {
 		return nil
@@ -107,7 +107,7 @@ func (a *App) highlightsFrame(c *ui.Context, s appstate.Snapshot) {
 }
 
 // highlightsParts is the head's segments: 要处理 with how much waits and ⌘1,
-// 今天 with ⌘2, 成果 when this pal has it.
+// 今天 with ⌘2, 成果 when this heya has it.
 func (a *App) highlightsParts(c *ui.Context, s appstate.Snapshot, part int) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Row(c).Gap(3).Padding(3).Radius(kit.RadiusControl).Background(p.Card2).Shrink(0).Children(func() {

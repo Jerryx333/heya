@@ -24,7 +24,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 // fakeCodesign stands for /usr/bin/codesign: it passes unless the test
@@ -172,7 +172,7 @@ func (m *mac) finishes() {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		m.t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		m.t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 }
 

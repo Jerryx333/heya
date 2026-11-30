@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"testing"
 )
 
@@ -27,7 +27,7 @@ func TestM5PairingFailureChangesLanguage(t *testing.T) {
 }
 
 func TestM5HighlightsFailureChangesLanguage(t *testing.T) {
-	api := &testAPI{highlights: testHighlights{err: &palapi.Error{Status: 503}}}
+	api := &testAPI{highlights: testHighlights{err: &heyaapi.Error{Status: 503}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectHighlights()

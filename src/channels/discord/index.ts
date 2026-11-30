@@ -1,3 +1,4 @@
+import { discordInteractionId } from '../../platform/legacy-brand.ts';
 import { existsSync } from 'node:fs';
 import { RateLimitError } from '@discordjs/rest';
 import { Client, GatewayIntentBits, Partials, Events, ChannelType, MessageType } from 'discord.js';
@@ -26,15 +27,15 @@ export type SlashCommand = { name: string; description: string; options?: SlashO
 export type DiscordEvents = {
   message: [DiscordMessage, string?]; interaction: [DiscordInteraction]; command: [DiscordCommand]; ready: []; connected: []; disconnect: [number]; error: [unknown];
 };
-// pal's own slash commands for agent mode (owner decision 2026-10-21). They are
+// heya's own slash commands for agent mode (owner decision 2026-10-21). They are
 // the bot's whole command list: anything else registered on it is removed.
 export const AGENT_SLASH_COMMANDS: SlashCommand[] = [
-  { name: 'status', description: '查看 pal 状态：模型、上下文、队列和待处理项' },
+  { name: 'status', description: '查看 heya 状态：模型、上下文、队列和待处理项' },
   { name: 'new', description: '换新会话（旧会话先写交接摘要）' },
-  { name: 'stop', description: '停下 pal 正在跑的一轮；填任务编号则停那个后台任务', options: [{ type: 4, name: 'task', description: '任务编号，留空停 Main chat', required: false, min_value: 1, max_value: 999_999_999 }] },
-  { name: 'tasks', description: '列出 pal 派出的后台任务' },
+  { name: 'stop', description: '停下 heya 正在跑的一轮；填任务编号则停那个后台任务', options: [{ type: 4, name: 'task', description: '任务编号，留空停 Main chat', required: false, min_value: 1, max_value: 999_999_999 }] },
+  { name: 'tasks', description: '列出 heya 派出的后台任务' },
   { name: 'seat', description: '查看或更换 Main chat 的座位', options: [{ type: 3, name: 'name', description: '座位名，留空只查看', required: false }] },
-  { name: 'model', description: '查看或更换 pal 的模型', options: [{ type: 3, name: 'name', description: '模型名，留空只查看', required: false }] },
+  { name: 'model', description: '查看或更换 heya 的模型', options: [{ type: 3, name: 'name', description: '模型名，留空只查看', required: false }] },
   { name: 'effort', description: '查看或更换思考档位', options: [{ type: 3, name: 'level', description: '留空只查看', required: false,
     choices: EFFORTS.map(value => ({ name: value, value })) }] },
 ];
@@ -137,6 +138,7 @@ export function createDiscordClient(allowedChannelIds: readonly string[] = []): 
   };
 }
 
+const ACTION_PREFIX = 'heya:act:';
 const STYLES = { primary: 1, secondary: 2, success: 3, danger: 4 } as const;
 // Up to five rows of five buttons; custom IDs stay under Discord's 100 characters.
 export function buttons(actions: readonly OutboundAction[] | null | undefined): ApprovalButtons | undefined {
@@ -144,7 +146,7 @@ export function buttons(actions: readonly OutboundAction[] | null | undefined): 
   const rows: ApprovalButtons = [];
   for (const action of actions.slice(0, 25)) {
     if (!rows.length || rows.at(-1)!.components.length === 5) rows.push({ type: 1, components: [] });
-    rows.at(-1)!.components.push({ type: 2, style: STYLES[action.style], custom_id: `pal:act:${action.id}`.slice(0, 100), label: redact(action.label).slice(0, 80) });
+    rows.at(-1)!.components.push({ type: 2, style: STYLES[action.style], custom_id: `${ACTION_PREFIX}${action.id}`.slice(0, 100), label: redact(action.label).slice(0, 80) });
   }
   return rows;
 }
@@ -288,20 +290,21 @@ export class DiscordChannel implements Channel {
     this.queue.push(redactValue({ ...message, requestId: `discord:${message.id}` }));
   }
   async handleInteraction(interaction: DiscordInteraction, store?: Store) {
-    if (this.stopped || !interaction.isButton() || !interaction.customId.startsWith('pal:')) return;
+    const customId = discordInteractionId(interaction.customId);
+    if (this.stopped || !interaction.isButton() || !customId.startsWith('heya:')) return;
     if (interaction.user.id !== this.config.ownerUserId) {
       await interaction.reply({ content: '无权操作', flags: 64 });
       return;
     }
     await interaction.deferUpdate();
-    if (interaction.customId.startsWith('pal:act:')) {
+    if (customId.startsWith(ACTION_PREFIX)) {
       // Presses on one message apply and edit in order, so a slow earlier
       // edit can never restore an older state over a newer one.
-      const key = interaction.customId.replace(/:[^:]*$/, '');
+      const key = customId.replace(/:[^:]*$/, '');
       const previous = this.actionChains.get(key) ?? Promise.resolve();
       const next = previous.then(async () => {
         if (this.stopped) return;
-        const edited = store?.questionAction(interaction.customId.slice(8), interaction.user.id, this.config.ownerUserId);
+        const edited = store?.questionAction(customId.slice(ACTION_PREFIX.length), interaction.user.id, this.config.ownerUserId);
         await interaction.editReply(edited ? { content: redact(edited.content).slice(0, 2000), components: buttons(edited.actions) ?? [] }
           : { content: '已过期或已处理', components: [] });
       });
@@ -310,7 +313,7 @@ export class DiscordChannel implements Channel {
       void settled.then(() => { if (this.actionChains.get(key) === settled) this.actionChains.delete(key); });
       return next;
     }
-    const match = /^pal:(approve|reject):([a-f0-9]{32})$/.exec(interaction.customId);
+    const match = /^heya:(approve|reject):([a-f0-9]{32})$/.exec(customId);
     if (this.stopped) return;
     // Keep what was asked so the decision can be read back later; read it
     // first, since shutdown may close the store right after the decision.
@@ -374,8 +377,8 @@ export class DiscordChannel implements Channel {
     if (files?.some(file => !existsSync(file.attachment))) throw new PermanentSendError('Image file missing');
     if (this.stopped || this.fatal) throw new TransientSendError('Discord unavailable');
     const components: ApprovalButtons | undefined = message.approvalId ? [{ type: 1, components: [
-      { type: 2, style: 3, custom_id: `pal:approve:${message.approvalId}`, label: '批准' },
-      { type: 2, style: 4, custom_id: `pal:reject:${message.approvalId}`, label: '拒绝' },
+      { type: 2, style: 3, custom_id: `heya:approve:${message.approvalId}`, label: '批准' },
+      { type: 2, style: 4, custom_id: `heya:reject:${message.approvalId}`, label: '拒绝' },
     ] }] : buttons(message.actions);
     let sent: unknown;
     try {

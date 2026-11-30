@@ -12,14 +12,14 @@ export type ComputerStatus = {
   offerRev?: string; features?: string[]; // absent on older peers
   providersRev?: string; subscriptions?: import('../providers/subscriptions.ts').Subscription[];
   cores: number; cpuIdle: number | null; memTotalMiB: number; memFreeMiB: number | null; memPressure: number | null;
-  // Sampled by newer pals; older ones omit them and placement falls back to cpuIdle/memFreeMiB.
+  // Sampled by newer heyas; older ones omit them and placement falls back to cpuIdle/memFreeMiB.
   loadPerCore?: number | null;   // 1-minute load average (vm.loadavg) per core
   memIdleMiB?: number | null;    // free + speculative + purgeable, without inactive pages
   swapoutPerS?: number | null;   // swap-out pages per second, smoothed over recent samples
   gpuUtil?: number | null;       // GPU Device Utilization %, averaged over the last few minutes
-  runningTasks?: number | null;  // every pal task running here (own and hosted); older pals lack it
+  runningTasks?: number | null;  // every heya task running here (own and hosted); older heyas lack it
   userActive: boolean | null; onBattery: boolean | null;
-  // NO_CAP: no fixed number, load alone decides. A number, not null: an older pal compares it as is.
+  // NO_CAP: no fixed number, load alone decides. A number, not null: an older heya compares it as is.
   capacity: number; running: number;
   reserved: Resources;                       // promised but not yet in the CPU sample
   agents: { kind: string; ready: boolean | 'unknown' }[];
@@ -104,5 +104,5 @@ export declare function borrow(to: ComputerId, call: BorrowCall): Promise<{ code
 export declare function moveTask(task: number, expectedEpoch: number, to: ComputerId,
   proof: StopProof | 'owner-accepts-risk'): Promise<{ epoch: number } | { error: 'stale' | 'full' | 'unreachable' }>;
 
-// Others' tasks a computer takes when no number is set: more than ever run, so an older pal's `running >= capacity` never holds.
+// Others' tasks a computer takes when no number is set: more than ever run, so an older heya's `running >= capacity` never holds.
 export const NO_CAP = 1000;

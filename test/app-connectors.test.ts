@@ -36,9 +36,9 @@ test('macOS App connections only persist after PONG and only audited versions ge
     } } },
     workbuddy: { label: 'WorkBuddy', runner: 'aiw', template: 'existing-app', accounts: { owner } },
   } });
-  const engine = join(f.home, 'engine'), repo = join(engine, 'pal'), runtime = dispatchPaths(f.home);
+  const engine = join(f.home, 'engine'), repo = join(engine, 'heya'), runtime = dispatchPaths(f.home);
   const requests = join(f.home, 'requests'), scenario = join(f.home, 'scenario'), relayLog = join(f.home, 'relay');
-  for (const [name, value] of Object.entries({ HOME: f.home, PAL_HOME: f.home })) {
+  for (const [name, value] of Object.entries({ HOME: f.home, HEYA_HOME: f.home })) {
     const previous = process.env[name];
     process.env[name] = value;
     t.after(() => { if (previous === undefined) delete process.env[name]; else process.env[name] = previous; });
@@ -87,7 +87,7 @@ fs.appendFileSync(${JSON.stringify(relayLog)}, process.argv[2] + ' ' + process.e
 console.log(JSON.stringify(process.argv[2] === 'status' ? {manifest:false,tokens:false} : {installed:true}));
 `);
   let changes = 0;
-  const api = new AccountsApi({ palHome: f.home, repoRoot: repo, changed: () => { changes++; }, log: () => {}, now: Date.now, restarting: () => false });
+  const api = new AccountsApi({ heyaHome: f.home, repoRoot: repo, changed: () => { changes++; }, log: () => {}, now: Date.now, restarting: () => false });
   const add = async (tool: string) => {
     let result!: { status: number; body: Record<string, unknown> };
     await api.handle({ method: 'POST', pathname: '/api/accounts', via: 'local' } as AppRequest, { kind: 'tool', tool }, {

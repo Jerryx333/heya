@@ -40,19 +40,19 @@ const tools = { version: 1 as const, capabilities: ['tool-templates-v1'], tools:
 function pair(t: TestContext) {
   const a = catalogFixture(t, { catalog: catalogA(), main: pickOf('claude-code', 'claude', 'claude-x'), tools, configExtra: { app: { port: 47001 } } });
   const b = catalogFixture(t, { catalog: catalogB(), main: pickOf('claude-code', 'main', 'claude-x'), tools, configExtra: { app: { port: 47002 } } });
-  const macRoot = mkdtempSync(join(tmpdir(), 'pal-heya-')), previous = process.env.HEYA_CONFIG_DIR;
+  const macRoot = mkdtempSync(join(tmpdir(), 'heya-heya-')), previous = process.env.HEYA_CONFIG_DIR;
   const mac = { A: join(macRoot, 'a'), B: join(macRoot, 'b') };
   mkdirSync(mac.A); mkdirSync(mac.B);
   t.after(() => { rmSync(macRoot, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_CONFIG_DIR; else process.env.HEYA_CONFIG_DIR = previous; });
   // Each side's ~/.config/heya: set while that side reads or writes (the tests run one computer at a time).
   const on = <T>(side: 'A' | 'B', run: () => T): T => { const before = process.env.HEYA_CONFIG_DIR; process.env.HEYA_CONFIG_DIR = mac[side]; try { return run(); } finally { process.env.HEYA_CONFIG_DIR = before; } };
   const logs: string[] = [];
-  const ctx = (f: typeof a, self: 'A' | 'B') => (): SettingsSyncContext => ({ self, items: syncItems({ store: f.store, home: f.palHome, config: () => readConfig(f.palHome) }), log: line => logs.push(`${self} ${line}`) });
+  const ctx = (f: typeof a, self: 'A' | 'B') => (): SettingsSyncContext => ({ self, items: syncItems({ store: f.store, home: f.heyaHome, config: () => readConfig(f.heyaHome) }), log: line => logs.push(`${self} ${line}`) });
   const ctxA = ctx(a, 'A'), ctxB = ctx(b, 'B');
   bindSettingsSync(a.store, ctxA); bindSettingsSync(b.store, ctxB);
   bindPauseSync(a.store, () => ({ self: 'A', catalog: catalogA() })); bindPauseSync(b.store, () => ({ self: 'B', catalog: catalogB() }));
-  const deps = (f: typeof a): Omit<HandoffDeps, 'send'> => ({ store: f.store, palHome: f.palHome, kinds: ['codex'], now: () => 1,
-    taskDir: () => f.palHome, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {}, policy: () => buildGuard({}, [], 60000) });
+  const deps = (f: typeof a): Omit<HandoffDeps, 'send'> => ({ store: f.store, heyaHome: f.heyaHome, kinds: ['codex'], now: () => 1,
+    taskDir: () => f.heyaHome, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {}, policy: () => buildGuard({}, [], 60000) });
   let hb: Handoff;
   const takes = { A: true, B: true };
   // As computers/index.ts sends: held from one that does not take settings; acked only when named.
@@ -116,22 +116,22 @@ test('settings sync: what the other does not have is left out and said; the item
 
 test('settings sync: guard, habits, the Mac\'s own preferences and skill switches follow', async t => {
   const { a, b, settle, on, mac } = pair(t);
-  for (const f of [a, b]) { mkdirSync(join(f.palHome, 'skills', 'notes'), { recursive: true }); writeFileSync(join(f.palHome, 'skills', 'notes', 'SKILL.md'), '---\nname: notes\ndescription: x\n---\n'); }
+  for (const f of [a, b]) { mkdirSync(join(f.heyaHome, 'skills', 'notes'), { recursive: true }); writeFileSync(join(f.heyaHome, 'skills', 'notes', 'SKILL.md'), '---\nname: notes\ndescription: x\n---\n'); }
   writeFileSync(join(mac.B, 'task-page.json'), JSON.stringify({ folded: true }));
   await settle();
   changePolicy(a.store, { guard: 'cross-vendor-review', enabled: true }, 'latest', 5_000);
-  changeHabits(a.palHome, () => '回复用中文');
+  changeHabits(a.heyaHome, () => '回复用中文');
   writeFileSync(join(mac.A, 'theme'), 'indigo\n'); writeFileSync(join(mac.A, 'language'), 'en\n'); writeFileSync(join(mac.A, 'shortcuts.json'), '{"newTask":"cmd+n"}');
   writeFileSync(join(mac.A, 'task-page.json'), JSON.stringify({ showTerminal: true }));
-  writeFileSync(join(a.palHome, 'skills', '.off'), '["notes"]');
+  writeFileSync(join(a.heyaHome, 'skills', '.off'), '["notes"]');
   await settle();
   assert.equal(policy(b.store).guards['cross-vendor-review'], true);
-  assert.equal(readHabits(b.palHome), '回复用中文');
+  assert.equal(readHabits(b.heyaHome), '回复用中文');
   assert.equal(readFileSync(join(mac.B, 'theme'), 'utf8').trim(), 'indigo');
   assert.equal(readFileSync(join(mac.B, 'language'), 'utf8').trim(), 'en');
   assert.equal(readFileSync(join(mac.B, 'shortcuts.json'), 'utf8').trim(), '{"newTask":"cmd+n"}');
   assert.deepEqual(JSON.parse(readFileSync(join(mac.B, 'task-page.json'), 'utf8')), { folded: true, showTerminal: true }, 'B\'s other task-page choices stay');
-  assert.deepEqual(JSON.parse(readFileSync(join(b.palHome, 'skills', '.off'), 'utf8')), ['notes']);
+  assert.deepEqual(JSON.parse(readFileSync(join(b.heyaHome, 'skills', '.off'), 'utf8')), ['notes']);
   // Back to following macOS on B: the file goes on A too.
   rmSync(join(mac.B, 'language'));
   await settle();
@@ -167,11 +167,11 @@ test('settings sync: none to a computer that does not take them, sent once it do
   takes.B = true;
   await settle();
   assert.equal(policy(b.store).guards['cross-vendor-review'], true);
-  // An older pal answers `stored` only: not named, so owed again once it is out of the outbox.
+  // An older heya answers `stored` only: not named, so owed again once it is out of the outbox.
   changePolicy(a.store, { guard: 'cross-vendor-review', enabled: false }, 'latest', 6_000);
   observeSettings(a.store, ctxA(), tick()); sendOwedSettings(a.store, ['B'], ctxA(), tick());
   const [sent] = due(a.store.db, 'B');
-  a.store.prepare('DELETE FROM computer_outbox WHERE id=?').run(sent!.id); // acked by an older pal, unread
+  a.store.prepare('DELETE FROM computer_outbox WHERE id=?').run(sent!.id); // acked by an older heya, unread
   assert.equal(sendOwedSettings(a.store, ['B'], ctxA(), tick()), 1);
 });
 
@@ -179,8 +179,8 @@ test('settings sync: a switch of the same account under another id follows (clau
   const { a, b } = pair(t);
   const { sendOwedPauses } = await import('../src/computers/pause-sync.ts');
   const { setPause } = await import('../src/team/policy.ts');
-  const deps = (f: typeof a, to: () => Handoff, name: string, peer: string): HandoffDeps => ({ store: f.store, palHome: f.palHome, kinds: ['codex'], now: () => 1,
-    taskDir: () => f.palHome, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {}, policy: () => buildGuard({}, [], 60000),
+  const deps = (f: typeof a, to: () => Handoff, name: string, peer: string): HandoffDeps => ({ store: f.store, heyaHome: f.heyaHome, kinds: ['codex'], now: () => 1,
+    taskDir: () => f.heyaHome, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {}, policy: () => buildGuard({}, [], 60000),
     send: async (_p, envelopes) => { const body = to().inbox(name, { envelopes }).body as { stored: string[]; pauses?: string[] }; pausesAcked(f.store.db, peer, body.pauses ?? []); return body.stored; } });
   let hb: Handoff;
   const ha = new Handoff(deps(a, () => hb, 'A', 'B')); hb = new Handoff(deps(b, () => ha, 'B', 'A'));
@@ -231,10 +231,10 @@ test('settings sync: a computer that takes settings but not switches still gets 
 test('settings sync: a small model on a relay account this computer does not have is left, and said on division (review #442 v2)', async t => {
   const { a, b, settle } = pair(t);
   await settle();
-  const path = join(a.palHome, 'config.json'), raw = JSON.parse(readFileSync(path, 'utf8'));
+  const path = join(a.heyaHome, 'config.json'), raw = JSON.parse(readFileSync(path, 'utf8'));
   writeFileSync(path, JSON.stringify({ ...raw, app: { ...raw.app, suggest: { account: 'relay-x' } } }));
   await settle();
-  assert.equal(JSON.parse(readFileSync(join(b.palHome, 'config.json'), 'utf8')).app?.suggest, undefined, 'B still on auto');
+  assert.equal(JSON.parse(readFileSync(join(b.heyaHome, 'config.json'), 'utf8')).app?.suggest, undefined, 'B still on auto');
   assert.ok(activePage(b.store, b.config).syncSkipped.includes('小模型账号 relay-x'));
 });
 
@@ -246,26 +246,26 @@ test('settings sync: a small model on the same relay named otherwise here follow
     const path = join(home, 'config.json'), raw = JSON.parse(readFileSync(path, 'utf8'));
     writeFileSync(path, JSON.stringify({ ...raw, providers: { [provider]: { name: 'Relay', keyMasked: '***', endpoints: { anthropic: 'https://relay.example.invalid' } } }, accounts: { ...raw.accounts, [name]: relay(provider) } }));
   };
-  setup(a.palHome, 'api-2', 'prov-a'); setup(b.palHome, 'api', 'prov-b');
+  setup(a.heyaHome, 'api-2', 'prov-a'); setup(b.heyaHome, 'api', 'prov-b');
   // The same relay on both, under each computer's own provider id (as provider sync leaves them).
   const { ProviderSync } = await import('../src/providers/sync.ts');
   const values = { def: { name: 'Relay', endpoints: { anthropic: 'https://relay.example.invalid' } }, key: { keyRev: 'r1', keyMasked: '***' }, agents: ['claude'], disabled: { claude: false }, catalog: [], deleted: false } as never;
-  const x = new ProviderSync(a.palHome, 'dev-a'), first = x.local('prov-a', values);
-  const y = new ProviderSync(b.palHome, 'dev-b'); y.merge(x.snapshot()); y.map(first.uid, 'prov-b'); y.markApplied(first);
+  const x = new ProviderSync(a.heyaHome, 'dev-a'), first = x.local('prov-a', values);
+  const y = new ProviderSync(b.heyaHome, 'dev-b'); y.merge(x.snapshot()); y.map(first.uid, 'prov-b'); y.markApplied(first);
   await settle();
   const { setSmallModel } = await import('../src/settings/small-model.ts');
-  setSmallModel(a.palHome, 'api-2');
+  setSmallModel(a.heyaHome, 'api-2');
   await settle();
-  assert.deepEqual(JSON.parse(readFileSync(join(b.palHome, 'config.json'), 'utf8')).app?.suggest, { account: 'api' });
+  assert.deepEqual(JSON.parse(readFileSync(join(b.heyaHome, 'config.json'), 'utf8')).app?.suggest, { account: 'api' });
   assert.deepEqual(settingSkips(b.store.db).filter(row => row.key === 'small-model'), []);
 });
 
 test('settings sync: a backup whose model this computer does not list is dropped, the rest written; such a first choice leaves the lane (after #1294 rollout)', async t => {
   const { a, b, settle, save } = pair(t);
   // A lists gpt-c under codex/chatgpt, B does not (as gpt-6.2-sol on example-mac-a, not on example-mac-b).
-  const path = join(a.palHome, 'config.json'), raw = JSON.parse(readFileSync(path, 'utf8'));
+  const path = join(a.heyaHome, 'config.json'), raw = JSON.parse(readFileSync(path, 'utf8'));
   raw.agents.codex.accounts.chatgpt.models.push(model('gpt-c', 'openai')); writeFileSync(path, JSON.stringify(raw));
-  const config = readConfig(a.palHome);
+  const config = readConfig(a.heyaHome);
   await settle();
   writeActiveTeam(a.store, config, { rev: activePage(a.store, config).rev, lanes: { change: { primary: { kind: 'pick', pick: pickOf('codex', 'chatgpt', 'gpt') }, backups: [pickOf('codex', 'chatgpt', 'gpt-c'), pickOf('codex', 'chatgpt', 'gpt-b')] } } });
   await settle();

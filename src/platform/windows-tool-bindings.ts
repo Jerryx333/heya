@@ -53,7 +53,7 @@ export function hashWindowsTool(path: string): string {
 
 export function verifyWindowsBinding(binding: ToolBinding): string {
   if (realpathSync.native(binding.path).toLowerCase() !== binding.path.toLowerCase()
-    || hashWindowsTool(binding.path) !== binding.sha256) throw new Error('Windows 工具绑定已变化，请重新运行 pal setup windows ensure-tool');
+    || hashWindowsTool(binding.path) !== binding.sha256) throw new Error('Windows 工具绑定已变化，请重新运行 heya setup windows ensure-tool');
   return binding.path;
 }
 

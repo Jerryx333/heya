@@ -9,10 +9,10 @@ enum DemoAgents {
     static func response(_ request: URLRequest, body: Data?) -> (Int, Data) {
         lock.lock()
         defer { lock.unlock() }
-        if DesignDemoView.argument("-PalDesignDemo") == "agents-old" {
+        if DesignDemoView.argument("-HeyaDesignDemo") == "agents-old" {
             return (404, DesignFixtures.json(["error": "not-found"]))
         }
-        var page = saved ?? fixture(friend: DesignDemoView.argument("-PalDesignDemo") == "agents-friend")
+        var page = saved ?? fixture(friend: DesignDemoView.argument("-HeyaDesignDemo") == "agents-friend")
         if request.httpMethod == "PUT", let body,
            let change = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
             guard change["rev"] as? String == page["rev"] as? String else {

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { macProgram } from '../platform/index.ts';
 
-// bin/launchd-safe: the one place pal's LaunchAgents are booted out and bootstrapped.
+// bin/launchd-safe: the one place heya's LaunchAgents are booted out and bootstrapped.
 // It waits until a job booted out is gone, retries a bootstrap launchd refuses while the old
 // one winds down ("5: Input/output error"), checks the job took, and puts the old plist back
 // when a new one will not load. Shell, not TS: launchd scripts and `ssh <host> sh -s` run it too.

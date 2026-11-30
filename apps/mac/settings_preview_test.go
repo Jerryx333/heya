@@ -3,15 +3,15 @@ package main
 import (
 	"context"
 	"os"
-	"pal/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/cloud"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -21,7 +21,7 @@ func TestSettingsPreviewEditsLikeHeya(t *testing.T) {
 	for _, preview := range []bool{false, true} {
 		t.Run(map[bool]string{false: "regular", true: "preview"}[preview], func(t *testing.T) {
 			t.Cleanup(flavor.SetPreviewForTest(preview))
-			api := &testAPI{switchesValue: palapi.SettingsSwitches{Machine: "Test Mac"}}
+			api := &testAPI{switchesValue: heyaapi.SettingsSwitches{Machine: "Test Mac"}}
 			h := newTestApp(t, api, true)
 			h.waitReady(t)
 			h.a.settingsTab = tabAppearance
@@ -96,7 +96,7 @@ func TestSettingsPreviewShowsModals(t *testing.T) {
 					label = locales.CloudMergeYes()
 				case "cloud":
 					h.a.cloud = newCloudStateFor(nil, &cloud.MemoryBlob{}, "cn")
-					h.a.cloud.allow = &palapi.CloudPending{Device: "test-device", Name: "Test Mac"}
+					h.a.cloud.allow = &heyaapi.CloudPending{Device: "test-device", Name: "Test Mac"}
 					h.a.cloud.allowOpen = true
 					label = locales.CloudNotMine()
 				case "provider":
@@ -109,7 +109,7 @@ func TestSettingsPreviewShowsModals(t *testing.T) {
 					label = locales.SkillsInstallLabel("text")
 				case "skill-confirm":
 					h.a.settingsTab = tabSkills
-					h.a.state.PlanSkill(context.Background(), palapi.SkillPlanRequest{From: &palapi.SkillSource{Store: "text"}})
+					h.a.state.PlanSkill(context.Background(), heyaapi.SkillPlanRequest{From: &heyaapi.SkillSource{Store: "text"}})
 					label = locales.SkillsConfirmInstall()
 				case "feedback":
 					withReports(t, h)

@@ -14,19 +14,19 @@ import { deliver } from '../src/outbox/index.ts';
 import { imageType, Store } from '../src/store/index.ts';
 import { FakeDiscord } from './prelaunch-helpers.ts';
 
-const cli = fileURLToPath(new URL('../bin/pal', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/heya', import.meta.url));
 const OWNER = '111', HOME = '999', OTHER = '555';
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);
 
 function fixture(t: TestContext) {
   // Keep Unix socket paths short on macOS, independently of its long TMPDIR.
-  const root = mkdtempSync('/tmp/pal-image-');
+  const root = mkdtempSync('/tmp/heya-image-');
   const home = join(root, 'home');
   mkdirSync(home);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   const token = generateAgentToken();
-  store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-x', cwd: home, tokenHash: hashAgentToken(token) });
+  store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-x', cwd: home, tokenHash: hashAgentToken(token) });
   let outlet = `channel:${HOME}`;
   const logs: string[] = [];
   const server = new AgentHookServer({ store, ownerUserId: OWNER, homeChannelId: HOME, guard: buildGuard({}, [], 60_000),
@@ -35,8 +35,8 @@ function fixture(t: TestContext) {
   t.after(() => listener?.close().catch(() => {}));
   const listen = async () => { listener = await listenHookSocket(home, () => {}, server.handle); };
   const file = (name: string, content: Buffer | string) => { const path = join(root, name); writeFileSync(path, content); return path; };
-  const send = (args: string[], env: Record<string, string> = { PAL_AGENT_TOKEN: token }) => new Promise<{ code: number | null; stdout: string; stderr: string }>(resolve => {
-    const child = spawn(cli, ['send-image', ...args], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root, PAL_HOME: home, ...env } });
+  const send = (args: string[], env: Record<string, string> = { HEYA_AGENT_TOKEN: token }) => new Promise<{ code: number | null; stdout: string; stderr: string }>(resolve => {
+    const child = spawn(cli, ['send-image', ...args], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root, HEYA_HOME: home, ...env } });
     let stdout = '', stderr = '';
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.stderr.on('data', chunk => { stderr += chunk; });
@@ -46,7 +46,7 @@ function fixture(t: TestContext) {
 }
 
 test('imageType reads the header, not the name; rejects non-images, oversize and non-files', t => {
-  const root = mkdtempSync('/tmp/pal-image-type-');
+  const root = mkdtempSync('/tmp/heya-image-type-');
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const write = (name: string, content: Buffer | string) => { const path = join(root, name); writeFileSync(path, content); return path; };
   assert.equal(imageType(write('a.txt', PNG)), 'png');
@@ -100,8 +100,8 @@ test('send-image queues a private copy for the owner outlet; refuses other outle
 
   const noToken = await f.send([f.file('z.png', PNG)], {});
   assert.equal(noToken.code, 1);
-  assert.match(noToken.stderr, /only available inside a pal agent session/);
-  const wrongToken = await f.send([f.file('z.png', PNG)], { PAL_AGENT_TOKEN: 'f'.repeat(64) });
+  assert.match(noToken.stderr, /only available inside a heya agent session/);
+  const wrongToken = await f.send([f.file('z.png', PNG)], { HEYA_AGENT_TOKEN: 'f'.repeat(64) });
   assert.equal(wrongToken.code, 1);
   assert.ok(!f.logs.some(line => line.includes(f.token)));
 });

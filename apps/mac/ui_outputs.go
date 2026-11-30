@@ -2,20 +2,20 @@ package main
 
 import (
 	"os/exec"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The Outputs page (老板在  同意：Heya 朋友版先做开箱例子和成果页):
 // the files tasks made, as their reports named them on 「成果：」 lines. Each
 // previews with Quick Look, opens, shows in Finder or drags out; a report's
 // 「N outputs」 opens the page on its task. It sits in the Review group and
-// shows once pal has one (GET /api/todos' pages).
+// shows once heya has one (GET /api/todos' pages).
 const selOutputs = "review:outputs"
 
 // outputsView is the shell's side of the page (main UI thread): the actions
@@ -24,10 +24,10 @@ type outputsView struct {
 	look   func(path string) error
 	open   func(path string) error
 	reveal func(path string)
-	// On another Mac than pal's: here says whether a file is on
-	// this disk, fetch gets it from pal into cache, fetching names the
+	// On another Mac than heya's: here says whether a file is on
+	// this disk, fetch gets it from heya into cache, fetching names the
 	// one coming now.
-	here     func(palapi.Output) bool
+	here     func(heyaapi.Output) bool
 	fetch    outputFetch
 	cache    string
 	fetching string
@@ -73,7 +73,7 @@ func (a *App) outputAction(do func() error) {
 
 // reportOutputs is the line under a report that named files: how
 // many, opening the Outputs page on the task.
-func (a *App) reportOutputs(c *ui.Context, task int64, entry palapi.TaskTimelineEntry) {
+func (a *App) reportOutputs(c *ui.Context, task int64, entry heyaapi.TaskTimelineEntry) {
 	if entry.Outputs <= 0 {
 		return
 	}

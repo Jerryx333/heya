@@ -14,7 +14,7 @@ const run: Exec = (bin, args, options) => new Promise(resolve => {
 });
 
 export async function readAgyQuota(exec: Exec = run): Promise<AgyBucket[] | 'signed-out' | 'error'> {
-  const scratch = mkdtempSync(join(tmpdir(), 'pal-agy-usage-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'heya-agy-usage-'));
   try {
     writeFileSync(join(scratch, 'open'), '#!/bin/sh\nexit 0\n', { mode: 0o700 });
     const result = await exec('agy', ['-p', '/usage', '--output-format', 'json'], {

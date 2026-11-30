@@ -4,30 +4,30 @@ import (
 	"context"
 	"github.com/egoist/mygo/ui"
 	"os"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func (f *testAPI) UndoTask(_ context.Context, _ int64, offer palapi.TaskUndo) (palapi.Withdrawn, error) {
+func (f *testAPI) UndoTask(_ context.Context, _ int64, offer heyaapi.TaskUndo) (heyaapi.Withdrawn, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if offer.Mode == "step" {
 		f.task.Timeline = f.task.Timeline[:1]
 		f.task.Undo.Step = nil
-		return palapi.Withdrawn{Text: "earlier owner words"}, nil
+		return heyaapi.Withdrawn{Text: "earlier owner words"}, nil
 	}
 	f.task.Timeline = nil
-	f.task.Undo = palapi.TaskUndo{}
-	return palapi.Withdrawn{Text: "改完重发的原话", Attachments: []string{"undo-image"}, Files: []palapi.FileInfo{{ID: "undo-file", Name: "notes.pdf", Size: 12}}}, nil // l10n:content test draft
+	f.task.Undo = heyaapi.TaskUndo{}
+	return heyaapi.Withdrawn{Text: "改完重发的原话", Attachments: []string{"undo-image"}, Files: []heyaapi.FileInfo{{ID: "undo-file", Name: "notes.pdf", Size: 12}}}, nil // l10n:content test draft
 }
 
 func TestTaskUndoButtonAndDraft(t *testing.T) {
-	task := palapi.Task{ID: 1081, Title: "Undo task", Kind: "claude", Status: "idle"}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{{Kind: "owner", Text: "old withdrawn words", At: 1000}}, Undo: palapi.TaskUndo{Supported: true, Request: "app:last", Revision: "rev"}}}
+	task := heyaapi.Task{ID: 1081, Title: "Undo task", Kind: "claude", Status: "idle"}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "owner", Text: "old withdrawn words", At: 1000}}, Undo: heyaapi.TaskUndo{Supported: true, Request: "app:last", Revision: "rev"}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(task.ID)
@@ -57,8 +57,8 @@ func TestTaskUndoButtonAndDraft(t *testing.T) {
 }
 
 func TestTaskUndoStepRefillsDraftAndKeepsEarlierWords(t *testing.T) {
-	task := palapi.Task{ID: 1081, Title: "Undo task", Kind: "claude", Status: "idle"}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{{Kind: "owner", Text: "earlier owner words", At: 1000}, {Kind: "report", Text: "last step words", At: 1100}}, Undo: palapi.TaskUndo{Supported: true, Step: &palapi.TaskUndo{Supported: true, Request: "app:last", Revision: "step"}}}}
+	task := heyaapi.Task{ID: 1081, Title: "Undo task", Kind: "claude", Status: "idle"}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "owner", Text: "earlier owner words", At: 1000}, {Kind: "report", Text: "last step words", At: 1100}}, Undo: heyaapi.TaskUndo{Supported: true, Step: &heyaapi.TaskUndo{Supported: true, Request: "app:last", Revision: "step"}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(task.ID)

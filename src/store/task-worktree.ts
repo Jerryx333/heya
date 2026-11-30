@@ -1,6 +1,6 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 
-// The worktrees pal made for tasks whose repository another task or dispatch held
+// The worktrees heya made for tasks whose repository another task or dispatch held
 // (docs/design/tasks.md「同仓库被占时自动开工作树」,, /). Only what
 // is written here is ever removed: never a worktree made by hand or by aiw. Its own
 // table, made on first use, so the store's schema and its code-only rollback stay as
@@ -9,8 +9,8 @@ import type { DatabaseSync, StatementSync } from 'node:sqlite';
 // `root`: the repository's main work tree the task was registered in; `cwd`: the
 // task's directory before it moved (a subdirectory of root, or root); `base`: the
 // branch root was on (null when detached) and `baseHead` its commit then.
-// `removedAt`: when pal stopped looking after it (moved into its trash, found gone, or no longer
-// the worktree pal made); null while kept. `trash`: where it went in the trash, if it was moved there.
+// `removedAt`: when heya stopped looking after it (moved into its trash, found gone, or no longer
+// the worktree heya made); null while kept. `trash`: where it went in the trash, if it was moved there.
 export type TaskWorktree = {
   taskId: number; path: string; branch: string; root: string; cwd: string;
   base: string | null; baseHead: string; createdAt: number; told: number; removedAt: number | null; trash: string | null;

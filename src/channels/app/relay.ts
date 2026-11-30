@@ -13,7 +13,7 @@ const LABEL = 'heya-relay-v1', KEY_INFO = 'heya-relay-v1 keys', CONFIRM = 'heya-
 const CLIENT_HELLO = 0x01, HOST_HELLO = 0x02, CIPHER = 0x03;
 export const FRAME = { reqHead: 0x10, reqData: 0x11, reqEnd: 0x12, cancel: 0x13, resHead: 0x20, resData: 0x21, resEnd: 0x22, resError: 0x23 } as const;
 const MAX_CHUNK = 64 * 1024, MAX_BODY = 32 * 1024 * 1024, BORROW_HEAD_MS = 17 * 60_000;
-// Stop reading pal's response while this much is queued for the relay.
+// Stop reading heya's response while this much is queued for the relay.
 const HIGH_WATER = 4 * 1024 * 1024;
 const HOP = new Set(['host', 'connection', 'content-length', 'transfer-encoding', 'keep-alive', 'upgrade', 'te', 'trailer', 'expect']);
 const dropHeader = (name: string) => { const n = name.toLowerCase(); return HOP.has(n) || n.startsWith('proxy-') || n.startsWith('cf-') || n.startsWith('x-forwarded-'); };
@@ -82,7 +82,7 @@ export const frame = (kind: number, stream: number, body: Buffer = Buffer.alloc(
   return Buffer.concat([head, body]);
 };
 
-// $PAL_HOME/relay.json (0600): who this pal is on the relay. The standby sync
+// $HEYA_HOME/relay.json (0600): who this heya is on the relay. The standby sync
 // carries it, so a standby Mac has the same host ID and the phone needs no change.
 export type RelayIdentity = { account: string; hostToken: string; clientToken: string; hostKey: string };
 export type RelayClientInfo = { url: string; account: string; host: string; key: string; token: string };
@@ -123,7 +123,7 @@ type WS = { readyState: number; bufferedAmount: number; binaryType: string; send
   onopen: ((ev: unknown) => void) | null; onclose: ((ev: unknown) => void) | null; onerror: ((ev: unknown) => void) | null; onmessage: ((ev: { data: unknown }) => void) | null };
 
 // v2 (cloud account, heya-relay docs/design/cloud-account.md §2.2): the
-// relay challenges, this pal signs with its own cloud device key, and the
+// relay challenges, this heya signs with its own cloud device key, and the
 // relay sends the account's device roster (with tombstones) on every change.
 export type RosterEntry = { id: string; kind: 'host' | 'client'; name: string; key: string; revoked: boolean };
 export type RelayV2 = { device: string; sign: (message: Buffer) => Buffer; onRoster: (devices: RosterEntry[]) => void; onRevoked: () => void };
@@ -137,13 +137,13 @@ export type RelayConnectorOptions = {
   // Liveness: a text ping this often; no answer in twice that, reconnect.
   pingMs?: number;
   backoffMs?: { min: number; max: number };
-  // Opened but no `ready` by then: drop it and dial again (codex-sol 评审 pal 侧).
+  // Opened but no `ready` by then: drop it and dial again (codex-sol 评审 heya 侧).
   handshakeMs?: number;
-  // How long a request waits for pal's listener to come up (send below).
+  // How long a request waits for heya's listener to come up (send below).
   localWaitMs?: number;
   socketPath?: string;
-  // Connected to pal but no response head by then: the request fails (docs/design/relay-service.md).
-  // Above the slowest answer pal gives on purpose: /api/ai/once waits up to 180 s for a model.
+  // Connected to heya but no response head by then: the request fails (docs/design/relay-service.md).
+  // Above the slowest answer heya gives on purpose: /api/ai/once waits up to 180 s for a model.
   headMs?: number;
   // The relay said another host with this key took over (`replaced`).
   onReplaced?: () => void;
@@ -282,7 +282,7 @@ export class RelayConnector {
     else if (message.t === 'close' && Number.isInteger(message.sid)) this.endSession(message.sid!, false);
     else if (message.t === 'error') {
       this.log(`relay: refused (${String(message.code).slice(0, 20)})`);
-      // Another pal with this key took over (standby): do not fight it.
+      // Another heya with this key took over (standby): do not fight it.
       if (message.code === 'replaced') { this.notBefore = Math.max(this.notBefore, performance.now() + 60_000); this.options.onReplaced?.(); }
       // This Mac was kicked from the account: stop dialling until it joins again.
       if (message.code === 'revoked' && v2) { this.stopped = true; clearTimeout(this.retry); v2.onRevoked(); }
@@ -364,7 +364,7 @@ export class RelayConnector {
       const prior = headers[key];
       headers[key] = prior === undefined ? value : Array.isArray(prior) ? [...prior, value] : [prior, value];
     }
-    // pal then treats the request as one from outside, like one through Cloudflare.
+    // heya then treats the request as one from outside, like one through Cloudflare.
     headers['x-forwarded-for'] = 'heya-relay';
     const body = Buffer.concat(stream.body);
     stream.body = [];
@@ -382,7 +382,7 @@ export class RelayConnector {
     this.send(sid, session, id, stream, headers, body, began);
   }
 
-  // A connect failure means pal cannot have consumed this request or its nonce.
+  // A connect failure means heya cannot have consumed this request or its nonce.
   // A refused TCP connection retries both paths within the original arrival budget.
   private send(sid: number, session: Session, id: number, stream: Stream, headers: Record<string, string | string[]>, body: Buffer, began: number, trySocket = true): void {
     const socketPath = trySocket ? this.options.socketPath : undefined;
@@ -436,7 +436,7 @@ export class RelayConnector {
         this.sendFrame(sid, session, frame(FRAME.resEnd, id));
       });
       res.on('error', () => {});
-      // pal went away mid-answer (a restart cuts /api/events): end the tunnelled stream too, or the
+      // heya went away mid-answer (a restart cuts /api/events): end the tunnelled stream too, or the
       // phone waits on it for ever and never opens the events again (codex-sol). An event stream
       // ends as one closed by the server does (Heya opens it again, no warning); any other body cut
       // short is an error (upstream), not a whole answer.

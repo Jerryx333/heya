@@ -23,7 +23,7 @@ export type MergeRow = {
 
 export function openMerges(home: string) {
   mkdirSync(home, { recursive: true, mode: 0o700 });
-  const db = new DatabaseSync(join(home, 'pal.db'), { timeout: 5000 });
+  const db = new DatabaseSync(join(home, 'heya.db'), { timeout: 5000 });
   try {
     db.exec(`CREATE TABLE IF NOT EXISTS merges (
       id INTEGER PRIMARY KEY, branch TEXT NOT NULL UNIQUE, head TEXT NOT NULL,

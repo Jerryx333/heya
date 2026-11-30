@@ -20,11 +20,11 @@ export function formatMigration(report: MigrationReport): string {
     lines.push(`${title}：${plan.primary.kind === 'self' ? '主 Agent 自己做' : label(plan.primary.pick)}；备用：${plan.backups.map(label).join(' → ') || '无'}`);
   }
   lines.push('', `unresolved：${report.unresolved.join('、') || '无'}`, 'differences：');
-  lines.push(...(report.differences.length ? report.differences.map(d => `${d.name}：pal ${d.pal.model ?? '未核实'} @${d.pal.effort ?? '默认'} / aiw ${d.aiw.model ?? '未核实'} @${d.aiw.effort ?? '默认'}`) : ['无']));
+  lines.push(...(report.differences.length ? report.differences.map(d => `${d.name}：heya ${d.heya.model ?? '未核实'} @${d.heya.effort ?? '默认'} / aiw ${d.aiw.model ?? '未核实'} @${d.aiw.effort ?? '默认'}`) : ['无']));
   return lines.join('\n');
 }
 // Snapshot existing rows into an in-memory Store: opening a preview must not run
-// Store's schema/backfill writes against the live pal.db, including an old schema.
+// Store's schema/backfill writes against the live heya.db, including an old schema.
 export function previewStore(path: string): Store {
   const store = new Store(':memory:');
   if (!existsSync(path)) return store;
@@ -62,7 +62,7 @@ export function historicalNames(path: string): string[] {
 }
 export function agentsCli(home: string, args: string[], out: (line: string) => void): number {
   const rest = [...args];
-  if (rest.shift() !== 'migrate' || !rest.includes('--dry-run')) throw new Error('Usage: pal agents migrate --dry-run [--json] [--aiw-local <path>]');
+  if (rest.shift() !== 'migrate' || !rest.includes('--dry-run')) throw new Error('Usage: heya agents migrate --dry-run [--json] [--aiw-local <path>]');
   let json = false, dry = false, localPath: string | undefined;
   while (rest.length) {
     const flag = rest.shift();
@@ -71,7 +71,7 @@ export function agentsCli(home: string, args: string[], out: (line: string) => v
     else if (flag === '--aiw-local' && !localPath && rest[0] && !rest[0].startsWith('--')) localPath = rest.shift();
     else throw new Error('Invalid agents migration arguments');
   }
-  const config = readConfig(home), aiw = readAiwInput(config, { localPath }), path = join(home, 'pal.db'), store = previewStore(path);
+  const config = readConfig(home), aiw = readAiwInput(config, { localPath }), path = join(home, 'heya.db'), store = previewStore(path);
   try {
     const report = migrate(store, { config, aiw, historicalNames: historicalNames(path), configPath: join(home, 'config.json') }, { dryRun: true });
     out(json ? JSON.stringify(report, null, 2) : formatMigration(report)); return 0;

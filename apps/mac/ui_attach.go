@@ -7,7 +7,7 @@ import (
 	"fmt"
 	stdimage "image"
 	"os"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"strings"
 	"time"
@@ -15,19 +15,19 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The attachments of one input box (docs/design.md「 实现方案」): files of
 // any type and size, at most four. Each uploads as soon as it is added, so
 // Send carries only IDs, and a retry reuses them.
-const maxAttachments = palapi.MaxAttachments
+const maxAttachments = heyaapi.MaxAttachments
 
 // thumbLimit is the largest image the box decodes for a thumbnail; larger
 // ones are files to the server as well.
-const thumbLimit = palapi.MaxAttachmentBytes
+const thumbLimit = heyaapi.MaxAttachmentBytes
 
 var iconClip = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`))
 
@@ -43,7 +43,7 @@ type attachItem struct {
 	err   string
 	// send uploads it again after a failure; cancel stops an upload under
 	// way when the attachment is removed, so it never takes up the quota.
-	send   func(context.Context) (palapi.Attachment, error)
+	send   func(context.Context) (heyaapi.Attachment, error)
 	cancel context.CancelFunc
 }
 
@@ -215,18 +215,18 @@ func (a *App) addPath(d *attachDraft, path string) {
 	}
 	if d.local != "" {
 		root := d.local
-		a.upload(d, d.add(item), func(context.Context) (palapi.Attachment, error) {
+		a.upload(d, d.add(item), func(context.Context) (heyaapi.Attachment, error) {
 			file, err := os.Open(path)
 			if err != nil {
-				return palapi.Attachment{}, err
+				return heyaapi.Attachment{}, err
 			}
 			defer file.Close()
 			saved, err := saveSessionFile(root, name, file, time.Now())
-			return palapi.Attachment{ID: saved}, err
+			return heyaapi.Attachment{ID: saved}, err
 		})
 		return
 	}
-	a.upload(d, d.add(item), func(ctx context.Context) (palapi.Attachment, error) {
+	a.upload(d, d.add(item), func(ctx context.Context) (heyaapi.Attachment, error) {
 		return a.state.UploadFile(ctx, path, name)
 	})
 }
@@ -243,24 +243,24 @@ func (a *App) addBytes(d *attachDraft, name string, data []byte) {
 	}
 	if d.local != "" {
 		root := d.local
-		a.upload(d, d.add(item), func(context.Context) (palapi.Attachment, error) {
+		a.upload(d, d.add(item), func(context.Context) (heyaapi.Attachment, error) {
 			saved, err := saveSessionFile(root, name, bytes.NewReader(data), time.Now())
-			return palapi.Attachment{ID: saved}, err
+			return heyaapi.Attachment{ID: saved}, err
 		})
 		return
 	}
-	a.upload(d, d.add(item), func(ctx context.Context) (palapi.Attachment, error) {
+	a.upload(d, d.add(item), func(ctx context.Context) (heyaapi.Attachment, error) {
 		return a.state.UploadBytes(ctx, name, data)
 	})
 }
 
-// uploadWaits are the pauses before trying again by itself when pal could not
-// be reached: a restart of pal takes about ten seconds, and a screenshot
+// uploadWaits are the pauses before trying again by itself when heya could not
+// be reached: a restart of heya takes about ten seconds, and a screenshot
 // pasted then failed with Retry the owner did not find.
 var uploadWaits = []time.Duration{2 * time.Second, 4 * time.Second, 8 * time.Second}
 
 // upload starts (or, after a failure, restarts) one attachment's upload.
-func (a *App) upload(d *attachDraft, key int, send func(context.Context) (palapi.Attachment, error)) {
+func (a *App) upload(d *attachDraft, key int, send func(context.Context) (heyaapi.Attachment, error)) {
 	ctx, cancel := context.WithCancel(a.context())
 	d.update(key, func(item *attachItem) { item.send, item.cancel, item.err = send, cancel, "" })
 	a.run(func() {
@@ -297,7 +297,7 @@ func (a *App) upload(d *attachDraft, key int, send func(context.Context) (palapi
 }
 
 // restore puts a withdrawn message's attachments back, already uploaded.
-func (a *App) restore(d *attachDraft, withdrawn palapi.Withdrawn) {
+func (a *App) restore(d *attachDraft, withdrawn heyaapi.Withdrawn) {
 	for _, id := range withdrawn.Attachments {
 		load := func(ctx context.Context) ([]byte, error) { return a.state.DownloadAttachment(ctx, id) }
 		key := d.add(attachItem{name: "", image: true, id: id, load: load})
@@ -467,9 +467,9 @@ func (a *App) copyImage(load func(context.Context) ([]byte, error)) {
 	})
 }
 
-// attachmentImages shows a message's images as thumbnails (// 「我发的图……我希望是预览」), fetched from pal once each; a click shows one
+// attachmentImages shows a message's images as thumbnails (// 「我发的图……我希望是预览」), fetched from heya once each; a click shows one
 // large. Other files stay a line under the words.
-func (a *App) attachmentImages(c *ui.Context, attachments []palapi.Attachment) {
+func (a *App) attachmentImages(c *ui.Context, attachments []heyaapi.Attachment) {
 	images := imageAttachments(attachments)
 	if len(images) == 0 {
 		return
@@ -490,7 +490,7 @@ func (a *App) attachmentImages(c *ui.Context, attachments []palapi.Attachment) {
 // reportImages is the pictures a task's report shows:
 // screenshots to read, so each keeps its whole shape at one height, side by
 // side from the left and wrapping when the row is full.
-func (a *App) reportImages(c *ui.Context, attachments []palapi.Attachment) {
+func (a *App) reportImages(c *ui.Context, attachments []heyaapi.Attachment) {
 	images := imageAttachments(attachments)
 	if len(images) == 0 {
 		return
@@ -519,7 +519,7 @@ func reportImageSize(bitmap *ui.Bitmap) (float32, float32) {
 
 // attachmentThumb is the picture of one attachment in box (zero: a
 // message's), loading it the first time.
-func (a *App) attachmentThumb(attachment palapi.Attachment, box stdimage.Point) *sessionImage {
+func (a *App) attachmentThumb(attachment heyaapi.Attachment, box stdimage.Point) *sessionImage {
 	key := thumbKey(attachment.ID, box)
 	image := a.attachmentThumbs[key]
 	if image == nil {
@@ -533,7 +533,7 @@ func (a *App) attachmentThumb(attachment palapi.Attachment, box stdimage.Point) 
 
 // attachmentSet is the pictures of attachments in box, shown together and
 // stepped through large.
-func (a *App) attachmentSet(attachments []palapi.Attachment, box stdimage.Point) []*sessionImage {
+func (a *App) attachmentSet(attachments []heyaapi.Attachment, box stdimage.Point) []*sessionImage {
 	set := make([]*sessionImage, len(attachments))
 	for n, attachment := range attachments {
 		set[n] = a.attachmentThumb(attachment, box)
@@ -571,7 +571,7 @@ func (a *App) thumbTile(c *ui.Context, set []*sessionImage, n int, w, h float32,
 // galleryPic is one picture of a timeline, and the box its tile keeps
 // there (attachmentImages, reportImages).
 type galleryPic struct {
-	attachment palapi.Attachment
+	attachment heyaapi.Attachment
 	box        stdimage.Point
 }
 
@@ -609,7 +609,7 @@ func (a *App) galleryImages(pics []galleryPic) []*sessionImage {
 
 // messagePics is a message's pictures in the gallery, as attachmentImages
 // draws them.
-func messagePics(pics []galleryPic, attachments []palapi.Attachment) []galleryPic {
+func messagePics(pics []galleryPic, attachments []heyaapi.Attachment) []galleryPic {
 	images := imageAttachments(attachments)
 	for _, attachment := range images {
 		pics = append(pics, galleryPic{attachment, messageThumbBox(len(images))})
@@ -619,7 +619,7 @@ func messagePics(pics []galleryPic, attachments []palapi.Attachment) []galleryPi
 
 // reportPics is a report's pictures in the gallery, as reportImages draws
 // them.
-func reportPics(pics []galleryPic, attachments []palapi.Attachment) []galleryPic {
+func reportPics(pics []galleryPic, attachments []heyaapi.Attachment) []galleryPic {
 	for _, attachment := range imageAttachments(attachments) {
 		pics = append(pics, galleryPic{attachment, reportImageBox})
 	}
@@ -627,8 +627,8 @@ func reportPics(pics []galleryPic, attachments []palapi.Attachment) []galleryPic
 }
 
 // imageAttachments is those of attachments shown as pictures.
-func imageAttachments(attachments []palapi.Attachment) []palapi.Attachment {
-	var images []palapi.Attachment
+func imageAttachments(attachments []heyaapi.Attachment) []heyaapi.Attachment {
+	var images []heyaapi.Attachment
 	for _, attachment := range attachments {
 		if attachment.Kind != "file" && attachment.ID != "" {
 			images = append(images, attachment)
@@ -640,7 +640,7 @@ func imageAttachments(attachments []palapi.Attachment) []palapi.Attachment {
 // ownerBubble is the owner's words in a sand bubble; pictures that came with
 // them go at its top, so the two read as one message (「图和
 // 文字最好是一个整体」). Pictures alone have no bubble.
-func (a *App) ownerBubble(c *ui.Context, key, text string, p kit.Palette, attachments []palapi.Attachment) {
+func (a *App) ownerBubble(c *ui.Context, key, text string, p kit.Palette, attachments []heyaapi.Attachment) {
 	images := imageAttachments(attachments)
 	switch {
 	case len(images) == 0 && text != "":
@@ -704,7 +704,7 @@ func thumbSize(bitmap *ui.Bitmap, count int) (float32, float32) {
 
 // withAttachments adds what went with a message under its words: each file's
 // name and size, and how many images (or, while sending, attachments).
-func withAttachments(text string, images int, files []palapi.FileInfo, pending ...int) string {
+func withAttachments(text string, images int, files []heyaapi.FileInfo, pending ...int) string {
 	lines := []string{}
 	if strings.TrimSpace(text) != "" {
 		lines = append(lines, text)

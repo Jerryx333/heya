@@ -9,10 +9,10 @@ import { taskReplyPart, taskStatusText } from './tasks.ts';
 import { hashAgentToken } from './token.ts';
 import { isTranscriptPath } from './transcript.ts';
 import { archivePath, readArchive, TRANSCRIPT_MAX_BYTES } from './transcript-archive.ts';
-// `pal history`: old main-session transcripts, searched in place (docs/design.md
-// 「旧会话原文」), and a background task's sessions (`--task`, `pal history task`).
+// `heya history`: old main-session transcripts, searched in place (docs/design.md
+// 「旧会话原文」), and a background task's sessions (`--task`, `heya history task`).
 // Claude Code keeps them under ~/.claude/projects, codex under ~/.codex/sessions;
-// once a main session's are cleaned up, pal's gzip copy is read instead (tasks have none).
+// once a main session's are cleaned up, heya's gzip copy is read instead (tasks have none).
 // ref and images only with entriesFromText's `images`: the line's uuid and
 // how many pasted images the owner's message carries.
 export type HistoryEntry = { seq: number; at: number | null; role: '消息' | '回复' | '命令' | '思考'; text: string; ref?: string; images?: number };
@@ -46,7 +46,7 @@ function readTranscript(path: string): string | undefined {
 // Messages sent in, replies and shell commands of a Claude transcript or codex
 // rollout; tool results are left out (large, and the likeliest to hold secrets).
 // `seq` numbers these entries from 1 and is stable while the file only grows;
-// pal's copy holds the same tail, so it numbers them the same.
+// heya's copy holds the same tail, so it numbers them the same.
 export function historyEntries(path: unknown, archive?: string): HistoryEntry[] | undefined {
   const raw = (isTranscriptPath(path) ? readTranscript(path) : undefined) ?? readArchive(archive);
   // What the owner sent while Claude worked counts too.
@@ -133,7 +133,7 @@ export function checkTaskHistoryAccess(store: Pick<Store, 'agentSessionByTokenHa
   checkHistoryAccess(store, token, seats, defaultSeat);
 }
 
-// archiveDir: where pal keeps its copies ($PAL_HOME/agent/transcripts); none read without it.
+// archiveDir: where heya keeps its copies ($HEYA_HOME/agent/transcripts); none read without it.
 // `task` searches that task's sessions instead of the main session's.
 export type HistoryOptions = { timezone: string; archiveDir?: string; aliases?: Aliases; session?: number; task?: number; limit?: number; maxChars?: number };
 const sessionEntries = (session: HistorySession, archiveDir: string | undefined): HistoryEntry[] | undefined =>
@@ -175,9 +175,9 @@ export function searchHistory(store: Pick<Store, 'historySessions' | 'historyHan
     lines.push(hit.line); used += hit.line.length;
   }
   const head = [HISTORY_NOTICE, hits.length
-    ? `命中 ${hits.length} 条，列出 ${lines.length} 条。看前后原文：pal history show <会话> <第几条>；看交接摘要：pal history show <会话> 交接。`
+    ? `命中 ${hits.length} 条，列出 ${lines.length} 条。看前后原文：heya history show <会话> <第几条>；看交接摘要：heya history show <会话> 交接。`
     : '没有命中。换个说法、少写几个词再试。'];
-  if (unreadable) head.push(`有 ${unreadable} 个旧会话的记录读不到（可能已被 Claude Code 按保留期清理，pal 的存档也已过了保留上限）。`);
+  if (unreadable) head.push(`有 ${unreadable} 个旧会话的记录读不到（可能已被 Claude Code 按保留期清理，heya 的存档也已过了保留上限）。`);
   return redact([...head, ...lines].join('\n'));
 }
 
@@ -201,7 +201,7 @@ export function showHistory(store: Pick<Store, 'historySession' | 'historyHandof
     if (page.length >= count || (page.length && used + block.length > maxChars)) { next = entry.seq; break; }
     page.push(block); used += block.length;
   }
-  const tail = next === undefined ? `（会话 #${sessionId} 共 ${entries.length} 条，到头了）` : `下一页：pal history show ${sessionId} ${next}`;
+  const tail = next === undefined ? `（会话 #${sessionId} 共 ${entries.length} 条，到头了）` : `下一页：heya history show ${sessionId} ${next}`;
   return redact([HISTORY_NOTICE, page.length ? page.join('\n\n') : `会话 #${sessionId} 从第 ${from} 条起没有内容（共 ${entries.length} 条）。`, tail].join('\n\n'));
 }
 
@@ -232,7 +232,7 @@ export function taskHistory(store: Pick<Store, 'agentTask' | 'historySessions'>,
     }
     const first = entries.length - page.length + 1;
     parts.push(page.length ? `## 会话 #${latest.id} 最近 ${page.length} 条（共 ${entries.length} 条）\n\n${page.join('\n\n')}` : `会话 #${latest.id} 还没有记录。`);
-    if (first > 1) parts.push(`往前翻：pal history show ${latest.id} ${Math.max(1, first - 10)}；搜：pal history search --task ${task.id} <关键词>`);
+    if (first > 1) parts.push(`往前翻：heya history show ${latest.id} ${Math.max(1, first - 10)}；搜：heya history search --task ${task.id} <关键词>`);
   }
   return redact(parts.join('\n\n'));
 }
@@ -244,14 +244,14 @@ const toolSummary = (name: string, input: Obj): string => {
   const agent = name === 'Agent' || name === 'Task' ? [input.subagent_type, input.description].filter(v => typeof v === 'string').join('：') : '';
   return `${name}${agent || field ? `：${flat(agent || field!)}` : ''}`;
 };
-// Where a report's own words start, after pal's header (provenance.ts).
+// Where a report's own words start, after heya's header (provenance.ts).
 
 type TraceStep = { at: number; order: number; kind: string; text: string; tool?: string };
 // One Claude transcript's steps: the model it ran on (and Opus's safeguards
 // switching it), every tool call with whether it failed, and the replies.
 // Tool results stay out (large, the likeliest to hold secrets); a subagent's own
 // steps stay in its own file, only the call to it shows. A codex rollout has its
-// replies and commands only, as `pal history` reads it.
+// replies and commands only, as `heya history` reads it.
 function transcriptSteps(raw: string, session: number, chars: number): TraceStep[] {
   const steps: TraceStep[] = [], calls = new Map<string, TraceStep>();
   let model = '', effort = '';
@@ -293,8 +293,8 @@ function transcriptSteps(raw: string, session: number, chars: number): TraceStep
 
 // Everything one task did, in one timeline (after AiSOC's ledger): what
 // went in and when it was taken, its sessions and the model each ran on, every
-// tool call with its approval, its replies and reports, and pal's word on them.
-// Only what pal and the transcripts already keep; read when asked, nothing stored.
+// tool call with its approval, its replies and reports, and heya's word on them.
+// Only what heya and the transcripts already keep; read when asked, nothing stored.
 // The last `count` steps, newest last; each ≤ `chars`.
 export function taskTrace(store: Pick<Store, 'agentTask' | 'historySessions' | 'taskTimelineRequests' | 'taskReplyEvents' | 'approvalsOf'>, taskId: number,
   options: { timezone: string; count?: number; chars?: number; maxChars?: number }): string {
@@ -308,13 +308,13 @@ export function taskTrace(store: Pick<Store, 'agentTask' | 'historySessions' | '
     const source = requestProvenance(request);
     if (request.logical !== logical) { const head = REPORT_BODIES.find(h => request.content.includes(h)), body = head ? request.content.indexOf(head) : -1;
       add(request.createdAt, '回报', body < 0 ? request.content : request.content.slice(body + head!.length)); continue; }
-    const from = source?.kind === 'owner' || request.originalText != null ? `${callName()}` : 'pal';
+    const from = source?.kind === 'owner' || request.originalText != null ? `${callName()}` : 'heya';
     const state = { queued: '还在排队', sending: '正在送', sent: '已送进会话', answered: '已答', uncertain: '结果不明', interrupted: '被打断', withdrawn: '撤回' }[request.status];
     add(request.createdAt, '收到', `${from}（${state}）：${request.originalText ?? request.content}`);
   }
   for (const event of store.taskReplyEvents(taskId)) {
     const tasks = Array.isArray(event.data?.tasks) ? event.data.tasks.filter((n: unknown): n is number => Number.isInteger(n)) : [];
-    add(event.createdAt, 'pal', `${tasks.length > 1 ? `（一起回了 ${tasks.map((n: number) => `#${n}`).join('、')}）` : ''}${taskReplyPart(event.text, tasks, taskId)}`);
+    add(event.createdAt, 'heya', `${tasks.length > 1 ? `（一起回了 ${tasks.map((n: number) => `#${n}`).join('、')}）` : ''}${taskReplyPart(event.text, tasks, taskId)}`);
   }
   const approvals = new Map(store.approvalsOf(logical).map(a => [a.callId.split(':').at(-1) ?? '', a]));
   const verdict = (a: { status: string; decidedBy: string | null }) => ({ pending: '等批', approved: '已批准', used: '已批准', rejected: '被拒', expired: '过期没批' }[a.status] ?? a.status);
@@ -343,8 +343,8 @@ export function taskTrace(store: Pick<Store, 'agentTask' | 'historySessions' | '
     lines.unshift(text); used += text.length + 1;
   }
   const head = [HISTORY_NOTICE, `任务 #${task.id}「${flat(task.title)}」：${taskStatusText(task.status)}。共 ${shown.length} 步${
-    lines.length < shown.length ? `，列出最后 ${lines.length} 步（pal history trace ${task.id} <步数> 看更多）` : ''}；工具结果不列，命令和文字里像密钥的都已遮住。`];
-  if (unreadable) head.push(`有 ${unreadable} 个会话的记录读不到（可能已被 Claude Code 按保留期清理），只列了 pal 这边的记录。`);
+    lines.length < shown.length ? `，列出最后 ${lines.length} 步（heya history trace ${task.id} <步数> 看更多）` : ''}；工具结果不列，命令和文字里像密钥的都已遮住。`];
+  if (unreadable) head.push(`有 ${unreadable} 个会话的记录读不到（可能已被 Claude Code 按保留期清理），只列了 heya 这边的记录。`);
   return redact([...head, '', ...lines].join('\n'));
 }
 
@@ -357,10 +357,10 @@ export const maskLocked = <T extends Pick<AgentTask, 'id' | 'title'>>(tasks: T[]
 export function fallbackHandoff(session: { id: number; transcriptPath: string | null; native?: HistoryEntry[] }, tasks: Pick<AgentTask, 'id' | 'title' | 'status'>[],
   timezone: string): string | undefined {
   const entries = session.native ?? historyEntries(session.transcriptPath) ?? [];
-  const sent = entries.filter(e => e.role === '消息' && !e.text.startsWith('[pal 交接]')).slice(-8);
+  const sent = entries.filter(e => e.role === '消息' && !e.text.startsWith('[heya 交接]')).slice(-8);
   const reply = entries.filter(e => e.role === '回复').at(-1);
   if (!sent.length && !reply && !tasks.length) return undefined;
-  const parts = [FALLBACK_HEAD, `要细节就查原文：pal history search --session ${session.id} <关键词>。`];
+  const parts = [FALLBACK_HEAD, `要细节就查原文：heya history search --session ${session.id} <关键词>。`];
   if (sent.length) parts.push(`最近送进会话的消息（含${callName()}的话和系统消息）：\n${sent.map(e => `- ${stamp(e.at, timezone)} ${clip(flat(e.text), 300)}`).join('\n')}`);
   if (reply) parts.push(`上一会话最后一条回复（节选）：\n${clip(reply.text, 1200)}`);
   if (tasks.length) parts.push(`还没关闭的后台任务：\n${tasks.map(t => `- #${t.id} ${clip(flat(t.title), 100)}（${t.status}）`).join('\n')}`);

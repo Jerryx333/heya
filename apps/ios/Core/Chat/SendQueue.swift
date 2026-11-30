@@ -62,7 +62,7 @@ struct OutgoingImage: Codable, Equatable, Identifiable {
     var id: String { file }
 }
 
-/// Where queued messages keep their pictures: `Application Support/pal/outbox-images/`, protected until first
+/// Where queued messages keep their pictures: `Application Support/heya/outbox-images/`, protected until first
 /// unlock, each file removed once its message has gone.
 struct OutboxFiles {
     let directory: URL
@@ -116,14 +116,14 @@ protocol OutboxStore {
     func save(_ items: [OutgoingMessage])
 }
 
-/// A JSON file, by default `Application Support/pal/outbox.json`, protected until first unlock.
+/// A JSON file, by default `Application Support/heya/outbox.json`, protected until first unlock.
 struct FileOutboxStore: OutboxStore {
     let url: URL
 
     static var defaultURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("pal", isDirectory: true).appendingPathComponent("outbox.json")
+        return base.appendingPathComponent("heya", isDirectory: true).appendingPathComponent("outbox.json")
     }
 
     func load() -> [OutgoingMessage] {

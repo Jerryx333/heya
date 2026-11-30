@@ -7,16 +7,16 @@ import (
 	"sync"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// busyReads is how many times a read pal refused as busy is asked again by
+// busyReads is how many times a read heya refused as busy is asked again by
 // itself.
 const busyReads = 4
 
 // frameRefresh is what frames asked read again: running and asked once more,
 // by key, with the context the last ask came with. next is when a key may be
-// read again and refused how many of its reads in a row pal refused as busy.
+// read again and refused how many of its reads in a row heya refused as busy.
 // asked and applied number the reads of the pending list, so one that comes
 // back late is dropped.
 type frameRefresh struct {
@@ -30,15 +30,15 @@ type frameRefresh struct {
 
 // refreshOff runs what a frame asks read again off the stream, one at a time
 // for each key; frames that come while it runs ask once more, after it. Read on
-// the stream, a slow pal held every frame behind the reads: from home through
+// the stream, a slow heya held every frame behind the reads: from home through
 // the tunnel each read took 3–6 s, so the list kept a task in Needs you after
 // the owner answered it while the page, read on its own, said Running.
 //
 // One key is read at most once each gap, counted from when its last read
 // began: the first frame after a quiet gap reads at once, the frames of a
-// storm share the read after the gap. Against a pal on this Mac a read takes
+// storm share the read after the gap. Against a heya on this Mac a read takes
 // a few milliseconds, so without the gap every frame of a storm was a read:
-// over a thousand a second, which pal refused as busy for every device
+// over a thousand a second, which heya refused as busy for every device
 //. A read refused as busy is asked again by itself after 2, 4,
 // then 8 gaps, busyReads times at most; the next frame asks after that.
 func (s *State) refreshOff(ctx context.Context, key string, work func(context.Context) error) {
@@ -85,7 +85,7 @@ func (s *State) refreshOff(ctx context.Context, key string, work func(context.Co
 			if gap <= 0 {
 				gap = time.Second
 			}
-			var failure *palapi.Error
+			var failure *heyaapi.Error
 			busy := errors.As(err, &failure) && failure.Status == http.StatusServiceUnavailable
 			s.mu.Lock()
 			if busy {

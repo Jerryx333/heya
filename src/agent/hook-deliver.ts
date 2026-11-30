@@ -9,7 +9,7 @@ import { hashAgentToken } from './token.ts';
 // DeliveryOutput): a PostToolUse of its main thread, or its Stop, answers with them as
 // additionalContext. Hooks run once per event and PostToolUse comes after every tool
 // call, so a hook asks the daemon only while a file named by its token's hash is in
-// this directory; bin/pal-hook skips node altogether while the directory is empty.
+// this directory; bin/heya-hook skips node altogether while the directory is empty.
 export const deliverDir = (home: string) => join(home, 'agent', 'deliver');
 // Up to this much text goes in one hand-over; a longer message waits for the terminal.
 export const DELIVER_LIMIT = 8000;
@@ -50,5 +50,5 @@ export function syncSessionFlags(directory: string, wanted: ReadonlySet<string>)
 
 // What the agent reads: the messages as a prompt would carry them, headers and all.
 export function deliveryContext(prompt: string): string {
-  return `pal：你忙着的时候来了新消息，原样附在下面（标头照旧说明来源）。它们和直接发给你的消息一样：读完就处理，手上的事该接着做就接着做，结果一并写进这一轮的报告。\n\n${prompt}`;
+  return `heya：你忙着的时候来了新消息，原样附在下面（标头照旧说明来源）。它们和直接发给你的消息一样：读完就处理，手上的事该接着做就接着做，结果一并写进这一轮的报告。\n\n${prompt}`;
 }

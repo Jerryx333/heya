@@ -21,9 +21,9 @@ import { alertRollback, formatReport } from './report.ts';
 import { deployExit, preflight, runDeploy } from './run.ts';
 import { assertDeployable, changedAreas, Refused, resolveTarget } from './target.ts';
 
-const INSTRUCTIONS = '用法：pal deploy [ref] [--heya auto|always|skip] [--ios auto|always|skip] [--now] [--allow-schema] [--migrate <主机>] [--no-wait] [--json] | deploy [ref] --dry-run | deploy check [ref] | deploy status [id] [--json] | deploy rollback [--to <commit>] [--allow-schema] [--no-wait] [--json]';
+const INSTRUCTIONS = '用法：heya deploy [ref] [--heya auto|always|skip] [--ios auto|always|skip] [--now] [--allow-schema] [--migrate <主机>] [--no-wait] [--json] | deploy [ref] --dry-run | deploy check [ref] | deploy status [id] [--json] | deploy rollback [--to <commit>] [--allow-schema] [--no-wait] [--json]';
 const defaultRef = 'origin/main';
-const job = 'ai.pal.deploy';
+const job = 'ai.heya.deploy';
 const lockMs = 45 * 60_000;
 const remoteWaitMs = 3 * 60 * 60_000;
 const safeRef = /^[a-zA-Z0-9][a-zA-Z0-9_./~^@{}+-]{0,200}$/;
@@ -74,7 +74,7 @@ function parse(args: string[]) {
 }
 
 function open(home: string, readonly = false) {
-  const file = join(home, 'pal.db');
+  const file = join(home, 'heya.db');
   if (!readonly) {
     const db = new DatabaseSync(file);
     ensureDeploys(db);
@@ -99,10 +99,10 @@ function logger(home: string, file: string) {
 
 async function request(args: string[], home: string) {
   const [id, label, mode] = args;
-  if (args.length !== 3 || !numeric(id) || (label !== 'ai.pal.daemon' && label !== 'ai.pal.peer-daemon') || (mode !== 'idle' && mode !== 'now')) {
+  if (args.length !== 3 || !numeric(id) || (label !== 'ai.heya.daemon' && label !== 'ai.heya.peer-daemon') || (mode !== 'idle' && mode !== 'now')) {
     throw new Refused(INSTRUCTIONS);
   }
-  if (mode === 'now' && process.env.PAL_LESSON_OK !== 'daemon-restart-now') throw new Refused('--now 需要事故放行');
+  if (mode === 'now' && process.env.HEYA_LESSON_OK !== 'daemon-restart-now') throw new Refused('--now 需要事故放行');
   const path = join(home, 'deploy-host', `pause-${id}`);
   const pause = readFileSync(path, 'utf8');
   if (pause !== readFileSync(join(home, 'watchdog.pause'), 'utf8') || Number(pause) <= Date.now() / 1000) throw new Refused('部署暂停无效');
@@ -131,7 +131,7 @@ async function worker(home: string, db: DatabaseSync, hosts: ReturnType<typeof d
       const id = Number(row.id), log = logger(home, `${id}.log`);
       await runDeploy(id, { db, repo, hosts, step: makeHostStep(log), log,
         testSlot: fn => withTestSlot(home, deploySlotWaitMs, fn),
-        alert: message => alertRollback(join(liveRoot(), 'bin/pal'), home, redact(message)) });
+        alert: message => alertRollback(join(liveRoot(), 'bin/heya'), home, redact(message)) });
       const old = pruneDeploys(db, Date.now());
       for (const obsolete of old) rmSync(join(home, 'deploys', `${obsolete}.log`), { force: true });
     }
@@ -163,7 +163,7 @@ async function waitFor(id: number, load: () => Promise<ReturnType<typeof deploy>
   for (;;) {
     const remaining = remoteDeadline - performance.now();
     if (remaining <= 0) {
-      console.error(`等待部署 #${id} 超时，部署仍在进行，请用 pal deploy status ${id} 查看`);
+      console.error(`等待部署 #${id} 超时，部署仍在进行，请用 heya deploy status ${id} 查看`);
       return 5;
     }
     const row = await load();
@@ -185,31 +185,31 @@ async function waitFor(id: number, load: () => Promise<ReturnType<typeof deploy>
   }
 }
 
-const sshPal = (host: string, args: string[], now = false, timeout = 90_000) => checked('ssh',
+const sshHeya = (host: string, args: string[], now = false, timeout = 90_000) => checked('ssh',
   ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host,
-    `PAL_HOME="$HOME/.pal" ${now ? 'PAL_LESSON_OK=daemon-restart-now ' : ''}"$HOME/code/ai/pal-live/bin/pal" deploy ${args.join(' ')}`], { timeout });
+    `HEYA_HOME="$HOME/.heya" ${now ? 'HEYA_LESSON_OK=daemon-restart-now ' : ''}"$HOME/code/ai/heya-live/bin/heya" deploy ${args.join(' ')}`], { timeout });
 
 async function forward(args: string[], parsed: ReturnType<typeof parse>, host: string, name: string) {
   if (parsed.submit) throw new Refused('该实例不是编排机');
   if (parsed.action === 'status' || parsed.action === 'check' || parsed.dry) {
     const result = await command('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host,
-      `PAL_HOME="$HOME/.pal" "$HOME/code/ai/pal-live/bin/pal" deploy ${quoteArgs(args)}`],
+      `HEYA_HOME="$HOME/.heya" "$HOME/code/ai/heya-live/bin/heya" deploy ${quoteArgs(args)}`],
     { timeout: parsed.action === 'check' ? 90 * 60_000 : 90_000 });
     if (result.out) process.stdout.write(redact(result.out));
     if (result.err) process.stderr.write(redact(result.err));
     return [124, 255].includes(result.code) ? 4 : result.code;
   }
   const remote = args.filter(arg => !['--json', '--no-wait'].includes(arg));
-  const submitted = JSON.parse(await sshPal(host, [quoteArgs(remote), '--submit-only', '--json', '--from', name], parsed.options.now)) as { id: number };
+  const submitted = JSON.parse(await sshHeya(host, [quoteArgs(remote), '--submit-only', '--json', '--from', name], parsed.options.now)) as { id: number };
   if (!numeric(String(submitted.id))) throw new Error('远端提交未返回部署 id');
   if (parsed.noWait) { console.log(parsed.json ? JSON.stringify(submitted) : `部署 #${submitted.id} 已排队`); return 0; }
   let disconnected = false;
   const deadline = performance.now() + remoteWaitMs;
   return waitFor(submitted.id, async () => {
     const result = await command('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host,
-      `PAL_HOME="$HOME/.pal" "$HOME/code/ai/pal-live/bin/pal" deploy status ${submitted.id} --json`], { timeout: Math.min(90_000, Math.max(1, deadline - performance.now())) });
+      `HEYA_HOME="$HOME/.heya" "$HOME/code/ai/heya-live/bin/heya" deploy status ${submitted.id} --json`], { timeout: Math.min(90_000, Math.max(1, deadline - performance.now())) });
     if (result.code === 255 || result.code === 124) {
-      if (!disconnected) console.error(`编排机暂时失联，继续重试。也可用 pal deploy status ${submitted.id} 查看`);
+      if (!disconnected) console.error(`编排机暂时失联，继续重试。也可用 heya deploy status ${submitted.id} 查看`);
       disconnected = true;
       return null;
     }
@@ -228,7 +228,7 @@ export async function runDeployCli(args: string[], home: string, env = process.e
     if (args[0] === '--request-restart') return await request(args.slice(1), home);
     const queued = args.length === 1 && args[0] === '--run-queued';
     const parsed = parse(queued ? [] : args);
-    if (parsed.options.now && env.PAL_LESSON_OK !== 'daemon-restart-now') throw new Refused('--now 需要 PAL_LESSON_OK=daemon-restart-now');
+    if (parsed.options.now && env.HEYA_LESSON_OK !== 'daemon-restart-now') throw new Refused('--now 需要 HEYA_LESSON_OK=daemon-restart-now');
     const config = readDeployConfig(home);
     if (!config.peer) {
       if (queued) throw new Refused('该实例不是编排机');
@@ -282,11 +282,11 @@ export async function runDeployCli(args: string[], home: string, env = process.e
     }
     const database = db;
     const jobState = await command('launchctl', ['print', labelAddress(job)]);
-    if (jobState.code) throw new Refused('编排机未装 ai.pal.deploy');
+    if (jobState.code) throw new Refused('编排机未装 ai.heya.deploy');
     let requestedBy: string | undefined;
-    if (env.PAL_AGENT_TOKEN) {
+    if (env.HEYA_AGENT_TOKEN) {
       try {
-        const row = database.prepare('SELECT logical FROM agent_sessions WHERE tokenHash=?').get(hashAgentToken(env.PAL_AGENT_TOKEN));
+        const row = database.prepare('SELECT logical FROM agent_sessions WHERE tokenHash=?').get(hashAgentToken(env.HEYA_AGENT_TOKEN));
         if (typeof row?.logical === 'string') requestedBy = row.logical;
       } catch { /* Detached invocation or an uninitialized task ledger. */ }
     }

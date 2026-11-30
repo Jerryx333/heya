@@ -27,15 +27,15 @@ async function until(check: () => Promise<boolean>) {
 }
 
 test('native Bash reports a task plan through the authenticated hook socket', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-plan-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-plan-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   const gate = new AgentHookServer({ store, ownerUserId: 'app:owner', destination: () => 'app:owner', guard: buildGuard({}, [], 1000), now: Date.now, log: () => {},
     tasks: { defaultCwd: home, kinds: ['native-api'], poke: () => {} } });
   const listener = await listenHookSocket(home, () => {}, gate.handle);
   const native = await NativeRuntime.open({ home, store, config: config(), repoRoot: process.cwd(), now: Date.now, log: () => {}, gate: () => gate,
     model: () => ({ provider: 'faux', tokensPerSecond: 10000, responses: [
-      { toolCall: { name: 'Bash', arguments: { command: 'pal task plan "读取材料" "验证结果"' } } }, '进度已上报',
+      { toolCall: { name: 'Bash', arguments: { command: 'heya task plan "读取材料" "验证结果"' } } }, '进度已上报',
     ] }) });
   try {
     const task = store.createAgentTask({ title: '工具验收', cwd: home, kind: 'native-api', seat: 'direct', model: 'claude-opus-5-5', effort: null, outlet: 'app:owner' }, () => '登记计划');
@@ -47,14 +47,14 @@ test('native Bash reports a task plan through the authenticated hook socket', as
     assert.match(fallbackHandoff(store.historySession(session.id)!, [], 'UTC')!, /登记计划|进度已上报/);
   } finally {
     await native.close(); await listener.close(); store.close();
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   }
 });
 
 test('daily native backup keeps live sessions running and restores all sessions paused', async () => {
   const home = mkdtempSync(join(tmpdir(), 'heya-native-backup-')), restored = join(home, 'restored');
-  mkdirSync(restored); const store = new Store(join(home, 'pal.db')), cfg = config();
+  mkdirSync(restored); const store = new Store(join(home, 'heya.db')), cfg = config();
   const gate = new AgentHookServer({ store, ownerUserId: 'app:owner', destination: () => 'app:owner', guard: buildGuard({}, [], 1000), now: Date.now, log: () => {} });
   const deps = { home, store, config: cfg, repoRoot: process.cwd(), now: Date.now, log: () => {}, gate: () => gate,
     model: () => ({ provider: 'faux' as const, responses: ['完成'], tokensPerSecond: 10000 }) };
@@ -66,10 +66,10 @@ test('daily native backup keeps live sessions running and restores all sessions 
     await dailyBackup(home, { at: '00:00', keep: 2 }, 'UTC', new Date('2026-11-13T12:00:00Z'),
       { backup: async path => { store.backup(path); } }, store, () => {}, native);
     const backup = join(home, 'backups', '2026-11-13');
-    for (const file of ['pal.db', 'agent-api.db']) writeFileSync(join(restored, file), gunzipSync(readFileSync(join(backup, file + '.gz'))));
+    for (const file of ['heya.db', 'agent-api.db']) writeFileSync(join(restored, file), gunzipSync(readFileSync(join(backup, file + '.gz'))));
     assert.equal(native.state.get(session.id)?.blocked, 0);
     assert.equal(native.state.calls(session.id)[0].status, 'started');
-    copy = new Store(join(restored, 'pal.db'));
+    copy = new Store(join(restored, 'heya.db'));
     opened = await NativeRuntime.open({ ...deps, home: restored, store: copy, model: () => { assert.fail('恢复的备份不应启动模型'); } });
     await opened.recover();
     assert.equal(opened.state.get(session.id)?.blocked, 1);
@@ -86,7 +86,7 @@ test('an explicit native kind never enters legacy automatic placement without a 
 });
 
 test('native admission refuses locked or paused tasks before configuring a model', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-admit-')), store = new Store(join(home, 'pal.db')), cfg = config();
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-admit-')), store = new Store(join(home, 'heya.db')), cfg = config();
   const gate = new AgentHookServer({ store, ownerUserId: 'app:owner', destination: () => 'app:owner', guard: buildGuard({}, [], 1000), now: Date.now, log: () => {} });
   let configured = 0;
   const native = await NativeRuntime.open({ home, store, config: cfg, repoRoot: process.cwd(), now: Date.now, log: () => {}, gate: () => gate,

@@ -15,7 +15,7 @@ export function repairOrderAttachments(store: Store, taskId: number, command: st
   if (calls?.length !== 1 || calls[0]!.top !== 0 || !localWrittenAsIs(command, calls[0]!.argv)) return;
   const parsed = classifyAiw(calls[0]!.argv);
   if (parsed?.kind !== 'dispatch' || !parsed.positional[1]) return;
-  const attachments = parsed.attach.filter(file => /^\.pal-order-\d+-run-\d+\.md$/.test(basename(file))
+  const attachments = parsed.attach.filter(file => /^\.heya-order-\d+-run-\d+\.md$/.test(basename(file))
     && !/[$`*?[\]{}~<>|\p{Cc}]/u.test(file));
   if (!attachments.length) return;
   const directory = parsed.positional[1];
@@ -30,10 +30,10 @@ export function repairOrderAttachments(store: Store, taskId: number, command: st
       if (to) copies.push({ from: file, to });
     }
   } catch {
-    return { decision: 'deny', result: 'dispatch-unreadable', reason: '上次输出附件无法安全复制；请检查文件是否被改写、同名目标是否冲突或目录是否可写，再运行 pal task pick --order <单号> --dir <派单工作目录>。' };
+    return { decision: 'deny', result: 'dispatch-unreadable', reason: '上次输出附件无法安全复制；请检查文件是否被改写、同名目标是否冲突或目录是否可写，再运行 heya task pick --order <单号> --dir <派单工作目录>。' };
   }
   if (!copies.length) return;
   return { decision: 'deny', result: 'dispatch-shape', attachments: copies,
     repair: { scope: 'exported-attachment-path-only', maxRetries: 1 },
-    reason: `已把本任务导出且内容未改的附件复制进派单目录，这条命令尚未执行。只替换以下 --attach 路径后再派，座位、目录、说明、其他附件与选项保持原样：${copies.map(c => `${quote(c.from)} → ${quote(c.to)}`).join('；')}。以后派到别的工作区先用 pal task pick --order <单号> --dir ${quote(root)}。` };
+    reason: `已把本任务导出且内容未改的附件复制进派单目录，这条命令尚未执行。只替换以下 --attach 路径后再派，座位、目录、说明、其他附件与选项保持原样：${copies.map(c => `${quote(c.from)} → ${quote(c.to)}`).join('；')}。以后派到别的工作区先用 heya task pick --order <单号> --dir ${quote(root)}。` };
 }

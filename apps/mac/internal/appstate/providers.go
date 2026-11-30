@@ -5,15 +5,15 @@ import (
 	"errors"
 	"sync"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // Settings → AI's 供应商 segment: Heya's providers and migration failures,
 // read when Settings opens, when the segment is chosen and after a change.
 
 type providersAPI interface {
-	AIProviders(context.Context) (palapi.AIProviders, error)
+	AIProviders(context.Context) (heyaapi.AIProviders, error)
 	SetAIProviderDisabled(ctx context.Context, id string, disabled bool) error
 }
 
@@ -27,7 +27,7 @@ type providersState struct {
 // could not be read. Working is the provider being turned on or off;
 // Failed and FailedID the last change that did not happen, and which.
 type ProvidersView struct {
-	List      *palapi.AIProviders
+	List      *heyaapi.AIProviders
 	ReadError string
 	Working   string
 	Failed    string
@@ -92,14 +92,14 @@ func (s *State) SetProviderDisabled(ctx context.Context, id string, disabled boo
 	s.RefreshTeam(ctx)
 }
 
-// describeProvider says why a provider read or change did not happen: pal's
+// describeProvider says why a provider read or change did not happen: heya's
 // own message when it gave one (「在用中」 names who uses it).
 func describeProvider(err error) string {
-	var refusal *palapi.AccountError
+	var refusal *heyaapi.AccountError
 	if errors.As(err, &refusal) && refusal.Message != "" {
 		return refusal.Message
 	}
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) && failure.Code == "local-only" {
 		return locales.AccountsHostOnly()
 	}
@@ -136,7 +136,7 @@ func (s *State) RetryProviderMigration(ctx context.Context) {
 // RetryProviderSync keeps the row busy until the retry and refreshed views finish.
 func (s *State) RetryProviderSync(ctx context.Context, id string) {
 	api, ok := s.currentAPI().(interface {
-		RetryAIProviderSync(context.Context, string) (palapi.ProviderSync, error)
+		RetryAIProviderSync(context.Context, string) (heyaapi.ProviderSync, error)
 	})
 	if ok {
 		s.providerSyncAction(ctx, id, api.RetryAIProviderSync)
@@ -145,16 +145,16 @@ func (s *State) RetryProviderSync(ctx context.Context, id string) {
 
 func (s *State) ResolveProviderSync(ctx context.Context, id string, keep bool) {
 	api, ok := s.currentAPI().(interface {
-		ResolveAIProviderSync(context.Context, string, bool) (palapi.ProviderSync, error)
+		ResolveAIProviderSync(context.Context, string, bool) (heyaapi.ProviderSync, error)
 	})
 	if ok {
-		s.providerSyncAction(ctx, id, func(ctx context.Context, id string) (palapi.ProviderSync, error) {
+		s.providerSyncAction(ctx, id, func(ctx context.Context, id string) (heyaapi.ProviderSync, error) {
 			return api.ResolveAIProviderSync(ctx, id, keep)
 		})
 	}
 }
 
-func (s *State) providerSyncAction(ctx context.Context, id string, action func(context.Context, string) (palapi.ProviderSync, error)) {
+func (s *State) providerSyncAction(ctx context.Context, id string, action func(context.Context, string) (heyaapi.ProviderSync, error)) {
 	if id == "" {
 		return
 	}

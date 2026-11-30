@@ -5,9 +5,9 @@ import UIKit
 /// The home and office circles. The owner stands at home (or at the office) and taps "Set to here"
 /// in Settings → Places: the phone's position becomes the centre of a 150 m circle that iOS watches. When the phone
 /// crosses one, iOS wakes the app (as its background rules allow; not promised after the owner force-quits it) and
-/// the crossing goes to pal through FenceOutbox:
+/// the crossing goes to heya through FenceOutbox:
 /// "entered home", "left the office", never a coordinate. iOS keeps the circles across launches and updates; the app
-/// only has to be the location manager's delegate again when it starts (`activate`, from `PalApp.init`).
+/// only has to be the location manager's delegate again when it starts (`activate`, from `HeyaApp.init`).
 /// Watching circles in the background needs "Always" location; with "While Using" the circles are kept but
 /// crossings only arrive while the app is open.
 @MainActor

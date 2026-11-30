@@ -30,14 +30,14 @@ test('Claude owner and skip rules, archive-only task and subagent files', () => 
     user('robot', { origin: { kind: 'agent' } }),
     user('sdk', { origin: {}, promptSource: 'sdk', entrypoint: 'sdk-ts', cwd: '/Users/u/.chrome-use/agent-panel/x' }),
     user('meta', { isMeta: true }), user([{ type: 'tool_result', content: 'tool' }]),
-    ...['<task-notification>x','<local-command-stdout>x','<local-command-caveat>x','[定时任务 x','[pal 交接]x','[pal 任务 #1]x','[pal 定时 #1]x','<system-reminder>x</system-reminder>'].map(s => user(s)),
+    ...['<task-notification>x','<local-command-stdout>x','<local-command-caveat>x','[定时任务 x','[heya 交接]x','[heya 任务 #1]x','[heya 定时 #1]x','<system-reminder>x</system-reminder>'].map(s => user(s)),
   ];
   const r = feed(claudeParser(ctx), skipped);
   assert.equal(r.sessions.size, 0); assert.equal(r.archive.get('2026-10-20')!.length, skipped.length);
   for (const file of ['projects/p/id/subagents/agent-1.jsonl', 'projects/p/id/deep.jsonl']) assert.equal(feed(claudeParser({ ...ctx, file }), [user('ask')]).sessions.size, 0);
   const panel = feed(claudeParser(ctx), [user('panel', { origin: {}, promptSource: 'sdk', entrypoint: 'other', cwd: '/Users/u/.chrome-use/agent-panel/x' })]);
   assert.equal(panel.sessions.get('2026-10-20')!.turns[0].prompt, 'panel');
-  for (const cwd of ['/Users/u/.pal/agent/home', '/custom/agent']) assert.equal(feed(claudeParser({ ...ctx, agentHome: '/custom/agent' }), [user('ask', { cwd })]).sessions.get('2026-10-20')!.tool, 'pal');
+  for (const cwd of ['/Users/u/.heya/agent/home', '/custom/agent']) assert.equal(feed(claudeParser({ ...ctx, agentHome: '/custom/agent' }), [user('ask', { cwd })]).sessions.get('2026-10-20')!.tool, 'heya');
 });
 test('Claude text transformations, reply, commands, interruption and errors', () => {
   const long = 'git commit ' + 'x'.repeat(200);
@@ -57,7 +57,7 @@ test('Codex sources, injection, duplicated daily meta, replies and commands', ()
   for (const source of ['exec', { subagent: 'x' }]) {
     const r = feed(codexParser(ctx), [meta(source), question('ask')]); assert.equal(r.sessions.size, 0); assert.ok(r.archive.size);
   }
-  const rows = [meta('vscode'), ...['<environment_context>x','# AGENTS.md x','<user_instructions>x','<permissions x','[pal 任务 #2]x','[pal 定时 #2]x'].map(question), question('ask'),
+  const rows = [meta('vscode'), ...['<environment_context>x','# AGENTS.md x','<user_instructions>x','<permissions x','[heya 任务 #2]x','[heya 定时 #2]x'].map(question), question('ask'),
     response({ type: 'function_call', arguments: '{broken' }),
     ...['git push', ['bash','-lc','git push'], 'npm run typecheck'].map(command => response({ type: 'function_call', arguments: JSON.stringify({ command }) })),
     response({ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'fallback' }] }),
@@ -72,13 +72,13 @@ test('Codex sources, injection, duplicated daily meta, replies and commands', ()
   const fallback = feed(codexParser(ctx), [meta(), question('ask'), response({ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'fallback' }] })]);
   assert.equal(fallback.sessions.get('2026-10-20')!.turns[0].reply, 'fallback');
 });
-test('ChatGPT timestamps, end_turn preference, missing reply and pal skips', () => {
+test('ChatGPT timestamps, end_turn preference, missing reply and heya skips', () => {
   const r = chatgptParse({ id: 'fake-id', title: 'Title', messages: [
     { role: 'user', text: 'first', created: Date.parse(before) / 1000 },
     { role: 'assistant', text: 'fallback', created: before },
     { role: 'assistant', text: 'chosen', end_turn: true, created: after },
     { role: 'assistant', text: 'ignored', created: after },
-    { role: 'user', text: '[pal 交接]skip', created: after },
+    { role: 'user', text: '[heya 交接]skip', created: after },
     { role: 'assistant', text: 'skip reply', created: after },
     { role: 'user', text: 'no reply', created: after },
   ] }, ctx);
@@ -107,7 +107,7 @@ test('stream archive callback keeps daily Codex metadata and redaction', () => {
 
 test('system temporary directories are archive only for both tools, including exact roots', () => {
   for (const root of ['/tmp', '/private/tmp', '/var/folders', '/private/var/folders']) {
-    for (const cwd of [root, `${root}/pal-accept.x/agent/home`]) {
+    for (const cwd of [root, `${root}/heya-accept.x/agent/home`]) {
       const c = feed(claudeParser(ctx), [user('test prompt', { cwd }), assistant('reply')]);
       const x = feed(codexParser(ctx), [
         { type: 'session_meta', timestamp: before, payload: { source: 'cli', cwd } },

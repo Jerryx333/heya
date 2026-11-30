@@ -11,12 +11,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func stepAt(summary string, minutes int) *palapi.TaskStep {
-	return &palapi.TaskStep{Summary: summary, At: at(minutes)}
+func stepAt(summary string, minutes int) *heyaapi.TaskStep {
+	return &heyaapi.TaskStep{Summary: summary, At: at(minutes)}
 }
 
 // TestTaskUnderwayLine: a running row says its step; once nothing new has
@@ -25,21 +25,21 @@ func stepAt(summary string, minutes int) *palapi.TaskStep {
 func TestTaskUnderwayLine(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
-		task  palapi.Task
+		task  heyaapi.Task
 		line  string
 		stale bool
 	}{
-		{"step", palapi.Task{Status: "running", TurnAt: at(-50), Step: stepAt("跑 Mac 端测试", -2)}, "跑 Mac 端测试", false},
-		{"no step yet", palapi.Task{Status: "running", TurnAt: at(-3)}, "还在做", false},
-		{"older server", palapi.Task{Status: "running"}, "还在做", false},
-		{"step gone quiet", palapi.Task{Status: "running", TurnAt: at(-18 * 60), Step: stepAt("丢掉工作区改动", -9*60-50)}, "9 小时 50 分没新动作 · 丢掉工作区改动", true},
-		{"restart forgot the step", palapi.Task{Status: "running", TurnAt: at(-40)}, "40 分没新动作", true},
-		{"just under", palapi.Task{Status: "running", TurnAt: at(-29), Step: stepAt("等评审", -29)}, "等评审", false},
-		{"child at work", palapi.Task{Status: "idle", ColumnReason: "child", ChildRunning: &palapi.TaskChildRunning{ID: 1041, Title: "改 iPhone 任务行", Step: "跑测试"}}, "子任务在跑 · 改 iPhone 任务行 · 跑测试", false},
-		{"child waiting", palapi.Task{Status: "idle", ColumnReason: "child", ChildRunning: &palapi.TaskChildRunning{ID: 1041, Title: "评审", Column: "waiting", Step: "旧步骤"}}, "子任务在等别的 · 评审", false},
-		{"child at work, no step", palapi.Task{Status: "idle", ColumnReason: "child", ChildRunning: &palapi.TaskChildRunning{ID: 1041, Title: "改 iPhone 任务行"}}, "子任务在跑 · 改 iPhone 任务行", false},
-		{"left running", palapi.Task{Status: "idle", Background: []palapi.TaskBackground{{Label: "xcodebuild", StartedAt: at(-50)}}}, "后台在跑：命令 1 个", false},
-		{"closing", palapi.Task{Status: "closing", TurnAt: at(-90)}, "正在关闭", false},
+		{"step", heyaapi.Task{Status: "running", TurnAt: at(-50), Step: stepAt("跑 Mac 端测试", -2)}, "跑 Mac 端测试", false},
+		{"no step yet", heyaapi.Task{Status: "running", TurnAt: at(-3)}, "还在做", false},
+		{"older server", heyaapi.Task{Status: "running"}, "还在做", false},
+		{"step gone quiet", heyaapi.Task{Status: "running", TurnAt: at(-18 * 60), Step: stepAt("丢掉工作区改动", -9*60-50)}, "9 小时 50 分没新动作 · 丢掉工作区改动", true},
+		{"restart forgot the step", heyaapi.Task{Status: "running", TurnAt: at(-40)}, "40 分没新动作", true},
+		{"just under", heyaapi.Task{Status: "running", TurnAt: at(-29), Step: stepAt("等评审", -29)}, "等评审", false},
+		{"child at work", heyaapi.Task{Status: "idle", ColumnReason: "child", ChildRunning: &heyaapi.TaskChildRunning{ID: 1041, Title: "改 iPhone 任务行", Step: "跑测试"}}, "子任务在跑 · 改 iPhone 任务行 · 跑测试", false},
+		{"child waiting", heyaapi.Task{Status: "idle", ColumnReason: "child", ChildRunning: &heyaapi.TaskChildRunning{ID: 1041, Title: "评审", Column: "waiting", Step: "旧步骤"}}, "子任务在等别的 · 评审", false},
+		{"child at work, no step", heyaapi.Task{Status: "idle", ColumnReason: "child", ChildRunning: &heyaapi.TaskChildRunning{ID: 1041, Title: "改 iPhone 任务行"}}, "子任务在跑 · 改 iPhone 任务行", false},
+		{"left running", heyaapi.Task{Status: "idle", Background: []heyaapi.TaskBackground{{Label: "xcodebuild", StartedAt: at(-50)}}}, "后台在跑：命令 1 个", false},
+		{"closing", heyaapi.Task{Status: "closing", TurnAt: at(-90)}, "正在关闭", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := taskUnderwayLine(tc.task, testNow); got != tc.line {
@@ -56,11 +56,11 @@ func TestTaskUnderwayLine(t *testing.T) {
 // a running row says its step instead of the word, a stale one in danger with
 // the clock; a done row has no word; Up and Down go the same way (// 「我们现在的done其实我没办法一眼看出来；running也没法一眼看出来」).
 func TestTaskGroups(t *testing.T) {
-	tasks := []palapi.Task{
-		{ID: 31, Title: "在跑的任务", Status: "running", Dir: "pal", CreatedAt: at(-14), TurnAt: at(-14), Step: stepAt("跑 Mac 端测试", -2)},
+	tasks := []heyaapi.Task{
+		{ID: 31, Title: "在跑的任务", Status: "running", Dir: "heya", CreatedAt: at(-14), TurnAt: at(-14), Step: stepAt("跑 Mac 端测试", -2)},
 		{ID: 26, Title: "做完的任务", Status: "idle", DisplayState: "done", Dir: "tasks", CreatedAt: at(-120), ReportedAt: at(-12)},
 		{ID: 17, Title: "置顶的任务", Status: "idle", DisplayState: "done", Dir: "tasks", CreatedAt: at(-600), ReportedAt: at(-36), Pinned: true},
-		{ID: 66, Title: "卡住的任务", Status: "running", Dir: "pal", CreatedAt: at(-18 * 60), ReportedAt: at(-10 * 60), TurnAt: at(-10 * 60), Step: stepAt("丢掉工作区改动", -9*60-50)},
+		{ID: 66, Title: "卡住的任务", Status: "running", Dir: "heya", CreatedAt: at(-18 * 60), ReportedAt: at(-10 * 60), TurnAt: at(-10 * 60), Step: stepAt("丢掉工作区改动", -9*60-50)},
 		{ID: 27, Title: "新回报的任务", Status: "idle", DisplayState: "done", Dir: "tasks", CreatedAt: at(-90), ReportedAt: at(-6), LatestReport: "r27", Unseen: true},
 		{ID: 1, Title: "关了的任务", Status: "closed", CreatedAt: at(-2)},
 	}
@@ -121,7 +121,7 @@ func TestTaskGroups(t *testing.T) {
 
 	// Nothing running: no Running heading; Done alone.
 	api.mu.Lock()
-	api.tasks = []palapi.Task{tasks[1]}
+	api.tasks = []heyaapi.Task{tasks[1]}
 	api.mu.Unlock()
 	h.a.state.RefreshTasks(context.Background())
 	h.waitUntil(t, "只剩做完的", func(s appstate.Snapshot) bool { return len(s.Tasks) == 1 })
@@ -132,7 +132,7 @@ func TestTaskGroups(t *testing.T) {
 
 	// Only running: no Done heading, and no empty line under it.
 	api.mu.Lock()
-	api.tasks = []palapi.Task{tasks[0]}
+	api.tasks = []heyaapi.Task{tasks[0]}
 	api.mu.Unlock()
 	h.a.state.RefreshTasks(context.Background())
 	h.waitUntil(t, "只剩在跑的", func(s appstate.Snapshot) bool { return len(s.Tasks) == 1 && s.Tasks[0].ID == 31 })
@@ -154,7 +154,7 @@ func TestTaskGroups(t *testing.T) {
 // TestTaskQuietRedraw: the quiet time on a running row moves on without a
 // new frame from the server.
 func TestTaskQuietRedraw(t *testing.T) {
-	task := palapi.Task{ID: 5, Title: "在跑", Status: "running", TurnAt: at(-29), Step: stepAt("等评审", -29)}
+	task := heyaapi.Task{ID: 5, Title: "在跑", Status: "running", TurnAt: at(-29), Step: stepAt("等评审", -29)}
 	h := newTestApp(t, &testAPI{}, true)
 	now := testNow
 	h.a.now = func() time.Time { return now }
@@ -170,10 +170,10 @@ func TestTaskQuietRedraw(t *testing.T) {
 // TestTaskGroupsDirWait: a task waiting for its directory  is under way,
 // in Running, and keeps 「等目录」 on its row; waiting is not going quiet.
 func TestTaskGroupsDirWait(t *testing.T) {
-	wait := &palapi.TaskDirWait{Dir: "/srv/code/pal", Since: at(-60), Holder: palapi.TaskDirHolder{Kind: "task", Task: 12, Title: "先来的"}}
-	waiting := palapi.Task{ID: 13, Title: "排着的", Status: "idle", DisplayState: "working", CreatedAt: at(-90), DirWait: wait}
-	resting := palapi.Task{ID: 14, Title: "做完的", Status: "idle", DisplayState: "done", CreatedAt: at(-90)}
-	running, rest := splitRunning([]palapi.Task{resting, waiting})
+	wait := &heyaapi.TaskDirWait{Dir: "/srv/code/heya", Since: at(-60), Holder: heyaapi.TaskDirHolder{Kind: "task", Task: 12, Title: "先来的"}}
+	waiting := heyaapi.Task{ID: 13, Title: "排着的", Status: "idle", DisplayState: "working", CreatedAt: at(-90), DirWait: wait}
+	resting := heyaapi.Task{ID: 14, Title: "做完的", Status: "idle", DisplayState: "done", CreatedAt: at(-90)}
+	running, rest := splitRunning([]heyaapi.Task{resting, waiting})
 	if len(running) != 1 || running[0].ID != 13 || len(rest) != 1 || rest[0].ID != 14 {
 		t.Fatalf("running %v, rest %v", running, rest)
 	}

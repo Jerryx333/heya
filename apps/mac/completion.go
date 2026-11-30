@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 )
 
 const completionLimit = 2000

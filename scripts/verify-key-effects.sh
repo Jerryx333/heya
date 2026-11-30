@@ -1,12 +1,12 @@
 #!/bin/bash
 # 用途：验证两端按键特效，输出 Mac 四样式截图、逐帧序列和 GIF。
 # 运行：bash scripts/verify-key-effects.sh [all|mac|ios|static]；可设 HEYA_SHOT、HEYA_IOS_DESTINATION。
-# 依赖：Node 26、Go、ffmpeg、Xcode/XcodeGen；iOS 测试需已建好的 PalAppTest 模拟器。
+# 依赖：Node 26、Go、ffmpeg、Xcode/XcodeGen；iOS 测试需已建好的 HeyaAppTest 模拟器。
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:-all}
-shots=${HEYA_SHOT:-/private/tmp/pal-1079-keyfx}
-destination=${HEYA_IOS_DESTINATION:-platform=iOS Simulator,name=PalAppTest}
+shots=${HEYA_SHOT:-/private/tmp/heya-1079-keyfx}
+destination=${HEYA_IOS_DESTINATION:-platform=iOS Simulator,name=HeyaAppTest}
 case "$mode" in all|mac|ios|static) ;; *) echo '用法：verify-key-effects.sh [all|mac|ios|static]' >&2; exit 2 ;; esac
 if [[ "$mode" == all || "$mode" == static ]]; then
   echo '检查 TypeScript、行数、功能边界、功能地图与界面词条'
@@ -28,9 +28,9 @@ fi
 if [[ "$mode" == all || "$mode" == ios ]]; then
   echo '生成 iOS 工程并构建'
   (cd "$repo/apps/ios" && xcodegen generate)
-  (cd "$repo/apps/ios" && nice -n 10 xcodebuild build -scheme Pal -jobs 2 -destination 'generic/platform=iOS Simulator')
+  (cd "$repo/apps/ios" && nice -n 10 xcodebuild build -scheme Heya -jobs 2 -destination 'generic/platform=iOS Simulator')
   echo '跑 EnglishSparkTests 和 EnglishTests（跳过存量 testRound）'
-  (cd "$repo/apps/ios" && nice -n 10 xcodebuild test -scheme Pal -jobs 2 -parallel-testing-enabled NO -destination "$destination" \
-    -only-testing:PalTests/EnglishSparkTests -only-testing:PalTests/EnglishTests -skip-testing:PalTests/EnglishTests/testRound)
+  (cd "$repo/apps/ios" && nice -n 10 xcodebuild test -scheme Heya -jobs 2 -parallel-testing-enabled NO -destination "$destination" \
+    -only-testing:HeyaTests/EnglishSparkTests -only-testing:HeyaTests/EnglishTests -skip-testing:HeyaTests/EnglishTests/testRound)
 fi
 echo '本次所选验收通过'

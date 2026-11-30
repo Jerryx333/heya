@@ -101,7 +101,7 @@ private struct StatusRow: View {
     }
 }
 
-/// How full the context is: a 4pt bar in quiet ink on the second card color, with a hairline tick where pal
+/// How full the context is: a 4pt bar in quiet ink on the second card color, with a hairline tick where heya
 /// switches to a new session.
 private struct ContextMeter: View {
     let meter: StatusFormat.Meter

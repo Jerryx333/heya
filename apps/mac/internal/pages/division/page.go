@@ -2,18 +2,18 @@ package division
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 type Lane struct{ Key, Label, Note string }
 
 type Host interface {
 	DispatchUnsupported() bool
-	Reminder(*ui.Context, palapi.AgentsPage)                                                // UI thread.
-	HasConnections(palapi.AgentsPage) bool                                                  // UI thread.
+	Reminder(*ui.Context, heyaapi.AgentsPage)                                                // UI thread.
+	HasConnections(heyaapi.AgentsPage) bool                                                  // UI thread.
 	LoadUsage()                                                                             // UI thread, may read usage in the background.
 	Section(*ui.Context, string, string, func())                                            // UI thread, draws the callback on UI.
 	Lanes() []Lane                                                                          // UI thread.

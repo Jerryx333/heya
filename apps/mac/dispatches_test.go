@@ -2,65 +2,65 @@ package main
 
 import (
 	"context"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
 
 func TestDispatchLine(t *testing.T) {
 	seat := "codex"
-	opus := palapi.Selection{Model: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}}
+	opus := heyaapi.Selection{Model: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}}
 	s := appstate.Snapshot{
-		MainSeat:      &palapi.MainSeat{Seat: "claude", Label: "Claude Code"},
-		Seats:         []palapi.Seat{{Name: seat, Label: "Codex"}},
-		Tasks:         []palapi.Task{{ID: 7, Seat: &seat}, {ID: 9, Kind: "codex", Selection: &opus}, {ID: 10, Kind: "codex"}},
-		OwnerSessions: []palapi.OwnerSession{{ID: "abc", Agent: "codex"}},
-		SeatStatus:    &palapi.SeatStatusResponse{},
+		MainSeat:      &heyaapi.MainSeat{Seat: "claude", Label: "Claude Code"},
+		Seats:         []heyaapi.Seat{{Name: seat, Label: "Codex"}},
+		Tasks:         []heyaapi.Task{{ID: 7, Seat: &seat}, {ID: 9, Kind: "codex", Selection: &opus}, {ID: 10, Kind: "codex"}},
+		OwnerSessions: []heyaapi.OwnerSession{{ID: "abc", Agent: "codex"}},
+		SeatStatus:    &heyaapi.SeatStatusResponse{},
 	}
 	// The options table is what the model chip reads; dispatchLine must use the same name function (selectionName).
-	options := &palapi.TaskOptions{Models: []palapi.TaskOptionModel{{Choice: "anthropic/claude-opus-5-5", Label: "Opus 5.5 自家"}}}
+	options := &heyaapi.TaskOptions{Models: []heyaapi.TaskOptionModel{{Choice: "anthropic/claude-opus-5-5", Label: "Opus 5.5 自家"}}}
 	for _, tc := range []struct {
-		owner   palapi.DispatchOwner
-		options *palapi.TaskOptions
+		owner   heyaapi.DispatchOwner
+		options *heyaapi.TaskOptions
 		want    string
 	}{
-		{palapi.DispatchOwner{Kind: "main"}, nil, "由 Claude Code 回答 · 允许派单"},
-		{palapi.DispatchOwner{Kind: "task", Task: 7}, nil, "由 Codex 回答 · 允许派单"},
-		{palapi.DispatchOwner{Kind: "session", Session: "abc"}, nil, "由 Codex 回答 · 允许派单"},
-		{palapi.DispatchOwner{Kind: "task", Task: 8}, nil, "允许派单"},
+		{heyaapi.DispatchOwner{Kind: "main"}, nil, "由 Claude Code 回答 · 允许派单"},
+		{heyaapi.DispatchOwner{Kind: "task", Task: 7}, nil, "由 Codex 回答 · 允许派单"},
+		{heyaapi.DispatchOwner{Kind: "session", Session: "abc"}, nil, "由 Codex 回答 · 允许派单"},
+		{heyaapi.DispatchOwner{Kind: "task", Task: 8}, nil, "允许派单"},
 		// A task another computer runs exactly: no seat here, named by its selection's model.
-		{palapi.DispatchOwner{Kind: "task", Task: 9}, nil, "由 Opus 5.5 回答 · 允许派单"},
+		{heyaapi.DispatchOwner{Kind: "task", Task: 9}, nil, "由 Opus 5.5 回答 · 允许派单"},
 		// Same names as the model chip: the options table's label wins once it is loaded.
-		{palapi.DispatchOwner{Kind: "task", Task: 9}, options, "由 Opus 5.5 自家 回答 · 允许派单"},
+		{heyaapi.DispatchOwner{Kind: "task", Task: 9}, options, "由 Opus 5.5 自家 回答 · 允许派单"},
 		// No seat and no selection keeps the old Kind fallback.
-		{palapi.DispatchOwner{Kind: "task", Task: 10}, nil, "由 codex 回答 · 允许派单"},
+		{heyaapi.DispatchOwner{Kind: "task", Task: 10}, nil, "由 codex 回答 · 允许派单"},
 	} {
 		if got := dispatchLine(s, tc.owner, tc.options); got != tc.want {
 			t.Errorf("owner %+v: got %q, want %q", tc.owner, got, tc.want)
 		}
 	}
 	// The peer task's line is never empty and never names the stand-in kind.
-	if line := dispatchLine(s, palapi.DispatchOwner{Kind: "task", Task: 9}, nil); line == "" || strings.Contains(line, "codex") {
+	if line := dispatchLine(s, heyaapi.DispatchOwner{Kind: "task", Task: 9}, nil); line == "" || strings.Contains(line, "codex") {
 		t.Fatalf("peer task line must show its model, not empty or codex: %q", line)
 	}
-	main := palapi.DispatchOwner{Kind: "main"}
+	main := heyaapi.DispatchOwner{Kind: "main"}
 	s.SeatStatus.Dispatch.Off = true
 	if got := dispatchLine(s, main, nil); got != "由 Claude Code 回答 · 禁止派单" {
 		t.Fatal(got)
 	}
 	// The detail view can arrive before the task list and takes precedence, selection included.
-	s.Task = &palapi.TaskDetail{Task: palapi.Task{ID: 9, Kind: "codex", Selection: &opus}}
-	if got := dispatchLine(s, palapi.DispatchOwner{Kind: "task", Task: 9}, nil); got != "由 Opus 5.5 回答 · 禁止派单" {
+	s.Task = &heyaapi.TaskDetail{Task: heyaapi.Task{ID: 9, Kind: "codex", Selection: &opus}}
+	if got := dispatchLine(s, heyaapi.DispatchOwner{Kind: "task", Task: 9}, nil); got != "由 Opus 5.5 回答 · 禁止派单" {
 		t.Fatal(got)
 	}
 	// Ongoing dispatches and daily totals must not hide the switch or lead.
-	s.SeatStatus.Dispatches = []palapi.Dispatch{{Owner: main, State: "running", Seat: "worker"}}
-	s.SeatStatus.DispatchToday = []palapi.DispatchToday{{Owner: main, Count: 9, Failed: 1}}
+	s.SeatStatus.Dispatches = []heyaapi.Dispatch{{Owner: main, State: "running", Seat: "worker"}}
+	s.SeatStatus.DispatchToday = []heyaapi.DispatchToday{{Owner: main, Count: 9, Failed: 1}}
 	if got := dispatchLine(s, main, nil); got != "由 Claude Code 回答 · 禁止派单" {
 		t.Fatal(got)
 	}
@@ -69,19 +69,19 @@ func TestDispatchLine(t *testing.T) {
 		t.Fatal(got)
 	}
 	// Detail may arrive before the task list, and takes precedence over it.
-	s.Task = &palapi.TaskDetail{Task: palapi.Task{ID: 7, Kind: "claude"}}
-	if got := dispatchLine(s, palapi.DispatchOwner{Kind: "task", Task: 7}, nil); got != "由 claude 回答 · 派单状态未知" {
+	s.Task = &heyaapi.TaskDetail{Task: heyaapi.Task{ID: 7, Kind: "claude"}}
+	if got := dispatchLine(s, heyaapi.DispatchOwner{Kind: "task", Task: 7}, nil); got != "由 claude 回答 · 派单状态未知" {
 		t.Fatal(got)
 	}
 }
 
 func TestDispatchesIdleTaskAndChat(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "Idle task", Status: "idle", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}
-	api.seatStatus.Dispatches = []palapi.Dispatch{
-		{Owner: palapi.DispatchOwner{Kind: "task", Task: 7}, Seat: "task-worker", Repo: "pal", State: "running", StartedAt: at(-12)},
-		{Owner: palapi.DispatchOwner{Kind: "main"}, Seat: "chat-worker", Repo: "pal", State: "running", StartedAt: at(-12)},
-		{Owner: palapi.DispatchOwner{Kind: "task", Task: 8}, Seat: "other-worker", State: "running", StartedAt: at(-12)},
+	task := heyaapi.Task{ID: 7, Title: "Idle task", Status: "idle", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}
+	api.seatStatus.Dispatches = []heyaapi.Dispatch{
+		{Owner: heyaapi.DispatchOwner{Kind: "task", Task: 7}, Seat: "task-worker", Repo: "heya", State: "running", StartedAt: at(-12)},
+		{Owner: heyaapi.DispatchOwner{Kind: "main"}, Seat: "chat-worker", Repo: "heya", State: "running", StartedAt: at(-12)},
+		{Owner: heyaapi.DispatchOwner{Kind: "task", Task: 8}, Seat: "other-worker", State: "running", StartedAt: at(-12)},
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -98,12 +98,12 @@ func TestDispatchesIdleTaskAndChat(t *testing.T) {
 }
 
 func TestDispatchesSessionWithoutTerminal(t *testing.T) {
-	session := palapi.OwnerSession{ID: "1111111111111111", Repo: "pal", Agent: "codex", Host: "mac", State: "done", Since: at(-2)}
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: []palapi.OwnerSession{session}}}
+	session := heyaapi.OwnerSession{ID: "1111111111111111", Repo: "heya", Agent: "codex", Host: "mac", State: "done", Since: at(-2)}
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: []heyaapi.OwnerSession{session}}}
 	ended := at(-1)
-	api.seatStatus.Dispatches = []palapi.Dispatch{
-		{Owner: palapi.DispatchOwner{Kind: "session", Session: session.ID}, Seat: "session-worker", Repo: "pal", RO: true, State: "done", StartedAt: at(-3), EndedAt: &ended},
-		{Owner: palapi.DispatchOwner{Kind: "session", Session: session.ID}, Seat: "live-worker", Repo: "pal", State: "running", StartedAt: at(-12)},
+	api.seatStatus.Dispatches = []heyaapi.Dispatch{
+		{Owner: heyaapi.DispatchOwner{Kind: "session", Session: session.ID}, Seat: "session-worker", Repo: "heya", RO: true, State: "done", StartedAt: at(-3), EndedAt: &ended},
+		{Owner: heyaapi.DispatchOwner{Kind: "session", Session: session.ID}, Seat: "live-worker", Repo: "heya", State: "running", StartedAt: at(-12)},
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -123,7 +123,7 @@ func TestDispatchLineHiddenForFriends(t *testing.T) {
 	a := newAppWith(appstate.Deps{})
 	tt := ui.NewTester(func(c *ui.Context) {
 		kit.UsePalette(c)
-		a.dispatchStatus(c, appstate.Snapshot{}, palapi.DispatchOwner{Kind: "main"})
+		a.dispatchStatus(c, appstate.Snapshot{}, heyaapi.DispatchOwner{Kind: "main"})
 	}, 600, 80)
 	tt.Frame()
 	if len(tt.Texts()) != 0 {

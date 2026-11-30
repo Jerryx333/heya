@@ -6,17 +6,17 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 	"path/filepath"
 	"runtime"
 
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/credfile"
-	"pal/apps/mac/internal/keychain"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/credfile"
+	"heya/apps/mac/internal/keychain"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// Where Heya keeps what it pairs with (palapi.Credentials) and the cloud
+// Where Heya keeps what it pairs with (heyaapi.Credentials) and the cloud
 // account's session (cloud.Blob).
 //
 // credentialsInFile has Heya keep them in files of the user's alone
@@ -53,7 +53,7 @@ func heyaDir() string {
 	return filepath.Join(home, ".config", flavor.ConfigDir())
 }
 
-func credentialStore() palapi.Store {
+func credentialStore() heyaapi.Store {
 	kc := keychain.NewAccount(keychainPrefix + keychain.CredentialsAccount)
 	dir := heyaDir()
 	if dir == "" {
@@ -93,8 +93,8 @@ func cloudBlob() cloud.Blob {
 // pairing) forgets it in both, so that a copy a half-done move left in the
 // keychain does not come back at the next launch, once the file is gone.
 type fileFirst struct {
-	palapi.Store
-	keychain palapi.Store
+	heyaapi.Store
+	keychain heyaapi.Store
 }
 
 func (f fileFirst) Delete() error { return errors.Join(f.Store.Delete(), f.keychain.Delete()) }
@@ -132,7 +132,7 @@ func moveCredentialFiles() error {
 	return moveFilesTo(dir, keychain.NewAccount(keychainPrefix+keychain.CredentialsAccount), keychain.NewItem(keychainPrefix+"cloud"), keychainQuietly)
 }
 
-func moveFilesTo(dir string, kc palapi.Store, item cloud.Blob, quietly func(func() error) error) error {
+func moveFilesTo(dir string, kc heyaapi.Store, item cloud.Blob, quietly func(func() error) error) error {
 	file, blob := credfile.New(dir), credfile.NewBlob(dir, "cloud.json")
 	if !file.Exists() && !blob.Exists() {
 		return nil // nothing to move: the keychain is not even asked
@@ -164,9 +164,9 @@ func moveFilesTo(dir string, kc palapi.Store, item cloud.Blob, quietly func(func
 // unreadable stays as it is (the App says so as before). When the copy
 // cannot be read back as it was saved, it is deleted again, as far as the
 // keychain lets.
-func moveCredentials(from, to palapi.Store) error {
+func moveCredentials(from, to heyaapi.Store) error {
 	c, err := from.Load()
-	if errors.Is(err, palapi.ErrNoCredentials) {
+	if errors.Is(err, heyaapi.ErrNoCredentials) {
 		return nil
 	}
 	if err != nil {

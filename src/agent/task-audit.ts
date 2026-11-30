@@ -1,4 +1,4 @@
-// `pal task audit <id>`: which models a task's work went to, from the records pal
+// `heya task audit <id>`: which models a task's work went to, from the records heya
 // has; for the owner's terminal only (the main session is refused). Nothing missing is read
 // as nothing called: what cannot be read is listed under `unknown`, and then the audit
 // does not pass.

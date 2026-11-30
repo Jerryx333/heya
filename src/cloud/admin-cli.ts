@@ -4,7 +4,7 @@
 import type { CloudIdentity } from './identity.ts';
 import { signedFetch } from './cli.ts';
 
-export const ADMIN_USAGE = `pal app cloud invite [--days <天数>] [备注…] | invites | disable <账号> | enable <账号>`;
+export const ADMIN_USAGE = `heya app cloud invite [--days <天数>] [备注…] | invites | disable <账号> | enable <账号>`;
 
 type Fetch = typeof fetch;
 

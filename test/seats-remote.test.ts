@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { configuredAiwSeats, runComputer, readRegistry, type RemoteExec } from '../src/seats/remote.ts';
 
-// As the owner's config sets it for pal-aiw (bin/pal-aiw).
+// As the owner's config sets it for heya-aiw (bin/heya-aiw).
 const SEATS = 'codex:1200:rw,codex-sol:900,workbuddy:600';
 
-function sandbox(): string { return mkdtempSync(join(tmpdir(), 'pal-remote-')); }
+function sandbox(): string { return mkdtempSync(join(tmpdir(), 'heya-remote-')); }
 
 // Records every ssh invocation and returns a scripted result.
 function fakeExec(result: { code?: number; stdout?: string; stderr?: string } = {}): { exec: RemoteExec; calls: string[][] } {
@@ -53,8 +53,8 @@ test('projects trims trailing slashes and drops blanks', async () => {
   const home = sandbox();
   try {
     await runComputer(['computer', 'add', 'mac-b', 'mac-b'], { home });
-    const out = await runComputer(['computer', 'projects', 'mac-b'], { home, exec: fakeExec({ stdout: 'ai/pal/\nsean529-skills/\n\n' }).exec });
-    assert.equal(out, '- ai/pal\n- sean529-skills');
+    const out = await runComputer(['computer', 'projects', 'mac-b'], { home, exec: fakeExec({ stdout: 'ai/heya/\nsean529-skills/\n\n' }).exec });
+    assert.equal(out, '- ai/heya\n- sean529-skills');
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
@@ -63,13 +63,13 @@ test('dispatch dry-run builds a prompt-injection-proof remote command', async ()
   try {
     await runComputer(['computer', 'add', 'jm', 'jm'], { home });
     const { exec, calls } = fakeExec();
-    // The prompt is read from a file (what pal's dispatch scan reads too), not inline.
+    // The prompt is read from a file (what heya's dispatch scan reads too), not inline.
     const injection = join(home, 'injection.txt');
     writeFileSync(injection, "x'; $(touch /tmp/pwn)");
     const hi = join(home, 'hi.txt');
     writeFileSync(hi, 'hi');
     // The real-run path must send exactly one ssh call; dry-run must send none.
-    const dry = await runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/pal', injection, '--dry-run'], { home, exec, aiwSeats: SEATS });
+    const dry = await runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/heya', injection, '--dry-run'], { home, exec, aiwSeats: SEATS });
     assert.equal(calls.length, 0, 'dry-run must not run ssh');
     assert.match(dry, /将在 jm/);
     // The whole remote command is a single-quoted argument after the host; the inner
@@ -77,24 +77,24 @@ test('dispatch dry-run builds a prompt-injection-proof remote command', async ()
     assert.match(dry, /jm 'zsh -lc /);
     assert.doesNotMatch(dry, /jm zsh -lc exec/);
 
-    await runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/pal', hi], { home, exec, aiwSeats: SEATS });
+    await runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/heya', hi], { home, exec, aiwSeats: SEATS });
     assert.equal(calls.length, 1);
     const [file, ...rest] = calls[0];
     assert.equal(file, '/usr/bin/ssh');
     assert.equal(rest.at(-2), 'jm');
     // The remote command passes ~/code so the remote shell expands its own home, and
-    // reaches pal-aiw, not a raw aiw call.
-    assert.match(rest.at(-1)!, /pal-aiw/);
-    assert.match(rest.at(-1)!, /\$HOME\/code\/ai\/pal/);
+    // reaches heya-aiw, not a raw aiw call.
+    assert.match(rest.at(-1)!, /heya-aiw/);
+    assert.match(rest.at(-1)!, /\$HOME\/code\/ai\/heya/);
     // The agent must run on the target Mac, not be forwarded elsewhere.
     assert.match(rest.at(-1)!, /AIW_NO_FORWARD=1/);
     assert.match(rest.at(-1)!, /--capabilities.*named-receiver-v1.*exit 64/);
-    // The remote pal-aiw gets the same seat list as this Mac's config.
-    assert.ok(rest.at(-1)!.includes(`PAL_AIW_SEATS=${SEATS} `));
+    // The remote heya-aiw gets the same seat list as this Mac's config.
+    assert.ok(rest.at(-1)!.includes(`HEYA_AIW_SEATS=${SEATS} `));
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
-test('dispatch finds pal-aiw beside the installed daemon CLI or on the login PATH', { skip: process.platform !== 'darwin' }, async () => {
+test('dispatch finds heya-aiw beside the installed daemon CLI or on the login PATH', { skip: process.platform !== 'darwin' }, async () => {
   const home = sandbox();
   try {
     await runComputer(['computer', 'add', 'mac-b', 'mac-b'], { home });
@@ -110,22 +110,22 @@ if [ "$1" = --capabilities ]; then
   echo named-receiver-v1
   exit 0
 else
-  printf '%s\\n' "$AIW_NO_FORWARD" "$PAL_AIW_SEATS" "$@"
+  printf '%s\\n' "$AIW_NO_FORWARD" "$HEYA_AIW_SEATS" "$@"
 fi
 `;
     const pathBin = join(home, 'bin');
     mkdirSync(pathBin);
-    writeFileSync(join(pathBin, 'pal-aiw'), script + 'echo path\n', { mode: 0o700 });
+    writeFileSync(join(pathBin, 'heya-aiw'), script + 'echo path\n', { mode: 0o700 });
     // Execute the generated SSH payload with an isolated home, without loading user startup files.
     const run = () => execFileSync('/bin/zsh', ['-f', '-c', `zsh() { /bin/zsh -f -c "$2"; }; ${calls[0]!.at(-1)}`],
       { env: { HOME: home, PATH: `${pathBin}:/usr/bin:/bin` }, encoding: 'utf8' }).trimEnd().split('\n');
     const expected = ['1', SEATS, 'workbuddy', join(home, 'code', 'demo'), "literal '$(false)'"];
     assert.deepEqual(run(), [...expected, 'path']);
     mkdirSync(join(checkout, 'bin'), { recursive: true });
-    writeFileSync(join(checkout, 'bin', 'pal-aiw'), script, { mode: 0o700 });
-    writeFileSync(join(launchAgents, 'ai.pal.peer-daemon.plist'),
+    writeFileSync(join(checkout, 'bin', 'heya-aiw'), script, { mode: 0o700 });
+    writeFileSync(join(launchAgents, 'ai.heya.peer-daemon.plist'),
       `<?xml version="1.0"?><plist version="1.0"><dict><key>ProgramArguments</key><array>
-      <string>/bin/zsh</string><string>-c</string><string>exec "$@"</string><string>pal</string>
+      <string>/bin/zsh</string><string>-c</string><string>exec "$@"</string><string>heya</string>
       <string>/usr/bin/node</string><string>${checkout}/src/cli.ts</string></array></dict></plist>`);
     assert.deepEqual(run(), expected);
   } finally { rmSync(home, { recursive: true, force: true }); }
@@ -139,15 +139,15 @@ test('dispatch rejects unknown seats and path traversal before any ssh', async (
     const p = join(home, 'p.txt');
     writeFileSync(p, 'hi');
     // Seat and project are validated before the prompt file is even read.
-    await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'badseat', 'ai/pal', p, '--dry-run'], { home, exec, aiwSeats: SEATS }), /未知座位/);
+    await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'badseat', 'ai/heya', p, '--dry-run'], { home, exec, aiwSeats: SEATS }), /未知座位/);
     await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', '../etc', p, '--dry-run'], { home, exec, aiwSeats: SEATS }), /项目名不合法/);
     await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'a/../b', p, '--dry-run'], { home, exec, aiwSeats: SEATS }), /项目名不合法/);
-    await assert.rejects(runComputer(['computer', 'dispatch', 'ghost', 'workbuddy', 'ai/pal', p, '--dry-run'], { home, exec, aiwSeats: SEATS }), /没有这台机器/);
+    await assert.rejects(runComputer(['computer', 'dispatch', 'ghost', 'workbuddy', 'ai/heya', p, '--dry-run'], { home, exec, aiwSeats: SEATS }), /没有这台机器/);
     // An unreadable prompt file is refused, not sent.
-    await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/pal', join(home, 'none.txt'), '--dry-run'], { home, exec, aiwSeats: SEATS }), /读不了说明文件/);
+    await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/heya', join(home, 'none.txt'), '--dry-run'], { home, exec, aiwSeats: SEATS }), /读不了说明文件/);
     // No list in the config (or a malformed one): nothing is dispatched.
     for (const aiwSeats of [undefined, '', 'workbuddy', 'workbuddy:600;x'])
-      await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/pal', p, '--dry-run'], { home, exec, ...(aiwSeats === undefined ? {} : { aiwSeats }) }), /座位名单/);
+      await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/heya', p, '--dry-run'], { home, exec, ...(aiwSeats === undefined ? {} : { aiwSeats }) }), /座位名单/);
     assert.equal(calls.length, 0);
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
@@ -160,21 +160,21 @@ test('the owner dispatch switch (aiw off) stops a cross-machine dispatch, even -
     writeFileSync(p, 'hi');
     const { exec, calls } = fakeExec();
     // Off: refused before any ssh, before even a dry-run preview.
-    await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/pal', p, '--dry-run'], { home, exec, aiwSeats: SEATS, dispatchOff: () => true }), /关着派单/);
-    await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/pal', p], { home, exec, aiwSeats: SEATS, dispatchOff: () => true }), /关着派单/);
+    await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/heya', p, '--dry-run'], { home, exec, aiwSeats: SEATS, dispatchOff: () => true }), /关着派单/);
+    await assert.rejects(runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/heya', p], { home, exec, aiwSeats: SEATS, dispatchOff: () => true }), /关着派单/);
     assert.equal(calls.length, 0);
     // On: a dry-run goes through again.
-    const dry = await runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/pal', p, '--dry-run'], { home, exec, aiwSeats: SEATS, dispatchOff: () => false });
+    const dry = await runComputer(['computer', 'dispatch', 'jm', 'workbuddy', 'ai/heya', p, '--dry-run'], { home, exec, aiwSeats: SEATS, dispatchOff: () => false });
     assert.match(dry, /将在 jm/);
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
-test('configuredAiwSeats reads the PAL_AIW_SEATS of a pal-aiw tool in the config', () => {
+test('configuredAiwSeats reads the HEYA_AIW_SEATS of a heya-aiw tool in the config', () => {
   const tool = (argv: string[]) => ({ argv });
-  assert.equal(configuredAiwSeats({ clock: tool(['/bin/date']), aiw: tool(['/usr/bin/env', `PAL_AIW_SEATS=${SEATS}`, '/x/bin/pal-aiw', '{seat}']) }), SEATS);
-  assert.equal(configuredAiwSeats({ aiw: tool(['/x/bin/pal-aiw', '{seat}']) }), undefined);
-  assert.equal(configuredAiwSeats({ other: tool(['/usr/bin/env', `PAL_AIW_SEATS=${SEATS}`, '/x/other']) }), undefined);
-  assert.equal(configuredAiwSeats({ aiw: tool(['/usr/bin/env', 'PAL_AIW_SEATS=bad seat', '/x/bin/pal-aiw']) }), undefined);
+  assert.equal(configuredAiwSeats({ clock: tool(['/bin/date']), aiw: tool(['/usr/bin/env', `HEYA_AIW_SEATS=${SEATS}`, '/x/bin/heya-aiw', '{seat}']) }), SEATS);
+  assert.equal(configuredAiwSeats({ aiw: tool(['/x/bin/heya-aiw', '{seat}']) }), undefined);
+  assert.equal(configuredAiwSeats({ other: tool(['/usr/bin/env', `HEYA_AIW_SEATS=${SEATS}`, '/x/other']) }), undefined);
+  assert.equal(configuredAiwSeats({ aiw: tool(['/usr/bin/env', 'HEYA_AIW_SEATS=bad seat', '/x/bin/heya-aiw']) }), undefined);
   assert.equal(configuredAiwSeats(undefined), undefined);
 });
 

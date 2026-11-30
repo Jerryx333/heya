@@ -14,17 +14,17 @@ import { rememberSecret } from '../src/security/redact.ts';
 
 const now = Date.parse('2026-10-26T08:00:00Z');
 const UTC = { timezone: 'UTC' };
-const pal = join(import.meta.dirname, '..', 'bin', 'pal');
+const heya = join(import.meta.dirname, '..', 'bin', 'heya');
 
 function temp(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-recall-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-recall-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   return { home, store };
 }
 function run(home: string, args: string[], env: Record<string, string> = {}) {
-  const result = spawnSync(pal, args, { encoding: 'utf8',
-    env: { PATH: process.env.PATH ?? '', HOME: home, PAL_HOME: home, ...env } });
+  const result = spawnSync(heya, args, { encoding: 'utf8',
+    env: { PATH: process.env.PATH ?? '', HOME: home, HEYA_HOME: home, ...env } });
   return { code: result.status, out: result.stdout, err: result.stderr };
 }
 const line = (o: object, at = '2026-10-24T03:04:00Z') => JSON.stringify({ timestamp: at, ...o });
@@ -123,7 +123,7 @@ function sessions(t: TestContext) {
     line({ type: 'response_item', payload: { type: 'function_call', arguments: JSON.stringify({ cmd: 'git log --oneline -3' }) } }, '2026-10-25T01:01:00Z'),
     line({ type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '改了，redact 补了密钥类规则' }] } }, '2026-10-25T01:02:00Z'),
   ].join('\n') + '\n');
-  const create = (logical: string, n: number) => f.store.createAgentSession({ logical, kind: 'claude', agentName: `pal-${n}`, cwd: f.home, tokenHash: hashAgentToken(`token-${n}`) }, now);
+  const create = (logical: string, n: number) => f.store.createAgentSession({ logical, kind: 'claude', agentName: `heya-${n}`, cwd: f.home, tokenHash: hashAgentToken(`token-${n}`) }, now);
   const first = create('main', 1);
   f.store.setAgentTranscript(first.id, claude);
   f.store.writeAgentHandoff('main', first.id, '没做完：记忆检索。可查关键词：派单、脱敏', now + 5);
@@ -143,8 +143,8 @@ test('history entries: messages, replies and shell commands; no tool results, si
   ], 'entries are raw; search and show redact what they print');
   assert.deepEqual(historyEntries(codex)!.map(e => [e.role, e.text]), [['消息', '脱敏规则改了吗'], ['命令', 'git log --oneline -3'], ['回复', '改了，redact 补了密钥类规则']]);
   assert.equal(historyEntries('relative.jsonl'), undefined);
-  assert.equal(historyEntries(join(tmpdir(), 'missing-pal-history.jsonl')), undefined);
-  const link = join(tmpdir(), `pal-history-link-${process.pid}.jsonl`);
+  assert.equal(historyEntries(join(tmpdir(), 'missing-heya-history.jsonl')), undefined);
+  const link = join(tmpdir(), `heya-history-link-${process.pid}.jsonl`);
   symlinkSync(claude, link);
   t.after(() => rmSync(link, { force: true }));
   assert.equal(historyEntries(link), undefined, 'symlinks are not followed');
@@ -177,7 +177,7 @@ test('history show: a page of entries with the next page, the handoff, bounded e
   const page = showHistory(store, first.id, 2, { ...UTC, count: 2 });
   assert.match(page, /### 第 2 条 · 2026-10-24 03:04 · 回复\n好的，派单前会先跑 dispatch-scan。/);
   assert.match(page, /### 第 3 条 .* 命令\nnode scripts\/dispatch-scan.mjs --check/);
-  assert.match(page, new RegExp(`下一页：pal history show ${first.id} 4$`));
+  assert.match(page, new RegExp(`下一页：heya history show ${first.id} 4$`));
   const last = showHistory(store, first.id, 4, UTC);
   assert.ok(!last.includes(secret));
   assert.match(last, /共 4 条，到头了/);
@@ -202,7 +202,7 @@ test('history of a task: its prompt and latest entries, searched with --task, pa
     line({ type: 'user', message: { content: '继续修超时' } }, '2026-10-26T10:00:00Z'),
     ...[1, 2, 3].map(n => line({ type: 'assistant', message: { content: [{ type: 'text', text: `第 ${n} 次重跑，还是超时，令牌 ${secret}` }] } }, `2026-10-26T10:0${n}:00Z`)),
   ].join('\n') + '\n');
-  const create = (n: number, at: number) => store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: `pal-task-${n}`, cwd: home, tokenHash: hashAgentToken(`task-token-${n}`) }, at);
+  const create = (n: number, at: number) => store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: `heya-task-${n}`, cwd: home, tokenHash: hashAgentToken(`task-token-${n}`) }, at);
   const old = create(1, now + 60_000);
   store.setAgentTranscript(old.id, first);
   store.setAgentSessionStatus(old.id, 'ended', now + 3_600_000);
@@ -218,7 +218,7 @@ test('history of a task: its prompt and latest entries, searched with --task, pa
   assert.ok(!text.includes('往前翻'), 'all of it shown');
   const tail = taskHistory(store, task.id, { ...UTC, count: 2 });
   assert.match(tail, /最近 2 条（共 4 条）\n\n### 第 3 条/);
-  assert.ok(tail.endsWith(`往前翻：pal history show ${current.id} 1；搜：pal history search --task ${task.id} <关键词>`), tail);
+  assert.ok(tail.endsWith(`往前翻：heya history show ${current.id} 1；搜：heya history search --task ${task.id} <关键词>`), tail);
   assert.ok(taskHistory(store, empty.id, UTC).endsWith(`任务 #${empty.id}「还没开始」：在做，开始于 2026-10-26 08:00，还没有会话。`));
   assert.throws(() => taskHistory(store, 99, UTC), /^Error: history: task not found$/);
 
@@ -244,18 +244,18 @@ test('history of a task: its prompt and latest entries, searched with --task, pa
   store.createAgentSession({ logical: `task:${empty.id}`, kind: 'claude', agentName: 'other-task', cwd: home, tokenHash: hashAgentToken('other-task-token') }, now);
   for (const token of ['task-token-2', 'other-task-token']) {
     for (const args of [['task', String(task.id)], ['trace', String(task.id)], ['search', '--task', String(task.id), '超时'], ['show', String(current.id), '1']]) {
-      const allowed = run(home, ['history', ...args], { PAL_AGENT_TOKEN: token });
+      const allowed = run(home, ['history', ...args], { HEYA_AGENT_TOKEN: token });
       assert.equal(allowed.code, 0, `${args.join(' ')}: ${allowed.err}`);
       assert.match(allowed.out, /超时|跑测试/);
     }
     for (const args of [['search', '派单'], ['show', '1', '1'], ['show', '1', '交接'], ['search', '--session', '1', '派单'], ['show', String(store.historySessions('channel:9')[0].id), '1'], ['search', '--task', '', '派单'], ['reflect'], ['review', 'search', '派单']]) {
-      const denied = run(home, ['reflect', 'review'].includes(args[0]) ? args : ['history', ...args], { PAL_AGENT_TOKEN: token });
+      const denied = run(home, ['reflect', 'review'].includes(args[0]) ? args : ['history', ...args], { HEYA_AGENT_TOKEN: token });
       assert.equal(denied.code, 1, args.join(' '));
       assert.equal(denied.out, '');
     }
   }
   for (const token of ['token-3', 'unknown-token']) {
-    assert.equal(run(home, ['history', 'task', String(task.id)], { PAL_AGENT_TOKEN: token }).code, 1);
+    assert.equal(run(home, ['history', 'task', String(task.id)], { HEYA_AGENT_TOKEN: token }).code, 1);
   }
   assert.throws(() => checkHistoryAccess(store, 'other-task-token'), /only the main session/);
   checkTaskHistoryAccess(store, 'other-task-token', { private: { private: true } }, 'private');
@@ -267,9 +267,9 @@ test('history CLI: the owner and the main session only; unreadable transcripts a
   const owner = run(home, ['history', 'search', '派单', '密钥']);
   assert.equal(owner.code, 0, owner.err);
   assert.ok(owner.out.startsWith(HISTORY_NOTICE));
-  assert.equal(run(home, ['history', 'search', '派单'], { PAL_AGENT_TOKEN: 'token-2' }).code, 0, 'main session');
+  assert.equal(run(home, ['history', 'search', '派单'], { HEYA_AGENT_TOKEN: 'token-2' }).code, 0, 'main session');
   for (const token of ['token-3', 'unknown-token']) {
-    const denied = run(home, ['history', 'search', '派单'], { PAL_AGENT_TOKEN: token });
+    const denied = run(home, ['history', 'search', '派单'], { HEYA_AGENT_TOKEN: token });
     assert.equal(denied.code, 1);
     assert.equal(denied.err.trim(), 'history: only the main session can read old sessions');
   }
@@ -298,18 +298,18 @@ test('persona and handoff prompt: the recall policy, multi-word search, several 
   const { HANDOFF_PROMPT } = await import('../src/agent/rotation.ts');
   const persona = personaText('/repo');
   assert.match(persona, /## 旧会话原文与召回\n- 交接摘要、长期记忆和工作记录摘要都只是线索，不是原文。/);
-  assert.match(persona, /\/repo\/bin\/pal history search \[--session <编号>\] <关键词>\.\.\./);
+  assert.match(persona, /\/repo\/bin\/heya history search \[--session <编号>\] <关键词>\.\.\./);
   assert.match(persona, /写 2～3 种用户可能的问法，用「；」隔开/);
   assert.match(HANDOFF_PROMPT, /\n5\. 最后单独一行写「可查关键词：」/);
 });
 
-// one task's whole run in one timeline, from what pal and the transcript keep.
+// one task's whole run in one timeline, from what heya and the transcript keep.
 test('trace of a task: what went in, the model, every tool call with its failure and approval, and the report, in time order', t => {
   const { store, home } = temp(t);
   const secret = 'fake-trace-secret-5521';
   rememberSecret(secret);
   const task = store.createAgentTask({ title: '查超时', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'channel:9' }, id => `任务 #${id}`, now);
-  const session = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'pal-trace-1', cwd: home, tokenHash: hashAgentToken('trace-token') }, now + 1_000);
+  const session = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'heya-trace-1', cwd: home, tokenHash: hashAgentToken('trace-token') }, now + 1_000);
   const path = join(home, 'trace.jsonl');
   const tool = (id: string, name: string, input: object) => ({ type: 'tool_use', id, name, input });
   writeFileSync(path, [
@@ -323,13 +323,13 @@ test('trace of a task: what went in, the model, every tool call with its failure
   ].join('\n') + '\n');
   store.setAgentTranscript(session.id, path);
   store.createApproval(`agent:${session.id}:sid:toolu_d`, 'Bash', { command: 'git push' }, 'channel:9', 60_000, Date.parse('2026-10-26T08:03:05Z'));
-  store.reportAgentTask('turn-1', [`task:${task.id}:1`], task.id, `[pal 任务 #${task.id} 回报] 头\n${REPORT_BODIES[0]}超时修好了`, 'answered', Date.parse('2026-10-26T08:04:01Z'));
+  store.reportAgentTask('turn-1', [`task:${task.id}:1`], task.id, `[heya 任务 #${task.id} 回报] 头\n${REPORT_BODIES[0]}超时修好了`, 'answered', Date.parse('2026-10-26T08:04:01Z'));
 
   const text = taskTrace(store, task.id, UTC);
   assert.ok(text.startsWith(HISTORY_NOTICE));
   const body = text.split('\n\n')[1].split('\n');
   assert.deepEqual(body.map(l => l.replace(/^\S+ \S+ /, '')), [
-    '收到  pal（已答）：任务 #1',
+    '收到  heya（已答）：任务 #1',
     '会话  会话 #1 开始',
     '模型  会话 #1 用 claude-opus-5-5 · high',
     '工具  （失败）Bash：npm test',
@@ -342,20 +342,20 @@ test('trace of a task: what went in, the model, every tool call with its failure
   ], text);
   assert.match(body[3], /^2026-10-26 08:01:00 /);
   assert.ok(!text.includes(secret) && !text.includes('TOOL-OUTPUT') && !text.includes('SIDECHAIN'), text);
-  assert.match(taskTrace(store, task.id, { ...UTC, count: 2 }), /共 10 步，列出最后 2 步（pal history trace 1 <步数> 看更多）/);
+  assert.match(taskTrace(store, task.id, { ...UTC, count: 2 }), /共 10 步，列出最后 2 步（heya history trace 1 <步数> 看更多）/);
   assert.throws(() => taskTrace(store, 99, UTC), /^Error: history: task not found$/);
 });
 
 test('history CLI: a locked task  is the owner\'s alone; the main session gets neither its task, its trace, its search nor its sessions', t => {
   const { home, store, claude } = sessions(t);
   const task = store.createAgentTask({ title: '锁定', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app', lock: { makers: ['deepseek'] } }, () => 'p', now);
-  const session = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'pal-9', cwd: home, tokenHash: hashAgentToken('token-9') }, now);
+  const session = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'heya-9', cwd: home, tokenHash: hashAgentToken('token-9') }, now);
   store.setAgentTranscript(session.id, claude);
   for (const args of [['task', String(task.id)], ['trace', String(task.id)], ['search', '--task', String(task.id), '派单'], ['show', String(session.id), '1'], ['show', String(session.id), '交接']]) {
-    const denied = run(home, ['history', ...args], { PAL_AGENT_TOKEN: 'token-2' });
+    const denied = run(home, ['history', ...args], { HEYA_AGENT_TOKEN: 'token-2' });
     assert.equal(denied.code, 1, args.join(' '));
     assert.equal(denied.err.trim(), 'history: a locked task is the owner\'s alone');
-    const taskDenied = run(home, ['history', ...args], { PAL_AGENT_TOKEN: 'token-9' });
+    const taskDenied = run(home, ['history', ...args], { HEYA_AGENT_TOKEN: 'token-9' });
     assert.equal(taskDenied.code, 1);
     assert.equal(taskDenied.err.trim(), "history: a locked task is the owner's alone");
     assert.equal(run(home, ['history', ...args]).code, 0, `the owner: ${args.join(' ')}`);

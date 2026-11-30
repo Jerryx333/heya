@@ -9,15 +9,15 @@ import { listTrash, restoreTrash } from '../src/agent/trash.ts';
 const repo = fileURLToPath(new URL('..', import.meta.url));
 
 test('single file, metadata names, task and CLI list/restore; destination conflicts preserve both', async t => {
-  const home = mkdtempSync(join(repo, '.rm-test-')), pal = join(home, '.pal'), work = join(home, 'proj');
+  const home = mkdtempSync(join(repo, '.rm-test-')), heya = join(home, '.heya'), work = join(home, 'proj');
   t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(work);
-  const env = { ...process.env, HOME: home, PAL_HOME: pal, PAL_TASK: '1090' };
+  const env = { ...process.env, HOME: home, HEYA_HOME: heya, HEYA_TASK: '1090' };
   const cli = (args: string[]) => spawnSync(process.execPath, ['src/cli.ts', 'trash', ...args], { cwd: repo, env, encoding: 'utf8' });
   const remove = (args: string[]) => { const result = spawnSync(join(repo, 'bin/agent/rm'), args, { cwd: work, env, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr); };
   for (const name of ['origin', 'size', 'task']) {
     const path = join(work, name); writeFileSync(path, name); remove([name]);
-    const [item] = await listTrash(pal);
+    const [item] = await listTrash(heya);
     assert.equal(item.origin, path); assert.equal(item.task, '1090');
     assert.ok(Date.now() - Date.parse(item.deletedAt) < 5000);
     assert.equal(JSON.parse(cli(['list']).stdout).id, item.id);
@@ -28,14 +28,14 @@ test('single file, metadata names, task and CLI list/restore; destination confli
     assert.equal(readFileSync(path, 'utf8'), name);
   }
   mkdirSync(join(work, 'x')); writeFileSync(join(work, 'x/file'), 'data'); remove(['-rf', 'x']);
-  assert.equal(await restoreTrash(pal, (await listTrash(pal))[0].id), join(work, 'x'));
+  assert.equal(await restoreTrash(heya, (await listTrash(heya))[0].id), join(work, 'x'));
   assert.equal(readFileSync(join(work, 'x/file'), 'utf8'), 'data');
   symlinkSync('/missing-example', join(work, 'link')); remove(['link']);
-  await restoreTrash(pal, (await listTrash(pal))[0].id); assert.ok(lstatSync(join(work, 'link')).isSymbolicLink());
+  await restoreTrash(heya, (await listTrash(heya))[0].id); assert.ok(lstatSync(join(work, 'link')).isSymbolicLink());
 });
 
 test('capacity cleanup keeps aged entries within the limit, moves oldest first and preserves failed moves', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-trash-')), root = join(home, 'trash'), dest = join(home, 'collected');
+  const home = mkdtempSync(join(tmpdir(), 'heya-trash-')), root = join(home, 'trash'), dest = join(home, 'collected');
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const fake = join(home, 'fake-trash');
   mkdirSync(dest);
@@ -50,7 +50,7 @@ test('capacity cleanup keeps aged entries within the limit, moves oldest first a
     utimesSync(dir, old, old);
   }
   const cleanup = (command: string, limit = '20971520') => spawnSync('/bin/zsh', ['-f', join(repo, 'bin/agent/trash-cleanup')], {
-    env: { ...process.env, PAL_HOME: home, PAL_TRASH_COMMAND: command, PAL_TRASH_MAX_KB: limit }, encoding: 'utf8' });
+    env: { ...process.env, HEYA_HOME: home, HEYA_TRASH_COMMAND: command, HEYA_TRASH_MAX_KB: limit }, encoding: 'utf8' });
   assert.equal(cleanup(fake).status, 0);
   assert.equal(cleanup(fake, '120').status, 0);
   assert.ok(!existsSync(join(home, 'moves')), 'neither age nor reaching the limit triggers a move');
@@ -65,7 +65,7 @@ test('capacity cleanup keeps aged entries within the limit, moves oldest first a
 });
 
 test('legacy entries restore; pending entries survive capacity cleanup and refuse restore', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-trash-')), old = join(home, 'trash/legacy'), origin = join(home, 'restored');
+  const home = mkdtempSync(join(tmpdir(), 'heya-trash-')), old = join(home, 'trash/legacy'), origin = join(home, 'restored');
   t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(join(old, 'restored'), { recursive: true });
   writeFileSync(join(old, 'restored/file'), 'legacy'); writeFileSync(join(old, 'origin'), origin+'\n');
@@ -79,7 +79,7 @@ test('legacy entries restore; pending entries survive capacity cleanup and refus
   const failIfCalled = join(home, 'fake-trash');
   writeFileSync(failIfCalled, '#!/bin/zsh -f\ntouch "'+home+'/called"\n', { mode: 0o700 });
   const cleanup = spawnSync('/bin/zsh', ['-f', join(repo, 'bin/agent/trash-cleanup')], {
-    env: { ...process.env, PAL_HOME: home, PAL_TRASH_MAX_KB: '0', PAL_TRASH_COMMAND: failIfCalled }, encoding: 'utf8' });
+    env: { ...process.env, HEYA_HOME: home, HEYA_TRASH_MAX_KB: '0', HEYA_TRASH_COMMAND: failIfCalled }, encoding: 'utf8' });
   assert.equal(cleanup.status, 0, cleanup.stderr); assert.ok(!existsSync(join(home, 'called')));
   assert.ok(existsSync(join(pending, '.pending')));
 });

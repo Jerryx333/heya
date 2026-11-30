@@ -5,7 +5,7 @@ import type { AppRequest, AppResponse } from './http.ts';
 // The drafts the agent made for Heya for friends' card (src/store/feedback.ts):
 // GET /api/feedback lists the ones waiting, the same as the `feedback` frame;
 // POST /api/feedback/<id> {"status":"sent"|"dismissed"} is Heya's word once the relay
-// took it or the friend said 不发. A pal that is not the friends' build has neither (404).
+// took it or the friend said 不发. A heya that is not the friends' build has neither (404).
 const DRAFT = /^\/api\/feedback\/([1-9][0-9]{0,15})$/;
 export const feedbackRoute = (method: string, pathname: string): boolean =>
   method === 'GET' ? pathname === '/api/feedback' : method === 'POST' && DRAFT.test(pathname);

@@ -2,7 +2,7 @@ package appstate
 
 import (
 	"context"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"sync"
 	"testing"
 	"time"
@@ -14,20 +14,20 @@ type sessionAPI struct {
 	calls     int
 }
 
-func (f *sessionAPI) Sessions(ctx context.Context) (palapi.SessionsResponse, error) {
+func (f *sessionAPI) Sessions(ctx context.Context) (heyaapi.SessionsResponse, error) {
 	f.muSession.Lock()
 	f.calls++
 	f.muSession.Unlock()
-	return palapi.SessionsResponse{Sessions: []palapi.OwnerSession{{ID: "0123456789abcdef", State: "waiting"}}}, nil
+	return heyaapi.SessionsResponse{Sessions: []heyaapi.OwnerSession{{ID: "0123456789abcdef", State: "waiting"}}}, nil
 }
 
 type listAPI struct {
 	*fakeAPI
-	list []palapi.OwnerSession
+	list []heyaapi.OwnerSession
 }
 
-func (f *listAPI) Sessions(context.Context) (palapi.SessionsResponse, error) {
-	return palapi.SessionsResponse{Sessions: f.list}, nil
+func (f *listAPI) Sessions(context.Context) (heyaapi.SessionsResponse, error) {
+	return heyaapi.SessionsResponse{Sessions: f.list}, nil
 }
 
 // TestFinishedSessionsNotify: a turn that ends between two lists notifies
@@ -36,24 +36,24 @@ func TestFinishedSessionsNotify(t *testing.T) {
 	clock := time.UnixMilli(1_000_000)
 	var got []string
 	api := &listAPI{fakeAPI: &fakeAPI{}}
-	s := New(Deps{Now: func() time.Time { return clock }, NotifyDone: func(session palapi.OwnerSession) { got = append(got, session.ID) }})
+	s := New(Deps{Now: func() time.Time { return clock }, NotifyDone: func(session heyaapi.OwnerSession) { got = append(got, session.ID) }})
 	s.api = api
-	read := func(list ...palapi.OwnerSession) []string {
+	read := func(list ...heyaapi.OwnerSession) []string {
 		got = nil
 		api.list = list
 		s.RefreshSessions(context.Background())
 		clock = clock.Add(15 * time.Second)
 		return got
 	}
-	if n := read(palapi.OwnerSession{ID: "a", State: "done", Since: 900_000}); len(n) != 0 {
+	if n := read(heyaapi.OwnerSession{ID: "a", State: "done", Since: 900_000}); len(n) != 0 {
 		t.Fatalf("the first list notified: %v", n)
 	}
-	working := palapi.OwnerSession{ID: "b", State: "working", Since: 1_000_000}
-	if n := read(palapi.OwnerSession{ID: "a", State: "done", Since: 900_000}, working); len(n) != 0 {
+	working := heyaapi.OwnerSession{ID: "b", State: "working", Since: 1_000_000}
+	if n := read(heyaapi.OwnerSession{ID: "a", State: "done", Since: 900_000}, working); len(n) != 0 {
 		t.Fatalf("nothing finished: %v", n)
 	}
-	done := palapi.OwnerSession{ID: "b", State: "done", Since: 1_020_000}
-	if n := read(palapi.OwnerSession{ID: "a", State: "done", Since: 900_000}, done); len(n) != 1 || n[0] != "b" {
+	done := heyaapi.OwnerSession{ID: "b", State: "done", Since: 1_020_000}
+	if n := read(heyaapi.OwnerSession{ID: "a", State: "done", Since: 900_000}, done); len(n) != 1 || n[0] != "b" {
 		t.Fatalf("b finished: %v", n)
 	}
 	if n := read(done); len(n) != 0 {
@@ -62,8 +62,8 @@ func TestFinishedSessionsNotify(t *testing.T) {
 	// Another turn of a, seen at once (it is open), notifies nothing; a new
 	// session already done, from after the last list, does; an old one from
 	// a Mac answering again does not.
-	if n := read(palapi.OwnerSession{ID: "a", State: "done", Since: 1_040_000, Seen: true}, done,
-		palapi.OwnerSession{ID: "c", State: "done", Since: 1_050_000}, palapi.OwnerSession{ID: "old", State: "done", Since: 10_000}); len(n) != 1 || n[0] != "c" {
+	if n := read(heyaapi.OwnerSession{ID: "a", State: "done", Since: 1_040_000, Seen: true}, done,
+		heyaapi.OwnerSession{ID: "c", State: "done", Since: 1_050_000}, heyaapi.OwnerSession{ID: "old", State: "done", Since: 10_000}); len(n) != 1 || n[0] != "c" {
 		t.Fatalf("c finished: %v", n)
 	}
 }
@@ -87,14 +87,14 @@ type goneAPI struct {
 	reads int
 }
 
-func (f *goneAPI) SessionMessages(context.Context, string, string) (palapi.SessionMessages, error) {
+func (f *goneAPI) SessionMessages(context.Context, string, string) (heyaapi.SessionMessages, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.reads++
-	return palapi.SessionMessages{}, &palapi.Error{Status: 404, Code: "not-found"}
+	return heyaapi.SessionMessages{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 }
 
-// TestGoneSessionReadOnce: a conversation pal answers 404 for, a session it
+// TestGoneSessionReadOnce: a conversation heya answers 404 for, a session it
 // no longer knows, is asked for once, not at every interval.
 func TestGoneSessionReadOnce(t *testing.T) {
 	api := &goneAPI{fakeAPI: &fakeAPI{}}
@@ -121,17 +121,17 @@ type pushAPI struct {
 	seats    int
 }
 
-func (f *pushAPI) Sessions(context.Context) (palapi.SessionsResponse, error) {
+func (f *pushAPI) Sessions(context.Context) (heyaapi.SessionsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.sessions++
-	return palapi.SessionsResponse{}, nil
+	return heyaapi.SessionsResponse{}, nil
 }
-func (f *pushAPI) SeatStatus(context.Context) (palapi.SeatStatusResponse, error) {
+func (f *pushAPI) SeatStatus(context.Context) (heyaapi.SeatStatusResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.seats++
-	return palapi.SeatStatusResponse{}, nil
+	return heyaapi.SeatStatusResponse{}, nil
 }
 func (f *pushAPI) counts() (int, int) {
 	f.mu.Lock()
@@ -140,7 +140,7 @@ func (f *pushAPI) counts() (int, int) {
 }
 
 // TestPushedListsStopPolling: once the stream sent a sessions (seat-status)
-// frame, that list is no longer polled; a new stream (an older pal, maybe)
+// frame, that list is no longer polled; a new stream (an older heya, maybe)
 // polls both again until its own frames come.
 
 // TestSessionsFrameIsAList: a sessions frame is taken as a list read
@@ -149,7 +149,7 @@ func (f *pushAPI) counts() (int, int) {
 func TestSessionsFrameIsAList(t *testing.T) {
 	clock := time.UnixMilli(1_000_000)
 	var got []string
-	s := New(Deps{Now: func() time.Time { return clock }, NotifyDone: func(session palapi.OwnerSession) { got = append(got, session.ID) }})
+	s := New(Deps{Now: func() time.Time { return clock }, NotifyDone: func(session heyaapi.OwnerSession) { got = append(got, session.ID) }})
 	s.api = &fakeAPI{}
 	frame := func(json string) []string {
 		got = nil
@@ -183,14 +183,14 @@ type etagAPI struct {
 	text  string
 }
 
-func (f *etagAPI) SessionMessages(_ context.Context, _ string, etag string) (palapi.SessionMessages, error) {
+func (f *etagAPI) SessionMessages(_ context.Context, _ string, etag string) (heyaapi.SessionMessages, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.asked = append(f.asked, etag)
 	if etag != "" && etag == f.tag {
-		return palapi.SessionMessages{ETag: etag, NotModified: true}, nil
+		return heyaapi.SessionMessages{ETag: etag, NotModified: true}, nil
 	}
-	return palapi.SessionMessages{Messages: []palapi.SessionMessage{{Seq: 1, Role: "owner", Text: f.text}}, ETag: f.tag}, nil
+	return heyaapi.SessionMessages{Messages: []heyaapi.SessionMessage{{Seq: 1, Role: "owner", Text: f.text}}, ETag: f.tag}, nil
 }
 func (f *etagAPI) set(tag, text string) {
 	f.mu.Lock()

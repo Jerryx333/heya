@@ -1,6 +1,6 @@
 /* 三种视觉方向。<html data-skin="a|b|c">，在原型的基础样式之后加载，同优先级时后者生效。
    a 原生：毛玻璃、黑白灰加一个蓝，「允许」蓝色实心、「拒绝」灰色
-   b 温暖：米白纸色、陶土色主色、pal 小形象，卡片左侧色条区分谁在问（pal 橙、任务绿）
+   b 温暖：米白纸色、陶土色主色、heya 小形象，卡片左侧色条区分谁在问（heya 橙、任务绿）
    c 控制台：固定深色、细线边框、等宽字 */
 
 /* ---------- A 原生 ---------- */
@@ -115,9 +115,9 @@ html[data-skin="b"] .btn { border-radius: 14px; padding: 10px; }
 html[data-skin="b"] .btn.sec { background: var(--card2); color: var(--accent); }
 html[data-skin="b"] .btn.pri { background: var(--accent); }
 html[data-skin="b"] .card.taskreq { border-left: 4px solid var(--green); }
-html[data-skin="b"] .sheet .card:has(.from.pal) { border-left: 4px solid var(--orange); }
-html[data-skin="b"] .sheet .card:has(.from:not(.pal)) { border-left: 4px solid var(--green); }
-html[data-skin="b"] .card .from, html[data-skin="b"] .card .from.pal { color: var(--accent); }
+html[data-skin="b"] .sheet .card:has(.from.heya) { border-left: 4px solid var(--orange); }
+html[data-skin="b"] .sheet .card:has(.from:not(.heya)) { border-left: 4px solid var(--green); }
+html[data-skin="b"] .card .from, html[data-skin="b"] .card .from.heya { color: var(--accent); }
 html[data-skin="b"] .turn .inner { border-radius: 16px; }
 html[data-skin="b"] .bubble { border-radius: 20px; }
 html[data-skin="b"] .field { border-radius: 20px; }
@@ -149,7 +149,7 @@ html[data-skin="c"]:root {
   --purple: #6aa8ff;
   --purple-soft: rgba(106, 168, 255, .12);
   --me: #2f6fe8;
-  --pal: #151a21;
+  --heya: #151a21;
   --bar: #0f1216;
   --frame: #20242b;
   --term-bg: #0a0c0f;
@@ -177,7 +177,7 @@ html[data-skin="c"] .pill { background: transparent !important; border: 1px soli
 html[data-skin="c"] :is(.turn .steps, .turn .ttop .t, .card .cmd, .turn .cmd, .report .rt, .task .no, .msg .meta, .linkbtn, .done) { font-family: var(--mono); font-size: 12px; }
 html[data-skin="c"] .turn .ttop { font-family: var(--mono); font-size: 12.5px; letter-spacing: .2px; }
 html[data-skin="c"] .card .from { color: var(--purple); font-family: var(--mono); font-size: 12px; }
-html[data-skin="c"] .card .from.pal { color: var(--accent); }
+html[data-skin="c"] .card .from.heya { color: var(--accent); }
 html[data-skin="c"] .divider { font-family: var(--mono); }
 html[data-skin="c"] .sheet { border-top: 1px solid var(--line); }
 html[data-skin="c"] .appicon:not(.bark) { background: linear-gradient(145deg, #2f6fe8, #3b82ff); }
@@ -202,7 +202,7 @@ html[data-skin="g1"]:root {
   --red: #ff6166; --red-soft: rgba(255, 97, 102, .1);
   --orange: #f5a524; --orange-soft: rgba(245, 165, 36, .1);
   --purple: #a1a1a1; --purple-soft: rgba(255, 255, 255, .06);
-  --me: #161616; --me-text: #ededed; --pal: #0a0a0a;
+  --me: #161616; --me-text: #ededed; --heya: #0a0a0a;
   --bar: #000000; --frame: #1c1c1e; --term-bg: #050505;
   --shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 30px 80px rgba(0, 0, 0, .8);
 }
@@ -231,7 +231,7 @@ html[data-skin="g1"] :is(.plus, .other button.att) { background: transparent; bo
 html[data-skin="g1"] :is(.field, .other input) { background: #0f0f0f; border: 1px solid var(--line); border-radius: 10px; }
 html[data-skin="g1"] :is(.field, .other input):focus { border-color: rgba(255, 255, 255, .32); }
 html[data-skin="g1"] .linkbtn { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .35); }
-html[data-skin="g1"] :is(.card .from, .card .from.pal) { color: var(--text2); font-family: var(--mono); font-weight: 400; font-size: 12px; }
+html[data-skin="g1"] :is(.card .from, .card .from.heya) { color: var(--text2); font-family: var(--mono); font-weight: 400; font-size: 12px; }
 html[data-skin="g1"] .turn .ttop { font-weight: 500; }
 html[data-skin="g1"] .turn .steps .ck { color: var(--text3); }
 html[data-skin="g1"] .turn .steps li.cur .ck { color: var(--text); }
@@ -271,7 +271,7 @@ html[data-skin="g2"]:root {
   --red: #ff7a85; --red-soft: rgba(255, 122, 133, .1);
   --orange: #f7b955; --orange-soft: rgba(247, 185, 85, .1);
   --purple: #a49bff; --purple-soft: rgba(164, 155, 255, .12);
-  --me: #6a57f0; --me-text: #ffffff; --pal: rgba(255, 255, 255, .035);
+  --me: #6a57f0; --me-text: #ffffff; --heya: rgba(255, 255, 255, .035);
   --bar: rgba(10, 12, 20, .72); --frame: #1a1c26; --term-bg: #07080d;
   --mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
   --glass: inset 0 1px 0 rgba(255, 255, 255, .06);
@@ -296,7 +296,7 @@ html[data-skin="g2"] :is(.plus, .other button.att) { background: rgba(255, 255, 
 html[data-skin="g2"] :is(.field, .other input) { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); }
 html[data-skin="g2"] .linkbtn { color: var(--purple); }
 html[data-skin="g2"] .card .from { color: var(--purple); }
-html[data-skin="g2"] .card .from.pal { color: var(--accent); }
+html[data-skin="g2"] .card .from.heya { color: var(--accent); }
 html[data-skin="g2"] .seg { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 12px; }
 html[data-skin="g2"] .seg button.on { background: rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
 html[data-skin="g2"] .pill { background: transparent !important; border: 1px solid currentColor; }
@@ -317,7 +317,7 @@ html[data-skin="g3"]:root {
   --red: #ff6b6b; --red-soft: rgba(255, 107, 107, .1);
   --orange: #f5b544; --orange-soft: rgba(245, 181, 68, .1);
   --purple: #7aa2ff; --purple-soft: rgba(122, 162, 255, .12);
-  --me: #0f2a1f; --me-text: #e3f7ec; --pal: #111514;
+  --me: #0f2a1f; --me-text: #e3f7ec; --heya: #111514;
   --bar: #0c0f0e; --frame: #1b201e; --term-bg: #070908;
   --mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
 }
@@ -351,7 +351,7 @@ html[data-skin="g3"] :is(.send, .other button:not(.att)) { background: var(--acc
 html[data-skin="g3"] :is(.plus, .other button.att) { background: #111514; box-shadow: inset 0 0 0 1px var(--line2); }
 html[data-skin="g3"] :is(.field, .other input) { background: #101413; border: 1px solid var(--line2); border-radius: 8px; }
 html[data-skin="g3"] .card .from { font-family: var(--mono); color: var(--purple); font-weight: 500; font-size: 12px; }
-html[data-skin="g3"] .card .from.pal { color: var(--accent); }
+html[data-skin="g3"] .card .from.heya { color: var(--accent); }
 html[data-skin="g3"] :is(.sheet .card, .card.taskreq) { border-left: 2px solid var(--accent); }
 html[data-skin="g3"] .linkbtn { color: var(--accent); font-family: var(--mono); font-size: 12px; }
 html[data-skin="g3"] .report { border-left: 2px solid var(--accent); }
@@ -422,7 +422,7 @@ html[data-skin="o"] {
   --text: #2e2e2e; --text-strong: #171717; --text2: #666666; --text3: #8e8e8e;
   --sep: rgba(10, 10, 10, .08); --btn-line: rgba(10, 10, 10, .15);
   --accent: #1f1f1f; --on-accent: #f5f5f5; --accent-soft: rgba(10, 10, 10, .05);
-  --me: #eaeaea; --me-text: #262626; --pal: transparent;
+  --me: #eaeaea; --me-text: #262626; --heya: transparent;
   --term-bg: #efefef; --term-text: #2e2e2e;
   --green: #4f8a62; --green-soft: rgba(79, 138, 98, .1);
   --orange: #a0700c; --orange-soft: rgba(202, 138, 4, .1);
@@ -470,7 +470,7 @@ html[data-skin="o"] .header .appicon { display: none; }
 html[data-skin="o"] .header .title { font-size: 16px; color: var(--text-strong); padding-left: 2px; }
 html[data-skin="o"] .header .big { font-size: 26px; color: var(--text-strong); letter-spacing: -.01em; }
 html[data-skin="o"] .appicon:not(.bark) { background: #232323; color: #e5e5e5; font-family: var(--mono); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
-html[data-skin="o"] :is(.back, .linkbtn, .card .from.pal) { color: var(--text2); }
+html[data-skin="o"] :is(.back, .linkbtn, .card .from.heya) { color: var(--text2); }
 html[data-skin="o"] .hbtn { background: transparent; color: var(--text2); box-shadow: inset 0 0 0 1px var(--btn-line); border-radius: 9px; }
 html[data-skin="o"] .dot.warn { background: var(--orange); animation: none; }
 html[data-skin="o"] .spin { border-color: var(--sep); border-top-color: var(--text); }
@@ -481,9 +481,9 @@ html[data-skin="o"] .pinbar { border-radius: 10px; background: var(--card); bord
 html[data-skin="o"] .pinbar::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); flex: none; }
 html[data-skin="o"] .pinbar svg { margin-left: auto; color: var(--text3); }
 
-/* 聊天：老板的话在浅灰气泡里，pal 的话直接排在底色上 */
+/* 聊天：老板的话在浅灰气泡里，heya 的话直接排在底色上 */
 html[data-skin="o"] .me .bubble { background: var(--me); color: var(--me-text); border: 1px solid var(--sep); border-radius: 12px; }
-html[data-skin="o"] .pal .bubble { padding-left: 2px; padding-right: 2px; }
+html[data-skin="o"] .heya .bubble { padding-left: 2px; padding-right: 2px; }
 html[data-skin="o"] .bubble code, html[data-skin="o"] .turn .treply code { font-family: var(--mono); background: var(--accent-soft); border: 1px solid var(--sep); }
 html[data-skin="o"] .me .bubble code { background: var(--accent-soft); }
 html[data-skin="o"] .bubble pre { border: 1px solid var(--sep); font-family: var(--mono); }
@@ -497,7 +497,7 @@ html[data-skin="o"] .img-bubble { border: 1px solid var(--sep); border-radius: 1
 html[data-skin="o"] .img-bubble .ph::after { background: var(--ph-c); box-shadow: none; }
 html[data-skin="o"] .imgs .ph, html[data-skin="o"] .imgs.one .ph { border-radius: 10px; }
 
-/* pal 做的事：不包卡片；状态一行小字，步骤像终端输出 */
+/* heya 做的事：不包卡片；状态一行小字，步骤像终端输出 */
 html[data-skin="o"] .turn { background: transparent; padding: 2px 2px 4px; max-width: 100%; border-radius: 0; }
 html[data-skin="o"] .turn .ttop { font-size: 13px; font-weight: 500; color: var(--text2); }
 html[data-skin="o"] .turn.st-cut .ttop { color: var(--text3); }
@@ -565,7 +565,7 @@ html[data-skin="o"] .hl { animation: none; outline: 1px solid var(--text2); outl
 
 /* ========== B 精修==========
    做法：保留米色底和陶土色，其余收敛——
-   - 卡片：去掉彩色侧条，暖白底 + 1px 暖色细线，圆角 14px，阴影只留一丝；pal 做事的过程不再套卡片，只有要你回答的那张是卡片。
+   - 卡片：去掉彩色侧条，暖白底 + 1px 暖色细线，圆角 14px，阴影只留一丝；heya 做事的过程不再套卡片，只有要你回答的那张是卡片。
    - 按钮：主要动作陶土色实心，其余（拒绝、二选一、停止任务）透明底 + 细边框，不用粉色、绿色。
    - 颜色：陶土色只用在主要按钮、发送键、选中的标签和角标上；标签文字、「查看命令」等都改成暖灰。老板的气泡改成浅沙色。
    - 字：Geist + 苹方，不用圆体；时间、编号用 Geist Mono。 */
@@ -631,7 +631,7 @@ html[data-skin="b"] :is(.msg .meta, .turn .ttop .t, .report .rt, .task .no, .day
 html[data-skin="b"] .divider { color: var(--text3); }
 html[data-skin="b"] .divider::before, html[data-skin="b"] .divider::after { height: 1px; background: var(--sep); }
 
-/* pal 做事的过程：不套卡片；只有要你回答的那张是卡片 */
+/* heya 做事的过程：不套卡片；只有要你回答的那张是卡片 */
 html[data-skin="b"] .turn { background: transparent; box-shadow: none; border-radius: 0; padding: 2px 2px 4px; max-width: 100%; }
 html[data-skin="b"] .turn .ttop { font-size: 13.5px; font-weight: 500; color: var(--text2); }
 html[data-skin="b"] .turn.st-cut .ttop { color: var(--text3); }
@@ -642,9 +642,9 @@ html[data-skin="b"] .turn .treply { border-top: 0; padding-top: 2px; }
 html[data-skin="b"] :is(.turn .inner, .card, .task, .group) { background: var(--card); border: 1px solid var(--sep); border-radius: 14px; box-shadow: var(--elev); }
 html[data-skin="b"] .turn .inner { padding: 14px 16px; }
 html[data-skin="b"] .card.taskreq,
-html[data-skin="b"] .sheet .card:has(.from.pal),
-html[data-skin="b"] .sheet .card:has(.from:not(.pal)) { border-left: 1px solid var(--sep); }
-html[data-skin="b"] :is(.card .from, .card .from.pal, .card .kind) { color: var(--text2); font-weight: 500; }
+html[data-skin="b"] .sheet .card:has(.from.heya),
+html[data-skin="b"] .sheet .card:has(.from:not(.heya)) { border-left: 1px solid var(--sep); }
+html[data-skin="b"] :is(.card .from, .card .from.heya, .card .kind) { color: var(--text2); font-weight: 500; }
 html[data-skin="b"] :is(.card h4, .turn .inner h4) { color: var(--text-strong); font-weight: 600; }
 html[data-skin="b"] .linkbtn { color: var(--text2); text-decoration: underline; text-decoration-color: var(--btn-line); text-underline-offset: 3px; }
 html[data-skin="b"] :is(.card .cmd, .turn .cmd) { font-family: var(--mono); background: var(--card2); border-radius: 8px; }

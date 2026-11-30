@@ -1,5 +1,5 @@
 {
-  "_comment": "最小示例：只接 Discord 私聊，轻量模式（模型 + 白名单工具），不需要私有仓库。把 ownerUserId 换成你的 Discord 用户 ID，两个密钥放进环境变量（launchd 下改用 apiKeyCommand / tokenCommand 从钥匙串读），拷到 ~/.pal/config.json 后跑 pal doctor。分身模式、Heya、座位、定时见 docs/deploy.md。",
+  "_comment": "最小示例：只接 Discord 私聊，轻量模式（模型 + 白名单工具），不需要私有仓库。把 ownerUserId 换成你的 Discord 用户 ID，两个密钥放进环境变量（launchd 下改用 apiKeyCommand / tokenCommand 从钥匙串读），拷到 ~/.heya/config.json 后跑 heya doctor。分身模式、Heya、座位、定时见 docs/deploy.md。",
   "model": {
     "provider": "anthropic",
     "modelId": "claude-sonnet-5-5",
@@ -8,9 +8,9 @@
   "discord": {
     "transport": "discord",
     "ownerUserId": "100000000000000001",
-    "tokenEnv": "PAL_DISCORD_TOKEN"
+    "tokenEnv": "HEYA_DISCORD_TOKEN"
   },
-  "instructions": "你是 pal，老板的个人助手。默认用简体中文，先给结论再给细节；Discord 不渲染表格，用列表。",
+  "instructions": "你是 heya，老板的个人助手。默认用简体中文，先给结论再给细节；Discord 不渲染表格，用列表。",
   "tools": {
     "clock": {
       "description": "读本机当前日期和时间",

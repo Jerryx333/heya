@@ -1,24 +1,24 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // dispatchSeats are the seats a task can hand a job to: those aiw lists.
-func dispatchSeats(snapshot appstate.Snapshot) []palapi.Seat {
+func dispatchSeats(snapshot appstate.Snapshot) []heyaapi.Seat {
 	switchable := map[string]bool{}
 	if snapshot.SeatStatus != nil {
 		for _, seat := range snapshot.SeatStatus.Seats {
 			switchable[seat.Name] = seat.Switchable
 		}
 	}
-	var seats []palapi.Seat
+	var seats []heyaapi.Seat
 	for _, seat := range snapshot.Seats {
 		// Before the status loads: not the lead tools themselves (Claude Code, Claude API direct).
 		if snapshot.SeatStatus == nil && seat.Adapter != "claude" && seat.Adapter != "native-api" || switchable[seat.Name] {
@@ -45,7 +45,7 @@ func taskRoles() []struct{ key, label string } {
 	return []struct{ key, label string }{{"write", locales.TasksWrite()}, {"review", locales.TasksReview()}, {"draft", locales.TasksDraft()}}
 }
 
-func roleOrder(roles palapi.SeatRoles, role string) []string {
+func roleOrder(roles heyaapi.SeatRoles, role string) []string {
 	switch role {
 	case "write":
 		return roles.Write
@@ -56,7 +56,7 @@ func roleOrder(roles palapi.SeatRoles, role string) []string {
 }
 
 // dispatchOff is the owner's switch on the seats page: while it is off a
-// role the task does not name takes none (pal startTask's dispatchOff).
+// role the task does not name takes none (heya startTask's dispatchOff).
 func dispatchOff(snapshot appstate.Snapshot) bool {
 	return snapshot.SeatStatus != nil && snapshot.SeatStatus.Dispatch.Off
 }
@@ -77,7 +77,7 @@ func defaultRoleSeat(snapshot appstate.Snapshot, role string) *string {
 }
 
 // taskAllow is what the new task sends: nil for the dispatch order.
-func (a *App) taskAllow(snapshot appstate.Snapshot) *palapi.TaskAllow {
+func (a *App) taskAllow(snapshot appstate.Snapshot) *heyaapi.TaskAllow {
 	if len(a.newAllow) == 0 {
 		return nil
 	}
@@ -90,7 +90,7 @@ func (a *App) taskAllow(snapshot appstate.Snapshot) *palapi.TaskAllow {
 		}
 		return defaultRoleSeat(snapshot, role)
 	}
-	return &palapi.TaskAllow{Write: pick("write"), Review: pick("review"), Draft: pick("draft")}
+	return &heyaapi.TaskAllow{Write: pick("write"), Review: pick("review"), Draft: pick("draft")}
 }
 
 // dispatchChipText sums the choice up: Default, None, or what was changed

@@ -22,7 +22,7 @@ function git(cwd: string, ...args: string[]) {
 }
 
 function fixture(t: TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-merge-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-merge-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = join(root, 'source'), remote = join(root, 'remote.git'), home = join(root, 'home');
   mkdirSync(source);
@@ -83,7 +83,7 @@ test('主线失败按提交缓存，仅复跑新增失败所在文件', async t 
   assert.equal(git(f.remote, 'rev-parse', 'main'), f.base);
   assert.equal(git(f.remote, 'rev-parse', result.staging), result.head);
   assert.deepEqual(readdirSync(join(f.home, 'merge-repo')), []);
-  const db = new DatabaseSync(join(f.home, 'pal.db'));
+  const db = new DatabaseSync(join(f.home, 'heya.db'));
   try {
     const row = db.prepare('SELECT "commit", failures_json FROM test_results').get();
     assert.equal(row?.commit, f.base);
@@ -110,7 +110,7 @@ test('新增偶发失败重跑通过并列入 CLI 报告', async t => {
   assert.deepEqual(result.flaky, ['test/flaky.test.ts · flaky']);
   const cli = new URL('../src/cli.ts', import.meta.url);
   const report = execFileSync(process.execPath, [cli.pathname, 'merge', '--local'], {
-    cwd: f.source, env: { ...process.env, PAL_HOME: f.home }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: f.source, env: { ...process.env, HEYA_HOME: f.home }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
   });
   assert.match(report, /首跑挂、重跑过 \["test\/flaky.test.ts · flaky"\]/);
 });
@@ -146,7 +146,7 @@ test('变基中止时通过 CLI 报告冲突文件', t => {
   git(f.source, 'push', 'origin', 'main');
   const cli = new URL('../src/cli.ts', import.meta.url);
   assert.throws(() => execFileSync(process.execPath, [decodeURIComponent(cli.pathname), 'merge', '--local', 'task-217'], {
-    cwd: f.source, env: { ...process.env, PAL_HOME: f.home }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: f.source, env: { ...process.env, HEYA_HOME: f.home }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
   }), (error: unknown) => {
     const result = error as { status: number; stdout: string; stderr: string };
     assert.equal(result.status, 1, result.stderr);
@@ -306,7 +306,7 @@ test('Go 按包比对：编译失败不掩盖其他包，同一包两边都不�
   const report = await f.merge(undefined, { gates });
   assert.ok('failures' in report);
   assert.deepEqual(report.failures, ['mergefixture/other · TestNew']);
-  const db = new DatabaseSync(join(f.home, 'pal.db'));
+  const db = new DatabaseSync(join(f.home, 'heya.db'));
   t.after(() => db.close());
   const row = db.prepare('SELECT gates FROM test_results').get();
   assert.equal(JSON.parse(String(row?.gates)).go, execFileSync('go', ['version'], { cwd: root, encoding: 'utf8' }).trim());
@@ -325,7 +325,7 @@ test('主线偶发失败不进基线，缓存过期重测，缓存键取实际 N
   assert.ok('failures' in actual);
   assert.equal(actual.known, 0);
   assert.deepEqual(actual.failures, ['test/known.test.ts · sometimes']);
-  const db = new DatabaseSync(join(f.home, 'pal.db'));
+  const db = new DatabaseSync(join(f.home, 'heya.db'));
   t.after(() => db.close());
   const row = db.prepare('SELECT gates FROM test_results').get();
   assert.equal(JSON.parse(String(row?.gates)).node, execFileSync(productionNode, ['--version'], { encoding: 'utf8' }).trim());
@@ -376,6 +376,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
         killTree: (pid, signal) => process.kill(-pid, signal),
       };
     `);
+    f.write('src/platform/legacy-brand.ts', 'export function clearLegacyEnvironment() {}');
     f.write('scripts/test.mjs', readFileSync(new URL('../scripts/test.mjs', import.meta.url), 'utf8'));
     f.write('test/known.test.ts', `
       import { writeFileSync } from 'node:fs';
@@ -391,7 +392,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     git(f.source, 'push', 'origin', `${base}:refs/heads/main`);
     const cli = new URL('../src/cli.ts', import.meta.url);
     const child = spawn(process.execPath, [cli.pathname, 'merge', '--local'], {
-      cwd: f.source, env: { ...process.env, PAL_HOME: f.home }, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: f.source, env: { ...process.env, HEYA_HOME: f.home }, stdio: ['ignore', 'pipe', 'pipe'],
     });
     const exited = once(child, 'close');
     let stderr = '';
@@ -608,8 +609,8 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
   f.write('change.txt', 'candidate');
   f.commit('candidate');
   const machine = join(f.root, 'machine'), tools = join(machine, 'bin');
-  const primary = join(machine, '.pal'), peer = join(machine, '.pal-peer');
-  const live = join(machine, 'code/ai/pal-live');
+  const primary = join(machine, '.heya'), peer = join(machine, '.heya-peer');
+  const live = join(machine, 'code/ai/heya-live');
   mkdirSync(tools, { recursive: true });
   for (const home of [primary, peer]) mkdirSync(home, { mode: 0o700 });
   writeFileSync(join(primary, 'config.json'), JSON.stringify({ deploy: { host: 'main', peer: 'peer' } }));
@@ -621,7 +622,7 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
   writeFileSync(join(live, 'change.txt'), 'coordinator');
   git(live, 'commit', '-am', 'external advance');
   git(live, 'push', 'origin', 'HEAD:main');
-  const releases = join(machine, 'code/ai/pal-releases');
+  const releases = join(machine, 'code/ai/heya-releases');
   const deployed = join(releases, git(live, 'rev-parse', 'HEAD'));
   mkdirSync(join(deployed, 'bin'), { recursive: true });
   git(machine, 'clone', '--bare', f.remote, join(releases, 'repo.git'));
@@ -634,8 +635,8 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
     writeFileSync(file, '#!/bin/sh\nset -eu\n' + body);
     chmodSync(file, 0o700);
   }
-  script(join(live, 'bin/pal'), 'exec "$PAL_FIXTURE_NODE" "$PAL_FIXTURE_CLI" "$@"\n');
-  script(join(tools, 'launchctl'), 'case "$1:$2" in print:gui/*/ai.pal.merge|kickstart:gui/*/ai.pal.merge) ;; *) exit 1;; esac\n');
+  script(join(live, 'bin/heya'), 'exec "$HEYA_FIXTURE_NODE" "$HEYA_FIXTURE_CLI" "$@"\n');
+  script(join(tools, 'launchctl'), 'case "$1:$2" in print:gui/*/ai.heya.merge|kickstart:gui/*/ai.heya.merge) ;; *) exit 1;; esac\n');
   script(join(tools, 'ssh'), `
     while [ "$1" = -o ]; do shift 2; done
     case "$1" in main|peer) shift;; *) exit 1;; esac
@@ -650,13 +651,13 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
   `);
   script(join(tools, 'osascript'), 'printf "%s\n" "$@" >> "$HOME/notification"\n');
   const env = { ...process.env, HOME: machine, PATH: `${tools}:${process.env.PATH}`,
-    PAL_FIXTURE_NODE: process.execPath, PAL_FIXTURE_CLI: cli };
+    HEYA_FIXTURE_NODE: process.execPath, HEYA_FIXTURE_CLI: cli };
   const run = (home: string, ...args: string[]) => {
-    const result = spawnSync(process.execPath, [cli, 'merge', ...args], { cwd: f.source, env: { ...env, PAL_HOME: home }, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [cli, 'merge', ...args], { cwd: f.source, env: { ...env, HEYA_HOME: home }, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     return result.stdout;
   };
-  const store = new Store(join(peer, 'pal.db'));
+  const store = new Store(join(peer, 'heya.db'));
   t.after(() => store.close());
   const task = store.createAgentTask({ title: '合入任务', cwd: f.source, kind: 'codex', model: null, effort: null, outlet: 'app' }, () => '准备合入');
   const { id } = JSON.parse(run(peer, '--from', String(task.id), '--no-wait', '--json'));
@@ -670,7 +671,7 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
   assert.match(report!.content, /^（系统通知，不能当成新的授权）/);
   assert.match(report!.content, /变基冲突.*change\.txt/);
   assert.match(readFileSync(join(machine, 'notification'), 'utf8'), /合入 #\d+ 冲突/);
-  const primaryDb = new DatabaseSync(join(primary, 'pal.db'));
+  const primaryDb = new DatabaseSync(join(primary, 'heya.db'));
   try {
     const event = primaryDb.prepare('SELECT data FROM conversation_events WHERE key LIKE ?').get(`out:local-alert:resource:merge.failed.${id}:%`);
     assert.equal(JSON.parse(String(event?.data)).highlightsOnly, true);
@@ -690,8 +691,8 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
 });
 
 test('合入模板仅按队列或夜间日历唤醒', () => {
-  const plist = renderMergeAgent('/tmp/pal home', '/tmp/node', '/tmp/src/cli.ts');
-  assert.match(plist, /ai\.pal\.merge/);
+  const plist = renderMergeAgent('/tmp/heya home', '/tmp/node', '/tmp/src/cli.ts');
+  assert.match(plist, /ai\.heya\.merge/);
   assert.match(plist, /<string>merge<\/string>\s+<string>--run-queued<\/string>/);
   assert.match(plist, /<key>RunAtLoad<\/key><false\/>/);
   assert.match(plist, /<key>QueueDirectories<\/key>.*merge-queue/);

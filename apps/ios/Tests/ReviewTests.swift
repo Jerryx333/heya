@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// To-do and Research on the iPhone.
 final class ReviewTests: XCTestCase {
@@ -35,7 +35,7 @@ final class ReviewTests: XCTestCase {
         XCTAssertNil(reports[0].body)
     }
 
-    /// The to-dos load and close; a pal that keeps them to the Mac hides the group; 409 closed reads them again.
+    /// The to-dos load and close; a heya that keeps them to the Mac hides the group; 409 closed reads them again.
     @MainActor func testTodosLoadCloseAndHide() async throws {
         let item = #"{"id":3,"title":"t","detail":"","origin":null,"createdAt":1,"closedAt":null,"closeNote":null}"#
         let closed = #"{"id":3,"title":"t","detail":"","origin":null,"createdAt":1,"closedAt":9,"closeNote":"老板在 App 里标记做完"}"#
@@ -62,9 +62,9 @@ final class ReviewTests: XCTestCase {
         XCTAssertFalse(hidden.ready)
     }
 
-    /// Research and Toolkit show only where pal lists them in `pages` (a friend's pal: `[]`); an old pal without the
+    /// Research and Toolkit show only where heya lists them in `pages` (a friend's heya: `[]`); an old heya without the
     /// field has them all (as the Mac App).
-    @MainActor func testReviewPagesFollowPal() async throws {
+    @MainActor func testReviewPagesFollowHeya() async throws {
         for (body, research, toolkit) in [(#"{"items":[],"pages":[]}"#, false, false),
                                           (#"{"items":[],"pages":["toolkit","outputs"]}"#, false, true),
                                           (#"{"items":[]}"#, true, true)] {

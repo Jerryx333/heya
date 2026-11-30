@@ -2,7 +2,7 @@
 // settings carry against start dialogs (hc.ts claudeStartSettings), and the same start popup answers
 // (hc.ts startDoctor). It used to start in agent/tasks, with no settings and no answers, and stopped on the
 // folder trust, the external-imports question and the dangerous-mode warning, which no Task stops on.
-// pal never writes ~/.claude.json (docs/design/agent.md「启动弹窗自动处理」): the trust is the dialog's,
+// heya never writes ~/.claude.json (docs/design/agent.md「启动弹窗自动处理」): the trust is the dialog's,
 // answered Yes as for a Task, in a new folder each time so that answering is tested every time.
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,12 +11,12 @@ import { claudeStartSettings } from '../agent/hc.ts';
 export type DoctorStart = { cwd: string; settings?: string; cleanup(): void };
 
 // The folders' parent, kept: the 「打开终端看」 button runs the same command here, after this run's folder is gone.
-export function doctorStartRoot(palHome: string): string { return join(palHome, 'agent', 'doctor-start'); }
+export function doctorStartRoot(heyaHome: string): string { return join(heyaHome, 'agent', 'doctor-start'); }
 
 // Throws when the folder cannot be made; the caller reports the start as failed. The settings file is one
 // fixed file beside the folders, rewritten each run, so the button's command still finds it.
-export function prepareDoctorStart(kind: 'claude' | 'codex', palHome: string, userConfig: string): DoctorStart {
-  const root = doctorStartRoot(palHome);
+export function prepareDoctorStart(kind: 'claude' | 'codex', heyaHome: string, userConfig: string): DoctorStart {
+  const root = doctorStartRoot(heyaHome);
   mkdirSync(root, { recursive: true, mode: 0o700 });
   sweepRuns(root, Date.now());
   let settings: string | undefined;

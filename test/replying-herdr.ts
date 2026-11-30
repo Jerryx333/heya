@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { CreateWorkspaceOptions, HerdrAgent, StartClaudeOptions } from '../src/agent/herdr.ts';
 
-// An agent that answers each prompt as daemon-channels.test.ts's does: pal's own
+// An agent that answers each prompt as daemon-channels.test.ts's does: heya's own
 // hook commands record the turn, so the reply takes the normal path to the outbox.
 export function replyingHerdr(failures: unknown[]) {
   let env: Record<string, string> = {}, settingsPath: string | undefined;

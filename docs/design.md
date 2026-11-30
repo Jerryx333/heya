@@ -1,4 +1,4 @@
-# pal 当前怎么运作（索引）
+# heya 当前怎么运作（索引）
 
 已定决策按领域分在 `docs/design/` 下，本文件只是章节索引。代码和文档里写的「design.md「某节」」按下表找到所在文件。改设计照旧：与已定决策冲突的改动先停下汇报；改了哪个领域就改那个文件，新开一节时在下表里加一行。
 
@@ -18,7 +18,7 @@
 | [`design/agent-catalog.md`](design/agent-catalog.md) | Agent 名录、派单准入和外接工具接法表 |
 | [`design/seats.md`](design/seats.md) | 座位、模型与额度 |
 | [`design/app.md`](design/app.md) | Heya App（Mac、iOS）与 App 接口 |
-| [`design/relay-service.md`](design/relay-service.md) | 常驻中转进程 ai.pal.relay（ 大改，设计草案） |
+| [`design/relay-service.md`](design/relay-service.md) | 常驻中转进程 ai.heya.relay（ 大改，设计草案） |
 | [`design/i18n.md`](design/i18n.md) | Heya 多语言：词条、语言选择、服务端按语言出字、检查与迁移 |
 | [`design/triage.md`](design/triage.md) | 事件分流：GitHub issue/PR/CI 失败经 Jev 分类后开单或出审批卡（已实现，未上线） |
 | [`design/agy-runner.md`](design/agy-runner.md) | Antigravity CLI（agy）当主 Agent：起会话、钩子与守卫、收尾与故障、额度、引导（设计草案） |
@@ -60,33 +60,33 @@
 - 座位：主会话、任务和派单用同一张表（草并实现第 1–4 步，待老板审和部署） → [`design/seats.md`](design/seats.md)
 - Heya 首页（2026-10-27 确定三屏，ios-home 分支，未部署） → [`design/app.md`](design/app.md)
 - 等待原因 waitReason（ 契约） → [`design/tasks.md`](design/tasks.md#等待原因-waitreason1372-契约)
-- 任务回报不进聊天（2026-10-30 pal） → [`design/tasks.md`](design/tasks.md)
-- 任务看得出换了模型、只想不写（2026-10-31 pal） → [`design/tasks.md`](design/tasks.md)
+- 任务回报不进聊天（2026-10-30 heya） → [`design/tasks.md`](design/tasks.md)
+- 任务看得出换了模型、只想不写（2026-10-31 heya） → [`design/tasks.md`](design/tasks.md)
 - 任务巡检（； 已关掉） → [`design/tasks.md`](design/tasks.md)
 - Discord 上回复任务那一行 → [`design/discord.md`](design/discord.md)
 - 任务页回复某一条回报 → [`design/tasks.md`](design/tasks.md)
 - Claude 网络断线自动续接 → [`design/agent.md`](design/agent.md)
 - Claude 掉登录与额度用完 → [`design/agent.md`](design/agent.md)
 - 任务出问题时停下来问（ 第⑥步，老板经 「按你的建议做」，推翻 / 在任务出故障上的适用） → [`design/agent.md`](design/agent.md)
-- 额度（2026-10-30 pal） → [`design/seats.md`](design/seats.md)
-- 座位开关（2026-10-28 pal  起草并实现，seat-toggle 分支，待老板审） → [`design/seats.md`](design/seats.md)
-- 座位选模型（2026-10-30 确定，pal） → [`design/seats.md`](design/seats.md)
+- 额度（2026-10-30 heya） → [`design/seats.md`](design/seats.md)
+- 座位开关（2026-10-28 heya  起草并实现，seat-toggle 分支，待老板审） → [`design/seats.md`](design/seats.md)
+- 座位选模型（2026-10-30 确定，heya） → [`design/seats.md`](design/seats.md)
 - Heya Mac 座位页 → [`design/seats.md`](design/seats.md)
-- Heya iOS 座位页与新任务默认派单（2026-10-31 用户要求，pal） → [`design/seats.md`](design/seats.md)
+- Heya iOS 座位页与新任务默认派单（2026-10-31 用户要求，heya） → [`design/seats.md`](design/seats.md)
 - 派单前检查（2026-10-25 老板决定，magpie-borrow 分支，未部署） → [`design/tasks.md`](design/tasks.md)
 - 送出前隐私处理（2026-11-15， 第四步，默认关闭） → [`design/tasks.md`](design/tasks.md)
 - 跨机派活（学 Ikaga； 改成开任务去派） → [`design/tasks.md`](design/tasks.md)
-- pal 自己排的定时事项（2026-10-24 老板审过） → [`design/tasks.md`](design/tasks.md)
+- heya 自己排的定时事项（2026-10-24 老板审过） → [`design/tasks.md`](design/tasks.md)
 - 浏览器与手机操作的模型复核（2026-10-24 老板审过） → [`design/agent.md`](design/agent.md)
 - 消息来源与审批理由（2026-10-26 老板决定，借鉴 cindy，cindy-provenance 分支，未部署） → [`design/agent.md`](design/agent.md)
 - Mac 桌面 App（草，老板当天审过） → [`design/app.md`](design/app.md)
 - 多会话注意力（2026-10-28 老板决定，当天合入 main） → [`design/agent.md`](design/agent.md)
 - 跨项目找上下文（2026-10-29 老板决定先做第 1、2 步） → [`design/memory.md`](design/memory.md)
-- 确定过的事（2026-11-02 pal） → [`design/memory.md`](design/memory.md)
+- 确定过的事（2026-11-02 heya） → [`design/memory.md`](design/memory.md)
 - 越用越了解老板 → [`design/memory.md`](design/memory.md)
 - 每周反思（） → [`design/memory.md`](design/memory.md)
-- 输入框灰字续写（2026-11-02 老板决定，pal） → [`design/app.md`](design/app.md)
-- 杂活交给小模型：不带标题的新任务由灰字续写那个小模型当场起标题（2026-11-06 老板决定，pal） → [`design/app.md`](design/app.md)「 方案」
+- 输入框灰字续写（2026-11-02 老板决定，heya） → [`design/app.md`](design/app.md)
+- 杂活交给小模型：不带标题的新任务由灰字续写那个小模型当场起标题（2026-11-06 老板决定，heya） → [`design/app.md`](design/app.md)「 方案」
 - Mac App 的复盘页（2026-10-29 老板决定，待实现） → [`design/memory.md`](design/memory.md)
 - Heya 的 Research 页（2026-10-31 用户要） → [`design/app.md`](design/app.md)
 - Heya 的 GitHub 页（2026-11-03 用户要） → [`design/app.md`](design/app.md)
@@ -94,7 +94,7 @@
 - Heya iPhone 打开任务的真实终端 → [`design/app.md`](design/app.md)
 - Heya 朋友版：开箱例子和成果页 → [`design/app.md`](design/app.md)
 - 要事页：主聊天换成只放重要信息（， 实现） → [`design/app.md`](design/app.md)
-- 会话里看得到派单（2026-10-30 pal  起草，dispatch-view 分支，待老板审） → [`design/seats.md`](design/seats.md)
+- 会话里看得到派单（2026-10-30 heya  起草，dispatch-view 分支，待老板审） → [`design/seats.md`](design/seats.md)
 - 座位优先级与会话入口（2026-10-30） → [`design/seats.md`](design/seats.md)
 - 账号（ 阶段 1） → [`design/seats.md`](design/seats.md)
 - Heya 账号的产品逻辑：账号是一个人，登录就能用，不在 Mac 上点允许（老板照 Ikaga 定） → [`design/app.md`](design/app.md)「Heya 账号的产品逻辑」
@@ -102,9 +102,9 @@
 - 锁定任务（；：共享座位也能主导） → [`design/tasks.md`](design/tasks.md)
 - Heya 第二步：问你、计划清单、某单做完后 → [`design/tasks.md`](design/tasks.md)
 - 换电脑（2026-11-02 老板决定） → [`design/core.md`](design/core.md)
-- Heya iOS 照 Mac 改版（2026-11-02，pal） → [`design/app.md`](design/app.md)
-- 任务交给主会话的事改成按钮（2026-11-03 pal） → [`design/tasks.md`](design/tasks.md)
-- 任务排的定时归任务自己（2026-11-03 pal） → [`design/tasks.md`](design/tasks.md)
+- Heya iOS 照 Mac 改版（2026-11-02，heya） → [`design/app.md`](design/app.md)
+- 任务交给主会话的事改成按钮（2026-11-03 heya） → [`design/tasks.md`](design/tasks.md)
+- 任务排的定时归任务自己（2026-11-03 heya） → [`design/tasks.md`](design/tasks.md)
 - 新建任务自动识别目录 → [`design/tasks.md`](design/tasks.md)
 - 同仓库被占时自动开工作树（；线上目录一律开，） → [`design/tasks.md`](design/tasks.md)
 - 重新打开已关闭的任务（） → [`design/tasks.md`](design/tasks.md)
@@ -114,7 +114,7 @@
 - 录制回放与 CLI 升级检查 → [`design/agent.md`](design/agent.md)
 - 通用内核与私有配置（2026-11-03 老板决定， 定、 落地） → [`design/core.md`](design/core.md)
 - 飞书群自动回复（、；codex 评审三轮后 11-04 上线，只起草） → [`design/core.md`](design/core.md)
-- 功能模块：功能不进 pal 和 Heya 核心 → [`design/app.md`](design/app.md)
+- 功能模块：功能不进 heya 和 Heya 核心 → [`design/app.md`](design/app.md)
 - English 原生打字练习 → [`design/app.md`](design/app.md)
 - 设置都让 AI 能配 → [`design/app.md`](design/app.md)
 - Heya 技能页和技能商店（；高风险） → [`design/app.md`](design/app.md)
@@ -124,6 +124,6 @@
 - 事件分流（；已实现，未上线） → [`design/triage.md`](design/triage.md)
 - 版本兼容（，旧端基线、主版本和回执） → [`design/computers.md`](design/computers.md)
 
-供应商同步按 `(uid, agent)` 管带 `provider` 的 claude/codex API 账号的停用状态（两台账号名可不同）；`pause-sync` 沿目录账号的 `credential` 查配置，收、发和 `pal computer pauses push` 都跳过这些 `account:` 及其 `model:` 开关，已排队的旧信在发出前也剔除。供应商账号下的模型开关（含强度）只留本机；pi 账号和其余账号、工具、模型仍按名字同步，沿用。去掉 `provider` 后补发跳过期间的当前状态，配置读取失败只暂缓开关信。完整合同见 `docs/spec/providers.md`「两台 Mac 的供应商同步」。
+供应商同步按 `(uid, agent)` 管带 `provider` 的 claude/codex API 账号的停用状态（两台账号名可不同）；`pause-sync` 沿目录账号的 `credential` 查配置，收、发和 `heya computer pauses push` 都跳过这些 `account:` 及其 `model:` 开关，已排队的旧信在发出前也剔除。供应商账号下的模型开关（含强度）只留本机；pi 账号和其余账号、工具、模型仍按名字同步，沿用。去掉 `provider` 后补发跳过期间的当前状态，配置读取失败只暂缓开关信。完整合同见 `docs/spec/providers.md`「两台 Mac 的供应商同步」。
 
 排障先看 [`docs/troubleshooting.md`](troubleshooting.md)。

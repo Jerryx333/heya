@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/report"
+	"heya/apps/mac/internal/report"
 )
 
-// What the fake pal heard of drafts (POST /api/feedback/<id>), by API.
+// What the fake heya heard of drafts (POST /api/feedback/<id>), by API.
 var settledFeedback sync.Map // *testAPI -> *[]string
 
 // settleFails makes an API's POST /api/feedback/<id> fail.
@@ -23,7 +23,7 @@ var settleFails sync.Map // *testAPI -> bool
 
 func (f *testAPI) SettleFeedback(_ context.Context, id int64, status string) error {
 	if fail, _ := settleFails.Load(f); fail == true {
-		return errors.New("pal is down")
+		return errors.New("heya is down")
 	}
 	list, _ := settledFeedback.LoadOrStore(f, &[]string{})
 	*list.(*[]string) = append(*list.(*[]string), fmt.Sprintf("%s:%d", status, id))
@@ -58,8 +58,8 @@ func draftFrame(t *testing.T, ids ...int64) json.RawMessage {
 	return data
 }
 
-//: a draft pal's AI made shows on a card with everything that would go;
-// 发给开发者 sends exactly that and tells pal; 不发 sends nothing.
+//: a draft heya's AI made shows on a card with everything that would go;
+// 发给开发者 sends exactly that and tells heya; 不发 sends nothing.
 func TestTheAIDraftedFeedbackCardSendsOnlyWhatItShows(t *testing.T) {
 	api := &testAPI{}
 	h := newTestApp(t, api, true)
@@ -101,7 +101,7 @@ func TestTheAIDraftedFeedbackCardSendsOnlyWhatItShows(t *testing.T) {
 	mustClick(t, tt, "发给开发者")
 	waitFor(t, func() bool { tt.Frame(); return tt.HasText("服务器这会儿收不了，过一会儿再试。") })
 	if len(settled(api)) != 0 {
-		t.Fatalf("没发出去却告诉了 pal：%v", settled(api))
+		t.Fatalf("没发出去却告诉了 heya：%v", settled(api))
 	}
 	f.err = nil
 	mustClick(t, tt, "发给开发者")
@@ -124,7 +124,7 @@ func TestTheAIDraftedFeedbackCardSendsOnlyWhatItShows(t *testing.T) {
 	if hasLabel(tt, "发给开发者") || len(f.sent) != 1 {
 		t.Fatalf("不发之后：卡片 %v，发了 %d 份", hasLabel(tt, "发给开发者"), len(f.sent))
 	}
-	// pal's next frame still lists them until it took the word: no card again.
+	// heya's next frame still lists them until it took the word: no card again.
 	h.a.state.HandleFrame(context.Background(), "feedback", draftFrame(t, 7, 8))
 	tt.Frame()
 	if hasLabel(tt, "发给开发者") {
@@ -132,9 +132,9 @@ func TestTheAIDraftedFeedbackCardSendsOnlyWhatItShows(t *testing.T) {
 	}
 }
 
-// Sent, but pal did not hear of it: after a restart the card does not come
-// back (nothing is sent twice) and pal is told then (codex-sol).
-func TestASentDraftPalDidNotHearOfStaysSentAfterARestart(t *testing.T) {
+// Sent, but heya did not hear of it: after a restart the card does not come
+// back (nothing is sent twice) and heya is told then (codex-sol).
+func TestASentDraftHeyaDidNotHearOfStaysSentAfterARestart(t *testing.T) {
 	api := &testAPI{}
 	settleFails.Store(api, true)
 	h := newTestApp(t, api, true)

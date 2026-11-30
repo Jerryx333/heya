@@ -7,7 +7,7 @@ import type { ModelSeat, Roster } from './types.ts';
 export function pausedSeats(_store: Pick<Store, 'db'>, roster: { models: Pick<ModelSeat, 'seat' | 'source'>[] }): Set<string> {
   return new Set(roster.models.filter(model => (model as ModelSeat).paused).map(model => model.seat));
 }
-// 点名、换人、重开是用户自己指定的，不按计费拦；pal 现在只按 Agent 页的顺序挑人。
+// 点名、换人、重开是用户自己指定的，不按计费拦；heya 现在只按 Agent 页的顺序挑人。
 // code: which refusal it is, for code to tell apart. reason: the same in Chinese, for a model to read (a
 // guard's refusal); what Heya shows is said from the code (admissionWords), in its language.
 export type AdmissionCode = 'missing' | 'paused' | 'locked';

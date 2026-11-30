@@ -11,10 +11,10 @@ import type { InboundMessage } from '../src/channels/types.ts';
 import { Store, type AgentSession } from '../src/store/index.ts';
 
 const OWNER = '111', HOME = '999';
-// Nothing here may read a real ~/.pal.
-const PAL_HOME = mkdtempSync(join(tmpdir(), 'pal-accept-atomic-home-'));
-process.env.PAL_HOME = PAL_HOME;
-after(() => rmSync(PAL_HOME, { recursive: true, force: true }));
+// Nothing here may read a real ~/.heya.
+const HEYA_HOME = mkdtempSync(join(tmpdir(), 'heya-accept-atomic-home-'));
+process.env.HEYA_HOME = HEYA_HOME;
+after(() => rmSync(HEYA_HOME, { recursive: true, force: true }));
 
 // The same messages through a Discord outlet (the owner DM) and through the App.
 const OUTLETS = [
@@ -28,10 +28,10 @@ type Outlet = typeof OUTLETS[number];
 
 // A real store and router, the main session running, the conversation recorded.
 function fixture(t: TestContext, outlet: Outlet) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-accept-atomic-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-accept-atomic-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
-  const main = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main', cwd: home, tokenHash: hashAgentToken('fake-accept-atomic-token') });
+  const main = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main', cwd: home, tokenHash: hashAgentToken('fake-accept-atomic-token') });
   store.updateAgentSessionIds(main.id, { sessionId: 'session-1', paneId: 'pane-1' });
   store.setAgentSessionStatus(main.id, 'active');
   store.setEventOutlets({ ownerUserId: OWNER, homeChannelId: HOME });
@@ -118,18 +118,18 @@ async function chatted(f: Fixture, message: InboundMessage) {
 }
 
 const CASES: { name: string; run(f: Fixture): Promise<void> }[] = [
-  { name: '/status', run: f => answered(f, f.outlet.message('c1', '/status'), ['**pal 状态**']) },
+  { name: '/status', run: f => answered(f, f.outlet.message('c1', '/status'), ['**heya 状态**']) },
   { name: '/new', async run(f) {
     await answered(f, f.outlet.message('c1', '/new'), ['好，等这一轮和待处理的审批、提问结束后，先让旧会话写交接摘要，再换新会话。']);
     assert.equal(f.store.currentAgentSession('main')!.pendingAction, 'new');
   } },
   { name: '/model', async run(f) {
-    await answered(f, f.outlet.message('c1', '/model claude-opus-5-5'), ['好，模型换成 claude-opus-5-5。等这一轮结束后用原会话重启 pal，上下文保留。']);
+    await answered(f, f.outlet.message('c1', '/model claude-opus-5-5'), ['好，模型换成 claude-opus-5-5。等这一轮结束后用原会话重启 heya，上下文保留。']);
     const session = f.store.currentAgentSession('main')!;
     assert.deepEqual([session.model, session.pendingAction], ['claude-opus-5-5', 'restart']);
   } },
   { name: '/effort', async run(f) {
-    await answered(f, f.outlet.message('c1', '/effort high'), ['好，思考档位换成 high。等这一轮结束后用原会话重启 pal，上下文保留。']);
+    await answered(f, f.outlet.message('c1', '/effort high'), ['好，思考档位换成 high。等这一轮结束后用原会话重启 heya，上下文保留。']);
     const session = f.store.currentAgentSession('main')!;
     assert.deepEqual([session.effort, session.pendingAction], ['high', 'restart']);
   } },
@@ -146,7 +146,7 @@ const CASES: { name: string; run(f: Fixture): Promise<void> }[] = [
   { name: '/tasks', run: f => answered(f, f.outlet.message('c1', '/tasks'), ['现在没有任务会话（最近 24 小时也没有）。']) },
   { name: '/stop <n>', async run(f) {
     const task = f.store.createAgentTask({ title: '跑测试', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: f.outlet.outlet }, id => `任务 #${id}`);
-    await answered(f, f.outlet.message('c1', `/stop ${task.id}`), [`⏹ 已停止任务 #${task.id}，pal 会收到通知。`], true);
+    await answered(f, f.outlet.message('c1', `/stop ${task.id}`), [`⏹ 已停止任务 #${task.id}，heya 会收到通知。`], true);
     assert.equal(f.store.agentTask(task.id)!.status, 'stopped');
   } },
   { name: 'a quoted 批准', async run(f) {
@@ -292,7 +292,7 @@ for (const outlet of OUTLETS) test(`${outlet.name}: the one change a false answe
   for (const message of [outlet.message('m1', '批准', fresh.platformId), outlet.message('m2', '先修支付', stale.platformId)]) await f.accept(message);
   // On Discord each brings what it quotes; the App's quotes are its own.
   assert.deepEqual(f.store.queuedAgentRequests('main').map(request => request.content.split('\n\n[用户引用] ')[0]), ['批准', '先修支付'], 'new messages for the agent');
-  assert.deepEqual(f.store.queuedAgentRequests('main').map(request => request.content.includes('\n\n[用户引用] 用户在 Discord 上引用回复的是 pal 之前发的这条：\n> ')),
+  assert.deepEqual(f.store.queuedAgentRequests('main').map(request => request.content.includes('\n\n[用户引用] 用户在 Discord 上引用回复的是 heya 之前发的这条：\n> ')),
     outlet.outlet === 'app' ? [false, false] : [true, true]);
   // Their decisions went with the rolled-back marks.
   assert.deepEqual(f.store.eventsAfter(watermark, 10).map(event => event.kind), ['in', 'in']);
@@ -304,8 +304,8 @@ for (const outlet of OUTLETS) test(`${outlet.name}: the one change a false answe
 });
 
 test('Store.transaction: the outermost call holds BEGIN IMMEDIATE, an inner one is a savepoint an error rolls back alone; cleanup cannot nest', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-accept-atomic-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-accept-atomic-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const notes = () => store.db.prepare("SELECT key FROM metadata WHERE key LIKE 'note-%' ORDER BY key").all().map(row => String(row.key));
   store.transaction(() => {

@@ -9,16 +9,16 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/report"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/report"
+	"heya/apps/mac/locales"
 )
 
 // doctorSample is a check-up with a warning and a failure, as the page and
 // the feedback dialog show them.
-func doctorSample(answer bool) palapi.DoctorReport {
-	checks := []palapi.DoctorCheck{
+func doctorSample(answer bool) heyaapi.DoctorReport {
+	checks := []heyaapi.DoctorCheck{
 		{ID: "daemon", Status: "ok", Title: "后台在跑", Detail: "Heya 连得上这台 Mac 的后台。", Data: map[string]any{"version": "0.3.25"}},
 		{ID: "herdr", Status: "ok", Title: "Agent 用的终端在跑", Detail: "已装好。"},
 		{ID: "account", Status: "ok", Title: "Heya 账号已登录", Detail: "许可有效。"},
@@ -38,14 +38,14 @@ func doctorSample(answer bool) palapi.DoctorReport {
 		{ID: "permissions", Status: "ok", Title: "权限齐了", Detail: "三项都给了。"},
 	}
 	if answer {
-		checks = append(checks, palapi.DoctorCheck{ID: "agent-answer", Status: "ok", Title: "Agent 答了一句", Detail: "它回了一个词。"})
+		checks = append(checks, heyaapi.DoctorCheck{ID: "agent-answer", Status: "ok", Title: "Agent 答了一句", Detail: "它回了一个词。"})
 	}
-	// pal reports the engine's version; the page shows the App's.
-	return palapi.DoctorReport{At: testNow.UTC().Format("2006-01-02T15:04:05.000Z07:00"), Version: "0.1.0", Checks: checks}
+	// heya reports the engine's version; the page shows the App's.
+	return heyaapi.DoctorReport{At: testNow.UTC().Format("2006-01-02T15:04:05.000Z07:00"), Version: "0.1.0", Checks: checks}
 }
 
 func withDoctor(api *testAPI) {
-	api.doctor = func(_ context.Context, answer bool) (palapi.DoctorReport, error) {
+	api.doctor = func(_ context.Context, answer bool) (heyaapi.DoctorReport, error) {
 		return doctorSample(answer), nil
 	}
 }
@@ -72,7 +72,7 @@ func TestDoctorSectionRunsAndShowsFixes(t *testing.T) {
 	} {
 		mustLabel(t, tt, label)
 	}
-	// The heading carries Heya's own version, never the engine pal's.
+	// The heading carries Heya's own version, never the engine heya's.
 	if !tt.HasText("Heya "+appVersion) || tt.HasText("Heya 0.1.0") {
 		t.Fatalf("the check-up says %q, want the App's %s", tt.Texts(), appVersion)
 	}
@@ -207,14 +207,14 @@ func TestSettingsFeedbackScrollsToTheLastCheck(t *testing.T) {
 	}
 }
 
-// TestTaskStartExitOffersCheckUpAndFeedback: pal's taskStartExits
+// TestTaskStartExitOffersCheckUpAndFeedback: heya's taskStartExits
 // report carries 体检 and 发送反馈 under it while it is the task's latest.
 func TestTaskStartExitOffersCheckUpAndFeedback(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "起不来的任务", Status: "idle", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{
+	task := heyaapi.Task{ID: 7, Title: "起不来的任务", Status: "idle", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{
 		{Kind: "owner", At: at(-5), Text: "做个任务"},
 		// The mark decides, not the words: this notice says nothing of exits.
-		{Kind: "report", At: at(-1), Text: "pal 放弃了这一轮。", StartExit: true},
+		{Kind: "report", At: at(-1), Text: "heya 放弃了这一轮。", StartExit: true},
 	}}}
 	withDoctor(api)
 	h := newTestApp(t, api, true)
@@ -254,7 +254,7 @@ func TestTaskStartExitOffersCheckUpAndFeedback(t *testing.T) {
 	mustLabel(t, settings, "反馈")
 }
 
-// TestDoctorActionLabelsAreExact: pal sends six action values and
+// TestDoctorActionLabelsAreExact: heya sends six action values and
 // each gets its button, matched whole; anything else gets no button.
 func TestDoctorActionLabelsAreExact(t *testing.T) {
 	for _, c := range []struct{ action, label string }{
@@ -285,30 +285,30 @@ func TestDoctorActionOpensHeyaPages(t *testing.T) {
 	h.waitReady(t)
 	h.a.settingsTab = tabFeedback
 	h.a.selectSettings()
-	h.a.doctorAction(palapi.DoctorCheck{Action: "privacy"}, "privacy")
+	h.a.doctorAction(heyaapi.DoctorCheck{Action: "privacy"}, "privacy")
 	if !h.a.settingsOpen || h.a.settingsTab != tabPermissions {
 		t.Fatalf("privacy opened tab %q, settings %v", h.a.settingsTab, h.a.settingsOpen)
 	}
-	h.a.doctorAction(palapi.DoctorCheck{Action: "settings"}, "settings")
+	h.a.doctorAction(heyaapi.DoctorCheck{Action: "settings"}, "settings")
 	if !h.a.settingsOpen || h.a.settingsTab != tabAIs {
 		t.Fatalf("settings opened tab %q, settings %v", h.a.settingsTab, h.a.settingsOpen)
 	}
-	h.a.doctorAction(palapi.DoctorCheck{Action: "account"}, "account")
+	h.a.doctorAction(heyaapi.DoctorCheck{Action: "account"}, "account")
 	if !h.a.settingsOpen || h.a.settingsTab != tabDevices {
 		t.Fatalf("account opened tab %q, settings %v", h.a.settingsTab, h.a.settingsOpen)
 	}
-	h.a.doctorAction(palapi.DoctorCheck{Action: "open"}, "open")
+	h.a.doctorAction(heyaapi.DoctorCheck{Action: "open"}, "open")
 	if h.a.settingsTab != tabDevices {
 		t.Fatalf("an unknown action changed the tab to %q", h.a.settingsTab)
 	}
 }
 
-// TestDoctorActionTasksPicksNeedsYou: tasks chooses the Task pal named
+// TestDoctorActionTasksPicksNeedsYou: tasks chooses the Task heya named
 // in data, else the first row of Needs you.
 func TestDoctorActionTasksPicksNeedsYou(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
-	snapshot := appstate.Snapshot{Tasks: []palapi.Task{
+	snapshot := appstate.Snapshot{Tasks: []heyaapi.Task{
 		{ID: 3, Title: "做完了", Status: "idle", Column: "done"},
 		{ID: 7, Title: "等你定", Status: "idle", Column: "you"},
 		{ID: 9, Title: "卡住的", Status: "idle", Column: "running"},
@@ -317,39 +317,39 @@ func TestDoctorActionTasksPicksNeedsYou(t *testing.T) {
 	if h.a.sel != taskSel(7) {
 		t.Fatalf("chose %q, want %q", h.a.sel, taskSel(7))
 	}
-	if got := doctorTaskID(palapi.DoctorCheck{Data: map[string]any{"taskId": float64(9)}}); got != 9 {
+	if got := doctorTaskID(heyaapi.DoctorCheck{Data: map[string]any{"taskId": float64(9)}}); got != 9 {
 		t.Fatalf("taskId = %d", got)
 	}
-	if got := doctorTaskID(palapi.DoctorCheck{}); got != 0 {
+	if got := doctorTaskID(heyaapi.DoctorCheck{}); got != 0 {
 		t.Fatalf("no taskId = %d", got)
 	}
-	none := appstate.Snapshot{Tasks: []palapi.Task{{ID: 3, Title: "做完了", Status: "idle", Column: "done"}}}
+	none := appstate.Snapshot{Tasks: []heyaapi.Task{{ID: 3, Title: "做完了", Status: "idle", Column: "done"}}}
 	h.a.selectFirstNeed(none)
 	if h.a.sel != taskSel(7) {
 		t.Fatalf("nothing waits; selection changed to %q", h.a.sel)
 	}
 }
 
-// TestDoctorLoginAndInstallCommands: the Agent comes from pal's data,
+// TestDoctorLoginAndInstallCommands: the Agent comes from heya's data,
 // never from the words of the result.
 func TestDoctorLoginAndInstallCommands(t *testing.T) {
-	if got := doctorLoginCommand(palapi.DoctorCheck{}); got != "codex login" {
+	if got := doctorLoginCommand(heyaapi.DoctorCheck{}); got != "codex login" {
 		t.Errorf("default login: %q", got)
 	}
 	// Words saying Claude do not count when data says nothing; data does.
-	if got := doctorLoginCommand(palapi.DoctorCheck{Detail: "Claude Code 没登录，任务会停在登录窗口。"}); got != "codex login" {
+	if got := doctorLoginCommand(heyaapi.DoctorCheck{Detail: "Claude Code 没登录，任务会停在登录窗口。"}); got != "codex login" {
 		t.Errorf("words decided the Agent: %q", got)
 	}
-	if got := doctorLoginCommand(palapi.DoctorCheck{Data: map[string]any{"agent": "claude"}}); got != "claude auth login" {
+	if got := doctorLoginCommand(heyaapi.DoctorCheck{Data: map[string]any{"agent": "claude"}}); got != "claude auth login" {
 		t.Errorf("Claude login: %q", got)
 	}
 	for _, c := range []struct {
-		check palapi.DoctorCheck
+		check heyaapi.DoctorCheck
 		want  string
 	}{
-		{palapi.DoctorCheck{ID: "herdr"}, "curl -fsSL https://releases.herdr.dev/core/install.sh | sh"},
-		{palapi.DoctorCheck{ID: "agent-cli", Data: map[string]any{"agent": "claude"}}, "curl -fsSL https://claude.ai/install.sh | bash"},
-		{palapi.DoctorCheck{ID: "agent-cli", Data: map[string]any{"agent": "codex"}}, "curl -fsSL https://chatgpt.com/codex/install.sh | sh"},
+		{heyaapi.DoctorCheck{ID: "herdr"}, "curl -fsSL https://releases.herdr.dev/core/install.sh | sh"},
+		{heyaapi.DoctorCheck{ID: "agent-cli", Data: map[string]any{"agent": "claude"}}, "curl -fsSL https://claude.ai/install.sh | bash"},
+		{heyaapi.DoctorCheck{ID: "agent-cli", Data: map[string]any{"agent": "codex"}}, "curl -fsSL https://chatgpt.com/codex/install.sh | sh"},
 	} {
 		if got := doctorInstallCommand(doctorInstallTool(c.check)); got != c.want {
 			t.Errorf("%+v: %q, want %q", c.check, got, c.want)

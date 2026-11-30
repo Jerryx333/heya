@@ -40,7 +40,7 @@ test('the handshake and frames match the heya-relay test vectors', () => {
 });
 
 test('relay.json is made once, private, and the account line holds only hashes', (t: TestContext) => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-relay-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-relay-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const path = join(dir, 'relay.json');
   const first = ensureRelayIdentity(path);
@@ -58,7 +58,7 @@ test('relay.json is made once, private, and the account line holds only hashes',
   assert.ok(!JSON.stringify(info).includes(first.identity.hostKey));
 });
 
-// The client half, written out here from the protocol so the test checks pal
+// The client half, written out here from the protocol so the test checks heya
 // against the document rather than against itself.
 function clientHandshake(hostPub: Buffer) {
   const e = generateKeyPairSync('x25519');
@@ -109,7 +109,7 @@ class FakeSocket {
 }
 
 test('the connector answers a session and tunnels requests to the local App port', async (t: TestContext) => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-relay-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-relay-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const { identity } = ensureRelayIdentity(join(dir, 'relay.json'));
   const seen: IncomingMessage[] = [];
@@ -152,7 +152,7 @@ test('the connector answers a session and tunnels requests to the local App port
   ws.binary(7, client.hello);
   const session = client.finish(ws.framesFor(7)[0]!);
   const body = Buffer.alloc(150_000, 'x');
-  const head = { method: 'POST', path: '/api/messages?x=1', headers: [['X-Pal-Device', 'dev1'], ['Host', 'pal.example'], ['CF-Access-Client-Secret', 'SECRET-cf'], ['X-Forwarded-For', '1.2.3.4'], ['Content-Length', '3']] };
+  const head = { method: 'POST', path: '/api/messages?x=1', headers: [['X-Heya-Device', 'dev1'], ['Host', 'heya.example'], ['CF-Access-Client-Secret', 'SECRET-cf'], ['X-Forwarded-For', '1.2.3.4'], ['Content-Length', '3']] };
   ws.binary(7, session.seal(frame(FRAME.reqHead, 1, Buffer.from(JSON.stringify(head)))));
   for (let off = 0; off < body.length; off += 65536) ws.binary(7, session.seal(frame(FRAME.reqData, 1, body.subarray(off, off + 65536))));
   ws.binary(7, session.seal(frame(FRAME.reqEnd, 1)));
@@ -168,7 +168,7 @@ test('the connector answers a session and tunnels requests to the local App port
   assert.deepEqual(JSON.parse(got[1]!.subarray(5).toString()), { error: 'unauthorized', len: body.length });
   const req = seen[0]!;
   assert.equal(req.url, '/api/messages?x=1');
-  assert.equal(req.headers['x-pal-device'], 'dev1');
+  assert.equal(req.headers['x-heya-device'], 'dev1');
   assert.equal(req.headers['x-forwarded-for'], 'heya-relay');
   assert.equal(req.headers['cf-access-client-secret'], undefined);
   assert.equal(req.headers.host, `127.0.0.1:${port}`);
@@ -194,7 +194,7 @@ test('the connector answers a session and tunnels requests to the local App port
 });
 
 test('connector uses the relay listener, and a disconnect after connect cannot switch to TCP', { skip: process.platform === 'win32', timeout: 15_000 }, async t => {
-  const home = mkdtempSync('/tmp/pal-relay-origin-'), relaySocket = relaySocketPath(home)!;
+  const home = mkdtempSync('/tmp/heya-relay-origin-'), relaySocket = relaySocketPath(home)!;
   const seen: { via: string; forwarded: unknown }[] = [];
   const app = createAppServer({ port: 0, relaySocket, handler: async (req, res) => {
     seen.push({ via: req.via, forwarded: req.headers['x-forwarded-for'] });
@@ -260,7 +260,7 @@ test('connector uses the relay listener, and a disconnect after connect cannot s
 });
 
 test('connector falls back to TCP with XFF when the relay socket refuses the connect (EACCES)', { skip: process.platform === 'win32', timeout: 15_000 }, async t => {
-  const home = mkdtempSync('/tmp/pal-relay-eacces-'), relaySocket = relaySocketPath(home)!;
+  const home = mkdtempSync('/tmp/heya-relay-eacces-'), relaySocket = relaySocketPath(home)!;
   t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(join(home, 'run'), { mode: 0o700 });
   // A socket nobody may connect to: connect() fails with EACCES before anything is sent.

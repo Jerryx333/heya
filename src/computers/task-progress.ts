@@ -13,7 +13,7 @@ const MAX_BACKGROUND = 50;
 const MAX_LABEL = 200;
 
 // What a state may say a task left running: an array of the background fields, labels redacted and
-// clipped, or null when the sender has no such field (an older pal) or the task has no turn.
+// clipped, or null when the sender has no such field (an older heya) or the task has no turn.
 // A start in the future is brought to now: else a wrong clock on that computer would keep the item
 // from ever ageing out here.
 export function cleanBackground(value: unknown, now = Date.now()): RemoteBackgroundItem[] | null {
@@ -57,8 +57,8 @@ export function ensureTaskSteps(store: Store): void {
 }
 
 // Called only after the handoff's authenticated peer, epoch and sequence checks.
-// `background` null means the snapshot does not apply (not running or idle, or an older pal's state).
-// `scheduled` null means an older pal that does not send it (no view of the task's schedules there).
+// `background` null means the snapshot does not apply (not running or idle, or an older heya's state).
+// `scheduled` null means an older heya that does not send it (no view of the task's schedules there).
 export function saveTaskStep(store: Store, task: number, peer: string, epoch: number, value: unknown, background: unknown = null, now = Date.now(), scheduled: unknown = null, waitReason?: unknown, waitRound: unknown = null): void {
   const reason = cleanWaitReason(waitReason);
   store.prepare('INSERT INTO computer_task_steps(task,peer,epoch,step,background,scheduled,waitReason,waitAt,waitRound,waitStale) VALUES (?,?,?,?,?,?,?,?,?,0) ON CONFLICT(task) DO UPDATE SET peer=excluded.peer,epoch=excluded.epoch,step=excluded.step,background=excluded.background,scheduled=excluded.scheduled,waitReason=excluded.waitReason,waitAt=excluded.waitAt,waitRound=excluded.waitRound,waitStale=0')
@@ -68,7 +68,7 @@ export function saveTaskStep(store: Store, task: number, peer: string, epoch: nu
 
 // Whether the computer running a moved task says it still has an unfinished schedule of its own
 //. Only while the stand-in names that computer at the snapshot's epoch. False from an
-// older pal that sends nothing; the origin's own schedules still count by the caller.
+// older heya that sends nothing; the origin's own schedules still count by the caller.
 export function remoteTaskScheduled(store: Store, taskId: number): boolean {
   const task = store.agentTask(taskId);
   if (!task || task.machine === null || task.machine === undefined) return false;
@@ -91,7 +91,7 @@ export function remoteTaskStep(store: Store, logical: string): TaskStep | null {
 }
 
 // What the computer running a moved task left running: read only while the stand-in still
-// names that computer at the epoch the snapshot came from. Empty for an older pal
+// names that computer at the epoch the snapshot came from. Empty for an older heya
 // that sends no background field, and for a task that is not running or idle here.
 export function remoteTaskBackground(store: Store, logical: string, now = Date.now()): RemoteBackgroundItem[] | null {
   if (!/^task:[1-9]\d*$/.test(logical)) return null;

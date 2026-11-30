@@ -5,7 +5,7 @@ import Foundation
 /// `0x12` end), the response comes back as `0x20` (head), `0x21` (body, handed on chunk by chunk, so an SSE stream
 /// arrives as it is written), `0x22` (end) or `0x23` (error). Stopping a request early sends `0x13`.
 ///
-/// The URL's scheme and host only pick the transport (see `register`); what reaches pal is the method, the path
+/// The URL's scheme and host only pick the transport (see `register`); what reaches heya is the method, the path
 /// with its query exactly as in the URL (the string the device signature covers) and the headers.
 final class RelayURLProtocol: URLProtocol {
     private static let registryLock = NSLock()
@@ -34,7 +34,7 @@ final class RelayURLProtocol: URLProtocol {
         "\((url.host ?? "").lowercased()):\(url.port ?? (url.scheme == "http" ? 80 : 443))"
     }
 
-    /// Not passed on: hop-by-hop headers the host drops anyway, and `Accept-Encoding`, so pal answers uncompressed
+    /// Not passed on: hop-by-hop headers the host drops anyway, and `Accept-Encoding`, so heya answers uncompressed
     /// (nothing here inflates a body).
     private static let dropped: Set<String> = ["host", "connection", "content-length", "transfer-encoding", "keep-alive",
                                                "upgrade", "te", "trailer", "accept-encoding"]
@@ -46,7 +46,7 @@ final class RelayURLProtocol: URLProtocol {
 
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
-    private let queue = DispatchQueue(label: "pal.relay.protocol")
+    private let queue = DispatchQueue(label: "heya.relay.protocol")
     private let lock = NSLock()
     private var stopped = false
     private var stream: (RelayConnection, UInt32)?

@@ -13,8 +13,8 @@ import { rememberSecret } from '../src/security/redact.ts';
 
 const message = { to: '111', content: 'reply', replyTo: 'm1', chunk: 0, chunks: 1 };
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-outbox-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-outbox-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   return { home, store };
 }
@@ -73,8 +73,8 @@ test('outbox: delivery takes only its channel\'s rows and leaves the others unto
 });
 
 test('outbox: existing T1–T3 database migrates without losing pending deliveries', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-outbox-migration-'));
-  const path = join(home, 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-outbox-migration-'));
+  const path = join(home, 'heya.db');
   const db = new DatabaseSync(path);
   db.exec(`CREATE TABLE outbox (
     id INTEGER PRIMARY KEY, sourceReplyId TEXT NOT NULL, toUser TEXT NOT NULL, content TEXT NOT NULL,
@@ -143,7 +143,7 @@ test('outbox: uncertain send remains unknown across reopen and never retries', a
   const fake = channel(async msg => { if (msg.replyTo === 'm1') { calls++; throw new UnknownSendError(secret); } });
   await deliver(store, fake, 100, 0);
   for (const now of [100, 10000, 1e9]) await deliver(store, fake, 100, now);
-  const reopened = new Store(join(home, 'pal.db'));
+  const reopened = new Store(join(home, 'heya.db'));
   try { await deliver(reopened, fake, 100, 1e12); }
   finally { reopened.close(); }
   assert.equal(calls, 1);
@@ -155,7 +155,7 @@ test('outbox: uncertain send remains unknown across reopen and never retries', a
 test('outbox: sending is committed before transport, management connections do not recover it', async t => {
   const { store, home } = fixture(t);
   store.enqueue('first', message);
-  const observer = new Store(join(home, 'pal.db'));
+  const observer = new Store(join(home, 'heya.db'));
   try {
     await deliver(store, channel(async () => {
       const row = observer.list()[0];
@@ -174,7 +174,7 @@ test('outbox: startup recovery changes persisted sending to unknown without retr
   store.enqueue('second', { ...message, replyTo: 'm2' });
   const id = store.due(0)[0].id;
   assert.equal(store.beginSend(id), true);
-  const reopened = new Store(join(home, 'pal.db'));
+  const reopened = new Store(join(home, 'heya.db'));
   try {
     assert.equal(reopened.list()[0].status, 'sending');
     reopened.recoverSending();
@@ -203,7 +203,7 @@ for (const blockedStatus of ['unknown', 'failed']) {
       await deliver(store, fake, 100, 0);
       assert.deepEqual(sent, ['m2:0', 'm3:0']);
       assert.equal(counts(store.db).pending, 2);
-      const manager = new Store(join(home, 'pal.db'));
+      const manager = new Store(join(home, 'heya.db'));
       try { manager.resolve(id, action); } finally { manager.close(); }
       const resolved = store.list()[0];
       assert.equal(resolved.lastError, null);
@@ -220,8 +220,8 @@ for (const blockedStatus of ['unknown', 'failed']) {
 }
 
 test('outbox: migration preserves original CHECK schema records and supports new states', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-outbox-check-migration-'));
-  const path = join(home, 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-outbox-check-migration-'));
+  const path = join(home, 'heya.db');
   const db = new DatabaseSync(path);
   db.exec(`CREATE TABLE outbox (
     id INTEGER PRIMARY KEY, sourceReplyId TEXT NOT NULL, toUser TEXT NOT NULL, content TEXT NOT NULL,
@@ -250,7 +250,7 @@ test('outbox: CLI lists sanitized fields and rejects missing IDs and illegal act
   const id = store.due(0)[0].id;
   store.update(id, 'unknown', 1, 0, `Authorization: ${secret}`);
   const cli = (...args: string[]) => spawnSync(process.execPath, ['src/cli.ts', ...args], {
-    cwd: new URL('..', import.meta.url), env: { ...process.env, PAL_HOME: home }, encoding: 'utf8', timeout: 10000,
+    cwd: new URL('..', import.meta.url), env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8', timeout: 10000,
   });
   const result = cli('outbox', 'list', '--json');
   assert.equal(result.status, 0, result.stderr);
@@ -292,7 +292,7 @@ for (const rejectUnknown of [false, true]) {
     assert.equal(store.list()[0].status, rejectUnknown ? 'sending' : 'unknown');
     await deliver(store, fake, 100, 1e12);
     store.db.exec('DROP TRIGGER reject_accounting');
-    const reopened = new Store(join(home, 'pal.db'));
+    const reopened = new Store(join(home, 'heya.db'));
     try {
       reopened.recoverSending();
       await deliver(reopened, fake, 100, 1e12);
@@ -319,7 +319,7 @@ test('G1 file append failure is unknown and never automatically retried', async 
 test('G2 sending rejects retry/sent/drop across connections and CLI without a duplicate send', async t => {
   const { store, home } = fixture(t);
   store.enqueue('first', message);
-  const manager = new Store(join(home, 'pal.db'));
+  const manager = new Store(join(home, 'heya.db'));
   let sends = 0;
   try {
     await deliver(store, channel(async () => {
@@ -328,7 +328,7 @@ test('G2 sending rejects retry/sent/drop across connections and CLI without a du
       for (const action of ['retry', 'sent', 'drop']) {
         assert.throws(() => manager.resolve(id, action), /resolve rejected.*sending/);
         const result = spawnSync(process.execPath, ['src/cli.ts', 'outbox', 'resolve', String(id), action], {
-          env: { ...process.env, PAL_HOME: home }, encoding: 'utf8', timeout: 10000,
+          env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8', timeout: 10000,
         });
         assert.equal(result.status, 1);
         assert.match(result.stderr, /resolve rejected.*sending/);

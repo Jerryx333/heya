@@ -6,16 +6,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"heya/apps/mac/internal/legacybrand"
+	"heya/apps/mac/internal/wininstall"
 	"os"
 	"os/exec"
-	"pal/apps/mac/internal/wininstall"
 	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 	"unsafe"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 var checkPath = wininstall.CheckPath
@@ -53,12 +54,12 @@ func validateService(home, key string) error {
 		return err
 	}
 	var record struct {
-		Version int
-		SID     string
-		PalHome string
+		Version  int
+		SID      string
+		HeyaHome string
 	}
 	if err := json.Unmarshal(data, &record); err != nil || record.Version != 1 ||
-		record.SID != sid || !strings.EqualFold(record.PalHome, home) {
+		record.SID != sid || !strings.EqualFold(record.HeyaHome, home) {
 		return errors.New(locales.HeyaHostInstallRecordMismatch())
 	}
 	return nil
@@ -280,5 +281,6 @@ func main() {
 			*stream.file = file
 		}
 	}
+	legacybrand.Environment()
 	os.Exit(hostExitCode(os.Args[1:]))
 }

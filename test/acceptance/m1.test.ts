@@ -1,5 +1,5 @@
 // M1 黑盒验收测试（主会话编写，测试减负派单允许修改本文件）。
-// 只通过 bin/pal 命令、PAL_HOME 下的 config.json 和 file 传输的 inbox/outbox 文件观察行为。
+// 只通过 bin/heya 命令、HEYA_HOME 下的 config.json 和 file 传输的 inbox/outbox 文件观察行为。
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -11,20 +11,20 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PAL = join(ROOT, "bin", "pal");
+const HEYA = join(ROOT, "bin", "heya");
 const OWNER = "111";
 const homes: string[] = [];
 const children: ChildProcess[] = [];
 
 after(() => {
 	for (const c of children) if (c.exitCode === null && c.signalCode === null) c.kill("SIGKILL");
-	if (!process.env.PAL_KEEP_TEST_HOME) for (const h of homes) rmSync(h, { recursive: true, force: true });
+	if (!process.env.HEYA_KEEP_TEST_HOME) for (const h of homes) rmSync(h, { recursive: true, force: true });
 });
 
 type Daemon = { child: ChildProcess; out: () => string; err: () => string; exited: Promise<number | null> };
 
 function mkHome(model: Record<string, unknown>, discord: Record<string, unknown> = {}, extra: Record<string, unknown> = {}): string {
-	const home = mkdtempSync(join(tmpdir(), "pal-acc-"));
+	const home = mkdtempSync(join(tmpdir(), "heya-acc-"));
 	homes.push(home);
 	const config = {
 		model,
@@ -43,7 +43,7 @@ function faux(responses: string[], tokensPerSecond = 0): Record<string, unknown>
 function startDaemon(home: string, env: Record<string, string> = {}): Daemon {
 	let out = "";
 	let err = "";
-	const child = spawn(PAL, ["daemon"], { env: { ...process.env, PAL_HOME: home, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+	const child = spawn(HEYA, ["daemon"], { env: { ...process.env, HEYA_HOME: home, ...env }, stdio: ["ignore", "pipe", "pipe"] });
 	children.push(child);
 	child.stdout!.on("data", (d) => (out += d));
 	child.stderr!.on("data", (d) => (err += d));
@@ -51,13 +51,13 @@ function startDaemon(home: string, env: Record<string, string> = {}): Daemon {
 	return { child, out: () => out, err: () => err, exited };
 }
 
-function pal(home: string, args: string[], env: Record<string, string> = {}) {
-	return spawnSync(PAL, args, { env: { ...process.env, PAL_HOME: home, ...env }, encoding: "utf8", timeout: 20_000 });
+function heya(home: string, args: string[], env: Record<string, string> = {}) {
+	return spawnSync(HEYA, args, { env: { ...process.env, HEYA_HOME: home, ...env }, encoding: "utf8", timeout: 20_000 });
 }
 
 function status(home: string): any {
-	const r = pal(home, ["status", "--json"]);
-	assert.equal(r.status, 0, `pal status --json 失败：${r.stderr}`);
+	const r = heya(home, ["status", "--json"]);
+	assert.equal(r.status, 0, `heya status --json 失败：${r.stderr}`);
 	return JSON.parse(r.stdout);
 }
 
@@ -92,7 +92,7 @@ async function within<T>(operation: Promise<T>, ms: number): Promise<T | "timeou
 async function drainInbox(home: string) {
 	const inbox = join(home, "inbox.jsonl"), size = statSync(inbox).size;
 	await waitFor("inbox offset committed", () => {
-		const db = new DatabaseSync(join(home, "pal.db"), { readOnly: true });
+		const db = new DatabaseSync(join(home, "heya.db"), { readOnly: true });
 		try { return Number(db.prepare("SELECT offset FROM inbox_offsets WHERE path=?").get(inbox)?.offset ?? 0) >= size; }
 		finally { db.close(); }
 	}, 5000);
@@ -103,7 +103,7 @@ async function ready(home: string, d: Daemon) {
 		() => {
 			if (d.child.exitCode !== null) throw new Error(`daemon 提前退出 ${d.child.exitCode}：${d.err()}`);
 			try {
-				const db = new DatabaseSync(join(home, "pal.db"), { readOnly: true });
+				const db = new DatabaseSync(join(home, "heya.db"), { readOnly: true });
 				try { return !!db.prepare("SELECT value FROM metadata WHERE key='storage'").get()
 					&& db.prepare("SELECT value FROM metadata WHERE key='pid'").get()?.value === String(d.child.pid); }
 				finally { db.close(); }
@@ -143,7 +143,7 @@ test("A1 脚手架：精确锁版本、lockfile、engines、--version、依赖�
 	const lock = JSON.parse(readFileSync(join(ROOT, "package-lock.json"), "utf8"));
 	assert.ok(lock.lockfileVersion >= 3, "需要 package-lock.json（lockfileVersion ≥ 3）");
 
-	const r = spawnSync(PAL, ["--version"], { encoding: "utf8" });
+	const r = spawnSync(HEYA, ["--version"], { encoding: "utf8" });
 	assert.equal(r.status, 0, r.stderr);
 	assert.equal(r.stdout.trim(), pkg.version);
 
@@ -162,13 +162,13 @@ test("A1 脚手架：精确锁版本、lockfile、engines、--version、依赖�
 // ---------------------------------------------------------------- T2
 
 test("A2 私聊一条消息，收到模型回复", { timeout: 60_000 }, async () => {
-	const home = mkHome(faux(["hello from pal"]));
+	const home = mkHome(faux(["hello from heya"]));
 	const d = startDaemon(home);
 	await ready(home, d);
 	send(home, { id: "m1", content: "hi" });
 	const lines = await waitFor("m1 的回复", () => repliesTo(home, "m1").length > 0 && repliesTo(home, "m1"), 20_000);
 	assert.equal(lines.length, 1);
-	assert.equal(lines[0].content, "hello from pal");
+	assert.equal(lines[0].content, "hello from heya");
 	assert.equal(lines[0].to, OWNER);
 	assert.equal(await stop(d), 0);
 });
@@ -177,7 +177,7 @@ test("A9 单实例：第二个 daemon 拒绝启动", { timeout: 60_000 }, async 
 	const home = mkHome(faux(["x"]));
 	const d = startDaemon(home);
 	await ready(home, d);
-	const second = pal(home, ["daemon"]);
+	const second = heya(home, ["daemon"]);
 	assert.notEqual(second.status, 0, "第二个 daemon 应以非零退出");
 	assert.match(second.stderr, /already running/i);
 	assert.equal(d.child.exitCode, null, "第一个 daemon 不应受影响");
@@ -202,11 +202,11 @@ test("A11 两个数据库都是 WAL + synchronous=FULL", { timeout: 60_000 }, as
 	const d = startDaemon(home);
 	await ready(home, d);
 	const s = status(home);
-	for (const db of ["stateDb", "palDb"]) {
+	for (const db of ["stateDb", "heyaDb"]) {
 		assert.equal(s.storage?.[db]?.synchronous, "FULL", `${db}.synchronous`);
 		assert.equal(String(s.storage?.[db]?.journalMode).toLowerCase(), "wal", `${db}.journalMode`);
 	}
-	assert.ok(existsSync(join(home, "state.db")) && existsSync(join(home, "pal.db")));
+	assert.ok(existsSync(join(home, "state.db")) && existsSync(join(home, "heya.db")));
 	assert.equal(await stop(d), 0);
 });
 
@@ -295,7 +295,7 @@ test("A7 发送失败自动重试，最终只送达一次", { timeout: 60_000 },
 
 // ---------------------------------------------------------------- T5
 
-test("A6 崩溃续跑：回复生成中被 kill -9，重启后恰好送达一次", { skip: process.env.PAL_TEST_HEAVY === '1' ? false : 'PAL_TEST_HEAVY=1: slow faux generation across crash/restart', timeout: 120_000 }, async () => {
+test("A6 崩溃续跑：回复生成中被 kill -9，重启后恰好送达一次", { skip: process.env.HEYA_TEST_HEAVY === '1' ? false : 'HEYA_TEST_HEAVY=1: slow faux generation across crash/restart', timeout: 120_000 }, async () => {
 	const reply = "这是一段比较长的回复，用来让生成过程持续几秒钟。".repeat(12);
 	const home = mkHome(faux([reply], 10));
 	const d1 = startDaemon(home);
@@ -318,15 +318,15 @@ test("A6 崩溃续跑：回复生成中被 kill -9，重启后恰好送达一次
 
 // ---------------------------------------------------------------- T6
 
-test("A12 密钥不泄露：模型调用失败时回一条错误提示，任何输出和文件里都没有密钥", { skip: process.env.PAL_TEST_HEAVY === '1' ? false : 'PAL_TEST_HEAVY=1: real connection failure and 1s + 4s model retry backoff', timeout: 150_000 }, async () => {
+test("A12 密钥不泄露：模型调用失败时回一条错误提示，任何输出和文件里都没有密钥", { skip: process.env.HEYA_TEST_HEAVY === '1' ? false : 'HEYA_TEST_HEAVY=1: real connection failure and 1s + 4s model retry backoff', timeout: 150_000 }, async () => {
 	const SECRET = "sk-test-SECRET-7f3a9c";
-	const home = mkHome({ provider: "openai-completions", baseUrl: "http://127.0.0.1:9/v1", modelId: "test-model", apiKeyEnv: "PAL_TEST_KEY" });
-	const d = startDaemon(home, { PAL_TEST_KEY: SECRET });
+	const home = mkHome({ provider: "openai-completions", baseUrl: "http://127.0.0.1:9/v1", modelId: "test-model", apiKeyEnv: "HEYA_TEST_KEY" });
+	const d = startDaemon(home, { HEYA_TEST_KEY: SECRET });
 	await ready(home, d);
 	send(home, { id: "m1", content: "hi" });
 	const lines = await waitFor("m1 的错误提示", () => repliesTo(home, "m1").length > 0 && repliesTo(home, "m1"), 120_000);
 	assert.ok(lines[0].content.length > 0);
-	const s = pal(home, ["status", "--json"]);
+	const s = heya(home, ["status", "--json"]);
 	assert.equal(await stop(d), 0);
 	const haystacks: [string, string][] = [
 		["stdout", d.out()],
@@ -338,25 +338,25 @@ test("A12 密钥不泄露：模型调用失败时回一条错误提示，任何�
 });
 
 test("A12b 缺少密钥环境变量时 daemon 报错退出并指出变量名", { timeout: 30_000 }, async () => {
-	const home = mkHome({ provider: "openai-responses", baseUrl: "http://127.0.0.1:9/v1", modelId: "m", apiKeyEnv: "PAL_TEST_MISSING_KEY" });
-	const env = { ...process.env, PAL_HOME: home };
-	delete env.PAL_TEST_MISSING_KEY;
-	const r = spawnSync(PAL, ["daemon"], { env, encoding: "utf8", timeout: 20_000 });
+	const home = mkHome({ provider: "openai-responses", baseUrl: "http://127.0.0.1:9/v1", modelId: "m", apiKeyEnv: "HEYA_TEST_MISSING_KEY" });
+	const env = { ...process.env, HEYA_HOME: home };
+	delete env.HEYA_TEST_MISSING_KEY;
+	const r = spawnSync(HEYA, ["daemon"], { env, encoding: "utf8", timeout: 20_000 });
 	assert.notEqual(r.status, 0);
-	assert.match(r.stderr, /PAL_TEST_MISSING_KEY/);
+	assert.match(r.stderr, /HEYA_TEST_MISSING_KEY/);
 });
 
 // ---------------------------------------------------------------- T7
 
 test("A14 discord 传输：缺少 token 环境变量时报错并指出变量名（之后按间隔重试）", { timeout: 30_000 }, async () => {
-	const home = mkHome(faux(["x"]), { transport: "discord", tokenEnv: "PAL_TEST_DISCORD_TOKEN", inbox: undefined, outbox: undefined });
-	const env = { ...process.env, PAL_HOME: home };
-	delete env.PAL_TEST_DISCORD_TOKEN;
+	const home = mkHome(faux(["x"]), { transport: "discord", tokenEnv: "HEYA_TEST_DISCORD_TOKEN", inbox: undefined, outbox: undefined });
+	const env = { ...process.env, HEYA_HOME: home };
+	delete env.HEYA_TEST_DISCORD_TOKEN;
 	// The daemon keeps retrying a missing token (resolveDiscordTokenWithRetry, its intervals in
 	// token-fallback.test.ts) instead of exiting; read until the error names the variable.
-	const child = spawn(PAL, ["daemon"], { env, stdio: ["ignore", "ignore", "pipe"] });
+	const child = spawn(HEYA, ["daemon"], { env, stdio: ["ignore", "ignore", "pipe"] });
 	const exited = once(child, "exit");
-	const wanted = /Discord token unavailable: environment PAL_TEST_DISCORD_TOKEN/;
+	const wanted = /Discord token unavailable: environment HEYA_TEST_DISCORD_TOKEN/;
 	let stderr = "", stayed = false;
 	const limit = setTimeout(() => child.kill("SIGKILL"), 15_000);
 	try {
@@ -371,21 +371,21 @@ test("A14 discord 传输：缺少 token 环境变量时报错并指出变量名�
 
 // ---------------------------------------------------------------- T8
 
-test("A13 launchd 模板：plist 合法，绝对路径，KeepAlive，带 PAL_HOME", () => {
+test("A13 launchd 模板：plist 合法，绝对路径，KeepAlive，带 HEYA_HOME", () => {
 	// file 传输仅用于测试（design 决定 24），launchd 模板按真实部署用 discord 传输；生成模板不需要 token。
-	const home = mkHome(faux(["x"]), { transport: "discord", tokenEnv: "PAL_TEST_DISCORD_TOKEN", inbox: undefined, outbox: undefined });
-	const r = pal(home, ["launchd", "render"]);
+	const home = mkHome(faux(["x"]), { transport: "discord", tokenEnv: "HEYA_TEST_DISCORD_TOKEN", inbox: undefined, outbox: undefined });
+	const r = heya(home, ["launchd", "render"]);
 	assert.equal(r.status, 0, r.stderr);
-	const f = join(home, "ai.pal.daemon.plist");
+	const f = join(home, "ai.heya.daemon.plist");
 	writeFileSync(f, r.stdout);
 	assert.equal(spawnSync("plutil", ["-lint", f]).status, 0, "plutil -lint 未通过");
 	const j = JSON.parse(spawnSync("plutil", ["-convert", "json", "-o", "-", f], { encoding: "utf8" }).stdout);
-	assert.equal(j.Label, "ai.pal.daemon");
+	assert.equal(j.Label, "ai.heya.daemon");
 	assert.ok(j.KeepAlive, "需要 KeepAlive");
 	assert.equal(j.RunAtLoad, true);
 	const prog: string[] = j.ProgramArguments;
 	assert.ok(prog[0].startsWith("/") && existsSync(prog[0]), `ProgramArguments[0] 须为存在的绝对路径：${prog[0]}`);
 	assert.ok(prog.includes("daemon"));
-	assert.equal(j.EnvironmentVariables?.PAL_HOME, home);
+	assert.equal(j.EnvironmentVariables?.HEYA_HOME, home);
 	for (const k of ["StandardOutPath", "StandardErrorPath"]) assert.ok(String(j[k]).startsWith("/"), `${k} 须为绝对路径`);
 });

@@ -109,7 +109,7 @@ export async function migrateIdentities(home: string, keys: Keychain, sync: Prov
   }
   const catalog = raw.agentCatalogVersion === 1 ? raw.agents as Catalog : undefined;
   if (catalog && Object.values(catalog).some(agent => Object.values(agent.accounts).some(account => account.aliases?.length))) {
-    const store = new Store(join(home, 'pal.db'));
+    const store = new Store(join(home, 'heya.db'));
     try { updateProviderPicks(store, catalog); } finally { store.close(); }
   }
   const committed = readFileSync(path, 'utf8');

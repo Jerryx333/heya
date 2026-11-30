@@ -5,15 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/egoist/mygo/i18n"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 
-	"pal/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/cloud"
 )
 
 // Device codes (, as Ikaga's `ikaga signin
 // approve`): this Mac signs in by a code another signed-in Heya approves,
-// and, signed in, approves a code a new iPhone, Mac or `pal app cloud
+// and, signed in, approves a code a new iPhone, Mac or `heya app cloud
 // login` shows. Before approving it says which device asks.
 
 // startCodeSignIn shows a code here and waits until another Heya approves

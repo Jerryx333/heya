@@ -1,5 +1,5 @@
 // Feature modules (docs/design/app.md「功能模块」): a feature such as Practice English is a native page in Heya
-// plus a small service on this Mac in the feature's own repository, which keeps its own data. pal knows none of
+// plus a small service on this Mac in the feature's own repository, which keeps its own data. heya knows none of
 // them: it lists the names in config.app.plugins and passes a signed request on to that service, as Home Assistant's
 // Supervisor does for its add-ons. Nothing of the device's signature, the Access token or cookies goes there, and
 // only a few response headers come back.

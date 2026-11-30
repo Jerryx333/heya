@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// PinTask is pal's PUT /api/tasks/<id>/pin: the list it gives next has it.
+// PinTask is heya's PUT /api/tasks/<id>/pin: the list it gives next has it.
 func (f *testAPI) PinTask(_ context.Context, id int64, pinned bool) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -41,16 +41,16 @@ func taskOrder(h *testApp) []string {
 
 func pinnedIs(id int64, pinned bool) func(appstate.Snapshot) bool {
 	return func(s appstate.Snapshot) bool {
-		return slices.ContainsFunc(s.Tasks, func(task palapi.Task) bool { return task.ID == id && task.Pinned == pinned })
+		return slices.ContainsFunc(s.Tasks, func(task heyaapi.Task) bool { return task.ID == id && task.Pinned == pinned })
 	}
 }
 
-// TestPinTaskToTop: a task's context menu pins it with pal, and the list
+// TestPinTaskToTop: a task's context menu pins it with heya, and the list
 // puts it above the ones that moved since; an old done one pinned stays out
 // of Earlier; a closed one has no Pin; Unpin puts it back in its place
 //.
 func TestPinTaskToTop(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 1, Title: "很早做完的任务", Status: "idle", DisplayState: "done", CreatedAt: at(-3 * 24 * 60)},
 		{ID: 2, Title: "中间的任务", Status: "running", CreatedAt: at(-60)},
 		{ID: 3, Title: "最新的任务", Status: "running", CreatedAt: at(-5)},
@@ -122,8 +122,8 @@ func TestPinTaskToTop(t *testing.T) {
 // was asked, though the page open is the main chat; a click puts it away
 // (：失败原先写进任务详情的错误行，没打开那个任务就看不到).
 func TestPinErrorShowsInTheColumn(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{{ID: 2, Title: "要置顶的任务", Status: "running", CreatedAt: at(-5)}},
-		pinErr: &palapi.Error{Status: 404, Code: "not-found"}}
+	api := &testAPI{tasks: []heyaapi.Task{{ID: 2, Title: "要置顶的任务", Status: "running", CreatedAt: at(-5)}},
+		pinErr: &heyaapi.Error{Status: 404, Code: "not-found"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.waitUntil(t, "读到任务", func(s appstate.Snapshot) bool { return len(s.Tasks) == 1 })
@@ -150,7 +150,7 @@ func TestPinErrorShowsInTheColumn(t *testing.T) {
 	}
 }
 
-// LaterTask is pal's PUT /api/tasks/<id>/later: the list it gives next has it.
+// LaterTask is heya's PUT /api/tasks/<id>/later: the list it gives next has it.
 func (f *testAPI) LaterTask(_ context.Context, id int64, later bool) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -164,7 +164,7 @@ func (f *testAPI) LaterTask(_ context.Context, id int64, later bool) error {
 
 func laterIs(id int64, later bool) func(appstate.Snapshot) bool {
 	return func(s appstate.Snapshot) bool {
-		return slices.ContainsFunc(s.Tasks, func(task palapi.Task) bool { return task.ID == id && task.Later == later })
+		return slices.ContainsFunc(s.Tasks, func(task heyaapi.Task) bool { return task.ID == id && task.Later == later })
 	}
 }
 
@@ -172,7 +172,7 @@ func laterIs(id int64, later bool) func(appstate.Snapshot) bool {
 // Later, below Done; one that runs stays in Running while it runs; Remove
 // from Later puts it back.
 func TestSaveForLater(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 1, Title: "做完的任务", Status: "idle", DisplayState: "done", CreatedAt: at(-30)},
 		{ID: 2, Title: "在跑的任务", Status: "running", CreatedAt: at(-20)},
 		{ID: 3, Title: "关了的任务", Status: "closed", CreatedAt: at(-10)},
@@ -235,7 +235,7 @@ func TestLaterShots(t *testing.T) {
 	if dir == "" {
 		t.Skip("HEYA_SHOT not set")
 	}
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 714, Title: "Heya 设置都让 AI 能配", Status: "running", CreatedAt: at(-1)},
 		{ID: 716, Title: "支持收起顶部区域", Status: "idle", DisplayState: "done", CreatedAt: at(-5)},
 		{ID: 674, Title: "添加英语多人在线学习功能", Status: "idle", DisplayState: "done", CreatedAt: at(-7), Later: true},
@@ -261,7 +261,7 @@ func TestLaterShots(t *testing.T) {
 // TestReportRowMenu: a row in New reports pins and keeps for later like the
 // task's own row, which is not listed until it is read.
 func TestReportRowMenu(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 9, Title: "等看的回报", Status: "idle", DisplayState: "done", LatestReport: "r9", Unseen: true, CreatedAt: at(-5)},
 	}}
 	h := newTestApp(t, api, true)

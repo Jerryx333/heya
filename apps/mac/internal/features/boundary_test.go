@@ -16,7 +16,7 @@ import (
 // a feature's package. Tests aren't built into the App and may fake the Mac's
 // errors. The Mac's take on scripts/feature-boundary.ts.
 func TestBoundary(t *testing.T) {
-	const module = "pal/apps/mac/"
+	const module = "heya/apps/mac/"
 	imports := func(file string) []string {
 		f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
 		if err != nil {
@@ -31,7 +31,7 @@ func TestBoundary(t *testing.T) {
 	}
 	allowed := func(imp string) bool {
 		first, _, _ := strings.Cut(imp, "/")
-		return !strings.Contains(first, ".") && !strings.HasPrefix(imp, "pal/") || // the standard library
+		return !strings.Contains(first, ".") && !strings.HasPrefix(imp, "heya/") || // the standard library
 			imp == "github.com/egoist/mygo" || strings.HasPrefix(imp, "github.com/egoist/mygo/") ||
 			imp == module+"internal/features"
 	}

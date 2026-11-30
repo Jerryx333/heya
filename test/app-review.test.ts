@@ -27,14 +27,14 @@ function digest(source: string, date: string, cwd: string, prompts: string[]) {
 }
 
 function setup(t: TestContext, options: { review?: boolean; tasks?: boolean; pages?: { researchHome?: string; githubIntros?: string; toolkitHome?: string } } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-review-'));
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-review-'));
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.createAppPairing(appCodeHash('test-code'), now + day, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'Mac', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
   const reviewDir = join(home, 'review');
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, startedAt: now - 120_000, timezone: 'UTC',
     ...(options.review === false ? {} : { reviewDir, reviewInfo: { machines: ['mac-a', 'mac-b'], at: '04:30' } }),
-    ...(options.tasks ? { taskStart: { defaultCwd: home, kinds: ['claude'], palHome: home, destination: () => 'app', poke: () => {} } } : {}), ...options.pages });
+    ...(options.tasks ? { taskStart: { defaultCwd: home, kinds: ['claude'], heyaHome: home, destination: () => 'app', poke: () => {} } } : {}), ...options.pages });
   t.after(() => { channel.stop(); store.close(); rmSync(home, { recursive: true, force: true }); });
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: now - 120_000 });
@@ -85,13 +85,13 @@ test('review routes answer only this machine, a signed request and an active dev
   assert.equal((await request('GET', '/api/todos')).status, 403);
 });
 
-// Which of the pages beside the core's own this pal has: a pal Heya set up
+// Which of the pages beside the core's own this heya has: a heya Heya set up
 // for a friend has none, the owner's has those its config and records give.
-test('todos say which of Research, GitHub and Toolkit this pal has', async t => {
+test('todos say which of Research, GitHub and Toolkit this heya has', async t => {
   const none = setup(t);
   none.store.setAppDeviceStatus(DEVICE, 'active');
   assert.deepEqual((await none.request('GET', '/api/todos')).data.pages, []);
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-pages-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-pages-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const toolkit = (tools: unknown[]) => writeFileSync(join(home, 'toolkit.json'), JSON.stringify({ checkedAt: now, machines: [{ name: 'mac-a', checkedAt: now }], tools }));
   const all = setup(t, { pages: { researchHome: join(home, 'research'), githubIntros: join(home, 'intros'), toolkitHome: home } });
@@ -108,9 +108,9 @@ test('todos: the open-items list, and closing one with a note (404, 409, 400)', 
   store.setAppDeviceStatus(DEVICE, 'active');
   const old = store.addOpenItem('早关的', '详情', undefined, now - 10 * day);
   store.closeOpenItem(old, '很早就做完', now - 8 * day);
-  const recent = store.addOpenItem('近关的', '详情', 'mac-a · ~/code/pal', now - 3 * day);
+  const recent = store.addOpenItem('近关的', '详情', 'mac-a · ~/code/heya', now - 3 * day);
   store.closeOpenItem(recent, '上周做完', now - 2 * day);
-  const open = store.addOpenItem('没做完', `第一行\n第二行 ${SECRET}`, 'mac-a · ~/code/pal', now - day);
+  const open = store.addOpenItem('没做完', `第一行\n第二行 ${SECRET}`, 'mac-a · ~/code/heya', now - day);
   const listed = await request('GET', '/api/todos');
   assert.equal(listed.status, 200);
   assert.deepEqual(listed.data.items.map((item: any) => item.id), [recent, open]);
@@ -239,7 +239,7 @@ test('project describe starts a read-only task in the folder and refuses a card 
     { status: 503, data: { error: 'busy' } });
   const { store, request, home } = setup(t, { tasks: true });
   store.setAppDeviceStatus(DEVICE, 'active');
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'pal-project-describe-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'heya-project-describe-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const started = await request('POST', '/api/projects/describe', { path: dir + '/' });
   assert.equal(started.status, 200);
@@ -261,7 +261,7 @@ test('project describe starts a read-only task in the folder and refuses a card 
   assert.ok(rewrite.includes('现在叫「x」') && rewrite.includes('这个目录已经有档案') && rewrite.includes(' project show <目录>'), rewrite);
   assert.deepEqual(await request('POST', '/api/projects/describe', { path: home, again: true }), { status: 404, data: { error: 'not-found' } });
   assert.deepEqual(await request('POST', '/api/projects/describe', { path: dir, again: 'yes' }), { status: 400, data: { error: 'invalid' } });
-  for (const path of [join(dir, 'missing'), 'relative/dir', '~/' + 'pal-no-such-dir-'.repeat(3), '', join(dir, 'a\nb')])
+  for (const path of [join(dir, 'missing'), 'relative/dir', '~/' + 'heya-no-such-dir-'.repeat(3), '', join(dir, 'a\nb')])
     assert.deepEqual(await request('POST', '/api/projects/describe', { path }), { status: 400, data: { error: 'cwd' } }, path);
   if (homedir() !== '/') assert.equal((await request('POST', '/api/projects/describe', { path: '~', name: 'n'.repeat(101) })).status, 400);
   for (const body of [{}, { path: 1 }, { path: dir, name: 1 }, { path: dir, extra: 1 }, '[]', '{'])

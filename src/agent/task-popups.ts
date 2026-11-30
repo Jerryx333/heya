@@ -8,7 +8,7 @@ import { waitObservation } from './task-wait-observation.ts';
 // 's main thread had ended its turn with a background agent at work; one of the
 // agent's commands raised Claude's「Do you want to proceed?」, which
 // --dangerously-skip-permissions does not skip, and the agent waited on it. With no
-// turn of pal's in flight nobody looked at the screen (the in-flight check is
+// turn of heya's in flight nobody looked at the screen (the in-flight check is
 // router.watch), so it sat there unseen for over an hour; then a follow-up found it
 // blocked, counted that as the session failing to start, gave up after ten minutes
 // and restarted it, and the agent died with the process. Twice.
@@ -60,7 +60,7 @@ export class TaskPopups {
 
   release(logical: string): void { this.held.delete(logical); this.permissionSwitchChecks.delete(logical); }
 
-  // A local task with nothing of pal's in flight or queued: look at its screen when
+  // A local task with nothing of heya's in flight or queued: look at its screen when
   // work it left running, or a turn it opened itself, could be stopped on a popup.
   async check(deps: PopupDeps, task: AgentTask, logical: string): Promise<void> {
     const { store, now } = deps;
@@ -105,7 +105,7 @@ export async function oldSessionWorks(deps: PopupDeps, old: AgentSession, agent:
   return true;
 }
 
-// The agents a session restarted by pal had at work: they stop with its process.
+// The agents a session restarted by heya had at work: they stop with its process.
 export function lostAgents(session: AgentSession | undefined, now: number): string {
   const agents = backgroundItems(session?.background, now)?.filter(item => item.kind === 'agent') ?? [];
   if (!agents.length) return '';

@@ -13,17 +13,17 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// The fake pal's side of 添加供应商: its presets, the adds it was asked for
+// The fake heya's side of 添加供应商: its presets, the adds it was asked for
 // and the answer to give, and the provider responses.
 type fakeProviderAdd struct {
 	afterAdd func()
 	mu       sync.Mutex
-	groups   []palapi.AIPresetGroup
-	adds     []palapi.NewAIProvider
-	refuse   *palapi.AccountError
+	groups   []heyaapi.AIPresetGroup
+	adds     []heyaapi.NewAIProvider
+	refuse   *heyaapi.AccountError
 	gate     chan struct{} // when set, an add waits for it
 }
 
@@ -32,8 +32,8 @@ var providerAddOf sync.Map // *testAPI -> *fakeProviderAdd
 func agentList(agents ...string) *[]string { return &agents }
 
 func (f *testAPI) providerAdd() *fakeProviderAdd {
-	v, _ := providerAddOf.LoadOrStore(f, &fakeProviderAdd{groups: []palapi.AIPresetGroup{
-		{ID: "vendors", Label: "vendors", Items: []palapi.AIPresetItem{
+	v, _ := providerAddOf.LoadOrStore(f, &fakeProviderAdd{groups: []heyaapi.AIPresetGroup{
+		{ID: "vendors", Label: "vendors", Items: []heyaapi.AIPresetItem{
 			{ID: "anthropic", Name: "Anthropic", Agents: agentList("claude")},
 			{ID: "openai", Name: "OpenAI", Agents: agentList("codex")},
 			{ID: "xai", Name: "xAI", Agents: agentList("claude", "codex")},
@@ -46,23 +46,23 @@ func (f *testAPI) providerAdd() *fakeProviderAdd {
 			{ID: "v10", Name: "Vendor Ten", Agents: agentList("claude")},
 			{ID: "v11", Name: "Vendor Eleven", Agents: agentList("claude", "codex")},
 		}},
-		{ID: "relays", Label: "relays", Items: []palapi.AIPresetItem{
+		{ID: "relays", Label: "relays", Items: []heyaapi.AIPresetItem{
 			{ID: "openrouter", Name: "OpenRouter", Agents: agentList("claude")},
 			{ID: "vercel", Name: "Vercel AI Gateway", Agents: agentList("claude", "codex")},
 		}},
-		{ID: "local", Label: "local", Items: []palapi.AIPresetItem{{ID: "ollama", Name: "Ollama", Agents: agentList("claude")}}},
+		{ID: "local", Label: "local", Items: []heyaapi.AIPresetItem{{ID: "ollama", Name: "Ollama", Agents: agentList("claude")}}},
 	}})
 	return v.(*fakeProviderAdd)
 }
 
-func (f *testAPI) AIPresets(context.Context) ([]palapi.AIPresetGroup, error) {
+func (f *testAPI) AIPresets(context.Context) ([]heyaapi.AIPresetGroup, error) {
 	d := f.providerAdd()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.groups, nil
 }
 
-func (f *testAPI) AddAIProvider(_ context.Context, provider palapi.NewAIProvider) (palapi.AddedAIProvider, error) {
+func (f *testAPI) AddAIProvider(_ context.Context, provider heyaapi.NewAIProvider) (heyaapi.AddedAIProvider, error) {
 	d := f.providerAdd()
 	d.mu.Lock()
 	d.adds = append(d.adds, provider)
@@ -72,7 +72,7 @@ func (f *testAPI) AddAIProvider(_ context.Context, provider palapi.NewAIProvider
 		<-gate
 	}
 	if refuse != nil {
-		return palapi.AddedAIProvider{}, refuse
+		return heyaapi.AddedAIProvider{}, refuse
 	}
 	id, name := provider.Preset, provider.Preset
 	if provider.Custom != nil {
@@ -87,18 +87,18 @@ func (f *testAPI) AddAIProvider(_ context.Context, provider palapi.NewAIProvider
 	}
 	p := f.providersData()
 	p.mu.Lock()
-	p.list.Providers = append(p.list.Providers, palapi.AIProvider{ID: id, Name: name, Preset: provider.Preset, KeyMasked: "sk-••••abcd", AgentsAvailable: provider.Agents})
+	p.list.Providers = append(p.list.Providers, heyaapi.AIProvider{ID: id, Name: name, Preset: provider.Preset, KeyMasked: "sk-••••abcd", AgentsAvailable: provider.Agents})
 	p.mu.Unlock()
 	if d.afterAdd != nil {
 		d.afterAdd()
 	}
-	return palapi.AddedAIProvider{ID: id, Accounts: []string{id + "-claude"}}, nil
+	return heyaapi.AddedAIProvider{ID: id, Accounts: []string{id + "-claude"}}, nil
 }
 
-func (d *fakeProviderAdd) added() []palapi.NewAIProvider {
+func (d *fakeProviderAdd) added() []heyaapi.NewAIProvider {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return append([]palapi.NewAIProvider(nil), d.adds...)
+	return append([]heyaapi.NewAIProvider(nil), d.adds...)
 }
 
 // newKey is a key made up for this test alone: no fixture can hold it.
@@ -162,7 +162,7 @@ func noKeyAnywhere(t *testing.T, tt *ui.Tester, key string, logs ...string) {
 }
 
 // Both 添加供应商 open the dialog; the search filters the grid; a preset's
-// form offers only the Agents it serves, and both when pal does not know.
+// form offers only the Agents it serves, and both when heya does not know.
 func TestAIAddOpensSearchesAndPicks(t *testing.T) {
 	api := providersFixture(t)
 	h, tt := aiAddSettings(t, api)
@@ -205,7 +205,7 @@ func TestAIAddOpensSearchesAndPicks(t *testing.T) {
 	mustFind(t, tt, "给 Claude Code 用")
 	mustFind(t, tt, "给 Codex 用")
 	if !h.a.aiAdd.claude || !h.a.aiAdd.codex {
-		t.Fatal("both start ticked when pal does not know")
+		t.Fatal("both start ticked when heya does not know")
 	}
 	mustClick(t, tt, "关闭")
 	tt.Frame()
@@ -220,7 +220,7 @@ func TestAIAddOpensSearchesAndPicks(t *testing.T) {
 	mustFind(t, empty, "查找供应商")
 }
 
-// Added: pal gets the preset, the key and the Agents; while it tests, the
+// Added: heya gets the preset, the key and the Agents; while it tests, the
 // button says so; then the dialog closes and the list is read again, with
 // the new one marked.
 func TestAIAddSucceeds(t *testing.T) {
@@ -247,14 +247,14 @@ func TestAIAddSucceeds(t *testing.T) {
 	tt.Frame()
 	mustFind(t, tt, "正在测试…")
 	if h.a.aiAdd.key != "" {
-		t.Fatal("the key stays in the field after it went to pal")
+		t.Fatal("the key stays in the field after it went to heya")
 	}
 	noKeyAnywhere(t, tt, key)
 	close(gate)
 	waitFor(t, func() bool { tt.Frame(); return !h.a.aiAdd.open })
 	sent := add.added()[0]
 	if sent.Preset != "xai" || sent.Key != key || strings.Join(sent.Agents, ",") != "claude,codex" || sent.Custom != nil {
-		t.Fatalf("pal got %v", sent)
+		t.Fatalf("heya got %v", sent)
 	}
 	waitFor(t, func() bool {
 		p.mu.Lock()
@@ -268,7 +268,7 @@ func TestAIAddSucceeds(t *testing.T) {
 	noKeyAnywhere(t, tt, key)
 }
 
-// bad-key: the dialog stays, saying pal's words; the key is on no screen
+// bad-key: the dialog stays, saying heya's words; the key is on no screen
 // and in no log. exists: 用已有的 closes it and marks the one there.
 func TestAIAddFailures(t *testing.T) {
 	var logs bytes.Buffer
@@ -282,7 +282,7 @@ func TestAIAddFailures(t *testing.T) {
 	h.a.log = logger
 	key := newKey(t)
 	add := api.providerAdd()
-	add.refuse = &palapi.AccountError{Code: "bad-key", Message: "密钥不对：拉取模型清单被拒绝（401）"}
+	add.refuse = &heyaapi.AccountError{Code: "bad-key", Message: "密钥不对：拉取模型清单被拒绝（401）"}
 	mustClick(t, tt, "＋ 添加供应商")
 	tt.Frame()
 	pickPreset(t, tt, "Anthropic")
@@ -295,7 +295,7 @@ func TestAIAddFailures(t *testing.T) {
 	mustFind(t, tt, "密钥不对") // an errorRow: its title, then the words
 	message, button := mustFind(t, tt, "拉取模型清单被拒绝（401）"), mustFind(t, tt, "试一下并添加")
 	if message.Y > button.Y {
-		t.Fatal("pal's words are above the buttons, under the form")
+		t.Fatal("heya's words are above the buttons, under the form")
 	}
 	if tt.HasText("用已有的") {
 		t.Fatal("用已有的 is for exists only")
@@ -306,7 +306,7 @@ func TestAIAddFailures(t *testing.T) {
 	noKeyAnywhere(t, tt, key, text)
 
 	add.mu.Lock()
-	add.refuse = &palapi.AccountError{Code: "exists", Message: "已经有 DeepSeek，可以直接用它，或者给它换密钥", Existing: "deepseek"}
+	add.refuse = &heyaapi.AccountError{Code: "exists", Message: "已经有 DeepSeek，可以直接用它，或者给它换密钥", Existing: "deepseek"}
 	add.mu.Unlock()
 	typeUnder(t, tt, "API 密钥", key)
 	mustClick(t, tt, "试一下并添加")
@@ -368,13 +368,13 @@ func TestAIAddCustom(t *testing.T) {
 	if len(sent) != 1 || sent[0].Preset != "" || sent[0].Custom == nil || sent[0].Custom.Name != "My Relay" ||
 		sent[0].Custom.Anthropic != "https://relay.example.com/anthropic" || sent[0].Custom.Responses != "" || sent[0].Custom.Chat != "" ||
 		sent[0].Key != key || strings.Join(sent[0].Agents, ",") != "claude" {
-		t.Fatalf("pal got %v", sent)
+		t.Fatalf("heya got %v", sent)
 	}
 	noKeyAnywhere(t, tt, key)
 }
 
 // HEYA_SHOT=<dir>: the dialog, light and dark, on its first step and on the
-// form with pal's answer to a bad key.
+// form with heya's answer to a bad key.
 func TestAIAddShots(t *testing.T) {
 	for _, shot := range []struct {
 		name string
@@ -393,7 +393,7 @@ func TestAIAddShots(t *testing.T) {
 		mustClick(t, tt, "＋ 添加供应商")
 		tt.Frame()
 		if shot.form {
-			api.providerAdd().refuse = &palapi.AccountError{Code: "bad-key", Message: "密钥不对：拉取模型清单被拒绝（401）"}
+			api.providerAdd().refuse = &heyaapi.AccountError{Code: "bad-key", Message: "密钥不对：拉取模型清单被拒绝（401）"}
 			pickPreset(t, tt, "xAI")
 			typeUnder(t, tt, "API 密钥", key)
 			mustClick(t, tt, "试一下并添加")

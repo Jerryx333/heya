@@ -10,13 +10,13 @@ import (
 	"path/filepath"
 	"time"
 
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/heyacli"
 )
 
 func runPrivate(verb, path string, data []byte) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
-	cmd, err := palcli.WindowsCommand(ctx, "desktop-credentials", verb, filepath.Base(path))
+	cmd, err := heyacli.WindowsCommand(ctx, "desktop-credentials", verb, filepath.Base(path))
 	if err != nil {
 		return nil, err
 	}

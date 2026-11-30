@@ -18,7 +18,7 @@ const exec = promisify(execFile);
 const cli = new URL('../src/cli.ts', import.meta.url).pathname;
 
 test('tier 命令只报自己的任务，重报写入最新档位、理由和时间，App 只带档位', async t => {
-  const home = mkdtempSync('/tmp/pal-tier-'), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync('/tmp/heya-tier-'), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const task = store.createAgentTask({ title: '改文案', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '说明', 100);
   const token = 'd'.repeat(64), main = 'a'.repeat(64);
@@ -34,7 +34,7 @@ test('tier 命令只报自己的任务，重报写入最新档位、理由和时
   await exec('git', ['init', repo]);
   await exec('git', ['-C', repo, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-m', 'baseline']);
   const head = (await exec('git', ['-C', repo, 'rev-parse', 'HEAD'])).stdout.trim();
-  const run = (args: string[], agentToken = token) => exec(process.execPath, [cli, 'task', ...args], { cwd, env: { ...process.env, PAL_HOME: home, PAL_AGENT_TOKEN: agentToken } });
+  const run = (args: string[], agentToken = token) => exec(process.execPath, [cli, 'task', ...args], { cwd, env: { ...process.env, HEYA_HOME: home, HEYA_AGENT_TOKEN: agentToken } });
   assert.equal(taskTier(store.db, task.id), undefined);
   assert.ok(!Object.hasOwn(taskPresentation(store, task), 'tier'));
   await assert.rejects(run(['tier', 'small', '改文案'], ''), /only available/);
@@ -61,17 +61,17 @@ test('tier 命令只报自己的任务，重报写入最新档位、理由和时
 });
 
 test('rules 命令无需会话，按主题输出，未知主题列出索引', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-rules-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-rules-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const run = (topic: string) => exec(process.execPath, [cli, 'task', 'rules', topic], { env: { ...process.env, PAL_HOME: home, PAL_AGENT_TOKEN: '' } });
+  const run = (topic: string) => exec(process.execPath, [cli, 'task', 'rules', topic], { env: { ...process.env, HEYA_HOME: home, HEYA_AGENT_TOKEN: '' } });
   for (const [topic, pattern] of Object.entries({
-    history: /history trace/, web: /task web/, where: /pal where/, start: /task start/, schedule: /schedule add/,
+    history: /history trace/, web: /task web/, where: /heya where/, start: /task start/, schedule: /schedule add/,
     send: /task send/, handoff: /交给 Heya/, redesign: /4–5 套/, research: /Markdown/, creative: /直接用/, plan: /--check.*--evidence.*--unverified/,
   })) assert.match((await run(topic)).stdout, pattern);
   await assert.rejects(run('toString'), /可用主题 report owner-report locked-report authorize work locked-work decision dispatch history web where start schedule send handoff redesign research creative plan/);
 });
 
-test('高风险按路径词和 pal 模块匹配，普通路径不误伤', () => {
+test('高风险按路径词和 heya 模块匹配，普通路径不误伤', () => {
   for (const path of ['lib/auth/session.ts', 'lib/oauth2-client.ts', 'apps/KeychainAccess.swift', 'db/migrations/003.ts',
     'lib/delete-account.ts', 'src/agent/hook-server.ts', 'src/store/agent-tasks.ts', 'src/computers/move.ts', 'src/security/scan.ts',
     'src/team/pick.ts', 'src/agent/shadow-act.ts', 'src/agent/task-paragraphs.ts', 'app\\permissions\\view.ts', 'src/agent/tasks.ts', 'src/agent/router.ts', 'src/seats/aiw.ts',
@@ -86,7 +86,7 @@ test('高风险按路径词和 pal 模块匹配，普通路径不误伤', () => 
   }
 });
 
-test('非 pal 仓库只匹配通用风险词', () => {
+test('非 heya 仓库只匹配通用风险词', () => {
   for (const path of ['src/cli.ts', 'src/store/index.ts', 'src/agent/tasks.ts']) assert.equal(highRiskTaskPath(path), false);
   for (const path of ['lib/takeovers.ts', 'lib/handsoff.ts', 'lib/permits.ts', 'lib/pair.ts', 'lib/pairing.ts',
     'lib/account.ts', 'lib/accounts.ts', 'lib/relay.ts', 'lib/crypto.ts']) assert.equal(highRiskTaskPath(path), true);

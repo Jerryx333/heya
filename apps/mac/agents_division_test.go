@@ -5,11 +5,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"pal/apps/mac/internal/pages/usage"
+	"heya/apps/mac/internal/pages/usage"
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestDivisionFirstChoiceAndReminderPersists(t *testing.T) {
@@ -19,7 +19,7 @@ func TestDivisionFirstChoiceAndReminderPersists(t *testing.T) {
 	sources := api.teamData().ais.Sources
 	api.teamData().ais.Sources = nil
 	api.accounts().list.Accounts = nil
-	d.page.Agents, d.page.Team.Main = nil, palapi.AgentPick{}
+	d.page.Agents, d.page.Team.Main = nil, heyaapi.AgentPick{}
 	h, tt := readyAgents(t, api)
 	showAgentSegment(h.a, tt, agentSegDivision)
 	mustLabel(t, tt, "先给主 Agent 选一个")
@@ -47,7 +47,7 @@ func TestDivisionFirstChoiceAndReminderPersists(t *testing.T) {
 	}
 	h.a.divisionPrefs = divisionPreferences{}
 	d.mu.Lock()
-	d.page.Team.Main = palapi.AgentPick{}
+	d.page.Team.Main = heyaapi.AgentPick{}
 	d.mu.Unlock()
 	h.a.state.RefreshAgents(context.Background())
 	tt.Frame()
@@ -73,9 +73,9 @@ func TestDivisionMakerWarningAndUsageIdentity(t *testing.T) {
 	d.page.Team.Hand["change"] = change
 	h, tt := readyAgents(t, api)
 	showAgentSegment(h.a, tt, agentSegDivision)
-	host := &divisionUsageHost{usageHost: usageHost{h.a}, value: palapi.AppUsage{Accounts: []palapi.UsageAccount{
-		{Account: "wrong", Kind: "chatgpt", Label: "示例账号", Windows: []palapi.UsageWindow{{Window: "week", Used: 99}}},
-		{Account: "sub", Kind: "chatgpt", Windows: []palapi.UsageWindow{{Window: "week", Used: 23}}},
+	host := &divisionUsageHost{usageHost: usageHost{h.a}, value: heyaapi.AppUsage{Accounts: []heyaapi.UsageAccount{
+		{Account: "wrong", Kind: "chatgpt", Label: "示例账号", Windows: []heyaapi.UsageWindow{{Window: "week", Used: 99}}},
+		{Account: "sub", Kind: "chatgpt", Windows: []heyaapi.UsageWindow{{Window: "week", Used: 23}}},
 	}}}
 	h.a.aiUsage = usage.New(host)
 	h.a.aiUsage.Wanted(true)
@@ -93,7 +93,7 @@ func TestDivisionMakerWarningAndUsageIdentity(t *testing.T) {
 	if divisionSameMaker(*page, h.a.state.Snapshot(), page.Team.Main) {
 		t.Fatal("review compared with main instead of the change first choice")
 	}
-	page.Team.Hand["change"] = palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "self"}}
+	page.Team.Hand["change"] = heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "self"}}
 	if !divisionSameMaker(*page, h.a.state.Snapshot(), page.Team.Main) {
 		t.Fatal("main writing itself must be the comparison target")
 	}
@@ -110,18 +110,18 @@ func TestDivisionMakerWarningAndUsageIdentity(t *testing.T) {
 
 type divisionUsageHost struct {
 	usageHost
-	value palapi.AppUsage
+	value heyaapi.AppUsage
 	err   error
 }
 
-func (h *divisionUsageHost) Read(done func(palapi.AppUsage, error)) { done(h.value, h.err) }
+func (h *divisionUsageHost) Read(done func(heyaapi.AppUsage, error)) { done(h.value, h.err) }
 
 func TestDivisionShowsCheckSuggestion(t *testing.T) {
 	api := agentsFixture()
 	page := &api.agentsData().page
 	pick := *page.Team.Hand["check"].Primary.Pick
-	page.Team.Hand["check"] = palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "self"}}
-	page.CheckSuggestion = &palapi.CheckSuggestion{Pick: pick, Label: "Kimi", Reason: "写的代码会请另一家检查"}
+	page.Team.Hand["check"] = heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "self"}}
+	page.CheckSuggestion = &heyaapi.CheckSuggestion{Pick: pick, Label: "Kimi", Reason: "写的代码会请另一家检查"}
 	h, tt := readyAgents(t, api)
 	showAgentSegment(h.a, tt, agentSegDivision)
 	for _, text := range []string{"让 Kimi 做完把关？", "写的代码会请另一家检查", "好", "不用"} {

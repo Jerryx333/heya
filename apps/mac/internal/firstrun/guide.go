@@ -1,7 +1,7 @@
-// Package firstrun is the guide Heya shows on a Mac new to pal: it
+// Package firstrun is the guide Heya shows on a Mac new to heya: it
 // installs herdr-core and the agent (Claude Code or Codex) with their own
 // installers, has the agent signed in with the friend's own plan, and starts
-// pal from the engine inside Heya.app; then Heya pairs as always. Only an
+// heya from the engine inside Heya.app; then Heya pairs as always. Only an
 // app that carries an engine shows it, so a build for the owner's checkout
 // never does.
 package firstrun
@@ -11,7 +11,7 @@ import (
 	"encoding/json"
 	"net"
 	"os"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/heyacli"
 )
 
 // Agent is what does the work.
@@ -76,7 +76,7 @@ func (a Agent) Tool() Tool {
 type Step int
 
 const (
-	// Move: Heya runs from its disk image or Downloads. pal will be started
+	// Move: Heya runs from its disk image or Downloads. heya will be started
 	// from inside it, so it has to sit in Applications first.
 	Move Step = iota
 	Choose
@@ -108,10 +108,10 @@ type Snapshot struct {
 	// AsksCode, that it waits for a code from that page.
 	LoginURL string
 	AsksCode bool
-	// Fixed is the agent pal's config names once there is one (a guide left
-	// halfway, or this one past `pal init`): pal runs that one, so the guide
+	// Fixed is the agent heya's config names once there is one (a guide left
+	// halfway, or this one past `heya init`): heya runs that one, so the guide
 	// keeps to it (codex-sol: choosing the other would install and sign
-	// in one agent while pal ran the first). FixedAPI: that config has a
+	// in one agent while heya ran the first). FixedAPI: that config has a
 	// relay's or a maker's API, so the guide keeps to that too.
 	Fixed    Agent
 	FixedAPI bool
@@ -121,17 +121,17 @@ type Snapshot struct {
 	Via string
 	// Free: this run is on a free source (free.go), whose app the page
 	// says is there (FreeApp) and signed in (FreeSigned); Trying while its
-	// real task runs. FixedFree: pal's config is on one already.
+	// real task runs. FixedFree: heya's config is on one already.
 	Free, FreeApp, FreeSigned, Trying, FixedFree bool
 }
 
 // Options are what tests replace.
 type Options struct {
-	Where palcli.Where
-	// Path is PATH for every command; "" is pal's own for a new Mac:
+	Where heyacli.Where
+	// Path is PATH for every command; "" is heya's own for a new Mac:
 	// ~/.local/bin, where the installers put things, then the system's.
 	Path string
-	// Poll is the wait between sign-in checks (0: 2 s); Wait how long pal
+	// Poll is the wait between sign-in checks (0: 2 s); Wait how long heya
 	// may take to answer once started (0: 90 s).
 	Poll, Wait time.Duration
 	// Again is the wait before an installer that failed on the network is
@@ -156,7 +156,7 @@ type Options struct {
 	// OpenAgy opens the interactive login in Terminal with a resolved CLI and working directory.
 	OpenAgy func(bin, dir string) error
 	// OnChange runs after every change, from any goroutine; OnDone once
-	// pal answers, for the app to pair.
+	// heya answers, for the app to pair.
 	OnChange, OnDone func()
 }
 
@@ -178,7 +178,7 @@ type Guide struct {
 	tokenSeen bool       // Claude answered with it (signedInHere)
 
 	loginOnce sync.Once
-	userDirs  []string // the user's PATH past pal's own (loginDirs)
+	userDirs  []string // the user's PATH past heya's own (loginDirs)
 }
 
 // New makes a guide; Begin starts it.
@@ -205,16 +205,16 @@ func New(o Options) *Guide {
 	return &Guide{o: o, home: home, snap: Snapshot{Have: map[string]bool{}, Signed: map[Agent]bool{}}}
 }
 
-// Needed: Heya carries an engine and pal is not set up here (no config, or
+// Needed: Heya carries an engine and heya is not set up here (no config, or
 // no LaunchAgent to start it), or it is on a free source whose real task has
-// not passed yet (: pal free probe leaves ~/.pal/free/probe-ok).
-func Needed(w palcli.Where) bool {
+// not passed yet (: heya free probe leaves ~/.heya/free/probe-ok).
+func Needed(w heyacli.Where) bool {
 	if _, ok := w.Bundled(); !ok {
 		return false
 	}
 	home := w.HomeDir()
-	return !exists(configPath(home)) || !exists(palcli.DaemonPlist(home)) ||
-		configFree(home) && !exists(filepath.Join(home, ".pal", "free", "probe-ok"))
+	return !exists(configPath(home)) || !exists(heyacli.DaemonPlist(home)) ||
+		configFree(home) && !exists(filepath.Join(home, ".heya", "free", "probe-ok"))
 }
 
 // Snapshot is the guide now.
@@ -237,13 +237,13 @@ func (g *Guide) Snapshot() Snapshot {
 }
 
 // Begin looks at the Mac: where Heya runs from, what is installed and
-// signed in, and an agent pal's config already names (a guide left halfway).
+// signed in, and an agent heya's config already names (a guide left halfway).
 func (g *Guide) Begin(ctx context.Context) {
 	if !placed(g.o.Where.Program(), g.home) {
 		g.update(func(s *Snapshot) { s.Step = Move })
 		return
 	}
-	// pal's own folders now; the user's PATH (a login shell, slower) below.
+	// heya's own folders now; the user's PATH (a login shell, slower) below.
 	g.update(func(s *Snapshot) {
 		s.Step = Choose
 		for _, tool := range []Tool{HerdrCore, ClaudeCode, CodexCLI, AgyCLI} {
@@ -273,13 +273,13 @@ func (g *Guide) Begin(ctx context.Context) {
 	}()
 }
 
-// Choose sets the agent and runs the rest: install, sign in, start pal.
-// Not another than the one pal is set up for (Fixed); set up with an API
-// (FixedAPI), it starts pal without a sign-in.
+// Choose sets the agent and runs the rest: install, sign in, start heya.
+// Not another than the one heya is set up for (Fixed); set up with an API
+// (FixedAPI), it starts heya without a sign-in.
 func (g *Guide) Choose(ctx context.Context, agent Agent) { g.choose(ctx, agent, nil, false) }
 
 // ChooseAPI sets the agent to use a relay or a maker's API instead of a
-// sign-in, and runs the rest: try them, install, start pal with them.
+// sign-in, and runs the rest: try them, install, start heya with them.
 func (g *Guide) ChooseAPI(ctx context.Context, c APIChoice) { g.choose(ctx, c.Agent, &c, false) }
 
 func (g *Guide) choose(ctx context.Context, agent Agent, c *APIChoice, free bool) {
@@ -291,7 +291,7 @@ func (g *Guide) choose(ctx context.Context, agent Agent, c *APIChoice, free bool
 	free = free || g.snap.FixedFree
 	api := c != nil || g.snap.FixedAPI && !free
 	if g.snap.FixedAPI {
-		c = nil // pal has its address and key already
+		c = nil // heya has its address and key already
 	}
 	run, cancel := context.WithCancel(ctx)
 	g.running, g.cancel, g.choice = true, cancel, c
@@ -350,7 +350,7 @@ func (g *Guide) flow(ctx context.Context, agent Agent, c *APIChoice, api, free b
 	g.mu.Lock()
 	g.running, g.cancel, g.answer = false, nil, nil
 	if err == nil {
-		g.choice = nil // the key is pal's now
+		g.choice = nil // the key is heya's now
 	}
 	g.mu.Unlock()
 	g.update(func(s *Snapshot) {
@@ -465,8 +465,8 @@ func (g *Guide) tooOld(ctx context.Context, tool Tool) (version, path string, ol
 	return version, path, version != "" && !atLeast(version, floor)
 }
 
-// find is where a tool is: herdr-core exactly where pal's config names it,
-// the agent on pal's PATH or, installed by the user, on theirs (loginpath.go).
+// find is where a tool is: herdr-core exactly where heya's config names it,
+// the agent on heya's PATH or, installed by the user, on theirs (loginpath.go).
 func (g *Guide) find(tool Tool) string {
 	if tool.Name == HerdrCore.Name {
 		return g.findIn(tool, []string{filepath.Join(g.home, ".local", "bin")})
@@ -487,7 +487,7 @@ func (g *Guide) findIn(tool Tool, dirs []string) string {
 	return ""
 }
 
-// start writes pal's config (unless one is there) and starts pal from the
+// start writes heya's config (unless one is there) and starts heya from the
 // engine in this app, so the LaunchAgent points into it. A config already
 // there is never changed, and must name the agent chosen, and the API (set,
 // whose key goes on standard input) or the sign-in.
@@ -532,8 +532,8 @@ func (g *Guide) start(ctx context.Context, agent Agent, set *apiSetup, api, free
 	case hasAPI != api:
 		return locales.NewError("firstrunExistingSubscription")
 	}
-	// Its closing check counts pal.db, which only the started daemon makes:
-	// its exit says little here, pal answering does.
+	// Its closing check counts heya.db, which only the started daemon makes:
+	// its exit says little here, heya answering does.
 	setupErr := g.run(ctx, g.command(engine.Node, engine.CLI(), "setup", "--start"), g.line)
 	port := configPort(g.home)
 	for deadline := time.Now().Add(g.o.Wait); !listening(port); {
@@ -571,9 +571,9 @@ func placed(program, home string) bool {
 	return strings.HasPrefix(program, "/Applications/") || strings.HasPrefix(program, filepath.Join(home, "Applications")+"/")
 }
 
-func configPath(home string) string { return filepath.Join(home, ".pal", "config.json") }
+func configPath(home string) string { return filepath.Join(home, ".heya", "config.json") }
 
-type palConfig struct {
+type heyaConfig struct {
 	Agent *struct {
 		Kind    string `json:"kind"`
 		Account string `json:"account"`
@@ -587,15 +587,15 @@ type palConfig struct {
 	} `json:"app"`
 }
 
-func readConfig(home string) palConfig {
-	var config palConfig
+func readConfig(home string) heyaConfig {
+	var config heyaConfig
 	if data, err := os.ReadFile(configPath(home)); err == nil {
 		_ = json.Unmarshal(data, &config)
 	}
 	return config
 }
 
-// configAgent is the agent pal's config names, "" without one.
+// configAgent is the agent heya's config names, "" without one.
 func configAgent(home string) Agent {
 	if config := readConfig(home); config.Agent != nil && (config.Agent.Kind == string(Claude) || config.Agent.Kind == string(Codex) || config.Agent.Kind == string(Agy)) {
 		return Agent(config.Agent.Kind)
@@ -603,14 +603,14 @@ func configAgent(home string) Agent {
 	return ""
 }
 
-// configAPI: pal's config gives the agent a relay's or a maker's API: its
+// configAPI: heya's config gives the agent a relay's or a maker's API: its
 // account (agent.account) is an api one.
 func configAPI(home string) bool {
 	config := readConfig(home)
 	return config.Agent != nil && config.Agent.Account != "" && config.Accounts[config.Agent.Account].Kind == "api"
 }
 
-// configPort is where pal answers Heya: the config's app.port, else 8790.
+// configPort is where heya answers Heya: the config's app.port, else 8790.
 func configPort(home string) int {
 	if config := readConfig(home); config.App != nil && config.App.Port > 0 && config.App.Port < 65536 {
 		return config.App.Port

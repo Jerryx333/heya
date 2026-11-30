@@ -101,7 +101,7 @@ export class ReviewRunner {
           : '可能是网页接口改了，需要更新读取插件';
         content = `ChatGPT 已经 ${days} 天没收到对话记录（${recent}，${reason}）。ChatGPT 的记录在服务器上，晚点收也不会丢；${advice}。`;
       } else {
-        const advice = category === 'unreachable' ? '请让它开机联网或检查 SSH' : category === 'timeout' ? '请检查网络或 SSH 是否很慢' : '请运行 pal review collect 看看';
+        const advice = category === 'unreachable' ? '请让它开机联网或检查 SSH' : category === 'timeout' ? '请检查网络或 SSH 是否很慢' : '请运行 heya review collect 看看';
         content = `${source.name} 已经 ${days} 天没收到工作记录（${recent}，${reason}）。Claude Code 的记录只留 30 天，${advice}。`;
       }
       send(source.name, latest, days, content);

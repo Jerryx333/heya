@@ -8,8 +8,8 @@ import { BorrowDesk, borrowForTask, OUTPUT_MAX, readable } from '../src/computer
 import { buildGuard } from '../src/agent/guard.ts';
 
 function setup(t: TestContext, rules: { id: string; tool: string; command?: string }[] = []) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-borrow-'));
-  const store = new Store(join(dir, 'pal.db'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-borrow-'));
+  const store = new Store(join(dir, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
   const ran: string[][] = [];
@@ -53,10 +53,10 @@ test('what this computer\'s guard asks about waits for the owner\'s card on the 
 test('files: ordinary files need no card unless guarded, only a small single file under home, never a private place', async t => {
   const { dir, store, desk, task } = setup(t);
   mkdirSync(join(dir, 'docs')); writeFileSync(join(dir, 'docs', 'a.txt'), 'hello');
-  const outside = mkdtempSync(join(tmpdir(), 'pal-borrow-outside-'));
+  const outside = mkdtempSync(join(tmpdir(), 'heya-borrow-outside-'));
   t.after(() => rmSync(outside, { recursive: true, force: true }));
   writeFileSync(join(outside, 'a.txt'), 'outside');
-  const privatePaths = ['.ssh', '.pal', '.gnupg', 'Library/Keychains', '.config/op', 'Library/Application Support/1Password'];
+  const privatePaths = ['.ssh', '.heya', '.gnupg', 'Library/Keychains', '.config/op', 'Library/Application Support/1Password'];
   for (const path of privatePaths) {
     mkdirSync(join(dir, path), { recursive: true }); writeFileSync(join(dir, path, 'private.txt'), 'private');
   }

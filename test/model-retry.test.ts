@@ -5,7 +5,7 @@ import { rememberSecret } from '../src/security/redact.ts';
 
 const secret = 'fake-model-retry-key-481';
 rememberSecret(secret);
-const model = realProvider({ provider: 'openai-completions', modelId: 'offline', baseUrl: 'https://example.invalid', apiKeyEnv: 'PAL_TEST_KEY', reasoning: false, contextWindow: 1000, maxTokens: 100 }, secret).getModels()[0];
+const model = realProvider({ provider: 'openai-completions', modelId: 'offline', baseUrl: 'https://example.invalid', apiKeyEnv: 'HEYA_TEST_KEY', reasoning: false, contextWindow: 1000, maxTokens: 100 }, secret).getModels()[0];
 type Streams = Parameters<typeof protectedStreams>[0];
 type Message = Awaited<ReturnType<Streams['streamSimple']>['result'] extends () => infer R ? R : never>;
 const message = (error?: string, text = ''): Message => ({ role: 'assistant', content: text ? [{ type: 'text', text }] : [], api: model.api, provider: model.provider, model: model.id, stopReason: error ? 'error' : 'stop', ...(error ? { errorMessage: error } : {}), timestamp: Date.now(), usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } });
@@ -194,7 +194,7 @@ test('H8 total deadline bounds a stalled stream and external abort ends backoff 
   controller.abort();
   assert.equal((await output.result()).stopReason, 'error');
 });
-test('H8 default backoff is 1s then 4s and injected clock stops retries beyond budget', { skip: process.env.PAL_TEST_HEAVY === '1' ? false : 'PAL_TEST_HEAVY=1: real 1s + 4s production backoff', }, async () => {
+test('H8 default backoff is 1s then 4s and injected clock stops retries beyond budget', { skip: process.env.HEYA_TEST_HEAVY === '1' ? false : 'HEYA_TEST_HEAVY=1: real 1s + 4s production backoff', }, async () => {
   const times: number[] = [];
   const streams = protectedStreams({ stream: () => { throw new Error('timeout'); }, streamSimple: () => { times.push(Date.now()); if (times.length < 3) throw new Error('timeout'); return fake(message()); } });
   assert.equal((await streams.streamSimple(model, context).result()).stopReason, 'stop');

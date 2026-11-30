@@ -1,25 +1,25 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // newTaskLock is the new task's lock: one switch that keeps the task to
 // the currently-selected seat's maker (vendor) alone. While it is on, the box
-// asks no model for grey text, there is no Dispatch chip, and pal hands jobs to
+// asks no model for grey text, there is no Dispatch chip, and heya hands jobs to
 // that maker's seats alone (从一个一个勾
 // 厂商改成只锁当前选的模型).
 type newTaskLock struct {
 	on      bool
-	options *palapi.TaskLockOptions
+	options *heyaapi.TaskLockOptions
 	err     string
 	loading bool
 }
@@ -39,7 +39,7 @@ func (a *App) seatMaker(seat string) (maker, label string) {
 }
 
 // lockSeat is the seat a lock keeps the new task to: the one chosen, or for
-// Default the one pal leads it from, the Main chat's (老板 「我怎么没法选择
+// Default the one heya leads it from, the Main chat's (老板 「我怎么没法选择
 // 其他厂商？」: Default read Opus 5.5, yet the lock said to choose a model first).
 func (a *App) lockSeat(snapshot appstate.Snapshot) string {
 	seat, _ := a.modelSeat(snapshot)
@@ -57,7 +57,7 @@ func (a *App) setSeat(name string) {
 	}
 }
 
-// loadLockOptions asks pal once what a task can be locked to.
+// loadLockOptions asks heya once what a task can be locked to.
 func (a *App) loadLockOptions() {
 	if a.lock.options != nil {
 		return
@@ -65,8 +65,8 @@ func (a *App) loadLockOptions() {
 	a.fetchLockOptions()
 }
 
-// fetchLockOptions asks pal again even when options are cached, so a lock
-// switched on shows the notice pal serves now, not the one from app start.
+// fetchLockOptions asks heya again even when options are cached, so a lock
+// switched on shows the notice heya serves now, not the one from app start.
 func (a *App) fetchLockOptions() {
 	if a.lock.loading || a.state == nil {
 		return
@@ -137,7 +137,7 @@ func (a *App) lockChip(c *ui.Context, snapshot appstate.Snapshot) {
 	}
 }
 
-// lockArea is the new-task lock UI in one place: it asks pal what a task
+// lockArea is the new-task lock UI in one place: it asks heya what a task
 // may be locked to (so the Lock chip never sits on "Loading…"), then shows what
 // a lock cannot stop.
 func (a *App) lockArea(c *ui.Context) {
@@ -165,7 +165,7 @@ func (a *App) lockNoticeView(c *ui.Context) {
 // lockRequest puts the lock on a new task's request; false, with why, when
 // it cannot start yet. A locked task keeps to the selected seat's maker, led
 // from that seat, and hands jobs to no other maker.
-func (a *App) lockRequest(request *palapi.CreateTaskRequest, snapshot appstate.Snapshot) bool {
+func (a *App) lockRequest(request *heyaapi.CreateTaskRequest, snapshot appstate.Snapshot) bool {
 	if !a.lock.on {
 		return true
 	}
@@ -178,13 +178,13 @@ func (a *App) lockRequest(request *palapi.CreateTaskRequest, snapshot appstate.S
 		a.setTaskFormErr("l10n:taskLockNoMaker")
 		return false
 	}
-	request.Lock = &palapi.TaskLock{Makers: []string{maker}}
+	request.Lock = &heyaapi.TaskLock{Makers: []string{maker}}
 	request.Seat, request.Allow = seat, nil
 	return true
 }
 
 // lockedChip marks a locked task in its box's bar.
-func lockedChip(c *ui.Context, task palapi.Task) {
+func lockedChip(c *ui.Context, task heyaapi.Task) {
 	if task.Locked != nil {
 		fixedChip(c, kit.IconLock, locales.TaskLockLocked(strings.Join(task.Locked.Makers, "+")), false)
 	}

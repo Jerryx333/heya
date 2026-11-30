@@ -7,10 +7,10 @@ class SigningStringsTest {
     private val nonce = "AbCdEfGhIjKlMnOpQrStUv"
     private val emptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
-    @Test fun palAppV1MatchesIosOpenSslFixtureByteForByte() {
+    @Test fun heyaAppV1MatchesIosOpenSslFixtureByteForByte() {
         // apps/ios/Tests/TestSupport.swift:16 Fixture.opensslSigningString，原文完整保留。
-        val expected = "pal-app-v1\nGET\n/api/history?before=120&limit=50\n1792690000000\nAbCdEfGhIjKlMnOpQrStUv\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        assertContentEquals(expected.toByteArray(), SigningStrings.pal("get", "/api/history?before=120&limit=50", ts, nonce))
+        val expected = "heya-app-v1\nGET\n/api/history?before=120&limit=50\n1792690000000\nAbCdEfGhIjKlMnOpQrStUv\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        assertContentEquals(expected.toByteArray(), SigningStrings.heya("get", "/api/history?before=120&limit=50", ts, nonce))
     }
 
     @Test fun heyaCloudV1MatchesIosHostsSampleByteForByte() {
@@ -19,7 +19,7 @@ class SigningStringsTest {
         assertContentEquals(expected.toByteArray(), SigningStrings.cloud("cn", "GET", "/v1/hosts", ts, nonce))
         assertFalse(SigningStrings.cloud("cn", "GET", "/v1/hosts", ts, nonce)
             .contentEquals(SigningStrings.cloud("intl", "GET", "/v1/hosts", ts, nonce)))
-        // CloudClient.swift:139 保留 method 原值，不套用 pal 的 uppercased。
+        // CloudClient.swift:139 保留 method 原值，不套用 heya 的 uppercased。
         assertContentEquals(expected.replace("\nGET\n", "\nget\n").toByteArray(), SigningStrings.cloud("cn", "get", "/v1/hosts", ts, nonce))
     }
 
@@ -32,8 +32,8 @@ class SigningStringsTest {
 
     @Test fun bodyAndRawQueryAreNotReencodedAndNoTrailingNewline() {
         // SigningTests.swift:65 的 POST 正文签名结构；固定 {} 的 SHA-256。
-        val expected = "pal-app-v1\nPOST\n/api/messages?x=%2f&x=1\n$ts\n$nonce\n44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
-        assertContentEquals(expected.toByteArray(), SigningStrings.pal("POST", "/api/messages?x=%2f&x=1", ts, nonce, "{}".toByteArray()))
+        val expected = "heya-app-v1\nPOST\n/api/messages?x=%2f&x=1\n$ts\n$nonce\n44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        assertContentEquals(expected.toByteArray(), SigningStrings.heya("POST", "/api/messages?x=%2f&x=1", ts, nonce, "{}".toByteArray()))
         assertFails { SigningStrings.challenge("cn\nintl", "n") }
     }
 }

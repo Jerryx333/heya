@@ -17,12 +17,12 @@ import { AppChannel } from '../src/channels/app/index.ts';
 import { fingerprint } from '../src/channels/app/auth.ts';
 import { call, deviceKey, signedHeaders } from './app-helpers.ts';
 
-const testHome = mkdtempSync(join(tmpdir(), 'pal-today-tests-')), previousHome = process.env.PAL_HOME;
+const testHome = mkdtempSync(join(tmpdir(), 'heya-today-tests-')), previousHome = process.env.HEYA_HOME;
 const previousAiwState = process.env.AIW_STATE;
-process.env.PAL_HOME = testHome;
+process.env.HEYA_HOME = testHome;
 process.env.AIW_STATE = join(testHome, 'missing-aiw');
 after(() => {
-  if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome;
+  if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome;
   if (previousAiwState === undefined) delete process.env.AIW_STATE; else process.env.AIW_STATE = previousAiwState;
   rmSync(testHome, { recursive: true, force: true });
 });
@@ -166,14 +166,14 @@ test('今天轮：Codex 明确终止、打断、重复开始、失活冻结和�
 });
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-today-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-today-')), store = new Store(join(home, 'heya.db'));
   const aiwState = join(home, 'aiw', 'state'); mkdirSync(join(aiwState, 'inflight'), { recursive: true });
   writeFileSync(join(home, 'aiw', 'seats.json'), JSON.stringify({ seats: { codex: { label: 'Codex · sol' }, tiny: { label: 'Tiny · small' } } }));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   let n = 0;
   const session = (id: string, logical = 'task:1', kind = 'codex', lines: unknown[] = []) => {
     n++;
-    const s = store.createAgentSession({ logical, kind, agentName: `pal-test${n}`, cwd: home, tokenHash: String(n).padStart(64, '0') }, FROM - 3600_000);
+    const s = store.createAgentSession({ logical, kind, agentName: `heya-test${n}`, cwd: home, tokenHash: String(n).padStart(64, '0') }, FROM - 3600_000);
     const path = join(home, `${id}.jsonl`);
     writeFileSync(path, lines.map(l => JSON.stringify(l) + '\n').join(''));
     store.updateAgentSessionIds(s.id, { sessionId: id }); store.setAgentTranscript(s.id, path);
@@ -243,10 +243,10 @@ test('今天路由：未配置 aiwState 也定位安装账本，环境和显式�
   const installA = join(f.home, 'install-a');
   mkdirSync(join(installA, 'bin'), { recursive: true }); mkdirSync(join(installA, 'state'));
   writeFileSync(join(installA, 'bin', 'aiw'), ''); writeFileSync(join(installA, 'seats.json'), '{}');
-  const oldState = process.env.AIW_STATE, oldBin = process.env.PAL_AIW_BIN;
+  const oldState = process.env.AIW_STATE, oldBin = process.env.HEYA_AIW_BIN;
   try {
     for (const mode of ['config', 'program', 'different-install', 'env', 'explicit']) {
-      process.env.PAL_AIW_BIN = mode === 'config' ? join(f.home, 'missing-bin')
+      process.env.HEYA_AIW_BIN = mode === 'config' ? join(f.home, 'missing-bin')
         : join(mode === 'env' || mode === 'explicit' ? installA : aiwRoot, 'bin', 'aiw');
       if (mode === 'config' || mode === 'program' || mode === 'different-install') delete process.env.AIW_STATE;
       else process.env.AIW_STATE = mode === 'env' ? f.aiwState : join(f.home, 'wrong');
@@ -255,7 +255,7 @@ test('今天路由：未配置 aiwState 也定位安装账本，环境和显式�
       const resolved = todayAiwState({ aiwConfig: selectedConfig, app: { aiwState: explicitState } }, f.home);
       // 安装定位会解开符号链接（macOS 的 /tmp → /private/tmp），按真实路径比。
       assert.equal(resolved && realpathSync(resolved), realpathSync(f.aiwState), mode);
-      assert.equal(resolved, seatHealthSource(explicitState, { aiwConfig: selectedConfig, aiwBin: process.env.PAL_AIW_BIN }).stateDir);
+      assert.equal(resolved, seatHealthSource(explicitState, { aiwConfig: selectedConfig, aiwBin: process.env.HEYA_AIW_BIN }).stateDir);
       const app = new AppChannel({ store: f.store, config: { port: 0 }, now: () => window().to, log: () => {},
         ...(selectedConfig ? { aiwConfig: { path: selectedConfig, home: f.home } } : {}),
         ...(mode === 'explicit' ? { aiwState: f.aiwState } : {}) });
@@ -267,7 +267,7 @@ test('今天路由：未配置 aiwState 也定位安装账本，环境和显式�
     }
   } finally {
     if (oldState === undefined) delete process.env.AIW_STATE; else process.env.AIW_STATE = oldState;
-    if (oldBin === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = oldBin;
+    if (oldBin === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = oldBin;
   }
 });
 
@@ -289,7 +289,7 @@ test('今天账本：plannedSeats 没有 app 配置也读运行时账本，App �
   assert.equal(view?.complete, true); assert.equal(JSON.stringify(config), before);
 });
 
-test('今天来源：空 PAL_HOME 只有 Heya；读不到与原生会话显式不完整', async t => {
+test('今天来源：空 HEYA_HOME 只有 Heya；读不到与原生会话显式不完整', async t => {
   const f = fixture(t), reader = new TodayReader();
   let source = await reader.read({ aiwState: join(f.home, 'missing') }, window());
   let view = mergeDays([machineDay(source, window())]);
@@ -300,7 +300,7 @@ test('今天来源：空 PAL_HOME 只有 Heya；读不到与原生会话显式�
   assert.equal(view.complete, false); assert.ok(view.issues.includes('unsupported-session'));
 });
 
-test('今天来源：两个 PAL_HOME 共用账本；轮换和主聊天都在索引；镜像审批不算', async t => {
+test('今天来源：两个 HEYA_HOME 共用账本；轮换和主聊天都在索引；镜像审批不算', async t => {
   const a = fixture(t), b = fixture(t);
   const first = a.session(SID[0], 'task:1', 'codex', [event('task_started', -60), event('task_complete', 120)]);
   a.store.setAgentSessionStatus(first.row, 'ended', FROM + 120_000);

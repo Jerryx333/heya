@@ -30,8 +30,8 @@ function status(fields: Partial<ComputerStatus>): ComputerStatus {
 
 // A (busy, where the owner works) and B (idle), inbox to inbox, with A's mover.
 function setup(t: TestContext) {
-  const dirs = [mkdtempSync(join(tmpdir(), 'pal-mv-a-')), mkdtempSync(join(tmpdir(), 'pal-mv-b-'))];
-  const [a, b] = dirs.map(dir => new Store(join(dir, 'pal.db'))) as [Store, Store];
+  const dirs = [mkdtempSync(join(tmpdir(), 'heya-mv-a-')), mkdtempSync(join(tmpdir(), 'heya-mv-b-'))];
+  const [a, b] = dirs.map(dir => new Store(join(dir, 'heya.db'))) as [Store, Store];
   for (const store of [a, b]) store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { a.close(); b.close(); for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
   let now = 10_000_000;
@@ -40,9 +40,9 @@ function setup(t: TestContext) {
   let reachable = true;
   const base = { now: clock, kinds: ['claude', 'codex'], log: () => {}, outlet: () => 'app', policy: () => buildGuard({}, [], 60_000) };
   let ha: Handoff, hb: Handoff;
-  ha = new Handoff({ ...base, store: a, palHome: dirs[0]!, taskDir: () => join(dirs[0]!, 'tasks'), poke: () => {}, taskAction: async () => {},
+  ha = new Handoff({ ...base, store: a, heyaHome: dirs[0]!, taskDir: () => join(dirs[0]!, 'tasks'), poke: () => {}, taskAction: async () => {},
     send: async (_p, envelopes) => { if (!reachable) throw new Error('down'); return (hb.inbox('A', { envelopes }).body as { stored: string[] }).stored; } });
-  hb = new Handoff({ ...base, store: b, palHome: dirs[1]!, taskDir: () => join(dirs[1]!, 'tasks'), poke: () => {},
+  hb = new Handoff({ ...base, store: b, heyaHome: dirs[1]!, taskDir: () => join(dirs[1]!, 'tasks'), poke: () => {},
     taskAction: async (id, action) => { actions.push([id, action]); if (action === 'close') b.setAgentTaskStatus(id, 'closed', now); },
     send: async (_p, envelopes) => (ha.inbox('B', { envelopes }).body as { stored: string[] }).stored });
   b.taskReportRelays.add(hb.relay.bind(hb));
@@ -57,12 +57,12 @@ function setup(t: TestContext) {
     down: () => { reachable = false; rows = rows.map(row => ({ id: row.id, name: row.name, mode: row.mode, lastOk: now, error: 'unreachable' })); },
     forgetReadings: (missing = false) => { rows = missing ? [] : [{ id: 'B', name: 'mac-b', mode: 'peer' }]; },
     up: () => { reachable = true; rows = [{ id: 'B', name: 'mac-b', mode: 'peer', reading: { status: status({}), receivedAt: now }, lastOk: now }]; },
-    // B runs a pal that takes start-exact.
+    // B runs a heya that takes start-exact.
     exactB: () => { rows = rows.map(row => row.reading ? { ...row, reading: { ...row.reading, status: { ...row.reading.status, features: ['exact-model-v1'] } } } : row); } };
 }
 
 function localTask(a: Store, now = 10_000_000) {
-  const task = a.createAgentTask({ title: '整理周报', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '[pal 任务 #1] 把周报整理好', now);
+  const task = a.createAgentTask({ title: '整理周报', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '[heya 任务 #1] 把周报整理好', now);
   a.prepare("UPDATE agent_requests SET status='answered' WHERE logical='task:1'").run();
   a.prepare("UPDATE agent_tasks SET status='idle' WHERE id=?").run(task.id);
   setTaskPlan(a.db, task.id, ['收数据', '写报告'], now);
@@ -140,7 +140,7 @@ test('owner authorization survives moving a task after its owner turn ended', as
   ha.forward(a.agentTask(task.id)!); await settle();
   const hosted = b.openAgentTasks().find(row => row.via === 'peer')!;
   assert.equal(taskOwnerDispatch(b, hosted.id), true);
-  // Its resume point is pal's words, not the owner's: no turn there to start tasks on (ledger.ts cause).
+  // Its resume point is heya's words, not the owner's: no turn there to start tasks on (ledger.ts cause).
   assert.equal(b.agentTaskOwnerSpoke(hosted.id), false);
 });
 
@@ -352,7 +352,7 @@ test('tasks on the same silent computer share the observed outage, even if its d
   assert.equal(notices().length, 2);
 });
 
-// codex-sol second review (/Users/example/.pal/agent/tasks/762/review-P5.out).
+// codex-sol second review (/Users/example/.heya/agent/tasks/762/review-P5.out).
 test('review P5-2 and 3: a stop is true only once the copy closed; a start barred by a stop never starts', async t => {
   const { a, b, ha, hb, mover, settle, hostedOn } = setup(t);
   const task = localTask(a);
@@ -412,7 +412,7 @@ test('review P5-6: one task that cannot start does not hold another task\'s enve
   assert.ok((r.body as { stored: string[] }).stored.includes('good'));
 });
 
-// codex-sol third review (/Users/example/.pal/agent/tasks/762/review-P6.out).
+// codex-sol third review (/Users/example/.heya/agent/tasks/762/review-P6.out).
 test('review P6-4: words the other computer took but never reported done go along; ones it did stay behind', async t => {
   const { a, b, ha, mover, settle } = setup(t);
   const task = localTask(a);
@@ -456,15 +456,15 @@ test('review P6-2 and 3: no rules to send, nothing goes; a database from before 
   const task = localTask(a);
   (mover as unknown as { deps: { policy: () => undefined } }).deps.policy = () => undefined;
   assert.deepEqual(await mover.move(task.id, 'mac-b', false), { ok: false, error: 'rules' });
-  const dir = mkdtempSync(join(tmpdir(), 'pal-mv-old-'));
-  const old = new Store(join(dir, 'pal.db'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-mv-old-'));
+  const old = new Store(join(dir, 'heya.db'));
   t.after(() => { old.close(); rmSync(dir, { recursive: true, force: true }); });
   old.db.exec('CREATE TABLE computer_hosted (task INTEGER PRIMARY KEY, origin TEXT NOT NULL, originTask INTEGER NOT NULL, epoch INTEGER NOT NULL, sent TEXT, at INTEGER NOT NULL, stateSeq INTEGER NOT NULL DEFAULT 0, UNIQUE(origin, originTask))');
-  const h = new Handoff({ store: old, now: () => 1, kinds: ['claude'], log: () => {}, outlet: () => 'app', palHome: dir, taskDir: () => dir, poke: () => {}, taskAction: async () => {}, send: async () => [] });
+  const h = new Handoff({ store: old, now: () => 1, kinds: ['claude'], log: () => {}, outlet: () => 'app', heyaHome: dir, taskDir: () => dir, poke: () => {}, taskAction: async () => {}, send: async () => [] });
   assert.equal(h.policyFor('task:1'), undefined);
 });
 
-// codex-sol fourth review (/Users/example/.pal/agent/tasks/762/review-P7.out).
+// codex-sol fourth review (/Users/example/.heya/agent/tasks/762/review-P7.out).
 test('review P7-1: words one computer never reported done still go along after it moved on twice', async t => {
   const { a, ha, mover, settle } = setup(t);
   const task = localTask(a);
@@ -497,7 +497,7 @@ for (const how of ['owner', 'placed'] as const) test(`a task moved before its fi
   mkdirSync(a.inboxDir, { recursive: true });
   const name = '0123456789abcdef0123456789abcdef', image = join(a.inboxDir, name);
   writeFileSync(image, 'png-bytes');
-  const words = `[pal 任务 #1] 分析一下\n${'说明'.repeat(3100)}\n\n[老板发来的图片] ${image}`;
+  const words = `[heya 任务 #1] 分析一下\n${'说明'.repeat(3100)}\n\n[老板发来的图片] ${image}`;
   const task = a.createAgentTask({ title: '分析一下', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app' }, () => words, 10_000_000);
   a.prepare("UPDATE agent_tasks SET status='idle' WHERE id=?").run(task.id);
   if (how === 'owner') assert.equal((await mover.move(task.id, 'mac-b', true)).ok, true);
@@ -514,7 +514,7 @@ for (const how of ['owner', 'placed'] as const) test(`a task moved before its fi
 
 test('a computer refusing a task moved before its first turn gives back its whole first words, not a clipped resume point', async t => {
   const { a, ha, mover } = setup(t);
-  const words = `[pal 任务 #1] 分析一下\n${'说明'.repeat(3100)}\n\n[老板发来的图片] /tmp/inbox/x`;
+  const words = `[heya 任务 #1] 分析一下\n${'说明'.repeat(3100)}\n\n[老板发来的图片] /tmp/inbox/x`;
   const task = a.createAgentTask({ title: '分析一下', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app' }, () => words, 10_000_000);
   a.prepare("UPDATE agent_tasks SET status='idle' WHERE id=?").run(task.id);
   assert.equal((await mover.move(task.id, 'mac-b', true)).ok, true);
@@ -526,7 +526,7 @@ test('a computer refusing a task moved before its first turn gives back its whol
   assert.equal(queued[0]!.content, words);
 });
 
-test('有模型合同的任务不搬到旧版 pal：那台接不了 start-exact，会一声不响地丢掉', async t => {
+test('有模型合同的任务不搬到旧版 heya：那台接不了 start-exact，会一声不响地丢掉', async t => {
   const { a, mover } = setup(t);
   const task = localTask(a);
   a.prepare('UPDATE agent_tasks SET selection=? WHERE id=?').run(JSON.stringify({ model: { ns: 'anthropic', id: 'claude-opus-5-5' }, effort: 'medium' }), task.id);

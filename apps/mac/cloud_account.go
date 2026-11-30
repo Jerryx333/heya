@@ -6,21 +6,21 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/locales"
 	"runtime"
 	"slices"
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/heyacli"
 )
 
 // The Heya cloud account (heya-relay docs/design/cloud-account.md
-// §1.1, §1.3, §1.4, §2.4): signing in, this Mac's pal joining the account,
+// §1.1, §1.3, §1.4, §2.4): signing in, this Mac's heya joining the account,
 // the account's devices, and letting a new device use this Mac.
 
 // Cloud nodes can come from the build or HEYA_CLOUD_NODES. Without either,
@@ -97,19 +97,19 @@ type cloudState struct {
 	// card offers to add it by email code.
 	suggestEmail string
 
-	// This Mac's pal in the account.
+	// This Mac's heya in the account.
 	windows bool
 	joining bool
 	joinErr string
-	// joinStop: this Mac's pal is in another account, so joining by itself
+	// joinStop: this Mac's heya is in another account, so joining by itself
 	// stops for this run; 「重试」 tries once more.
 	joinStop bool
 	joinTry  time.Time
 
 	// Devices waiting to use this Mac (decided).
-	pending     []palapi.CloudPending
+	pending     []heyaapi.CloudPending
 	pendingSeen map[string]bool // asked about once this run
-	allow       *palapi.CloudPending
+	allow       *heyaapi.CloudPending
 	allowOpen   bool
 	pendingNext time.Time
 	// pendingBusy: a pending read is under way; the next waits for it, so an older list never lands after a
@@ -164,8 +164,8 @@ func macRegion() string {
 	return cloud.Region(string(out), zone)
 }
 
-// cloudKey is the key Heya signs pal's App API with once a session holds
-// one: the sign-in comes first on a new Mac, and pal must know the Mac by
+// cloudKey is the key Heya signs heya's App API with once a session holds
+// one: the sign-in comes first on a new Mac, and heya must know the Mac by
 // the key it signed in with (design §2.1).
 func cloudKey(blob cloud.Blob) func() (*ecdsa.PrivateKey, error) {
 	return func() (*ecdsa.PrivateKey, error) {
@@ -176,7 +176,7 @@ func cloudKey(blob cloud.Blob) func() (*ecdsa.PrivateKey, error) {
 				}
 			}
 		}
-		return palapi.GenerateKey()
+		return heyaapi.GenerateKey()
 	}
 }
 
@@ -223,7 +223,7 @@ func (a *App) newDevice(fresh bool) (cloud.NewDevice, error) {
 			}
 		}
 	}
-	key, err := palapi.GenerateKey()
+	key, err := heyaapi.GenerateKey()
 	return cloud.NewDevice{Name: name, Key: key}, err
 }
 
@@ -331,7 +331,7 @@ func (a *App) signIn(finish func(context.Context, cloud.NewDevice) (cloud.Login,
 	cs := a.cloud
 	cs.busy, cs.err = true, ""
 	attempt := cs.attempt
-	// Signing in is the one way: this Mac's pal joins by itself once
+	// Signing in is the one way: this Mac's heya joins by itself once
 	// it runs, from the first-run guide and from Settings alike.
 	ctx := a.context()
 	windows := cs.windows
@@ -358,7 +358,7 @@ func (a *App) signIn(finish func(context.Context, cloud.NewDevice) (cloud.Login,
 		var s cloud.Session
 		if err == nil {
 			var der []byte
-			if der, err = palapi.MarshalPrivateKey(d.Key); err == nil {
+			if der, err = heyaapi.MarshalPrivateKey(d.Key); err == nil {
 				s = cloud.Session{Account: login.Account, Device: login.Device, Key: der, Name: d.Name, Who: who, Region: region}
 			}
 		}
@@ -504,26 +504,26 @@ func (a *App) refreshCloud() {
 				s.Account = account.Account
 				_ = cloud.SaveSession(cs.blob, *s)
 			}
-			if s := cs.session; s.Joined && s.PalDevice != "" && !slices.ContainsFunc(devices, func(d cloud.Device) bool { return d.ID == s.PalDevice }) {
+			if s := cs.session; s.Joined && s.HeyaDevice != "" && !slices.ContainsFunc(devices, func(d cloud.Device) bool { return d.ID == s.HeyaDevice }) {
 				// Phones may have lost this Mac: removed on another device.
 				// A list is not proof (a node behind, a join not seen yet):
-				// only pal refused by the account signs this Mac out.
-				a.palRemovedSignOut(*s)
+				// only heya refused by the account signs this Mac out.
+				a.heyaRemovedSignOut(*s)
 			}
 		})
 		a.stateChanged()
 	})
 }
 
-// palRemovedSignOut: this Mac's pal is out of the account for good
+// heyaRemovedSignOut: this Mac's heya is out of the account for good
 // (refused as revoked), so this Mac signs out too, its own key revoked —
 // signed in means phones can reach it.
-func (a *App) palRemovedSignOut(s cloud.Session) {
+func (a *App) heyaRemovedSignOut(s cloud.Session) {
 	cs := a.cloud
 	ctx := a.context()
 	a.run(func() {
-		state, err := palcli.CloudState(ctx)
-		if err != nil || !state.Revoked || state.Device != s.PalDevice {
+		state, err := heyacli.CloudState(ctx)
+		if err != nil || !state.Revoked || state.Device != s.HeyaDevice {
 			return
 		}
 		if signer, err := s.Signer(); err == nil {
@@ -558,9 +558,9 @@ func (a *App) renameDevice(id, name string) {
 	}
 	cs.renaming = ""
 	ids := []string{id}
-	if s := cs.session; id == s.Device && s.Joined && s.PalDevice != "" {
-		// One row for this Mac: phones see its pal's name, renamed too.
-		ids = append(ids, s.PalDevice)
+	if s := cs.session; id == s.Device && s.Joined && s.HeyaDevice != "" {
+		// One row for this Mac: phones see its heya's name, renamed too.
+		ids = append(ids, s.HeyaDevice)
 	}
 	ctx := a.context()
 	a.run(func() {
@@ -623,7 +623,7 @@ func (a *App) removeDevice(d cloud.Device) {
 	})
 }
 
-// cloudTick runs every few seconds: pal joins once signed in and
+// cloudTick runs every few seconds: heya joins once signed in and
 // paired, and devices waiting to use this Mac are asked about.
 func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 	cs := a.cloud
@@ -637,7 +637,7 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 		return
 	}
 	if cs.session != nil && !cs.session.Joined && !cs.joinStop && !cs.joining && now.Sub(cs.joinTry) > time.Minute {
-		a.joinPal()
+		a.joinHeya()
 	}
 	if now.Before(cs.pendingNext) || cs.pendingBusy {
 		return
@@ -654,7 +654,7 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 		a.uiUpdate(func() {
 			cs.pendingBusy = false
 			if appstate.IsNotFound(err) {
-				// Not in a cloud account (or a pal from before it): look again later.
+				// Not in a cloud account (or a heya from before it): look again later.
 				cs.pending, cs.pendingNext = nil, a.now().Add(time.Minute)
 				return
 			}
@@ -665,7 +665,7 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 			// A notice another Heya (a second Mac, or Heya 预览 beside Heya) already answered is no longer
 			// pending: close it unanswered, so it is not answered twice (高风险评审, 2026-11-22).
 			// It was not answered here: should it be pending again, it is told of again.
-			if cs.allow != nil && !slices.ContainsFunc(pending, func(q palapi.CloudPending) bool { return q.Device == cs.allow.Device }) {
+			if cs.allow != nil && !slices.ContainsFunc(pending, func(q heyaapi.CloudPending) bool { return q.Device == cs.allow.Device }) {
 				delete(cs.pendingSeen, cs.allow.Device)
 				cs.allow, cs.allowOpen = nil, false
 			}
@@ -694,7 +694,7 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 // it can use this Mac already): keep it (also what closing the notice does,
 //), or remove it — from this Mac at once and from the
 // account under its cloud ID.
-func (a *App) answerAllow(p palapi.CloudPending, accept *bool) {
+func (a *App) answerAllow(p heyaapi.CloudPending, accept *bool) {
 	cs := a.cloud
 	cs.allow, cs.allowOpen = nil, false
 	if accept == nil {
@@ -705,7 +705,7 @@ func (a *App) answerAllow(p palapi.CloudPending, accept *bool) {
 	keep := *accept
 	a.run(func() {
 		err := a.state.CloudAllow(ctx, p.Device, keep)
-		// 404: pal no longer has this notice (another Heya answered it first, or this pal is not in the account,
+		// 404: heya no longer has this notice (another Heya answered it first, or this heya is not in the account,
 		// src/cloud/routes.ts). Removing still removes it from the account; keeping has nothing left to do.
 		elsewhere := appstate.IsNotFound(err)
 		if elsewhere {

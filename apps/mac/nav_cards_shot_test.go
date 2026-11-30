@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestNavCardsShots is the column in 老板 's picture: only 稍后 with its
@@ -17,7 +17,7 @@ func TestNavCardsShots(t *testing.T) {
 	if dir == "" {
 		t.Skip("HEYA_SHOT not set")
 	}
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 1200, Title: "解释这段关于模型逆向与渗透的说法", Status: "idle", DisplayState: "done", CreatedAt: at(-60), Later: true},
 		{ID: 1201, Title: "等对方回邮件", Status: "idle", Incomplete: true, CreatedAt: at(-90)},
 		{ID: 1100, Title: "整理上周的报销", Status: "closed", CreatedAt: at(-600)},

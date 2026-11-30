@@ -2,12 +2,12 @@ package appstate
 
 import (
 	"context"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"strings"
 )
 
 // Try every legacy member; a failed member must remain visible on its provider row.
-func (s *State) SetLegacyProviderDisabled(ctx context.Context, id string, names []string, change palapi.AgentsChange, disabled bool) {
+func (s *State) SetLegacyProviderDisabled(ctx context.Context, id string, names []string, change heyaapi.AgentsChange, disabled bool) {
 	s.mu.Lock()
 	if s.providers.Working != "" {
 		s.mu.Unlock()

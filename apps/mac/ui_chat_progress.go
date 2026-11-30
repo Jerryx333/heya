@@ -2,16 +2,16 @@ package main
 
 import (
 	"fmt"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// chatFooter is the round's progress over the box. While pal works, an
+// chatFooter is the round's progress over the box. While heya works, an
 // empty box's button is ■, which sends /stop; words go in the queue.
 func (a *App) chatFooter(c *ui.Context, snapshot appstate.Snapshot) {
 	_, _, _, canStop := progressText(snapshot.Progress, a.now())
@@ -30,7 +30,7 @@ func (a *App) chatFooter(c *ui.Context, snapshot appstate.Snapshot) {
 			enabled:     true,
 			working:     snapshot.Progress.Running(),
 			chips: func() {
-				// The main session always works in pal's own home.
+				// The main session always works in heya's own home.
 				fixedChip(c, kit.IconFolder, locales.ChatProgressHome(), false)
 				if main := snapshot.MainSeat; main != nil {
 					fixedChip(c, nil, modelEffort(main.Model, main.Effort, kit.Fallback(accountName(main.Label), main.Seat)), false)
@@ -48,7 +48,7 @@ func (a *App) chatFooter(c *ui.Context, snapshot appstate.Snapshot) {
 		if a.chatSendErr != "" {
 			kit.ErrorRow(c, a.chatSendErr)
 		}
-		a.dispatchStatus(c, snapshot, palapi.DispatchOwner{Kind: "main"})
+		a.dispatchStatus(c, snapshot, heyaapi.DispatchOwner{Kind: "main"})
 	})
 }
 

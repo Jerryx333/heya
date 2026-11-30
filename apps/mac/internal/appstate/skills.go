@@ -5,13 +5,13 @@ import (
 	"errors"
 	"sync"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type skillsAPI interface {
-	Skills(context.Context) (palapi.SkillsResponse, error)
-	RefreshSkills(context.Context) (palapi.SkillsResponse, error)
-	PlanSkill(context.Context, palapi.SkillPlanRequest) (palapi.SkillPlan, error)
+	Skills(context.Context) (heyaapi.SkillsResponse, error)
+	RefreshSkills(context.Context) (heyaapi.SkillsResponse, error)
+	PlanSkill(context.Context, heyaapi.SkillPlanRequest) (heyaapi.SkillPlan, error)
 	ApplySkill(context.Context, string, []string) (string, error)
 	SetSkillEnabled(context.Context, string, bool) error
 	RemoveSkill(context.Context, string) error
@@ -20,8 +20,8 @@ type skillsAPI interface {
 }
 type SkillsView struct {
 	Loading, Busy bool
-	List          *palapi.SkillsResponse
-	Plan          *palapi.SkillPlan
+	List          *heyaapi.SkillsResponse
+	Plan          *heyaapi.SkillPlan
 	// Fixed error codes only, never a server's message. Error is of the last change the person
 	// asked for and stays until the next one (a refresh in between must not erase it);
 	// ReadError is of the last read.
@@ -38,7 +38,7 @@ func skillError(err error) string {
 	if err == nil {
 		return ""
 	}
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) {
 		switch failure.Code {
 		case "invalid", "unsafe-path", "too-large", "signature", "integrity", "rollback", "network", "unknown-skill", "conflict", "needs-confirm", "plan-gone", "blocked", "unmanaged", "local-only", "busy", "incompatible", "builtin":
@@ -63,7 +63,7 @@ func (s *State) readSkills(ctx context.Context, catalog bool) {
 	s.skills.Loading = true
 	s.mu.Unlock()
 	s.changed()
-	var list palapi.SkillsResponse
+	var list heyaapi.SkillsResponse
 	var err error
 	if catalog {
 		list, err = api.RefreshSkills(ctx)
@@ -105,7 +105,7 @@ func (s *State) finishSkill(err error) {
 
 // PlanSkill holds the write gate through an automatic text-only install. A plan
 // requiring consent stays immutable until the user confirms that exact plan ID.
-func (s *State) PlanSkill(ctx context.Context, request palapi.SkillPlanRequest) {
+func (s *State) PlanSkill(ctx context.Context, request heyaapi.SkillPlanRequest) {
 	api, ok := s.beginSkill()
 	if !ok {
 		return
@@ -142,7 +142,7 @@ func (s *State) ApplySkill(ctx context.Context, id string) {
 	s.skills.Plan = nil
 	s.mu.Unlock()
 	if plan == nil || plan.ID != id {
-		s.finishSkill(&palapi.Error{Status: 404, Code: "plan-gone"})
+		s.finishSkill(&heyaapi.Error{Status: 404, Code: "plan-gone"})
 		return
 	}
 	_, err := api.ApplySkill(ctx, id, append([]string{}, plan.Confirm...))

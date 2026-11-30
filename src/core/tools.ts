@@ -11,7 +11,7 @@ export type ToolOutcome = 'not_run' | 'started' | 'done' | 'unknown';
 // shadow：影子判断，只记不拦：审批有了结果（放行或拦下）之后记一笔，它抛什么错都不影响这个结果。
 export function commandTools(config: Record<string, ToolConfig>, approval?: { store: Store; owner: string; ttlMs: number },
   shadow?: (id: string, name: string, tool: ToolConfig | undefined, args: unknown, ran: boolean) => void) {
-  return defineExtension({ name: 'pal.commands', hooks: [hook(ToolTask, {
+  return defineExtension({ name: 'heya.commands', hooks: [hook(ToolTask, {
     beforeTool: async (call, _api, context) => {
       const gate = async () => {
         if (config[call.name]?.level !== 'danger') return;
@@ -39,9 +39,9 @@ export function commandTools(config: Record<string, ToolConfig>, approval?: { st
         const result = await executeTool(tool, args, context.abortSignal,
           approval ? { store: approval.store, callId: api.callId, tool: name } : undefined, ran => { outcome = ran; },
           // Durable before any side effect, so an interrupted or aborted result shows the process may have run.
-          () => api.details({ pal: 'started' }, context));
+          () => api.details({ heya: 'started' }, context));
         // `details` stays out of model context; failure notices read it to report side effects.
-        return redactValue({ content: [{ type: 'text' as const, text: JSON.stringify(result) }], isError: result.isError, details: { pal: outcome } });
+        return redactValue({ content: [{ type: 'text' as const, text: JSON.stringify(result) }], isError: result.isError, details: { heya: outcome } });
       },
     });
   }) });

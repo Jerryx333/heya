@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/cloud"
 )
 
 // Another way to sign in, and two accounts made one (：Mac 和

@@ -18,7 +18,7 @@
 // every depth, the crash, its threads' frames and registers and the images
 // loaded, not their paths nor any name or reason in words; of heya.log, the
 // fields Heya logs that hold no text of the user's, and of an error only how
-// one of Heya's own starts, its HTTP status, pal's code when Heya knows it,
+// one of Heya's own starts, its HTTP status, heya's code when Heya knows it,
 // and the kind of network trouble. Then the home folder's
 // name, what follows a ? in an address and the addresses of other machines
 // come out of what is left. Nothing else is sent: no usage, no identifier.
@@ -613,8 +613,8 @@ func cleanGoCrash(text string) string {
 var (
 	logKeys = map[string]bool{"time": true, "level": true, "msg": true, "kind": true, "request": true, "status": true, "took": true, "state": true, "note": true, "relay": true, "build": true, "pid": true, "for": true, "visible": true, "minimized": true, "focused": true, "after": true, "live": true, "inuse": true, "idle": true, "released": true, "sys": true, "gcs": true, "logs": true, "version": true, "dir": true, "path": true, "stacks": true}
 	logErrs = []string{
-		"palapi: server returned", "palapi: request failed", "palapi: invalid request",
-		"palapi: malformed response", "palapi: base URL must be an http(s) origin", "palapi: make client id",
+		"heyaapi: server returned", "heyaapi: request failed", "heyaapi: invalid request",
+		"heyaapi: malformed response", "heyaapi: base URL must be an http(s) origin", "heyaapi: make client id",
 		"updates: reading the manifest", "updates: the manifest is too large", "updates: the manifest of version",
 		"updates: GET", "updates: unpacking the archive", "updates: no Info.plist in the archive",
 		"updates: reading Info.plist", "updates: Info.plist is too large", "updates: closed", "updates: version checked",
@@ -622,10 +622,10 @@ var (
 		"report: the relay is busy or full", "report: the relay did not take it", "report: not a file",
 	}
 	logErrStatus = regexp.MustCompile(`(^ |: )([1-5]\d\d)\b(.*)$`)
-	// pal's codes for a failure that Heya's code tells apart (appstate,
-	// features; TestPalCodesAreTheOnesHeyaTellsApart keeps the list whole);
-	// another, which pal may write in words, goes not.
-	palCodes = map[string]bool{
+	// heya's codes for a failure that Heya's code tells apart (appstate,
+	// features; TestHeyaCodesAreTheOnesHeyaTellsApart keeps the list whole);
+	// another, which heya may write in words, goes not.
+	heyaCodes = map[string]bool{
 		"backend-too-old": true, "api-incompatible": true,
 		"task-safeguarded": true,
 		// the skills page (appstate/skills.go)
@@ -652,8 +652,8 @@ var (
 )
 
 // cleanLogErr is what of an error in heya.log goes: how one of Heya's own
-// starts (logErrs), an HTTP status after it with pal's code when Heya
-// knows it (palCodes), or else the kind of network trouble; "" for another.
+// starts (logErrs), an HTTP status after it with heya's code when Heya
+// knows it (heyaCodes), or else the kind of network trouble; "" for another.
 // No words of a server's go, not even the reason after a status.
 func cleanLogErr(text string) string {
 	for _, start := range logErrs {
@@ -663,7 +663,7 @@ func cleanLogErr(text string) string {
 		rest := text[len(start):]
 		if m := logErrStatus.FindStringSubmatch(rest); m != nil {
 			out := start + m[1] + m[2]
-			if code := strings.TrimPrefix(m[3], " "); start == "palapi: server returned" && palCodes[code] {
+			if code := strings.TrimPrefix(m[3], " "); start == "heyaapi: server returned" && heyaCodes[code] {
 				out += " " + code
 			}
 			return out

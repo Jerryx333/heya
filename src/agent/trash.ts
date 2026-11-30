@@ -45,5 +45,5 @@ export async function trashCli(home: string, args: string[]): Promise<void> {
   if (args.length === 1 && args[0] === 'list') {
     for (const item of await listTrash(home)) console.log(JSON.stringify(item));
   } else if (args.length === 2 && args[0] === 'restore') console.log(`已放回：${await restoreTrash(home, args[1])}`);
-  else throw new Error('用法：pal trash list | pal trash restore <条目>');
+  else throw new Error('用法：heya trash list | heya trash restore <条目>');
 }

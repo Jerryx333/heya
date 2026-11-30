@@ -3,29 +3,29 @@
 ## Heya Mac task status tiles
 
 - 任务详情的时间线是左右对话：老板的话靠右，用主聊天的
-  气泡，上面是 Working on this / Queued 这类状态和时间，不标 You；回报、pal 的话
-  靠左，上面是 Report / pal 和时间；条目之间没有分隔线。
+  气泡，上面是 Working on this / Queued 这类状态和时间，不标 You；回报、heya 的话
+  靠左，上面是 Report / heya 和时间；条目之间没有分隔线。
 - 按建议做（「有建议的时候，就给我个按钮，点击直接回复你给我的建议」）：
-  任务 idle、时间线最后一条是回报（或 pal 的回复）、里面有「要你定」这类字（任务说明
+  任务 idle、时间线最后一条是回报（或 heya 的回复）、里面有「要你定」这类字（任务说明
   要求待定事项以「要你定：」开头）、老板没有话在排队时，回报下面一个主色按钮「按建议做」，
   点了给任务发「按你的建议做」（`askedToDecide`、`suggestReply`）。这时输入框上的
   「Do as suggested」不显示，免得重复；其余时候它照旧。
 - 任务按钮收到 `task-safeguarded` 时，按服务端的 `safeguardCyber` 显示本地化的安全拦截原因。旧后台缺少该字段时显示通用安全拦截提示。
-- 回复某一条回报（「按你的建议做」）：任务还开着时，右键回报和 pal 的
+- 回复某一条回报（「按你的建议做」）：任务还开着时，右键回报和 heya 的
   回复（`replyBlock`），菜单最前面是 Reply（回整条），选中了其中的字时多一项 Reply to Selection
   （只回选中的那段），再下面是复制、全选；不再有「↩ Reply」按钮（老板 「这个回复按钮
   太扎眼了」）。Heya 里的右键菜单（回报、会话消息、其他文字块）都用 `MenuOn`、`Menu`，按主题画在窗口里，不用系统菜单（「这个右键要跟我们的设计风格」）。都经 `MenuOn`（`internal/ui/kit/menu.go`）画在 mygo 的 `ContextMenuBase` 上，键盘、焦点、读屏照 mygo；外观和动作照 GitHub 上做得好的实现（「完全没有ios的体验」「先学习一下github优秀的UI UX」）：尺寸照 macOS（行高约 22、13 号字、面板内边距 5、项圆角 5、面板圆角 10、分隔线上下各留 5，macos_ui 的量法）；悬停和键盘选中的那一项是淡淡的悬停色、字色不变，鼠标离开菜单项就不再高亮（Radix）；点中后那一项闪一下（90 毫秒）再执行，随后菜单淡出，打开时淡入（Zed、系统菜单）；按住右键拖到某项松开就选中它，原地松开菜单留着（macOS、Radix）；系统设了减少动态效果时不闪不淡。选座位、目录的下拉（`menuChip`、`menuItem`）用同一套尺寸和悬停色。复制只有一项（`copyItem`）：选中了字是 Copy（复制选中的），没选中是 Copy All（复制整条），不再有灰掉的 Copy 和 Select All（「copy 为啥禁用了？」）。选了以后输入框上方一行「↩ Replying to report · HH:MM：…」或「↩ Replying to part of
   report · HH:MM：“…”」和 Cancel，发出时带它的 `ref` 和选中的 `quote`（`SendTaskReply`，重试沿用）。老板那句话上面一行灰色
   引用（`replyEntryLine`），点了列表滚到那一条（`taskJump`）。快捷回复、「按建议做」不带。
-- 交给 pal（「类似的需要去主会话操作的，都改为按钮，直接发送过去」）：回报带
-  `handoff`（它写了「交给 pal：」加一条命令）时，回报下面一个主色按钮「交给 pal」，悬停显示命令；点了经
-  `State.Handoff` 发到主聊天（`POST /api/messages` 带 `handoff`），pal 直接执行、不再弹审批。发送中按钮写「发送中…」，
-  发出后换成一行「已交给 pal，在主聊天里看结果」，失败在旁边写原因（`handoffButton`）。
+- 交给 heya（「类似的需要去主会话操作的，都改为按钮，直接发送过去」）：回报带
+  `handoff`（它写了「交给 heya：」加一条命令）时，回报下面一个主色按钮「交给 heya」，悬停显示命令；点了经
+  `State.Handoff` 发到主聊天（`POST /api/messages` 带 `handoff`），heya 直接执行、不再弹审批。发送中按钮写「发送中…」，
+  发出后换成一行「已交给 heya，在主聊天里看结果」，失败在旁边写原因（`handoffButton`）。
 
 - Tasks / Closed 的任务行与 Sessions 共用 `statusTile`：32×32、6 点圆角、
   细边框、18 点图标，10 点横向间距；第一行标题和时间，第二行状态标签或
   在做的一步，字号与 Sessions 一致。目录（和另一台 Mac 的机器名）是第二行
-  末尾的淡色小字，在时间正下方（`taskPlace`）：原来压在行右下角  「右下角的 pal 就很奇怪」，挪过来，同 iOS。running / closing / stopping 显示 Spinner；有待批
+  末尾的淡色小字，在时间正下方（`taskPlace`）：原来压在行右下角  「右下角的 heya 就很奇怪」，挪过来，同 iOS。running / closing / stopping 显示 Spinner；有待批
   卡片时优先显示强调色举手；idle 显示对勾，closed / stopped 为灰色对勾。
   error / failed 显示现有的停止方块图标及 Error 文字，waiting / blocked
   显示举手；这些扩展状态目前服务端尚不提供，未知状态显示问号。
@@ -34,7 +34,7 @@
    在 Heya 里要对得上号，同 iOS）。
 - Mac 接入服务端 `latestReport/unseen` 和 `POST /api/tasks/<id>/seen`：
   成功加载的详情携带回报 ID 才标已读，失败保留强调色并显示原因。已读记录在
-  pal.db 持久保存，重启 App / daemon 和断线重连都按回报 ID 判断；无回报的
+  heya.db 持久保存，重启 App / daemon 和断线重连都按回报 ID 判断；无回报的
   idle 不显示 New。迟到的旧 ID 不改变最新已读记录，详情请求不隐式标已读。
 - 服务端 `displayState` 与任务生命周期 status 分开：待批卡片或暂停队列为
   waiting，最近一条失败回报使 idle / closing / closed 为 error；新一轮 running

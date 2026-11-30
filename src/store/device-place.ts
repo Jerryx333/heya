@@ -1,16 +1,16 @@
 // Where the owner's phone is, by the network it is on: the App sends
-// `X-Pal-Network` with each request — `cellular`, `wifi <IPv4>/<prefix>` or
+// `X-Heya-Network` with each request — `cellular`, `wifi <IPv4>/<prefix>` or
 // `other` — and app.places names the owner's Wi-Fi networks by their subnets
 // ({name: "家", cidr: "192.168.1.0/24"}). A free Apple team cannot read the
 // Wi-Fi's name (no Access WiFi Information), so the subnet stands in for it.
 // A place may name a probe, `host:port` of a computer that is always there (家里那台 Mac 的
-// `<名字>.local:22`): pal hands the probes to the App (GET /api/me), the App tries them on the
+// `<名字>.local:22`): heya hands the probes to the App (GET /api/me), the App tries them on the
 // Wi-Fi and adds `near <probe>` for the one it reached, the check corporate VPNs call trusted
 // network detection. A reached probe names its place whatever the subnet; a subnet whose probe
 // was not reached is only「可能在」.
 // The header is not signed: it is the device's own word on where it is, a hint for
 // the sessions, never a reason to allow anything.
-// The place is recorded with the owner's latest device for `pal where` (store/owner-presence.ts);
+// The place is recorded with the owner's latest device for `heya where` (store/owner-presence.ts);
 // a device that sends no header (the Macs) gets none.
 import type { Store } from './index.ts';
 

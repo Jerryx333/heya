@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/heyacli"
 )
 
 type switchPairProcess struct {
@@ -38,37 +38,37 @@ func TestWindowsDeviceCodeAndRevokedKeyRecoverLocalPairing(t *testing.T) {
 			node := newFakeNode(t, "cn", "email")
 			const cloudDevice = "d_1"
 			blob := &cloud.MemoryBlob{}
-			store := palapi.NewMemoryStore()
-			oldKey, _ := palapi.GenerateKey()
-			oldDER, _ := palapi.MarshalPrivateKey(oldKey)
+			store := heyaapi.NewMemoryStore()
+			oldKey, _ := heyaapi.GenerateKey()
+			oldDER, _ := heyaapi.MarshalPrivateKey(oldKey)
 			const url = "http://127.0.0.1:8790"
 			if scenario != "missing-credentials" {
-				if err := store.Save(palapi.Credentials{URL: url, DeviceID: "old-pair", PrivateKey: oldDER}); err != nil {
+				if err := store.Save(heyaapi.Credentials{URL: url, DeviceID: "old-pair", PrivateKey: oldDER}); err != nil {
 					t.Fatal(err)
 				}
 			}
-			oldAPI := &testAPI{meErr: &palapi.Error{Status: 403, Code: "revoked"}}
+			oldAPI := &testAPI{meErr: &heyaapi.Error{Status: 403, Code: "revoked"}}
 			api := &testAPI{}
 			localID := "new-local"
 			if same {
 				// The same account's roster beat the local invite and installed the key.
 				localID = cloudDevice
-				api.pairErr = &palapi.Error{Status: 410, Code: "pairing-invalid"}
+				api.pairErr = &heyaapi.Error{Status: 410, Code: "pairing-invalid"}
 			}
 			api.pairOut.DeviceID = localID
 			var cliFingers []string
-			rejected := &testAPI{pairErr: &palapi.Error{Status: 410, Code: "pairing-invalid"}, meErr: &palapi.Error{Status: 403, Code: "revoked"}}
+			rejected := &testAPI{pairErr: &heyaapi.Error{Status: 410, Code: "pairing-invalid"}, meErr: &heyaapi.Error{Status: 403, Code: "revoked"}}
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			a := newAppWith(appstate.Deps{
 				Store: store, GenerateKey: cloudKey(blob), CloudPairDevice: cloudPairDevice(blob),
 				RunPairCLI: func(child context.Context, fingerprint string) (appstate.PairProcess, error) {
 					cliFingers = append(cliFingers, fingerprint)
-					api.me = palapi.MeResponse{DeviceID: localID, Status: "active", Fingerprint: fingerprint}
+					api.me = heyaapi.MeResponse{DeviceID: localID, Status: "active", Fingerprint: fingerprint}
 					payload := fmt.Sprintf(`{"url":%q,"code":"abcdefghijklmnopqrstuvwx","exp":%d}`, url, time.Now().Add(time.Minute).UnixMilli())
-					return switchPairProcess{ctx: child, raw: "palapp:1:" + base64.RawURLEncoding.EncodeToString([]byte(payload)), waitForCancel: same || (recoverLocal && len(cliFingers) == 1)}, nil
+					return switchPairProcess{ctx: child, raw: "heyaapp:1:" + base64.RawURLEncoding.EncodeToString([]byte(payload)), waitForCancel: same || (recoverLocal && len(cliFingers) == 1)}, nil
 				},
-				NewClient: func(_ string, signer *palapi.Signer) (appstate.API, error) {
+				NewClient: func(_ string, signer *heyaapi.Signer) (appstate.API, error) {
 					if signer.DeviceID == "old-pair" {
 						return oldAPI, nil
 					}
@@ -96,7 +96,7 @@ func TestWindowsDeviceCodeAndRevokedKeyRecoverLocalPairing(t *testing.T) {
 				oldAccount = account
 			}
 			if recoverLocal {
-				// A saved cloud sign-in can remain valid even though pal
+				// A saved cloud sign-in can remain valid even though heya
 				// has permanently revoked that key in its local roster.
 				node.devices = []cloud.Device{{ID: cloudDevice, Kind: "client"}}
 				a.cloud.session = &cloud.Session{Account: account, Device: cloudDevice, Key: oldDER}
@@ -124,12 +124,12 @@ func TestWindowsDeviceCodeAndRevokedKeyRecoverLocalPairing(t *testing.T) {
 			if err != nil || oldKey.PublicKey.Equal(&localKey.PublicKey) {
 				t.Fatal("local pairing reused the revoked key")
 			}
-			fingerprint, _ := palapi.Fingerprint(&localKey.PublicKey)
+			fingerprint, _ := heyaapi.Fingerprint(&localKey.PublicKey)
 			cloudSigner, err := a.cloud.session.Signer()
 			if err != nil {
 				t.Fatal(err)
 			}
-			sessionFinger, _ := palapi.Fingerprint(&cloudSigner.Key.PublicKey)
+			sessionFinger, _ := heyaapi.Fingerprint(&cloudSigner.Key.PublicKey)
 			wantFingers := []string{sessionFinger}
 			if recoverLocal {
 				wantFingers = append(wantFingers, fingerprint)
@@ -141,15 +141,15 @@ func TestWindowsDeviceCodeAndRevokedKeyRecoverLocalPairing(t *testing.T) {
 				t.Fatal("CLI confirmed a different fingerprint")
 			}
 
-			before := palcli.RunCloud
-			defer func() { palcli.RunCloud = before }()
+			before := heyacli.RunCloud
+			defer func() { heyacli.RunCloud = before }()
 			var commands []string
-			palcli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
+			heyacli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
 				commands = append(commands, args[0])
 				if args[0] == "status" {
 					return fmt.Appendf(nil, `{"joined":true,"account":%q,"device":"d_host_old"}`, oldAccount), nil
 				}
-				public, _ := palapi.PublicKeyBase64(&cloudSigner.Key.PublicKey)
+				public, _ := heyaapi.PublicKeyBase64(&cloudSigner.Key.PublicKey)
 				want := []string{"join", "ENROLLCODE", "--trust", public, "--replace-device", "d_host_old", "--expect-account", account, "--api", node.srv.URL + "?node=cn"}
 				if !slices.Equal(args, want) {
 					t.Error("join did not use the confirmed desktop key and expected identities")
@@ -170,7 +170,7 @@ func TestWindowsDeviceCodeAndRevokedKeyRecoverLocalPairing(t *testing.T) {
 			if same {
 				want, host = []string{"status"}, "d_host_old"
 			}
-			if !slices.Equal(commands, want) || !a.cloud.session.Joined || a.cloud.session.PalDevice != host {
+			if !slices.Equal(commands, want) || !a.cloud.session.Joined || a.cloud.session.HeyaDevice != host {
 				t.Fatalf("backend join did not finish: %v", commands)
 			}
 		})
@@ -184,16 +184,16 @@ func TestCloudRefreshFromOldSessionCannotChangeNewSession(t *testing.T) {
 			if !revoked {
 				node.devices = append(node.devices, cloud.Device{ID: "old-device"})
 			}
-			key, err := palapi.GenerateKey()
+			key, err := heyaapi.GenerateKey()
 			if err != nil {
 				t.Fatal(err)
 			}
-			der, err := palapi.MarshalPrivateKey(key)
+			der, err := heyaapi.MarshalPrivateKey(key)
 			if err != nil {
 				t.Fatal(err)
 			}
 			blob := &cloud.MemoryBlob{}
-			a := newAppWith(appstate.Deps{Store: palapi.NewMemoryStore()})
+			a := newAppWith(appstate.Deps{Store: heyaapi.NewMemoryStore()})
 			a.cloud = newCloudStateFor([]cloud.Node{node.node()}, blob, "cn")
 			a.cloud.session = &cloud.Session{Account: "old-account", Device: "old-device", Key: der}
 			var queue []func()

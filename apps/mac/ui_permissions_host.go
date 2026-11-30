@@ -3,14 +3,14 @@ package main
 import (
 	"context"
 	"os"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"strings"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // ghosttyBundle is the app Open in Terminal sends Apple Events to.

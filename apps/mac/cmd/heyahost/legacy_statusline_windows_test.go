@@ -20,9 +20,9 @@ func TestMain(m *testing.M) {
 			_, _ = io.Copy(io.Discard, os.Stdin)
 			os.Exit(0)
 		}
-		if trial := os.Getenv("PAL_HEYA_TRIAL"); trial != "" {
+		if trial := os.Getenv("HEYA_HEYA_TRIAL"); trial != "" {
 			status := fmt.Sprintf(`{"supervisor":{"pid":%d},"daemonReady":true,"hcReady":true,"trialReady":%q}`, os.Getpid(), trial)
-			runtime := filepath.Join("pal", "runtime")
+			runtime := filepath.Join("heya", "runtime")
 			if os.MkdirAll(runtime, 0700) == nil && os.WriteFile(filepath.Join(runtime, "windows-supervisor.json"), []byte(status), 0600) == nil {
 				_, _ = io.Copy(io.Discard, os.Stdin)
 				os.Exit(0)
@@ -63,7 +63,7 @@ func TestWindowsTrialActivatesWithLegacyStatuslineHoldingStdin(t *testing.T) {
 		}
 		return id
 	}
-	if err := os.MkdirAll(filepath.Join(root, "pal"), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "heya"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	old := installFixture("a", true)
@@ -76,7 +76,7 @@ func TestWindowsTrialActivatesWithLegacyStatuslineHoldingStdin(t *testing.T) {
 	if err := storeActivation(root, stable.Activation); err != nil {
 		t.Fatal(err)
 	}
-	script := filepath.Join(stable.Directory, "engine", "pal", "src", "agent", "statusline-cli.ts")
+	script := filepath.Join(stable.Directory, "engine", "heya", "src", "agent", "statusline-cli.ts")
 	holdOpen := func(args ...string) (io.WriteCloser, <-chan error) {
 		t.Helper()
 		cmd := exec.CommandContext(t.Context(), stable.Node, args...)

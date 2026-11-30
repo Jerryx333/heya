@@ -84,7 +84,7 @@ import { stopTools } from '../tools/index.ts';
 import { toolkitAlertMessage, toolkitWatcher, runUse, type UseRun } from '../toolkit/index.ts';
 export const SHUTDOWN_TIMEOUT_MS = 8_000;
 export type DaemonOptions = {
-  // `pal daemon` dialled the relay itself before loading this module, no relay service running (relay-fallback.ts).
+  // `heya daemon` dialled the relay itself before loading this module, no relay service running (relay-fallback.ts).
   relay?: import('./relay-fallback.ts').DaemonRelay;
   openCore?: typeof Core.open;
   // The Discord channel (the file transport stands in for it).
@@ -106,7 +106,7 @@ export type DaemonOptions = {
   cliWatch?: Pick<CliWatchDeps, 'version' | 'probe'>;
   // Test-only: how `use` runs on each Mac for the Toolkit page; with a fake runtime there is no check otherwise.
   toolkit?: UseRun;
-  providerMigration?: Omit<import('../providers/migrate.ts').MigrationDeps, 'palHome' | 'notify'>;
+  providerMigration?: Omit<import('../providers/migrate.ts').MigrationDeps, 'heyaHome' | 'notify'>;
   // Test-only: the engine.json to look at, and how often, as if the daemon ran from that engine.
   engine?: { file: string; everyMs?: number };
   // Batched restarts: how often the daemon looks; tests shorten it.
@@ -142,7 +142,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
     if (error instanceof LockReplacedError) {
       console.error(error.message); process.exitCode = 75;
       let diagnosticStore: Store | undefined;
-      try { diagnosticStore = new Store(join(home, 'pal.db')); diagnosticStore.metadata('lastError', error.message); }
+      try { diagnosticStore = new Store(join(home, 'heya.db')); diagnosticStore.metadata('lastError', error.message); }
       catch { console.error('Lock diagnostic write failed'); }
       finally { try { diagnosticStore?.close(); } catch { console.error('Daemon cleanup failed'); } }
       return;
@@ -212,8 +212,8 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
   };
   const shutdownTimeoutMs = options.shutdownTimeoutMs ?? SHUTDOWN_TIMEOUT_MS;
   let restartWanted = false, providerReloadPending = false;
-  const accountsApi = new AccountsApi({ palHome: home, repoRoot: stableRoot(), changed: () => accountsChanged(),
-    installed: () => { const main = store?.currentAgentSession('main'); if (main) store!.setAgentSessionOptions(main.id, { pendingAction: 'restart' }); }, restarting: () => restartWanted, log: line => console.error(line), now: Date.now }); const providersApi = createProviders({ palHome: home, starting: trial && (() => trialPending), keychain: options.providerMigration?.keychain, changed: () => accountsChanged(),
+  const accountsApi = new AccountsApi({ heyaHome: home, repoRoot: stableRoot(), changed: () => accountsChanged(),
+    installed: () => { const main = store?.currentAgentSession('main'); if (main) store!.setAgentSessionOptions(main.id, { pendingAction: 'restart' }); }, restarting: () => restartWanted, log: line => console.error(line), now: Date.now }); const providersApi = createProviders({ heyaHome: home, starting: trial && (() => trialPending), keychain: options.providerMigration?.keychain, changed: () => accountsChanged(),
       notifySync: state => { if (store) notifyProviderSync(store, config.app ? APP_OUTLET : defaultOutlet(config.discord), state); },
       migration: { notify: failure => { if (store) notifyMigration(store, config.app ? APP_OUTLET : defaultOutlet(config.discord), failure); } } });
   let windingDown: Promise<void> | undefined;
@@ -290,7 +290,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
   try {
     if (!isWindows) publishWatchdogMode(home, !!config.agent);
     if (isWindows && !options.engine && config.app && !relay) relay = startDaemonRelay(home);
-    store = new Store(join(home, 'pal.db'), { owner: true });
+    store = new Store(join(home, 'heya.db'), { owner: true });
     deployBoot = recordDeployBoot(store, await sourceCommit);
     const providerDeps = { ...options.providerMigration, notify: (failure: MigrationFailure) =>
       notifyMigration(store!, config.app ? APP_OUTLET : defaultOutlet(config.discord), failure) };
@@ -307,14 +307,14 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
       // launchd's KeepAlive restarts an unsuccessful exit, and a failure that cannot fix itself
       // would loop every ThrottleInterval ('s crash loop). Stopping with exit 0 is the
       // deliberate stop launchd leaves alone, as when yielding to a standby machine.
-      throw Object.assign(new Error(`Agent 名录切换没有完成：${reason}。后台停下，不带着半旧的设置运行；修好原因后运行 pal daemon restart --now`),
+      throw Object.assign(new Error(`Agent 名录切换没有完成：${reason}。后台停下，不带着半旧的设置运行；修好原因后运行 heya daemon restart --now`),
         { stopWithoutRestart: true });
     }
     useStoredLang(store); // the language Heya showed last
     inbox = new (await import('../cloud/roster-inbox.ts')).RosterInbox({ home, store, log: line => console.error(line) });
     inbox.start();
     const boot = { store: Math.round(performance.now()), core: 0 };
-    // `pal account …` or `pal ai small-model` from a task or the terminal asked for the next start: the same idle restart as Heya's AI page.
+    // `heya account …` or `heya ai small-model` from a task or the terminal asked for the next start: the same idle restart as Heya's AI page.
     const restartCheck = setInterval(() => { try { if (!trialPending && (settingsRev(store!.db).restartAt ?? 0) >= configAt) { clearInterval(restartCheck); accountsChanged(); } } catch { /* Closed. */ } }, 2000);
     restartCheck.unref();
     const homeChannelId = config.discord.transport === 'discord' ? config.discord.homeChannelId : undefined;
@@ -328,7 +328,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
     const runningCommit = await sourceCommit;
     store.transaction(() => { store!.metadata('pid', process.pid); store!.metadata('startedAt', new Date().toISOString()); store!.metadata('sourceCommit', runningCommit); });
     store.metadata('backupAt', config.backup!.at);
-    // What macOS grants the daemon (Settings → Permissions in Heya, pal privacy).
+    // What macOS grants the daemon (Settings → Permissions in Heya, heya privacy).
     recordPrivacy(home);
     // Again, task sessions too, when Heya opens Settings → Permissions, never on a timer (：切换时检查一次).
     if (!isWindows) stopPrivacyWatch = watchPrivacyRequests(home, () => recordPrivacyEverywhere(home, config.agent && { hcBin: config.agent.hcBin, hcSession: config.agent.herdrSession }));
@@ -355,21 +355,21 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
     const { file: engineFile, commit: engine } = daemonEngine(options.engine);
     store.metadata('engine', engine);
     // Its LaunchAgents, written by an earlier engine, name Heya in Login Items from now on (launchd.ts).
-    if (!isWindows && !options.engine && engine !== null && process.env.XPC_SERVICE_NAME === 'ai.pal.daemon') (await import('./launchd.ts')).associateOwnAgents();
+    if (!isWindows && !options.engine && engine !== null && process.env.XPC_SERVICE_NAME === 'ai.heya.daemon') (await import('./launchd.ts')).associateOwnAgents();
     // Heya for friends drafts feedback for the friend to send: the agent is told, Heya gets the drafts.
     setFeedbackDrafts(engine !== null);
     // A friend's agent makes skills under <home>/skills and reads them where the sessions' plugin links them.
     setHeyaSkills(engine !== null ? join(resolve(home), 'agent', 'plugin', 'skills') : null);
     mkdirSync(join(home, 'skills'), { recursive: true, mode: 0o700 });
-    // The skills page  manages <home>/skills on every pal. The owner's too since 11-12
+    // The skills page  manages <home>/skills on every heya. The owner's too since 11-12
     //: the skills it whitelists (agent.skills) are handed over to the page
     // as links, once each, and its sessions take them from there.
     const skillsHome: SkillsHome = { home, managed: true, now: () => (options.now?.() ?? new Date()).getTime(), fetch: options.skillFetch ?? httpFetch, elsewhere: options.skillsElsewhere ?? defaultElsewhere(), get builtin() { return engine !== null || native !== undefined ? join(stableRoot(), 'skills') : null; } };
     try {
       sweepSkills(skillsHome);
       const made = adoptSkills(skillsHome, config.agent?.skills ?? [], join(homedir(), '.claude', 'skills'));
-      if (made.length > 0) console.log(`pal skills: ${made.length} whitelisted skills handed over to the skills page`);
-    } catch (error) { console.error(`pal skills: ${error instanceof Error ? error.message : String(error)}`); }
+      if (made.length > 0) console.log(`heya skills: ${made.length} whitelisted skills handed over to the skills page`);
+    } catch (error) { console.error(`heya skills: ${error instanceof Error ? error.message : String(error)}`); }
     //...and stops working without its account (src/cloud/lock.ts).
     const lock = cachedCloudLock(home, () => (options.now?.() ?? new Date()).getTime(), engine !== null);
     if (engine !== null) engineTimer = setInterval(() => {
@@ -377,7 +377,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
       if (next === null || stopping) return;
       const waiting = busy(store!.db, (options.now?.() ?? new Date()).getTime());
       if (waiting.sending || waiting.approvals || waiting.questions) return;
-      console.error(`pal engine replaced (${engine.slice(0, 7)} -> ${next.slice(0, 7)}); restarting`);
+      console.error(`heya engine replaced (${engine.slice(0, 7)} -> ${next.slice(0, 7)}); restarting`);
       exitCode = ENGINE_REPLACED;
       stop();
     }, options.engine?.everyMs ?? ENGINE_CHECK_MS);
@@ -398,7 +398,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
     else {
       const { DiscordChannel, AGENT_SLASH_COMMANDS } = await import('../channels/discord/index.ts');
       if (stopping) return;
-      // Without agent mode pal has no slash commands; either way stale ones are removed.
+      // Without agent mode heya has no slash commands; either way stale ones are removed.
       const discord = new DiscordChannel(config.discord, undefined, undefined, store, undefined, config.agent ? AGENT_SLASH_COMMANDS : []);
       channels.set('discord', discord);
       await discord.start(token!);
@@ -468,7 +468,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
         ...(config.review === undefined ? {} : { reviewDir: join(home, 'review'),
           reviewInfo: { machines: config.review.sources.filter(source => source.kind !== 'chatgpt').map(source => source.name), at: config.review.at } }),
         localStatus: seat => endpoints ? endpoints.status(seat) : Promise.resolve({ state: 'unreachable' }),
-        taskStart: { defaultCwd: join(home, 'agent', 'tasks'), kinds: taskKinds, palHome: home, mainSeat: config.agent?.seat, machine, inferCwd: { home: homedir() }, ...(place ? { place } : {}), pin, peerNamed, ...(namer ? { namer } : {}), ...(teamClassifier ? { classifier: teamClassifier } : {}),
+        taskStart: { defaultCwd: join(home, 'agent', 'tasks'), kinds: taskKinds, heyaHome: home, mainSeat: config.agent?.seat, machine, inferCwd: { home: homedir() }, ...(place ? { place } : {}), pin, peerNamed, ...(namer ? { namer } : {}), ...(teamClassifier ? { classifier: teamClassifier } : {}),
           destination: () => router?.outlet('main') ?? defaultOutlet(config.discord), poke: () => { if (!stopping) router?.poke(); } }, now: () => (options.now?.() ?? new Date()).getTime(),
         log: line => console.error(line), statusData: () => router?.statusData(),
         taskUndo: (id, request, revision, confirmed, mode) => router!.taskUndo(id, request, revision, confirmed, mode),
@@ -518,7 +518,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
     if (stopping) return;
     await core.reconcile(store, config.discord.ownerUserId);
     if (stopping) return;
-    store.metadata('storage', { stateDb: core.pragmas, palDb: readPragmas(store.db) });
+    store.metadata('storage', { stateDb: core.pragmas, heyaDb: readPragmas(store.db) });
     if (!trialPending) core.resume();
     if (config.agent) {
       const { Hc } = await import('../agent/hc.ts');
@@ -541,7 +541,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
       // Waiting hook calls died with the previous daemon; so do their approvals.
       store.voidAgentApprovals();
       store.voidAgentQuestions();
-      // A task on another Mac (`pal task start --machine`) runs in that Mac's hc; the rest here.
+      // A task on another Mac (`heya task start --machine`) runs in that Mac's hc; the rest here.
       const machineOfTask = (logical: string) => logical.startsWith('task:') ? store!.agentTask(Number(logical.slice(5)))?.machine ?? null : null;
       const machineOfAgent = (agentName: string) => {
         const row = store!.db.prepare('SELECT logical FROM agent_sessions WHERE agentName=? ORDER BY id DESC LIMIT 1').get(agentName) as { logical: string } | undefined;
@@ -602,11 +602,11 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
       });
       // Tasks whose repository is taken get worktrees of their own, removed once closed clean and merged.
       const worktreeOutlet = app ? APP_OUTLET : defaultOutlet({ ownerUserId: config.discord.ownerUserId, homeChannelId });
-      // pal's own checkout is live: tasks working on it always get worktrees, so it only pulls and deploys.
-      const worktrees = new TaskWorktrees({ store, palHome: home, now, log, live: [stableRoot()], ...(config.app?.aiwState ? { aiwState: config.app.aiwState } : {}),
-        alert: (title, body) => { enqueueLocalAlert(store!, { key: 'pal-worktrees', title, body, outlet: worktreeOutlet }, now()); } });
+      // heya's own checkout is live: tasks working on it always get worktrees, so it only pulls and deploys.
+      const worktrees = new TaskWorktrees({ store, heyaHome: home, now, log, live: [stableRoot()], ...(config.app?.aiwState ? { aiwState: config.app.aiwState } : {}),
+        alert: (title, body) => { enqueueLocalAlert(store!, { key: 'heya-worktrees', title, body, outlet: worktreeOutlet }, now()); } });
       void worktrees.sweep();
-      if (configSetAside) enqueueLocalAlert(store, { key: 'pal-config-restored', title: say().alertConfigRestoredTitle, body: say().alertConfigRestoredBody(configSetAside), outlet: worktreeOutlet }, now());
+      if (configSetAside) enqueueLocalAlert(store, { key: 'heya-config-restored', title: say().alertConfigRestoredTitle, body: say().alertConfigRestoredBody(configSetAside), outlet: worktreeOutlet }, now());
       router = new AgentRouter({ native, endpoints, timezone: config.timezone, home, store, herdr, sessions, ownerUserId: config.discord.ownerUserId, locked: () => lock() !== undefined,
         ...(computers ? { away: computers.away } : {}),
         sessionState: state => app?.publishSession(state), halfway: task => { askHalfway(store!, task, now()); },
@@ -645,7 +645,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
           outlet: () => outlet, now, log, timezone: config.timezone, poke: () => { if (!stopping) router!.poke(); }, handoff: ({ title, prompt, cwd, existing }) => {
             if (existing !== undefined && taskSafeguard(store!.db, existing)) return { error: 'task-safeguarded' };
             if (existing !== undefined && store!.sendAgentTask(existing, prompt, now())) { router!.poke(); return { id: existing }; }
-            return startTask({ title, prompt, cwd }, { classifier: teamClassifier, defaultCwd: join(home, 'agent', 'tasks'), kinds: taskKinds, palHome: home, mainSeat: config.agent!.seat,
+            return startTask({ title, prompt, cwd }, { classifier: teamClassifier, defaultCwd: join(home, 'agent', 'tasks'), kinds: taskKinds, heyaHome: home, mainSeat: config.agent!.seat,
               store: store!, now, seats: config.seats, seatRoles: config.seatRoles, disabledSeats, dispatchOff,
               destination: () => router!.outlet('main'), poke: () => { if (!stopping) router!.poke(); } });
           } });
@@ -655,7 +655,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
       app?.subscribeProgress(progress);
       const { createReviewModel } = await import('../core/review.ts');
       if (config.triage && !options.herdr) triage = (await import('../triage/start.ts')).startTriage(config, home,
-        { store, now, place, defaultCwd: join(home, 'agent', 'tasks'), kinds: taskKinds, palHome: home, mainSeat: config.agent.seat, seats: config.seats, seatRoles: config.seatRoles, disabledSeats, dispatchOff,
+        { store, now, place, defaultCwd: join(home, 'agent', 'tasks'), kinds: taskKinds, heyaHome: home, mainSeat: config.agent.seat, seats: config.seats, seatRoles: config.seatRoles, disabledSeats, dispatchOff,
           destination: () => router!.outlet('main'), poke: () => { if (!stopping) router!.poke(); } }, app ? APP_OUTLET : defaultOutlet({ ownerUserId: config.discord.ownerUserId, homeChannelId }), chores.signal, computers?.duty);
       const hookServer = new AgentHookServer({ ...(computers ? { computer: (op: 'borrow' | 'move', session: import('../store/index.ts').AgentSession, payload: Record<string, unknown>) => computerOp(computers!, op, session, payload), policy: (logical: string) => computers!.handoff.policyFor(logical),
           ledger: (task: number, call: import('../computers/ledger.ts').LedgerOp) => computers!.ledger(task, call) } : {}),
@@ -668,7 +668,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
           model: createReviewModel(config.agent.review.model ?? config.model) } }),
         triagePropose: triage?.propose, ...feishu?.hookDeps(config.feishu?.projects.some(project => project.autoSend) && config.agent.review ? { model: createReviewModel(config.agent.review.model ?? config.model), timeoutMs: config.agent.review.timeoutMs } : undefined),
         destination: logical => router!.outlet(logical), appOnline: () => app?.online() ?? false, progress: progress.note, ingest: () => router!.ingest(), reopen: id => router!.reopen(id, false),
-        tasks: { peerClose: !!computers, classifier: teamClassifier, defaultCwd: join(home, 'agent', 'tasks'), kinds: taskKinds, palHome: home, mainSeat: config.agent.seat, inferCwd: { home: homedir() }, poke: () => { if (!stopping) router!.poke(); },
+        tasks: { peerClose: !!computers, classifier: teamClassifier, defaultCwd: join(home, 'agent', 'tasks'), kinds: taskKinds, heyaHome: home, mainSeat: config.agent.seat, inferCwd: { home: homedir() }, poke: () => { if (!stopping) router!.poke(); },
           machine, ...(place ? { place } : {}), pin, peerNamed } }, chores.signal);
       ledgerRunner = (task, cause, call) => hookServer.ledgerRun(task, cause, call);
       hookSocket = await listenHookSocket(home, () => { if (!stopping && !trialPending) router!.poke(); }, (await import('../agent/shadow-hook.ts')).shadowed((request, signal) => trialPending ? Promise.resolve({ error: 'starting' }) : hookServer.handle(request, signal), { home, store, seatRoles: config.seatRoles, now, log })); // 影子判断，只记不拦

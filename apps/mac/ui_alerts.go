@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"path/filepath"
 
-	"pal/apps/mac/internal/credfile"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/credfile"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -37,7 +37,7 @@ func (a *App) loadAlertAcknowledgements() {
 	}
 }
 
-func (a *App) acknowledgeAlert(alert palapi.Alert) {
+func (a *App) acknowledgeAlert(alert heyaapi.Alert) {
 	a.loadAlertAcknowledgements()
 	next := make(map[string]int64, len(a.dismissedAlerts)+1)
 	for key, since := range a.dismissedAlerts {
@@ -57,7 +57,7 @@ func (a *App) acknowledgeAlert(alert palapi.Alert) {
 	a.dismissedAlerts = next
 }
 
-func (a *App) alertBars(c *ui.Context, alerts []palapi.Alert) {
+func (a *App) alertBars(c *ui.Context, alerts []heyaapi.Alert) {
 	if len(alerts) == 0 {
 		return
 	}

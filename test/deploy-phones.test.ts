@@ -13,11 +13,11 @@ const label = 'local.custom.ios-autoresign';
 // what launchd runs, printed back in launchctl's own layout, so a plist edited on disk without reloading
 // does not count. launchd-safe and install-autoresign.sh are the real ones, copied into the fake live checkout.
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-deploy-phones-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-deploy-phones-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const bin = join(home, 'bin'), live = join(home, 'code/ai/pal-live'), scripts = join(live, 'apps/ios/scripts');
+  const bin = join(home, 'bin'), live = join(home, 'code/ai/heya-live'), scripts = join(live, 'apps/ios/scripts');
   const ios = join(home, 'ios custom state'), config = join(home, 'config'), agents = join(home, 'Library/LaunchAgents');
-  for (const dir of [join(home, '.pal-peer'), bin, scripts, join(live, 'bin'), config, agents]) mkdirSync(dir, { recursive: true });
+  for (const dir of [join(home, '.heya-peer'), bin, scripts, join(live, 'bin'), config, agents]) mkdirSync(dir, { recursive: true });
   copyFileSync(join(root, 'bin/launchd-safe'), join(live, 'bin/launchd-safe'));
   copyFileSync(join(root, 'apps/ios/scripts/install-autoresign.sh'), join(scripts, 'install-autoresign.sh'));
   execFileSync('chmod', ['700', join(live, 'bin/launchd-safe'), join(scripts, 'install-autoresign.sh')]);
@@ -29,7 +29,7 @@ function fixture(t: TestContext) {
       printf '%s = {\\n\\targuments = {\\n' "$2"
       i=0; while a=$(plutil -extract ProgramArguments.$i raw -o - "$L" 2>/dev/null); do printf '\\t\\t%s\\n' "$a"; i=$((i+1)); done
       printf '\\t}\\n\\tenvironment = {\\n\\t\\tXPC_SERVICE_NAME => ${label}\\n'
-      for k in PAL_IOS_APP_DIR PAL_IOS_CONFIG PAL_IOS_STATE; do
+      for k in HEYA_IOS_APP_DIR HEYA_IOS_CONFIG HEYA_IOS_STATE; do
         v=$(plutil -extract EnvironmentVariables.$k raw -o - "$L" 2>/dev/null) && printf '\\t\\t%s => %s\\n' "$k" "$v"
       done
       printf '\\t}\\n\\tstate = %s\\n}\\n' "$(cat "$HOME/state" 2>/dev/null || echo 'not running')";;
@@ -42,10 +42,10 @@ function fixture(t: TestContext) {
   // Running the renewal from deploy-host itself is what failed over ssh (errSecInternalComponent).
   executable(join(scripts, 'autoresign.sh'), ': > "$HOME/ran-directly"');
   const conf = join(config, 'ios.env');
-  writeFileSync(conf, `PAL_IOS_STATE="${ios}"\nPAL_IOS_DEVICES=fixture\nPAL_IOS_LABEL_PREFIX=local.custom\n`);
-  const env = { ...process.env, HOME: home, PAL_IOS_CONFIG: conf, PATH: `${bin}:${process.env.PATH}`,
+  writeFileSync(conf, `HEYA_IOS_STATE="${ios}"\nHEYA_IOS_DEVICES=fixture\nHEYA_IOS_LABEL_PREFIX=local.custom\n`);
+  const env = { ...process.env, HOME: home, HEYA_IOS_CONFIG: conf, PATH: `${bin}:${process.env.PATH}`,
     LAUNCHD_SAFE_LAUNCHCTL: join(bin, 'launchctl'), LAUNCHD_SAFE_WAIT: '1', LAUNCHD_SAFE_STEP: '1' };
-  const run = (...args: string[]) => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.pal-peer', 'ai.pal.peer-daemon', ...args], { env, encoding: 'utf8' });
+  const run = (...args: string[]) => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.heya-peer', 'ai.heya.peer-daemon', ...args], { env, encoding: 'utf8' });
   const host = (...args: string[]) => {
     const result = run(...args);
     assert.equal(result.status, 0, result.stderr);
@@ -63,12 +63,12 @@ function fixture(t: TestContext) {
   const plist = join(agents, `${label}.plist`);
   const loaded = join(home, 'loaded.plist');
   const extract = (file: string, key: string) => execFileSync('plutil', ['-extract', key, 'raw', '-o', '-', file], { encoding: 'utf8' }).trim();
-  const appDir = join(home, 'code/ai/pal-ios-main/apps/ios');
+  const appDir = join(home, 'code/ai/heya-ios-main/apps/ios');
   return { home, ios, conf, plist, loaded, extract, host, target, appDir, script: join(scripts, 'autoresign.sh') };
 }
 const staleJob = (f: ReturnType<typeof fixture>, file: string) => writeFileSync(file, `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>Label</key><string>${label}</string>
-<key>ProgramArguments</key><array><string>/bin/bash</string><string>${join(f.home, 'code/ai/pal-ios-main/apps/ios/scripts/autoresign.sh')}</string></array></dict></plist>
+<key>ProgramArguments</key><array><string>/bin/bash</string><string>${join(f.home, 'code/ai/heya-ios-main/apps/ios/scripts/autoresign.sh')}</string></array></dict></plist>
 `);
 
 test('上线写手机目标：没装续签任务就装上指向线上脚本的任务，装不上报错写明原因、不留配置、不从远程硬跑', t => {
@@ -94,9 +94,9 @@ test('上线写手机目标：没装续签任务就装上指向线上脚本的�
   assert.match(f.target(commit).out, /iosMode=LaunchAgent 已换成线上脚本，已触发/);
   assert.equal(f.extract(f.loaded, 'ProgramArguments.1'), f.script);
   // The job reads the config and state this deploy used, not the defaults under its own HOME.
-  assert.equal(f.extract(f.loaded, 'EnvironmentVariables.PAL_IOS_APP_DIR'), f.appDir);
-  assert.equal(f.extract(f.loaded, 'EnvironmentVariables.PAL_IOS_CONFIG'), f.conf);
-  assert.equal(f.extract(f.loaded, 'EnvironmentVariables.PAL_IOS_STATE'), f.ios);
+  assert.equal(f.extract(f.loaded, 'EnvironmentVariables.HEYA_IOS_APP_DIR'), f.appDir);
+  assert.equal(f.extract(f.loaded, 'EnvironmentVariables.HEYA_IOS_CONFIG'), f.conf);
+  assert.equal(f.extract(f.loaded, 'EnvironmentVariables.HEYA_IOS_STATE'), f.ios);
   assert.equal(readFileSync(join(f.home, 'kicked'), 'utf8').trim(), `gui/${process.getuid!()}/${label}`);
   assert.equal(existsSync(join(f.home, 'ran-directly')), false);
 
@@ -128,8 +128,8 @@ test('上线写手机目标：按 launchd 实际加载的任务判断，旧脚�
   writeFileSync(join(f.ios, 'target'), commit + '\n');
   assert.match(f.host('status', 'phones'), /\|续签任务用的是旧脚本，没有换版逻辑/);
   // The plist on disk already says the right thing, but launchd still runs the old one.
-  writeFileSync(f.plist, execFileSync('/bin/bash', [join(f.home, 'code/ai/pal-live/apps/ios/scripts/install-autoresign.sh'), '--label', 'local.custom',
-    '--app-dir', f.appDir, '--print'], { env: { ...process.env, HOME: f.home, PAL_IOS_CONFIG: f.conf, PAL_IOS_STATE: f.ios }, encoding: 'utf8' }));
+  writeFileSync(f.plist, execFileSync('/bin/bash', [join(f.home, 'code/ai/heya-live/apps/ios/scripts/install-autoresign.sh'), '--label', 'local.custom',
+    '--app-dir', f.appDir, '--print'], { env: { ...process.env, HOME: f.home, HEYA_IOS_CONFIG: f.conf, HEYA_IOS_STATE: f.ios }, encoding: 'utf8' }));
   assert.match(f.host('status', 'phones'), /旧脚本/);
 
   // A renewal holding the lock is left to finish; the swap waits instead of unloading it mid-build.
@@ -144,7 +144,7 @@ test('上线写手机目标：按 launchd 实际加载的任务判断，旧脚�
   // Right script, wrong environment as loaded: swapped again, then checked against what launchd runs.
   writeFileSync(f.loaded, readFileSync(f.loaded, 'utf8').replace(f.appDir, join(f.home, 'elsewhere')));
   assert.match(f.target(commit).out, /iosMode=LaunchAgent 已换成线上脚本，已触发/);
-  assert.equal(f.extract(f.loaded, 'EnvironmentVariables.PAL_IOS_APP_DIR'), f.appDir);
+  assert.equal(f.extract(f.loaded, 'EnvironmentVariables.HEYA_IOS_APP_DIR'), f.appDir);
 });
 
 test('上线写手机目标：续签一直占着锁就不换任务，报错说明', t => {
@@ -153,13 +153,13 @@ test('上线写手机目标：续签一直占着锁就不换任务，报错说�
   mkdirSync(join(f.ios, 'lock.d'), { recursive: true });
   const script = readFileSync(join(root, 'bin/deploy-host'), 'utf8').replace('-lt 600', '-lt 0');
   writeFileSync(join(f.home, 'deploy-host'), readFileSync(join(root, 'bin/deploy-release'), 'utf8') + '\n' + script);
-  const env = { ...process.env, HOME: f.home, PAL_IOS_CONFIG: f.conf, PATH: `${join(f.home, 'bin')}:${process.env.PATH}` };
-  const sh = (...args: string[]) => spawnSync('/bin/sh', [join(f.home, 'deploy-host'), '.pal-peer', 'ai.pal.peer-daemon', ...args], { env, encoding: 'utf8' });
+  const env = { ...process.env, HOME: f.home, HEYA_IOS_CONFIG: f.conf, PATH: `${join(f.home, 'bin')}:${process.env.PATH}` };
+  const sh = (...args: string[]) => spawnSync('/bin/sh', [join(f.home, 'deploy-host'), '.heya-peer', 'ai.heya.peer-daemon', ...args], { env, encoding: 'utf8' });
   sh('status', 'pause', '9', 'begin');
   const result = sh('ios-target', '9', commit);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /续签正在运行超过 10 分钟，没换任务/);
-  assert.match(f.extract(f.loaded, 'ProgramArguments.1'), /pal-ios-main/);
+  assert.match(f.extract(f.loaded, 'ProgramArguments.1'), /heya-ios-main/);
   assert.ok(existsSync(join(f.ios, 'lock.d')), 'the running renewal keeps its lock');
 
   // The loaded job builds under another state directory: that lock counts, and ours is released.
@@ -168,24 +168,24 @@ test('上线写手机目标：续签一直占着锁就不换任务，报错说�
   const other = join(f.home, 'old state');
   mkdirSync(join(other, 'lock.d'), { recursive: true });
   writeFileSync(f.loaded, readFileSync(f.loaded, 'utf8').replace('</dict></plist>',
-    `<key>EnvironmentVariables</key><dict><key>PAL_IOS_STATE</key><string>${other}</string></dict></dict></plist>`));
+    `<key>EnvironmentVariables</key><dict><key>HEYA_IOS_STATE</key><string>${other}</string></dict></dict></plist>`));
   sh('status', 'pause', '10', 'begin');
   const blocked = sh('ios-target', '10', commit);
   assert.equal(blocked.status, 1, blocked.stderr);
   assert.match(blocked.stderr, /续签正在运行超过 10 分钟/);
-  assert.match(f.extract(f.loaded, 'ProgramArguments.1'), /pal-ios-main/);
+  assert.match(f.extract(f.loaded, 'ProgramArguments.1'), /heya-ios-main/);
   assert.equal(existsSync(join(f.ios, 'lock.d')), false, 'the lock this deploy took is released');
   sh('status', 'pause', '10', 'end');
 
   // An older installer's plist names no state directory: the job uses the default one, so that lock counts.
   staleJob(f, f.loaded);
-  const fallback = join(f.home, '.local/state/pal/ios-autoresign');
+  const fallback = join(f.home, '.local/state/heya/ios-autoresign');
   mkdirSync(join(fallback, 'lock.d'), { recursive: true });
   sh('status', 'pause', '11', 'begin');
   const defaulted = sh('ios-target', '11', commit);
   assert.equal(defaulted.status, 1, defaulted.stderr);
   assert.match(defaulted.stderr, /续签正在运行超过 10 分钟/);
-  assert.match(f.extract(f.loaded, 'ProgramArguments.1'), /pal-ios-main/);
+  assert.match(f.extract(f.loaded, 'ProgramArguments.1'), /heya-ios-main/);
   assert.equal(existsSync(join(f.ios, 'lock.d')), false);
 });
 
@@ -229,7 +229,7 @@ test('查旧部署的手机状态不套用主机新目标的原因', async () =>
   const older = 'a'.repeat(40), current = 'b'.repeat(40);
   const step = async () => ({ phoneTarget: current, 'phone.0123456789abcdef': `${older}|签名失败（钥匙串、证书或描述文件）`,
     'phone.fedcba9876543210': `|签名失败（钥匙串、证书或描述文件）` });
-  const host = { name: 'mac', home: '.pal' as const, label: 'ai.pal.daemon' as const };
+  const host = { name: 'mac', home: '.heya' as const, label: 'ai.heya.daemon' as const };
   const rows = await phoneStatus(host, older, step, 1);
   assert.equal(rows.find(row => row.device === '0123456789abcdef')!.status, 'done');
   assert.equal(rows.find(row => row.device === 'fedcba9876543210')!.detail, '主机目标已换成 bbbbbbb，这次的版本不再补装');
@@ -239,25 +239,25 @@ test('查旧部署的手机状态不套用主机新目标的原因', async () =>
 
 test('手机目标原子指向版本目录并登记构建号', t => {
   const f = fixture(t);
-  const root = join(f.home, 'code/ai/pal-releases'), ledger = join(root, 'repo.git');
+  const root = join(f.home, 'code/ai/heya-releases'), ledger = join(root, 'repo.git');
   mkdirSync(ledger, { recursive: true });
   const git = (...args: string[]) => execFileSync('git', args, { cwd: ledger, env: { ...process.env, HOME: f.home }, encoding: 'utf8' }).trim();
   git('init', '-q'); git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture', '--allow-empty');
   const commit = git('rev-parse', 'HEAD'), release = join(root, commit);
   mkdirSync(release);
-  // Only a Mac whose pal-live is already the release link moves pal-ios-main over.
-  const live = join(f.home, 'code/ai/pal-live');
+  // Only a Mac whose heya-live is already the release link moves heya-ios-main over.
+  const live = join(f.home, 'code/ai/heya-live');
   renameSync(live, `${live}.dir`);
   symlinkSync(`${live}.dir`, live);
-  writeFileSync(join(release, '.pal-release.json'), JSON.stringify({
+  writeFileSync(join(release, '.heya-release.json'), JSON.stringify({
     version: 1, commit, createdAt: new Date().toISOString(), node: process.version, files: 0,
-    digest: 'sha256:' + 'a'.repeat(64), liveLink: join(f.home, 'code/ai/pal-live'),
+    digest: 'sha256:' + 'a'.repeat(64), liveLink: join(f.home, 'code/ai/heya-live'),
   }));
   try {
     execFileSync('chmod', ['-R', 'a-w', release]);
     execFileSync('chflags', ['-R', 'uchg', release]);
     assert.equal(f.target(commit).ok, true);
-    assert.match(readlinkSync(join(f.home, 'code/ai/pal-ios-main')), new RegExp(commit + '$'));
+    assert.match(readlinkSync(join(f.home, 'code/ai/heya-ios-main')), new RegExp(commit + '$'));
     assert.equal(readFileSync(join(f.ios, 'target-build'), 'utf8'), '1\n');
   } finally {
     execFileSync('chflags', ['-R', 'nouchg', release]);
@@ -265,11 +265,11 @@ test('手机目标原子指向版本目录并登记构建号', t => {
   }
 });
 
-test('上线写手机目标：pal-live 还是旧工作树时不迁 pal-ios-main，即使有同提交的版本目录', t => {
+test('上线写手机目标：heya-live 还是旧工作树时不迁 heya-ios-main，即使有同提交的版本目录', t => {
   const f = fixture(t), commit = 'c'.repeat(40);
-  const iosMain = join(f.home, 'code/ai/pal-ios-main');
+  const iosMain = join(f.home, 'code/ai/heya-ios-main');
   mkdirSync(join(iosMain, 'apps/ios'), { recursive: true });
-  mkdirSync(join(f.home, 'code/ai/pal-releases', commit), { recursive: true });
+  mkdirSync(join(f.home, 'code/ai/heya-releases', commit), { recursive: true });
   const result = f.target(commit);
   assert.equal(readFileSync(join(f.ios, 'target'), 'utf8').trim(), commit, result.out);
   assert.equal(lstatSync(iosMain).isSymbolicLink(), false);

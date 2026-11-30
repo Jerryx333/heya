@@ -4,7 +4,7 @@ import { addToolAccount } from '../../setup/tool-account.ts';
 import { commands, isWindows } from '../../platform/index.ts';
 import { say } from '../../l10n/index.ts';
 // Heya's AI 账号 page: the accounts of this Mac; mobile operations are explicitly allowlisted.
-//   GET    /api/accounts                    the accounts, the sign-in going on, whether pal waits to restart
+//   GET    /api/accounts                    the accounts, the sign-in going on, whether heya waits to restart
 //   POST   /api/accounts                    {kind, label?, agent?, baseUrl?, smallModel?, key?}: a Claude or a relay
 //                                           account at once; a ChatGPT one once codex signed in (202, then GET)
 //   POST   /api/accounts/<name>/login       a ChatGPT account signs in again (202)
@@ -14,7 +14,7 @@ import { say } from '../../l10n/index.ts';
 //   POST   /api/dispatch/install            downloads what dispatch needs (src/seats/runtime.ts; 202, then GET)
 // A ChatGPT sign-in is `codex login` with the account's own CODEX_HOME: codex opens the
 // browser and waits; one that does not finish leaves no account behind. Every change goes
-// through src/setup/account.ts (the whole config checked first) and then `changed()`: pal
+// through src/setup/account.ts (the whole config checked first) and then `changed()`: heya
 // restarts once nothing would be cut off. A relay's key is never logged or sent back.
 import { jsonObject } from './input.ts';
 import { detectLocalClis } from '../../setup/local-cli.ts';
@@ -74,11 +74,11 @@ export const codexLogin: LoginRun = (env, timeoutMs, signal) => new Promise(reso
   child.on('exit', code => { clearTimeout(timer); resolve(code ?? 1); });
 });
 
-export type AccountsDeps = { palHome: string; changed(): void; restarting(): boolean; log(line: string): void; now(): number; login?: LoginRun;
+export type AccountsDeps = { heyaHome: string; changed(): void; restarting(): boolean; log(line: string): void; now(): number; login?: LoginRun;
   // Where Heya's engine is (the aiw it carries); install: the download (tests: a fake one).
   repoRoot: string; detect?: typeof detectLocalClis; detectBudgetMs?: number; install?: typeof installDispatch;
   // Whether pi is on this Mac, asked as a login shell would find it; tests answer it themselves.
-  findPi?: (palHome: string) => Promise<boolean>;
+  findPi?: (heyaHome: string) => Promise<boolean>;
   // Installed: the open main session starts again on its next message, with dispatch (codex-sol).
   installed?(): void };
 // What dispatch needs here: needed once the accounts make two seats, until it is installed.
@@ -100,9 +100,9 @@ export class AccountsApi {
   private toolTests = 0;
   signingIn(): boolean { return this.toolTests > 0 || this.signIn?.state === 'running' || this.installing.state === 'running'; }
   private dispatch(): Dispatch {
-    const { palHome, repoRoot } = this.deps, ready = dispatchReady(palHome, repoRoot);
+    const { heyaHome, repoRoot } = this.deps, ready = dispatchReady(heyaHome, repoRoot);
     let raw: Record<string, unknown> = {};
-    try { raw = JSON.parse(readFileSync(join(palHome, 'config.json'), 'utf8')) as Record<string, unknown>; } catch { /* no config: nothing to plan */ }
+    try { raw = JSON.parse(readFileSync(join(heyaHome, 'config.json'), 'utf8')) as Record<string, unknown>; } catch { /* no config: nothing to plan */ }
     const hasTool = connectors.some(c => connectorAccounts(raw.agents as Config['agents'], c).length > 0);
     const hasApp = !ready && appEngine(repoRoot) && appConnectors.some(c => existsSync(c.app!.bundle));
     return { needed: !ready && (planSeats(raw) !== undefined || hasTool || !!hasApp), ready, ...this.installing };
@@ -117,15 +117,15 @@ export class AccountsApi {
     if (signIn?.state !== 'running') return;
     signIn.state = 'failed';
     this.abort?.abort();
-    if (!signIn.again) { try { discardCodexHome(this.deps.palHome, signIn.name, say()); } catch { /* the config could not be read */ } }
+    if (!signIn.again) { try { discardCodexHome(this.deps.heyaHome, signIn.name, say()); } catch { /* the config could not be read */ } }
   }
 
   async handle(request: AppRequest, body: Record<string, unknown> | undefined, response: AppResponse): Promise<void> {
-    const { palHome } = this.deps;
+    const { heyaHome } = this.deps;
     try {
       if (request.pathname === '/api/accounts' && request.method === 'GET') {
-        const local = await (this.deps.detect ?? detectLocalClis)(palHome);
-        response.json(200, { ...accountsView(palHome, say()), local, login: this.signIn ?? null, restarting: this.deps.restarting(), dispatch: this.dispatch() }); return;
+        const local = await (this.deps.detect ?? detectLocalClis)(heyaHome);
+        response.json(200, { ...accountsView(heyaHome, say()), local, login: this.signIn ?? null, restarting: this.deps.restarting(), dispatch: this.dispatch() }); return;
       }
       if (this.stopped) throw new AccountError('busy', say().accountStopping);
       if (request.pathname === INSTALL) { this.install(body, response); return; }
@@ -133,15 +133,15 @@ export class AccountsApi {
       const [, name, action] = ITEM.exec(request.pathname)!;
       if (action === 'rename') {
         if (!body || Object.keys(body).join() !== 'label' || typeof body.label !== 'string') { response.error(400, 'invalid'); return; }
-        const message = renameAccount(palHome, name!, body.label, say());
-        // Only Heya and `pal account list` show it: nothing to restart for.
+        const message = renameAccount(heyaHome, name!, body.label, say());
+        // Only Heya and `heya account list` show it: nothing to restart for.
         this.deps.log(`app accounts rename name=${name}`);
         response.json(200, { name, message }); return;
       }
       if (body && Object.keys(body).length) { response.error(400, 'invalid'); return; }
       if (action === 'login') { this.login(name!, true, response); return; }
       if (this.signIn?.state === 'running' && this.signIn.name === name) throw new AccountError('busy', say().accountSigningIn(name));
-      const message = action ? setAccountDisabled(palHome, name!, action === 'disable', say()) : removeAccount(palHome, name!, say());
+      const message = action ? setAccountDisabled(heyaHome, name!, action === 'disable', say()) : removeAccount(heyaHome, name!, say());
       this.deps.log(`app accounts ${action ?? 'remove'} name=${name}`);
       if (!action) this.deps.changed();
       response.json(200, { name, message });
@@ -157,7 +157,7 @@ export class AccountsApi {
         || Object.keys(body).some(key => !['kind', 'tool', 'label'].includes(key))) { response.error(400, 'invalid'); return; }
       this.toolTests++;
       let name: string;
-      try { name = await addToolAccount(this.deps.palHome, body.tool, body.label, undefined, () => this.stopped, this.deps.repoRoot); }
+      try { name = await addToolAccount(this.deps.heyaHome, body.tool, body.label, undefined, () => this.stopped, this.deps.repoRoot); }
       finally { this.toolTests--; }
       this.deps.changed();
       response.json(200, { name });
@@ -177,7 +177,7 @@ export class AccountsApi {
       // signed out below; the probe goes on and its answer is cached for the next try.
       let timer: ReturnType<typeof setTimeout> | undefined;
       const late = new Promise<undefined>(resolve => { timer = setTimeout(resolve, this.deps.detectBudgetMs ?? DETECT_BUDGET_MS, undefined); });
-      const rows = await Promise.race([(this.deps.detect ?? detectLocalClis)(this.deps.palHome, kind), late]).finally(() => clearTimeout(timer));
+      const rows = await Promise.race([(this.deps.detect ?? detectLocalClis)(this.deps.heyaHome, kind), late]).finally(() => clearTimeout(timer));
       const found = rows?.find(row => row.kind === kind);
       const refusal = rows === undefined ? ['signed-out', say().accountCliSignedOut] // not known in time
         : !found?.found ? ['cli-missing', say().accountCliMissing]
@@ -186,8 +186,8 @@ export class AccountsApi {
         : found.signedIn !== true ? ['signed-out', say().accountCliSignedOut] : undefined;
       if (refusal) { response.json(400, bare ? { error: 'claude-local-only', message: say().accountClaudeLocalOnly } : { error: refusal[0], message: refusal[1] }); return; }
       if (this.stopped) throw new AccountError('busy', say().accountStopping);
-      const name = freeName(this.deps.palHome, kind, say());
-      const message = addAccount(this.deps.palHome, { ...input, name, kind, local: true }, say());
+      const name = freeName(this.deps.heyaHome, kind, say());
+      const message = addAccount(this.deps.heyaHome, { ...input, name, kind, local: true }, say());
       this.deps.changed();
       response.json(200, { name, message }); return;
     }
@@ -195,36 +195,36 @@ export class AccountsApi {
       if (input.key !== undefined || input.agent !== undefined || input.baseUrl !== undefined) { response.error(400, 'invalid'); return; }
       // A name it cannot take is refused before the sign-in, not after it (codex-sol).
       const label = input.label === undefined || !input.label.trim() ? undefined : checkLabel(input.label, say());
-      this.login(freeName(this.deps.palHome, 'chatgpt', say()), false, response, label); return;
+      this.login(freeName(this.deps.heyaHome, 'chatgpt', say()), false, response, label); return;
     }
     // Claude only as this Mac's own Claude Code sign-in, checked above (local: true, or no `local` from an older Heya);
     // local: false is refused, nothing written.
     if (kind === 'claude') { response.json(400, { error: 'claude-local-only', message: say().accountClaudeLocalOnly }); return; }
     if (kind !== 'api') { response.error(400, 'invalid'); return; }
     if (input.agent === 'pi' && !input.smallModel?.trim()) throw new AccountError('invalid', say().accountPiModel);
-    if (input.agent === 'pi' && !await (this.deps.findPi ?? findPi)(this.deps.palHome)) {
+    if (input.agent === 'pi' && !await (this.deps.findPi ?? findPi)(this.deps.heyaHome)) {
       response.json(400, { error: 'cli-missing', message: say().accountPiMissing }); return;
     }
-    const name = freeName(this.deps.palHome, kind, say());
-    const message = addAccount(this.deps.palHome, { ...input, name, kind }, say());
+    const name = freeName(this.deps.heyaHome, kind, say());
+    const message = addAccount(this.deps.heyaHome, { ...input, name, kind }, say());
     this.deps.log(`app accounts add kind=${kind} name=${name}`);
     this.deps.changed();
     response.json(200, { name, message });
   }
 
-  // Once, on the friend's word; it goes on after the response (202). Installed, pal restarts
+  // Once, on the friend's word; it goes on after the response (202). Installed, heya restarts
   // when idle: its seats are then made from the accounts.
   private install(body: Record<string, unknown> | undefined, response: AppResponse): void {
     if (body && Object.keys(body).length) { response.error(400, 'invalid'); return; }
-    const { palHome, repoRoot } = this.deps;
+    const { heyaHome, repoRoot } = this.deps;
     if (this.installing.state === 'running') throw new AccountError('busy', say().accountDispatchInstalling);
-    if (dispatchReady(palHome, repoRoot)) throw new AccountError('exists', say().accountDispatchInstalled);
+    if (dispatchReady(heyaHome, repoRoot)) throw new AccountError('exists', say().accountDispatchInstalled);
     const installing: AccountsApi['installing'] = { state: 'running', done: 0, total: 0 };
     this.installing = installing;
     this.deps.log('app dispatch install');
     const abort = new AbortController();
     this.installAbort = abort;
-    this.pending = (this.deps.install ?? installDispatch)({ palHome, repoRoot, signal: abort.signal, progress: (done, total) => { installing.done = done; installing.total = total; } }).then(() => {
+    this.pending = (this.deps.install ?? installDispatch)({ heyaHome, repoRoot, signal: abort.signal, progress: (done, total) => { installing.done = done; installing.total = total; } }).then(() => {
       installing.state = 'idle';
       this.deps.log('app dispatch install done');
       this.deps.installed?.();
@@ -239,18 +239,18 @@ export class AccountsApi {
 
   // One sign-in at a time; it goes on after the response (202), the page reads how it went.
   private login(name: string, again: boolean, response: AppResponse, label?: string): void {
-    const { palHome } = this.deps;
+    const { heyaHome } = this.deps;
     if (this.signIn?.state === 'running') throw new AccountError('busy', say().accountLoginBusy);
     let home: string;
     if (again) {
-      const found = accountsView(palHome).accounts.find(item => item.name === name);
+      const found = accountsView(heyaHome).accounts.find(item => item.name === name);
       if (!found) throw new AccountError('not-found', say().accountMissing(name));
       if (found.kind !== 'chatgpt') throw new AccountError('kind', say().accountNoLogin(name));
       if (found.local) throw new AccountError('local-login', say().accountLocalLogin);
       // Where its sessions run: its own home, or this Mac's ~/.codex when it has none.
-      const account = readConfig(palHome).accounts?.[name];
+      const account = readConfig(heyaHome).accounts?.[name];
       home = codexHome(account?.kind === 'chatgpt' ? account.home : undefined);
-    } else home = prepareCodexHome(palHome, name);
+    } else home = prepareCodexHome(heyaHome, name);
     const signIn: Login = { name, again, state: 'running', at: this.deps.now() };
     this.signIn = signIn;
     this.deps.log(`app accounts login name=${name} again=${again}`);
@@ -259,13 +259,13 @@ export class AccountsApi {
     this.pending = (this.deps.login ?? codexLogin)({ CODEX_HOME: home }, LOGIN_MS, abort.signal).then(code => {
       if (abort.signal.aborted) return;
       const ok = code === 0 && existsSync(join(home, 'auth.json'));
-      if (ok && !again) { addAccount(palHome, { name, kind: 'chatgpt', ...(label ? { label } : {}) }, say()); this.deps.changed(); }
-      if (!ok && !again) discardCodexHome(palHome, name);
+      if (ok && !again) { addAccount(heyaHome, { name, kind: 'chatgpt', ...(label ? { label } : {}) }, say()); this.deps.changed(); }
+      if (!ok && !again) discardCodexHome(heyaHome, name);
       signIn.state = ok ? 'done' : 'failed';
       this.deps.log(`app accounts login name=${name} ${signIn.state}`);
     }).catch(() => {
       if (abort.signal.aborted) return;
-      if (!again) { try { discardCodexHome(palHome, name); } catch { /* the config could not be read: the page says it failed */ } }
+      if (!again) { try { discardCodexHome(heyaHome, name); } catch { /* the config could not be read: the page says it failed */ } }
       signIn.state = 'failed';
     });
     response.json(202, { name });
@@ -273,10 +273,10 @@ export class AccountsApi {
 }
 
 // pi is found as aiw will start it: from a login shell's PATH.
-async function findPi(palHome: string): Promise<boolean> {
+async function findPi(heyaHome: string): Promise<boolean> {
   try {
     if (isWindows) return commands.findExecutable('pi') !== undefined;
-    const where = await login('/usr/bin/which', ['pi'], palHome, 10_000);
+    const where = await login('/usr/bin/which', ['pi'], heyaHome, 10_000);
     return where.code === 0 && where.stdout.trim() !== '';
   } catch { return false; }
 }

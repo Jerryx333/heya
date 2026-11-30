@@ -8,8 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The agreement and the sign-in say 中文 / English at their top: a pick shows at

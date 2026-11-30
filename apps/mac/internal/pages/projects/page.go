@@ -2,14 +2,14 @@ package projects
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"strings"
 )
 
-func (a *Page) View(c *ui.Context, r appstate.ReviewView, tasks []palapi.Task, pageSide float32) {
+func (a *Page) View(c *ui.Context, r appstate.ReviewView, tasks []heyaapi.Task, pageSide float32) {
 	if a.projectOpen != "" {
 		a.projectDetail(c, pageSide)
 		return
@@ -84,7 +84,7 @@ func (a *Page) findProjects() {
 	a.host.Run(func() { a.host.RefreshProjects(ctx, query) })
 }
 
-// addProject is one click: choose a folder and pal reads it and writes what
+// addProject is one click: choose a folder and heya reads it and writes what
 // it is and where its things live; nothing to type.
 func (a *Page) addProject() {
 	if a.projectBusy {
@@ -110,7 +110,7 @@ func (a *Page) addProject() {
 
 // WatchTask reads the cards again once the describing task reports
 // (or has ended without a word), and then stops watching.
-func (a *Page) WatchTask(tasks []palapi.Task) {
+func (a *Page) WatchTask(tasks []heyaapi.Task) {
 	for _, task := range tasks {
 		if a.projectTask != 0 && task.ID == a.projectTask && (task.ReportedAt != 0 || task.Status == "closed" || task.Status == "stopped") {
 			a.projectTask = 0
@@ -120,7 +120,7 @@ func (a *Page) WatchTask(tasks []palapi.Task) {
 	}
 }
 
-func (a *Page) openProject(project palapi.Project) {
+func (a *Page) openProject(project heyaapi.Project) {
 	a.projectOpen, a.projectErr = project.Path, ""
 	a.projectDraft = project
 }

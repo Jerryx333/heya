@@ -32,11 +32,11 @@ import { handoffTables } from '../src/computers/handoff-tables.ts';
 import { DELIVERY_WAIT_MS, markForwardedAnswered, markForwardedDelivered, markForwardedStarted, forwardedRow, recordForwarded } from '../src/computers/forwarded.ts';
 
 // 老板决定: every round reports where it left, and 进行中 only by facts. These check the
-// corners the list and the ask share, from a real pal.db and no network.
+// corners the list and the ask share, from a real heya.db and no network.
 const N = 10_000_000;
 function fixture() {
-  const home = mkdtempSync(join(tmpdir(), 'pal-dest-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-dest-'));
+  const store = new Store(join(home, 'heya.db'));
   let serial = 0;
   const task = (machine?: string) => store.createAgentTask({ title: '任务', cwd: home, kind: 'claude', model: null, effort: null,
     outlet: 'app', ...(machine ? { machine } : {}) }, () => '开始', N);
@@ -96,7 +96,7 @@ test('an ask that was not delivered is not 进行中, is not the owner\'s, and i
 test('a forwarded ask occupies a slot until its report answers it', t => {
   const f = fixture(); t.after(f.close);
   const task = f.task('peer:B');
-  handoffTables(f.store); ensureTaskSteps(f.store); // the handoff's own tables, as on a pal that knows another computer
+  handoffTables(f.store); ensureTaskSteps(f.store); // the handoff's own tables, as on a heya that knows another computer
   // The first turn is answered, so a second request is the ask.
   f.store.db.prepare('UPDATE agent_requests SET status=? WHERE logical=?').run('answered', `task:${task.id}`);
   f.store.setAgentTaskStatus(task.id, 'idle', N);
@@ -115,7 +115,7 @@ test('a forwarded ask occupies a slot until its report answers it', t => {
   assert.equal(halfwaySlotsUsed(f.store, N + 2500), 0);
 });
 
-test('pal task end is its own task only, and external is accepted before Stop records background work', t => {
+test('heya task end is its own task only, and external is accepted before Stop records background work', t => {
   const f = fixture(); t.after(f.close);
   const task = f.task();
   f.store.db.prepare("UPDATE agent_requests SET status='sent' WHERE logical=?").run(`task:${task.id}`); // in its turn
@@ -253,7 +253,7 @@ test('评审: the checkup reads a database it cannot write, with none of the new
   f.store.db.prepare("UPDATE agent_requests SET status='answered' WHERE logical=?").run(`task:${task.id}`);
   f.report(task.id, '做完了。', N + 1000);
   for (const name of ['agent_task_destinations', 'agent_task_columns_switch', 'computer_forwarded']) f.store.db.exec(`DROP TABLE IF EXISTS ${name}`);
-  const db = new DatabaseSync(join(f.home, 'pal.db'), { readOnly: true });
+  const db = new DatabaseSync(join(f.home, 'heya.db'), { readOnly: true });
   try {
     const row = openTaskColumns(db, N + 2000).find(item => item.id === task.id)!;
     assert.deepEqual(row.result, { column: 'done', reason: 'done' }, 'no switch time yet: every report is from before it');
@@ -318,7 +318,7 @@ test('read-only columns tolerate missing computer_away', t => {
   handoffTables(f.store); ensureTaskSteps(f.store);
   f.store.db.exec('DROP TABLE computer_away');
   f.task('peer:B');
-  const db = new DatabaseSync(join(f.home, 'pal.db'), { readOnly: true });
+  const db = new DatabaseSync(join(f.home, 'heya.db'), { readOnly: true });
   try { assert.doesNotThrow(() => openTaskColumns(db, N + 2000)); } finally { db.close(); }
 });
 
@@ -383,7 +383,7 @@ test('handoff-only text supplies a do item until the button is pressed', t => {
     const task = f.task();
     f.store.db.prepare("UPDATE agent_requests SET status='sent' WHERE logical=?").run(`task:${task.id}`);
     if (destination) setTaskDestination(f.store.db, task.id, destination, '', N + 500);
-    f.report(task.id, '交给 pal：\n```\npal deploy web\n```', N + 1000);
+    f.report(task.id, '交给 heya：\n```\nheya deploy web\n```', N + 1000);
     const reportId = f.store.latestAppTaskReport(task.id)!;
     const details = taskDetail(f.store, task.id, undefined, N + 2000) as { task: { activity?: { why?: string; reason?: string } } };
     assert.equal(f.column(task.id, N + 2000).column, destination === 'ask' ? 'done' : 'you');
@@ -394,7 +394,7 @@ test('handoff-only text supplies a do item until the button is pressed', t => {
     }
     const sent = `handoff-${task.id}`;
     rememberHandoff(f.store.db, `report:${reportId}`, sent);
-    f.store.enqueueAgentRequest({ requestId: sent, logical: 'main', destination: 'app', replyTo: 'handoff', content: 'pal deploy web' }, N + 2100);
+    f.store.enqueueAgentRequest({ requestId: sent, logical: 'main', destination: 'app', replyTo: 'handoff', content: 'heya deploy web' }, N + 2100);
     assert.notEqual(f.column(task.id, N + 2200).column, 'you');
     assert.match(String(taskTimeline(f.store, task.id).find(e => e.kind === 'report')!.text), /Heya 已收到/);
   }
@@ -496,13 +496,13 @@ test('task end CLI requires --item for ask/do and prints the self-check', async 
     reportTaskEnd(f.store, `task:${task.id}`, request.payload, N + 500));
   t.after(() => listener.close());
   const run = promisify(execFile);
-  const env = { ...process.env, PAL_HOME: f.home, PAL_AGENT_TOKEN: 'offline-test-token' };
+  const env = { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: 'offline-test-token' };
   for (const destination of ['ask', 'do']) {
     const result = await run(process.execPath, ['src/cli.ts', 'task', 'end', destination, '--item', '在手机上扫码登录 magpie'], { env, timeout: 10000 });
     assert.ok(result.stdout.includes(`这单会放进需要你，用户要${destination === 'do' ? '做' : '定'}的是：在手机上扫码登录 magpie。`));
     assert.ok(result.stdout.includes('改报 external 或 done。'));
-    assert.ok(!result.stdout.includes(env.PAL_AGENT_TOKEN));
-    assert.ok(!result.stderr.includes(env.PAL_AGENT_TOKEN));
+    assert.ok(!result.stdout.includes(env.HEYA_AGENT_TOKEN));
+    assert.ok(!result.stderr.includes(env.HEYA_AGENT_TOKEN));
     const equalFlag = await run(process.execPath, ['src/cli.ts', 'task', 'end', destination, '--item=等号事项'], { env, timeout: 10000 });
     assert.ok(equalFlag.stdout.includes('等号事项'));
     await assert.rejects(run(process.execPath, ['src/cli.ts', 'task', 'end', destination, '已汇报'], { env, timeout: 10000 }),
@@ -600,10 +600,10 @@ test('task end CLI rejects invalid item flags before contacting daemon', async (
     [['done', '--item', '扫码'], '--item 只用于 ask/do'],
     [['external', '--item=扫码'], '--item 只用于 ask/do'],
     [['ask', '--item', '字'.repeat(1001)], '事项最多 1000 字'],
-    [['ask', '--item=扫码', '--item', '登录'], 'pal task end ask|do --item <事项>'],
+    [['ask', '--item=扫码', '--item', '登录'], 'heya task end ask|do --item <事项>'],
   ] as const) {
     await assert.rejects(run(process.execPath, ['src/cli.ts', 'task', 'end', ...args], {
-      env: { ...process.env, PAL_HOME: '/tmp/pal-no-daemon-1205', PAL_AGENT_TOKEN: 'offline-test-token' }, timeout: 10000,
+      env: { ...process.env, HEYA_HOME: '/tmp/heya-no-daemon-1205', HEYA_AGENT_TOKEN: 'offline-test-token' }, timeout: 10000,
     }), (error: { stderr?: string }) => !!error.stderr?.includes(message));
   }
 });
@@ -639,7 +639,7 @@ test('external warning reflects recorded local work and ignores services', t => 
     assert.equal(result.note !== undefined, service);
   }
   assert.match(halfwayQuestion(), /等别的任务接手或等人回话这类没有后台活的，排复查定时，或自己这部分做完就报 done/);
-  assert.match(taskRules('report', 'pal')!, /没后台活（如等接手或回话）先排复查定时，或自己做完就报 done/);
+  assert.match(taskRules('report', 'heya')!, /没后台活（如等接手或回话）先排复查定时，或自己做完就报 done/);
 });
 
 test('halfway explains invalid current external, but keeps the old question for a stale round', t => {
@@ -680,7 +680,7 @@ test('CLI prints the successful external warning in plain text', async t => {
   const listener = await listenHookSocket(f.home, () => {}, async request => reportTaskEnd(f.store, `task:${task.id}`, request.payload, N + 500));
   t.after(() => listener.close());
   const result = await promisify(execFile)(process.execPath, ['src/cli.ts', 'task', 'end', 'external', '等别人'], {
-    env: { ...process.env, PAL_HOME: f.home, PAL_AGENT_TOKEN: 'offline-test-token' }, timeout: 10000,
+    env: { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: 'offline-test-token' }, timeout: 10000,
   });
   const lines = result.stdout.trim().split('\n');
   assert.deepEqual(JSON.parse(lines[0]!), { id: task.id, destination: 'external' });

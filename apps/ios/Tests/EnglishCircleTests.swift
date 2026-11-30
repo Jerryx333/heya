@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 @MainActor
 final class EnglishCircleTests: XCTestCase {
@@ -92,7 +92,7 @@ final class EnglishCircleTests: XCTestCase {
     }
 
 
-    /// 扔东西: the throw goes to pal's route with the picked thing; the ammo pal says is kept; no ammo, refused
+    /// 扔东西: the throw goes to heya's route with the picked thing; the ammo heya says is kept; no ammo, refused
     /// say so without another request; consecutive throws with ammo succeed.
     func testThrow() async throws {
         let fixture = #"{"me":{"key":"me","name":"example-user","named":true,"hidden":false,"throws":true},"peers":[{"key":"0123456789ab","name":"el","online":true,"active":false,"today":1,"streak":1}],"prefs":{"notifyStarts":true},"ammo":1}"#
@@ -118,7 +118,7 @@ final class EnglishCircleTests: XCTestCase {
         XCTAssertEqual(server.requests(to: "/api/circle/throw").count, 1)
         XCTAssertEqual(circle.throwNote, "每打对一题攒一个")
         XCTAssertNil(circle.gained)
-        await circle.earn()  // a screen typed right: pal counts it and the +1 shows
+        await circle.earn()  // a screen typed right: heya counts it and the +1 shows
         XCTAssertEqual(circle.view?.ammo, 1)
         XCTAssertNotNil(circle.gained)
         XCTAssertEqual(try XCTUnwrap(server.requests(to: "/api/circle/earn").first?.body), Data(#"{"app":"english"}"#.utf8))
@@ -126,7 +126,7 @@ final class EnglishCircleTests: XCTestCase {
         XCTAssertEqual(circle.throwNote, "砸中 el 了")
         XCTAssertEqual(server.requests(to: "/api/circle/throw").count, 2)
         let old = try JSONDecoder().decode(EnglishCircleView.self, from: Data(self.fixture.utf8))
-        XCTAssertFalse(old.canThrow, "an older pal shows no throwing")
+        XCTAssertFalse(old.canThrow, "an older heya shows no throwing")
     }
 
     /// What was thrown shows once the screen is up; one that waited is a summary of who threw what.
@@ -148,7 +148,7 @@ final class EnglishCircleTests: XCTestCase {
         hits.clear()
         hits.take(frame(true, #"{"id":"n7","from":{"key":"k","name":"el"},"item":"egg","n":7}"#))
         XCTAssertEqual(hits.summary, "你不在时 el 扔了你 7 个鸡蛋")
-        // Come while in the background (shown over 2 s later): a summary even when pal did not say late.
+        // Come while in the background (shown over 2 s later): a summary even when heya did not say late.
         hits.clear()
         hits.take(frame(false, #"{"id":"c1","from":{"key":"k","name":"el"},"item":"tomato","at":5}"#))
         hits.show(at: Date().addingTimeInterval(5))

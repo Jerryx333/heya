@@ -3,22 +3,22 @@ package main
 import (
 	"context"
 	"net/http"
-	hostui "pal/apps/mac/internal/ui"
-	"pal/apps/mac/locales"
+	hostui "heya/apps/mac/internal/ui"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/features"
-	"pal/apps/mac/internal/features/english"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/features"
+	"heya/apps/mac/internal/features/english"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The Apps group (docs/design/app.md「功能模块」,; 「我们 mac
-// app 也要支持」): the feature modules built into Heya that pal on this Mac
+// app 也要支持」): the feature modules built into Heya that heya on this Mac
 // also serves. The shell names a feature only here; where its row and page
 // go is the feature's own say (Top, RightPane).
 var featureList = []features.Feature{english.Feature}
@@ -27,13 +27,13 @@ const selAppPrefix = "app:"
 
 func appSel(name string) string { return selAppPrefix + name }
 
-// appsView is the group's state, owned by the main thread: which features pal
+// appsView is the group's state, owned by the main thread: which features heya
 // serves, each one's page once opened, and the one on screen.
 type appsView struct {
 	names   []string
 	asked   bool
-	online  bool // as last seen: each time pal is back, it is asked again
-	link    int  // counts the times pal came back; an answer from before is dropped
+	online  bool // as last seen: each time heya is back, it is asked again
+	link    int  // counts the times heya came back; an answer from before is dropped
 	busy    bool // one question at a time
 	retryAt time.Time
 	pages   map[string]features.Page
@@ -63,7 +63,7 @@ type appsView struct {
 	widenLater bool
 }
 
-// shownFeatures are those built in and served by pal, in the registry's order.
+// shownFeatures are those built in and served by heya, in the registry's order.
 func shownFeatures(names []string) []features.Feature {
 	var out []features.Feature
 	for _, f := range featureList {
@@ -86,10 +86,10 @@ func featureNamed(name string) (features.Feature, bool) {
 	return features.Feature{}, false
 }
 
-// askApps reads which features pal serves each time it comes online, as a
-// restarted pal may serve new ones. Failed reads retry a minute later.
-// A question still out when pal comes back is let finish and its answer
-// dropped, then pal is asked again, so a late answer never undoes a newer one.
+// askApps reads which features heya serves each time it comes online, as a
+// restarted heya may serve new ones. Failed reads retry a minute later.
+// A question still out when heya comes back is let finish and its answer
+// dropped, then heya is asked again, so a late answer never undoes a newer one.
 func (a *App) askApps(s appstate.Snapshot) {
 	online := s.Connection.Online()
 	if online && !a.apps.online {
@@ -224,7 +224,7 @@ func (a *App) selectApp(name string) {
 	}
 }
 
-// pluginContext is a feature's way through pal to its service.
+// pluginContext is a feature's way through heya to its service.
 func (a *App) pluginContext(name string) features.Context {
 	return features.Context{
 		Get: func(ctx context.Context, path string) ([]byte, error) {
@@ -266,7 +266,7 @@ func (a *App) openFeature(name string) {
 }
 
 // featureEvent hands a live frame to the pages that hear it, making
-// the page if it was never opened; a feature pal does not serve hears none.
+// the page if it was never opened; a feature heya does not serve hears none.
 func (a *App) featureEvent(name string, data []byte) {
 	a.uiUpdate(func() {
 		for _, f := range shownFeatures(a.apps.names) {
@@ -380,7 +380,7 @@ func (a *App) featureOffsetOf(c *ui.Context, name string) (float32, float32) {
 	return 0, 0
 }
 
-// featureServed says pal serves the feature now.
+// featureServed says heya serves the feature now.
 func (a *App) featureServed(name string) bool {
 	for _, f := range shownFeatures(a.apps.names) {
 		if f.Name == name {

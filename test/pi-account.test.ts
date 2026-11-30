@@ -71,7 +71,7 @@ test('an owner\'s pi Agent run through agent-use keeps its own template; the new
 });
 
 test('adding a pi key: catalog only, a model required, never the main session', t => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-pi-account-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-pi-account-')));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   prepareCatalog(home, { catalog: claudeCatalog(), accounts: { me: { kind: 'claude', label: 'Claude' } }, main: pickOf('claude-code', 'me', '@default') }).store.close();
   const input = { name: 'ds', kind: 'api', agent: 'pi', baseUrl: 'https://api.deepseek.com/', key: KEY };
@@ -86,11 +86,11 @@ test('adding a pi key: catalog only, a model required, never the main session', 
 });
 
 test('the App refuses a pi key when pi is not on this Mac, before anything is written', async t => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-pi-app-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-pi-app-')));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   prepareCatalog(home, { catalog: claudeCatalog(), accounts: { me: { kind: 'claude', label: 'Claude' } }, main: pickOf('claude-code', 'me', '@default') }).store.close();
   let found = false;
-  const api = new AccountsApi({ detect: localCliDetector(async () => ({ code: 127, stdout: '' })), palHome: home, repoRoot: join(home, 'no-engine', 'pal'),
+  const api = new AccountsApi({ detect: localCliDetector(async () => ({ code: 127, stdout: '' })), heyaHome: home, repoRoot: join(home, 'no-engine', 'heya'),
     changed: () => {}, restarting: () => false, log: () => {}, now: () => 1000, login: async () => 0, findPi: async () => found });
   const call = async (body: Record<string, unknown>) => {
     let status = 0, value: Record<string, unknown> = {};

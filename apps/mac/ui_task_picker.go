@@ -6,10 +6,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // New task's Agent chip picks in three steps (ui_pick_steps.go). The
@@ -19,12 +19,12 @@ import (
 // seatChoices are the models the seats offer, one choice per seat and model:
 // models lists a seat's, none being the seat's own as it is.
 // off says why a seat cannot be picked, "" when it can: locales.TaskModelPaused() or another reason.
-func (a *App) seatChoices(seats []palapi.Seat, models func(palapi.Seat) []palapi.ModelOption, off func(string) string) []pickChoice {
+func (a *App) seatChoices(seats []heyaapi.Seat, models func(heyaapi.Seat) []heyaapi.ModelOption, off func(string) string) []pickChoice {
 	var choices []pickChoice
 	for _, seat := range seats {
 		options, note := models(seat), off(seat.Name)
 		if len(options) == 0 {
-			options = []palapi.ModelOption{{ID: deref(seat.Model), Label: seatModelLabel(seat)}}
+			options = []heyaapi.ModelOption{{ID: deref(seat.Model), Label: seatModelLabel(seat)}}
 		}
 		for _, option := range options {
 			maker := a.modelMaker(seat, option.ID)
@@ -47,11 +47,11 @@ func (a *App) seatChoices(seats []palapi.Seat, models func(palapi.Seat) []palapi
 	return choices
 }
 
-// modelMaker is who serves a model on a seat: for the seat's own, pal's word
+// modelMaker is who serves a model on a seat: for the seat's own, heya's word
 // for it (the lock options); for another, or before those have come, what its
 // name tells; else the seat's (an account may offer several makers', codex-sol
 // 评审).
-func (a *App) modelMaker(seat palapi.Seat, model string) string {
+func (a *App) modelMaker(seat heyaapi.Seat, model string) string {
 	if model == "" || model == deref(seat.Model) {
 		if maker, _ := a.seatMaker(seat.Name); maker != "" {
 			return maker
@@ -69,14 +69,14 @@ func (a *App) modelMaker(seat palapi.Seat, model string) string {
 // seatGroupLabel is a seat's tool and account, as its label says them
 // ("Claude Code · Claude 订阅 · Fable 5.2" → Claude Code · Claude 订阅): the
 // heading a task's model menu groups its models under.
-func seatGroupLabel(seat palapi.Seat) string {
+func seatGroupLabel(seat heyaapi.Seat) string {
 	label := seatLabel(seat)
 	parts := strings.Split(label, " · ")
 	switch {
 	case len(parts) >= 3:
 		return strings.Join(parts[:len(parts)-1], " · ")
 	case len(parts) == 2:
-		// The catalog names a seat by pal's pickLabel (src/agents/pick-label.ts),
+		// The catalog names a seat by heya's pickLabel (src/agents/pick-label.ts),
 		// which ends on the model and says no part twice: two parts are the tool
 		// and the model, a provider named as its tool said once (「Qwen Code ·
 		// Qwen4 Max 预览」 over qmodel_latest). Older seat tables
@@ -90,7 +90,7 @@ func seatGroupLabel(seat palapi.Seat) string {
 
 // accountLabel is a seat's account as its label says it: the words between
 // the tool and the model ("Claude Code · Claude 订阅 · Fable 5.2" → Claude 订阅).
-func accountLabel(seat palapi.Seat) string {
+func accountLabel(seat heyaapi.Seat) string {
 	parts := strings.Split(seatLabel(seat), " · ")
 	if len(parts) >= 3 {
 		return strings.Join(parts[1:len(parts)-1], " · ")
@@ -110,7 +110,7 @@ func pickKeyAccount(name string) string {
 var pickKeyName = regexp.MustCompile(`^([a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*):`)
 
 // pickName is what a seat runs, as the chip says it: "Opus 5.5 · high".
-func pickName(snapshot appstate.Snapshot, seat palapi.Seat, model, effort string) string {
+func pickName(snapshot appstate.Snapshot, seat heyaapi.Seat, model, effort string) string {
 	if model == "" {
 		return modelEffort(nil, &effort, seatModelLabel(seat))
 	}
@@ -125,7 +125,7 @@ func pickName(snapshot appstate.Snapshot, seat palapi.Seat, model, effort string
 
 // seatChip is the one Agent chip: it says what the task runs on, and
 // its menu has that same pick lit at each step.
-func (a *App) seatChip(c *ui.Context, snapshot appstate.Snapshot, _ []palapi.Seat) {
+func (a *App) seatChip(c *ui.Context, snapshot appstate.Snapshot, _ []heyaapi.Seat) {
 	if a.taskOptions != nil {
 		a.exactModelChip(c, snapshot)
 		return
@@ -142,7 +142,7 @@ func (a *App) seatChip(c *ui.Context, snapshot appstate.Snapshot, _ []palapi.Sea
 	if a.seatOnce {
 		agent = locales.TaskPickerOnceChip(agent)
 	}
-	// Default is the Main chat's seat (pal leads a task that names none from
+	// Default is the Main chat's seat (heya leads a task that names none from
 	// it), unless that seat cannot lead or is off.
 	main, mainName := locales.TaskModelNoAI(), ""
 	if m := snapshot.MainSeat; m != nil && !aiPaused(snapshot, m.Seat) {
@@ -156,7 +156,7 @@ func (a *App) seatChip(c *ui.Context, snapshot appstate.Snapshot, _ []palapi.Sea
 	paused := func(name string) string { return seatOffNote(snapshot, name) }
 	menu := pickMenu{
 		prefs: a.modelPrefs, manage: a.openSettings,
-		choices: a.awayOff(snapshot, a.seatChoices(leadSeats(snapshot.Seats), func(s palapi.Seat) []palapi.ModelOption { return taskModelOptions(snapshot, s) }, paused)),
+		choices: a.awayOff(snapshot, a.seatChoices(leadSeats(snapshot.Seats), func(s heyaapi.Seat) []heyaapi.ModelOption { return taskModelOptions(snapshot, s) }, paused)),
 		at:      pickAt{seat.Name, model, effort},
 		prefer:  []string{mainName},
 		pick: func(at pickAt, done bool) {
@@ -191,7 +191,7 @@ func (a *App) seatChip(c *ui.Context, snapshot appstate.Snapshot, _ []palapi.Sea
 
 // awayOff greys out, with another computer picked, the models only this Mac
 // can run:
-// pal would refuse the start (machine-account) only after 发送.
+// heya would refuse the start (machine-account) only after 发送.
 func (a *App) awayOff(snapshot appstate.Snapshot, choices []pickChoice) []pickChoice {
 	if !awayPick(a.taskComputer()) {
 		return choices

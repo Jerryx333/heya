@@ -7,9 +7,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 func pickerTestChoices() []pickChoice {
@@ -182,15 +182,15 @@ func TestModelPickerKeepsMakersApart(t *testing.T) {
 func TestSeatGroupLabel(t *testing.T) {
 	model, qwen := "claude-opus-5-5", "qmodel_latest"
 	for _, tc := range []struct {
-		seat palapi.Seat
+		seat heyaapi.Seat
 		want string
 	}{
-		{palapi.Seat{Label: "Claude Code · Claude 订阅 · Opus 5.5", Model: &model}, "Claude Code · Claude 订阅"},
-		{palapi.Seat{Label: "Claude Code · Opus 5.5", Model: &model}, "Claude Code"},
-		{palapi.Seat{Label: "Qwen Code · Qwen4 Max 预览", Model: &qwen}, "Qwen Code"},
-		{palapi.Seat{Label: "pi · 小浣熊 · GLM-5-3", Model: &qwen}, "pi · 小浣熊"},
-		{palapi.Seat{Label: "干活", Adapter: "claude"}, "Claude"},
-		{palapi.Seat{Label: "本地", Adapter: "native-api"}, "本地"},
+		{heyaapi.Seat{Label: "Claude Code · Claude 订阅 · Opus 5.5", Model: &model}, "Claude Code · Claude 订阅"},
+		{heyaapi.Seat{Label: "Claude Code · Opus 5.5", Model: &model}, "Claude Code"},
+		{heyaapi.Seat{Label: "Qwen Code · Qwen4 Max 预览", Model: &qwen}, "Qwen Code"},
+		{heyaapi.Seat{Label: "pi · 小浣熊 · GLM-5-3", Model: &qwen}, "pi · 小浣熊"},
+		{heyaapi.Seat{Label: "干活", Adapter: "claude"}, "Claude"},
+		{heyaapi.Seat{Label: "本地", Adapter: "native-api"}, "本地"},
 	} {
 		if got := seatGroupLabel(tc.seat); got != tc.want {
 			t.Errorf("%q: got %q want %q", tc.seat.Label, got, tc.want)
@@ -228,9 +228,9 @@ func TestModelPickerSectionKeepsPrefs(t *testing.T) {
 func TestExactBillingSaysMetered(t *testing.T) {
 	a := newAppWith(appstate.Deps{})
 	effort := "high"
-	a.taskOptions = &palapi.TaskOptions{
-		Models: []palapi.TaskOptionModel{{Choice: "deepseek/pro", Label: "DeepSeek V4 Pro", Efforts: []*string{&effort}}, {Choice: "anthropic/opus", Label: "Opus 5.5", Efforts: []*string{&effort}}},
-		Cells: []palapi.TaskCell{
+	a.taskOptions = &heyaapi.TaskOptions{
+		Models: []heyaapi.TaskOptionModel{{Choice: "deepseek/pro", Label: "DeepSeek V4 Pro", Efforts: []*string{&effort}}, {Choice: "anthropic/opus", Label: "Opus 5.5", Efforts: []*string{&effort}}},
+		Cells: []heyaapi.TaskCell{
 			{Choice: "deepseek/pro", Effort: &effort, Computer: "local", State: "metered-consent"},
 			{Choice: "anthropic/opus", Effort: &effort, Computer: "local", State: "ready", Billing: "subscription"},
 		},
@@ -243,8 +243,8 @@ func TestExactBillingSaysMetered(t *testing.T) {
 		t.Fatalf("subscription: %q", got)
 	}
 	// Auto: blocked here, billed by use on another computer.
-	a.taskOptions.Computers = []palapi.TaskOptionComputer{{ID: "local", Name: "这台", Self: true}, {ID: "d_1", Name: "家里"}}
-	a.taskOptions.Cells = []palapi.TaskCell{
+	a.taskOptions.Computers = []heyaapi.TaskOptionComputer{{ID: "local", Name: "这台", Self: true}, {ID: "d_1", Name: "家里"}}
+	a.taskOptions.Cells = []heyaapi.TaskCell{
 		{Choice: "deepseek/pro", Effort: &effort, Computer: "local", State: "blocked", Why: "computer-full"},
 		{Choice: "deepseek/pro", Effort: &effort, Computer: "d_1", State: "metered-consent"},
 	}

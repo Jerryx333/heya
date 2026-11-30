@@ -11,8 +11,8 @@ import { rememberSecret } from '../src/security/redact.ts';
 import { readConfig, type ToolConfig } from '../src/config/index.ts';
 
 function fixture() {
-  const home = mkdtempSync(join(tmpdir(), 'pal-approval-'));
-  const path = join(home, 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-approval-'));
+  const path = join(home, 'heya.db');
   const store = new Store(path);
   return { home, path, store, close() { store.close(); rmSync(home, { recursive: true, force: true }); } };
 }

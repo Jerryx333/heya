@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // A menu that picks a model in three steps, maker → model → tier (// 「改成选择厂家，然后选择模型，然后选择强度」): New task's Agent chip, a
@@ -348,7 +348,7 @@ func menuItemMarked(c *ui.Context, text, note, mark string, chosen bool) bool {
 	return row.Clicked()
 }
 
-// guessMaker is the maker a model's name tells, as pal's modelMaker
+// guessMaker is the maker a model's name tells, as heya's modelMaker
 // (src/team/roster.ts), or its tool (Codex runs OpenAI's); none when neither.
 func guessMaker(model, adapter string) string {
 	id := strings.ToLower(model)
@@ -387,7 +387,7 @@ var (
 	hunyuanModel = regexp.MustCompile(`^hy\d`)
 )
 
-// makerLabel is how a maker is said: as pal says it when it has (the lock
+// makerLabel is how a maker is said: as heya says it when it has (the lock
 // options), else by its name; 「其他」 for one not told.
 func (a *App) makerLabel(maker string) string {
 	if maker == "" {

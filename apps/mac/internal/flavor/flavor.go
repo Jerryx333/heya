@@ -3,7 +3,7 @@
 // beside Heya to show the owner a branch's look on real tasks. The preview
 // keeps nothing of Heya's: a keychain service, a ~/.config directory and a log
 // directory of its own, no global shortcut, and Settings that only shows what
-// would change pal's own settings.
+// would change heya's own settings.
 //
 // Which one runs is read off the bundle's Info.plist, not a build flag: mygo
 // build takes no ldflags, and the identifier is what macOS itself keeps the

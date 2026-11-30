@@ -15,7 +15,7 @@ internal fun interface ImageResolver {
     suspend fun confirmed(scope: HostScope, images: List<StagedImage>) {}
 }
 internal class TaskRepository(
-    private val api: PalApi, private val sync: EventSynchronizer, private val store: LocalStore,
+    private val api: HeyaApi, private val sync: EventSynchronizer, private val store: LocalStore,
     private val images: ImageResolver, private val trace: (String) -> Unit = {},
     private val postTimeoutMillis: Long = 30_000
 ) : Tasks, Cards, java.io.Closeable {

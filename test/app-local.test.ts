@@ -23,9 +23,9 @@ const unix = { skip: process.platform === 'win32' };
 const localOnly = { error: 'local-only' };
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync('/tmp/pal-local-');
+  const home = mkdtempSync('/tmp/heya-local-');
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   let now = time;
   const socket = localSocketPath(home)!, relay = relaySocketPath(home)!;
   const logs: string[] = [];
@@ -79,7 +79,7 @@ test('identity and transition writes require the right listener and an active si
   }));
   const plugin = (target: number | string, headers: Record<string, string>) =>
     call(target, 'POST', '/internal/ai/once', headers, '{"prompt":"fixture"}');
-  const tokenHeader = { 'x-pal-plugin-token': token };
+  const tokenHeader = { 'x-heya-plugin-token': token };
   assert.equal((await plugin(port, tokenHeader)).status, 200);
   const instance = localInstance(f.store);
   const me = '/api/me', projects = '/api/projects', identify = '/api/local/instance';
@@ -104,7 +104,7 @@ test('identity and transition writes require the right listener and an active si
   assert.equal((await callLocalSocket(f.socket, 'GET', me, b('GET', me))).status, 200);
   assert.deepEqual((await callHeaderlessTcp(port, 'GET', projects, b('GET', projects))).json, localOnly);
   assert.equal((await plugin(port, tokenHeader)).status, 200);
-  for (const [target, headers] of [[port, {}], [port, { 'x-pal-plugin-token': 'wrong' }],
+  for (const [target, headers] of [[port, {}], [port, { 'x-heya-plugin-token': 'wrong' }],
     [port, { ...tokenHeader, 'cf-ray': '' }], [f.relay, tokenHeader]] as const) {
     assert.deepEqual((await plugin(target, headers)).json, { error: 'ai-unavailable' });
   }
@@ -112,7 +112,7 @@ test('identity and transition writes require the right listener and an active si
   assert.ok(f.logs.every(line => !line.includes(token)));
   assert.equal(f.logs.filter(line => line.startsWith('app http: legacy local tcp ')).length, 1);
   for (const secret of issued) assert.ok(f.logs.every(line => !line.includes(secret)));
-  const reopened = new Store(join(f.home, 'pal.db'));
+  const reopened = new Store(join(f.home, 'heya.db'));
   try { assert.equal(localInstance(reopened), instance); } finally { reopened.close(); }
 });
 

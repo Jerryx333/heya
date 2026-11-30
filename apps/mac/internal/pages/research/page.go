@@ -2,25 +2,25 @@ package research
 
 import (
 	"context"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
-// The Research page (docs/design.md「Heya 的 Research 页」): the reports pal
+// The Research page (docs/design.md「Heya 的 Research 页」): the reports heya
 // writes with research-use, under Projects in the Review group (// 2026-10-31「底下再加一个 research 吧，这个平时用的多，支持增删改查」). Find
 // narrows the list as you type; New research has a task research one
 // question; a report opens to read, Edit changes its title, question and
 // body, Publish puts a draft on the site (no tweet), Unpublish takes it off,
 // Delete removes it (for the last three).
 
-func researchStatus(report palapi.ResearchReport) string {
+func researchStatus(report heyaapi.ResearchReport) string {
 	if report.Status == "published" {
 		return locales.ResearchPublished()
 	}
@@ -28,7 +28,7 @@ func researchStatus(report palapi.ResearchReport) string {
 }
 
 // researchDate is when a report went up, or for a draft when it was begun.
-func researchDate(report palapi.ResearchReport) string {
+func researchDate(report heyaapi.ResearchReport) string {
 	if report.Status == "published" && report.Published != "" {
 		return report.Published
 	}
@@ -37,12 +37,12 @@ func researchDate(report palapi.ResearchReport) string {
 
 // researchMatches are the reports whose title, question or slug holds every
 // word of query, in list order.
-func researchMatches(reports []palapi.ResearchReport, query string) []palapi.ResearchReport {
+func researchMatches(reports []heyaapi.ResearchReport, query string) []heyaapi.ResearchReport {
 	words := strings.Fields(strings.ToLower(query))
 	if len(words) == 0 {
 		return reports
 	}
-	var shown []palapi.ResearchReport
+	var shown []heyaapi.ResearchReport
 	for _, report := range reports {
 		text := strings.ToLower(report.Title + "\n" + report.Question + "\n" + report.Slug)
 		match := true
@@ -56,7 +56,7 @@ func researchMatches(reports []palapi.ResearchReport, query string) []palapi.Res
 	return shown
 }
 
-func researchSubtitle(reports []palapi.ResearchReport, query string, shown int) string {
+func researchSubtitle(reports []heyaapi.ResearchReport, query string, shown int) string {
 	if strings.TrimSpace(query) != "" {
 		return locales.ResearchMatches(len(reports), shown, strings.TrimSpace(query))
 	}
@@ -70,7 +70,7 @@ func researchSubtitle(reports []palapi.ResearchReport, query string, shown int) 
 	return locales.ResearchCounts(len(reports), published)
 }
 
-func (a *Page) View(c *ui.Context, r appstate.ReviewView, tasks []palapi.Task, pageSide float32) {
+func (a *Page) View(c *ui.Context, r appstate.ReviewView, tasks []heyaapi.Task, pageSide float32) {
 	if a.researchOpen != "" {
 		a.researchDetail(c, pageSide)
 		return
@@ -121,7 +121,7 @@ func (a *Page) View(c *ui.Context, r appstate.ReviewView, tasks []palapi.Task, p
 	})
 }
 
-func (a *Page) researchRow(c *ui.Context, report palapi.ResearchReport) {
+func (a *Page) researchRow(c *ui.Context, report heyaapi.ResearchReport) {
 	p := kit.Colors(c.Theme().Dark)
 	row := ui.ButtonBase(c).FillWidth().Padding(10, 12)
 	if row.Hovered() {
@@ -142,7 +142,7 @@ func (a *Page) researchRow(c *ui.Context, report palapi.ResearchReport) {
 	}
 }
 
-// researchNewForm is New research: one question, and pal does the rest.
+// researchNewForm is New research: one question, and heya does the rest.
 func (a *Page) researchNewForm(c *ui.Context) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).Gap(8).FillWidth().Padding(12).Radius(kit.RadiusBox).Background(p.Card).Border(1, p.Line).Children(func() {
@@ -185,7 +185,7 @@ func (a *Page) startResearch() {
 
 // WatchTask reads the list again once the researching task reports
 // (or has ended without a word), and then stops watching.
-func (a *Page) WatchTask(tasks []palapi.Task) {
+func (a *Page) WatchTask(tasks []heyaapi.Task) {
 	for _, task := range tasks {
 		if a.researchTask != 0 && task.ID == a.researchTask && (task.ReportedAt != 0 || task.Status == "closed" || task.Status == "stopped") {
 			a.researchTask = 0
@@ -197,7 +197,7 @@ func (a *Page) WatchTask(tasks []palapi.Task) {
 }
 
 // openResearch shows a report: what the list has at once, its body once read.
-func (a *Page) openResearch(report palapi.ResearchReport) {
+func (a *Page) openResearch(report heyaapi.ResearchReport) {
 	a.researchOpen, a.researchShown, a.researchEditing = report.Slug, report, false
 	a.researchLoading, a.researchErr, a.researchNote = true, "", ""
 	slug := report.Slug
@@ -217,7 +217,7 @@ func (a *Page) openResearch(report palapi.ResearchReport) {
 }
 
 // researchMeta is the line under a report's title: its state, dates and slug.
-func researchMeta(report palapi.ResearchReport) string {
+func researchMeta(report heyaapi.ResearchReport) string {
 	parts := []string{researchStatus(report)}
 	if report.Status == "published" && report.Published != "" {
 		parts[0] += " " + report.Published
@@ -479,8 +479,8 @@ func (a *Page) researchListed(slug string) {
 }
 
 // researchTakedownNote says what an unpublish or a delete left on the site,
-// as pal's check after the deploy found it.
-func (a *Page) TakedownNote(done string, removed palapi.ResearchTakedown) string {
+// as heya's check after the deploy found it.
+func (a *Page) TakedownNote(done string, removed heyaapi.ResearchTakedown) string {
 	if !removed.Deployed {
 		return done
 	}
@@ -502,6 +502,6 @@ func (a *Page) TakedownNote(done string, removed palapi.ResearchTakedown) string
 // closeResearch goes back to the list, leaving edits not saved behind.
 func (a *Page) closeResearch() {
 	a.researchOpen, a.researchEditing, a.researchLoading = "", false, false
-	a.researchShown, a.researchDraft = palapi.ResearchReport{}, palapi.ResearchReport{}
+	a.researchShown, a.researchDraft = heyaapi.ResearchReport{}, heyaapi.ResearchReport{}
 	a.researchErr, a.researchNote = "", ""
 }

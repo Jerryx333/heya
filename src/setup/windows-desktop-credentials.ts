@@ -7,7 +7,7 @@ const maxSize = 1 << 20;
 
 export function windowsDesktopCredentials(verb: string | undefined, name: string | undefined): number {
   const local = process.env.LOCALAPPDATA;
-  if (!local || !/^[a-z]:[\\/]/i.test(local) || !isAbsolute(local) || process.env.PAL_AGENT_TOKEN ||
+  if (!local || !/^[a-z]:[\\/]/i.test(local) || !isAbsolute(local) || process.env.HEYA_AGENT_TOKEN ||
       (name !== 'credentials.json' && name !== 'cloud.json') ||
       (verb !== 'read' && verb !== 'write' && verb !== 'delete')) return 1;
   const root = join(local, 'Heya');
@@ -44,7 +44,7 @@ export function readInstalledDesktopCredentials(home: string): Buffer | undefine
   const local = process.env.LOCALAPPDATA;
   if (!local || !isAbsolute(local)) return undefined;
   const root = join(local, 'Heya');
-  if (join(root, 'pal').toLowerCase() !== home.toLowerCase()) return undefined;
+  if (join(root, 'heya').toLowerCase() !== home.toLowerCase()) return undefined;
   const desktop = join(root, 'desktop'), dir = join(desktop, 'credentials');
   try {
     for (const parent of [local, root, desktop, dir]) {

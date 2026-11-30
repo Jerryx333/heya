@@ -11,7 +11,7 @@ import { performance } from 'node:perf_hooks';
 import { join } from 'node:path';
 import { command } from './command.ts';
 
-export type Host = { name: string; ssh?: string; home: '.pal' | '.pal-peer'; label: 'ai.pal.daemon' | 'ai.pal.peer-daemon' };
+export type Host = { name: string; ssh?: string; home: '.heya' | '.heya-peer'; label: 'ai.heya.daemon' | 'ai.heya.peer-daemon' };
 export type Daemon = { pid: number; startedAt: string; commit: string | null; lastError: unknown; deployBoot?: DeployBoot | null };
 export type StepOut = Record<string, string>;
 export type Operation = 'preflight' | 'checkout' | 'restart' | 'status' | 'rollback' | 'ios-target' | 'relay-reload' | 'stage' | 'switch' | 'heal' | 'prune' | 'merge-submit' | 'merge-status' | 'merge-report';
@@ -122,13 +122,13 @@ export function makeHostStep(rawLog: (line: string) => void = () => {}): HostSte
   };
 }
 export const hostStep = makeHostStep();
-export const liveRoot = () => process.env.PAL_LIVE ?? join(homedir(), 'code', 'ai', 'pal-live');
-export const releaseRepo = () => join(process.env.PAL_RELEASES_ROOT ?? join(homedir(), 'code', 'ai', 'pal-releases'), 'repo.git');
+export const liveRoot = () => process.env.HEYA_LIVE ?? join(homedir(), 'code', 'ai', 'heya-live');
+export const releaseRepo = () => join(process.env.HEYA_RELEASES_ROOT ?? join(homedir(), 'code', 'ai', 'heya-releases'), 'repo.git');
 
 export async function prepareReleaseRepo(repo = releaseRepo()) {
   if (!existsSync(repo)) {
     const live = liveRoot();
-    const source = existsSync(join(live, '.git')) ? live : join(homedir(), 'code', 'ai', 'pal');
+    const source = existsSync(join(live, '.git')) ? live : join(homedir(), 'code', 'ai', 'heya');
     const url = (await git(source, 'remote', 'get-url', 'origin')).trim();
     await mkdir(dirname(repo), { recursive: true });
     // Clone beside it and rename: an interrupted clone never looks like an initialised repo.

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 // Heya's settings changed: one counter every settings write bumps in its own
-// transaction — `pal team`/`pal ai`/… from a task as much as the App's own pages. The
+// transaction — `heya team`/`heya ai`/… from a task as much as the App's own pages. The
 // daemon reads it every half second and sends the App a `settings` frame when it moved,
 // so a change made from the terminal shows at once. restartAt: a change only the next
 // daemon start takes (an account, the small model), asked for by a CLI; the daemon

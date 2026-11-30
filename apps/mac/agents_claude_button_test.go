@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //: the Agent segment's Claude 订阅 button says and does what the 添加供应商 dialog's Claude tile does (one
@@ -20,7 +20,7 @@ func TestAgentsClaudeButtonFollowsSignIn(t *testing.T) {
 		api := agentsFixture()
 		acc := api.accounts()
 		acc.list.ClaudeTaken = taken
-		acc.list.Local = []palapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: found, Version: "2.1.300", MinVersion: "2.1.295", SignedIn: signedIn, Added: taken}}
+		acc.list.Local = []heyaapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: found, Version: "2.1.300", MinVersion: "2.1.295", SignedIn: signedIn, Added: taken}}
 		h, tt := readyAgents(t, api)
 		asker := &meteredAsker{answer: true}
 		h.a.confirm = asker.confirm
@@ -39,7 +39,7 @@ func TestAgentsClaudeButtonFollowsSignIn(t *testing.T) {
 			tt.Frame()
 		}
 	}
-	added := func(api *testAPI) []palapi.NewAccount {
+	added := func(api *testAPI) []heyaapi.NewAccount {
 		a := api.accounts()
 		a.mu.Lock()
 		defer a.mu.Unlock()

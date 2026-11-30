@@ -6,8 +6,8 @@ import { LAUNCHD_SAFE } from '../daemon/launchd-safe.ts';
 import { namedPeer } from './machine.ts';
 import { HOST } from '../seats/remote.ts';
 
-// Another of the owner's Macs gone quiet: its pal may simply not be registered with launchd any more.
-// On 11-26  example-mac-b's ai.pal.peer-daemon was booted out, its bootstrap refused, and it stayed
+// Another of the owner's Macs gone quiet: its heya may simply not be registered with launchd any more.
+// On 11-26  example-mac-b's ai.heya.peer-daemon was booted out, its bootstrap refused, and it stayed
 // off: KeepAlive restarts a process, never a job that is not loaded, and nothing on that Mac looks.
 // This Mac notices the silence anyway (the computers list), so it asks over SSH, the way the registry
 // already reaches that Mac (seats/remote.ts): bin/launchd-safe ensure-all, sent on stdin so nothing
@@ -23,12 +23,12 @@ export type HealDeps = { now: () => number; log: (line: string) => void; rows: (
 
 /** The SSH host of the registry entry that names this computer (machine.ts namedPeer), if any. */
 export function healHost(rows: readonly Row[], ssh: readonly Ssh[], id: string): string | undefined {
-  // Checked like `pal computer add` checks it: it lands on the ssh command line.
+  // Checked like `heya computer add` checks it: it lands on the ssh command line.
   const host = ssh.find(c => namedPeer(rows, ssh, c.name) === id)?.host;
   return host && HOST.test(host) ? host : undefined;
 }
 
-// <PAL_HOME>/heal.json: Macs this one may reach over SSH only to load their pal again, not to send tasks
+// <HEYA_HOME>/heal.json: Macs this one may reach over SSH only to load their heya again, not to send tasks
 // (computers.json entries do both). The other Mac of a pair, whose own registry has no entry back:
 // {"computers":[{"computer":"<its device id or name>","host":"<ssh host>"}]}. Unreadable: none.
 export function healHosts(home: string): Ssh[] {

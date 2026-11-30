@@ -150,7 +150,7 @@ export function eventJson(event: ConversationEvent): Record<string, unknown> {
   }
   if (event.kind === 'out' && typeof type === 'string' && OUT_TYPES.has(type)) {
     json.type = type; if (typeof data.category === 'string' && EVENT_CATEGORIES.includes(data.category as EventCategory)) json.category = data.category; // the 要事 page's
-    // pal's reply to these tasks' reports: the App shows it in them and one line in the chat.
+    // heya's reply to these tasks' reports: the App shows it in them and one line in the chat.
     if (type === 'notice' && data.category === 'alert') {
       if (Number.isSafeInteger(data.task) && Number(data.task) > 0) json.task = data.task;
       if (data.alertKind === 'claude' || data.alertKind === 'task-safeguard' || data.alertKind === 'local') json.alertKind = data.alertKind;
@@ -179,11 +179,11 @@ export function eventJson(event: ConversationEvent): Record<string, unknown> {
 }
 export const eventFrame = (event: ConversationEvent): SseFrame => ({ id: event.id, event: 'event', data: eventJson(event) });
 
-// Whether the App's chat gets this event. A new session pal starts on its own,
+// Whether the App's chat gets this event. A new session heya starts on its own,
 // when the context fills (every 7–15 minutes on 10-30), overnight or at
 // startup, is left out with the notice that came with a full context before
 // 2026-10-31; the owner's /new stays.
-const OLD_CONTEXT_NOTICE = 'pal 的上下文快满了，已换新会话，带上了上一会话的交接摘要。';
+const OLD_CONTEXT_NOTICE = 'heya 的上下文快满了，已换新会话，带上了上一会话的交接摘要。';
 export function shownInApp(event: ConversationEvent): boolean {
   if (event.kind === 'session') return event.data?.reason === 'new';
   return !(event.kind === 'out' && (event.data?.highlightsOnly === true ||

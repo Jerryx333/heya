@@ -72,7 +72,7 @@ export async function cropImage(input: string, box: Box, out?: string, directory
     // macOS can spell the work directory through /var or /tmp.
     if (realpathSync(dirname(output)) !== join(realpathSync(dirname(directory)), basename(directory))) throw new Error('裁剪目录不能是符号链接');
   }
-  const temp = mkdtempSync(join(dirname(output), '.pal-crop-'));
+  const temp = mkdtempSync(join(dirname(output), '.heya-crop-'));
   try {
     const file = join(temp, 'crop.png');
     await render(input, file, box.join(','), mode);
@@ -95,7 +95,7 @@ async function render(input: string, output: string, region: string, mode: 'mark
 export async function thumbnail(input: string, directory: string, use: (path: string) => void): Promise<void> {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   if (realpathSync(directory) !== join(realpathSync(dirname(directory)), basename(directory))) throw new Error('裁剪目录不能是符号链接');
-  const temp = mkdtempSync(join(directory, '.pal-preview-'));
+  const temp = mkdtempSync(join(directory, '.heya-preview-'));
   try {
     const file = join(temp, 'preview.png');
     await render(input, file, '0,0,1,1', 'thumbnail');

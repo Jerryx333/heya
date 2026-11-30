@@ -19,11 +19,11 @@ const TASK_EVENTS = new Set(['report', 'error', 'stopped', 'closed', 'reopened',
 export function retag(text: string, remote: number, local: number): string {
   if (!Number.isSafeInteger(remote) || remote === local) return text;
   const lines = text.split('\n');
-  lines[0] = lines[0]!.replace(`[pal 任务 #${remote} `, `[pal 任务 #${local} `).replace(`后台任务 #${remote}`, `后台任务 #${local}`);
-  const end = `[pal 任务 #${remote} 报告结束]`;
+  lines[0] = lines[0]!.replace(`[heya 任务 #${remote} `, `[heya 任务 #${local} `).replace(`后台任务 #${remote}`, `后台任务 #${local}`);
+  const end = `[heya 任务 #${remote} 报告结束]`;
   const at = lines.lastIndexOf(end);
-  if (at > 0) lines[at] = `[pal 任务 #${local} 报告结束]`;
-  return lines.join('\n').replace(`到「${end}」为止`, `到「[pal 任务 #${local} 报告结束]」为止`);
+  if (at > 0) lines[at] = `[heya 任务 #${local} 报告结束]`;
+  return lines.join('\n').replace(`到「${end}」为止`, `到「[heya 任务 #${local} 报告结束]」为止`);
 }
 export function applyRemoteReport(deps: HandoffDeps, task: AgentTask, from: string, e: Envelope): void {
   const { store, now } = deps;
@@ -36,14 +36,14 @@ export function applyRemoteReport(deps: HandoffDeps, task: AgentTask, from: stri
     return;
   }
   for (const image of (Array.isArray(e.images) ? e.images : []) as { path: string; data: string }[]) {
-    const file = typeof image?.path === 'string' && typeof image.data === 'string' ? mirroredImage(join(deps.palHome, 'agent'), task.machine!, image.path) : undefined;
+    const file = typeof image?.path === 'string' && typeof image.data === 'string' ? mirroredImage(join(deps.heyaHome, 'agent'), task.machine!, image.path) : undefined;
     if (!file) continue;
     try {
       mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
       writeFileSync(file, Buffer.from(image.data, 'base64'), { mode: 0o600 });
     } catch { deps.log(`computers: report image mirror failed for task ${task.id}`); }
   }
-  mirrorOutputs(join(deps.palHome, 'agent'), task.machine!, deps.nameOf?.(from) ?? from, e.outputs, Number(e.at ?? now()), task.id, deps.log);
+  mirrorOutputs(join(deps.heyaHome, 'agent'), task.machine!, deps.nameOf?.(from) ?? from, e.outputs, Number(e.at ?? now()), task.id, deps.log);
   for (const ref of (Array.isArray(e.done) ? e.done : []).slice(0, 200)) if (typeof ref === 'string') store.prepare('INSERT OR IGNORE INTO computer_done(task,ref) VALUES (?,?)').run(task.id, ref);
   const event = TASK_EVENTS.has(String(e.event)) ? e.event as TaskEvent : 'report';
   // Which screen a start stopped on, for the button under its notice here.

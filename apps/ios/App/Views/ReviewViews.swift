@@ -406,7 +406,7 @@ private struct ResearchNotes: View {
     }
 }
 
-/// New research: one question, and pal does the rest.
+/// New research: one question, and heya does the rest.
 private struct NewResearchSheet: View {
     @Binding var question: String
     let busy: Bool

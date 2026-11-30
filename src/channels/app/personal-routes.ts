@@ -40,7 +40,7 @@ export function personalRequest(app: AppChannel, request: AppRequest, response: 
       value.callName = (value.callName as string).trim();
       const name = value.callName as string;
       if ([...name].length > 40) throw new Error('call-name-too-long');
-      if (/^(pal|任务|定时任务)$/i.test(name)) throw new Error('call-name-reserved');
+      if (/^(heya|任务|定时任务)$/i.test(name)) throw new Error('call-name-reserved');
       try { personalConfig(name === '' ? {} : { callName: name }); }
       catch { throw new Error('call-name-invalid'); }
     }

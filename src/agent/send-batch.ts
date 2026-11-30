@@ -42,7 +42,7 @@ export function composeBatch(deps: ComposeDeps, logical: string, batch: AgentReq
     return batch.length ? { ok: true, composed: { batch, prompt: CONTINUE_PROMPT } } : { ok: false, why: 'empty' };
   }
   batch = deps.notices(logical, session, batch);
-  // A task's session started after a seat switch, or a new conversation pal marked, knows nothing of the task yet.
+  // A task's session started after a seat switch, or a new conversation heya marked, knows nothing of the task yet.
   const pending = isTaskLogical(logical) && !note ? pendingRebrief(store, taskIdOf(logical)) : undefined;
   const rewound = store.prepare('SELECT 1 FROM task_undo_sessions WHERE sessionRow=?').get(session.id);
   const rebrief = !rewound && isTaskLogical(logical) && (pending || (!store.agentSessionUsed(session.id) && store.latestEndedAgentSession(logical)))
@@ -212,7 +212,7 @@ export type EnterDeps = {
 // When the typed words are checked for and the batch is judged uncertain.
 export const ENTER_FIRST_MS = 10_000, ENTER_LIMIT_MS = 120_000;
 
-// The one screen action pal takes on a typed batch: if the text
+// The one screen action heya takes on a typed batch: if the text
 // it typed is still in the input box, send Enter once. Checked at about 10 s and again
 // just before the 120 s uncertain. A Windows Codex read failure opens a 10 s retry loop
 // between those checks. Only while sending, in idle/done (or verified Windows Claude unknown), and

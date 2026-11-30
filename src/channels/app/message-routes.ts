@@ -12,14 +12,14 @@ import type { AppRequest, AppResponse } from './http.ts';
 import type { AppChannel } from './index.ts';
 import { cardTask } from './task-family-view.ts';
 
-// The conversation: the owner's messages into the main session (and 「交给 pal」 handoffs),
+// The conversation: the owner's messages into the main session (and 「交给 heya」 handoffs),
 // answers to approval and question cards, the pending cards, and the history.
 
 // Messages waiting for the daemon; past this a new one gets 503 busy.
 const QUEUE_LIMIT = 100;
 
 export async function messageRequest(app: AppChannel, request: AppRequest, response: AppResponse, signal: AbortSignal, deviceId: string): Promise<void> {
-  // `handoff`: the owner clicked 「交给 pal」 under a task's report; the command
+  // `handoff`: the owner clicked 「交给 heya」 under a task's report; the command
   // is read from that report here, not taken from the App, and the click approves it.
   const body = jsonObject(request.body), handoff = body?.handoff;
   const input = messageInput(body && Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'handoff')));
@@ -30,7 +30,7 @@ export async function messageRequest(app: AppChannel, request: AppRequest, respo
   let handed: { task: number; command: string; ref: string } | undefined;
   if (handoff !== undefined) {
     const { task, ref } = handoff as { task: number; ref: string };
-    if (taskLock(app.store.db, task)) { response.error(409, 'locked'); return; } // A locked task never hands to pal.
+    if (taskLock(app.store.db, task)) { response.error(409, 'locked'); return; } // A locked task never hands to heya.
     const target = taskReplyTarget(app.store, task, ref), command = target && handoffCommand(target.text);
     if (!command) { response.error(409, 'handoff'); return; }
     requestId = handoffRequest(app.store.db, ref) ?? requestId; handed = { task, command, ref };
@@ -49,7 +49,7 @@ export async function messageRequest(app: AppChannel, request: AppRequest, respo
     catch (error) { if (error instanceof AttachmentError) { response.error(409, 'attachment'); return; } throw error; }
     if (app.queue.length >= QUEUE_LIMIT) { answer('busy'); response.error(503, 'busy'); return; }
     // The owner's words go as written;
-    // a handoff carries pal's own command, which stays redacted.
+    // a handoff carries heya's own command, which stays redacted.
     if (handed) { app.store.addHandoff(requestId, handed.task, handed.command, app.now()); if (!handoffRequest(app.store.db, handed.ref)) rememberHandoff(app.store.db, handed.ref, requestId); }
     item = app.enqueue({ id: requestId, requestId, authorId: deviceId, dm: false, via: 'app', content: handed ? redact(handoffMessage(handed.task, handed.command)) : input.text, ...(input.attachments ? { attachments: input.attachments } : {}), ...(input.quote ? { quote: input.quote } : {}) });
   }

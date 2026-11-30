@@ -12,11 +12,11 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// fakeStandby stands in for ~/.local/bin/pal-standby: status answers status
+// fakeStandby stands in for ~/.local/bin/heya-standby: status answers status
 // --json, takeover makes this Mac the main one.
 type fakeStandby struct {
 	mu     sync.Mutex
@@ -30,18 +30,18 @@ func (f *fakeStandby) run(_ context.Context, args ...string) ([]byte, error) {
 	f.calls = append(f.calls, strings.Join(args, " "))
 	switch {
 	case f.status == "":
-		return nil, errors.New("pal-standby not installed")
+		return nil, errors.New("heya-standby not installed")
 	case args[0] == "handover":
 		f.status = `{"this":"mac-a","peer":"mac-b","main":"mac-b","thisRuns":false,"peerReachable":true,"peerRuns":true,"syncedAt":""}`
 		return []byte("[standby 11-03 15:30] 主机已交给 mac-b；这台的 Heya 经隧道连过去\n"), nil
 	case args[0] == "takeover":
 		f.status = `{"this":"mac-b","peer":"mac-a","main":"mac-b","thisRuns":true,"peerReachable":false,"peerRuns":false,"syncedAt":"2026-11-03 15:00:01 WIB"}`
-		return []byte("[standby 11-03 15:20] 接管 pal，数据截至 2026-11-03 15:00:01 WIB\n[standby 11-03 15:21] pal 已在这台跑起来；Heya 和手机会连到这里\n"), nil
+		return []byte("[standby 11-03 15:20] 接管 heya，数据截至 2026-11-03 15:00:01 WIB\n[standby 11-03 15:21] heya 已在这台跑起来；Heya 和手机会连到这里\n"), nil
 	}
 	return []byte(f.status + "\n"), nil
 }
 
-// TestMainMacSwitch: Settings → Main Mac says which Mac runs pal; on the
+// TestMainMacSwitch: Settings → Main Mac says which Mac runs heya; on the
 // standby, with mac-a down, 设成主机 asks first, runs the takeover and shows its end.
 func TestMainMacSwitch(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
@@ -72,7 +72,7 @@ func TestMainMacSwitch(t *testing.T) {
 	if dir := os.Getenv("HEYA_SHOT"); dir != "" {
 		saveShot(t, tt, filepath.Join(dir, "main-mac-done.png"))
 	}
-	for _, text := range []string{"mac-b（这台）", "这台是主机；mac-a 连不上，现在交不过去。", "接管 pal，数据截至 2026-11-03 15:00:01 WIB\npal 已在这台跑起来；Heya 和手机会连到这里"} {
+	for _, text := range []string{"mac-b（这台）", "这台是主机；mac-a 连不上，现在交不过去。", "接管 heya，数据截至 2026-11-03 15:00:01 WIB\nheya 已在这台跑起来；Heya 和手机会连到这里"} {
 		if !tt.HasText(text) {
 			t.Errorf("切完没有「%s」：%q", text, tt.Texts())
 		}
@@ -91,7 +91,7 @@ func TestMainMacSwitch(t *testing.T) {
 	}
 }
 
-// TestMainMacWithoutScript: a Mac without pal-standby says so and offers
+// TestMainMacWithoutScript: a Mac without heya-standby says so and offers
 // nothing; without the xhz pool either, as a friend's, there is no Macs tab.
 func TestMainMacWithoutScript(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
@@ -276,8 +276,8 @@ func TestXhzPoolUnderItsSource(t *testing.T) {
 	api := divisionFixture()
 	free := "free"
 	ais := api.teamData().ais
-	ais.Sources = append(ais.Sources[:1], append([]palapi.AISource{{ID: "tool:xhz", Label: "小浣熊", Kind: "tool", Vendor: "小浣熊",
-		Models: []palapi.AIModel{{Seat: "xhz", Label: "小浣熊 AI", Cost: &free, State: "idle"}}}}, ais.Sources[1:]...)...)
+	ais.Sources = append(ais.Sources[:1], append([]heyaapi.AISource{{ID: "tool:xhz", Label: "小浣熊", Kind: "tool", Vendor: "小浣熊",
+		Models: []heyaapi.AIModel{{Seat: "xhz", Label: "小浣熊 AI", Cost: &free, State: "idle"}}}}, ais.Sources[1:]...)...)
 	fillAgentsFromLegacy(api)
 	h := readyTeam(t, api)
 	h.xhz.mu.Lock()

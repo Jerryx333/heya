@@ -9,8 +9,8 @@ import { Refused } from './target.ts';
 export type ReleaseProblem = 'link-missing' | 'link-foreign' | 'manifest' | 'digest' | 'writable' | 'flags';
 
 export type ReleaseState = {
-  release: string | null;  // commit the live link points at; null when pal-live is still a git worktree (legacy) or missing
-  legacy: boolean;         // pal-live is a real directory (before migration); then `head` is compared as before
+  release: string | null;  // commit the live link points at; null when heya-live is still a git worktree (legacy) or missing
+  legacy: boolean;         // heya-live is a real directory (before migration); then `head` is compared as before
   head: string | null;     // legacy HEAD, or the same as release
   intact: boolean;         // manifest commit, read-only, uchg and digest all match
   problems: ReleaseProblem[];

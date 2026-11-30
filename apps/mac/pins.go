@@ -2,22 +2,22 @@ package main
 
 import (
 	"context"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"sort"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // Pinned tasks stay at the top of Tasks, above the ones that moved since,
-// and never fold into Earlier. pal
+// and never fold into Earlier. heya
 // keeps the pins, so the iPhone lists the same ones.
 
 // Later is a group under
-// Done: the tasks kept for later that run on nothing now, open or closed. pal
+// Done: the tasks kept for later that run on nothing now, open or closed. heya
 // keeps the mark too, and lists them however long ago they closed.
 
 // markTask runs a mark's call off the UI; a failure shows under the heading.
@@ -36,7 +36,7 @@ func (a *App) markTask(id int64, what string, call func(context.Context, int64) 
 
 // splitLater takes the tasks kept for later out of the open and the closed,
 // in the list's order. One under way stays in Running until it is done.
-func (a *App) splitLater(active, closed []palapi.Task) (later, restActive, restClosed []palapi.Task) {
+func (a *App) splitLater(active, closed []heyaapi.Task) (later, restActive, restClosed []heyaapi.Task) {
 	restActive, restClosed = active, closed
 	if !slices.ContainsFunc(active, laterResting) && !slices.ContainsFunc(closed, laterResting) {
 		return nil, active, closed
@@ -60,7 +60,7 @@ func (a *App) splitLater(active, closed []palapi.Task) (later, restActive, restC
 	return later, restActive, restClosed
 }
 
-func laterResting(task palapi.Task) bool { return task.Later && !taskUnderway(task) }
+func laterResting(task heyaapi.Task) bool { return task.Later && !taskUnderway(task) }
 
 // markErrorLine is why the last pin or Later did not go, under the Tasks heading where
 // it was asked, whatever page is open; a click puts it away.
@@ -86,8 +86,8 @@ func pinIcon(c *ui.Context, pinned bool) {
 
 // pinnedFirst puts the pinned tasks ahead of the rest, each part keeping
 // its order.
-func pinnedFirst(tasks []palapi.Task) []palapi.Task {
-	var pinned, rest []palapi.Task
+func pinnedFirst(tasks []heyaapi.Task) []heyaapi.Task {
+	var pinned, rest []heyaapi.Task
 	for _, task := range tasks {
 		if task.Pinned {
 			pinned = append(pinned, task)

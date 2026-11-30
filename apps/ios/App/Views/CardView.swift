@@ -60,7 +60,7 @@ struct CardView: View {
             sourceText
                 .lineLimit(2)
             Spacer(minLength: 6)
-            // Where pal asked is left out, as on its messages.
+            // Where heya asked is left out, as on its messages.
             if let date = card.date {
                 Text(verbatim: Clock.time(date))
                     .font(.geistMono(11.5))
@@ -91,7 +91,7 @@ struct CardView: View {
                         .font(.geist(16, .semibold))
                         .foregroundStyle(Palette.inkStrong)
                         .fixedSize(horizontal: false, vertical: true)
-                    // What the step is for, in pal's words (Bash's description), when the server sends it
+                    // What the step is for, in heya's words (Bash's description), when the server sends it
                     // and it says more than the title.
                     if let summary = info.summary, summary != card.title {
                         Text(verbatim: summary)

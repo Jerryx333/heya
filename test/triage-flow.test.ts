@@ -25,8 +25,8 @@ function item(repo: string, n: number, pr = false, author = oid) {
     ...(pr ? { pull_request: {} } : {}) };
 }
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-triage-'));
-  let store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-triage-'));
+  let store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   let at = NOW, requests = 0;
@@ -104,7 +104,7 @@ function fixture(t: TestContext) {
     changeMeta: () => { staleMeta = true; },
     async restart() {
       await watcher.stop();
-      store.close(); store = new Store(join(home, 'pal.db')); store.setEventOutlets({ ownerUserId: 'owner' });
+      store.close(); store = new Store(join(home, 'heya.db')); store.setEventOutlets({ ownerUserId: 'owner' });
       deps.store = store; watcher = new TriageWatcher(deps);
     },
     ticks: async (n = 2) => { for (let i = 0; i < n; i++) await watcher.tick(); },

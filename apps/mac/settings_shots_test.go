@@ -8,10 +8,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // TestSettingsPagesShots draws every Settings page in light and dark, with data
@@ -26,8 +26,8 @@ func TestSettingsPagesShots(t *testing.T) {
 	api.review.local = true
 	api.review.pages = []string{"toolkit"}
 	api.review.toolkit = toolkitSample
-	api.cloudUsers = &palapi.CloudUsers{At: testNow.UnixMilli(), Ops: 22, Sync: "两个节点记录一致，各 22 条", Accounts: []palapi.CloudUser{
-		{ID: "u_a", Region: "intl", Created: testNow.Add(-40 * time.Hour), Identities: []string{"a***@example.com"}, Devices: []palapi.CloudUserDevice{
+	api.cloudUsers = &heyaapi.CloudUsers{At: testNow.UnixMilli(), Ops: 22, Sync: "两个节点记录一致，各 22 条", Accounts: []heyaapi.CloudUser{
+		{ID: "u_a", Region: "intl", Created: testNow.Add(-40 * time.Hour), Identities: []string{"a***@example.com"}, Devices: []heyaapi.CloudUserDevice{
 			{ID: "d_1", Kind: "client", Platform: "mac", Name: "我的 MacBook", Added: testNow.Add(-40 * time.Hour), LastSeen: timePtr(testNow.Add(-time.Minute))},
 			{ID: "d_2", Kind: "client", Platform: "ios", Name: "我的 iPhone", Added: testNow.Add(-38 * time.Hour), LastSeen: timePtr(testNow.Add(-20 * time.Minute))},
 		}},

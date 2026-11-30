@@ -14,7 +14,7 @@ const sessionId = '11111111-2222-3333-4444-555555555555';
 const base = Date.parse('2026-11-17T09:00:00Z');
 
 function home(t: TestContext): string {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-dispatch-activity-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-dispatch-activity-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -137,7 +137,7 @@ test('seatStatus: running dispatches carry activity only when asked, and forward
   resetActivityCacheForTest();
   const root = home(t), dir = join(root, 'aiw'), now = base + 60_000, words = say();
   mkdirSync(join(dir, 'inflight'), { recursive: true });
-  mkdirSync(join(root, '.pal', 'owner-sessions', 'main-id'), { recursive: true });
+  mkdirSync(join(root, '.heya', 'owner-sessions', 'main-id'), { recursive: true });
   const claudeRoot = join(root, '.claude');
   writeClaude(claudeRoot, sessionId, [claudeLine(base + 1000, 'Read', { file_path: '/work/repo/guard.ts' })]);
   const row = (name: string, more: Record<string, unknown>) => writeFileSync(join(dir, 'inflight', name + '.json'), JSON.stringify({
@@ -173,7 +173,7 @@ test('seatStatusJson: the App route turns activity on', t => {
   resetActivityCacheForTest();
   const root = home(t), dir = join(root, 'aiw'), now = base + 60_000;
   mkdirSync(join(dir, 'inflight'), { recursive: true });
-  mkdirSync(join(root, '.pal', 'owner-sessions', 'main-id'), { recursive: true });
+  mkdirSync(join(root, '.heya', 'owner-sessions', 'main-id'), { recursive: true });
   const claudeRoot = join(root, '.claude');
   writeClaude(claudeRoot, sessionId, [claudeLine(base + 1000, 'Edit', { file_path: '/work/repo/order-readonly.ts' })]);
   writeFileSync(join(dir, 'inflight', 'live.json'), JSON.stringify({ pid: process.pid, host: hostname(), session: 'main-id', seat: 'claude-opus',
@@ -182,7 +182,7 @@ test('seatStatusJson: the App route turns activity on', t => {
   // The route reads the process table; a fake aiw worker keeps ps out of the test.
   setProcessTableForTest(() => [{ pid: process.pid, ppid: 1, args: 'python3 ai_worker.py' }]);
   t.after(() => setProcessTableForTest(undefined));
-  const store = new Store(join(root, 'pal.db'));
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => store.close());
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, aiwState: dir, ownerSessions: { home: root, host: 'mac' } });
   t.after(() => channel.stop());
@@ -292,7 +292,7 @@ test('seatStatus: the inflight pid reaches the process table, once for all dispa
   resetActivityCacheForTest();
   const root = home(t), dir = join(root, 'aiw'), now = base + 60_000, words = say();
   mkdirSync(join(dir, 'inflight'), { recursive: true });
-  mkdirSync(join(root, '.pal', 'owner-sessions', 'main-id'), { recursive: true });
+  mkdirSync(join(root, '.heya', 'owner-sessions', 'main-id'), { recursive: true });
   const claudeRoot = join(root, '.claude');
   writeClaude(claudeRoot, sessionId, [claudeLine(base + 1000, 'Read', { file_path: '/work/repo/guard.ts' })]);
   const row = (name: string, pid: number) => writeFileSync(join(dir, 'inflight', name + '.json'), JSON.stringify({
@@ -325,7 +325,7 @@ test('seatStatus: the inflight pid reaches the process table, once for all dispa
 test('seatStatus: a running dispatch whose started is the ISO time aiw writes is listed', t => {
   const root = home(t), dir = join(root, 'aiw'), now = base + 60_000;
   mkdirSync(join(dir, 'inflight'), { recursive: true });
-  mkdirSync(join(root, '.pal', 'owner-sessions', 'main-id'), { recursive: true });
+  mkdirSync(join(root, '.heya', 'owner-sessions', 'main-id'), { recursive: true });
   writeFileSync(join(dir, 'inflight', '1.json'), JSON.stringify({ pid: 1, host: 'mac', session: 'main-id', seat: 'codex', actual: 'codex',
     workdir: '/work/repo', started: new Date(now - 120_000).toISOString(), timeout: 600, ro: false }));
   const running = seatStatus({ seats: {}, roles: { write: [], review: [], draft: [] }, tasks: [], now, aiwState: dir, host: 'mac',
@@ -403,7 +403,7 @@ test('seatStatus: a stale inflight pid is not running in activity mode', t => {
   resetActivityCacheForTest();
   const root = home(t), dir = join(root, 'aiw'), now = base + 60_000;
   mkdirSync(join(dir, 'inflight'), { recursive: true });
-  mkdirSync(join(root, '.pal', 'owner-sessions', 'main-id'), { recursive: true });
+  mkdirSync(join(root, '.heya', 'owner-sessions', 'main-id'), { recursive: true });
   const claudeRoot = join(root, '.claude');
   writeClaude(claudeRoot, sessionId, [claudeLine(base + 1000, 'Read', { file_path: '/work/repo/guard.ts' })]);
   writeFileSync(join(dir, 'inflight', 'stale.json'), JSON.stringify({ pid: 60, host: 'mac', session: 'main-id', seat: 'codex',
@@ -427,7 +427,7 @@ test('seatStatus: a failing process table or activity reader still returns the s
   resetActivityCacheForTest();
   const root = home(t), dir = join(root, 'aiw'), now = base + 60_000;
   mkdirSync(join(dir, 'inflight'), { recursive: true });
-  mkdirSync(join(root, '.pal', 'owner-sessions', 'main-id'), { recursive: true });
+  mkdirSync(join(root, '.heya', 'owner-sessions', 'main-id'), { recursive: true });
   const claudeRoot = join(root, '.claude');
   writeClaude(claudeRoot, sessionId, [claudeLine(base + 1000, 'Read', { file_path: '/work/repo/guard.ts' })]);
   writeFileSync(join(dir, 'inflight', 'live.json'), JSON.stringify({ pid: 1, host: 'mac', session: 'main-id', seat: 'codex',

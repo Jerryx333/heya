@@ -3,17 +3,17 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // A tool's details: its switch and name, then one rounded card per
 // account with the account's own ⋯ menu, its quota and its models. It opens
 // in place of the tools list, under the Agent › tool breadcrumb.
 
-func (a *App) agentToolDetail(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, accounts appstate.AccountsView, agent palapi.AgentRow, pool bool) {
+func (a *App) agentToolDetail(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, accounts appstate.AccountsView, agent heyaapi.AgentRow, pool bool) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Row(c).Gap(10).AlignItems(ui.Center).FillWidth().Children(func() {
 		if kit.AccentTextButton(c, locales.SettingsNavAgents()).FontSize(kit.FontBody).Label(locales.AgentsBack()).Clicked() {
@@ -53,7 +53,7 @@ func (a *App) agentToolDetail(c *ui.Context, view appstate.AgentsView, snapshot 
 // ⋯ menu and its switch, then quota, the credits word and its models. Accounts
 // and models sit on their own card, not on the group's second ground (
 // used to inset them there).
-func (a *App) agentAccountCard(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, accounts appstate.AccountsView, agent palapi.AgentRow, account palapi.AgentAccount, old *palapi.Account, source *palapi.AISource, showSource bool) {
+func (a *App) agentAccountCard(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, accounts appstate.AccountsView, agent heyaapi.AgentRow, account heyaapi.AgentAccount, old *heyaapi.Account, source *heyaapi.AISource, showSource bool) {
 	p := kit.Colors(c.Theme().Dark)
 	busy := view.Busy || accounts.Working != ""
 	signing := accounts.List != nil && accounts.List.Login != nil && accounts.List.Login.State == "running"
@@ -92,7 +92,7 @@ func (a *App) agentAccountCard(c *ui.Context, view appstate.AgentsView, snapshot
 				a.aiAccountMenu(c, *old, busy || signing && accounts.List.Login.Name == old.Name, signing)
 			}
 			if account.ToolAccount != "" && kit.CompactOutlineButton(c, locales.CommonDelete()).Disabled(busy).Clicked() {
-				a.confirmAccount(palapi.Account{Name: account.ToolAccount, Label: account.Label}, "remove",
+				a.confirmAccount(heyaapi.Account{Name: account.ToolAccount, Label: account.Label}, "remove",
 					locales.AisDeleteSource(), locales.AisDeleteDetail(), locales.CommonDelete())
 			}
 			on := account.On
@@ -147,9 +147,9 @@ func agentModelColumns(c *ui.Context) {
 
 // agentModelRow aligns model, default effort, usage and switch in four columns
 //. The model name and trailing menu open the seat actions.
-func (a *App) agentModelRow(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, agent palapi.AgentRow, account palapi.AgentAccount, model palapi.AgentModel, source *palapi.AISource, enabled bool) {
+func (a *App) agentModelRow(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, agent heyaapi.AgentRow, account heyaapi.AgentAccount, model heyaapi.AgentModel, source *heyaapi.AISource, enabled bool) {
 	p := kit.Colors(c.Theme().Dark)
-	base := palapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID}
+	base := heyaapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID}
 	ink := p.Ink
 	if !enabled || !model.On {
 		ink = p.Ink3
@@ -209,7 +209,7 @@ func (a *App) agentModelRow(c *ui.Context, view appstate.AgentsView, snapshot ap
 // agentModelMenu is a model row's ⋯ menu: chat with the seat, or start
 // a task on it. Changing the model is not here (2026-11-23): the
 // model picker does that.
-func (a *App) agentModelMenu(c *ui.Context, snapshot appstate.Snapshot, seat palapi.Seat, model string) {
+func (a *App) agentModelMenu(c *ui.Context, snapshot appstate.Snapshot, seat heyaapi.Seat, model string) {
 	key := "model:" + seat.Name
 	label := locales.AgentsModelMenuLabel(model)
 	chip, open := a.agentCardMenu(c, key, label)

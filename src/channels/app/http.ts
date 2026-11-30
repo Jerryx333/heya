@@ -7,7 +7,7 @@ import { listenUnix } from './relay-listener.ts';
 import { whereSuffix } from './error-where.ts';
 import type { AddressInfo, Socket } from 'node:net';
 
-// HTTP skeleton for the pal App: connection limit, read timeouts, body limit,
+// HTTP skeleton for the heya App: connection limit, read timeouts, body limit,
 // JSON replies and one log line per request. Routing, signatures and the
 // endpoints themselves belong to the handler.
 export type AppRequest = { via: Via; localSocket?: boolean; legacyLocal?: boolean; remoteAddress?: string; method: string; path: string; pathname: string; query: URLSearchParams; headers: IncomingHttpHeaders; body: Buffer; bodySha256?: string; upload?: Upload };
@@ -51,7 +51,7 @@ const BUSY = 'HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json
 
 // A 400's code is the only thing that says which check refused a request: Heya shows a code it does not
 // know as a bare 「没接住（400）」, so the log line carries it (2026-11-20: seat-disabled was found only by replaying
-// the request offline). Only pal's own fixed codes reach it, never a value from the request.
+// the request offline). Only heya's own fixed codes reach it, never a value from the request.
 const LOGGED_CODE = /^[a-z][a-z0-9-]{0,39}$/;
 function reply(res: ServerResponse, refused?: (code: string) => void): AppResponse {
   const send = (status: number, body: unknown, extra?: Record<string, string>) => {

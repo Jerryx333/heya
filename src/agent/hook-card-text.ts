@@ -1,7 +1,7 @@
 import { LANGS, say, sayIn } from '../l10n/index.ts';
 import { bashWords, shownSummary } from './progress.ts';
 
-// Only pal's fixed words: never the command, whose secrets stay redacted. At
+// Only heya's fixed words: never the command, whose secrets stay redacted. At
 // most WHY_LIMIT UTF-16 units, so a long rule name and why cannot push the
 // card past Discord's 2000 (the body keeps its CARD_BODY_LIMIT).
 export const WHY_LIMIT = 200;

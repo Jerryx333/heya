@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { classifyShell, notePath } from '../src/agent/shadow-act.ts';
 
 test('第二轮 1：工作单附件可由主导写入', () => {
-  assert.equal(notePath('/repo/.pal-order-1-run-2.md'), true);
-  assert.equal(classifyShell('cp /runs/1/output.md /repo/.pal-order-1-run-2.md').exempt, true);
+  assert.equal(notePath('/repo/.heya-order-1-run-2.md'), true);
+  assert.equal(classifyShell('cp /runs/1/output.md /repo/.heya-order-1-run-2.md').exempt, true);
 });
 test('第二轮 2：checkout 路径恢复和强制切换算改文件', () => {
   for (const command of ['git checkout HEAD~1 src/a.ts', 'git checkout .', 'git checkout -f topic',
@@ -21,17 +21,17 @@ test('第二轮 2：checkout 路径恢复和强制切换算改文件', () => {
     'git checkout -b topic main', 'git switch -c topic main']) assert.equal(classifyShell(command).versionOnly, true, command);
 });
 test('第二轮 3：展开家目录后保护父目录与移动源', () => {
-  for (const path of ['~/.pal/agent', '$HOME/.pal/agent', '${HOME}/.pal/agent', '~/.pal', '$HOME']) {
+  for (const path of ['~/.heya/agent', '$HOME/.heya/agent', '${HOME}/.heya/agent', '~/.heya', '$HOME']) {
     for (const command of [`rm -rf ${path}`, `mv ${path} /tmp/moved`]) {
-      assert.equal(classifyShell(command, { handsoffHome: join(homedir(), '.pal') }).protected, true, command);
+      assert.equal(classifyShell(command, { handsoffHome: join(homedir(), '.heya') }).protected, true, command);
     }
   }
 });
 test('第二轮 6：包装命令不能切换任务开关', () => {
-  for (const command of ['pal handsoff off', 'env -u PAL_AGENT_TOKEN pal handsoff off',
-    'env -i /bin/sh -c "pal handsoff on"', 'command /bin/pal handsoff off', 'env -S "pal handsoff off"', 'env --split-string="pal handsoff on"', 'eval "pal handsoff off"'])
+  for (const command of ['heya handsoff off', 'env -u HEYA_AGENT_TOKEN heya handsoff off',
+    'env -i /bin/sh -c "heya handsoff on"', 'command /bin/heya handsoff off', 'env -S "heya handsoff off"', 'env --split-string="heya handsoff on"', 'eval "heya handsoff off"'])
     assert.equal(classifyShell(command).protected, true, command);
-  assert.notEqual(classifyShell('pal handsoff status').protected, true);
+  assert.notEqual(classifyShell('heya handsoff status').protected, true);
 });
 test('第二轮 9：设计与规格都明确版本管理动作不拦', () => {
   for (const path of ['docs/design/tasks.md', 'docs/spec/dispatch.md']) {

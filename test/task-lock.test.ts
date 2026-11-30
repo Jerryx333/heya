@@ -29,8 +29,8 @@ const seats: SeatTable = {
 const roles = { write: ['codex', 'qoder'], review: ['codex-sol'], draft: [] };
 
 function fixture() {
-  const home = mkdtempSync(join(tmpdir(), 'pal-lock-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-lock-'));
+  const store = new Store(join(home, 'heya.db'));
   const named: number[] = [];
   const deps = (over: Partial<TaskStartDeps> = {}): TaskStartDeps => ({ store, defaultCwd: home, kinds: ['claude', 'codex'], seats, seatRoles: roles,
     destination: () => 'app:owner', now: () => 1000, poke() {}, untitled: true, byOwner: true, via: 'app', mainSeat: 'claude-opus',
@@ -98,7 +98,7 @@ test('the owner opens a locked task in Heya: stored with it, fixed, here, named 
     assert.match(lockedPrompt(1, '原话', { makers: ['deepseek'] }, ['deepseek'], undefined, false, []),
       /要派单只能派给：deepseek，写成 `aiw <座位> <目录> <超时秒> <说明文件> --no-fallback --no-findings`/);
     assert.match(prompt, /task title "<标题>"/);
-    assert.doesNotMatch(prompt, /交给 pal：」，紧接着|pal decision add|pal memory add|pal task web/);
+    assert.doesNotMatch(prompt, /交给 heya：」，紧接着|heya decision add|heya memory add|heya task web/);
     // Fixed: no update, no delete, not twice.
     assert.throws(() => f.store.db.prepare("UPDATE task_locks SET makers='[\"openai\"]'").run(), /task lock is fixed/);
     assert.throws(() => f.store.db.prepare('DELETE FROM task_locks').run(), /task lock is fixed/);
@@ -106,7 +106,7 @@ test('the owner opens a locked task in Heya: stored with it, fixed, here, named 
     // The owner's chosen roles are kept to the lock.
     assert.deepEqual(await startTask({ prompt: 'x', seat: 'deepseek-lead', allow: 'write=codex,review=deepseek', lock: { makers: ['deepseek'] } }, f.deps(), {}), { id: 2 });
     assert.deepEqual(JSON.parse(f.store.agentTask(2)!.allow!), { write: null, review: 'deepseek', draft: null });
-    // A session, or pal, cannot lock: what it would write is with Claude already.
+    // A session, or heya, cannot lock: what it would write is with Claude already.
     assert.deepEqual(await startTask({ prompt: 'x', seat: 'deepseek-lead', lock: { makers: ['deepseek'] } }, f.deps({ byOwner: false, via: undefined }), {}), { error: 'lock-owner' });
     assert.deepEqual(await startTask({ prompt: 'x', seat: 'codex', lock: { makers: ['deepseek'] } }, f.deps(), {}), { error: 'lock-seat' });
     // Without a lock nothing changed: the main seat leads, the small model names it.
@@ -180,18 +180,18 @@ test('the guard: a DeepSeek-only task cannot dispatch to Codex even after the ow
     const bare = await call(2, 'aiw codex . 900 brief.md');
     assert.equal(bare.decision, 'deny'); assert.match(JSON.stringify(bare), /--no-fallback --no-findings/);
     for (const command of ['claude -p "总结这份材料"', 'codex exec 总结', 'cat a | /opt/homebrew/bin/gemini', 'aiw panel . 300 f', 'aiw flow run x.json',
-      '/repo/bin/pal memory add fact x y z work', 'pal task start --title x -', 'pal decision add do a b c', 'pal schedule add --at 2026-11-10 09:00 x',
-      'pal task web', 'env FOO=1 nice ocs send x', 'sh -c "codex exec hi"', 'pal computer dispatch mac-b codex x f'])
+      '/repo/bin/heya memory add fact x y z work', 'heya task start --title x -', 'heya decision add do a b c', 'heya schedule add --at 2026-11-10 09:00 x',
+      'heya task web', 'env FOO=1 nice ocs send x', 'sh -c "codex exec hi"', 'heya computer dispatch mac-b codex x f'])
       assert.equal((await call(2, command)).decision, 'deny', command);
     // Everything else goes on as usual; the hook asks for each (locked: true) and nothing is approved for it.
-    for (const command of ['ls -la', 'git status', 'pal where', 'pal task title "核对材料"', 'aiw status'])
+    for (const command of ['ls -la', 'git status', 'heya where', 'heya task title "核对材料"', 'aiw status'])
       assert.deepEqual(await call(1, command, { locked: true }), { decision: 'allow' }, command);
     // A browser step is not handed to the review model: it asks the owner (no answer here: the card waits).
     const controller = new AbortController();
     const pending = server.handle({ v: 1, op: 'pretool', token: sessions[0]!, payload: { session_id: 's1', tool_name: 'Bash', tool_use_id: 'b1', tool_input: { command: 'chrome-use eval "1"' } } }, controller.signal);
     await new Promise(resolve => setTimeout(resolve, 50)); controller.abort(); await pending.catch(() => {});
     assert.equal(reviewed, 0);
-    // A task's own pal commands are refused by the daemon too, should one get past the hook.
+    // A task's own heya commands are refused by the daemon too, should one get past the hook.
     const own = await server.handle({ v: 1, op: 'task', token: sessions[0]!, payload: { action: 'start', title: 'x', prompt: 'y' } }, new AbortController().signal);
     assert.deepEqual(own, { ok: false, error: 'locked' });
     assert.deepEqual(lockedDispatchSeats({ makers: ['deepseek'] }, null, seats, new Set()), []);
@@ -199,21 +199,21 @@ test('the guard: a DeepSeek-only task cannot dispatch to Codex even after the ow
   } finally { f.done(); }
 });
 
-test('锁定开场里的 pal 命令均可通过锁定守卫', t => {
+test('锁定开场里的 heya 命令均可通过锁定守卫', t => {
   // The checkout can live inside the daemon state directory.
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = resolve(fileURLToPath(new URL('..', import.meta.url)));
-  t.after(() => { if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = resolve(fileURLToPath(new URL('..', import.meta.url)));
+  t.after(() => { if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const lock = { makers: ['deepseek'] };
   const prompt = lockedPrompt(1, '老板原话', lock, ['deepseek'], undefined, true, [], true);
-  const commands = [...prompt.matchAll(/`((?:[^`]*\/)?pal (?:where|task) [^`]+)`/g)]
+  const commands = [...prompt.matchAll(/`((?:[^`]*\/)?heya (?:where|task) [^`]+)`/g)]
     .map(([, command]) => command!.replace('small|simple|complex', 'small')
       .replace('done|ask|do|external', 'done').replace('<主题>', 'plan'));
-  commands.push(...[...prompt.matchAll(/\bpal task (order|pick)\b/g)].map(([command]) => command));
+  commands.push(...[...prompt.matchAll(/\bheya task (order|pick)\b/g)].map(([command]) => command));
   for (const action of ['tier', 'rules', 'end', 'title', 'order', 'pick']) {
-    assert.ok(commands.some(command => command.includes(`pal task ${action}`)), action);
+    assert.ok(commands.some(command => command.includes(`heya task ${action}`)), action);
   }
-  for (const command of [...commands, 'pal where', 'pal task plan "第一步"']) {
+  for (const command of [...commands, 'heya where', 'heya task plan "第一步"']) {
     assert.equal(lockedToolRefusal(lock, ['deepseek'], 'Bash', { command }), undefined, command);
   }
 });
@@ -251,7 +251,7 @@ test('a locked task’s session: DeepSeek’s relay, the hook told --locked; a s
   const ready = (options: { paneId: string }) => { agent = { pane_id: options.paneId, agent_status: 'idle' }; return { status: 'ready' as const, agent: agent as never }; };
   writeFileSync(join(f.home, 'user-settings.json'), '{}');
   const manager = new AgentSessionManager({ home: f.home, store: f.store, seats: table, accounts,
-    config: { kind: 'claude', herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
+    config: { kind: 'claude', herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
       rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } },
     repoRoot: resolve(fileURLToPath(new URL('..', import.meta.url))), approvalTtlMs: 3_600_000, userSettingsPath: join(f.home, 'user-settings.json'),
     now: () => 1000, log: line => { logs.push(line); }, ingest: () => {}, notice: () => {}, context: () => ({}),
@@ -284,7 +284,7 @@ test('a locked task’s session: DeepSeek’s relay, the hook told --locked; a s
   assert.match(codexHooks ?? '', /PreToolUse \d+ \d+ codex --locked --hosted"/);
 });
 
-test('pal task audit: models in the transcripts (subagents too) and the ledger, against the lock; what cannot be read fails it', async () => {
+test('heya task audit: models in the transcripts (subagents too) and the ledger, against the lock; what cannot be read fails it', async () => {
   const f = fixture();
   try {
     const aiw = join(f.home, 'aiw'); mkdirSync(join(f.home, 'proj', 's1', 'subagents'), { recursive: true }); mkdirSync(aiw);
@@ -323,15 +323,15 @@ test('pal task audit: models in the transcripts (subagents too) and the ledger, 
 });
 
 test('K3 refuses shared habits, persona and old names through shell and file tools', t => {
-  // The persona is under PAL_HOME: its own here, not whatever the shell running the tests exports (a Mac with a
-  // second pal has PAL_HOME=~/.pal-peer, 待办 #6, #1270).
-  const home = mkdtempSync(join(tmpdir(), 'pal-k3-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  t.after(() => { if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; rmSync(home, { recursive: true, force: true }); });
-  for (const path of ['~/.pal/habits.md', join(home, 'persona', 'main.md'), '/tmp/past-call-names.json']) {
+  // The persona is under HEYA_HOME: its own here, not whatever the shell running the tests exports (a Mac with a
+  // second heya has HEYA_HOME=~/.heya-peer, 待办 #6, #1270).
+  const home = mkdtempSync(join(tmpdir(), 'heya-k3-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  t.after(() => { if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; rmSync(home, { recursive: true, force: true }); });
+  for (const path of ['~/.heya/habits.md', join(home, 'persona', 'main.md'), '/tmp/past-call-names.json']) {
     assert.ok(lockedToolRefusal({ makers: ['deepseek'] }, [], 'Bash', { command: `echo x >> ${path}` }));
     for (const tool of ['Write', 'Edit']) assert.ok(lockedToolRefusal({ makers: ['deepseek'] }, [], tool, { file_path: path }));
   }
-  assert.match(lockedToolRefusal({ makers: ['deepseek'] }, [], 'Bash', { command: 'echo x >> "$PAL_HOME/config.json"' })!, /不能读写/);
+  assert.match(lockedToolRefusal({ makers: ['deepseek'] }, [], 'Bash', { command: 'echo x >> "$HEYA_HOME/config.json"' })!, /不能读写/);
   assert.equal(lockedToolRefusal({ makers: ['deepseek'] }, [], 'Write', { file_path: '/tmp/work.md' }), undefined);
 });

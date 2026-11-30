@@ -2,13 +2,13 @@ package main
 
 import (
 	"fmt"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // A task's plan (, 计划清单): the acceptance steps the
@@ -20,7 +20,7 @@ import (
 
 // planCount pairs the step count with a compact bar, without suggesting an
 // elapsed-time estimate or replacing the task's actual lifecycle state.
-func planCount(c *ui.Context, task palapi.Task) {
+func planCount(c *ui.Context, task heyaapi.Task) {
 	if task.Plan == nil || task.Plan.Total <= 0 {
 		return
 	}
@@ -37,7 +37,7 @@ func planCount(c *ui.Context, task palapi.Task) {
 }
 
 // planFraction is 2/5, or Called off when every step left was called off and none was done.
-func planFraction(plan *palapi.TaskPlan) string {
+func planFraction(plan *heyaapi.TaskPlan) string {
 	if plan.Total == 0 && plan.Dropped > 0 {
 		return locales.TaskPlanDropped()
 	}
@@ -48,7 +48,7 @@ func planFraction(plan *palapi.TaskPlan) string {
 // line: 计划 6/7, its bar and a chevron, no card of
 // its own. It opens folded; a click shows
 // the steps under the line and folds them again.
-func (a *App) taskPlanChip(c *ui.Context, task palapi.Task) {
+func (a *App) taskPlanChip(c *ui.Context, task heyaapi.Task) {
 	plan := task.Plan
 	if plan == nil || len(plan.Steps) == 0 {
 		return
@@ -79,7 +79,7 @@ func (a *App) taskPlanChip(c *ui.Context, task palapi.Task) {
 // taskPlanView is what goes under the state line: the plan's steps once the
 // chip is opened, a click anywhere on them folding them again, and
 // what runs once the task is done.
-func (a *App) taskPlanView(c *ui.Context, task palapi.Task) {
+func (a *App) taskPlanView(c *ui.Context, task heyaapi.Task) {
 	p := kit.Colors(c.Theme().Dark)
 	if plan := task.Plan; plan != nil && len(plan.Steps) > 0 && a.planOpen[task.ID] {
 		card := ui.ButtonBase(c).Label(locales.TaskPlanFold()).FillWidth().Margin(2, 0, 0, 0).Children(func() {
@@ -100,7 +100,7 @@ func (a *App) taskPlanView(c *ui.Context, task palapi.Task) {
 // planSteps lists a plan's steps: done ones checked and faint, called-off ones faint and marked;
 // faint draws a whole earlier round in the third ink. `moving`: the task is at work now, so its first
 // unticked step is marked 进行中 in a different shape, never green.
-func planSteps(c *ui.Context, steps []palapi.PlanStep, p kit.Palette, faint bool, moving bool) {
+func planSteps(c *ui.Context, steps []heyaapi.PlanStep, p kit.Palette, faint bool, moving bool) {
 	current := planCurrentIndex(steps, moving && !faint)
 	for i, step := range steps {
 		ui.Row(c).Key(struct {
@@ -138,7 +138,7 @@ func planSteps(c *ui.Context, steps []palapi.PlanStep, p kit.Palette, faint bool
 
 // planCurrentIndex is the step being worked on: the first unticked one while
 // the task moves, -1 otherwise.
-func planCurrentIndex(steps []palapi.PlanStep, moving bool) int {
+func planCurrentIndex(steps []heyaapi.PlanStep, moving bool) int {
 	if !moving {
 		return -1
 	}
@@ -152,7 +152,7 @@ func planCurrentIndex(steps []palapi.PlanStep, moving bool) int {
 
 // planEarlierView is the rounds reported before this plan, folded to one line under the card until opened,
 // so a task that re-planned shows what it did before instead of seeming to go back from 5/5 to 0/4.
-func (a *App) planEarlierView(c *ui.Context, id int64, rounds []palapi.PlanRound, p kit.Palette) {
+func (a *App) planEarlierView(c *ui.Context, id int64, rounds []heyaapi.PlanRound, p kit.Palette) {
 	if len(rounds) == 0 {
 		return
 	}
@@ -186,7 +186,7 @@ func (a *App) planEarlierView(c *ui.Context, id int64, rounds []palapi.PlanRound
 }
 
 // planBar is a thin bar the width of what is left of the line, filled as far as the steps are done.
-func planBar(c *ui.Context, plan *palapi.TaskPlan, p kit.Palette) {
+func planBar(c *ui.Context, plan *heyaapi.TaskPlan, p kit.Palette) {
 	ui.Row(c).Grow(1).Height(4).Radius(2).Background(p.Line).Children(func() {
 		if plan.Done > 0 {
 			ui.Box(c).Grow(float32(plan.Done)).Height(4).Radius(2).Background(p.Ink2)
@@ -240,7 +240,7 @@ func planBox(c *ui.Context, done bool, current bool, p kit.Palette) float32 {
 
 // waitingWord is the word of a task waiting on the owner: Question when its
 // report asks something only the owner can answer, 「问你：」.
-func waitingWord(task palapi.Task) string {
+func waitingWord(task heyaapi.Task) string {
 	if task.Incomplete && !task.Decide {
 		return locales.NavWaiting()
 	}

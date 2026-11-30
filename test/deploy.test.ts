@@ -31,7 +31,7 @@ const bad = 'b'.repeat(40);
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
 function temp(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-deploy-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-deploy-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -305,7 +305,7 @@ test('兼容演练只初始化新旧存储，在副本读表且不启动 daemon'
   writeFileSync(module, source.replace('SQL', 'this.db.exec("ALTER TABLE outbox ADD COLUMN detail TEXT;")'));
   writeFileSync(service, `import { readFileSync, writeFileSync } from 'node:fs';
     export class ApiProviders {
-      constructor(deps) { this.home = deps.palHome; }
+      constructor(deps) { this.home = deps.heyaHome; }
       async adoptLegacy() {
         if (readFileSync(this.home + '/provider-identity-cleanup.json', 'utf8') !== '[]') throw new Error('missing sidecar');
         writeFileSync(this.home + '/adopted', 'done');
@@ -390,7 +390,7 @@ test('一台重启后提交错误，两台都恢复并核验旧提交', async t 
   const step = s.deps.step;
   s.deps.step = async (host, op, args) => {
     const out = await step(host, op, args);
-    return host.ssh && op === 'rollback' ? { ...out, migrationFiles: 'config.json, pal.db, provider-sync.json' } : out;
+    return host.ssh && op === 'rollback' ? { ...out, migrationFiles: 'config.json, heya.db, provider-sync.json' } : out;
   };
   const id = addDeploy(s.db, 'fixture', 'origin/main', options);
   assert.equal(await runDeploy(id, s.deps), 1);
@@ -400,7 +400,7 @@ test('一台重启后提交错误，两台都恢复并核验旧提交', async t 
   assert.equal(s.calls.filter(call => call.endsWith(' end failure')).length, 2);
   assert.ok(row.hosts.every(host => host.daemonCommit === s.prev));
   assert.match(formatReport(row), /钥匙串不回滚/);
-  assert.match(formatReport(row), /peer-mac 旧版副本演练覆盖 config\.json, pal\.db, provider-sync\.json/);
+  assert.match(formatReport(row), /peer-mac 旧版副本演练覆盖 config\.json, heya\.db, provider-sync\.json/);
   assert.equal(row.error?.match(/重启后 commit=/g)?.length, 1);
   assert.ok(row.steps.some(step => step.host === 'main-mac' && step.detail === '因另一台失败而中止'));
 });
@@ -628,8 +628,8 @@ test('编排器全部静态加载依赖，launchd 默认不运行', () => {
   for (const file of readdirSync(join(root, 'src/deploy'))) {
     assert.doesNotMatch(readFileSync(join(root, 'src/deploy', file), 'utf8'), /\bimport\s*\(/, file);
   }
-  const plist = renderDeployAgent('/tmp/pal home', '/tmp/node', '/tmp/src/cli.ts');
-  assert.match(plist, /ai\.pal\.deploy/);
+  const plist = renderDeployAgent('/tmp/heya home', '/tmp/node', '/tmp/src/cli.ts');
+  assert.match(plist, /ai\.heya\.deploy/);
   assert.match(plist, /<string>deploy<\/string>\s+<string>--run-queued<\/string>/);
   assert.match(plist, /<key>RunAtLoad<\/key><false\/>/);
   assert.doesNotMatch(plist, /KeepAlive/);
@@ -642,58 +642,58 @@ function executable(file: string, script: string) {
 
 test('离线 dry-run 使用临时仓库和假 SSH、launchctl，拒绝有效暂停，预演无写入', async t => {
   const f = fixture(t, 'destructive');
-  const home = join(f.dir, 'home'), bin = join(home, 'bin'), live = join(home, 'code/ai/pal-live');
-  mkdirSync(bin, { recursive: true }); mkdirSync(join(home, '.pal')); mkdirSync(join(home, '.pal-peer'));
+  const home = join(f.dir, 'home'), bin = join(home, 'bin'), live = join(home, 'code/ai/heya-live');
+  mkdirSync(bin, { recursive: true }); mkdirSync(join(home, '.heya')); mkdirSync(join(home, '.heya-peer'));
   mkdirSync(join(home, 'code/ai'), { recursive: true });
   git(f.dir, 'clone', f.repo, live);
   git(live, 'checkout', '--detach', f.prev);
   mkdirSync(join(live, 'bin'));
-  executable(join(live, 'bin/pal'), `test "$*" = 'status --json'
+  executable(join(live, 'bin/heya'), `test "$*" = 'status --json'
     pid=42
-    if [ "\${PAL_TEST_PID_RACE:-}" ] && [ ! -f "$PAL_HOME/retry-marker" ]; then pid=41; fi
+    if [ "\${HEYA_TEST_PID_RACE:-}" ] && [ ! -f "$HEYA_HOME/retry-marker" ]; then pid=41; fi
     printf '{"running":true,"pid":%s,"startedAt":"%s","commit":"%s"}\n' "$pid" '${new Date(t0).toISOString()}' '${f.prev}'
 `);
   executable(join(bin, 'lsof'), `
-    if [ "\${PAL_TEST_LSOF_WARNING:-}" ]; then printf 'lsof: WARNING: simulated transient warning\n' >&2; fi
-    if [ "\${PAL_TEST_LSOF_ERROR:-}" ]; then
+    if [ "\${HEYA_TEST_LSOF_WARNING:-}" ]; then printf 'lsof: WARNING: simulated transient warning\n' >&2; fi
+    if [ "\${HEYA_TEST_LSOF_ERROR:-}" ]; then
       printf "lsof: can't get process table: Operation not permitted\n" >&2
       exit 1
     fi
-    if [ "\${PAL_TEST_BUSY_PID:-}" ]; then
+    if [ "\${HEYA_TEST_BUSY_PID:-}" ]; then
       # Real lsof reports physical paths; TMPDIR may sit behind a symlink (/var → /private/var).
-      printf 'p%s\nn%s\n' "$PAL_TEST_BUSY_PID" "$(cd "$HOME/code/ai/pal-live" && pwd -P)/subdir"
+      printf 'p%s\nn%s\n' "$HEYA_TEST_BUSY_PID" "$(cd "$HOME/code/ai/heya-live" && pwd -P)/subdir"
     fi
-    if [ "\${PAL_TEST_LSOF_WARNING:-}" ]; then exit 1; fi
+    if [ "\${HEYA_TEST_LSOF_WARNING:-}" ]; then exit 1; fi
   `);
-  executable(join(bin, 'sleep'), 'test "$1" = 3; touch "$PAL_HOME/retry-marker"\n');
+  executable(join(bin, 'sleep'), 'test "$1" = 3; touch "$HEYA_HOME/retry-marker"\n');
   executable(join(bin, 'launchctl'), `test "$1" = print
     pid=42
-    if [ "\${PAL_TEST_PID_RACE:-}" ] && [ ! -f "$PAL_HOME/retry-marker" ]; then pid=40; fi
+    if [ "\${HEYA_TEST_PID_RACE:-}" ] && [ ! -f "$HEYA_HOME/retry-marker" ]; then pid=40; fi
     printf "\tpid = %s\n" "$pid"`);
   executable(join(bin, 'ssh'), 'while [ "$1" = -o ]; do shift 2; done; shift; exec /bin/sh -c "$1"\n');
-  writeFileSync(join(home, '.pal/config.json'), JSON.stringify({ deploy: { host: 'main-mac', peer: 'peer-mac' } }));
-  const env = { ...process.env, HOME: home, PAL_HOME: join(home, '.pal'), PATH: `${bin}:${process.env.PATH}` };
+  writeFileSync(join(home, '.heya/config.json'), JSON.stringify({ deploy: { host: 'main-mac', peer: 'peer-mac' } }));
+  const env = { ...process.env, HOME: home, HEYA_HOME: join(home, '.heya'), PATH: `${bin}:${process.env.PATH}` };
   const run = (...args: string[]) => spawnSync(process.execPath, ['src/cli.ts', 'deploy', ...args], { cwd: root, env, encoding: 'utf8' });
   const preview = run('--dry-run');
   await t.test('过滤 lsof 警告并在 PID 不一致时等待 3 秒后重读双方', () => {
     const retried = spawnSync(process.execPath, ['src/cli.ts', 'deploy', '--dry-run'], {
-      cwd: root, env: { ...env, PAL_TEST_PID_RACE: '1', PAL_TEST_LSOF_WARNING: '1' }, encoding: 'utf8',
+      cwd: root, env: { ...env, HEYA_TEST_PID_RACE: '1', HEYA_TEST_LSOF_WARNING: '1' }, encoding: 'utf8',
     });
     assert.equal(retried.status, 0, retried.stderr);
     assert.match(retried.stdout, /peer-mac .*预检通过/);
-    for (const side of ['.pal', '.pal-peer']) assert.ok(existsSync(join(home, side, 'retry-marker')));
+    for (const side of ['.heya', '.heya-peer']) assert.ok(existsSync(join(home, side, 'retry-marker')));
   });
   await t.test('lsof 真错误拒绝预检，警告与占用同时出现仍检查占用', () => {
     const preflight = (extra: Record<string, string>) => spawnSync(process.execPath, ['src/cli.ts', 'deploy', '--dry-run'], {
       cwd: root, env: { ...env, ...extra }, encoding: 'utf8',
     });
-    const failed = preflight({ PAL_TEST_LSOF_ERROR: '1' });
+    const failed = preflight({ HEYA_TEST_LSOF_ERROR: '1' });
     assert.equal(failed.status, 2, failed.stderr);
     assert.match(failed.stderr, /无法检查线上目录是否被占用/);
     // The real ps ancestry path is covered separately.
     executable(join(bin, 'ps'), 'printf "42 1\\n"');
     try {
-      const busy = preflight({ PAL_TEST_LSOF_WARNING: '1', PAL_TEST_BUSY_PID: '999999999' });
+      const busy = preflight({ HEYA_TEST_LSOF_WARNING: '1', HEYA_TEST_BUSY_PID: '999999999' });
       assert.equal(busy.status, 2, busy.stderr);
       assert.match(busy.stderr, /有其他进程在使用线上目录/);
     } finally { rmSync(join(bin, 'ps')); }
@@ -703,7 +703,7 @@ test('离线 dry-run 使用临时仓库和假 SSH、launchctl，拒绝有效暂�
   await t.test('用真实 ps 排除部署祖先进程，仍拒绝无关 PID', () => {
     const fromLive = (busyPid: string) => spawnSync('/bin/sh', ['-c',
       '"$1" "$2" deploy --dry-run', 'deploy-parent', process.execPath, join(root, 'src/cli.ts')], {
-      cwd: live, env: { ...env, PAL_TEST_BUSY_PID: busyPid }, encoding: 'utf8',
+      cwd: live, env: { ...env, HEYA_TEST_BUSY_PID: busyPid }, encoding: 'utf8',
     });
     const ownAncestor = fromLive(String(process.pid));
     assert.equal(ownAncestor.status, 0, ownAncestor.stderr);
@@ -722,16 +722,16 @@ test('离线 dry-run 使用临时仓库和假 SSH、launchctl，拒绝有效暂�
   for (const args of [['--dry-run', '--json'], ['check', '--json']]) {
     const refused = run(...args);
     assert.equal(refused.status, 2, args.join(' '));
-    assert.match(refused.stderr, /用法：pal deploy/);
+    assert.match(refused.stderr, /用法：heya deploy/);
     assert.equal(refused.stdout, '');
   }
-  assert.ok(!existsSync(join(home, '.pal/pal.db')));
-  assert.ok(!existsSync(join(home, '.pal/deploy.lock')));
+  assert.ok(!existsSync(join(home, '.heya/heya.db')));
+  assert.ok(!existsSync(join(home, '.heya/deploy.lock')));
   assert.equal(git(live, 'rev-parse', 'HEAD'), f.prev);
   const submitted = run(f.prev, '--submit-only', '--json');
   assert.equal(submitted.status, 0, submitted.stderr);
   const { id } = JSON.parse(submitted.stdout);
-  const db = new DatabaseSync(join(home, '.pal/pal.db'));
+  const db = new DatabaseSync(join(home, '.heya/heya.db'));
   t.after(() => db.close());
   const orphan = addDeploy(db, 'main-mac', f.prev, options);
   db.prepare("UPDATE deploys SET status='running' WHERE id=?").run(orphan);
@@ -740,20 +740,20 @@ test('离线 dry-run 使用临时仓库和假 SSH、launchctl，拒绝有效暂�
   assert.equal(deploy(db, id)?.status, 'done');
   assert.equal(deploy(db, orphan)?.status, 'failed');
   assert.ok(deploy(db, orphan)?.finishedAt);
-  assert.deepEqual(readdirSync(join(home, '.pal/deploy-queue')), []);
-  const evidence = process.env.PAL_DEPLOY_TEST_PREVIEW;
+  assert.deepEqual(readdirSync(join(home, '.heya/deploy-queue')), []);
+  const evidence = process.env.HEYA_DEPLOY_TEST_PREVIEW;
   if (evidence) writeFileSync(evidence, preview.stdout);
-  writeFileSync(join(home, '.pal-peer/watchdog.pause'), String(Math.floor(Date.now() / 1000) + 1200));
+  writeFileSync(join(home, '.heya-peer/watchdog.pause'), String(Math.floor(Date.now() / 1000) + 1200));
   const paused = run('--dry-run');
   assert.equal(paused.status, 2, paused.stderr);
   assert.match(paused.stderr, /watchdog\.pause/);
-  const invalid = spawnSync('/bin/sh', ['bin/deploy-host', '.pal', 'ai.pal.daemon', 'exec', 'true'], { cwd: root, env, encoding: 'utf8' });
+  const invalid = spawnSync('/bin/sh', ['bin/deploy-host', '.heya', 'ai.heya.daemon', 'exec', 'true'], { cwd: root, env, encoding: 'utf8' });
   assert.equal(invalid.status, 2);
 });
 
 test('对端在切换后丢失 SSH 回执，按 id 读日志核实，npm ci 只在 lockfile 变化时执行', async t => {
-  const f = fixture(t), home = join(f.dir, 'remote'), bin = join(home, 'bin'), live = join(home, 'code/ai/pal-live');
-  mkdirSync(bin, { recursive: true }); mkdirSync(join(home, '.pal-peer')); mkdirSync(join(home, 'code/ai'), { recursive: true });
+  const f = fixture(t), home = join(f.dir, 'remote'), bin = join(home, 'bin'), live = join(home, 'code/ai/heya-live');
+  mkdirSync(bin, { recursive: true }); mkdirSync(join(home, '.heya-peer')); mkdirSync(join(home, 'code/ai'), { recursive: true });
   writeFileSync(join(f.repo, 'package-lock.json'), '{}\n');
   git(f.repo, 'add', 'package-lock.json'); git(f.repo, 'commit', '-m', 'lock changed');
   const lockTarget = git(f.repo, 'rev-parse', 'HEAD');
@@ -776,7 +776,7 @@ test('对端在切换后丢失 SSH 回执，按 id 读日志核实，npm ci 只�
     import { makeHostStep } from './src/deploy/hosts.ts';
     const [prev, target, lockTarget] = process.argv.slice(1);
     const step = makeHostStep();
-    const h = { name: 'fixture', ssh: 'fake', home: '.pal-peer', label: 'ai.pal.peer-daemon' };
+    const h = { name: 'fixture', ssh: 'fake', home: '.heya-peer', label: 'ai.heya.peer-daemon' };
     await step(h, 'status', ['pause','1','begin']);
     assert.deepEqual(await step(h, 'checkout', ['1',prev,target,'0']), { head: target, npmCi: '0' });
     await step(h, 'status', ['pause','1','end']);
@@ -809,7 +809,7 @@ test('SSH 未执行换版时，连续无记录后结束对账', t => {
       try { return readFileSync(process.env.HOME + '/polls', 'utf8').length * 3000; }
       catch { return 0; }
     };
-    const host = { name: 'fixture', ssh: 'fake', home: '.pal-peer', label: 'ai.pal.peer-daemon' };
+    const host = { name: 'fixture', ssh: 'fake', home: '.heya-peer', label: 'ai.heya.peer-daemon' };
     await assert.rejects(makeHostStep()(host, 'checkout', ['27', 'a'.repeat(40), 'b'.repeat(40), '0']), /持续无执行记录/);
   `], { cwd: root, encoding: 'utf8', timeout: 8_000,
     env: { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}` } });
@@ -818,8 +818,8 @@ test('SSH 未执行换版时，连续无记录后结束对账', t => {
 });
 
 test('relay-reload 在暂停锁内重读 PID 指纹，识别后台已经换版', t => {
-  const home = temp(t), bin = join(home, 'bin'), state = join(home, '.pal');
-  const relaySrc = join(home, 'code/ai/pal-live/src/relay');
+  const home = temp(t), bin = join(home, 'bin'), state = join(home, '.heya');
+  const relaySrc = join(home, 'code/ai/heya-live/src/relay');
   for (const dir of [bin, join(state, 'deploy-host'), relaySrc]) mkdirSync(dir, { recursive: true });
   for (const file of ['watchdog.pause', 'deploy-host/pause-1']) writeFileSync(join(state, file), '9999999999\n');
   const code = 'a'.repeat(16);
@@ -829,8 +829,8 @@ test('relay-reload 在暂停锁内重读 PID 指纹，识别后台已经换版',
     kickstart) touch "$HOME/kicked";;
     *) exit 99;;
   esac`);
-  executable(join(bin, 'sleep'), `echo '{"pid":21,"code":"${code}"}' > "$HOME/.pal/relay-service.json"`);
-  const result = spawnSync('/bin/sh', ['bin/deploy-host', '.pal', 'ai.pal.daemon', 'relay-reload', '1'], {
+  executable(join(bin, 'sleep'), `echo '{"pid":21,"code":"${code}"}' > "$HOME/.heya/relay-service.json"`);
+  const result = spawnSync('/bin/sh', ['bin/deploy-host', '.heya', 'ai.heya.daemon', 'relay-reload', '1'], {
     cwd: root, encoding: 'utf8', timeout: 8_000, env: { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}` },
   });
   assert.equal(result.status, 0, result.stderr);
@@ -839,22 +839,22 @@ test('relay-reload 在暂停锁内重读 PID 指纹，识别后台已经换版',
 });
 
 test('部署回滚可在自己的暂停内恢复未注册的 daemon', t => {
-  const home = temp(t), state = join(home, '.pal'), bin = join(home, 'bin');
-  const liveBin = join(home, 'code/ai/pal-live/bin'), agents = join(home, 'Library/LaunchAgents');
+  const home = temp(t), state = join(home, '.heya'), bin = join(home, 'bin');
+  const liveBin = join(home, 'code/ai/heya-live/bin'), agents = join(home, 'Library/LaunchAgents');
   for (const dir of [state, bin, liveBin, agents]) mkdirSync(dir, { recursive: true });
-  const label = 'ai.pal.daemon', plist = join(agents, `${label}.plist`);
+  const label = 'ai.heya.daemon', plist = join(agents, `${label}.plist`);
   writeFileSync(plist, '');
   const safe = join(liveBin, 'launchd-safe'), launch = join(bin, 'launchctl');
   writeFileSync(safe, readFileSync(join(root, 'bin/launchd-safe')), { mode: 0o700 });
   executable(launch, `case "$1" in
-    print) test -f "$PAL_HOME/registered" || exit 113 ;;
-    kickstart) test "$2" = -k; printf '%s\n' "$3" > "$PAL_HOME/kicked" ;;
+    print) test -f "$HEYA_HOME/registered" || exit 113 ;;
+    kickstart) test "$2" = -k; printf '%s\n' "$3" > "$HEYA_HOME/kicked" ;;
     print-disabled) ;;
-    bootstrap) touch "$PAL_HOME/registered" ;;
+    bootstrap) touch "$HEYA_HOME/registered" ;;
     *) exit 64 ;;
   esac`);
-  const env = { ...process.env, HOME: home, PAL_HOME: state, PATH: `${bin}:${process.env.PATH}`, LAUNCHD_SAFE_LAUNCHCTL: launch };
-  const host = (...args: string[]) => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.pal', label, ...args], { env, encoding: 'utf8' });
+  const env = { ...process.env, HOME: home, HEYA_HOME: state, PATH: `${bin}:${process.env.PATH}`, LAUNCHD_SAFE_LAUNCHCTL: launch };
+  const host = (...args: string[]) => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.heya', label, ...args], { env, encoding: 'utf8' });
   const run = (...args: string[]) => {
     const result = host(...args);
     assert.equal(result.status, 0, result.stderr);
@@ -870,11 +870,11 @@ test('部署回滚可在自己的暂停内恢复未注册的 daemon', t => {
   run('status', 'pause', '1', 'end');
   run('status', 'pause', '2', 'begin');
   run('restart', '2', 'recover');
-  assert.match(readFileSync(join(state, 'kicked'), 'utf8'), /ai\.pal\.daemon/);
+  assert.match(readFileSync(join(state, 'kicked'), 'utf8'), /ai\.heya\.daemon/);
   run('status', 'pause', '2', 'end');
   rmSync(join(state, 'registered'));
   executable(safe, `test "$1" = ensure
-    if lockf -s -t 0 "$PAL_HOME/watchdog.pause.lock" /usr/bin/true; then exit 99; fi
+    if lockf -s -t 0 "$HEYA_HOME/watchdog.pause.lock" /usr/bin/true; then exit 99; fi
     echo started
   `);
   run('status', 'pause', '3', 'begin');
@@ -899,15 +899,15 @@ test('部署回滚可在自己的暂停内恢复未注册的 daemon', t => {
 
 test('本地告警失败时把脱敏后的正文作为 osascript 参数', async t => {
   const home = temp(t);
-  const pal = join(home, 'pal');
-  executable(pal, 'test "$1:$2" = alert:deploy.rollback-failed; exit 1\n');
+  const heya = join(home, 'heya');
+  executable(heya, 'test "$1:$2" = alert:deploy.rollback-failed; exit 1\n');
   executable(join(home, 'osascript'), 'for arg; do :; done; printf "%s" "$arg" > "$HOME/notification"\n');
-  await alertRollback(pal, home, '两台需人工核对', { HOME: home, PATH: `${home}:/usr/bin:/bin` });
+  await alertRollback(heya, home, '两台需人工核对', { HOME: home, PATH: `${home}:/usr/bin:/bin` });
   assert.equal(readFileSync(join(home, 'notification'), 'utf8'), '两台需人工核对');
 });
 
 test('对端轮询断线时重试，命令错误返回 4，等待超时返回 5', t => {
-  const home = temp(t), state = join(home, '.pal-peer'), bin = join(home, 'bin');
+  const home = temp(t), state = join(home, '.heya-peer'), bin = join(home, 'bin');
   for (const dir of [state, bin]) mkdirSync(dir, { recursive: true });
   writeFileSync(join(state, 'config.json'), JSON.stringify({ deploy: { host: 'main-mac', name: 'peer-mac' } }));
   const done = JSON.stringify({ id: 27, status: 'done', finishedAt: 1, steps: [], hosts: [], apps: [] });
@@ -929,12 +929,12 @@ test('对端轮询断线时重试，命令错误返回 4，等待超时返回 5'
     performance.now = () => existsSync(process.env.HOME + '/offline') ? 11_000_000 : 0;
   `);
   const run = (fixtureError: string, args = ['--json'], preload: string[] = []) => spawnSync(process.execPath, [...preload, 'src/cli.ts', 'deploy', ...args], {
-    cwd: root, encoding: 'utf8', env: { ...process.env, HOME: home, PAL_HOME: state,
+    cwd: root, encoding: 'utf8', env: { ...process.env, HOME: home, HEYA_HOME: state,
       PATH: `${bin}:${process.env.PATH}`, FIXTURE_ERROR: fixtureError },
   });
   const result = run('0');
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stderr, /pal deploy status 27/);
+  assert.match(result.stderr, /heya deploy status 27/);
   assert.equal(JSON.parse(result.stdout).status, 'done');
   const refused = run('1');
   assert.equal(refused.status, 4, refused.stderr);
@@ -942,7 +942,7 @@ test('对端轮询断线时重试，命令错误返回 4，等待超时返回 5'
   for (const action of ['status', 'check']) assert.equal(run('0', [action]).status, 4);
   const timedOut = run('2', ['--json'], ['--import', clock]);
   assert.equal(timedOut.status, 5, timedOut.stderr);
-  assert.match(timedOut.stderr, /等待部署 #27 超时.*部署仍在进行.*pal deploy status 27/);
+  assert.match(timedOut.stderr, /等待部署 #27 超时.*部署仍在进行.*heya deploy status 27/);
 });
 
 test('观察期只接受一次同提交的账号重启，且从新进程重新计时', async () => {
@@ -989,7 +989,7 @@ test('旧版 PID 可稳定运行，即使状态里残留新版的第二次启动
 
 for (const variant of ['changed', 'same-pid', 'no-checkout', 'incompatible-config', 'incompatible-snapshot', 'publish-fails', 'guard-rules', 'bad-guard-rules'] as const) {
   test(`回滚保留配置与数据库配对并按需恢复文件（${variant}）`, async t => {
-    const f = fixture(t), home = join(f.dir, 'home'), state = join(home, '.pal'), live = join(home, 'code/ai/pal-live');
+    const f = fixture(t), home = join(f.dir, 'home'), state = join(home, '.heya'), live = join(home, 'code/ai/heya-live');
     const fakeBin = join(home, 'bin');
     mkdirSync(state, { recursive: true });
     mkdirSync(join(home, 'code/ai'), { recursive: true });
@@ -1025,7 +1025,7 @@ for (const variant of ['changed', 'same-pid', 'no-checkout', 'incompatible-confi
     executable(join(live, 'bin/launchd-safe'), `
       case $1 in
         unload) touch "$HOME/unloaded";;
-        ensure) test -f "$HOME/unloaded" || exit 1; git -C "$HOME/code/ai/pal-live" rev-parse HEAD > "$HOME/ensured"; echo started;;
+        ensure) test -f "$HOME/unloaded" || exit 1; git -C "$HOME/code/ai/heya-live" rev-parse HEAD > "$HOME/ensured"; echo started;;
         *) exit 1;;
       esac`);
     const ledger = join(state, 'provider-sync.json');
@@ -1045,11 +1045,11 @@ for (const variant of ['changed', 'same-pid', 'no-checkout', 'incompatible-confi
     catalog['claude-code']!.accounts.main!.models = [{ id: 'claude-opus-5', label: 'Old', efforts: ['high'] }];
     writeFileSync(config, JSON.stringify(raw));
     initializeAgentChoices(state, raw);
-    const store = new Store(join(state, 'pal.db'));
+    const store = new Store(join(state, 'heya.db'));
     t.after(() => store.close());
     store.prepare("UPDATE agent_choice SET value='claude-code/main:claude-opus-5@high' WHERE key='main'").run();
     writeFileSync(ledger, '{"version":1}');
-    const run = (...args: string[]) => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.pal', 'ai.pal.daemon', ...args],
+    const run = (...args: string[]) => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.heya', 'ai.heya.daemon', ...args],
       { env: { ...process.env, HOME: home, PATH: `${fakeBin}:${process.env.PATH}`,
         TEST_DAEMON_PID: variant === 'same-pid' ? '10' : '11' }, encoding: 'utf8' });
     assert.equal(run('status', 'pause', '1', 'begin').status, 0);
@@ -1116,7 +1116,7 @@ for (const variant of ['changed', 'same-pid', 'no-checkout', 'incompatible-confi
       assert.equal(result.status, 0, result.stderr);
       assert.doesNotThrow(() => readConfig(state));
       assert.equal(JSON.parse(readFileSync(ledger, 'utf8')).version, variant === 'changed' || variant === 'guard-rules' ? 1 : 2);
-      if (variant === 'changed' || variant === 'guard-rules') assert.match(result.stdout, /migrationFiles=config\.json, pal\.db, provider-sync\.json/);
+      if (variant === 'changed' || variant === 'guard-rules') assert.match(result.stdout, /migrationFiles=config\.json, heya\.db, provider-sync\.json/);
       else assert.doesNotMatch(result.stdout, /migrationFiles=/);
     }
     for (const id of [2, 3, 10, 11]) mkdirSync(join(journal, `${id}-files`));
@@ -1175,7 +1175,7 @@ test('Heya 主机只采用最近一次启动日志的已核实提交', t => {
   const home = temp(t), logs = join(home, 'Library/Application Support/Heya');
   mkdirSync(join(home, 'Applications/Heya.app'), { recursive: true });
   mkdirSync(logs, { recursive: true });
-  const status = () => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.pal', 'ai.pal.daemon', 'status', 'heya'],
+  const status = () => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.heya', 'ai.heya.daemon', 'status', 'heya'],
     { env: { ...process.env, HOME: home }, encoding: 'utf8' });
   const log = join(logs, 'heya.log');
   const start = 'time=2026-11-27T10:11:12.333+07:00 level=INFO msg=start build="Heya 0.3.40 (abcdef0) darwin/arm64 go1.26" pid=42\n';

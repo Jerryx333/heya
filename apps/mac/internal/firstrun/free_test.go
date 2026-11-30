@@ -10,8 +10,8 @@ import (
 )
 
 //: no AI of their own. The guide installs Claude Code, waits for 小浣熊 to
-// be installed and signed in, starts pal on the free source (no key passed),
-// and is done only once `pal free probe` changed a file.
+// be installed and signed in, starts heya on the free source (no key passed),
+// and is done only once `heya free probe` changed a file.
 func TestGuideOnTheFreeSourceWaitsForTheSignInThenTriesARealTask(t *testing.T) {
 	m := newMac(t, "Applications")
 	app := filepath.Join(m.root, "商汤小浣熊.app")
@@ -33,7 +33,7 @@ func TestGuideOnTheFreeSourceWaitsForTheSignInThenTriesARealTask(t *testing.T) {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	s := m.guide.Snapshot()
 	if s.Step != Done || s.Error != "" || !s.Free || s.API || !s.FixedFree || s.Signed[Claude] || !s.Have["claude"] {
@@ -41,7 +41,7 @@ func TestGuideOnTheFreeSourceWaitsForTheSignInThenTriesARealTask(t *testing.T) {
 	}
 	args, _ := os.ReadFile(filepath.Join(m.home, ".init-args"))
 	if !strings.Contains(string(args), "--agent\nclaude\n--free\nxhz\n") || strings.Contains(string(args), "tok-") || strings.Contains(string(args), "--api-key-stdin") {
-		t.Fatalf("pal init's words: %q", args)
+		t.Fatalf("heya init's words: %q", args)
 	}
 	if _, err := os.Stat(filepath.Join(m.home, ".probed")); err != nil {
 		t.Fatal("the real task never ran")
@@ -64,7 +64,7 @@ func TestGuideOnTheFreeSourceSaysWhyTheTryFailedAndRetries(t *testing.T) {
 	s := m.until("fails the try", func(s Snapshot) bool { return s.Error != "" && !s.Running })
 	// Heya quit now and opened again: the guide is still needed (codex-sol).
 	where := m.guide.o.Where
-	write(t, filepath.Join(m.home, "Library", "LaunchAgents", "ai.pal.daemon.plist"), "", 0o644)
+	write(t, filepath.Join(m.home, "Library", "LaunchAgents", "ai.heya.daemon.plist"), "", 0o644)
 	if !Needed(where) {
 		t.Fatal("a free source whose try failed is set up")
 	}
@@ -84,7 +84,7 @@ func TestGuideOnTheFreeSourceSaysWhyTheTryFailedAndRetries(t *testing.T) {
 	if Needed(where) {
 		t.Fatal("still needed once the try passed")
 	}
-	// Heya opened again later: pal's config is on the free source, so is the guide.
+	// Heya opened again later: heya's config is on the free source, so is the guide.
 	again := New(m.guide.o)
 	again.Begin(ctx)
 	deadline := time.Now().Add(5 * time.Second)

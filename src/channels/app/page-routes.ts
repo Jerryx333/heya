@@ -68,7 +68,7 @@ export function memoryRequest(app: AppChannel, request: AppRequest, response: Ap
   }
 }
 
-// The open-items list `pal todo` keeps; the App may only close one, with a note.
+// The open-items list `heya todo` keeps; the App may only close one, with a note.
 export function todosRequest(app: AppChannel, request: AppRequest, response: AppResponse, id?: number): void {
   if (id === undefined) { response.json(200, redactValue({ items: app.store.openItems(app.now()), pages: [...reviewPages(app.options), ...(hasOutputs(app.store) ? ['outputs'] : [])] })); return; }
   const body = jsonObject(request.body);
@@ -93,7 +93,7 @@ export function reviewInfo(app: AppChannel, response: AppResponse): void {
   else response.json(200, redactValue(app.options.reviewInfo));
 }
 
-// `pal review search` as structured hits, without the aliases table.
+// `heya review search` as structured hits, without the aliases table.
 export function reviewSearch(app: AppChannel, request: AppRequest, response: AppResponse): void {
   const query = request.query, q = query.get('q'), days = query.get('days');
   if ([...query.keys()].some(key => !['q', 'days'].includes(key) || query.getAll(key).length !== 1) || q === null || !q.trim() || !wellFormed(q)
@@ -126,7 +126,7 @@ export function reviewRecent(app: AppChannel, request: AppRequest, response: App
   }
 }
 
-// Project cards as `pal project` keeps them; the path goes in the query, since it has `/` and `~`.
+// Project cards as `heya project` keeps them; the path goes in the query, since it has `/` and `~`.
 export function projectsRequest(app: AppChannel, request: AppRequest, response: AppResponse): void {
   const query = request.query, keys = [...query.keys()];
   const json = (card: ProjectCard) => redactValue(card);
@@ -177,7 +177,7 @@ export async function suggestRequest(app: AppChannel, request: AppRequest, respo
   response.json(200, { suffix });
 }
 
-// Add project: a task reads the directory and writes the card with `pal project set`.
+// Add project: a task reads the directory and writes the card with `heya project set`.
 // The path is absolute or `~/…`, an existing directory without a card yet;
 // with `again` it is a card's path, and the task rewrites that card.
 export async function projectDescribe(app: AppChannel, request: AppRequest, response: AppResponse, deviceId: string): Promise<void> {

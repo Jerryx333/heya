@@ -3,15 +3,15 @@ package main
 import (
 	"fmt"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // cardOn is the task whose page and rows show a card, 0 for the main chat. A
 // subtask's card is answered on its top ancestor: the server
 // names that parent as the item's task.
-func cardOn(card appstate.Card, _ []palapi.Task) int64 {
+func cardOn(card appstate.Card, _ []heyaapi.Task) int64 {
 	id := cardTask(card)
 	if id == 0 {
 		return 0
@@ -23,7 +23,7 @@ func cardOn(card appstate.Card, _ []palapi.Task) int64 {
 }
 
 // cardChild is the subtask a card is about, 0 when it is the task's own.
-func cardChild(card appstate.Card, tasks []palapi.Task) int64 {
+func cardChild(card appstate.Card, tasks []heyaapi.Task) int64 {
 	if cardTask(card) == 0 {
 		return 0
 	}
@@ -39,7 +39,7 @@ func cardChild(card appstate.Card, tasks []palapi.Task) int64 {
 
 // childNeedTitle is the title a parent's row carries for the child behind a
 // card; "" before the list says it.
-func childNeedTitle(tasks []palapi.Task, parent, child int64) string {
+func childNeedTitle(tasks []heyaapi.Task, parent, child int64) string {
 	for _, task := range tasks {
 		if task.ID != parent {
 			continue

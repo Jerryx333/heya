@@ -11,7 +11,7 @@ import (
 
 func TestWriteAndVerifyWindowsRelease(t *testing.T) {
 	dir := t.TempDir()
-	paths := []string{"Heya.exe", "engine/node.exe", "engine/pal/bin/pal-bootstrap.mjs"}
+	paths := []string{"Heya.exe", "engine/node.exe", "engine/heya/bin/heya-bootstrap.mjs"}
 	for _, path := range paths {
 		full := filepath.Join(dir, path)
 		if err := os.MkdirAll(filepath.Dir(full), 0o700); err != nil {

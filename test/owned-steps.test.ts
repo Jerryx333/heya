@@ -15,7 +15,7 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd,
 // A repository with three linked worktrees: one in the task's directory, one named for the
 // task (<repo>-wt-77), and one like the live checkout that belongs to nobody's task.
 function repos(t: TestContext) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pal-wt-reset-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'heya-wt-reset-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const main = join(root, 'repo'), taskDir = join(root, 'tasks', 'Sv4x0R4x-77');
   mkdirSync(main, { recursive: true }); mkdirSync(taskDir, { recursive: true });
@@ -66,13 +66,13 @@ test('own worktree: in the task directory, registered or named for the task; nev
 });
 
 test('hook: a task\'s reset in its own worktree runs without a card; elsewhere it is carded', async t => {
-  const r = repos(t), home = mkdtempSync(join(tmpdir(), 'pal-wt-hook-'));
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), now = Date.now();
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const r = repos(t), home = mkdtempSync(join(tmpdir(), 'heya-wt-hook-'));
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), now = Date.now();
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const task = store.createAgentTask({ title: '重置', cwd: r.taskDir, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '开始', now);
   const logical = `task:${task.id}`, token = generateAgentToken();
-  const row = store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-task', cwd: r.taskDir, tokenHash: hashAgentToken(token) }, now);
+  const row = store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-task', cwd: r.taskDir, tokenHash: hashAgentToken(token) }, now);
   store.updateAgentSessionIds(row.id, { sessionId: 's-1' }); store.setAgentSessionStatus(row.id, 'active', now);
   const server = new AgentHookServer({ store, guard: buildGuard({}, [], 60_000), ownerUserId: 'owner', homeChannelId: 'home', destination: () => 'app', now: () => now, log: () => {}, pollMs: 1 });
   let serial = 0;

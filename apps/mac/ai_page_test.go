@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -134,7 +134,7 @@ func TestAIPageShots(t *testing.T) {
 		api := agentsFixture()
 		// Two tasks name the account: the Agent row says so (第 7 屏).
 		api.accounts().list.Accounts[0].Seats = append(api.accounts().list.Accounts[0].Seats,
-			palapi.AccountSeat{Name: "task:12"}, palapi.AccountSeat{Name: "task:15"})
+			heyaapi.AccountSeat{Name: "task:12"}, heyaapi.AccountSeat{Name: "task:15"})
 		h := newTestApp(t, api, true)
 		h.waitReady(t)
 		h.a.state.RefreshAgents(context.Background())
@@ -189,8 +189,8 @@ func TestAIPageAgentSegmentNoRepeats(t *testing.T) {
 	api := agentsFixture()
 	accounts := api.accounts()
 	accounts.list.Accounts[0].Seats = append(accounts.list.Accounts[0].Seats,
-		palapi.AccountSeat{Name: "task:12", Label: "task:12"}, palapi.AccountSeat{Name: "task:12", Label: "task:12"},
-		palapi.AccountSeat{Name: "task:15", Label: "task:15"}, palapi.AccountSeat{Name: "rule:3", Label: "rule:3"})
+		heyaapi.AccountSeat{Name: "task:12", Label: "task:12"}, heyaapi.AccountSeat{Name: "task:12", Label: "task:12"},
+		heyaapi.AccountSeat{Name: "task:15", Label: "task:15"}, heyaapi.AccountSeat{Name: "rule:3", Label: "rule:3"})
 	_, tt := readyAgents(t, api)
 	for _, name := range []string{"示例工具", "资料工具"} {
 		n := 0
@@ -217,7 +217,7 @@ func TestAIPageAgentSegmentNoRepeats(t *testing.T) {
 
 	d := api.agentsData()
 	d.mu.Lock()
-	d.page.Agents = append(d.page.Agents, palapi.AgentRow{ID: "claude-api", Label: "Heya 直连", On: true, LeadOnly: true})
+	d.page.Agents = append(d.page.Agents, heyaapi.AgentRow{ID: "claude-api", Label: "Heya 直连", On: true, LeadOnly: true})
 	d.mu.Unlock()
 	_, tt = readyAgents(t, api)
 	mustLabel(t, tt, "Heya 直连")

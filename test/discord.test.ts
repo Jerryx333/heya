@@ -14,7 +14,7 @@ import { Store, counts } from '../src/store/index.ts';
 import { deliver } from '../src/outbox/index.ts';
 
 const secret = 'fake-discord-token-581ad';
-const config: DiscordConfig = { transport: 'discord', ownerUserId: '111', tokenEnv: 'PAL_UNIT_DISCORD_TOKEN' };
+const config: DiscordConfig = { transport: 'discord', ownerUserId: '111', tokenEnv: 'HEYA_UNIT_DISCORD_TOKEN' };
 const message = { to: '111', content: 'reply', replyTo: 'm1', chunk: 0, chunks: 1 };
 class FakeClient implements DiscordClient {
   userId = 'bot'; destroyed = false; error: unknown; loginError: unknown;
@@ -40,8 +40,8 @@ class FakeClient implements DiscordClient {
   destroy() { this.destroyed = true; }
 }
 function fixture(t: TestContext, now?: () => number) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-discord-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-discord-'));
+  const store = new Store(join(home, 'heya.db'));
   const client = new FakeClient(), logs: string[] = [];
   const channel = new DiscordChannel(config, client, line => logs.push(line), store, now);
   t.after(async () => { await channel.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
@@ -199,7 +199,7 @@ test('Discord API 429 returns retry_after to outbox without immediate retries', 
   const sdkError = classifyDiscordSendError(rateLimit(3210));
   assert.ok(sdkError instanceof TransientSendError);
   assert.equal(sdkError.retryAfterMs, 3210);
-  assert.ok(!readFileSync(join(home, 'pal.db')).includes(Buffer.from(secret)));
+  assert.ok(!readFileSync(join(home, 'heya.db')).includes(Buffer.from(secret)));
 });
 test('Discord timeouts and disconnected sends become unknown and are never resent', async t => {
   for (const error of [{ name: 'AbortError' }, { code: 'ETIMEDOUT' }, { code: 'ECONNRESET' }, { code: 'UND_ERR_SOCKET' }, { status: 503 }]) {
@@ -210,11 +210,11 @@ test('Discord timeouts and disconnected sends become unknown and are never resen
   store.enqueue('reply', message);
   await deliver(store, channel, 100, 0);
   await deliver(store, channel, 100, 1e12);
-  const reopened = new Store(join(home, 'pal.db'));
+  const reopened = new Store(join(home, 'heya.db'));
   try { await deliver(reopened, channel, 100, 1e12); } finally { reopened.close(); }
   assert.equal(client.sends.length, 1);
   assert.equal(counts(store.db).unknown, 1);
-  assert.ok(!readFileSync(join(home, 'pal.db')).includes(Buffer.from(secret)));
+  assert.ok(!readFileSync(join(home, 'heya.db')).includes(Buffer.from(secret)));
 });
 test('Discord permanent 4xx fails immediately and blocks later FIFO chunks', async t => {
   const { store, channel, client } = fixture(t);
@@ -250,7 +250,7 @@ test('Discord logs ready/disconnect safely; invalid authentication terminates re
 test('Discord token configuration and shared resolver validate sources and suppress command output', async t => {
   const { home } = fixture(t);
   const write = (discord: unknown) => writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] }, discord }));
-  for (const source of [{ tokenEnv: 'PAL_UNIT_DISCORD_TOKEN' }, { tokenCommand: ['security', 'find-generic-password', '-s', 'pal-discord', '-w'] }]) {
+  for (const source of [{ tokenEnv: 'HEYA_UNIT_DISCORD_TOKEN' }, { tokenCommand: ['security', 'find-generic-password', '-s', 'heya-discord', '-w'] }]) {
     write({ transport: 'discord', ownerUserId: '111', ...source });
     assert.equal(readConfig(home).discord.transport, 'discord');
   }
@@ -258,15 +258,15 @@ test('Discord token configuration and shared resolver validate sources and suppr
     write({ transport: 'discord', ownerUserId: '111', ...source });
     assert.throws(() => readConfig(home), (error: Error) => { assert.ok(!error.message.includes(secret)); return true; });
   }
-  const previous = process.env.PAL_UNIT_DISCORD_TOKEN;
+  const previous = process.env.HEYA_UNIT_DISCORD_TOKEN;
   try {
-    delete process.env.PAL_UNIT_DISCORD_TOKEN;
-    await assert.rejects(resolveDiscordToken(config), /PAL_UNIT_DISCORD_TOKEN/);
-    process.env.PAL_UNIT_DISCORD_TOKEN = ' ';
-    await assert.rejects(resolveDiscordToken(config), /PAL_UNIT_DISCORD_TOKEN/);
-    process.env.PAL_UNIT_DISCORD_TOKEN = ` ${secret}\n`;
+    delete process.env.HEYA_UNIT_DISCORD_TOKEN;
+    await assert.rejects(resolveDiscordToken(config), /HEYA_UNIT_DISCORD_TOKEN/);
+    process.env.HEYA_UNIT_DISCORD_TOKEN = ' ';
+    await assert.rejects(resolveDiscordToken(config), /HEYA_UNIT_DISCORD_TOKEN/);
+    process.env.HEYA_UNIT_DISCORD_TOKEN = ` ${secret}\n`;
     assert.equal(await resolveDiscordToken(config), secret);
-  } finally { if (previous === undefined) delete process.env.PAL_UNIT_DISCORD_TOKEN; else process.env.PAL_UNIT_DISCORD_TOKEN = previous; }
+  } finally { if (previous === undefined) delete process.env.HEYA_UNIT_DISCORD_TOKEN; else process.env.HEYA_UNIT_DISCORD_TOKEN = previous; }
   const command = (code: string): DiscordConfig => ({ transport: 'discord', ownerUserId: '111', tokenCommand: [process.execPath, '-e', code, secret] });
   assert.equal(await resolveDiscordToken(command('process.stdout.write(process.argv[1])')), secret);
   for (const code of ['console.log(process.argv[1]); console.error(process.argv[1]); process.exit(1)', 'process.exit(0)']) {
@@ -276,12 +276,12 @@ test('Discord token configuration and shared resolver validate sources and suppr
   }
 });
 test('Discord daemon missing token retries before locking or installing signal handlers, offline', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-discord-retry-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-discord-retry-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  for (const source of [{ tokenEnv: 'PAL_UNIT_MISSING_DISCORD' }, { tokenCommand: [process.execPath, '-e', 'console.error(process.argv[1]); process.exit(1)', secret] }]) {
+  for (const source of [{ tokenEnv: 'HEYA_UNIT_MISSING_DISCORD' }, { tokenCommand: [process.execPath, '-e', 'console.error(process.argv[1]); process.exit(1)', secret] }]) {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] }, discord: { transport: 'discord', ownerUserId: '111', ...source } }));
-    const previous = process.env.PAL_UNIT_MISSING_DISCORD;
-    delete process.env.PAL_UNIT_MISSING_DISCORD;
+    const previous = process.env.HEYA_UNIT_MISSING_DISCORD;
+    delete process.env.HEYA_UNIT_MISSING_DISCORD;
     const signals = ['SIGTERM', 'SIGINT'] as const;
     const handlers = signals.map(signal => process.listeners(signal));
     const logs: string[] = [], stop = new Error('stop injected retry');
@@ -291,16 +291,16 @@ test('Discord daemon missing token retries before locking or installing signal h
         sleep: async ms => {
           assert.equal(ms, 10_000);
           assert.ok(!existsSync(join(home, 'daemon.lock')));
-          assert.ok(!existsSync(join(home, 'pal.db')));
+          assert.ok(!existsSync(join(home, 'heya.db')));
           signals.forEach((signal, i) => assert.deepEqual(process.listeners(signal), handlers[i]));
           throw stop;
         },
       } }), error => error === stop);
     } finally {
-      if (previous === undefined) delete process.env.PAL_UNIT_MISSING_DISCORD;
-      else process.env.PAL_UNIT_MISSING_DISCORD = previous;
+      if (previous === undefined) delete process.env.HEYA_UNIT_MISSING_DISCORD;
+      else process.env.HEYA_UNIT_MISSING_DISCORD = previous;
     }
-    assert.deepEqual(logs, [`[2026-10-19T00:00:00.000Z] Discord token unavailable: ${source.tokenEnv ? 'environment PAL_UNIT_MISSING_DISCORD' : 'command node'}`]);
+    assert.deepEqual(logs, [`[2026-10-19T00:00:00.000Z] Discord token unavailable: ${source.tokenEnv ? 'environment HEYA_UNIT_MISSING_DISCORD' : 'command node'}`]);
     assert.ok(!logs.join('').includes(secret));
   }
 });
@@ -394,14 +394,14 @@ test('H5 persisted approval outbox attaches approve and reject buttons', async t
   const row = store.createApproval('buttons', 'send', {}, '111', 60_000);
   await deliver(store, channel, 100);
   assert.deepEqual(client.sends[0].components, [{ type: 1, components: [
-    { type: 2, style: 3, custom_id: `pal:approve:${row.id}`, label: '批准' },
-    { type: 2, style: 4, custom_id: `pal:reject:${row.id}`, label: '拒绝' },
+    { type: 2, style: 3, custom_id: `heya:approve:${row.id}`, label: '批准' },
+    { type: 2, style: 4, custom_id: `heya:reject:${row.id}`, label: '拒绝' },
   ] }]);
 });
 for (const decision of ['approve', 'reject']) test(`H5 owner ${decision} confirms gateway interaction and removes buttons`, async t => {
   const { store, client, channel, logs } = fixture(t);
   const row = store.createApproval(decision, 'send', {}, '111', 60_000);
-  const i = interaction(`pal:${decision}:${row.id}`), start = Date.now();
+  const i = interaction(`heya:${decision}:${row.id}`), start = Date.now();
   client.emit('interaction', i.value);
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(i.confirmed() - start < 3000);
@@ -416,7 +416,7 @@ test('H5 non-owner gets ephemeral rejection without changing records or leaking 
   const { store, channel, logs } = fixture(t);
   const row = store.createApproval('unauthorized', 'send', {}, '111', 60_000);
   const before = store.db.prepare('SELECT total_changes() AS n').get()!.n;
-  const i = interaction(`pal:approve:${row.id}`, secret);
+  const i = interaction(`heya:approve:${row.id}`, secret);
   await channel.handleInteraction(i.value, store);
   assert.deepEqual(i.replies, [{ content: '无权操作', flags: 64 }]);
   assert.equal(store.db.prepare('SELECT total_changes() AS n').get()!.n, before);
@@ -436,7 +436,7 @@ test('H5 unknown, expired, processed and invalid IDs confirm without approval', 
   // itself may find the approval expired); only an old message gets the plain line.
   const results = new Map([[expired.id, '⌛ 过期没批，这条命令没有执行'], [used.id, '❌ 已拒绝'], [old.id, '已过期或已处理']]);
   for (const id of ['0'.repeat(32), expired.id, used.id, old.id, 'invalid']) {
-    const i = interaction(`pal:approve:${id}`);
+    const i = interaction(`heya:approve:${id}`);
     await channel.handleInteraction(i.value, store);
     const original = store.approvalMessage(id);
     assert.equal(Boolean(original), results.has(id));
@@ -448,16 +448,16 @@ test('H5 unknown, expired, processed and invalid IDs confirm without approval', 
 });
 test('H5 other prefixes and non-button interactions are ignored', async t => {
   const { channel, store } = fixture(t);
-  for (const i of [interaction('other:approve:abc'), interaction('pal:approve:abc')]) {
-    if (i.value.customId.startsWith('pal:')) i.value.isButton = () => false;
+  for (const i of [interaction('other:approve:abc'), interaction('heya:approve:abc')]) {
+    if (i.value.customId.startsWith('heya:')) i.value.isButton = () => false;
     await channel.handleInteraction(i.value, store);
     assert.deepEqual([i.replies, i.updates], [[], []]);
   }
 });
 
 test('agent questions: buttons in owner DM or home channel, owner presses edit the message, platform IDs recorded', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-discord-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-discord-'));
+  const store = new Store(join(home, 'heya.db'));
   const client = new FakeClient();
   const channel = new DiscordChannel({ ...config, allowedChannelIds: ['12345678901234567'] }, client, () => {}, store);
   t.after(async () => { await channel.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
@@ -468,30 +468,30 @@ test('agent questions: buttons in owner DM or home channel, owner presses edit t
   await deliver(store, channel, 100);
   assert.deepEqual(client.sends.map(send => send.userId), ['channel:12345678901234567', '111']);
   assert.deepEqual(client.sends[0].components, [{ type: 1, components: [
-    { type: 2, style: 2, custom_id: `pal:act:q:${question.id}:0:0`, label: 'A' },
-    { type: 2, style: 2, custom_id: `pal:act:q:${question.id}:0:1`, label: 'B' },
-    { type: 2, style: 3, custom_id: `pal:act:q:${question.id}:0:done`, label: '完成' },
+    { type: 2, style: 2, custom_id: `heya:act:q:${question.id}:0:0`, label: 'A' },
+    { type: 2, style: 2, custom_id: `heya:act:q:${question.id}:0:1`, label: 'B' },
+    { type: 2, style: 3, custom_id: `heya:act:q:${question.id}:0:done`, label: '完成' },
   ] }]);
   assert.deepEqual(client.sends[1].components![0].components.map(button => [button.style, button.label]), [[3, '批准'], [2, '继续规划']]);
   assert.deepEqual(store.db.prepare('SELECT platformId FROM outbox ORDER BY id').all().map(row => row.platformId), ['ch-1', 'dm-2']);
 
-  const stranger = interaction(`pal:act:q:${question.id}:0:0`, secret);
+  const stranger = interaction(`heya:act:q:${question.id}:0:0`, secret);
   await channel.handleInteraction(stranger.value, store);
   assert.deepEqual(stranger.replies, [{ content: '无权操作', flags: 64 }]);
-  const toggle = interaction(`pal:act:q:${question.id}:0:1`);
+  const toggle = interaction(`heya:act:q:${question.id}:0:1`);
   await channel.handleInteraction(toggle.value, store);
   const [edited] = toggle.updates as { content: string; components: ApprovalButtons }[];
   assert.match(edited.content, /当前已选：B$/);
   assert.equal(edited.components[0].components[1].label, '✓ B');
   assert.equal(edited.components[0].components[1].style, 1);
-  const done = interaction(`pal:act:q:${question.id}:0:done`);
+  const done = interaction(`heya:act:q:${question.id}:0:done`);
   await channel.handleInteraction(done.value, store);
   assert.deepEqual((done.updates[0] as { components: unknown }).components, []);
   assert.equal(store.agentQuestion(question.id)!.status, 'answered');
   // Late: an unknown question gets the plain line; the answered one shows its answer, as its edit does.
   for (const [id, shown] of [[`q:${'0'.repeat(32)}:0:approve`, { content: '已过期或已处理', components: [] }],
     ['q:bad', { content: '已过期或已处理', components: [] }], [`q:${question.id}:0:0`, done.updates[0]]] as const) {
-    const late = interaction(`pal:act:${id}`);
+    const late = interaction(`heya:act:${id}`);
     await channel.handleInteraction(late.value, store);
     assert.deepEqual(late.updates, [shown]);
   }
@@ -505,9 +505,9 @@ test('agent questions: presses on one message apply and edit in order even when 
     questions: [{ question: '选哪些？', options: [{ label: 'A' }, { label: 'B' }], multiSelect: true }] }, 60_000);
   const order: string[] = [];
   let release!: () => void;
-  const slow = interaction(`pal:act:q:${question.id}:0:0`);
+  const slow = interaction(`heya:act:q:${question.id}:0:0`);
   slow.value.editReply = async payload => { order.push('slow:start'); await new Promise<void>(resolve => { release = resolve; }); order.push(`slow:${payload.content.split('\n').at(-1)}`); };
-  const fast = interaction(`pal:act:q:${question.id}:0:done`);
+  const fast = interaction(`heya:act:q:${question.id}:0:done`);
   fast.value.editReply = async payload => { order.push(`fast:${payload.content.split('\n').at(-1)}`); };
   const first = channel.handleInteraction(slow.value, store);
   await new Promise(resolve => setImmediate(resolve));

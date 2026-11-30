@@ -14,10 +14,10 @@ import { homeWithConfig, start, waitFor } from './prelaunch-helpers.ts';
 
 const A = 'a'.repeat(40), B = 'b'.repeat(40);
 const engineJson = (commit: unknown) =>
-  JSON.stringify({ pal: { version: '0.1.0', commit }, node: '26.12.1', arch: 'darwin-arm64', builtAt: '2026-11-06T00:00:00.000Z' });
+  JSON.stringify({ heya: { version: '0.1.0', commit }, node: '26.12.1', arch: 'darwin-arm64', builtAt: '2026-11-06T00:00:00.000Z' });
 
 function engineFile(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-engine-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-engine-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return join(dir, 'engine.json');
 }
@@ -27,7 +27,7 @@ test('engineCommit reads the commit of engine.json and nothing else', t => {
   assert.equal(engineCommit(file), null, 'no engine, as in the owner\'s checkout');
   writeFileSync(file, engineJson(A));
   assert.equal(engineCommit(file), A);
-  for (const bad of ['{', 'null', '[]', '{"pal":null}', '{"pal":{"commit":7}}', engineJson('c142878'), engineJson(A.toUpperCase()), engineJson(`${A}\n`)]) {
+  for (const bad of ['{', 'null', '[]', '{"heya":null}', '{"heya":{"commit":7}}', engineJson('c142878'), engineJson(A.toUpperCase()), engineJson(`${A}\n`)]) {
     writeFileSync(file, bad);
     assert.equal(engineCommit(file), null, bad);
   }
@@ -59,7 +59,7 @@ test('daemon: an engine replaced under it restarts it once no approval waits', {
   writeFileSync(file, engineJson(A));
   const driver = join(home, 'driver.ts');
   writeFileSync(driver, `import { daemon } from ${JSON.stringify(join(process.cwd(), 'src/daemon/index.ts'))};
-await daemon(process.env.PAL_HOME!, { engine: { file: ${JSON.stringify(file)}, everyMs: 50 } });
+await daemon(process.env.HEYA_HOME!, { engine: { file: ${JSON.stringify(file)}, everyMs: 50 } });
 `);
   const child = start(home, driver);
   t.after(() => { if (child.child.exitCode === null && child.child.signalCode === null) child.child.kill('SIGKILL'); });
@@ -68,7 +68,7 @@ await daemon(process.env.PAL_HOME!, { engine: { file: ${JSON.stringify(file)}, e
   assert.equal(statSync(join(home, 'agent', 'tasks')).mode & 0o777, 0o700);
 
   // An approval waits for the owner, which a restart would reject: the daemon stays.
-  const db = new DatabaseSync(join(home, 'pal.db'));
+  const db = new DatabaseSync(join(home, 'heya.db'));
   t.after(() => db.close());
   db.prepare(`INSERT INTO approvals(id,callId,tool,argsDigest,preview,status,createdAt,expiresAt)
     VALUES ('approval-1','call-1','Bash','digest','preview','pending',?,?)`).run(Date.now(), Date.now() + 3_600_000);
@@ -79,5 +79,5 @@ await daemon(process.env.PAL_HOME!, { engine: { file: ${JSON.stringify(file)}, e
 
   db.prepare(`UPDATE approvals SET status='approved' WHERE id='approval-1'`).run();
   assert.deepEqual(await child.exited, { code: ENGINE_REPLACED, signal: null });
-  assert.match(child.stderr(), /pal engine replaced \(aaaaaaa -> bbbbbbb\); restarting/);
+  assert.match(child.stderr(), /heya engine replaced \(aaaaaaa -> bbbbbbb\); restarting/);
 });

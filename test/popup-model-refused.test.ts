@@ -11,8 +11,8 @@ const SCREEN = [
   '{"type":"invalid_request_error","message":"The \'gpt-6.1-sol\' model is not',
   'supported when using Codex with a ChatGPT account.","code":"model_not_found"}}', '',
   '› Ask Codex to do anything', '',
-  '  gpt-6.1-sol xhigh · ~/.pal/agent/tasks'].join('\n');
-const ATTACH = { run: 'HC_SESSION=pal /x/herdr-core attach pal-task-2', leave: '按 Ctrl+\\ 分离' };
+  '  gpt-6.1-sol xhigh · ~/.heya/agent/tasks'].join('\n');
+const ATTACH = { run: 'HC_SESSION=heya /x/herdr-core attach heya-task-2', leave: '按 Ctrl+\\ 分离' };
 
 test('a model the ChatGPT sign-in is refused is told in words, not as a popup to attach to', () => {
   assert.equal(codexModelRefused(SCREEN), 'gpt-6.1-sol');

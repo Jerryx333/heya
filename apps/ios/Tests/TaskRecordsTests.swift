@@ -1,7 +1,7 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
-/// A task read before opens on what this phone kept while pal is read behind it (：pal 重启、电脑忙的那几十秒，
+/// A task read before opens on what this phone kept while heya is read behind it (：heya 重启、电脑忙的那几十秒，
 /// 任务页整页空白转圈).
 @MainActor
 final class TaskRecordsTests: XCTestCase {
@@ -24,9 +24,9 @@ final class TaskRecordsTests: XCTestCase {
         XCTAssertTrue(done(), what)
     }
 
-    /// Acceptance 1: pal not answering, a task seen before shows its last record at once, no page-wide spinner;
+    /// Acceptance 1: heya not answering, a task seen before shows its last record at once, no page-wide spinner;
     /// also after the App starts again (a new `TaskRecords` on the same folder).
-    func testATaskSeenBeforeOpensAtOnceWhilePalHangs() async throws {
+    func testATaskSeenBeforeOpensAtOnceWhileHeyaHangs() async throws {
         let dir = folder()
         let first = detail(3, [entry(2000, "第一条"), entry(3000, "第二条")])
         let server = StubServer { _ in .json(first) }
@@ -36,22 +36,22 @@ final class TaskRecordsTests: XCTestCase {
 
         server.setHandler { _ in .silent() }
         let model = TaskPanelModel(client: server.client(), id: 3, records: TaskRecords(directory: dir))
-        XCTAssertEqual(model.detail?.timeline.map(\.text), ["第一条", "第二条"], "shown before pal is asked")
+        XCTAssertEqual(model.detail?.timeline.map(\.text), ["第一条", "第二条"], "shown before heya is asked")
         XCTAssertEqual(model.detail?.task.title, "任务 3")
         XCTAssertTrue(model.stale)
         XCTAssertEqual(model.staleLine, "正在更新…")
-        XCTAssertTrue(model.updating, "stand-ins at the end while pal is read ")
+        XCTAssertTrue(model.updating, "stand-ins at the end while heya is read ")
         XCTAssertNil(model.alert)
 
         let reading = Task { await model.refresh() }
-        await waitUntil("pal asked") { server.requests(to: "/api/tasks/3").count == 2 }
-        XCTAssertEqual(model.detail?.timeline.map(\.text), ["第一条", "第二条"], "still there while pal hangs")
+        await waitUntil("heya asked") { server.requests(to: "/api/tasks/3").count == 2 }
+        XCTAssertEqual(model.detail?.timeline.map(\.text), ["第一条", "第二条"], "still there while heya hangs")
         reading.cancel()
     }
 
-    /// Acceptance 2: pal back, the new entries come in after the kept ones, none twice, in order; then the quiet
+    /// Acceptance 2: heya back, the new entries come in after the kept ones, none twice, in order; then the quiet
     /// line goes. A refresh failing first says so quietly, not in red, and keeps the record.
-    func testPalBackAddsTheNewEntriesOnceInOrder() async throws {
+    func testHeyaBackAddsTheNewEntriesOnceInOrder() async throws {
         let records = TaskRecords(directory: folder())
         let old = [entry(2000, "第一条"), entry(3000, "第二条", kind: "owner")]
         let server = StubServer { _ in .json(self.detail(3, old)) }
@@ -60,7 +60,7 @@ final class TaskRecordsTests: XCTestCase {
         server.setHandler { _ in .offline() }
         let model = TaskPanelModel(client: server.client(), id: 3, records: records)
         await model.refresh()
-        XCTAssertEqual(model.detail?.timeline.count, 2, "pal not answering leaves the record")
+        XCTAssertEqual(model.detail?.timeline.count, 2, "heya not answering leaves the record")
         XCTAssertEqual(model.staleLine, "暂时连不上，先显示上次的记录。")
         XCTAssertFalse(model.updating, "a failed read says so in words, no stand-ins")
         XCTAssertNotNil(model.message)
@@ -76,7 +76,7 @@ final class TaskRecordsTests: XCTestCase {
         XCTAssertNil(model.message, "the failed refresh's line goes")
         XCTAssertEqual(records.detail(3)?.timeline.count, 4, "the newer record is kept")
 
-        // A failure after pal answered is the red line, as before.
+        // A failure after heya answered is the red line, as before.
         server.setHandler { _ in .offline() }
         await model.refresh()
         XCTAssertNil(model.staleLine)

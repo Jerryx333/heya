@@ -1,4 +1,4 @@
-// Test client for the pal App HTTP interface (docs/app-api.md): device keys,
+// Test client for the heya App HTTP interface (docs/app-api.md): device keys,
 // signed requests and an SSE reader. Every nonce and signature it makes is kept
 // in `issued`, so tests can check none of them shows up in logs or responses.
 import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
@@ -17,14 +17,14 @@ export function deviceKey(): DeviceKey {
 
 export const issued: string[] = [];
 export type SignOptions = { device?: string; timestamp: number; nonce?: string; body?: string | Buffer };
-// The X-Pal-* headers for one request, signed as the contract says.
+// The X-Heya-* headers for one request, signed as the contract says.
 export function signedHeaders(key: DeviceKey, method: string, path: string, options: SignOptions): Record<string, string> {
   const body = Buffer.from(options.body ?? '');
   const nonce = options.nonce ?? randomBytes(16).toString('base64url'), timestamp = String(options.timestamp);
   const digest = createHash('sha256').update(body).digest('hex');
   const signature = sign('sha256', Buffer.from(signingString(method, path, timestamp, nonce, digest)), key.privateKey).toString('base64');
   issued.push(nonce, signature);
-  return { 'x-pal-timestamp': timestamp, 'x-pal-nonce': nonce, 'x-pal-signature': signature, ...(options.device === undefined ? {} : { 'x-pal-device': options.device }) };
+  return { 'x-heya-timestamp': timestamp, 'x-heya-nonce': nonce, 'x-heya-signature': signature, ...(options.device === undefined ? {} : { 'x-heya-device': options.device }) };
 }
 
 export type Reply = { status: number; headers: IncomingHttpHeaders; text: string; json: unknown };

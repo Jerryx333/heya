@@ -8,8 +8,8 @@ final class DesignDemoProtocol: URLProtocol {
     override func startLoading() {
         guard let url = request.url else { return }
         if url.path == "/api/events" { return }
-        // A feature's calls go to a practice service run for the screenshots (`-PalDemoPlugin http://127.0.0.1:8772`).
-        if url.path.hasPrefix("/api/plugins/"), let base = DesignDemoView.argument("-PalDemoPlugin") {
+        // A feature's calls go to a practice service run for the screenshots (`-HeyaDemoPlugin http://127.0.0.1:8772`).
+        if url.path.hasPrefix("/api/plugins/"), let base = DesignDemoView.argument("-HeyaDemoPlugin") {
             var target = URLRequest(url: URL(string: base + url.path.replacingOccurrences(of: "^/api/plugins/[^/]+", with: "", options: .regularExpression) + (url.query.map { "?" + $0 } ?? ""))!)
             target.httpMethod = request.httpMethod
             target.httpBody = request.httpBody ?? request.httpBodyStream.map(Self.read)
@@ -47,14 +47,14 @@ enum DesignFixtures {
     static let live = Int64(Date().timeIntervalSince1970 * 1000)
     static func json(_ object: Any) -> Data { (try? JSONSerialization.data(withJSONObject: object)) ?? Data() }
     static let tasks: [[String: Any]] = [
-        ["id": 1, "column": "running", "columnReason": "running", "title": "heya 首页改版", "dir": "pal", "seat": "opus", "status": "running", "createdAt": now - 3600000, "step": ["summary": "核对暗色版式与辅助功能字号", "at": live],
+        ["id": 1, "column": "running", "columnReason": "running", "title": "heya 首页改版", "dir": "heya", "seat": "opus", "status": "running", "createdAt": now - 3600000, "step": ["summary": "核对暗色版式与辅助功能字号", "at": live],
          "plan": ["done": 3, "total": 5, "steps": [["text": "读规格和设计稿", "done": true], ["text": "改首页分组和任务行", "done": true], ["text": "任务页顶部列出清单", "done": true], ["text": "跑相关测试", "done": false], ["text": "Mac 和 iPhone 各截一张图", "done": false]]],
          "then": [["id": 31, "title": "首页改版上线"]]],
-        ["id": 2, "column": "running", "columnReason": "running", "title": "任务图片与请求重试", "dir": "pal", "seat": "codex", "status": "running", "createdAt": now - 2400000, "step": ["summary": "运行离线测试", "at": live], "plan": ["done": 1, "total": 4]],
+        ["id": 2, "column": "running", "columnReason": "running", "title": "任务图片与请求重试", "dir": "heya", "seat": "codex", "status": "running", "createdAt": now - 2400000, "step": ["summary": "运行离线测试", "at": live], "plan": ["done": 1, "total": 4]],
         ["id": 3, "column": "you", "columnReason": "quiet-stuck", "title": "核对派单与失败恢复", "dir": "aiw", "seat": "sonnet", "status": "running", "createdAt": now - 1800000, "turnAt": live - 3000000, "step": ["summary": "检查失败记录", "at": live - 2400000]],
         ["id": 4, "column": "waiting", "columnReason": "scheduled", "title": "研究报告复核", "dir": "sample-research", "machine": "mac-b", "seat": "sample-assistant", "status": "idle", "createdAt": now - 1200000, "step": ["summary": "等待核对周报数据", "at": now],
          "waitingFor": ["title": "看周报出来没有", "at": now + 86_400_000]],
-        ["id": 5, "column": "running", "columnReason": "background", "title": "空闲但后台还在构建", "dir": "pal", "seat": "opus", "status": "idle", "displayState": "done", "createdAt": now - 900000, "background": [["label": "xcodebuild", "startedAt": live - 300000]]],
+        ["id": 5, "column": "running", "columnReason": "background", "title": "空闲但后台还在构建", "dir": "heya", "seat": "opus", "status": "idle", "displayState": "done", "createdAt": now - 900000, "background": [["label": "xcodebuild", "startedAt": live - 300000]]],
         ["id": 6, "column": "done", "columnReason": "done", "title": "仿做网站并部署", "dir": "linshi", "seat": "opus", "status": "idle", "displayState": "done", "latestReport": "task:6:2", "unseen": true, "createdAt": now - 600000],
         ["id": 7, "column": "you", "columnReason": "card", "title": "等你批一条命令", "dir": "aiw", "seat": "codex", "status": "running", "displayState": "waiting", "createdAt": now - 300000],
         ["id": 8, "column": "you", "columnReason": "decide", "title": "站点要不要绑域名", "dir": "linshi", "seat": "opus", "status": "idle", "displayState": "done", "decide": true, "advice": true, "latestReport": "task:8:1", "reportedAt": now - 120000, "createdAt": now - 700000],
@@ -62,13 +62,13 @@ enum DesignFixtures {
          "plan": ["done": 2, "total": 4, "steps": [["text": "查注册要求", "done": true], ["text": "准备资料", "done": true], ["text": "填表提交", "done": false], ["text": "收验证邮件", "done": false]]]],
         // The groups as the server works them out: an older server's rows have no column.
         ["id": 11, "column": "done", "columnReason": "done", "title": "整理周报", "dir": "notes", "seat": "sonnet", "status": "idle", "displayState": "done", "latestReport": "task:11:1", "reportedAt": now - 1500000, "createdAt": now - 2000000],
-        ["id": 12, "column": "running", "columnReason": "asking", "title": "迁移旧配置", "dir": "pal", "seat": "opus", "status": "idle", "displayState": "waiting", "incomplete": true, "createdAt": now - 1000000, "plan": ["done": 1, "total": 3]],
+        ["id": 12, "column": "running", "columnReason": "asking", "title": "迁移旧配置", "dir": "heya", "seat": "opus", "status": "idle", "displayState": "waiting", "incomplete": true, "createdAt": now - 1000000, "plan": ["done": 1, "total": 3]],
         ["id": 9, "column": "you", "columnReason": "error", "title": "English 改版对齐 example.invalid", "dir": "example.invalid", "seat": "opus", "status": "idle", "displayState": "error", "latestReport": "task:9:1", "reportedAt": now - 60000, "createdAt": now - 800000, "stuck": "会话没起来，多半卡在确认框上，发一句话会重开"]
     ]
     /// "children", "children-home", "children-board": a task with four it started, one in each
     /// group; one waits on the owner's approval, so the parent is in 等你 for it. The children are only on its page,
     /// on the board; the approval hangs under its card.
-    static let family: [String: Any] = ["id": 20, "column": "you", "columnReason": "card", "title": "跨机派单", "dir": "pal", "seat": "opus",
+    static let family: [String: Any] = ["id": 20, "column": "you", "columnReason": "card", "title": "跨机派单", "dir": "heya", "seat": "opus",
         "status": "idle", "displayState": "waiting", "latestReport": "task:20:2", "reportedAt": now - 240000, "createdAt": now - 5400000,
         "childNeeds": [["id": 909, "title": "上线验收", "reason": "card"]],
         "childCounts": ["you": 1, "running": 1, "waiting": 1, "done": 1, "total": 4],
@@ -141,7 +141,7 @@ enum DesignFixtures {
         }
         return result
     }
-    /// The 要事 page: two alerts, pal's own approval and a question, three digests, five records, around now.
+    /// The 要事 page: two alerts, heya's own approval and a question, three digests, five records, around now.
     static var highlights: [String: Any] {
         let at = Int64(Date().timeIntervalSince1970 * 1000), hour: Int64 = 3_600_000
         let cards: [[String: Any]] = [
@@ -150,8 +150,8 @@ enum DesignFixtures {
         return ["pending": [
             "live": [],
             "alerts": [
-                ["eventId": 812, "createdAt": at - hour / 2, "line": "pal 卡在一个界面弹窗上，消息先排着。",
-                 "text": "pal 卡在一个界面弹窗上，消息先排着。\n\n在 Mac 上关掉弹窗后 pal 会接着处理；也可以在终端里看 `pal status`。"],
+                ["eventId": 812, "createdAt": at - hour / 2, "line": "heya 卡在一个界面弹窗上，消息先排着。",
+                 "text": "heya 卡在一个界面弹窗上，消息先排着。\n\n在 Mac 上关掉弹窗后 heya 会接着处理；也可以在终端里看 `heya status`。"],
                 ["eventId": 790, "createdAt": at - 3 * hour, "line": "飞书群「出海项目」有一件事要你拍板：下周发布日期。",
                  "text": "飞书群「出海项目」有一件事要你拍板：下周发布日期。\n\n- 周二：测试刚好跑完\n- 周四：多留两天给文案"]],
             "cards": cards],
@@ -210,14 +210,14 @@ enum DesignFixtures {
         case let cloud where cloud.hasPrefix("/v1/"): return DemoCloud.response(cloud)
         case "/api/highlights": return json(highlights)
         case "/api/seats":
-            let rosterPages = ["ai-source", "ai-model"].contains(DesignDemoView.argument("-PalDesignDemo") ?? "")
+            let rosterPages = ["ai-source", "ai-model"].contains(DesignDemoView.argument("-HeyaDesignDemo") ?? "")
             return json(["seats": rosterPages ? catalogSeats : names.map { seat in
                 ["name": seat.0, "label": seat.1, "adapter": "demo", "cost": "free", "private": false, "canMain": true, "canLead": true, "local": false]
                     .merging(seatModels[seat.0] ?? [:]) { _, own in own }
             }, "main": ["seat": "opus", "label": "Opus"], "roles": ["write": ["codex"], "review": ["sonnet"], "draft": ["opus"]],
             "models": ["seats": rosterPages ? catalogModelOptions : modelOptions]]
                 // newtask-friend: a friend's Mac, its seats ordered from its accounts, so New task shows no delegation or lock.
-                .merging(DesignDemoView.argument("-PalDesignDemo") == "newtask-friend" ? ["recommended": ["write": ["codex"], "review": ["sonnet"], "draft": ["opus"]]] : [:]) { own, _ in own })
+                .merging(DesignDemoView.argument("-HeyaDesignDemo") == "newtask-friend" ? ["recommended": ["write": ["codex"], "review": ["sonnet"], "draft": ["opus"]]] : [:]) { own, _ in own })
         case "/api/tasks/lock":
             return json(["makers": [["maker": "anthropic", "label": "Anthropic", "lead": ["opus", "sonnet"], "dispatch": [String]()],
                                     ["maker": "openai", "label": "OpenAI", "lead": ["codex"], "dispatch": ["codex-read"]]],
@@ -248,24 +248,24 @@ enum DesignFixtures {
         case "/api/plugins/english/api/session": return json(["version": 1, "today": ["typed": 12, "seconds": 180, "streak": 3]])
 
         case "/api/tasks": return json(["tasks": tasks])
-        case "/api/tasks/dirs": return json(["dirs": ["/Users/demo/code/pal", "/Users/demo/code/heya-site", "/Users/demo/notes"]])
+        case "/api/tasks/dirs": return json(["dirs": ["/Users/demo/code/heya", "/Users/demo/code/heya-site", "/Users/demo/notes"]])
         case "/api/computers": return json(["computers": [["id": "d_home", "name": "home-mac", "mode": "peer", "reading": ["receivedAt": 1, "status": ["capacity": 2, "running": 0]]],
                                                           ["id": "d_office", "name": "office-mini", "mode": "peer"]], "self": ["name": "studio-mac"]]) // l10n:content 演示电脑名
-        case "/api/tasks/1" where DesignDemoView.argument("-PalDesignDemo") == "tasklong" || DesignDemoView.argument("-PalDesignDemo") == "topbar-scroll": return json(["task": tasks[0], "timeline": longTimeline])
+        case "/api/tasks/1" where DesignDemoView.argument("-HeyaDesignDemo") == "tasklong" || DesignDemoView.argument("-HeyaDesignDemo") == "topbar-scroll": return json(["task": tasks[0], "timeline": longTimeline])
         case "/api/tasks/1":
             return json(["task": tasks[0], "timeline": [
-                ["kind": "pal", "at": now - 3600000, "text": "按暗色 A 稿重做首页和任务详情，先核对数据来源。"],
+                ["kind": "heya", "at": now - 3600000, "text": "按暗色 A 稿重做首页和任务详情，先核对数据来源。"],
                 ["kind": "owner", "at": now - 3300000, "text": "照这个方向做，座位不要卡片。"],
                 ["kind": "report", "ref": "report:demo-1", "at": now - 3000000, "text": "首页细线表已排好，状态改为形状加文字。"],
                 ["kind": "owner", "at": now - 2400000, "text": "这两张作参考，任务往来直接展开。", "reply": ["ref": "report:demo-1", "kind": "report", "at": now - 3000000, "text": "首页细线表已排好，状态改为形状加文字。"], "attachments": [["id": "demo-image-1", "mime": "image/png", "size": 100], ["id": "demo-image-2", "mime": "image/png", "size": 100]]],
                 ["kind": "report", "ref": "report:demo-2", "at": now - 600000, "text": report, "changes": "App/Views/HomeView.swift +84 -62\nApp/Views/TasksView.swift +120 -90"],
                 ["kind": "review", "ref": "review:1", "at": now - 590000, "text": "#1 首页改版做完了，我核对过截图和测试，有一处要你定：任务往来要不要默认展开。"]
             ]])
-        case "/api/tasks/20" where DesignDemoView.argument("-PalDesignDemo") == "children-error":
+        case "/api/tasks/20" where DesignDemoView.argument("-HeyaDesignDemo") == "children-error":
             return json(["task": failedChildFamily, "timeline": []])
         case "/api/tasks/20":
             var parent = family
-            parent["children"] = DesignDemoView.argument("-PalDesignDemo") == "topbar-board" ? (0..<24).map { i in
+            parent["children"] = DesignDemoView.argument("-HeyaDesignDemo") == "topbar-board" ? (0..<24).map { i in
                 var child = familyChildren[i % familyChildren.count]
                 child["id"] = 2000 + i
                 return child
@@ -325,7 +325,7 @@ enum DesignFixtures {
         case "/api/history":
             let events: [[String: Any]] = [
                 ["id": 1, "kind": "in", "via": "app", "outlet": "app", "text": "帮我核对今天的任务。", "createdAt": now - 120000],
-                ["id": 2, "kind": "out", "type": "reply", "outlet": "app", "text": "已核对，四个任务都在继续。\n\n| 仓库 | 任务 |\n| --- | --- |\n| pal | 首页、图片 |\n| aiw | 派单恢复 |\n\n**下一步**先处理等你决定的事。", "createdAt": now - 100000],
+                ["id": 2, "kind": "out", "type": "reply", "outlet": "app", "text": "已核对，四个任务都在继续。\n\n| 仓库 | 任务 |\n| --- | --- |\n| heya | 首页、图片 |\n| aiw | 派单恢复 |\n\n**下一步**先处理等你决定的事。", "createdAt": now - 100000],
                 ["id": 3, "kind": "in", "via": "app", "outlet": "app", "text": "按这张图继续。", "attachments": [["id": "demo-image-1"]], "createdAt": now - 80000],
                 ["id": 4, "kind": "out", "type": "approval", "outlet": "app", "text": "", "approval": approval, "createdAt": now - 60000],
                 ["id": 5, "kind": "out", "type": "reply", "outlet": "app", "text": "#6 部署好了，有两处要你定。", "tasks": [6], "createdAt": now - 30000]
@@ -341,7 +341,7 @@ enum DesignFixtures {
 struct DesignDemoView: View {
     static let demoReport = try! JSONDecoder().decode(ResearchReport.self, from: Data(#"{"slug":"agent-memory","title":"编程代理怎么记住上下文","question":"Claude Code、Codex 这类工具怎么跨会话记事？","status":"published","created":"2026-10-30","published":"2026-10-31","url":"https://example.com/agent-memory"}"#.utf8))
 
-    static var page: String? { argument("-PalDesignDemo") }
+    static var page: String? { argument("-HeyaDesignDemo") }
     nonisolated static func argument(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: name), args.indices.contains(i + 1) else { return nil }

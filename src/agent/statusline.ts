@@ -17,7 +17,7 @@ function limit(value: unknown): Limit {
 }
 
 export async function statusline(): Promise<void> {
-  const home = process.env.PAL_HOME;
+  const home = process.env.HEYA_HOME;
   if (!home) return;
   const chunks: Buffer[] = [];
   // A complete JSON value can be used even when the caller keeps stdin open.

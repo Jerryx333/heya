@@ -24,11 +24,11 @@ function keyReference(value: unknown): string | undefined {
     ? value[3] : undefined;
 }
 
-export function windowsAccountFiles(palHome: string, found: Account,
+export function windowsAccountFiles(heyaHome: string, found: Account,
   left: readonly Record<string, unknown>[], stat = statSync, entry = lstatSync,
   canonicalize: (file: string) => string = realpathSync.native,
   localHome = process.env.CODEX_HOME ?? path.join(homedir(), '.codex'), paths = path): { key?: string; codexParent?: string } {
-  const home = paths.resolve(palHome);
+  const home = paths.resolve(heyaHome);
   if (found.kind === 'api' || found.kind === 'native-api') {
     const file = keyReference(found.apiKeyCommand);
     if (!file || !identity(lookup(stat, home), lookup(stat, paths.dirname(file)))) return {};

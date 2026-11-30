@@ -45,7 +45,7 @@ for (const [version, login, error, readOnly] of [
     'qwen-owner': { kind: 'agent_use', provider: 'qwen' },
   } } });
   const env = { HOME: f.home, QWEN_HOME: join(f.home, '.qwen'), SHELL: '/bin/sh',
-    QWEN_BIN: undefined, PATH: `${f.home}:/usr/bin:/bin`, PAL_AIW_BIN: join(f.home, 'component/bin/aiw') };
+    QWEN_BIN: undefined, PATH: `${f.home}:/usr/bin:/bin`, HEYA_AIW_BIN: join(f.home, 'component/bin/aiw') };
   for (const [name, value] of Object.entries(env)) {
     const previous = process.env[name];
     t.after(() => { if (previous === undefined) delete process.env[name]; else process.env[name] = previous; });
@@ -70,7 +70,7 @@ fi
   assert.ok(!JSON.stringify(cli).includes(secret));
 
   let changes = 0;
-  const api = new AccountsApi({ palHome: f.home, repoRoot: f.home, changed: () => { changes++; }, log: () => {},
+  const api = new AccountsApi({ heyaHome: f.home, repoRoot: f.home, changed: () => { changes++; }, log: () => {},
     now: Date.now, restarting: () => false });
   const request = async (method = 'POST', pathname = '/api/accounts', body: Record<string, unknown> = data) => {
     let result!: { status: number; body: any };
@@ -94,9 +94,9 @@ fi
   assert.equal(config.agents?.['qwen-code']?.template, 'qwen-owner');
   const pick = pickOf('qwen-code', 'local', '@default');
 
-  const component = dirname(dirname(env.PAL_AIW_BIN));
-  mkdirSync(dirname(env.PAL_AIW_BIN), { recursive: true });
-  writeFileSync(env.PAL_AIW_BIN, '#!/bin/sh\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n', { mode: 0o700 });
+  const component = dirname(dirname(env.HEYA_AIW_BIN));
+  mkdirSync(dirname(env.HEYA_AIW_BIN), { recursive: true });
+  writeFileSync(env.HEYA_AIW_BIN, '#!/bin/sh\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n', { mode: 0o700 });
   writeFileSync(join(component, 'tools.json'), readFileSync(join(f.home, 'agent-tools.json')));
   await prepareCatalogDispatch(f.store, config, f.home, f.home);
   const table = JSON.parse(readFileSync(f.aiwConfig, 'utf8'));

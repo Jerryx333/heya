@@ -7,7 +7,7 @@ import (
 	"slices"
 	"sync"
 
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 )
 
 // modelPrefs are the model picker's 最近用过 and 收藏 ( 第 2 批), kept on

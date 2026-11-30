@@ -24,7 +24,7 @@ const HAN = /\p{Script=Han}/u;
 export type Shelf = { skills: ShelfSkill[]; withdrawn: Withdrawn[] };
 // Words that are the owner's own and must not reach a friend's Mac: seat and tool names of
 // this setup, private hosts, home paths. A hit names the file; rewrite the line.
-export const PRIVATE_WORDS = [/\baiw\b/i, /座位/, /主人/, /workbuddy/i, /codex-sol/i, /example-user/i, /example-mac-a/i, /\/Users\//, /~\/\.pal\b/, /\bpal (?:decision|memory|task|schedule)\b/, /@gmail\.com/i, /relay\./i];
+export const PRIVATE_WORDS = [/\baiw\b/i, /座位/, /主人/, /workbuddy/i, /codex-sol/i, /example-user/i, /example-mac-a/i, /\/Users\//, /~\/\.heya\b/, /\bheya (?:decision|memory|task|schedule)\b/, /@gmail\.com/i, /relay\./i];
 
 type Packed = { skill: ShelfSkill; description: string; bundle: Bundle; uses: Uses; file: string; bytes: Buffer | null };
 

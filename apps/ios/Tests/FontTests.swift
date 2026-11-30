@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 import UIKit
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class FontTests: XCTestCase {
     func testTheBundledFacesAreRegistered() {

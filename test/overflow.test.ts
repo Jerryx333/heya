@@ -6,7 +6,7 @@ import { DiscordChannel } from '../src/channels/discord/index.ts';
 import { Store } from '../src/store/index.ts';
 import { FakeDiscord, homeWithConfig } from './prelaunch-helpers.ts';
 test('queue drops oldest and logs at most once per 60 seconds without notifications', async t => {
-  const home = homeWithConfig(), store = new Store(join(home, 'pal.db'));
+  const home = homeWithConfig(), store = new Store(join(home, 'heya.db'));
   const client = new FakeDiscord(), logs: string[] = [];
   let now = 0, id = 0;
   const channel = new DiscordChannel({ transport: 'discord', ownerUserId: '111', tokenEnv: 'TEST_TOKEN' }, client, line => logs.push(line), store, () => now);
@@ -31,7 +31,7 @@ test('queue drops oldest and logs at most once per 60 seconds without notificati
 });
 
 test('J2 overflow during awaited accept excludes the in-flight message', async t => {
-  const home = homeWithConfig(), store = new Store(join(home, 'pal.db')), client = new FakeDiscord();
+  const home = homeWithConfig(), store = new Store(join(home, 'heya.db')), client = new FakeDiscord();
   const channel = new DiscordChannel({ transport: 'discord', ownerUserId: '111', tokenEnv: 'TEST_TOKEN' }, client, () => {}, store);
   t.after(async () => { await channel.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
   for (let i = 0; i < 100; i++) client.emit('message', { id: String(i), authorId: '111', dm: true, content: 'hi' });

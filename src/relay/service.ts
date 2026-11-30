@@ -1,8 +1,8 @@
-// The relay service, `pal relay` under launchd's ai.pal.relay
+// The relay service, `heya relay` under launchd's ai.heya.relay
 // (docs/design/relay-service.md): it holds the links to the Heya relay, the
 // phones' sessions and their end-to-end keys, and forwards each request to the
 // daemon on 127.0.0.1:<app.port>. The daemon restarts; this does not, so a phone's
-// session stays up and its requests wait the second or so pal is away.
+// session stays up and its requests wait the second or so heya is away.
 // Kept small on purpose: no store, no core, no agent, no full config, and every
 // module loaded at start (a friend's engine is replaced whole by an update; a module
 // loaded later would be the new one). scripts/relay-boundary.ts checks it.
@@ -31,8 +31,8 @@ const HOLD_MS = 60_000;
 /** Returns when stopped or when it stepped aside for the standby; both mean exit 0. */
 export async function runRelayService(home: string, deps: RelayServiceDeps = {}): Promise<'stopped' | 'yielded'> {
   const log = deps.log ?? ((line: string) => console.error(`${new Date().toISOString()} ${line}`));
-  // Exit 0 is the step aside: launchd does not start it again; the daemon does once pal is back here.
-  if (!deps.noStartCheck && yieldToStandby(home, log, undefined, 'ai.pal.relay')) return 'yielded';
+  // Exit 0 is the step aside: launchd does not start it again; the daemon does once heya is back here.
+  if (!deps.noStartCheck && yieldToStandby(home, log, undefined, 'ai.heya.relay')) return 'yielded';
   const local = new AbortController();
   const signal = deps.signal ? AbortSignal.any([deps.signal, local.signal]) : local.signal;
   const everyMs = deps.everyMs ?? 5000;
@@ -56,7 +56,7 @@ export async function runRelayService(home: string, deps: RelayServiceDeps = {})
         links?.holdOff(HOLD_MS);
         if (asking) return;
         asking = true;
-        void standbyAsk(home, log, undefined, deps.ssh, 'ai.pal.relay')?.then(yes => {
+        void standbyAsk(home, log, undefined, deps.ssh, 'ai.heya.relay')?.then(yes => {
           asking = false;
           if (yes) { outcome = 'yielded'; local.abort(); }
         });

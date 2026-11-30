@@ -13,11 +13,11 @@
 // GET /api/task-options
 {
   models: [{ choice: 'anthropic/claude-opus-5-5', label: 'Opus 5.5', maker: 'anthropic', efforts: ['low','medium','high','xhigh','max'], local: null },
-           { choice: 'local/qwen36-heretic-pal', label: 'Qwen3.6 Heretic', maker: 'qwen', efforts: [null], local: 'example-userdeMacBook-Pro' }],
+           { choice: 'local/qwen36-heretic-heya', label: 'Qwen3.6 Heretic', maker: 'qwen', efforts: [null], local: 'example-userdeMacBook-Pro' }],
   computers: [{ id: 'local', name: 'ExampleMacBook-Pro', self: true }, { id: 'd_1', name: 'example-userdeMacBook-Pro', self: false }],
   // 一格 = 某模型某强度 × 某台。两个方向的置灰都查这里。
   cells: [{ choice: 'anthropic/claude-opus-5-5', effort: 'medium', computer: 'd_1', state: 'ready', billing: 'subscription' },
-          { choice: 'local/qwen36-heretic-pal', effort: null, computer: 'local', state: 'blocked', why: 'model-missing' }],
+          { choice: 'local/qwen36-heretic-heya', effort: null, computer: 'local', state: 'blocked', why: 'model-missing' }],
 }
 
 // 发送：只说模型、强度和电脑。

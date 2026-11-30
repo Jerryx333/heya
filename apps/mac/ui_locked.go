@@ -5,12 +5,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
-// lockedView: pal stopped working without its Heya account. Removed from the
+// lockedView: heya stopped working without its Heya account. Removed from the
 // account (switched off, or this Mac removed), signing in again is the way back; offline
 // for three days, it comes back by itself once a server answers. Never joined (a new
 // install), Heya has it join the account it is signed in to, which is what lets it work.
@@ -31,7 +31,7 @@ func (a *App) lockedView(c *ui.Context, snapshot appstate.Snapshot) {
 	}
 }
 
-// lockedTick is cloudTick while pal is locked: a new sign-in brings pal back in; otherwise
+// lockedTick is cloudTick while heya is locked: a new sign-in brings heya back in; otherwise
 // the account is read every half minute, so a Mac removed from it (or a switched-off
 // account) goes to the sign-in page within a minute.
 func (a *App) lockedTick(snapshot appstate.Snapshot, now time.Time) bool {
@@ -39,11 +39,11 @@ func (a *App) lockedTick(snapshot appstate.Snapshot, now time.Time) bool {
 	if snapshot.Connection != appstate.Locked {
 		return false
 	}
-	// Signed in again (or the account switched back on): pal joins again, which is what
+	// Signed in again (or the account switched back on): heya joins again, which is what
 	// lifts its lock (codex-sol).
-	// Never joined: a session that says joined is stale (pal was set up again), so it joins.
+	// Never joined: a session that says joined is stale (heya was set up again), so it joins.
 	if (!cs.session.Joined || snapshot.Note == "unjoined") && !cs.joinStop && !cs.joining && now.Sub(cs.joinTry) > 10*time.Second {
-		a.joinPal()
+		a.joinHeya()
 	}
 	if now.Sub(cs.checkedAt) > 30*time.Second && !cs.loading {
 		cs.checkedAt = now
@@ -52,7 +52,7 @@ func (a *App) lockedTick(snapshot appstate.Snapshot, now time.Time) bool {
 	return true
 }
 
-// lockedJoin: this Mac's pal is joining the account; in another account it waits for them.
+// lockedJoin: this Mac's heya is joining the account; in another account it waits for them.
 func (a *App) lockedJoin(c *ui.Context) {
 	cs := a.cloud
 	if cs == nil || cs.joinErr == "" {
@@ -68,7 +68,7 @@ func (a *App) lockedJoin(c *ui.Context) {
 				a.signOut()
 			}
 			if cs.joinStop && kit.PrimaryButton(c, locales.CommonRetry()).Clicked() {
-				a.joinPal()
+				a.joinHeya()
 			}
 		})
 	})

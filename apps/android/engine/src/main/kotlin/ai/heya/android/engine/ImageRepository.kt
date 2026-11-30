@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.io.ByteArrayOutputStream
 
-internal class ImageRepository(private val store: LocalStore, private val api: PalApi, private val sync: EventSynchronizer,
+internal class ImageRepository(private val store: LocalStore, private val api: HeyaApi, private val sync: EventSynchronizer,
     private val cache: AttachmentCache) : Images, ImageResolver {
     private val uploads = Semaphore(2)
     private val downloads = Semaphore(2)

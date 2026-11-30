@@ -3,7 +3,7 @@ package wininstall
 import (
 	"errors"
 	"fmt"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"syscall"
 )
 

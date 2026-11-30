@@ -17,7 +17,7 @@ const readJson = (path: string): Record<string, unknown> => {
 // Ammo is one shared count per app: Heya posts /api/circle/earn for every
 // screen typed right (a word, a phrase, the sentence;), up to
 // AMMO_MAX. Node runs one thing at a time, so two Heyas throwing at once
-// cannot take it below 0. Kept on this Mac only, $PAL_HOME/circle-ammo.json
+// cannot take it below 0. Kept on this Mac only, $HEYA_HOME/circle-ammo.json
 // ({app:{count}}; older files also carry day/today, read past).
 type AmmoState = { count: number };
 export class Ammo {

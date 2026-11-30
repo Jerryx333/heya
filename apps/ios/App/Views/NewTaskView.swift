@@ -32,7 +32,7 @@ struct NewTaskView: View {
     /// What the owner picked for this one task: a seat, or "" for 不用. A role not picked (Default) follows the Mac's
     /// settings.
     @State private var allow: [SeatRole: String] = [:]
-    /// The computer it runs on: "" lets pal place it (the default each time), "local" the host, else an id.
+    /// The computer it runs on: "" lets heya place it (the default each time), "local" the host, else an id.
     @State private var computer = ""
     @AppStorage("heya.newTask.choice") private var exactChoice = ""
     @AppStorage("heya.newTask.exactEffort") private var exactEffort = ""
@@ -124,7 +124,7 @@ struct NewTaskView: View {
             #if DEBUG
             if DesignDemoView.page == "newtask" || DesignDemoView.page == "newtask-friend" {
                 prompt = "照暗色 A 稿核对首页与任务详情，保留细线表和状态形状。" // l10n:content 演示任务内容
-                cwd = "/work/pal"
+                cwd = "/work/heya"
             }
             #endif
             model.taskError = nil
@@ -141,8 +141,8 @@ struct NewTaskView: View {
             }
             effort = model.efforts(forLead: seat, model: currentModel).contains(savedEffort) ? savedEffort : ""
             #if DEBUG
-            // -PalDemoPanel dispatch|lock: that panel up, for screenshots (xcrun simctl cannot tap).
-            switch DesignDemoView.argument("-PalDemoPanel") {
+            // -HeyaDemoPanel dispatch|lock: that panel up, for screenshots (xcrun simctl cannot tap).
+            switch DesignDemoView.argument("-HeyaDemoPanel") {
             case "dispatch": panel = .dispatch
             case "lock": panel = .lock
             default: break
@@ -337,9 +337,9 @@ struct NewTaskView: View {
         return rest.isEmpty ? "~" : "~" + rest
     }
 
-    /// The picked model and its tier on the request, and the seat it runs on named: pal leads a task that names a
+    /// The picked model and its tier on the request, and the seat it runs on named: heya leads a task that names a
     /// model but no seat with none, so Default names the main chat's (as the Mac's withTaskModel).
-    /// The seat's own model at its own tier is no pick, as on the Mac: Default then still leaves the seat to pal.
+    /// The seat's own model at its own tier is no pick, as on the Mac: Default then still leaves the seat to heya.
     private func withModel(_ picked: ModelOption, _ request: inout CreateTaskRequest) {
         guard let lead = model.leadSeat(seat) else { return }
         let tier = picked.efforts.contains(effort) ? effort : model.defaultEffort(forLead: seat, model: picked.id)

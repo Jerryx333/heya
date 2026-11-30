@@ -5,14 +5,14 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 
-// Old request text moves out of pal.db (docs/design/core.md「备份与清理」).
+// Old request text moves out of heya.db (docs/design/core.md「备份与清理」).
 // agent_requests rows stay where they are, every column but the text: what the
 // queue, crash recovery, batches and the App's timeline key on is untouched. A
 // request answered over 30 days ago, of a task that has ended, has its `content`
-// deflated into pal-archive.db beside pal.db, and its row keeps '' plus `archivedAt`.
+// deflated into heya-archive.db beside heya.db, and its row keeps '' plus `archivedAt`.
 // Readers get the text back through restoreRequest (rows read with *) or the SQL
-// function pal_request_content(requestId,content,archivedAt).
-export const ARCHIVE_FILE = 'pal-archive.db';
+// function heya_request_content(requestId,content,archivedAt).
+export const ARCHIVE_FILE = 'heya-archive.db';
 export const ARCHIVE_DAYS = 30;
 export const ARCHIVE_MISSING = '（这条记录已归档，归档库里没找到它的原文）';
 const FINAL = "('answered','uncertain','interrupted','withdrawn')";
@@ -30,7 +30,7 @@ export function attachRequestArchive(db: DatabaseSync, home: string): void {
   if (!db.prepare('PRAGMA table_info(agent_requests)').all().some(row => row.name === 'archivedAt'))
     db.exec('ALTER TABLE agent_requests ADD COLUMN archivedAt INTEGER');
   homes.set(db, { home, reader: { dicts: new Map() } });
-  db.function('pal_request_content', { deterministic: false, directOnly: true },
+  db.function('heya_request_content', { deterministic: false, directOnly: true },
     (requestId, content, archivedAt) => archivedAt === null || archivedAt === undefined ? content : archivedContent(db, String(requestId)));
 }
 
@@ -104,9 +104,9 @@ const CANDIDATES = `SELECT r.requestId, r.content FROM agent_requests r WHERE ${
 export type ArchiveResult = { archived: number; bytesIn: number; bytesOut: number; vacuumed: boolean };
 
 // Daily, after the backup (src/backup/index.ts). Each batch is written to the
-// archive and committed, read back and compared, and only then cleared in pal.db
+// archive and committed, read back and compared, and only then cleared in heya.db
 // in a transaction of its own that checks the row did not change meanwhile. A
-// crash in between leaves the text in pal.db; the next run writes it again.
+// crash in between leaves the text in heya.db; the next run writes it again.
 export function archiveRequests(db: DatabaseSync, now: number, days = ARCHIVE_DAYS): ArchiveResult {
   const found = homes.get(db);
   if (!found) throw new Error('Request archive is not attached');
@@ -114,7 +114,7 @@ export function archiveRequests(db: DatabaseSync, now: number, days = ARCHIVE_DA
   const cutoff = now - days * 86_400_000;
   const select = db.prepare(CANDIDATES);
   // Delivery receipts go with the requests they stand for: an old
-  // receipt whose requests all left pal.db can neither be claimed nor recovered.
+  // receipt whose requests all left heya.db can neither be claimed nor recovered.
   const delivered = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_delivery_receipts'").get() !== undefined;
   let archive: DatabaseSync | undefined;
   try {
@@ -162,7 +162,7 @@ export function archiveRequests(db: DatabaseSync, now: number, days = ARCHIVE_DA
     }
   } finally { archive?.close(); }
   // Give the space back: the freed text sits mostly inside pages that stay in use, which
-  // the free page count does not show. About 0.1 s on a 21 MB pal.db (2026-11-08). VACUUM
+  // the free page count does not show. About 0.1 s on a 21 MB heya.db (2026-11-08). VACUUM
   // keeps the rowids the App and the queue order rely on (test/request-archive.test.ts).
   if (result.archived) {
     try { db.exec('VACUUM'); result.vacuumed = true; } catch { /* Busy now; the space is reused, tried again next time. */ }
@@ -184,7 +184,7 @@ function dictionary(archive: DatabaseSync, rows: { requestId: string; content: s
 }
 
 // Before rolling back to code that knows no archive (docs/deploy.md「回滚」): every
-// archived text back into pal.db, with the daemon stopped. Rows the archive lacks stay.
+// archived text back into heya.db, with the daemon stopped. Rows the archive lacks stay.
 export function unarchiveRequests(db: DatabaseSync): { restored: number; missing: number } {
   const rows = db.prepare('SELECT requestId FROM agent_requests WHERE archivedAt IS NOT NULL').all().map(row => String(row.requestId));
   const put = db.prepare('UPDATE agent_requests SET content=?, archivedAt=NULL WHERE requestId=? AND archivedAt IS NOT NULL');

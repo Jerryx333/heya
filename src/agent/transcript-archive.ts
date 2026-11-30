@@ -8,11 +8,11 @@ import { fsyncDirectory } from '../store/atomic.ts';
 import type { Store } from '../store/index.ts';
 import { isTranscriptPath } from './transcript.ts';
 
-// pal's own copy of each ended main session's transcript (docs/design.md「旧会话原文」):
-// Claude Code's retention cleanup also removes pal's transcripts, so `pal history`
+// heya's own copy of each ended main session's transcript (docs/design.md「旧会话原文」):
+// Claude Code's retention cleanup also removes heya's transcripts, so `heya history`
 // falls back to these gzip copies once the original is gone.
 export type TranscriptRetention = { keepDays: number; maxMiB: number };
-// The same tail `pal history` reads from an original transcript.
+// The same tail `heya history` reads from an original transcript.
 export const TRANSCRIPT_MAX_BYTES = 64 * 1024 * 1024;
 const NAME = /^[1-9]\d{0,15}\.jsonl\.gz$/;
 const DAY = 86_400_000;
@@ -96,7 +96,7 @@ export async function archiveTranscripts(store: Store, home: string, retention: 
     store.pruneTranscriptArchive(archive.sessionRow, now);
     total -= archive.bytes; pruned++;
   }
-  // Files no row keeps (a restored pal.db, say) would otherwise escape the size limit.
+  // Files no row keeps (a restored heya.db, say) would otherwise escape the size limit.
   const live = new Set(store.transcriptArchives().map(archive => archive.name));
   for (const entry of readdirSync(dir)) if (NAME.test(entry) && !live.has(entry)) try { unlinkSync(join(dir, entry)); } catch { /* Gone already. */ }
   return { copied, pruned };

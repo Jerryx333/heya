@@ -1,5 +1,5 @@
 import { callName } from './personal.ts';
-// What pal tells about a task's words that wait on a session still at work (router.ts).
+// What heya tells about a task's words that wait on a session still at work (router.ts).
 import type { AgentRequest, AgentTask, Store } from '../store/index.ts';
 import { taskLogical } from '../store/index.ts';
 import { settingLine } from './provenance.ts';
@@ -14,7 +14,7 @@ export function busyNotice(store: Store, noticed: Map<string, string>, task: Age
   const waited = now - queued[0].createdAt;
   if (noticed.get(logical) === source || waited < limit) return false;
   noticed.set(logical, source);
-  const text = taskReportText(task, 'busy', `排给它的 ${queued.length} 条消息等了 ${Math.floor(waited / 60_000)} 分钟还没送进去：会话一直在忙（多半是后台子代理还在跑，或者它自己接着做了一轮），不是起不来。pal 不打断、也不重启它，等它空下来就按顺序送进去，不用重发。`);
+  const text = taskReportText(task, 'busy', `排给它的 ${queued.length} 条消息等了 ${Math.floor(waited / 60_000)} 分钟还没送进去：会话一直在忙（多半是后台子代理还在跑，或者它自己接着做了一轮），不是起不来。heya 不打断、也不重启它，等它空下来就按顺序送进去，不用重发。`);
   return store.reportAgentTask(source, [], task.id, text, 'answered', now, 'busy');
 }
 
@@ -38,5 +38,5 @@ export function seatPausedNotice(store: Store, logical: string, queued: AgentReq
 // Send now on a task whose switch (another directory or model) waits on work still running there:
 // the words go in to the session as it is, told why; movedTo is the new directory when that is the switch.
 export function deferredSwitchNote(movedTo: string | undefined): string {
-  return settingLine(`${callName()}点了立即发送。这个会话还有后台的活没跑完，所以没换${movedTo ? `到新的工作目录 ${movedTo}` : '模型'}，消息先发到这里；等后台的活跑完，pal 会在之后的某一轮换会话。`);
+  return settingLine(`${callName()}点了立即发送。这个会话还有后台的活没跑完，所以没换${movedTo ? `到新的工作目录 ${movedTo}` : '模型'}，消息先发到这里；等后台的活跑完，heya 会在之后的某一轮换会话。`);
 }

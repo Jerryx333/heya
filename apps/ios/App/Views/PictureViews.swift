@@ -2,7 +2,7 @@ import Photos
 import SwiftUI
 import UIKit
 
-// Pictures in the chat: tiles in bubbles and under pal's messages, the strip of picked pictures above the field,
+// Pictures in the chat: tiles in bubbles and under heya's messages, the strip of picked pictures above the field,
 // and the full-screen viewer with saving and sharing.
 
 /// Decoded, downsized pictures for drawing, by picture and size.
@@ -479,9 +479,9 @@ struct PictureViewer: View {
 
     /// A copy in the temporary folder, named by what the bytes are, for the share sheet.
     nonisolated private static func shareFile(_ data: Data, name: String) -> URL? {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pal-share", isDirectory: true)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("heya-share", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appendingPathComponent("pal-\(name).\(fileExtension(data))")
+        let url = folder.appendingPathComponent("heya-\(name).\(fileExtension(data))")
         do {
             try data.write(to: url, options: .atomic)
             return url

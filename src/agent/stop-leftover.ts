@@ -38,5 +38,5 @@ export function asksPlanLeft(payload: unknown): boolean {
 export function planLeftReason(left: unknown): string | undefined {
   if (!Array.isArray(left) || !left.length || left.some(n => !Number.isSafeInteger(n) || n < 1 || n > 99)) return undefined;
   const steps = left.join('、');
-  return `回报写了「收工」，计划还有第 ${steps} 步没打勾。做完了的用 pal task plan --done ${left.join(',')} 补勾，${callName()}叫停或不用做了的用 pal task plan --drop <第几步> 标成不做，再原样结束；确实没做完的就把「收工」那行去掉，在回报里说明还差什么。`;
+  return `回报写了「收工」，计划还有第 ${steps} 步没打勾。做完了的用 heya task plan --done ${left.join(',')} 补勾，${callName()}叫停或不用做了的用 heya task plan --drop <第几步> 标成不做，再原样结束；确实没做完的就把「收工」那行去掉，在回报里说明还差什么。`;
 }

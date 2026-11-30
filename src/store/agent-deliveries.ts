@@ -4,21 +4,21 @@ import type { AgentRequest } from './agent-requests.ts';
 import { restoreRequest } from './request-archive.ts';
 import type { Store } from './index.ts';
 
-// Delivery receipts: what pal typed into a session's terminal,
+// Delivery receipts: what heya typed into a session's terminal,
 // by the marker appended to that text. The marker travels back in the turn's
 // UserPromptSubmit — the one submission a session makes of its own input — so the
-// turn is claimed by the number pal put there, never by comparing the words.
+// turn is claimed by the number heya put there, never by comparing the words.
 // A receipt is written before anything is typed, with the requests, session row,
 // start generation and protocol version; it outlives retries and requeues, so a
 // late submission naming the old marker still finds these requests.
 
 export const DELIVERY_PROTOCOL = 1;
 // A marker the model can copy but cannot forge a receipt for: only a submission
-// pal typed carries one, and only the session row/generation it was written for
+// heya typed carries one, and only the session row/generation it was written for
 // may claim it.
 // Standalone markers count, including inside Claude Code's pasted wrapper.
 // Codex can also glue the transport note to the marker during a Windows paste.
-const SUBMITTED_MARKER = /(?:(?:^|\n)[ \t]*(?:<pasted_content id="[^"\s]{1,64}">\n[ \t]*)?|(?:^|\n)[ \t]*（下一行是传输记号，不用回应，也不要复述）[ \t]*)(\[pal-delivery:v1:[0-9a-f]{32}\])[ \t]*(?=\n|$)/g;
+const SUBMITTED_MARKER = /(?:(?:^|\n)[ \t]*(?:<pasted_content id="[^"\s]{1,64}">\n[ \t]*)?|(?:^|\n)[ \t]*（下一行是传输记号，不用回应，也不要复述）[ \t]*)(\[heya-delivery:v1:[0-9a-f]{32}\])[ \t]*(?=\n|$)/g;
 
 export function extractDeliveryMarkers(text: string): string[] {
   const found: string[] = [];
@@ -28,7 +28,7 @@ export function extractDeliveryMarkers(text: string): string[] {
 
 // What the owner may see: a marker the model repeated on a line of its own is
 // dropped before a reply, a report or a handoff summary is stored.
-const MARKER_ONLY = /^[ \t]*\[pal-delivery:v1:[0-9a-f]{32}\][ \t]*$/;
+const MARKER_ONLY = /^[ \t]*\[heya-delivery:v1:[0-9a-f]{32}\][ \t]*$/;
 export const withoutDeliveryMarkers = (text: string): string =>
   text.split('\n').filter(line => !MARKER_ONLY.test(line)).join('\n');
 
@@ -51,7 +51,7 @@ export function ensureDeliveryTables(db: DatabaseSync): void {
 
 // The requests go in flight and their receipt is stored in one transaction,
 // before `herdr.prompt` is called: a submission that names the marker always
-// finds what pal meant to send, also when pal dies between the two.
+// finds what heya meant to send, also when heya dies between the two.
 export function beginAgentDelivery(store: Store, requestIds: string[], input: BeginDelivery, now = Date.now()): void {
   if (new Set(requestIds).size !== requestIds.length) throw new Error('Duplicate agent request IDs');
   store.transaction(() => {

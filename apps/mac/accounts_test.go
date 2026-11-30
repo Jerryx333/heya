@@ -7,16 +7,16 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// The fake pal's accounts (GET /api/accounts) and what it was asked to do.
+// The fake heya's accounts (GET /api/accounts) and what it was asked to do.
 type fakeAccounts struct {
 	mu      sync.Mutex
-	list    palapi.AccountsResponse
+	list    heyaapi.AccountsResponse
 	actions []string
-	added   []palapi.NewAccount
+	added   []heyaapi.NewAccount
 	err     error
 	readErr error         // GET /api/accounts fails
 	gate    chan struct{} // the next read waits for it
@@ -26,10 +26,10 @@ type fakeAccounts struct {
 var accountsOf sync.Map // *testAPI -> *fakeAccounts
 
 func (f *testAPI) accounts() *fakeAccounts {
-	v, _ := accountsOf.LoadOrStore(f, &fakeAccounts{list: palapi.AccountsResponse{Accounts: []palapi.Account{}}})
+	v, _ := accountsOf.LoadOrStore(f, &fakeAccounts{list: heyaapi.AccountsResponse{Accounts: []heyaapi.Account{}}})
 	return v.(*fakeAccounts)
 }
-func (f *testAPI) Accounts(context.Context) (palapi.AccountsResponse, error) {
+func (f *testAPI) Accounts(context.Context) (heyaapi.AccountsResponse, error) {
 	a := f.accounts()
 	a.mu.Lock()
 	a.reads++
@@ -42,11 +42,11 @@ func (f *testAPI) Accounts(context.Context) (palapi.AccountsResponse, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.readErr != nil {
-		return palapi.AccountsResponse{}, a.readErr
+		return heyaapi.AccountsResponse{}, a.readErr
 	}
 	return a.list, nil
 }
-func (f *testAPI) AddAccount(_ context.Context, account palapi.NewAccount) (string, error) {
+func (f *testAPI) AddAccount(_ context.Context, account heyaapi.NewAccount) (string, error) {
 	a := f.accounts()
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -55,7 +55,7 @@ func (f *testAPI) AddAccount(_ context.Context, account palapi.NewAccount) (stri
 		return "", a.err
 	}
 	if account.Local {
-		a.list.Local = append([]palapi.LocalCLI(nil), a.list.Local...)
+		a.list.Local = append([]heyaapi.LocalCLI(nil), a.list.Local...)
 		for i := range a.list.Local {
 			if a.list.Local[i].Kind == account.Kind {
 				a.list.Local[i].Added = true
@@ -121,9 +121,9 @@ func TestAccountsTabWithoutAccounts(t *testing.T) {
 		a := api.accounts()
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		return len(a.added) == 1 && a.added[0] == (palapi.NewAccount{Kind: "chatgpt", Label: "工作号"})
+		return len(a.added) == 1 && a.added[0] == (heyaapi.NewAccount{Kind: "chatgpt", Label: "工作号"})
 	})
-	if label := freeAccountLabel(&palapi.AccountsResponse{Accounts: []palapi.Account{{Label: "Kimi"}, {Label: "Kimi 2"}}}, "Kimi"); label != "Kimi 3" {
+	if label := freeAccountLabel(&heyaapi.AccountsResponse{Accounts: []heyaapi.Account{{Label: "Kimi"}, {Label: "Kimi 2"}}}, "Kimi"); label != "Kimi 3" {
 		t.Fatal(label)
 	}
 }
@@ -131,8 +131,8 @@ func TestAccountsTabWithoutAccounts(t *testing.T) {
 func TestAccountsTabCardsAndChanges(t *testing.T) {
 	api := &testAPI{}
 	yes := true
-	api.accounts().list = palapi.AccountsResponse{Configured: true, Accounts: []palapi.Account{
-		{Name: "work", Kind: "chatgpt", Label: "工作", SignedIn: &yes, Seats: []palapi.AccountSeat{{Name: "cx", Label: "示例模型"}}, Main: true},
+	api.accounts().list = heyaapi.AccountsResponse{Configured: true, Accounts: []heyaapi.Account{
+		{Name: "work", Kind: "chatgpt", Label: "工作", SignedIn: &yes, Seats: []heyaapi.AccountSeat{{Name: "cx", Label: "示例模型"}}, Main: true},
 		{Name: "personal", Kind: "chatgpt", Label: "个人"},
 	}}
 	fillAgentsFromLegacy(api)
@@ -192,7 +192,7 @@ func TestAccountsTabCardsAndChanges(t *testing.T) {
 	mustClick(t, tt, "重新登录 个人")
 	waitFor(t, func() bool { return strings.Join(api.accounts().asked(), ",") == "login:personal" })
 	api.accounts().mu.Lock()
-	api.accounts().list.Login = &palapi.AccountLogin{Name: "personal", State: "running"}
+	api.accounts().list.Login = &heyaapi.AccountLogin{Name: "personal", State: "running"}
 	api.accounts().mu.Unlock()
 	h.a.state.RefreshAccounts(context.Background())
 	tt.Frame()
@@ -244,7 +244,7 @@ func TestAccountsTabCardsAndChanges(t *testing.T) {
 
 func TestAccountsTabAsksForTheDispatchComponent(t *testing.T) {
 	api := &testAPI{}
-	api.accounts().list = palapi.AccountsResponse{Configured: true, Dispatch: &palapi.AccountDispatch{Needed: true, State: "failed", Error: "下载组件失败，检查网络后重试"}}
+	api.accounts().list = heyaapi.AccountsResponse{Configured: true, Dispatch: &heyaapi.AccountDispatch{Needed: true, State: "failed", Error: "下载组件失败，检查网络后重试"}}
 	fillAgentsFromLegacy(api)
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -265,7 +265,7 @@ func TestAccountsTabAsksForTheDispatchComponent(t *testing.T) {
 func TestAccountsTabHidesUnsupportedDispatch(t *testing.T) {
 	api := &testAPI{}
 	// Even a stale Needed flag must not offer the download when the server says unsupported.
-	api.accounts().list = palapi.AccountsResponse{Configured: true, Dispatch: &palapi.AccountDispatch{Needed: true, State: "unsupported"}}
+	api.accounts().list = heyaapi.AccountsResponse{Configured: true, Dispatch: &heyaapi.AccountDispatch{Needed: true, State: "unsupported"}}
 	fillAgentsFromLegacy(api)
 	h := newTestApp(t, api, true)
 	h.waitReady(t)

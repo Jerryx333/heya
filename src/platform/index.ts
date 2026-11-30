@@ -22,12 +22,12 @@ export const syncHookDirectory = isWindows ? () => {} : fsyncDirectory;
 export const localIpc = isWindows ? windowsIpc : posixIpc;
 export const commands = isWindows ? windowsCommands : posixCommands;
 
-export function hcRuntimeEndpoint(session = 'pal', home = homedir(), state?: string): { session: string; address: string } {
+export function hcRuntimeEndpoint(session = 'heya', home = homedir(), state?: string): { session: string; address: string } {
   if (!isWindows) return { session, address: localIpc.hcEndpoint({ session, home, env: process.env }).address };
-  return windowsHcEndpoint(session, home, state ?? palStateHome(), process.env, windowsCurrentSid);
+  return windowsHcEndpoint(session, home, state ?? heyaStateHome(), process.env, windowsCurrentSid);
 }
 
-export function hcSocketPath(session = 'pal', home = homedir(), state?: string): string {
+export function hcSocketPath(session = 'heya', home = homedir(), state?: string): string {
   return hcRuntimeEndpoint(session, home, state).address;
 }
 
@@ -66,18 +66,18 @@ export { START_LINE_LIMIT } from './posix.ts';
 
 export const localProcesses = isWindows ? createWindowsProcesses() : posixProcesses;
 export const appStopSignals: readonly NodeJS.Signals[] = isWindows ? ['SIGINT', 'SIGTERM'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
-export const manualDaemon = 'Windows 请用 pal service install 管理开机自启，查看状态用 pal status --json；手动启动的后台请在原终端退出后再启动';
+export const manualDaemon = 'Windows 请用 heya service install 管理开机自启，查看状态用 heya status --json；手动启动的后台请在原终端退出后再启动';
 
-export function palStateHome(env = process.env, home = homedir(), windows = isWindows): string {
-  if (env.PAL_HOME !== undefined) return env.PAL_HOME;
-  return windows ? win32.join(env.LOCALAPPDATA || win32.join(home, 'AppData', 'Local'), 'Heya', 'pal') : join(home, '.pal');
+export function heyaStateHome(env = process.env, home = homedir(), windows = isWindows): string {
+  if (env.HEYA_HOME !== undefined) return env.HEYA_HOME;
+  return windows ? win32.join(env.LOCALAPPDATA || win32.join(home, 'AppData', 'Local'), 'Heya', 'heya') : join(home, '.heya');
 }
 
 export function absoluteCommandPath(path: string): boolean {
   return isWindows ? win32.isAbsolute(path) : isAbsolute(path);
 }
 
-export function windowsHcExecutable(home: string, state = palStateHome()): string {
+export function windowsHcExecutable(home: string, state = heyaStateHome()): string {
   return (isWindows ? windowsBoundTool(state, 'hc') : undefined) ?? commands.findExecutable('herdr-core') ?? commands.findExecutable('hc')
     ?? win32.join(process.env.LOCALAPPDATA || win32.join(home, 'AppData', 'Local'), 'Programs', 'herdr-core', 'herdr-core.exe');
 }
@@ -85,7 +85,7 @@ export function windowsHcExecutable(home: string, state = palStateHome()): strin
 export function localProgram(path: string, name = win32.basename(path), windows = isWindows): string {
   if (!windows) return path;
   const bound = isWindows && (name === 'claude' || name === 'codex' || name === 'git' || name === 'hc' || name === 'herdr-core')
-    ? windowsBoundTool(palStateHome(), name === 'herdr-core' ? 'hc' : name) : undefined;
+    ? windowsBoundTool(heyaStateHome(), name === 'herdr-core' ? 'hc' : name) : undefined;
   const executable = bound ?? (isWindows && win32.isAbsolute(path) ? path : windowsCommands.findExecutable(name));
   if (!executable) throw new Error(`Windows PATH 中找不到 ${name}`);
   return executable;

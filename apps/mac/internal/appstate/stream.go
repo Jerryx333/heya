@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // run keeps the device known and the event stream open until ctx ends. The
@@ -76,7 +76,7 @@ func (s *State) run(ctx context.Context) {
 			s.setLoopConnection(ctx, Locked, lockedError(err))
 			wait = s.pollInterval()
 		case revokedOrPending(err):
-			var failure *palapi.Error
+			var failure *heyaapi.Error
 			_ = errors.As(err, &failure)
 			if failure != nil && failure.Code == "revoked" {
 				s.setLoopConnection(ctx, Revoked, locales.Message("streamDeviceRevoked"))
@@ -100,7 +100,7 @@ func (s *State) stream(ctx context.Context, api API) error {
 	defer func() { cancelPoll() }()
 	s.streamOpened()
 	go s.pollSessions(pollCtx)
-	err := api.Events(ctx, palapi.EventHandlers{
+	err := api.Events(ctx, heyaapi.EventHandlers{
 		Connection: func(online bool) {
 			cancelPoll()
 			if online {
@@ -112,15 +112,15 @@ func (s *State) stream(ctx context.Context, api API) error {
 				s.setLoopConnection(ctx, Reconnecting, "")
 			}
 		},
-		Event: func(event palapi.StreamEvent) { s.HandleEvent(event) },
-		Frame: func(frame palapi.StreamFrame) { s.HandleFrame(ctx, frame.Name, frame.Data) },
+		Event: func(event heyaapi.StreamEvent) { s.HandleEvent(event) },
+		Frame: func(frame heyaapi.StreamFrame) { s.HandleFrame(ctx, frame.Name, frame.Data) },
 		Reset: func() { s.HandleReset(ctx) },
 	})
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	if revokedOrPending(err) {
-		var failure *palapi.Error
+		var failure *heyaapi.Error
 		if errors.As(err, &failure) && failure.Code == "revoked" {
 			s.setLoopConnection(ctx, Revoked, locales.Message("streamDeviceRevoked"))
 			return err
@@ -130,11 +130,11 @@ func (s *State) stream(ctx context.Context, api API) error {
 	return err
 }
 
-// lockedError is "removed", "offline" or "unjoined" when pal turned the request away for its lock
+// lockedError is "removed", "offline" or "unjoined" when heya turned the request away for its lock
 // (403 account-…): a Mac dropped from its account answers so even to Heya's own pairing,
 // which the account's roster revoked with it.
 func lockedError(err error) string {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) && failure.Status == 403 && strings.HasPrefix(failure.Code, "account-") {
 		return strings.TrimPrefix(failure.Code, "account-")
 	}
@@ -142,7 +142,7 @@ func lockedError(err error) string {
 }
 
 func revokedOrPending(err error) bool {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if !errors.As(err, &failure) {
 		return false
 	}
@@ -163,7 +163,7 @@ func sleep(ctx context.Context, wait time.Duration) bool {
 	}
 }
 
-func (s *State) setDeviceInfo(ctx context.Context, me palapi.MeResponse) {
+func (s *State) setDeviceInfo(ctx context.Context, me heyaapi.MeResponse) {
 	s.mu.Lock()
 	if ctx.Err() != nil { // a cancelled loop's late answer: the pairing it was for may be gone (setLoopConnection)
 		s.mu.Unlock()
@@ -203,7 +203,7 @@ func (s *State) streamOpened() {
 	s.mu.Unlock()
 }
 
-// pushedLag is how long before a sessions frame arrives pal may have read
+// pushedLag is how long before a sessions frame arrives heya may have read
 // that list (the daemon reads remote Macs with a 3-second timeout): newlyDone
 // takes a list's time as when it was asked for.
 const pushedLag = 5 * time.Second
@@ -255,7 +255,7 @@ func (s *State) HandleFrame(ctx context.Context, name string, data json.RawMessa
 		s.highlightsStale(ctx)
 		s.refreshOff(ctx, "pending", s.readPending)
 	case "queue":
-		var queue palapi.Queue
+		var queue heyaapi.Queue
 		if json.Unmarshal(data, &queue) != nil {
 			return
 		}
@@ -271,7 +271,7 @@ func (s *State) HandleFrame(ctx context.Context, name string, data json.RawMessa
 			s.refreshOff(ctx, "task", s.refreshOpenTask)
 		}
 	case "tasks":
-		var list palapi.TaskList
+		var list heyaapi.TaskList
 		if json.Unmarshal(data, &list) != nil {
 			return
 		}
@@ -296,7 +296,7 @@ func (s *State) HandleFrame(ctx context.Context, name string, data json.RawMessa
 	case "sessions":
 		// The same as GET /api/sessions; once one came, the list is no
 		// longer polled on this stream.
-		var list palapi.SessionsResponse
+		var list heyaapi.SessionsResponse
 		if json.Unmarshal(data, &list) != nil {
 			return
 		}
@@ -305,7 +305,7 @@ func (s *State) HandleFrame(ctx context.Context, name string, data json.RawMessa
 		s.mu.Unlock()
 		s.applySessions(list, nil, s.now().Add(-pushedLag).UnixMilli())
 	case "seat-status":
-		var status palapi.SeatStatusResponse
+		var status heyaapi.SeatStatusResponse
 		if json.Unmarshal(data, &status) != nil {
 			return
 		}
@@ -321,7 +321,7 @@ func (s *State) HandleFrame(ctx context.Context, name string, data json.RawMessa
 			s.RefreshTeam(ctx)
 		}
 	case "alerts":
-		var frame palapi.AlertsFrame
+		var frame heyaapi.AlertsFrame
 		if json.Unmarshal(data, &frame) != nil {
 			return
 		}
@@ -331,8 +331,8 @@ func (s *State) HandleFrame(ctx context.Context, name string, data json.RawMessa
 	case "feedback":
 		s.feedbackFrame(data)
 	case "settings":
-		// A setting changed anywhere, `pal team` in a task included:
-		// read the settings pages anew, off the stream. pal sends none until a
+		// A setting changed anywhere, `heya team` in a task included:
+		// read the settings pages anew, off the stream. heya sends none until a
 		// setting first changed; a reconnect's frame with the same count reads nothing.
 		var frame struct {
 			Rev int64 `json:"rev"`
@@ -379,13 +379,13 @@ func (s *State) HandleFrame(ctx context.Context, name string, data json.RawMessa
 }
 
 // HandleEvent appends one persistent conversation event.
-func (s *State) HandleEvent(streamed palapi.StreamEvent) {
+func (s *State) HandleEvent(streamed heyaapi.StreamEvent) {
 	event := streamed.Event
 	if event.ID <= 0 {
 		return
 	}
 	s.mu.Lock()
-	events := make([]palapi.Event, 0, len(s.events)+1)
+	events := make([]heyaapi.Event, 0, len(s.events)+1)
 	replaced := false
 	for _, existing := range s.events {
 		if existing.ID == event.ID {
@@ -431,7 +431,7 @@ func (s *State) HandleEvent(streamed palapi.StreamEvent) {
 // applyDecisionLocked records a decision event on the card it belongs to, so
 // a card decided on Discord also loses its buttons here. It replaces the
 // slice, because a Snapshot may still show the one it had.
-func (s *State) applyDecisionLocked(decision *palapi.Decision, text string) {
+func (s *State) applyDecisionLocked(decision *heyaapi.Decision, text string) {
 	cards := make([]Card, len(s.pending))
 	copy(cards, s.pending)
 	for i := range cards {
@@ -511,7 +511,7 @@ func (s *State) readPending(ctx context.Context) error {
 
 // applyPending merges a pending list, keeping the local answer state of the
 // cards it knows, and reports cards that just appeared.
-func (s *State) applyPending(items []palapi.PendingItem) {
+func (s *State) applyPending(items []heyaapi.PendingItem) {
 	s.mu.Lock()
 	previous := make(map[string]Card, len(s.pending))
 	for _, card := range s.pending {
@@ -559,9 +559,9 @@ func (s *State) RefreshTasks(ctx context.Context) {
 	s.setTasks(list.Tasks)
 }
 
-func (s *State) setTasks(tasks []palapi.Task) {
+func (s *State) setTasks(tasks []heyaapi.Task) {
 	if tasks == nil {
-		tasks = []palapi.Task{}
+		tasks = []heyaapi.Task{}
 	}
 	s.mu.Lock()
 	// What each task was last noticed as, kept while a task is missing
@@ -581,8 +581,8 @@ func (s *State) setTasks(tasks []palapi.Task) {
 		hold, was := s.taskInterim[task.ID]
 		switch {
 		case task.Column != "":
-			// pal's groups: a report while it is still 进行中 is not news nor
-			// unread yet; pal says when the work it waited on ended, no grace here.
+			// heya's groups: a report while it is still 进行中 is not news nor
+			// unread yet; heya says when the work it waited on ended, no grace here.
 			delete(s.taskInterim, task.ID)
 			held[task.ID] = task.Column == "running"
 		case task.Interim():
@@ -608,7 +608,7 @@ func (s *State) setTasks(tasks []palapi.Task) {
 	if s.attentionNoticed == nil {
 		s.attentionNoticed = make(map[int64]map[taskAttention]string)
 	}
-	var notices []palapi.Task
+	var notices []heyaapi.Task
 	for _, task := range tasks {
 		if !needsOwner(task) {
 			delete(s.attentionNoticed, task.ID)
@@ -683,7 +683,7 @@ func (s *State) setTasks(tasks []palapi.Task) {
 
 // newReports is whether a task in the list has a report the last list did
 // not show.
-func (s *State) newReports(tasks []palapi.Task) bool {
+func (s *State) newReports(tasks []heyaapi.Task) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	before := make(map[int64]string, len(s.tasks))
@@ -759,12 +759,12 @@ func (s *State) RefreshTaskDirs(ctx context.Context) {
 }
 
 // sameItems is whether two queue views list the same messages.
-func sameItems(a, b palapi.QueueView) bool {
-	return slices.EqualFunc(a.Items, b.Items, func(x, y palapi.QueueItem) bool { return x.ID == y.ID })
+func sameItems(a, b heyaapi.QueueView) bool {
+	return slices.EqualFunc(a.Items, b.Items, func(x, y heyaapi.QueueItem) bool { return x.ID == y.ID })
 }
 
 func connectionForError(err error) Connection {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) && failure.Status == 426 {
 		return Incompatible
 	}

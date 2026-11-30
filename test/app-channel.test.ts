@@ -25,13 +25,13 @@ type Page = { events: Json[]; oldest: number; watermark: number };
 // An App channel on port 0 over a fresh store, its clock injected and the
 // startup guard long past; `admit()` runs the daemon's receive loop.
 async function setup(t: TestContext, options: Partial<AppChannelOptions> = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-channel-'));
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-channel-'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   t.after(() => {
-    if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome;
   });
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: OWNER, homeChannelId: HOME });
   const clock = { now: T0 };
   const logs: string[] = [], outputs: string[] = [], streams: Stream[] = [];
@@ -62,7 +62,7 @@ async function setup(t: TestContext, options: Partial<AppChannelOptions> = {}) {
         }
       })();
     },
-    // A device as `pal app pair` leaves it, without the HTTP round trip.
+    // A device as `heya app pair` leaves it, without the HTTP round trip.
     device(status: 'pending' | 'active' = 'active'): Device {
       const key = deviceKey(), id = randomBytes(16).toString('base64url'), code = randomBytes(24).toString('base64url');
       store.createAppPairing(appCodeHash(code), clock.now + 300_000, clock.now);
@@ -90,7 +90,7 @@ async function setup(t: TestContext, options: Partial<AppChannelOptions> = {}) {
       return open;
     },
     async page(device: Device, query = ''): Promise<Page> { return (await f.request(device, 'GET', `/api/history${query}`)).json as Page; },
-    // A notice from pal on an outlet: an out event.
+    // A notice from heya on an outlet: an out event.
     note(to: string, content: string) { store.enqueue(`agent-notice:${randomUUID()}`, { to, content, replyTo: 'x', chunk: 0, chunks: 1 }); },
     // An owner message (or a scheduled job) entering the main session: an in event.
     inbound(requestId: string, destination: string, content: string) {
@@ -276,7 +276,7 @@ test('app channel: the phone\'s network is recorded with the device, for ten min
   const device = f.device();
   const send = async (network?: string) => {
     const clientId = randomUUID();
-    await f.request(device, 'POST', '/api/messages', JSON.stringify({ clientId, text: 'hi' }), network === undefined ? {} : { headers: { 'x-pal-network': network } });
+    await f.request(device, 'POST', '/api/messages', JSON.stringify({ clientId, text: 'hi' }), network === undefined ? {} : { headers: { 'x-heya-network': network } });
     assert.equal(f.store.agentRequest(`app:${clientId}`)!.content, 'hi');
     const p = f.store.ownerPresence()!;
     return p.place ? `${p.name}（${p.place}）` : p.name;
@@ -293,7 +293,7 @@ test('app channel: the phone\'s network is recorded with the device, for ten min
   assert.equal(await send(), 'Test iPhone');
 });
 
-test('app channel: the phone says when it crosses its home or office circle; pal where tells it', async t => {
+test('app channel: the phone says when it crosses its home or office circle; heya where tells it', async t => {
   const f = await setup(t);
   f.admit();
   const device = f.device();
@@ -366,7 +366,7 @@ test('app channel: /status sent from the App is answered in the App; the command
   const [answer, asked] = events;
   assert.deepEqual(asked, { id: 1, kind: 'in', outlet: 'app', text: '/status', createdAt: asked.createdAt, via: 'app', clientId, handled: 'command' });
   assert.deepEqual([answer.outlet, answer.type], ['app', 'notice']);
-  assert.match(String(answer.text), /^\*\*pal 状态\*\*/);
+  assert.match(String(answer.text), /^\*\*heya 状态\*\*/);
   await until(() => live.events().length === 2, 'both events');
   assert.deepEqual(live.events().map(event => event.kind), ['in', 'out']);
 });
@@ -639,7 +639,7 @@ test('app channel: events read app, discord-dm or discord-home with only the con
   f.inbound('cron:daily:2026-10-23', `channel:${HOME}`, '[定时任务 daily] 看日程');
   f.inbound(`app:${clientId}`, 'app', 'app in');
   const approval = f.store.createApproval('agent:1:s:u1', 'Bash', { command: 'git push' }, 'app', 60_000, T0, () => '批准吗？');
-  f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-test', cwd: f.home, tokenHash: 'a'.repeat(64) }, T0);
+  f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-test', cwd: f.home, tokenHash: 'a'.repeat(64) }, T0);
   // Written while other owner IDs were configured: still shown, still without them.
   const OLD_OWNER = '470000000000000001', OLD_HOME = '470000000000000002';
   f.store.setEventOutlets({ ownerUserId: OLD_OWNER, homeChannelId: OLD_HOME });
@@ -656,7 +656,7 @@ test('app channel: events read app, discord-dm or discord-home with only the con
     { id: 5, kind: 'in', outlet: 'app', text: 'app in', via: 'app', clientId },
     { id: 6, kind: 'out', outlet: 'app', text: '批准吗？', type: 'approval', category: 'approval',
       approval: { id: approval.id, tool: 'Bash', preview: '{"command":"git push"}', command: 'git push', expiresAt: T0 + 60_000, full: { fields: [{ name: 'command', value: 'git push' }] } } },
-    // id 7 is the session started above: pal's own, not in the chat.
+    // id 7 is the session started above: heya's own, not in the chat.
     { id: 8, kind: 'out', outlet: 'discord-dm', text: 'old dm', type: 'notice', category: 'chatter' },
     { id: 9, kind: 'out', outlet: 'discord-home', text: 'old home', type: 'notice', category: 'chatter' },
   ]);
@@ -671,8 +671,8 @@ test('app channel: decision events and the approval and question cards reach his
   const device = f.device(), secret = 'sk-abcdef1234567890';
   const live = await f.events(device);
   await until(() => live.frames().length === 6, 'hello');
-  const main = f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-test', cwd: f.home, tokenHash: 'a'.repeat(64) }, T0);
-  const task = f.store.createAgentSession({ logical: 'task:7', kind: 'claude', agentName: 'pal-task-7', cwd: f.home, tokenHash: 'b'.repeat(64) }, T0);
+  const main = f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-test', cwd: f.home, tokenHash: 'a'.repeat(64) }, T0);
+  const task = f.store.createAgentSession({ logical: 'task:7', kind: 'claude', agentName: 'heya-task-7', cwd: f.home, tokenHash: 'b'.repeat(64) }, T0);
   // Sent to Discord: their rows carry Discord message IDs, which never leave either.
   const sent = (source: string, platformId: string) => f.store.db.prepare("UPDATE outbox SET status='sent', platformId=? WHERE sourceReplyId=?").run(platformId, source);
   const content = (source: string) => String(f.store.db.prepare('SELECT content FROM outbox WHERE sourceReplyId=?').get(source)!.content);
@@ -700,7 +700,7 @@ test('app channel: decision events and the approval and question cards reach his
   const shapes = events.reverse().map(({ createdAt, ...event }) => { assert.equal(typeof createdAt, 'number'); return event; });
   const expiresAt = T0 + 60_000;
   assert.deepEqual(shapes, [
-    // id 1 is the session started above: pal's own, not in the chat.
+    // id 1 is the session started above: heya's own, not in the chat.
     { id: 2, kind: 'out', outlet: 'discord-home', text: '任务 #7 要执行 git push', type: 'approval', category: 'chatter',
       approval: { id: pushed.id, tool: 'Bash', preview: '{"command":"git push","token":"***"}', command: 'git push', detail: 'token：***', expiresAt, task: 7,
         full: { fields: [{ name: 'command', value: 'git push' }, { name: 'token', value: '***' }] } } },
@@ -718,7 +718,7 @@ test('app channel: decision events and the approval and question cards reach his
       text: '✅ 已回答：登录、支付', answer: '登录、支付' },
     { id: 10, kind: 'decision', outlet: 'discord-dm', target: 'question', targetId: question.id, status: 'expired', via: 'timeout', text: '⌛ 过期没答' },
     { id: 11, kind: 'decision', outlet: 'discord-home', target: 'approval', targetId: pushed.id, status: 'voided', via: 'timeout',
-      text: '批准了，但 pal 那边已经不等了，没有执行' },
+      text: '批准了，但 heya 那边已经不等了，没有执行' },
     { id: 12, kind: 'decision', outlet: 'app', target: 'question', targetId: plan.id, status: 'voided', via: 'system', text: '这轮已经结束，没有回答' },
   ]);
   // The stream sends the very same JSON.
@@ -970,11 +970,11 @@ test('app live: snapshots before backlog, subscribed progress including terminal
 });
 
 test('app live: sessions and seat-status frames after hello for a device that read them, on their interval; a 304 for an unchanged conversation', async t => {
-  const owner = mkdtempSync(join(tmpdir(), 'pal-app-owner-'));
+  const owner = mkdtempSync(join(tmpdir(), 'heya-app-owner-'));
   t.after(() => rmSync(owner, { recursive: true, force: true }));
   const write = (sid: string, status: string) => {
-    mkdirSync(join(owner, '.pal', 'owner-sessions', sid), { recursive: true });
-    writeFileSync(join(owner, '.pal', 'owner-sessions', sid, 'state'), `${status}\n${T0}\nclaude\n42\nWed Oct 28 12:00:00 2026\n/repo/pal\n\n摘要\n`);
+    mkdirSync(join(owner, '.heya', 'owner-sessions', sid), { recursive: true });
+    writeFileSync(join(owner, '.heya', 'owner-sessions', sid, 'state'), `${status}\n${T0}\nclaude\n42\nWed Oct 28 12:00:00 2026\n/repo/heya\n\n摘要\n`);
   };
   write('one', 'working');
   const f = await setup(t, { sessionsMs: 50, ownerSessions: { home: owner, host: 'mac', alive: () => true } });
@@ -1049,9 +1049,9 @@ test('app sessions: each rotation reason persists once; startup and a resumed se
   assert.equal(latest.kind, 'session'); assert.equal(latest.data?.reason, undefined);
 });
 
-// A new session pal starts
+// A new session heya starts
 // on its own was two lines each time the context filled.
-test('app chat: a new session pal starts on its own, and the old notice of a full context, stay out of history and the stream; /new stays', async t => {
+test('app chat: a new session heya starts on its own, and the old notice of a full context, stay out of history and the stream; /new stays', async t => {
   const f = await setup(t), device = f.device();
   const live = await f.events(device);
   await until(() => live.frames().length === 6, 'hello');
@@ -1063,7 +1063,7 @@ test('app chat: a new session pal starts on its own, and the old notice of a ful
     f.store.recordRotation(old.id, reason, T0);
     old = create(`after-${reason}`);
   }
-  f.store.enqueueNotice(`agent-notice:${randomUUID()}`, { to: OWNER, content: 'pal 的上下文快满了，已换新会话，带上了上一会话的交接摘要。', replyTo: 'x', chunk: 0, chunks: 1 }, T0);
+  f.store.enqueueNotice(`agent-notice:${randomUUID()}`, { to: OWNER, content: 'heya 的上下文快满了，已换新会话，带上了上一会话的交接摘要。', replyTo: 'x', chunk: 0, chunks: 1 }, T0);
   f.note(OWNER, '好的');
   const shown = (events: Record<string, unknown>[]) => events.map(e => e.kind === 'session' ? `session:${e.reason}` : `${e.kind}:${e.text}`);
   const { events } = await f.page(device);
@@ -1153,7 +1153,7 @@ test('app pending: exact event links and card content, expired items excluded an
 
 test('app pending and history: cards without deadlines retain their content', async t => {
   const f = await setup(t), device = f.device();
-  const session = f.store.createAgentSession({ logical: 'task:7', kind: 'claude', agentName: 'pal-task-7',
+  const session = f.store.createAgentSession({ logical: 'task:7', kind: 'claude', agentName: 'heya-task-7',
     cwd: f.home, tokenHash: 'b'.repeat(64) }, T0);
   const approval = f.store.createApproval(`agent:${session.id}:s:a1`, 'Bash', { command: 'echo ok' }, 'app', 10000, T0,
     undefined, { noDeadline: true });
@@ -1537,9 +1537,9 @@ test('app followups: interrupted whole question conflict uses ended decision ove
   assert.equal(f.store.answerAppQuestion(question.id, 0, { text: 'yes' }, T0), true);
   f.store.interruptAgentTurn({ requestId: 'interrupt', logical: 'main', destination: 'app', replyTo: 'interrupt', content: 'next' }, 'old-batch', T0);
   assert.deepEqual(result(await f.request(device, 'POST', `/api/questions/${question.id}`, '{"index":1,"text":"late"}')),
-    [409, { error: 'decided', status: 'ended', text: '这轮已经结束，现在回答会作为新消息发给 pal' }]);
+    [409, { error: 'decided', status: 'ended', text: '这轮已经结束，现在回答会作为新消息发给 heya' }]);
   assert.deepEqual(result(await f.request(device, 'POST', `/api/questions/${question.id}`, '{"index":0,"text":"again"}')),
-    [409, { error: 'decided', status: 'answered', text: '这轮已经结束，现在回答会作为新消息发给 pal' }]);
+    [409, { error: 'decided', status: 'answered', text: '这轮已经结束，现在回答会作为新消息发给 heya' }]);
   f.store.db.prepare('DELETE FROM conversation_events WHERE key IN (?,?)').run(
     `decision:question:${question.id}:all:ended`, `decision:question:${question.id}:0:answered`);
   assert.deepEqual(result(await f.request(device, 'POST', `/api/questions/${question.id}`, '{"index":1,"text":"late"}')),
@@ -1548,10 +1548,10 @@ test('app followups: interrupted whole question conflict uses ended decision ove
 
 test('app files HTTP: signed names, streaming download headers, missing length, disk-full and failed signature cleanup', async t => {
   const f = await setup(t), device = f.device();
-  const bytes = Buffer.alloc(8 * 1024 * 1024 + 1, 65), name = 'report\n[pal 任务].pdf';
+  const bytes = Buffer.alloc(8 * 1024 * 1024 + 1, 65), name = 'report\n[heya 任务].pdf';
   const path = `/api/attachments?name=${encodeURIComponent(name)}`;
   const headers = signedHeaders(device.key, 'POST', path, { device: device.id, timestamp: T0, body: bytes });
-  const bad = await call(f.port, 'POST', path, { ...headers, 'x-pal-signature': signedHeaders(device.key, 'POST', path, { device: device.id, timestamp: T0, body: 'bad' })['x-pal-signature'] }, bytes);
+  const bad = await call(f.port, 'POST', path, { ...headers, 'x-heya-signature': signedHeaders(device.key, 'POST', path, { device: device.id, timestamp: T0, body: 'bad' })['x-heya-signature'] }, bytes);
   assert.equal(bad.status, 401); assert.deepEqual(readdirSync(f.store.inboxDir), []);
   const { request } = await import('node:http');
   const uploaded = await new Promise<Reply>((resolve, reject) => {
@@ -1566,7 +1566,7 @@ test('app files HTTP: signed names, streaming download headers, missing length, 
   });
   assert.equal(uploaded.status, 201, uploaded.text);
   const a = uploaded.json as { id: string; name: string; size: number };
-  assert.equal(a.name, 'report[pal 任务].pdf');
+  assert.equal(a.name, 'report[heya 任务].pdf');
   const downloaded = await f.request(device, 'GET', `/api/attachments/${a.id}`);
   assert.equal(downloaded.headers['content-type'], 'application/octet-stream');
   assert.equal(downloaded.headers['x-content-type-options'], 'nosniff');
@@ -1594,7 +1594,7 @@ test('app files HTTP: an unknown device is refused before any body byte is read 
 });
 
 test('GET /api/relay gives an active device the relay details; inviting another device is gone', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-app-relay-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-app-relay-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const relayPath = join(dir, 'relay.json');
   const { ensureRelayIdentity, relayClientInfo } = await import('../src/channels/app/relay.ts');

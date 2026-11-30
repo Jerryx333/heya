@@ -75,8 +75,8 @@
    }
   },
   "db": {
-   "palDbMB": 22.8,
-   "palDbWalMB": 3.9,
+   "heyaDbMB": 22.8,
+   "heyaDbWalMB": 3.9,
    "stateDbMB": 4.6,
    "agentRequests": 7039,
    "oldestRequest": "2026-10-21",

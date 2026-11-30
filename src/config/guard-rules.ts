@@ -44,7 +44,7 @@ export function validateAgentGuard(value: unknown): AgentConfig['guard'] {
     requireValue(isObject(rule) && Object.keys(rule).every(key => ['id', 'label', 'tool', 'command', 'input', 'why'].includes(key)),
       'agent.guard.rules entry must have only id, label, tool, command, input and why');
     requireValue(rule.id === undefined || (typeof rule.id === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(rule.id) && !ruleIds.has(rule.id)),
-      'agent.guard.rules.id must be a unique lowercase name of at most 40 characters, not one of pal\'s own');
+      'agent.guard.rules.id must be a unique lowercase name of at most 40 characters, not one of heya\'s own');
     if (typeof rule.id === 'string') ruleIds.add(rule.id);
     requireValue(typeof rule.label === 'string' && rule.label.trim().length > 0 && rule.label.length <= 100,
       'agent.guard.rules.label must be a nonempty string of at most 100 characters');

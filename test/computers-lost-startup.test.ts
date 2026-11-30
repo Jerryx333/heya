@@ -11,8 +11,8 @@ const { Mover, LOST_MS, STARTUP_GRACE_MS } = await import("../src/computers/move
 const { buildGuard } = await import("../src/agent/guard.ts");
 
 function setup(t: { after: (fn: () => void) => void }) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-lost-startup-'));
-  const a = new Store(join(dir, 'pal.db'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-lost-startup-'));
+  const a = new Store(join(dir, 'heya.db'));
   a.setEventOutlets({ ownerUserId: 'owner' });
   // Made by Handoff in the daemon.
   a.db.exec('CREATE TABLE IF NOT EXISTS computer_away (task INTEGER PRIMARY KEY, peer TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0, remote INTEGER, refused TEXT, at INTEGER NOT NULL, stateSeq INTEGER NOT NULL DEFAULT 0, since INTEGER)');

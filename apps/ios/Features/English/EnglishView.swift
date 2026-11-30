@@ -97,13 +97,13 @@ struct EnglishView: View {
     }
 
     #if DEBUG
-    /// Screenshots (`-PalEnglishDemo "word|@|@2|x"`): a level starts a round, "@" types the
+    /// Screenshots (`-HeyaEnglishDemo "word|@|@2|x"`): a level starts a round, "@" types the
     /// screen right and waits for the next, "@N" the first N words, "x" a wrong word, "combo=N" sets the streak,
     /// "go=N" jumps to screen N, "done" ends the round, "settings" opens the settings, "cat" makes the typing cat
     /// tap along.
     private func demo() async {
         let args = ProcessInfo.processInfo.arguments
-        guard let i = args.firstIndex(of: "-PalEnglishDemo"), args.indices.contains(i + 1) else { return }
+        guard let i = args.firstIndex(of: "-HeyaEnglishDemo"), args.indices.contains(i + 1) else { return }
         // The page says it's shown as it comes in, and a round still loading then goes home: let that land
         // before the demo starts one, or the round is dropped and the screenshot shows the entry card.
         for _ in 0..<20 where !context.stage.shown { try? await Task.sleep(for: .milliseconds(50)) }

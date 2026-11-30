@@ -8,7 +8,7 @@ import { assembleEnglishPlugin, checkPluginFiles, englishSource } from '../scrip
 import { compileEngine, strayCode } from '../scripts/engine-bytecode.ts';
 
 test('minimal offline engine assembly compiles and runs a plugin, keeps starter and build, rejects source', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-plugin-build-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-plugin-build-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const source = join(home, 'source'), engine = join(home, 'engine');
   mkdirSync(join(source, 'starter'), { recursive: true }); mkdirSync(engine);
   symlinkSync(process.execPath, join(engine, 'node'));
@@ -32,7 +32,7 @@ console.log(readFileSync(join(import.meta.dirname, 'starter', 'intro.json'), 'ut
 });
 
 test('shared bytecode refactor preserves engine stubs and import.meta paths', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-engine-build-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-engine-build-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(join(home, 'src')); writeFileSync(join(home, 'package.json'), '{"type":"module"}');
   writeFileSync(join(home, 'src/cli.ts'), `await Promise.resolve(); console.log(import.meta.filename);`);
   await compileEngine(home, process.execPath, ['src/cli.ts'], [], join(home, 'maps'));

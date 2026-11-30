@@ -2,7 +2,7 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 const selToolkit = "review:toolkit"
@@ -21,7 +21,7 @@ func (h toolkitHost) OpenTask(id int64) {
 func (h toolkitHost) StartUpgrade(prompt string, done func(int64, error)) {
 	a := h.a
 	snapshot := a.state.Snapshot()
-	request := palapi.CreateTaskRequest{Prompt: prompt, Seat: a.taskSeat(snapshot)}
+	request := heyaapi.CreateTaskRequest{Prompt: prompt, Seat: a.taskSeat(snapshot)}
 	a.withTaskModel(snapshot, &request)
 	ctx := a.context()
 	a.run(func() {

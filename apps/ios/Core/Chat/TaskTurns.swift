@@ -17,7 +17,7 @@ enum TaskTurns {
         func earliest(_ at: Int64, _ than: Int64) -> Int64 { than == 0 || at < than ? at : than }
         for (i, entry) in timeline.enumerated() {
             switch entry.kind {
-            case "owner", "pal":
+            case "owner", "heya":
                 switch entry.status ?? "" {
                 case "sending", "sent": now = earliest(entry.at, now)
                 case "", "answered": words = earliest(entry.at, words)
@@ -67,9 +67,9 @@ enum TaskTurns {
         !askedToDecide(detail, queued: queued) && detail.timeline.contains { $0.kind == "report" }
     }
 
-    /// Entries from this index on offer their replies: what the task and pal said since anyone last spoke to it.
+    /// Entries from this index on offer their replies: what the task and heya said since anyone last spoke to it.
     static func offerFrom(_ timeline: [TaskTimelineEntry]) -> Int {
-        (timeline.lastIndex { $0.kind == "owner" || $0.kind == "pal" } ?? -1) + 1
+        (timeline.lastIndex { $0.kind == "owner" || $0.kind == "heya" } ?? -1) + 1
     }
 
     // MARK: Replies

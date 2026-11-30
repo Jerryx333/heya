@@ -17,12 +17,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/palcli"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/heyacli"
+	"heya/apps/mac/locales"
 )
 
 // fakeNode is a cloud node in memory: sign-in by email (code 123456) and
@@ -269,10 +269,10 @@ func (n *fakeNode) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// fakePending is pal's /api/cloud/pending for a testAPI.
+// fakePending is heya's /api/cloud/pending for a testAPI.
 type fakePending struct {
 	mu      sync.Mutex
-	list    []palapi.CloudPending
+	list    []heyaapi.CloudPending
 	answers []string
 	// hold, when set, keeps the next read waiting until it is closed, with the list as it was when asked.
 	hold chan struct{}
@@ -286,7 +286,7 @@ func (api *testAPI) cloudPending() *fakePending {
 	return v.(*fakePending)
 }
 
-func (api *testAPI) CloudPending(context.Context) ([]palapi.CloudPending, error) {
+func (api *testAPI) CloudPending(context.Context) ([]heyaapi.CloudPending, error) {
 	p := api.cloudPending()
 	p.mu.Lock()
 	list, hold, held := slices.Clone(p.list), p.hold, p.held
@@ -304,11 +304,11 @@ func (api *testAPI) CloudAllow(_ context.Context, device string, accept bool) er
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.answers = append(p.answers, fmt.Sprintf("%s=%v", device, accept))
-	// As pal answers (src/cloud/routes.ts): a device no longer pending is 404 not-found.
-	if !slices.ContainsFunc(p.list, func(q palapi.CloudPending) bool { return q.Device == device }) {
-		return &palapi.Error{Status: 404, Code: "not-found"}
+	// As heya answers (src/cloud/routes.ts): a device no longer pending is 404 not-found.
+	if !slices.ContainsFunc(p.list, func(q heyaapi.CloudPending) bool { return q.Device == device }) {
+		return &heyaapi.Error{Status: 404, Code: "not-found"}
 	}
-	p.list = slices.DeleteFunc(p.list, func(q palapi.CloudPending) bool { return q.Device == device })
+	p.list = slices.DeleteFunc(p.list, func(q heyaapi.CloudPending) bool { return q.Device == device })
 	return nil
 }
 
@@ -328,8 +328,8 @@ func cloudShot(t *testing.T, tt *ui.Tester, name string) {
 }
 
 // Signing in on the account tab with an email code uses the key Heya is
-// paired with (pal knows the Mac by it); the devices list, renaming and
-// removing work; this Mac's pal joins with Heya's key trusted and the node
+// paired with (heya knows the Mac by it); the devices list, renaming and
+// removing work; this Mac's heya joins with Heya's key trusted and the node
 // that gave the code first.
 func TestCloudAccountTab(t *testing.T) {
 	api := &testAPI{}
@@ -377,7 +377,7 @@ func TestCloudAccountTab(t *testing.T) {
 	if stored, _ := cloud.LoadSession(blob); stored == nil || stored.Device != "d_1" {
 		t.Fatal("没存下登录")
 	}
-	// Another device in the account, and a Mac's pal.
+	// Another device in the account, and a Mac's heya.
 	cn.mu.Lock()
 	cn.devices = append(cn.devices, cloud.Device{ID: "d_9", Kind: "client", Name: "Ann 的 iPhone", Added: testNow.UnixMilli()},
 		cloud.Device{ID: "d_o", Kind: "host", Name: "办公室 Mac", Online: true, Added: testNow.UnixMilli()})
@@ -393,11 +393,11 @@ func TestCloudAccountTab(t *testing.T) {
 	if tt.HasText("加入账号") || tt.HasText("手机连这台 Mac") {
 		t.Fatalf("登录了还要另点加入：%v", tt.Texts())
 	}
-	// Join: an enrolment code, then pal app cloud join with Heya's key.
+	// Join: an enrolment code, then heya app cloud join with Heya's key.
 	var ran []string
-	run := palcli.RunCloud
-	t.Cleanup(func() { palcli.RunCloud = run })
-	palcli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
+	run := heyacli.RunCloud
+	t.Cleanup(func() { heyacli.RunCloud = run })
+	heyacli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
 		ran = append(ran, strings.Join(args, " "))
 		if args[0] == "status" {
 			return []byte(`{"joined":false}`), nil
@@ -409,12 +409,12 @@ func TestCloudAccountTab(t *testing.T) {
 	cn.mu.Unlock()
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot())
 	tt.Frame()
-	trust, _ := palapi.PublicKeyBase64(&key.PublicKey)
+	trust, _ := heyaapi.PublicKeyBase64(&key.PublicKey)
 	want := "join ENROLLCODE --trust " + trust + " --api " + cn.srv.URL + "?node=cn --api " + intl.srv.URL + "?node=intl"
 	if len(ran) != 2 || ran[1] != want || !h.a.cloud.session.Joined {
 		t.Fatalf("入网命令 %q", ran)
 	}
-	// One Mac, one row: its pal is folded into 「这台」.
+	// One Mac, one row: its heya is folded into 「这台」.
 	if !tt.HasText("这台 Mac · 手机可以连 · 2026-10-27 加入") || tt.HasText("Ann 的 MacBook") || !strings.Contains(strings.Join(tt.Texts(), " "), "Mac 2 台") {
 		t.Fatalf("这台 Mac 没合成一行：%v", tt.Texts())
 	}
@@ -481,7 +481,7 @@ func TestCloudSignInFailsOverAndGitHub(t *testing.T) {
 		t.Fatal("GitHub 回跳后没登录")
 	}
 	//: the page names the account, not just the way in, and the
-	// sign-in from Settings brings this Mac's pal in without a click.
+	// sign-in from Settings brings this Mac's heya in without a click.
 	intl.mu.Lock()
 	intl.identity = "github: a***@github.example"
 	intl.mu.Unlock()
@@ -491,9 +491,9 @@ func TestCloudSignInFailsOverAndGitHub(t *testing.T) {
 		t.Fatalf("账号页没写是哪个账号：%v", tt.Texts())
 	}
 	var ran []string
-	run := palcli.RunCloud
-	t.Cleanup(func() { palcli.RunCloud = run })
-	palcli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
+	run := heyacli.RunCloud
+	t.Cleanup(func() { heyacli.RunCloud = run })
+	heyacli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
 		ran = append(ran, args[0])
 		if args[0] == "status" {
 			return []byte(`{"joined":true,"account":"u_ann","device":"d_old","revoked":true}`), nil
@@ -531,14 +531,14 @@ func signInByEmail(t *testing.T, h *testApp, cn *fakeNode) *ui.Tester {
 }
 
 // A device that joined the account is told once (: it can use this Mac
-// already); 「知道了」 tells pal it was seen.
+// already); 「知道了」 tells heya it was seen.
 func TestCloudAllowNewDevice(t *testing.T) {
 	api := &testAPI{}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	cn := newFakeNode(t, "cn", "email")
 	tt := signInByEmail(t, h, cn)
-	api.cloudPending().list = []palapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
+	api.cloudPending().list = []heyaapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot())
 	tt.Frame()
 	if !tt.HasText("「Ann 的 iPhone」加入了你的 Heya 账号") || tt.HasText("482 913") {
@@ -551,7 +551,7 @@ func TestCloudAllowNewDevice(t *testing.T) {
 		t.Fatalf("answers %v", got)
 	}
 	// Asked once: the same device does not pop up again this run.
-	api.cloudPending().list = []palapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
+	api.cloudPending().list = []heyaapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
 	h.a.cloud.pendingNext = testNow.Add(-1)
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot())
 	tt.Frame()
@@ -571,7 +571,7 @@ func TestCloudJoinedNoticeWaitsForSignIn(t *testing.T) {
 	h.waitReady(t)
 	cn := newFakeNode(t, "cn", "email")
 	h.a.cloud = newCloudStateFor([]cloud.Node{cn.node()}, &cloud.MemoryBlob{}, "cn")
-	api.cloudPending().list = []palapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
+	api.cloudPending().list = []heyaapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot())
 	if h.a.cloud.allow != nil || h.a.cloud.pendingSeen["d_9"] {
 		t.Fatal("没登录就问了")
@@ -592,7 +592,7 @@ func TestCloudJoinedNoticeClosedKeeps(t *testing.T) {
 	h.waitReady(t)
 	cn := newFakeNode(t, "cn", "email")
 	tt := signInByEmail(t, h, cn)
-	api.cloudPending().list = []palapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
+	api.cloudPending().list = []heyaapi.CloudPending{{Device: "d_9", Name: "Ann 的 iPhone"}}
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot())
 	tt.Frame()
 	h.a.cloud.allowOpen = false // Escape or a click outside
@@ -603,7 +603,7 @@ func TestCloudJoinedNoticeClosedKeeps(t *testing.T) {
 }
 
 // The account page counts the iPhones and the Macs;
-// this Mac is one row with its pal folded in, and counts as a Mac.
+// this Mac is one row with its heya folded in, and counts as a Mac.
 func TestDeviceCounts(t *testing.T) {
 	got := deviceCounts([]cloud.Device{{Kind: "client", Platform: "mac", Self: true}, {Kind: "client", Platform: "ios"},
 		{Kind: "client", Platform: "ios"}, {Kind: "client"}})
@@ -641,7 +641,7 @@ func TestCloudJoinedDeviceRemoved(t *testing.T) {
 		t.Fatal("没登录")
 	}
 	// An old-paired phone: its ID here is not its ID in the account (codex-sol 第二轮).
-	api.cloudPending().list = []palapi.CloudPending{{Device: "P_local", Cloud: "d_9", Name: "陌生的 iPhone"}}
+	api.cloudPending().list = []heyaapi.CloudPending{{Device: "P_local", Cloud: "d_9", Name: "陌生的 iPhone"}}
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot())
 	tt.Frame()
 	mustClick(t, tt, "不是我的，移除")
@@ -753,7 +753,7 @@ func TestCloudOAuthOpensAfterTheFrame(t *testing.T) {
 	}
 }
 
-//  review: with this Mac's pal in another account, the sign-in's own
+//  review: with this Mac's heya in another account, the sign-in's own
 // join stops after saying so instead of trying again every minute; the
 // button still lets them try.
 func TestCloudAutoJoinStopsOnOtherAccount(t *testing.T) {
@@ -778,9 +778,9 @@ func TestCloudAutoJoinStopsOnOtherAccount(t *testing.T) {
 		t.Fatal("没登录上")
 	}
 	var ran []string
-	run := palcli.RunCloud
-	t.Cleanup(func() { palcli.RunCloud = run })
-	palcli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
+	run := heyacli.RunCloud
+	t.Cleanup(func() { heyacli.RunCloud = run })
+	heyacli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
 		ran = append(ran, args[0])
 		return []byte(`{"joined":true,"account":"u_bob","device":"d_bob"}`), nil
 	}
@@ -871,8 +871,8 @@ func TestCloudApproveDevice(t *testing.T) {
 	if len(intl.approved) != 1 || !tt.HasText("已批准「Ann 的 iPhone」，它马上就能用了。") {
 		t.Fatalf("没批准：%v %v", intl.approved, tt.Texts())
 	}
-	// pal tells of it joining: nothing to ask, it is kept
-	api.cloudPending().list = []palapi.CloudPending{{Device: "d_p", Cloud: "d_p", Name: "Ann 的 iPhone"}}
+	// heya tells of it joining: nothing to ask, it is kept
+	api.cloudPending().list = []heyaapi.CloudPending{{Device: "d_p", Cloud: "d_p", Name: "Ann 的 iPhone"}}
 	h.a.cloud.pendingNext = time.Time{}
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot())
 	tt.Frame()
@@ -1037,8 +1037,8 @@ func TestCloudRemovedElsewhereSignsOut(t *testing.T) {
 	}
 }
 
-//: a session saved before (signed in, its pal removed)
-// brings the pal back by itself; and once phones can reach this Mac, its pal
+//: a session saved before (signed in, its heya removed)
+// brings the heya back by itself; and once phones can reach this Mac, its heya
 // removed on another device signs this Mac out too, its own key revoked.
 func TestCloudSignedInMeansReachable(t *testing.T) {
 	api := &testAPI{}
@@ -1048,9 +1048,9 @@ func TestCloudSignedInMeansReachable(t *testing.T) {
 	tt := signInByEmail(t, h, cn)
 	var ran []string
 	status := `{"joined":true,"account":"u_ann","device":"d_old","revoked":true}`
-	run := palcli.RunCloud
-	t.Cleanup(func() { palcli.RunCloud = run })
-	palcli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
+	run := heyacli.RunCloud
+	t.Cleanup(func() { heyacli.RunCloud = run })
+	heyacli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
 		ran = append(ran, args[0])
 		if args[0] == "status" {
 			return []byte(status), nil
@@ -1062,7 +1062,7 @@ func TestCloudSignedInMeansReachable(t *testing.T) {
 	cn.mu.Unlock()
 	h.a.cloudTick(context.Background(), h.a.state.Snapshot())
 	tt.Frame()
-	if !slices.Equal(ran, []string{"status", "join"}) || !h.a.cloud.session.Joined || h.a.cloud.session.PalDevice != "d_h" {
+	if !slices.Equal(ran, []string{"status", "join"}) || !h.a.cloud.session.Joined || h.a.cloud.session.HeyaDevice != "d_h" {
 		t.Fatalf("登录着却没自己接通手机：%q", ran)
 	}
 	// Renaming this Mac renames what phones see too.
@@ -1081,7 +1081,7 @@ func TestCloudSignedInMeansReachable(t *testing.T) {
 		!slices.ContainsFunc(h.a.cloud.devices, func(d cloud.Device) bool { return d.ID == "d_1" && d.Name == "客厅 Mac" }) {
 		t.Fatalf("改名一半成功没说清：%q %v", h.a.cloud.note, h.a.cloud.devices)
 	}
-	// The list without this Mac's pal is not proof it was removed: a node
+	// The list without this Mac's heya is not proof it was removed: a node
 	// behind or a join not seen yet keeps it signed in (codex-sol).
 	status = `{"joined":true,"account":"u_ann","device":"d_h"}`
 	cn.mu.Lock()
@@ -1092,7 +1092,7 @@ func TestCloudSignedInMeansReachable(t *testing.T) {
 	if h.a.cloud.session == nil {
 		t.Fatal("设备列表缺一项就把这台 Mac 踢下线了")
 	}
-	// Removed on the phone, pal refused: this Mac signs out.
+	// Removed on the phone, heya refused: this Mac signs out.
 	status = `{"joined":true,"account":"u_ann","device":"d_h","revoked":true}`
 	h.a.refreshCloud()
 	tt.Frame()
@@ -1104,9 +1104,9 @@ func TestCloudSignedInMeansReachable(t *testing.T) {
 	}
 }
 
-// pal locked  after a new sign-in: this Mac's pal is brought into the account again,
+// heya locked  after a new sign-in: this Mac's heya is brought into the account again,
 // which is what lifts the lock (codex-sol).
-func TestLockedPalJoinsAfterSignIn(t *testing.T) {
+func TestLockedHeyaJoinsAfterSignIn(t *testing.T) {
 	api := &testAPI{}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -1127,9 +1127,9 @@ func TestLockedPalJoinsAfterSignIn(t *testing.T) {
 		t.Fatal("没登录上")
 	}
 	var ran []string
-	run := palcli.RunCloud
-	t.Cleanup(func() { palcli.RunCloud = run })
-	palcli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
+	run := heyacli.RunCloud
+	t.Cleanup(func() { heyacli.RunCloud = run })
+	heyacli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
 		ran = append(ran, args[0])
 		return []byte(`{"joined":false}`), nil
 	}
@@ -1147,9 +1147,9 @@ func waitUntil(t *testing.T, ok func() bool) {
 	t.Fatal("timed out")
 }
 
-// A new install's pal never joined: it is locked "unjoined",
+// A new install's heya never joined: it is locked "unjoined",
 // Heya says it is joining and has it join, even when its session (stale) says joined.
-func TestUnjoinedPalJoinsAndSaysSo(t *testing.T) {
+func TestUnjoinedHeyaJoinsAndSaysSo(t *testing.T) {
 	api := &testAPI{}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -1177,9 +1177,9 @@ func TestUnjoinedPalJoinsAndSaysSo(t *testing.T) {
 		t.Fatalf("没说在接入：%v", view.Texts())
 	}
 	var ran []string
-	run := palcli.RunCloud
-	t.Cleanup(func() { palcli.RunCloud = run })
-	palcli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
+	run := heyacli.RunCloud
+	t.Cleanup(func() { heyacli.RunCloud = run })
+	heyacli.RunCloud = func(_ context.Context, args ...string) ([]byte, error) {
 		ran = append(ran, args[0])
 		return []byte(`{"joined":false}`), nil
 	}

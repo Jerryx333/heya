@@ -30,7 +30,7 @@ function fixture() {
     store.setAgentTaskStatus(id, 'idle', at);
   };
   const facts = (id: number, now = N + 1000) => settledView(store, store.agentTask(id)!, now).facts;
-  const session = (id: number) => store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: `pal-task-${id}`, cwd: '/nonexistent', tokenHash: id.toString(16).padStart(64, '0') }, N + 500);
+  const session = (id: number) => store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: `heya-task-${id}`, cwd: '/nonexistent', tokenHash: id.toString(16).padStart(64, '0') }, N + 500);
   return { store, make, report, facts, session };
 }
 
@@ -139,7 +139,7 @@ test('a child that settled but stays open does not keep its parent from settling
   assert.equal(tellSettledParent(f.store, f.store.agentTask(mid)!, N + 3000), true);
 });
 
-test('a report that asks the owner, one that hands pal a command, or an error/blocked notice is not settled', t => {
+test('a report that asks the owner, one that hands heya a command, or an error/blocked notice is not settled', t => {
   const f = fixture(); t.after(() => f.store.close());
   const decide = f.make('Decide');
   f.report(decide, '要你定：上不上线。', N + 1000);
@@ -151,7 +151,7 @@ test('a report that asks the owner, one that hands pal a command, or an error/bl
   f.report(does, '要你做：在手机上点一下确认。', N + 1000);
   assert.equal(notSettled(f.facts(does)), 'asks');
   const handed = f.make('Handoff');
-  f.report(handed, '改好了，还要 pal 重启一下：\n\n交给 pal：\n```\npal daemon restart --if-idle\n```', N + 1000);
+  f.report(handed, '改好了，还要 heya 重启一下：\n\n交给 heya：\n```\nheya daemon restart --if-idle\n```', N + 1000);
   assert.equal(notSettled(f.facts(handed)), 'asks');
   const failed = f.make('Failed');
   f.report(failed, '出错了。', N + 1000, 'error');

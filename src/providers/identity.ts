@@ -1,3 +1,4 @@
+import { legacyCredentialFingerprint } from '../platform/legacy-brand.ts';
 import { createHash, randomBytes, scrypt, scryptSync } from 'node:crypto';
 import type { ProviderConfig } from '../config/providers.ts';
 import { readPresets } from './presets.ts';
@@ -36,6 +37,7 @@ export function credentialFingerprint(key: string, reference?: string): string {
     const salt = reference?.split('.')[1] ?? randomBytes(16).toString('hex');
     return `s1.${salt}.${scryptSync(key, Buffer.from(salt, 'hex'), 24).toString('hex')}`;
   }
+  if (legacyCredentialFingerprint(key) === reference) return reference;
   return createHash('sha256').update('heya-provider-credential-v1\0').update(key).digest('hex').slice(0, 48);
 }
 

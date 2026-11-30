@@ -6,26 +6,26 @@ import (
 	"reflect"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // fakeReview is the review routes of fakeAPI: what they answer and what was asked.
 type fakeReview struct {
-	todos     []palapi.Todo
+	todos     []heyaapi.Todo
 	todosErr  error
 	todoGets  int
 	closeErr  error
 	closes    []string
-	info      palapi.ReviewInfo
+	info      heyaapi.ReviewInfo
 	infoErr   error
-	search    palapi.ReviewSearch
+	search    heyaapi.ReviewSearch
 	searchErr error
 	searches  []string
-	projects  []palapi.Project
+	projects  []heyaapi.Project
 	listed    []string
 	saveErr   error
-	saved     []palapi.Project
+	saved     []heyaapi.Project
 	deleteErr error
 	deleted   []string
 	// DescribeProject calls as path:name.
@@ -33,18 +33,18 @@ type fakeReview struct {
 	describeErr error
 }
 
-func (f *fakeAPI) Todos(context.Context) (palapi.TodoList, error) {
+func (f *fakeAPI) Todos(context.Context) (heyaapi.TodoList, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.todoGets++
-	return palapi.TodoList{Items: f.review.todos}, f.review.todosErr
+	return heyaapi.TodoList{Items: f.review.todos}, f.review.todosErr
 }
-func (f *fakeAPI) CloseTodo(_ context.Context, id int64, note string) (palapi.Todo, error) {
+func (f *fakeAPI) CloseTodo(_ context.Context, id int64, note string) (heyaapi.Todo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.closes = append(f.review.closes, fmt.Sprintf("%d:%s", id, note))
 	if f.review.closeErr != nil {
-		return palapi.Todo{}, f.review.closeErr
+		return heyaapi.Todo{}, f.review.closeErr
 	}
 	for _, item := range f.review.todos {
 		if item.ID == id {
@@ -52,26 +52,26 @@ func (f *fakeAPI) CloseTodo(_ context.Context, id int64, note string) (palapi.To
 			return item, nil
 		}
 	}
-	return palapi.Todo{}, &palapi.Error{Status: 404, Code: "not-found"}
+	return heyaapi.Todo{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 }
-func (f *fakeAPI) ReviewInfo(context.Context) (palapi.ReviewInfo, error) {
+func (f *fakeAPI) ReviewInfo(context.Context) (heyaapi.ReviewInfo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.review.info, f.review.infoErr
 }
-func (f *fakeAPI) SearchReview(_ context.Context, query string, days int) (palapi.ReviewSearch, error) {
+func (f *fakeAPI) SearchReview(_ context.Context, query string, days int) (heyaapi.ReviewSearch, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.searches = append(f.review.searches, fmt.Sprintf("%s:%d", query, days))
 	return f.review.search, f.review.searchErr
 }
-func (f *fakeAPI) Projects(_ context.Context, query string) ([]palapi.Project, error) {
+func (f *fakeAPI) Projects(_ context.Context, query string) ([]heyaapi.Project, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.listed = append(f.review.listed, query)
 	return f.review.projects, nil
 }
-func (f *fakeAPI) SaveProject(_ context.Context, project palapi.Project) (palapi.Project, error) {
+func (f *fakeAPI) SaveProject(_ context.Context, project heyaapi.Project) (heyaapi.Project, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.saved = append(f.review.saved, project)
@@ -93,11 +93,11 @@ func (f *fakeAPI) DeleteProject(_ context.Context, path string) error {
 	return f.review.deleteErr
 }
 
-var localOnly = &palapi.Error{Status: 403, Code: "local-only"}
+var localOnly = &heyaapi.Error{Status: 403, Code: "local-only"}
 
 func TestReviewHiddenOnLocalOnlyAndNotAskedAgain(t *testing.T) {
 	api := &fakeAPI{review: fakeReview{todosErr: localOnly}}
-	s := New(Deps{Store: palapi.NewMemoryStore()})
+	s := New(Deps{Store: heyaapi.NewMemoryStore()})
 	s.api = api
 	ctx := context.Background()
 	s.RefreshTodos(ctx)
@@ -118,7 +118,7 @@ func TestReviewHiddenOnLocalOnlyAndNotAskedAgain(t *testing.T) {
 }
 
 func TestReviewOtherErrorsKeepThePage(t *testing.T) {
-	api := &fakeAPI{review: fakeReview{todos: []palapi.Todo{{ID: 1, Title: "a"}, {ID: 2, Title: "b", ClosedAt: 5}}}}
+	api := &fakeAPI{review: fakeReview{todos: []heyaapi.Todo{{ID: 1, Title: "a"}, {ID: 2, Title: "b", ClosedAt: 5}}}}
 	s := New(Deps{})
 	s.api = api
 	ctx := context.Background()
@@ -127,7 +127,7 @@ func TestReviewOtherErrorsKeepThePage(t *testing.T) {
 	if !view.Ready || view.Hidden || view.OpenTodos() != 1 {
 		t.Fatal(view)
 	}
-	api.review.todosErr = &palapi.Error{Status: 503, Code: "busy"}
+	api.review.todosErr = &heyaapi.Error{Status: 503, Code: "busy"}
 	s.RefreshTodos(ctx)
 	view = s.Snapshot().Review
 	if !view.Ready || view.Hidden || len(view.Todos) != 2 || view.TodosErr == "" {
@@ -136,7 +136,7 @@ func TestReviewOtherErrorsKeepThePage(t *testing.T) {
 }
 
 func TestReviewCloseTodo(t *testing.T) {
-	api := &fakeAPI{review: fakeReview{todos: []palapi.Todo{{ID: 1, Title: "a"}, {ID: 2, Title: "b"}}}}
+	api := &fakeAPI{review: fakeReview{todos: []heyaapi.Todo{{ID: 1, Title: "a"}, {ID: 2, Title: "b"}}}}
 	s := New(Deps{})
 	s.api = api
 	ctx := context.Background()
@@ -148,12 +148,12 @@ func TestReviewCloseTodo(t *testing.T) {
 	if view.Todos[1].ClosedAt == 0 || view.Todos[1].CloseNote != "老板在 App 里标记做完" || view.OpenTodos() != 1 {
 		t.Fatal(view.Todos)
 	}
-	api.review.closeErr = &palapi.Error{Status: 409, Code: "closed"}
+	api.review.closeErr = &heyaapi.Error{Status: 409, Code: "closed"}
 	gets := api.review.todoGets
 	if failure := s.CloseTodo(ctx, 1, "x"); failure != "已经关闭了" || api.review.todoGets != gets+1 {
 		t.Fatal(failure, api.review.todoGets)
 	}
-	api.review.closeErr = &palapi.Error{Status: 400, Code: "invalid"}
+	api.review.closeErr = &heyaapi.Error{Status: 400, Code: "invalid"}
 	if failure := s.CloseTodo(ctx, 1, "x"); failure == "" {
 		t.Fatal("no failure for invalid")
 	}
@@ -164,8 +164,8 @@ func TestReviewCloseTodo(t *testing.T) {
 }
 
 func TestReviewSearchAndProjects(t *testing.T) {
-	api := &fakeAPI{review: fakeReview{search: palapi.ReviewSearch{Hits: []palapi.ReviewHit{{Source: "mac-a", Line: 3}}, Total: 4},
-		projects: []palapi.Project{{Path: "~/a", Name: "a"}, {Path: "~/b", Name: "b"}}}}
+	api := &fakeAPI{review: fakeReview{search: heyaapi.ReviewSearch{Hits: []heyaapi.ReviewHit{{Source: "mac-a", Line: 3}}, Total: 4},
+		projects: []heyaapi.Project{{Path: "~/a", Name: "a"}, {Path: "~/b", Name: "b"}}}}
 	s := New(Deps{})
 	s.api = api
 	ctx := context.Background()
@@ -175,7 +175,7 @@ func TestReviewSearchAndProjects(t *testing.T) {
 	if view.Searching || view.Searched != "采集" || view.Search.Total != 4 || !reflect.DeepEqual(api.review.searches, []string{"采集:30"}) {
 		t.Fatal(view, api.review.searches)
 	}
-	api.review.searchErr = &palapi.Error{Status: 404, Code: "no-records"}
+	api.review.searchErr = &heyaapi.Error{Status: 404, Code: "no-records"}
 	s.ReviewSearcher("y")(ctx, 7)
 	if view := s.Snapshot().Review; view.SearchErr != "还没有工作记录" || view.Searched != "采集" {
 		t.Fatal(view)
@@ -185,26 +185,26 @@ func TestReviewSearchAndProjects(t *testing.T) {
 		t.Fatal(view)
 	}
 	// Moving a card: the new path first, then the old one goes; the list is read again with the same query.
-	saved, failure := s.SaveProject(ctx, palapi.Project{Path: "~/c", Name: "a", Summary: "s"}, "~/a")
+	saved, failure := s.SaveProject(ctx, heyaapi.Project{Path: "~/c", Name: "a", Summary: "s"}, "~/a")
 	if failure != "" || saved.Path != "~/c" || !reflect.DeepEqual(api.review.deleted, []string{"~/a"}) || !reflect.DeepEqual(api.review.listed, []string{"视频", "视频"}) {
 		t.Fatal(failure, api.review)
 	}
-	if _, failure := s.SaveProject(ctx, palapi.Project{Path: "~/b", Name: "b", Summary: "s"}, "~/b"); failure != "" || len(api.review.deleted) != 1 {
+	if _, failure := s.SaveProject(ctx, heyaapi.Project{Path: "~/b", Name: "b", Summary: "s"}, "~/b"); failure != "" || len(api.review.deleted) != 1 {
 		t.Fatal(failure, api.review.deleted)
 	}
-	api.review.deleteErr = &palapi.Error{Status: 503, Code: "busy"}
-	if _, failure := s.SaveProject(ctx, palapi.Project{Path: "~/d", Name: "b", Summary: "s"}, "~/b"); failure == "" {
+	api.review.deleteErr = &heyaapi.Error{Status: 503, Code: "busy"}
+	if _, failure := s.SaveProject(ctx, heyaapi.Project{Path: "~/d", Name: "b", Summary: "s"}, "~/b"); failure == "" {
 		t.Fatal("old path left without a word")
 	}
-	api.review.deleteErr = &palapi.Error{Status: 404, Code: "not-found"}
+	api.review.deleteErr = &heyaapi.Error{Status: 404, Code: "not-found"}
 	if failure := s.DeleteProject(ctx, "~/b"); failure != "" {
 		t.Fatal(failure)
 	}
 	if view := s.Snapshot().Review; len(view.Projects) != 1 || view.Projects[0].Path != "~/a" {
 		t.Fatal(view.Projects)
 	}
-	api.review.saveErr = &palapi.Error{Status: 400, Code: "invalid"}
-	if _, failure := s.SaveProject(ctx, palapi.Project{Path: "~/e"}, ""); failure == "" {
+	api.review.saveErr = &heyaapi.Error{Status: 400, Code: "invalid"}
+	if _, failure := s.SaveProject(ctx, heyaapi.Project{Path: "~/e"}, ""); failure == "" {
 		t.Fatal("invalid saved")
 	}
 }
@@ -218,13 +218,13 @@ func TestDescribeProject(t *testing.T) {
 		t.Fatal(id, failure, api.review.described)
 	}
 	for errCode, want := range map[string]string{"cwd": "这个目录不存在，或不是绝对路径 / ~/ 开头", "exists": "这个目录已经有档案了：打开它点 Describe again", "cwd-private": "这是 Heya 自己的私有目录，不能当项目"} {
-		api.review.describeErr = &palapi.Error{Status: 400, Code: errCode}
+		api.review.describeErr = &heyaapi.Error{Status: 400, Code: errCode}
 		if id, failure := s.DescribeProject(ctx, "/x", "", false); id != 0 || failure != want {
 			t.Fatal(errCode, id, failure)
 		}
 	}
 	for errCode, want := range map[string]string{"cwd": "这台 Mac 上找不到这个目录（别的 Mac 上的项目重写不了）", "not-found": "这条档案已经不在了"} {
-		api.review.describeErr = &palapi.Error{Status: 404, Code: errCode}
+		api.review.describeErr = &heyaapi.Error{Status: 404, Code: errCode}
 		if id, failure := s.DescribeProject(ctx, "mac-b:~/x", "", true); id != 0 || failure != want {
 			t.Fatal(errCode, id, failure)
 		}
@@ -236,7 +236,7 @@ func TestDescribeProject(t *testing.T) {
 }
 
 func TestReviewInfo(t *testing.T) {
-	api := &fakeAPI{review: fakeReview{info: palapi.ReviewInfo{Machines: []string{"mac-a", "mac-b"}, At: "04:30"}}}
+	api := &fakeAPI{review: fakeReview{info: heyaapi.ReviewInfo{Machines: []string{"mac-a", "mac-b"}, At: "04:30"}}}
 	s := New(Deps{})
 	s.api = api
 	ctx := context.Background()
@@ -244,8 +244,8 @@ func TestReviewInfo(t *testing.T) {
 	if info := s.Snapshot().Review.Info; !reflect.DeepEqual(info, api.review.info) {
 		t.Fatal(info)
 	}
-	// An older pal has no such route: what was read stays.
-	api.review.infoErr = &palapi.Error{Status: 404, Code: "not-found"}
+	// An older heya has no such route: what was read stays.
+	api.review.infoErr = &heyaapi.Error{Status: 404, Code: "not-found"}
 	s.RefreshReviewInfo(ctx)
 	if info := s.Snapshot().Review.Info; info.At != "04:30" {
 		t.Fatal(info)
@@ -271,7 +271,7 @@ func TestTasksFrameRefreshesTodos(t *testing.T) {
 // A search asked first but run last does not land over the one asked after
 // it: the place is taken when asked (, ⌘K runs each in a goroutine).
 func TestReviewSearcherKeepsTheAskingOrder(t *testing.T) {
-	api := &fakeAPI{review: fakeReview{search: palapi.ReviewSearch{Total: 1}}}
+	api := &fakeAPI{review: fakeReview{search: heyaapi.ReviewSearch{Total: 1}}}
 	s := New(Deps{})
 	s.api = api
 	ctx := context.Background()
@@ -288,7 +288,7 @@ func TestReviewSearcherKeepsTheAskingOrder(t *testing.T) {
 }
 
 func TestTaskSafeguardedError(t *testing.T) {
-	err := &palapi.Error{Status: 409, Code: "task-safeguarded"}
+	err := &heyaapi.Error{Status: 409, Code: "task-safeguarded"}
 	if got := localized(keepError("describe", err)); got != locales.ActionTaskSafeguarded() {
 		t.Fatalf("safeguarded: %q", got)
 	}

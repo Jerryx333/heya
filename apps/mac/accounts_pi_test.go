@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { loginShell, shellQuote } from '../src/security/shell.ts';
 
 // 复审: every word goes into the -c line as one single-quoted word. Run the
-// line in the real shells pal uses and read the arguments back unchanged.
+// line in the real shells heya uses and read the arguments back unchanged.
 const WORDS = ['', "it's", '"double"', 'line\nbreak', '$HOME', '`id`', '--dash'];
 
 test('shellQuote survives a real zsh -f -c and bash -c, word for word', () => {

@@ -1,13 +1,13 @@
 package research
 
 import (
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"reflect"
 	"testing"
 )
 
-func researchFixture() []palapi.ResearchReport {
-	return []palapi.ResearchReport{
+func researchFixture() []heyaapi.ResearchReport {
+	return []heyaapi.ResearchReport{
 		{Slug: "multi-machine-agents", Title: "多台机器", Question: "空闲的座位"},
 		{Slug: "ecc", Title: "ECC"},
 	}

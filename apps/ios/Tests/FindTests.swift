@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class FindTests: XCTestCase {
     private func entry(_ kind: String, _ text: String, at: Int64) -> TaskTimelineEntry {
@@ -73,7 +73,7 @@ final class FindTests: XCTestCase {
     }
 
     func testTaskHereNewestFirstThenAllWhenNothingHere() {
-        let timeline = [entry("pal", "先查 iOS 搜索", at: 1), entry("owner", "按你的建议做", at: 2), entry("report", "搜索做好了", at: 3)]
+        let timeline = [entry("heya", "先查 iOS 搜索", at: 1), entry("owner", "按你的建议做", at: 2), entry("report", "搜索做好了", at: 3)]
         let here = Find.results(query: "搜索", scope: .here, place: .task(id: 7, title: "加搜索"), tasks: [], chat: [], timeline: timeline)
         XCTAssertFalse(here.wider)
         XCTAssertEqual(here.hits.map(\.target), [.taskEntry(task: 7, index: 2), .taskEntry(task: 7, index: 0)])
@@ -106,12 +106,12 @@ final class FindTests: XCTestCase {
         XCTAssertEqual(byTitle.hits.first?.place, "#13")
     }
 
-    // pal's hits: merged with what is loaded, each once, newest first; in a task only that task's.
-    func testPalsHitsMergeWithWhatIsLoaded() {
+    // heya's hits: merged with what is loaded, each once, newest first; in a task only that task's.
+    func testHeyasHitsMergeWithWhatIsLoaded() {
         let timeline = [entry("report", "Bark 关掉了", at: 30)]
         let remote = [
             SearchHit(kind: "task", task: 7, title: "加搜索", at: 30, who: "report", text: "Bark 关掉了"),
-            SearchHit(kind: "task", task: 13, title: "整理周报", at: 20, who: "pal", text: "周报里写了 Bark"),
+            SearchHit(kind: "task", task: 13, title: "整理周报", at: 20, who: "heya", text: "周报里写了 Bark"),
             SearchHit(kind: "chat", id: 4, at: 10, who: "owner", text: "很早以前问过 Bark"),
         ]
         let here = Find.results(query: "bark", scope: .here, place: .task(id: 7, title: "加搜索"), tasks: [], chat: [],
@@ -120,15 +120,15 @@ final class FindTests: XCTestCase {
 
         let all = Find.results(query: "bark", scope: .all, place: .task(id: 7, title: "加搜索"), tasks: [], chat: [],
                                timeline: timeline, remote: remote)
-        XCTAssertEqual(all.hits.map(\.target), [.taskEntry(task: 7, index: 0), .taskAt(task: 13, at: 20, kind: "pal"), .chatEvent(4, folded: true)])
+        XCTAssertEqual(all.hits.map(\.target), [.taskEntry(task: 7, index: 0), .taskAt(task: 13, at: 20, kind: "heya"), .chatEvent(4, folded: true)])
         XCTAssertEqual(all.hits.map(\.place), ["任务 #7 · 加搜索", "任务 #13 · 整理周报", "完整记录"])
         XCTAssertEqual(all.hits.map(\.who), ["回报", "Heya", "你"])
     }
 
     func testASpotByTimeFindsItsEntry() {
-        let timeline = [entry("pal", "a", at: 1), entry("report", "b", at: 2)]
+        let timeline = [entry("heya", "a", at: 1), entry("report", "b", at: 2)]
         XCTAssertEqual(FindSpot(task: 1, at: 2, kind: "report").index(in: timeline), 1)
-        XCTAssertNil(FindSpot(task: 1, at: 2, kind: "pal").index(in: timeline))
+        XCTAssertNil(FindSpot(task: 1, at: 2, kind: "heya").index(in: timeline))
         XCTAssertEqual(FindSpot(task: 1, index: 0).index(in: timeline), 0)
         XCTAssertNil(FindSpot(task: 1, index: 5).index(in: timeline))
     }

@@ -1,6 +1,6 @@
 import { resolve, win32 } from 'node:path';
 import { homedir } from 'node:os';
-import { hcRuntimeEndpoint, isWindows, palStateHome } from '../platform/index.ts';
+import { hcRuntimeEndpoint, isWindows, heyaStateHome } from '../platform/index.ts';
 import { cmdAttachCommand, powerShellCommand, windowsCommandLine, windowsNodeArgv } from '../platform/windows.ts';
 import { windowsBoundTool } from '../platform/windows-tool-bindings.ts';
 import { windowsHostLayout } from '../platform/windows-task.ts';
@@ -10,7 +10,7 @@ export function hookCommand(root: string, remoteHook?: string, windows = isWindo
   if (remoteHook) return shellQuote(remoteHook);
   return windows
     ? windowsCommandLine(hostedWindowsCommand(root, ['agent-hook']) ?? windowsNodeArgv(win32.resolve(root, 'src', 'agent', 'hook-cli.ts'), []))
-    : shellQuote(resolve(root, 'bin', 'pal-hook'));
+    : shellQuote(resolve(root, 'bin', 'heya-hook'));
 }
 
 export function codexHookCommand(root: string, remoteHook?: string, windows = isWindows): string {
@@ -26,13 +26,13 @@ export const codexHookMargin = (remote: boolean, windows = isWindows) => windows
 export function attachCommand(session: string, executable: string, name: string, windows = isWindows, state?: string): string {
   if (!windows) return `HC_SESSION=${session} ${executable} attach ${name}`;
   const endpoint = isWindows ? hcRuntimeEndpoint(session, homedir(), state) : { session, address: undefined };
-  return cmdAttachCommand(endpoint.session, (isWindows ? windowsBoundTool(state ?? palStateHome(), 'hc') : undefined) ?? executable, name, endpoint.address);
+  return cmdAttachCommand(endpoint.session, (isWindows ? windowsBoundTool(state ?? heyaStateHome(), 'hc') : undefined) ?? executable, name, endpoint.address);
 }
 
 export function statusLineCommand(root: string, windows = isWindows): string {
   return windows
     ? windowsCommandLine(hostedWindowsCommand(root, ['agent-hook', 'statusline']) ?? windowsNodeArgv(win32.resolve(root, 'src', 'agent', 'statusline-cli.ts'), []))
-    : shellQuote(resolve(root, 'bin', 'pal-statusline'));
+    : shellQuote(resolve(root, 'bin', 'heya-statusline'));
 }
 
 export function apiKeyHelperCommand(argv: readonly string[], windows = isWindows): string {
@@ -47,6 +47,6 @@ export function attachHint(session: string, executable: string, name: string, wi
 }
 
 export function hostedWindowsCommand(root: string, args: readonly string[]): string[] | undefined {
-  const host = windowsHostLayout(win32.join(root, 'bin', 'pal-bootstrap.mjs'), process.env.LOCALAPPDATA);
+  const host = windowsHostLayout(win32.join(root, 'bin', 'heya-bootstrap.mjs'), process.env.LOCALAPPDATA);
   return host ? [host.executable, ...args] : undefined;
 }

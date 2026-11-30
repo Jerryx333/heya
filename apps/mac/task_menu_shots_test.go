@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestTaskMenuShots saves the task page's head, and its ⋯ menu open, for
@@ -18,7 +18,7 @@ func TestTaskMenuShots(t *testing.T) {
 	task := headerTask()
 	folder := t.TempDir()
 	task.Status, task.DisplayState, task.Dir, task.Cwd = "running", "", filepath.Base(folder), folder
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}, review: testReview{local: true, pages: []string{}}}, true)
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}, review: testReview{local: true, pages: []string{}}}, true)
 	h.waitReady(t)
 	tt := openHeaderTask(t, h)
 	saveShot(t, tt, filepath.Join(shot, "1-header.png"))

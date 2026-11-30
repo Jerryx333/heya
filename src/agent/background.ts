@@ -76,7 +76,7 @@ export function commandLabel(command: string): string {
     if (['npx', 'pnpm', 'yarn', 'bunx'].includes(program) && words[i + 1]) word = words[i + 1]!;
     else if (program === 'npm' && words[i + 1] === 'run' && words[i + 2]) word = `npm run ${words[i + 2]}`;
     // aiw's first word is the seat it sends to.
-    else if (['npm', 'go', 'cargo', 'swift', 'make', 'git', 'aiw', 'pal-aiw'].includes(program) && words[i + 1] && !words[i + 1]!.startsWith('-')) word = `${program} ${words[i + 1]}`;
+    else if (['npm', 'go', 'cargo', 'swift', 'make', 'git', 'aiw', 'heya-aiw'].includes(program) && words[i + 1] && !words[i + 1]!.startsWith('-')) word = `${program} ${words[i + 1]}`;
     const name = word.includes(' ') ? word : word.split('/').pop() ?? '';
     if (name && !PLUMBING.has(name) && /^[\w.@+ -]+$/.test(name)) label = name;
   }
@@ -95,10 +95,10 @@ function itemLabel(task: Obj, kind: BackgroundItem['kind']): string {
     || (kind === 'command' ? commandLabel(String(task.command ?? '')) || 'command' : 'agent');
 }
 
-// A command that dispatches to a seat: aiw or pal-aiw (as `AIW_NO_FORWARD=1 /x/bin/aiw <seat> …`, after `cd x &&`, …),
+// A command that dispatches to a seat: aiw or heya-aiw (as `AIW_NO_FORWARD=1 /x/bin/aiw <seat> …`, after `cd x &&`, …),
 // not one that only mentions it. It holds no key, so no look of its shell can make it a service. Text that does not parse
 // is not a known dispatch and keeps its key.
-const AGENT_BIN = /^(?:pal-aiw|aiw)$/;
+const AGENT_BIN = /^(?:heya-aiw|aiw)$/;
 function dispatchCommand(command: string): boolean {
   let calls: string[][];
   try { calls = commandInvocations(command); } catch { return false; }
@@ -106,7 +106,7 @@ function dispatchCommand(command: string): boolean {
     const words = argv.filter(word => !/^\w+=/.test(word));
     // `aiw <seat> …`, or the shell that runs it: `zsh -lc '… aiw <seat> …'` (another Mac's dispatch).
     return AGENT_BIN.test(basename(words[0] ?? ''))
-      || (basename(words[0] ?? '') === 'zsh' && words.slice(1).some(word => /(?:^|\/)(?:pal-aiw|aiw)(?=\s)/.test(word)));
+      || (basename(words[0] ?? '') === 'zsh' && words.slice(1).some(word => /(?:^|\/)(?:heya-aiw|aiw)(?=\s)/.test(word)));
   });
 }
 
@@ -127,7 +127,7 @@ export function stopBackground(tasks: unknown, previous: readonly BackgroundItem
     const key = kind === 'command' ? typeof task.command === 'string'
       ? dispatchCommand(task.command) ? undefined : commandKey(task.command)
       : prior?.key : undefined;
-    // What was seen of its shell stays until it is looked at again; what an older pal guessed from its words (no key) does not.
+    // What was seen of its shell stays until it is looked at again; what an older heya guessed from its words (no key) does not.
     const service = artifactWatch({ kind, label }) || (prior?.service === true && prior.key !== undefined && prior.key === key);
     items.push({ id: task.id, kind, label, startedAt: prior?.startedAt ?? now, ...service ? { service: true } : {}, ...key ? { key } : {}, ...(!service && prior?.activeAt !== undefined ? { activeAt: prior.activeAt } : {}) });
     if (items.length >= MAX_ITEMS) break;
@@ -181,15 +181,15 @@ export function listProcesses(timeoutMs = 5000, env = false): Promise<ProcessRow
   });
 }
 
-// pal's hook and the rtk hook as they run; the Bash tool's shells source a snapshot first.
-const HOOK = /\/bin\/pal-hook\b|\/src\/agent\/hook-cli\.ts\b|\brtk hook claude\b/;
+// heya's hook and the rtk hook as they run; the Bash tool's shells source a snapshot first.
+const HOOK = /\/bin\/heya-hook\b|\/src\/agent\/hook-cli\.ts\b|\brtk hook claude\b/;
 const hook = (command: string) => HOOK.test(command) && !command.includes('/shell-snapshots/');
 
 // What an agent's process still runs (measured 2026-11-01, Claude Code 2.1.308):
 // each shell command, the Bash tool's in the foreground or the background and its
 // agents' too, runs in a process group of its own under the process, while its MCP
 // servers and caffeinate stay in its group. Hooks get groups of their own as well:
-// pal's are left out, others last a moment. undefined when the process is not listed.
+// heya's are left out, others last a moment. undefined when the process is not listed.
 export function shellsUnder(rows: readonly ProcessRow[], pid: number): ProcessRow[] | undefined {
   const agent = rows.find(row => row.pid === pid);
   if (!agent) return undefined;

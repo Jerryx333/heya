@@ -6,13 +6,13 @@
 
 ## 0. 一句话
 
-云账号是第二条「怎么找到 pal」的路，和老配对平级、互不读写：新代码全在 `Core/Cloud/`（网络、存储、核对）和一个无界面的 `CloudModel`（登录、自动连 Mac、核对、被踢）里；`AppModel` 只多一个阶段 `.cloud(CloudModel)`，聊天阶段从 `.chat(PairingRecord)` 改成 `.chat(ChatLink)`。经 v2 的连接复用现有 `RelayTransport` / `RelayURLProtocol`，只把「怎么拨号」抽成 `RelayDialer`（v1 一种、v2 一种）。
+云账号是第二条「怎么找到 heya」的路，和老配对平级、互不读写：新代码全在 `Core/Cloud/`（网络、存储、核对）和一个无界面的 `CloudModel`（登录、自动连 Mac、核对、被踢）里；`AppModel` 只多一个阶段 `.cloud(CloudModel)`，聊天阶段从 `.chat(PairingRecord)` 改成 `.chat(ChatLink)`。经 v2 的连接复用现有 `RelayTransport` / `RelayURLProtocol`，只把「怎么拨号」抽成 `RelayDialer`（v1 一种、v2 一种）。
 
 ## 1. 调用方怎么用
 
 ### 1.1 新手机：登录 → 自动连上开着的 Mac → 聊天
 
-> 产品逻辑见根目录 `docs/design/app.md`「Heya 账号的产品逻辑」。登录账号就能用，**不再核对 6 位数字、不再在 Mac 上点允许**。pal 把账号里的新手机直接放行，Mac 上的 Heya 事后提醒「新设备加入了你的账号」、可移除；手机第一次连某台 Mac 记下账号列出的主机公钥（之后变了照旧不连）。`Verification`、`JoinCode`、`MeProbe`（挪进测试当隧道探针）、`CloudVerifyView` 已删；下文讲核对、confirmPin、「Mac 没有允许」的部分作废。首屏也不再有配对码。
+> 产品逻辑见根目录 `docs/design/app.md`「Heya 账号的产品逻辑」。登录账号就能用，**不再核对 6 位数字、不再在 Mac 上点允许**。heya 把账号里的新手机直接放行，Mac 上的 Heya 事后提醒「新设备加入了你的账号」、可移除；手机第一次连某台 Mac 记下账号列出的主机公钥（之后变了照旧不连）。`Verification`、`JoinCode`、`MeProbe`（挪进测试当隧道探针）、`CloudVerifyView` 已删；下文讲核对、confirmPin、「Mac 没有允许」的部分作废。首屏也不再有配对码。
 
 > 不再有选 Mac 的列表：登录后、打开时、回前台时，按「上次用的 → 核对过的 → 任意一台」挑账号里在线的 Mac 自动连（`CloudModel.pick`）；钥匙和钉的不一样的、这次说了不行或取消了的不自动挑。一台都连不上时只显示原因和「重新连接」（清掉这次跳过的，再挑一次）。账号页不再有「换一台 Mac」。下文写「选 Mac」的地方都按这条读。
 
@@ -37,10 +37,10 @@ cloud.confirmPin()                                 // 钉住 hostKey（写 "clou
 ```swift
 // 任一信号都进同一个口子 cloud.handle(.revoked(source))：
 //   v2 hello 被拒 "revoked"、会话中收到关闭码 4003、云 API 回 revoked / key-revoked、
-//   pal 回 403 revoked 且 GET /v1/account 也回 revoked、本机在账号页踢自己。
+//   heya 回 403 revoked 且 GET /v1/account 也回 revoked、本机在账号页踢自己。
 // → 停聊天、关 transport、删 cloud-session / cloud-pins / cloud-pending-key、清对话缓存
 // → phase =.cloud(stage:.login)，提示「这台手机已被移出账号，重新登录要在 Mac 上再点一次允许」
-// pal 回 revoked 但账号还在（Mac 上点了拒绝）：只删这台 Mac 的钉，回.hosts，提示「那台 Mac 没有允许这台手机」。
+// heya 回 revoked 但账号还在（Mac 上点了拒绝）：只删这台 Mac 的钉，回.hosts，提示「那台 Mac 没有允许这台手机」。
 ```
 
 ### 1.3 节点切换（对调用方不可见）
@@ -107,7 +107,7 @@ actor CloudClient {
 enum OAuthLink { static func result(_ url: URL) throws -> String }   // 只认 heya://login?r=… / ?error=flow-gone|provider
 
 // Core/Cloud/JoinCode.swift
-enum JoinCode { static func of(device: Data, host: Data) -> String }   // 6 位；pal test/cloud.test.ts 的固定向量
+enum JoinCode { static func of(device: Data, host: Data) -> String }   // 6 位；heya test/cloud.test.ts 的固定向量
 
 // Core/Cloud/CloudStore.swift
 struct CloudSession: Codable, Equatable { let account, device, name: String; var who: String; var region: String; let key: StoredDeviceKey }
@@ -142,7 +142,7 @@ struct V2Dialer: RelayDialer {
 // RelayTransport 加 nonisolated let events: AsyncStream<RelayError>，只发.revoked /.hostKeyChanged，CloudModel 订阅。
 
 // Core/Cloud/MeProbe.swift
-/// 核对期唯一能发出去的请求：经 V2 transport 的 GET /api/me，pal-app-v1 签名，X-Pal-Device = 云端设备 ID。
+/// 核对期唯一能发出去的请求：经 V2 transport 的 GET /api/me，heya-app-v1 签名，X-Heya-Device = 云端设备 ID。
 /// 它不是 APIClient，也拿不到 APIClient；核对期间 RelayURLProtocol 的登记只给它这个地址。
 struct MeProbe { init(transport: RelayTransport, device: String, key: DeviceKey, now: @escaping () -> Date); func me() async throws -> MeResponse }
 
@@ -172,13 +172,13 @@ enum CloudStage: Equatable {
     func handle(_ event: CloudEvent)                // 唯一的「被踢 / 被拒 / 钥匙变了」口子
     func makeClient(for link: CloudLink) -> APIClient   // 合成地址 https://<host>.cloud.invalid，登记 V2 transport
 }
-enum CloudEvent { case revoked(RevokeSource); case palRefused(host: String); case hostKeyChanged(host: String) }
+enum CloudEvent { case revoked(RevokeSource); case heyaRefused(host: String); case hostKeyChanged(host: String) }
 protocol OAuthPresenter { func open(_ url: URL) async throws -> URL }   // App 里用 ASWebAuthenticationSession 实现
 
 // Core/Session/AppModel.swift 改动（约 +70 行）
 enum Phase { case pairing; case waiting(PairingRecord); case cloud(CloudModel); case chat(ChatLink) }
 enum ChatLink: Equatable { case paired(PairingRecord); case cloud(CloudLink) }
-// beginCloud()、云账号 onReady → startChat(link, client)；chatFailed 在.cloud 链接上转给 cloud.handle(.palRefused)。
+// beginCloud()、云账号 onReady → startChat(link, client)；chatFailed 在.cloud 链接上转给 cloud.handle(.heyaRefused)。
 ```
 
 ## 3. 模块划分
@@ -194,7 +194,7 @@ Core/Session/CloudModel.swift ──> Core/Cloud/{CloudClient, CloudStore, JoinC
 - `Core/Cloud` 不认识 AppModel 和界面；`CloudModel` 不认识 PairingRecord；`AppModel` 不认识节点、签名、hostKey。
 - 小组件、分享扩展经 `Core/Cloud/MacLink.swift` 连 Mac：有账号会话就用 App 钉住的 `cloud-hosts.selected` 那台的主机钥匙自己拨 v2 中转，每条连接一个独立的假地址（同一台 Mac 开两条互不影响），用完关掉；没有账号会话就返回 `MacLink.Missing.signedOut`（老配对已删，没有别的路）。被移出账号、钥匙对不上时什么都不发，并照实说。
 
-## 4. 存储（钥匙串，service pal.app，AfterFirstUnlockThisDeviceOnly）
+## 4. 存储（钥匙串，service heya.app，AfterFirstUnlockThisDeviceOnly）
 
 | 项 | 内容 | 写入时机 |
 |---|---|---|
@@ -206,7 +206,7 @@ Core/Session/CloudModel.swift ──> Core/Cloud/{CloudClient, CloudStore, JoinC
 
 ## 5. 理由
 
-- **整体方案比较**：(a) 把云账号塞进 PairingRecord（多个 `origin` 字段）：老路的 poll、repair、checkRelay 都得判断，最容易被改坏，否。(b) 云账号做成第二个 App 外壳、自己的 ChatModel 生命周期：重复 AppModel 里一大段起聊天、前后台、队列，否。(c) 本方案：只在「怎么找到 pal」这一层分叉，聊天以下全复用。
+- **整体方案比较**：(a) 把云账号塞进 PairingRecord（多个 `origin` 字段）：老路的 poll、repair、checkRelay 都得判断，最容易被改坏，否。(b) 云账号做成第二个 App 外壳、自己的 ChatModel 生命周期：重复 AppModel 里一大段起聊天、前后台、队列，否。(c) 本方案：只在「怎么找到 heya」这一层分叉，聊天以下全复用。
 - **核对期只发 /api/me**：靠类型保证——核对期间不存在 APIClient，只有 MeProbe；ChatModel 只能在 confirmPin 之后由 onReady 造出来。
 - **钉 hostKey**：V2Dialer 第二层握手用钉住的 hostKey，不用 ready 里给的；ready 里给的不同 → hostKeyChanged，红字，不连。云端换钥匙就进不了隧道。
 - **同时写**：HTTP 和 WS 共用 NodeOrder，最后答话的赢，无害。两个节点名册不一：新设备 unauthorized → 换节点；revoked 只要一个节点说了就信（墓碑不回退）。后台回来：沿用 relayStaleAfter 标 stale 重拨。

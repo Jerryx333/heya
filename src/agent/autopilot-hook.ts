@@ -43,8 +43,8 @@ export async function autopilotCall(guard: GuardFile, tool: string, input: Recor
 
 export function autopilotStartCommand(tool: string, command: unknown, cwd: string): Record<string, unknown> | undefined {
   const args = tool === 'Bash' && typeof command === 'string' ? singleCommand(command) : undefined;
-  if (args?.slice(0, 3).join(' ') !== 'pal task start') return;
-  if (typeof command !== 'string' || simpleCommands(command)[0]?.slice(0, 3).join(' ') !== 'pal task start') return;
+  if (args?.slice(0, 3).join(' ') !== 'heya task start') return;
+  if (typeof command !== 'string' || simpleCommands(command)[0]?.slice(0, 3).join(' ') !== 'heya task start') return;
   const start = taskStartArgs(args.slice(3), cwd);
   return start?.autopilot === true ? start : undefined;
 }
@@ -107,7 +107,7 @@ export function recordOwnerPlanDrops(store: Store, session: AgentSession, id: nu
   if (!before || payload.drop !== true || !autopilotOn(store.db, id)) return;
   const request = store.inFlightAgentRequests(session.logical).at(-1);
   if (!request || !(request.origin === 'owner' || requestProvenance(request)?.kind === 'owner')) return;
-  const match = /^pal task plan --drop ((?:[1-9]\d* ?)+)$/.exec(store.ownerRequestText(request).trim());
+  const match = /^heya task plan --drop ((?:[1-9]\d* ?)+)$/.exec(store.ownerRequestText(request).trim());
   if (!match) return;
   const authorized = new Set(match[1].trim().split(/ +/).map(Number));
   const steps = taskPlanState(store.db, id)?.steps ?? [];

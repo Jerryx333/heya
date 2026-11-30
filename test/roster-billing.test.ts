@@ -18,7 +18,7 @@ test('account kinds map to subscription or metered; tools and unknown kinds say 
 });
 
 test('roster sources carry billing from their account', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-billing-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-billing-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const roster = buildRoster(store, { accounts: {
     sub: { kind: 'claude', label: 'Claude 订阅' },
@@ -32,7 +32,7 @@ test('roster sources carry billing from their account', t => {
 // The live shape: a catalog config's /app/ais goes through activeRoster, not buildRoster.
 test('catalog roster sources carry billing: the credential kind first, else the catalog cost', async t => {
   const { activeRoster } = await import('../src/agents/roster.ts');
-  const home = mkdtempSync(join(tmpdir(), 'pal-billing-cat-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-billing-cat-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const model = [{ id: 'm', label: 'M' }];
   const roster = activeRoster(store, { accounts: {

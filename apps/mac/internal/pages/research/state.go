@@ -3,8 +3,8 @@ package research
 import (
 	"context"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 	"strings"
 )
 
@@ -14,14 +14,14 @@ type Host interface {
 	Update(apply func())                                                                         // Background thread, applies on the UI thread.
 	RefreshResearch(context.Context)                                                             // Background thread.
 	StartResearch(context.Context, string) (int64, string)                                       // Background thread.
-	ResearchReport(context.Context, string) (palapi.ResearchReport, string)                      // Background thread.
-	SaveResearch(context.Context, string, string, string, string) (palapi.ResearchSaved, string) // Background thread.
-	DeleteResearch(context.Context, string) (palapi.ResearchTakedown, string)                    // Background thread.
-	PublishResearch(context.Context, string) (palapi.ResearchPublished, string)                  // Background thread.
-	UnpublishResearch(context.Context, string) (palapi.ResearchTakedown, string)                 // Background thread.
+	ResearchReport(context.Context, string) (heyaapi.ResearchReport, string)                      // Background thread.
+	SaveResearch(context.Context, string, string, string, string) (heyaapi.ResearchSaved, string) // Background thread.
+	DeleteResearch(context.Context, string) (heyaapi.ResearchTakedown, string)                    // Background thread.
+	PublishResearch(context.Context, string) (heyaapi.ResearchPublished, string)                  // Background thread.
+	UnpublishResearch(context.Context, string) (heyaapi.ResearchTakedown, string)                 // Background thread.
 	Ask(title, message, detail, yes string) bool                                                 // Background thread, waits for an answer on UI.
 	AskDanger(title, message, detail, yes string) bool                                           // Background thread, waits for an answer on UI.
-	Reports() []palapi.ResearchReport                                                            // UI thread.
+	Reports() []heyaapi.ResearchReport                                                            // UI thread.
 	Confirming() bool                                                                            // UI thread.
 	DisplayText(string) string                                                                   // UI thread.
 	DeferredText(string, map[string]any) string                                                  // UI or background thread.
@@ -42,8 +42,8 @@ type Page struct {
 	// whether the body field opens anew at its first line (researchEditor).
 	researchQuery    string
 	researchOpen     string
-	researchShown    palapi.ResearchReport
-	researchDraft    palapi.ResearchReport
+	researchShown    heyaapi.ResearchReport
+	researchDraft    heyaapi.ResearchReport
 	researchEditing  bool
 	researchLoading  bool
 	researchBusy     string
@@ -75,8 +75,8 @@ func firstLine(text string) string {
 	return line
 }
 
-func (p *Page) Draft() *palapi.ResearchReport { return &p.researchDraft }
-func (p *Page) Shown() palapi.ResearchReport  { return p.researchShown }
+func (p *Page) Draft() *heyaapi.ResearchReport { return &p.researchDraft }
+func (p *Page) Shown() heyaapi.ResearchReport  { return p.researchShown }
 func (p *Page) Editing() bool                 { return p.researchEditing }
 func (p *Page) OpenSlug() string              { return p.researchOpen }
 func (p *Page) PendingTask() int64            { return p.researchTask }

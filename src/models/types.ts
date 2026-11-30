@@ -22,8 +22,8 @@ export type Binding = { selection: Selection; pick: Pick; billing: Billing };
 // What a computer tells the others it runs (GET /api/computer/offers, fetched when ComputerStatus.offerRev changes).
 // localOnly marks a runtime (native-api) that must execute on its own computer.
 // `kind`: the runtime that computer runs it with (claude or codex), so a task it runs is recorded as that and not as
-// the origin's own default kind (2026-11-20: Opus tasks on another Mac showed as codex). Older pals leave it out.
-// `contextWindow`: how much the model reads at once, where a source says so (context-window.ts); older pals leave it out.
+// the origin's own default kind (2026-11-20: Opus tasks on another Mac showed as codex). Older heyas leave it out.
+// `contextWindow`: how much the model reads at once, where a source says so (context-window.ts); older heyas leave it out.
 export type Offer = { selection: Selection; label: string; maker: string | null; billing: Billing; local: boolean; localOnly?: boolean; kind?: 'claude' | 'codex' | 'agy'; contextWindow?: number };
 export const EXACT_FEATURE = 'exact-model-v1';
 // A model Settings → AI → Agent lists on this computer that New task cannot run here: a tool that only takes

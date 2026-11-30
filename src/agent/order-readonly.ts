@@ -10,8 +10,8 @@ type Row = Record<string, unknown>;
 const rowReadOnly = (row: Row | undefined): boolean => row?.force_mode === 'ro' || row?.force_mode === 'text'
   || row?.ro_only === true || row?.require_no_tools === true;
 
-// The shape of pal's usual dispatch: one `aiw <seat> …` written as is, optionally
-// followed by one `| tail …` and aiw's own `2>&1` (pal pipes its output through
+// The shape of heya's usual dispatch: one `aiw <seat> …` written as is, optionally
+// followed by one `| tail …` and aiw's own `2>&1` (heya pipes its output through
 // tail). Quoted punctuation is data. Everything else — a list, background, a
 // subshell, a command substitution, a pipe into another program, a redirection
 // that writes a file — is a write dispatch.

@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Tokens } from './usage.ts';
 
-// What a task's tokens would cost at the providers' list prices (). pal runs on
+// What a task's tokens would cost at the providers' list prices (). heya runs on
 // subscriptions, so this is not money paid: it answers "what would this need have cost on the API".
 // USD per million tokens, standard tier, read 2026-11-09:
 // - Claude: the claude-api skill's model table (Opus 5.5 $4 / $20, cache read $0.20). Claude Code writes the

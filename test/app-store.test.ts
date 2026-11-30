@@ -12,19 +12,19 @@ const DAY = 86_400_000;
 const outlets = { ownerUserId: OWNER, homeChannelId: HOME };
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-store-'));
-  const path = join(home, 'pal.db');
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-store-'));
+  const path = join(home, 'heya.db');
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   let store = new Store(path);
   t.after(() => {
     store.close();
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   });
   return { home, path, get store() { return store; }, reopen() { store.close(); store = new Store(path); return store; } };
 }
-const session = (store: Store, logical = 'main', name = 'pal-main', now = 10) => store.createAgentSession({ logical, kind: 'claude',
+const session = (store: Store, logical = 'main', name = 'heya-main', now = 10) => store.createAgentSession({ logical, kind: 'claude',
   agentName: name, cwd: '/tmp/agent', tokenHash: hashAgentToken(generateAgentToken()) }, now);
 const events = (store: Store) => store.eventsAfter(0, 1000);
 const brief = (event: ConversationEvent) => [event.kind, event.outlet, event.requestId, event.text, event.data];
@@ -109,13 +109,13 @@ test('conversation events: an owner message is recorded as it arrives, by the ru
 
 test('conversation events: a new main session is recorded; tasks and failed creations are not', t => {
   const { store } = fixture(t);
-  const first = session(store, 'main', 'pal-main-a', 5);
+  const first = session(store, 'main', 'heya-main-a', 5);
   store.setEventOutlets({ ownerUserId: OWNER });
-  assert.throws(() => session(store, 'main', 'pal-main-b'), /UNIQUE/);
+  assert.throws(() => session(store, 'main', 'heya-main-b'), /UNIQUE/);
   assert.deepEqual(events(store), []);
   store.setAgentSessionStatus(first.id, 'ended', 20);
-  const second = session(store, 'main', 'pal-main-c', 30);
-  session(store, 'task:1', 'pal-task-a', 40);
+  const second = session(store, 'main', 'heya-main-c', 30);
+  session(store, 'task:1', 'heya-task-a', 40);
   assert.deepEqual(events(store).map(event => ({ ...event })), [
     { id: 1, kind: 'session', outlet: '', requestId: null, text: '', data: null, createdAt: 30 },
   ]);
@@ -135,7 +135,7 @@ test('conversation events: outbound messages on owner outlets with their type, w
   store.transitionAgentRequests(['discord:r1'], 'sending', { batchId: 'b1', sessionRow: row.id }, 20);
   assert.equal(store.enqueueAgentReply('stop:1', { to: OWNER, content: long, replyTo: 'r1', chunk: 0, chunks: 1 }, ['discord:r1'], 30), true);
   assert.equal(store.db.prepare("SELECT count(*) AS n FROM outbox WHERE sourceReplyId='stop:1'").get()!.n, 3);
-  // A turn that ended without a reply closes with pal's notice.
+  // A turn that ended without a reply closes with heya's notice.
   store.transitionAgentRequests(['discord:r2'], 'sending', { batchId: 'b2', sessionRow: row.id }, 40);
   store.enqueueAgentReply('failure:1', { to: OWNER, content: 'API 出错', replyTo: 'r2', chunk: 0, chunks: 1 }, ['discord:r2'], 50, 'uncertain');
   store.enqueue('agent-notice:rotated', { to: `channel:${HOME}`, content: '换了新会话', replyTo: 'agent-notice:rotated', chunk: 0, chunks: 1 });
@@ -163,7 +163,7 @@ test('conversation events: outbound messages on owner outlets with their type, w
   assert.equal(out[0].createdAt, 30);
   const approvalRow = store.db.prepare('SELECT content FROM outbox WHERE approvalId IS NOT NULL').get()!;
   assert.equal(out[3].text, String(approvalRow.content));
-  assert.match(out[4].text, /^pal 提问：选哪个？/);
+  assert.match(out[4].text, /^heya 提问：选哪个？/);
   assert.equal(out[6].text, '截图说明');
   assert.ok(key(store).filter(item => item.startsWith('out:')).every(item =>
     store.db.prepare('SELECT 1 FROM outbox WHERE sourceReplyId=?').get(item.slice(4)) !== undefined), 'the key names the outbox source');
@@ -256,7 +256,7 @@ test('app pairing: after cleanup a new pairing gets a new ID and finds only the 
   store.cleanup(now + 300_000 + DAY + 1, '2026-10-23');
   assert.equal(store.appPairing(first), undefined);
   assert.deepEqual([store.appDevice('old')!.status, store.appDevice('old')!.pairingId], ['pending', first]);
-  // `pal app pair` again.
+  // `heya app pair` again.
   const at = now + 2 * DAY, second = store.createAppPairing(appCodeHash('second code'), at + 300_000, at);
   assert.ok(second > first, 'the cleaned-up ID is not used again');
   assert.equal(store.appPairingDevice(second), undefined, 'nothing claimed yet');
@@ -325,7 +325,7 @@ test('decision lookup chooses latest item/all key including interruption and exc
   assert.equal(store.answerAppQuestion(question.id, 0, { text: 'yes' }, question.createdAt), true);
   assert.deepEqual(store.appDecisionText('question', question.id, 0), { text: '✅ 已回答：yes' });
   store.interruptAgentTurn({ requestId: 'interrupt-latest', logical: 'main', destination: 'app', replyTo: 'interrupt-latest', content: 'next' }, 'old', question.createdAt);
-  assert.deepEqual(store.appDecisionText('question', question.id, 0), { text: '这轮已经结束，现在回答会作为新消息发给 pal' });
+  assert.deepEqual(store.appDecisionText('question', question.id, 0), { text: '这轮已经结束，现在回答会作为新消息发给 heya' });
   assert.deepEqual(store.appDecisionText('question', '0'.repeat(32), 0), {});
 });
 

@@ -7,10 +7,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // 老板,: a task's subtasks are a board at the right of its
@@ -39,7 +39,7 @@ type boardCounts struct {
 	you, running, waiting, done int
 }
 
-func boardCountsOf(children []palapi.TaskChild) boardCounts {
+func boardCountsOf(children []heyaapi.TaskChild) boardCounts {
 	var c boardCounts
 	for _, child := range children {
 		switch boardLane(child) {
@@ -58,7 +58,7 @@ func boardCountsOf(children []palapi.TaskChild) boardCounts {
 
 // boardLane groups a child in one of the four fixed lanes: a closed child is
 // finished, so it is in 做完了.
-func boardLane(child palapi.TaskChild) string {
+func boardLane(child heyaapi.TaskChild) string {
 	switch child.Column {
 	case "you", "running", "waiting":
 		return child.Column
@@ -82,7 +82,7 @@ func boardGroupName(lane string) string {
 // says something (a card, an error, stuck, a question), else its lane. A child
 // that asks its parent first  waits in 在等别的, but its card still
 // says 在问主任务; other children there say the group's name.
-func boardState(child palapi.TaskChild) string {
+func boardState(child heyaapi.TaskChild) string {
 	switch boardLane(child) {
 	case "you":
 		switch child.Reason {
@@ -114,7 +114,7 @@ func boardState(child palapi.TaskChild) string {
 // one whose header button or fold line the owner just clicked, in memory for
 // this run. Entering any task starts shut, and switching tasks or restarting
 // Heya shuts it again.
-func (a *App) taskBoardShown(id int64, children []palapi.TaskChild) bool {
+func (a *App) taskBoardShown(id int64, children []heyaapi.TaskChild) bool {
 	return len(children) > 0 && a.boardOpenTask == id
 }
 
@@ -132,7 +132,7 @@ func (a *App) setTaskBoard(id int64, open bool) {
 // elsewhere, once the page has its children: a finished child
 // would otherwise stay folded away. It also drops a previous task's open board
 // when the page switches to another task, so that task starts shut again (// 「默认不要再右边展示」).
-func (a *App) revealChildBoard(id int64, children []palapi.TaskChild) {
+func (a *App) revealChildBoard(id int64, children []heyaapi.TaskChild) {
 	if a.boardOpenTask != 0 && a.boardOpenTask != id {
 		a.boardOpenTask = 0
 	}
@@ -161,7 +161,7 @@ func (a *App) revealChildBoard(id int64, children []palapi.TaskChild) {
 //): a new card stays in the conversation.
 func (a *App) taskPageAndBoard(c *ui.Context, snapshot appstate.Snapshot) {
 	id := a.selectedTask()
-	var children []palapi.TaskChild
+	var children []heyaapi.TaskChild
 	if detail := snapshot.Task; detail != nil && detail.Task.ID == id {
 		children = detail.Task.Children
 	}
@@ -178,7 +178,7 @@ func (a *App) taskPageAndBoard(c *ui.Context, snapshot appstate.Snapshot) {
 
 // boardHeaderButton is the way back to a shut board, next to 关闭:
 // how many children, and how many of them wait on the owner.
-func (a *App) boardHeaderButton(c *ui.Context, id int64, task palapi.Task, board bool) {
+func (a *App) boardHeaderButton(c *ui.Context, id int64, task heyaapi.Task, board bool) {
 	if board || len(task.Children) == 0 {
 		return
 	}
@@ -196,7 +196,7 @@ func (a *App) boardHeaderButton(c *ui.Context, id int64, task palapi.Task, board
 
 // boardRowCounts ends a listed parent's row with its children's bar and
 // 做完/总数; a task without children has neither.
-func (a *App) boardRowCounts(c *ui.Context, task palapi.Task, p kit.Palette) {
+func (a *App) boardRowCounts(c *ui.Context, task heyaapi.Task, p kit.Palette) {
 	counts := task.ChildCounts
 	if counts == nil || counts.Total <= 0 {
 		return
@@ -209,7 +209,7 @@ func (a *App) boardRowCounts(c *ui.Context, task palapi.Task, p kit.Palette) {
 
 // boardFoldLineIfShut is the one line over the box while the board is shut
 //: the way back, with how many subtask cards wait in the conversation.
-func (a *App) boardFoldLineIfShut(c *ui.Context, id int64, children []palapi.TaskChild, waiting int, p kit.Palette) {
+func (a *App) boardFoldLineIfShut(c *ui.Context, id int64, children []heyaapi.TaskChild, waiting int, p kit.Palette) {
 	if len(children) == 0 || a.taskBoardShown(id, children) {
 		return
 	}
@@ -218,7 +218,7 @@ func (a *App) boardFoldLineIfShut(c *ui.Context, id int64, children []palapi.Tas
 
 // taskBoard is the panel at the right of a task's page: its title and
 // collapse, the total bar and legend, then the four lanes with their cards.
-func (a *App) taskBoard(c *ui.Context, id int64, children []palapi.TaskChild) {
+func (a *App) taskBoard(c *ui.Context, id int64, children []heyaapi.TaskChild) {
 	p := kit.Colors(c.Theme().Dark)
 	counts := boardCountsOf(children)
 	// A card in 在做 ages while it is read: draw again each minute, as the
@@ -312,8 +312,8 @@ func boardLegend(c *ui.Context, counts boardCounts, p kit.Palette) {
 // boardLane is one of the first three lanes: its heading with the count, then
 // a card per child. An empty lane draws nothing; a child's approval or
 // question card is in the conversation, not here.
-func (a *App) boardLane(c *ui.Context, id int64, lane string, children []palapi.TaskChild, p kit.Palette) {
-	var in []palapi.TaskChild
+func (a *App) boardLane(c *ui.Context, id int64, lane string, children []heyaapi.TaskChild, p kit.Palette) {
+	var in []heyaapi.TaskChild
 	for _, child := range children {
 		if boardLane(child) == lane {
 			in = append(in, child)
@@ -336,8 +336,8 @@ func (a *App) boardLane(c *ui.Context, id int64, lane string, children []palapi.
 
 // boardDoneLane is 做完了, folded to one line until the owner opens it: the
 // lane is the quietest, and its cards are only read sometimes.
-func (a *App) boardDoneLane(c *ui.Context, id int64, children []palapi.TaskChild, p kit.Palette) {
-	var in []palapi.TaskChild
+func (a *App) boardDoneLane(c *ui.Context, id int64, children []heyaapi.TaskChild, p kit.Palette) {
+	var in []heyaapi.TaskChild
 	for _, child := range children {
 		if boardLane(child) == "done" {
 			in = append(in, child)
@@ -380,7 +380,7 @@ func (a *App) boardDoneLane(c *ui.Context, id int64, children []palapi.TaskChild
 // how far its plan got, the computer and how long it has been quiet; a click
 // opens in place what the row used to show (steps, latest report, the whole
 // record). Never its seat.
-func (a *App) boardCard(c *ui.Context, child palapi.TaskChild, p kit.Palette) {
+func (a *App) boardCard(c *ui.Context, child heyaapi.TaskChild, p kit.Palette) {
 	box := ui.Column(c).FillWidth().Gap(6).Padding(10).Radius(kit.RadiusBox).Background(p.Card)
 	if boardLane(child) == "you" {
 		box.Border(1, p.AccentLine)
@@ -461,7 +461,7 @@ func boardPlanBar(c *ui.Context, done, total int, p kit.Palette, accent bool) {
 // boardFoldLine is what the box has over it while the board is shut: one
 // line naming the children, the lanes that have any, and how many cards wait
 // on the owner. A click opens the board.
-func (a *App) boardFoldLine(c *ui.Context, id int64, children []palapi.TaskChild, waiting int, p kit.Palette) {
+func (a *App) boardFoldLine(c *ui.Context, id int64, children []heyaapi.TaskChild, waiting int, p kit.Palette) {
 	counts := boardCountsOf(children)
 	var parts []string
 	for _, lane := range []struct {
@@ -494,7 +494,7 @@ func (a *App) boardFoldLine(c *ui.Context, id int64, children []palapi.TaskChild
 // boardBackground is a 在做 card's line while it left something running
 //: what runs and how long, instead of a quiet age.
 // Only 在做; a task in 在等别的 waits on something else.
-func boardBackground(child palapi.TaskChild, now time.Time) string {
+func boardBackground(child heyaapi.TaskChild, now time.Time) string {
 	if boardLane(child) != "running" || len(child.Background) == 0 {
 		return ""
 	}
@@ -505,9 +505,9 @@ func boardBackground(child palapi.TaskChild, now time.Time) string {
 // boardQuiet is a 在做 card's age in words (: only 在做, not
 // 在等别的): none before 15 minutes, gray 没动静 from there, the accent 卡住
 // from 30, and whole hours once it is an hour or more. A child from an older
-// pal has no time and says nothing. Nothing running:
+// heya has no time and says nothing. Nothing running:
 // background work says what runs instead, and a turn under way is not quiet.
-func boardQuiet(child palapi.TaskChild, now time.Time) (text string, stuck bool) {
+func boardQuiet(child heyaapi.TaskChild, now time.Time) (text string, stuck bool) {
 	if boardLane(child) != "running" || len(child.Background) > 0 || child.Reason == "running" {
 		return "", false
 	}

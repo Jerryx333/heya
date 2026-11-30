@@ -42,7 +42,7 @@ export class RelayLinks {
 
   private now(): number { return this.options.now?.() ?? Date.now(); }
 
-  /** relay.json (pal app relay init) or cloud.json (pal app cloud join/leave) changed: redial that link. */
+  /** relay.json (heya app relay init) or cloud.json (heya app cloud join/leave) changed: redial that link. */
   check(): void {
     if (this.stopped) return;
     const { home, settings, log, webSocket } = this.options;
@@ -54,7 +54,7 @@ export class RelayLinks {
       this.relay = undefined;
       let identity;
       try { identity = relaySeen ? readRelayIdentity(relayPath) : undefined; } catch { identity = undefined; }
-      if (settings.relay && !identity) log('relay: relay.json missing or not in shape; run pal app relay init');
+      if (settings.relay && !identity) log('relay: relay.json missing or not in shape; run heya app relay init');
       if (settings.relay && identity) {
         this.relay = new RelayConnector({ url: settings.relay.url, identity, socketPath: relaySocketPath(home), port: settings.port, name: settings.relay.name, log,
           onReplaced: () => this.replaced('v1'), ...(webSocket ? { webSocket } : {}) });

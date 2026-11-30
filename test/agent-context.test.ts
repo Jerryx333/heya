@@ -13,19 +13,19 @@ import { hashAgentToken } from '../src/agent/token.ts';
 import { rememberSecret } from '../src/security/redact.ts';
 import { Store } from '../src/store/index.ts';
 
-const personalHome = mkdtempSync('/tmp/pal-context-personal-');
+const personalHome = mkdtempSync('/tmp/heya-context-personal-');
 before(() => configurePersonal({}, personalHome));
 after(() => { configurePersonal({}, personalHome); rmSync(personalHome, { recursive: true, force: true }); });
 
-const cli = fileURLToPath(new URL('../bin/pal-hook', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/heya-hook', import.meta.url));
 const SECRET = 'fake-context-secret-7731';
-const config: AgentConfig = { kind: 'claude', herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] }, rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
+const config: AgentConfig = { kind: 'claude', herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] }, rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
 
 function fixture(t: TestContext) {
-  const root = mkdtempSync('/tmp/pal-ctx-');
+  const root = mkdtempSync('/tmp/heya-ctx-');
   const home = join(root, 'home');
   mkdirSync(home);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   let context: { memory?: string; handoff?: string } = {};
   let agent: { pane_id: string; agent_status: 'idle' } | undefined;
@@ -46,11 +46,11 @@ function fixture(t: TestContext) {
   };
   const manager = new AgentSessionManager(deps);
   // Run a hook as Claude would, from this start's settings.
-  function hook(event: string, payload: Record<string, unknown>, token = envs.at(-1)!.PAL_AGENT_TOKEN) {
+  function hook(event: string, payload: Record<string, unknown>, token = envs.at(-1)!.HEYA_AGENT_TOKEN) {
     const session = store.currentAgentSession('main')!;
     const settings = JSON.parse(readFileSync(join(home, 'agent', `claude-settings-${session.id}.json`), 'utf8'));
     const result = spawnSync('/bin/sh', ['-c', settings.hooks[event][0].hooks[0].command], { input: JSON.stringify(payload), encoding: 'utf8',
-      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root, PAL_HOME: home, PAL_AGENT_TOKEN: token } });
+      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root, HEYA_HOME: home, HEYA_AGENT_TOKEN: token } });
     assert.equal(result.status, 0);
     return result.stdout;
   }
@@ -69,7 +69,7 @@ test('context: memory and handoff are labelled reference material; nothing to in
   assert.ok(text.trimEnd().endsWith('还没回邮件'));
 });
 
-test('persona: the owner talks over Discord or the pal App; replies keep to Discord\'s limits', () => {
+test('persona: the owner talks over Discord or the heya App; replies keep to Discord\'s limits', () => {
   const persona = personaText('/repo');
   assert.ok(persona.includes('用户在 Discord 私聊、用户频道或 Heya App 里和你对话。'));
   assert.ok(persona.includes('- 每条用户消息都是用户经 Discord 私聊、用户频道或 Heya App 发来的；'));
@@ -98,7 +98,7 @@ test('persona: work records follow memory and precede the owner instructions', (
   assert.ok(start > persona.indexOf('## 长期记忆'));
   assert.ok(end > start);
   const section = persona.slice(start, end);
-  for (const text of ['/repo/bin/pal todo list --json', '/repo/bin/pal review status --json', '不交给 aiw']) {
+  for (const text of ['/repo/bin/heya todo list --json', '/repo/bin/heya review status --json', '不交给 aiw']) {
     assert.ok(section.includes(text), text);
   }
 });
@@ -108,7 +108,7 @@ test('context: only the main session gets memory; handoffs stay with their logic
   f.store.addCard('preference', '饮品', '喜欢茶');
   // Summaries count only when written by the session that ended last in their logical session.
   const ended = (logical: string, n: number) => {
-    const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: `pal-ended-${n}`, cwd: '/tmp', tokenHash: String(n).repeat(64) }, 1);
+    const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: `heya-ended-${n}`, cwd: '/tmp', tokenHash: String(n).repeat(64) }, 1);
     f.store.setAgentSessionStatus(row.id, 'ended', 1);
     return row.id;
   };
@@ -167,7 +167,7 @@ test('SessionStart: only the current start activates; a stale replay or another 
   assert.equal(f.store.currentAgentSession('main')!.status, 'active');
   // Records without a generation predate generations and never match a counted start.
   f.store.beginAgentStart(session.id);
-  const token = f.envs.at(-1)!.PAL_AGENT_TOKEN;
+  const token = f.envs.at(-1)!.HEYA_AGENT_TOKEN;
   writeFileSync(join(spool, '0-legacy.json'), JSON.stringify({ v: 1, event: 'SessionStart', token, receivedAt: 1, payload: { session_id: 's1', source: 'startup' } }));
   f.ingest();
   assert.equal(f.store.currentAgentSession('main')!.status, 'starting');

@@ -3,26 +3,26 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 type switchesAPI interface {
-	SettingsSwitches(context.Context) (palapi.SettingsSwitches, error)
-	SaveSettingsSwitch(context.Context, palapi.SettingsSwitch, bool) (palapi.SettingsSwitches, error)
+	SettingsSwitches(context.Context) (heyaapi.SettingsSwitches, error)
+	SaveSettingsSwitch(context.Context, heyaapi.SettingsSwitch, bool) (heyaapi.SettingsSwitches, error)
 }
 
-func (s *State) SettingsSwitches(ctx context.Context) (palapi.SettingsSwitches, error) {
+func (s *State) SettingsSwitches(ctx context.Context) (heyaapi.SettingsSwitches, error) {
 	api, ok := s.currentAPI().(switchesAPI)
 	if !ok {
-		return palapi.SettingsSwitches{}, errors.New(locales.SwitchesFailed())
+		return heyaapi.SettingsSwitches{}, errors.New(locales.SwitchesFailed())
 	}
 	return api.SettingsSwitches(ctx)
 }
-func (s *State) SaveSettingsSwitch(ctx context.Context, key palapi.SettingsSwitch, on bool) (palapi.SettingsSwitches, error) {
+func (s *State) SaveSettingsSwitch(ctx context.Context, key heyaapi.SettingsSwitch, on bool) (heyaapi.SettingsSwitches, error) {
 	api, ok := s.currentAPI().(switchesAPI)
 	if !ok {
-		return palapi.SettingsSwitches{}, errors.New(locales.SwitchesFailed())
+		return heyaapi.SettingsSwitches{}, errors.New(locales.SwitchesFailed())
 	}
 	return api.SaveSettingsSwitch(ctx, key, on)
 }

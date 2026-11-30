@@ -49,7 +49,7 @@ test('l10n: the daemon follows a device whose language changes, not every reques
   assert.equal(store.map.get(LANG_KEY), 'zh-Hans');
   noteDeviceLang(store, 'mac', 'fr');
   noteDeviceLang(store, 'mac', undefined);
-  assert.equal(lang(), 'zh-Hans', 'an old App, or a language pal is not written in, changes nothing');
+  assert.equal(lang(), 'zh-Hans', 'an old App, or a language heya is not written in, changes nothing');
   // After a restart: what devices said is read back, so the Mac's unchanged English moves nothing.
   resetLangForTest();
   useStoredLang(store);
@@ -107,18 +107,18 @@ test('l10n s1: task errors and lock notices are English without changing error m
   t.after(() => resetLangForTest()); resetLangForTest('en');
   assert.equal(taskStuck(1, 'authentication_failed'), 'Claude rejected this request (auth error). Usually a one-off: send a message to retry. If it keeps happening, sign in again');
   english(taskErrorText(1, 'authentication_failed'));
-  english(taskErrorText(1, '不确定 pal 收到没有：hello'));
+  english(taskErrorText(1, '不确定 heya 收到没有：hello'));
   english(lockNotice().join('\n'));
   assert.equal(takeoverText({ startedAt: 0, endedAt: 80_000 }), 'You took over this Task’s terminal in Heya for 1 min 20 sec');
   english(takeoverText({ startedAt: 0, endedAt: null }));
 });
 
 test('l10n s1: a real chat command stores an English notice and keeps it after switching', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-l10n-notice-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-l10n-notice-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); resetLangForTest();
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const router = new AgentRouter({ home, store, ownerUserId: 'owner', now: () => 1, log() {},
     herdr: { async prompt() {}, async getAgent() { return undefined; } },
     sessions: { async ensure() { throw new Error('not called'); } } });
@@ -132,7 +132,7 @@ test('l10n s1: a real chat command stores an English notice and keeps it after s
 
 test('l10n s1: account API messages use English, with stable error codes', async t => {
   t.after(() => resetLangForTest()); resetLangForTest('en');
-  const api = new AccountsApi({ palHome: '/unused', repoRoot: '/unused', changed() {}, restarting: () => false, log() {}, now: () => 1 });
+  const api = new AccountsApi({ heyaHome: '/unused', repoRoot: '/unused', changed() {}, restarting: () => false, log() {}, now: () => 1 });
   api.stop();
   let code = 0, data: { error: string; message: string } | undefined;
   await api.handle({ method: 'POST', pathname: '/api/accounts' } as AppRequest, {},
@@ -153,14 +153,14 @@ test('l10n s1: team pick reasons are English; a default lane is told by its mark
 });
 
 test('l10n s1: digest view and push use English, with singular and plural reports', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-l10n-digest-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-l10n-digest-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); resetLangForTest(); });
   resetLangForTest('en');
   const now = () => Date.parse('2026-11-11T13:00:00+07:00');
   const reader = new OwnerSessions({ home, now });
   t.mock.method(reader, 'digestSince', async () => ({ sessions: [], completed: [], unreachable: [] }));
   const digest = new AppDigest({ store, reader, now, timezone: 'Asia/Jakarta', connected: () => false, stopped: () => false, log() {},
-    config: { url: 'https://example.invalid', source: 'pal', recipients: [], digest: ['12:30'] } });
+    config: { url: 'https://example.invalid', source: 'heya', recipients: [], digest: ['12:30'] } });
   assert.equal((await digest.view())!.summary, 'This morning: nothing new'); english((await digest.view())!.summary);
   assert.equal(say().digestReports(1), '1 Heya Task report'); assert.equal(say().digestReports(2), '2 Heya Task reports');
 });
@@ -169,8 +169,8 @@ test('l10n s1: notification payload and Toolkit alert use English, not protocol 
   t.after(() => resetLangForTest()); resetLangForTest('en');
   let payload: { event_type: string; message: { headline: string; summary: string; action: { instruction: string } } } | undefined;
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => { payload = JSON.parse(String(init.body)); return new Response(null, { status: 202 }); });
-  notifyDigest({ url: 'https://example.invalid', source: 'pal', recipients: [] }, { date: '2026-11-27', slot: '12:00', summary: 'One report', now: 1 }, () => {});
-  assert.equal(payload?.event_type, 'pal.digest'); assert.equal(payload?.message.headline, say().pushDigest);
+  notifyDigest({ url: 'https://example.invalid', source: 'heya', recipients: [] }, { date: '2026-11-27', slot: '12:00', summary: 'One report', now: 1 }, () => {});
+  assert.equal(payload?.event_type, 'heya.digest'); assert.equal(payload?.message.headline, say().pushDigest);
   english(payload!.message.summary); english(payload!.message.action.instruction);
   assert.equal(toolkitAlert(['Tool 1 → 2']).title, '1 Toolkit update available'); english(toolkitAlert(['Tool 1 → 2']).body);
 });

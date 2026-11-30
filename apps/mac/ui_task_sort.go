@@ -2,15 +2,15 @@ package main
 
 import (
 	"os"
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The order Running, Done and Closed list in is the owner's to choose (// 「加一个时间的排序选择，作为可选项」): by when a task last
@@ -72,7 +72,7 @@ func (a *App) setTaskSort(sort string) {
 
 // taskListsBefore is the order of Running, Done and Closed: taskBefore, or by
 // start when that is chosen, the number breaking a tie.
-func (a *App) taskListsBefore(x, y palapi.Task) bool {
+func (a *App) taskListsBefore(x, y heyaapi.Task) bool {
 	if a.taskSort != taskSortCreated {
 		return taskBefore(x, y)
 	}

@@ -1,6 +1,6 @@
-// `pal settings | team | ai | dispatch`: Heya's settings from a task or the terminal (// docs/design/app.md「设置都让 AI 能配」). Parsing only: every change goes through the
+// `heya settings | team | ai | dispatch`: Heya's settings from a task or the terminal (// docs/design/app.md「设置都让 AI 能配」). Parsing only: every change goes through the
 // function Heya's own page calls (team/change.ts, team/service.ts, seats/…), straight on
-// pal.db the way `pal seat` does, so the daemon need not be running; the App sees it at
+// heya.db the way `heya seat` does, so the daemon need not be running; the App sees it at
 // once through settings_rev. What needs the owner's nod is the guard's (settings/items.ts
 // danger), not this file's: a command that got here was allowed.
 import { join } from 'node:path';
@@ -24,15 +24,15 @@ import { setSmallModel } from './small-model.ts';
 export type CliIo = { out(line: string): void; err(line: string): void };
 const LANE_WORDS: Record<Lane, string> = { write: '写代码动手', review: '检查', draft: '查资料起草' };
 export const USAGE: Record<string, string> = {
-  settings: 'pal settings [--json]',
-  team: 'pal team guard cross-vendor-review on|off | first write|review|draft <座位> | rules [--json] | rule add <种类> write|review|draft <座位>… | rule set <编号> <座位>… | rule rm <编号>',
-  ai: 'pal ai list [--json] | pause|resume <来源或座位> | model <座位> <模型> [<强度>] | chat <座位> | small-model auto|off|<账号>',
-  dispatch: 'pal dispatch on | off [--for midnight|2h|forever]',
+  settings: 'heya settings [--json]',
+  team: 'heya team guard cross-vendor-review on|off | first write|review|draft <座位> | rules [--json] | rule add <种类> write|review|draft <座位>… | rule set <编号> <座位>… | rule rm <编号>',
+  ai: 'heya ai list [--json] | pause|resume <来源或座位> | model <座位> <模型> [<强度>] | chat <座位> | small-model auto|off|<账号>',
+  dispatch: 'heya dispatch on | off [--for midnight|2h|forever]',
 };
 
 type Context = { config: Config; store: Store; roster: Roster; now: number };
 function open(home: string): Context {
-  const config = readConfig(home), now = Date.now(), store = new Store(join(home, 'pal.db'));
+  const config = readConfig(home), now = Date.now(), store = new Store(join(home, 'heya.db'));
   try {
     initializeTeam(store, config, now);
     return { config, store, roster: currentRoster(store, config.seats), now };
@@ -45,8 +45,8 @@ function source(roster: Roster, word: string) {
 }
 const onOff = (word: string | undefined) => word === 'on' ? true : word === 'off' ? false : undefined;
 // The team's own error codes, said plainly.
-const CODES: Record<string, string> = { 'not-found': '没有这一项（先 pal ai list 或 pal team rules 看名字）', seats: '里面有接不了这类活、或不在名单里的 AI（pal ai list 看能用的）',
-  rule: '规则要写种类和 write|review|draft', revision: '这条刚被改过，重跑一次', 'source-paused': '来源已暂停，先 pal ai resume 来源', pause: '要写一个来源或一个座位',
+const CODES: Record<string, string> = { 'not-found': '没有这一项（先 heya ai list 或 heya team rules 看名字）', seats: '里面有接不了这类活、或不在名单里的 AI（heya ai list 看能用的）',
+  rule: '规则要写种类和 write|review|draft', revision: '这条刚被改过，重跑一次', 'source-paused': '来源已暂停，先 heya ai resume 来源', pause: '要写一个来源或一个座位',
   guard: `底线只有 ${Object.keys(GUARDS).join('、')}` };
 
 export async function settingsCli(home: string, command: 'settings' | 'team' | 'ai' | 'dispatch', args: string[], io: CliIo): Promise<number> {
@@ -65,7 +65,7 @@ export async function settingsCli(home: string, command: 'settings' | 'team' | '
   } catch (error) {
     if (error instanceof AccountError) return fail(error.message);
     const code = error instanceof Error ? error.message : '';
-    if (error instanceof SeatModelError) return fail({ seat: '没有这个座位', 'seat-model': '这个座位的模型不能换', model: '没有这个模型（pal ai list 看可选的）', effort: '没有这个思考强度',
+    if (error instanceof SeatModelError) return fail({ seat: '没有这个座位', 'seat-model': '这个座位的模型不能换', model: '没有这个模型（heya ai list 看可选的）', effort: '没有这个思考强度',
       'aiw-config': '派单配置写不进去', 'model-sync': '模型没同步过去，没换', 'seat-busy': '这个座位正在换，等一下再试' }[error.code]);
     return fail(CODES[code] ?? '没改成');
   } finally { store.close(); }
@@ -89,9 +89,9 @@ function team(context: Context, args: string[], io: CliIo): number | string | 'u
   }
   if (sub === 'first' && rest.length === 2 && LANES.includes(rest[0] as Lane)) {
     const lane = rest[0] as Lane, seat = rest[1]!, fallback = policy(store).fallback, model = roster.models.find(item => item.seat === seat);
-    if (!model || model.paused || model.dispatchable === false || lane === 'write' && !model.canWrite) return `${seat} 现在接不了「${LANE_WORDS[lane]}」的活（pal ai list 看能用的）`;
+    if (!model || model.paused || model.dispatchable === false || lane === 'write' && !model.canWrite) return `${seat} 现在接不了「${LANE_WORDS[lane]}」的活（heya ai list 看能用的）`;
     // Heya's 换一个 writes all three lanes back, so it is only offered when none is empty; the same here.
-    if (LANES.some(other => !fallback[other].length)) return '默认分工没把三类活都排上，改不了单独一类；要某类活固定交给谁，用 pal team rule add，或开底线 pal team guard';
+    if (LANES.some(other => !fallback[other].length)) return '默认分工没把三类活都排上，改不了单独一类；要某类活固定交给谁，用 heya team rule add，或开底线 heya team guard';
     const roles = Object.fromEntries(LANES.map(other => [other, other === lane ? [seat, ...fallback[other].filter(name => name !== seat)].slice(0, 10) : fallback[other]])) as Record<Lane, string[]>;
     changeFallback(store, roles, config.seats && config.aiwConfig ? config.seatRoles : undefined, now); syncTeam(store);
     io.out(`「${LANE_WORDS[lane]}」先交给 ${model.label}（${seat}），其余顺序不变`); return 0;

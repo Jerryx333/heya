@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Reopen on a closed or stopped task's page: no confirmation, as it ends nothing. The task goes
-/// on in its old conversation when pal can; otherwise in a new one, which the line over the box says.
+/// on in its old conversation when heya can; otherwise in a new one, which the line over the box says.
 struct TaskReopenButton: View {
     let model: TaskPanelModel
 

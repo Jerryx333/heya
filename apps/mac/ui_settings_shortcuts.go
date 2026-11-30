@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"strings"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )

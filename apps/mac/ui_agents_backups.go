@@ -6,10 +6,10 @@ import (
 	"slices"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -21,17 +21,17 @@ const mainBackupsSavedFor = 5 * time.Second
 
 // saveAgentBackups writes a lane's backups; main's go as mainBackups, and say for a moment that they were saved
 // (they take effect at once: the order main's backups take over in when main goes down).
-func (a *App) saveAgentBackups(page palapi.AgentsPage, lane string, plan palapi.AgentLane) {
+func (a *App) saveAgentBackups(page heyaapi.AgentsPage, lane string, plan heyaapi.AgentLane) {
 	if lane != "main" {
 		a.saveAgentLane(page, lane, plan)
 		return
 	}
 	backups := plan.Backups
 	if backups == nil {
-		backups = []palapi.AgentPick{}
+		backups = []heyaapi.AgentPick{}
 	}
 	a.mainBackupsSavedAt = a.now()
-	a.saveAgents(palapi.AgentsChange{Rev: page.Rev, MainBackups: &backups})
+	a.saveAgents(heyaapi.AgentsChange{Rev: page.Rev, MainBackups: &backups})
 }
 
 func (a *App) agentBackups(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, lane, title string) {
@@ -71,10 +71,10 @@ func (a *App) agentBackups(c *ui.Context, view appstate.AgentsView, snapshot app
 	}
 	open := a.agentMenu("backup:" + lane)
 	a.addBackupButton(c, locales.AgentsShowBackups(title), open, func() {
-		used := func(pick palapi.AgentPick) bool {
+		used := func(pick heyaapi.AgentPick) bool {
 			return slices.Contains(plan.Backups, pick) || plan.Primary.Pick != nil && *plan.Primary.Pick == pick
 		}
-		a.agentPickSteps(c, *page, snapshot, "backup:"+lane, palapi.AgentPick{}, open, used, view.Busy, func(pick palapi.AgentPick) {
+		a.agentPickSteps(c, *page, snapshot, "backup:"+lane, heyaapi.AgentPick{}, open, used, view.Busy, func(pick heyaapi.AgentPick) {
 			next := plan
 			next.Backups = append(slices.Clone(plan.Backups), pick)
 			a.saveAgentBackups(*page, lane, next)
@@ -104,7 +104,7 @@ func (d *backupDrag) target(count int) int {
 
 // backupOrder is a lane's order as dropped, shown until the page says it back (or a while passes without).
 type backupOrder struct {
-	picks []palapi.AgentPick
+	picks []heyaapi.AgentPick
 	at    time.Time
 }
 
@@ -112,7 +112,7 @@ type backupOrder struct {
 const backupOrderFor = 3 * time.Second
 
 // agentBackupsShown is a lane's backups in the order to show: one just dropped while it is being saved.
-func (a *App) agentBackupsShown(lane string, saved []palapi.AgentPick) []palapi.AgentPick {
+func (a *App) agentBackupsShown(lane string, saved []heyaapi.AgentPick) []heyaapi.AgentPick {
 	order, ok := a.backupOrder[lane]
 	if !ok {
 		return saved
@@ -125,7 +125,7 @@ func (a *App) agentBackupsShown(lane string, saved []palapi.AgentPick) []palapi.
 }
 
 // moveAgentBackup saves the lane with backup from moved to to, showing that order at once.
-func (a *App) moveAgentBackup(page palapi.AgentsPage, lane string, plan palapi.AgentLane, from, to int) {
+func (a *App) moveAgentBackup(page heyaapi.AgentsPage, lane string, plan heyaapi.AgentLane, from, to int) {
 	if from == to || to < 0 || to >= len(plan.Backups) {
 		return
 	}
@@ -143,7 +143,7 @@ func (a *App) moveAgentBackup(page palapi.AgentsPage, lane string, plan palapi.A
 // agentBackupRow is one backup: a grip, its number, its name with what is worth knowing under it, and
 // delete. The row is dragged up or down to reorder;
 // its right-click menu moves it up or down too, for the keyboard and VoiceOver.
-func (a *App) agentBackupRow(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, plan palapi.AgentLane, lane, title string, i int, pick palapi.AgentPick) {
+func (a *App) agentBackupRow(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, plan heyaapi.AgentLane, lane, title string, i int, pick heyaapi.AgentPick) {
 	p, page := kit.Colors(c.Theme().Dark), view.Page
 	count := len(plan.Backups)
 	// A row is its line above (none on the first) and its content, on the group's tint, so it moves as one.
@@ -203,7 +203,7 @@ func (a *App) agentBackupRow(c *ui.Context, view appstate.AgentsView, snapshot a
 }
 
 // agentBackupRowBody is a backup row's content: grip, number, name and notes, delete.
-func (a *App) agentBackupRowBody(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, plan palapi.AgentLane, lane, title string, i, number int, pick palapi.AgentPick) {
+func (a *App) agentBackupRowBody(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, plan heyaapi.AgentLane, lane, title string, i, number int, pick heyaapi.AgentPick) {
 	p, page, count := kit.Colors(c.Theme().Dark), view.Page, len(plan.Backups)
 	{
 		grip := p.Ink3.Alpha(0.55)

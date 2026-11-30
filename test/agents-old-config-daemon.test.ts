@@ -21,12 +21,12 @@ test('daemon: an old config beside the cut-over database is replaced by the last
   const driver = join(home, 'driver.ts');
   writeFileSync(driver, `import { daemon } from ${JSON.stringify(join(process.cwd(), 'src/daemon/index.ts'))};
 import { AppChannel } from ${JSON.stringify(join(process.cwd(), 'src/channels/app/index.ts'))};
-await daemon(process.env.PAL_HOME!, {
+await daemon(process.env.HEYA_HOME!, {
 herdr: () => ({ createWorkspace: async () => ({paneId:'p',workspaceId:'w',terminalId:'t'}), paneTerminal: async () => 't', closeWorkspace: async () => {}, startClaude: async () => ({status:'ready'}), getAgent: async () => undefined, listPanes: async () => [], sendText: async () => {}, sendKeys: async () => {}, readPane: async () => '' }),
 appChannel: options => new AppChannel({...options, config:{...options.config, port:0}})});
 `);
   const run = async () => {
-    const child = spawn(process.execPath, [driver], { env: { ...process.env, HOME: home, PAL_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [driver], { env: { ...process.env, HOME: home, HEYA_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
     let logs = ''; child.stdout.on('data', b => { logs += b; }); child.stderr.on('data', b => { logs += b; });
     const exited = new Promise(resolve => child.once('exit', resolve));
     t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); });
@@ -44,7 +44,7 @@ appChannel: options => new AppChannel({...options, config:{...options.config, po
   const aside = readdirSync(home).filter(name => name.startsWith('config.json.before-agents-restore-'));
   assert.equal(aside.length, 1);
   assert.equal(readFileSync(join(home, aside[0]!), 'utf8'), legacy);
-  const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
-  try { assert.equal(db.prepare("SELECT count(*) AS n FROM local_alerts WHERE key='pal-config-restored'").get()!.n, 1); } finally { db.close(); }
+  const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
+  try { assert.equal(db.prepare("SELECT count(*) AS n FROM local_alerts WHERE key='heya-config-restored'").get()!.n, 1); } finally { db.close(); }
   assert.ok(existsSync(join(home, aside[0]!)));
 });

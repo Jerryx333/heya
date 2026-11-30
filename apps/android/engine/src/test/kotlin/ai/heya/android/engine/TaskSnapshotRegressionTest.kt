@@ -6,11 +6,11 @@ import kotlinx.coroutines.*
 import kotlin.test.*
 
 class TaskSnapshotRegressionTest {
-    private fun snapshot() = json(javaClass.getResourceAsStream("/home/pal-tasks-snapshot.json")!!.readBytes())
+    private fun snapshot() = json(javaClass.getResourceAsStream("/home/heya-tasks-snapshot.json")!!.readBytes())
     private fun sample() = snapshot().list("tasks").single().obj()
     private fun event(data: Map<String, Any?>) = SseEvent("tasks", Json.encode(data).toString(Charsets.UTF_8), null)
 
-    @Test fun realPalSampleAlreadyParsesAndNeedsProjectionMustKeepItsTitle() {
+    @Test fun realHeyaSampleAlreadyParsesAndNeedsProjectionMustKeepItsTitle() {
         val task = BusinessCodec.task(sample())
         assertEquals("任务", task.title)
         assertEquals(TaskColumn.DONE, task.column)

@@ -3,9 +3,9 @@ package appstate
 import (
 	"context"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The Heya cloud account (heya-relay docs/design/cloud-account.md §2.3,
@@ -13,11 +13,11 @@ import (
 // this Mac, and Heya asks.
 
 type cloudAPI interface {
-	CloudPending(ctx context.Context) ([]palapi.CloudPending, error)
+	CloudPending(ctx context.Context) ([]heyaapi.CloudPending, error)
 	CloudAllow(ctx context.Context, device string, accept bool) error
 }
 
-// ErrNotConnected: Heya is not paired with pal right now.
+// ErrNotConnected: Heya is not paired with heya right now.
 var ErrNotConnected error = notConnectedError{}
 
 type notConnectedError struct{}
@@ -32,9 +32,9 @@ func (s *State) cloud() (cloudAPI, error) {
 	return api, nil
 }
 
-// CloudPending lists the account's devices waiting to use this Mac. A pal
+// CloudPending lists the account's devices waiting to use this Mac. A heya
 // not in a cloud account answers not-found.
-func (s *State) CloudPending(ctx context.Context) ([]palapi.CloudPending, error) {
+func (s *State) CloudPending(ctx context.Context) ([]heyaapi.CloudPending, error) {
 	api, err := s.cloud()
 	if err != nil {
 		return nil, err
@@ -51,6 +51,6 @@ func (s *State) CloudAllow(ctx context.Context, device string, accept bool) erro
 	return api.CloudAllow(ctx, device, accept)
 }
 
-// IsNotFound reports whether pal answered 404: no such thing, or a pal
+// IsNotFound reports whether heya answered 404: no such thing, or a heya
 // from before it.
 func IsNotFound(err error) bool { return code(err) == "not-found" }

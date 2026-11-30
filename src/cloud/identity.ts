@@ -1,5 +1,5 @@
-// This pal on the Heya cloud account (heya-relay docs/design/cloud-account.md
-// §2.3): $PAL_HOME/cloud.json, 0600. The cloud layer is on when the file is
+// This heya on the Heya cloud account (heya-relay docs/design/cloud-account.md
+// §2.3): $HEYA_HOME/cloud.json, 0600. The cloud layer is on when the file is
 // there; config.json does not change. The standby sync carries the file, so a
 // standby Mac is the same host and the phones need no change.
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
@@ -14,7 +14,7 @@ export type CloudIdentity = {
   deviceKey: string;  // P-256 private key, PKCS#8 DER, standard base64
   hostKey: string;    // X25519 private key, raw 32 bytes, standard base64 (as in relay.json)
   nodes: CloudNode[]; // dialled all at once; the first answers the CLI
-  trusted?: string;   // the Heya Mac that brought this pal in (`--trust`): its key is active at once
+  trusted?: string;   // the Heya Mac that brought this heya in (`--trust`): its key is active at once
   replaceRosterAccess?: boolean; // finish retiring the old local grants if interrupted during publication
   quietFirstRoster?: boolean; // Windows desktop sign-in establishes the first roster as a baseline
   revoked?: boolean;  // this Mac was kicked from the account
@@ -30,7 +30,7 @@ export function readCloudIdentity(path: string): CloudIdentity | undefined {
     && Array.isArray(v.nodes) && v.nodes.length > 0 && v.nodes.every(n => n && typeof n.id === 'string' && NODE_URL.test(n.api) && NODE_URL.test(n.ws))
     && (v.trusted === undefined || typeof v.trusted === 'string');
   if (!ok) throw new Error('cloud.json is not in shape');
-  // The keys must be keys (codex-sol 评审 pal 侧): a P-256 private key and an X25519 one.
+  // The keys must be keys (codex-sol 评审 heya 侧): a P-256 private key and an X25519 one.
   try {
     const p256 = privateKey(v.deviceKey!);
     if (p256.asymmetricKeyType !== 'ec' || p256.asymmetricKeyDetails?.namedCurve !== 'prime256v1') throw new Error('not P-256');

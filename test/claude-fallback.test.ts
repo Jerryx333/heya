@@ -14,7 +14,7 @@ import { doctor, EMPTY_MANIFEST, type Machine } from '../src/setup/index.ts';
 import { Store, taskLogical, type AgentSession } from '../src/store/index.ts';
 import { submitted, withoutMarker } from './delivery-fixtures.ts';
 
-// Claude logged out or out of quota. pal's turn goes to the fallback seat,
+// Claude logged out or out of quota. heya's turn goes to the fallback seat,
 // Heya shows a red bar, and once Claude answers again everything goes back.
 const OWNER = 'owner', HOME = 'home-channel', HOUR = 3_600_000;
 const seats: SeatTable = {
@@ -30,9 +30,9 @@ const BAD_TOKEN_RESULT = '{"type":"result","subtype":"success","is_error":true,"
 // Main's backups: the router takes the first that can answer.
 function fixture(t: TestContext, options: { backups?: string[]; main?: string; claudeApi?: boolean } = { backups: ['codex'] }) {
   let backups = options.backups ?? [];
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-fallback-')));
-  const previousHome = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-fallback-')));
+  const previousHome = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   let clock = 10 * HOUR, serial = 0, probe: ProbeResult = 'auth', stamp = 1;
   // A logged-out Claude sits on its login prompt (hc reports it blocked).
   let agentStatus: 'idle' | 'blocked' = 'idle';
@@ -40,7 +40,7 @@ function fixture(t: TestContext, options: { backups?: string[]; main?: string; c
   const prompts: { agent: string; text: string }[] = [], ended: number[] = [], probes: number[] = [], restarted: number[] = [];
   const start = (logical: string, seat: string | null, kind: 'claude' | 'codex') => {
     const token = generateAgentToken();
-    const row = store.createAgentSession({ logical, seat, kind, agentName: `pal-${logical.replace(':', '-')}-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, clock);
+    const row = store.createAgentSession({ logical, seat, kind, agentName: `heya-${logical.replace(':', '-')}-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, clock);
     store.updateAgentSessionIds(row.id, { sessionId: `session-${serial}`, paneId: 'pane', workspaceId: `ws-${serial}` });
     store.setAgentSessionStatus(row.id, 'active', clock);
     tokens.set(row.id, token);
@@ -70,7 +70,7 @@ function fixture(t: TestContext, options: { backups?: string[]; main?: string; c
       async restart(session: AgentSession) { restarted.push(session.id); return true; },
     } });
   t.after(async () => { router.close(); await router.drain(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
+    if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
   const spool = join(home, 'agent', 'spool');
   const hook = (logical: string, event: string, payload: Record<string, unknown>) => {
     const session = store.currentAgentSession(logical)!;
@@ -86,7 +86,7 @@ function fixture(t: TestContext, options: { backups?: string[]; main?: string; c
       v: 1, event, token: tokens.get(session.id), receivedAt: clock, payload: { session_id: session.sessionId, ...payload } }), { mode: 0o600 });
     router.ingest();
   };
-  // What the agent submitted: by default the batch alone, else what pal typed (a rebrief in front).
+  // What the agent submitted: by default the batch alone, else what heya typed (a rebrief in front).
   const confirm = (logical: string, id: string, prompt = store.inFlightAgentRequests(logical).map(request => request.content).join('\n\n')) =>
     hook(logical, 'UserPromptSubmit', { prompt: submitted(store, logical, prompt), prompt_id: id });
   const task = (seat = 'claude-opus') => store.createAgentTask({ seat, title: '修登录页', cwd: home, kind: 'claude', model: 'claude-opus-5-5', effort: 'low', outlet: `channel:${HOME}` },
@@ -139,7 +139,7 @@ test('claude fallback: a task that lost the login goes on on the fallback seat, 
   assert.deepEqual([fallback.kind, fallback.seat], ['codex', 'codex']);
   const told = f.prompts.filter(prompt => prompt.agent === fallback.agentName);
   assert.equal(told.length, 1);
-  assert.match(told[0]!.text, /^\[pal 换了会话\] Claude 登录失效或额度用完，pal 把任务 #1 临时换到备用模型/);
+  assert.match(told[0]!.text, /^\[heya 换了会话\] Claude 登录失效或额度用完，heya 把任务 #1 临时换到备用模型/);
   assert.match(withoutMarker(told[0]!.text), /\] 这是[^\n]*\n\n把登录页改好\n/);
   // What it submitted, rebrief and all, is this batch.
   f.confirm(taskLogical(one.id), 'a2', told[0]!.text);
@@ -171,7 +171,7 @@ test('claude fallback: a task that lost the login goes on on the fallback seat, 
   await f.pump();
   const back = f.store.currentAgentSession(taskLogical(one.id))!;
   assert.deepEqual([back.kind, back.seat], ['claude', 'claude-opus']);
-  assert.match(f.prompts.at(-1)!.text, /^\[pal 换了会话\] Claude 恢复了，pal 把任务 #1 从备用模型换回原来的模型/);
+  assert.match(f.prompts.at(-1)!.text, /^\[heya 换了会话\] Claude 恢复了，heya 把任务 #1 从备用模型换回原来的模型/);
   // Claude's own reply says nothing of a fallback.
   f.confirm(taskLogical(one.id), 'a3', f.prompts.at(-1)!.text);
   f.hook(taskLogical(one.id), 'Stop', { last_assistant_message: '看过了。', prompt_id: 'a3' });
@@ -196,7 +196,7 @@ test('claude fallback: the main session out of quota rotates to the fallback sea
   const codex = f.store.currentAgentSession('main')!;
   assert.deepEqual([codex.kind, codex.seat], ['codex', 'codex']);
   // Claude was never asked for a handoff; the owner's words went to the fallback seat.
-  assert.ok(!f.prompts.some(prompt => prompt.text.startsWith('[pal 交接]')));
+  assert.ok(!f.prompts.some(prompt => prompt.text.startsWith('[heya 交接]')));
   assert.match(withoutMarker(f.prompts.at(-1)!.text), /今天天气怎么样$/);
   assert.equal(f.prompts.at(-1)!.agent, codex.agentName);
   f.confirm('main', 'p2');
@@ -216,7 +216,7 @@ test('claude fallback: the main session out of quota rotates to the fallback sea
   assert.equal(f.store.claudeAlert(), undefined);
   // The fallback seat writes the handoff, and the next session is Claude again.
   assert.deepEqual([f.store.agentSession(codex.id)!.pendingSeat, f.store.agentSession(codex.id)!.pendingAction], ['claude-opus', 'new']);
-  assert.ok(f.prompts.at(-1)!.text.startsWith('[pal 交接]'));
+  assert.ok(f.prompts.at(-1)!.text.startsWith('[heya 交接]'));
   assert.equal(f.prompts.at(-1)!.agent, codex.agentName);
 });
 
@@ -268,33 +268,33 @@ test('claude fallback: without a fallback seat the turn ends uncertain as before
 });
 
 test('claude token: stored through security -i, never in an argument or the output; doctor counts its days', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-token-'));
-  // Only the owner, in a terminal: never a session pal started.
-  const agentToken = process.env.PAL_AGENT_TOKEN;
-  t.after(() => { rmSync(home, { recursive: true, force: true }); if (agentToken === undefined) delete process.env.PAL_AGENT_TOKEN; else process.env.PAL_AGENT_TOKEN = agentToken; });
-  process.env.PAL_AGENT_TOKEN = 'a'.repeat(64);
+  const home = mkdtempSync(join(tmpdir(), 'heya-token-'));
+  // Only the owner, in a terminal: never a session heya started.
+  const agentToken = process.env.HEYA_AGENT_TOKEN;
+  t.after(() => { rmSync(home, { recursive: true, force: true }); if (agentToken === undefined) delete process.env.HEYA_AGENT_TOKEN; else process.env.HEYA_AGENT_TOKEN = agentToken; });
+  process.env.HEYA_AGENT_TOKEN = 'a'.repeat(64);
   const SECRET = `sk-ant-oat01-${'x'.repeat(40)}`;
   const calls: { argv: string[]; input?: string }[] = [], out: string[] = [];
   const run: Machine['run'] = (argv, options = {}) => { calls.push({ argv, ...(options.input === undefined ? {} : { input: options.input }) }); return { status: 0, stdout: '' }; };
   const io = (token: string) => ({ read: async () => token, out: (line: string) => { out.push(line); }, err: (line: string) => { out.push(line); }, now: () => new Date(2026, 10, 4, 12).getTime() });
-  writeFileSync(join(home, 'config.json'), JSON.stringify({ agent: { kind: 'claude', runtime: 'hc', claudeTokenCommand: ['/usr/bin/security', 'find-generic-password', '-s', 'pal-claude-oauth', '-w'] } }));
+  writeFileSync(join(home, 'config.json'), JSON.stringify({ agent: { kind: 'claude', runtime: 'hc', claudeTokenCommand: ['/usr/bin/security', 'find-generic-password', '-s', 'heya-claude-oauth', '-w'] } }));
   assert.equal(await claudeTokenCli(home, ['set'], io(SECRET), { run, user: 'at' }), 1);
-  delete process.env.PAL_AGENT_TOKEN;
+  delete process.env.HEYA_AGENT_TOKEN;
   // No keychain item in the config: nothing is written.
   writeFileSync(join(home, 'config.json'), JSON.stringify({ agent: { kind: 'claude', runtime: 'hc' } }));
   assert.equal(await claudeTokenCli(home, ['set'], io(SECRET), { run, user: 'at' }), 1);
-  writeFileSync(join(home, 'config.json'), JSON.stringify({ agent: { kind: 'claude', runtime: 'hc', claudeTokenCommand: ['/usr/bin/security', 'find-generic-password', '-s', 'pal-claude-oauth', '-w'] } }));
+  writeFileSync(join(home, 'config.json'), JSON.stringify({ agent: { kind: 'claude', runtime: 'hc', claudeTokenCommand: ['/usr/bin/security', 'find-generic-password', '-s', 'heya-claude-oauth', '-w'] } }));
   assert.equal(await claudeTokenCli(home, ['set'], io('not a token'), { run, user: 'at' }), 1);
   assert.equal(calls.length, 0);
   // Pasted as printed: wrapped over two lines.
   assert.equal(await claudeTokenCli(home, ['set'], io(`${SECRET.slice(0, 30)}\n${SECRET.slice(30)}\n`), { run, user: 'at' }), 0);
   assert.deepEqual(calls.map(call => call.argv), [['security', '-i']]);
-  assert.match(calls[0]!.input!, /^add-generic-password -U -a "at" -s "pal-claude-oauth" -T \/usr\/bin\/security -w "sk-ant-oat01-x+"\n$/);
+  assert.match(calls[0]!.input!, /^add-generic-password -U -a "at" -s "heya-claude-oauth" -T \/usr\/bin\/security -w "sk-ant-oat01-x+"\n$/);
   assert.deepEqual(readTokenRecord(home), { expires: '2027-11-04', setAt: new Date(2026, 10, 4, 12).getTime() });
   assert.ok(!out.join('\n').includes(SECRET) && !readFileSync(join(home, 'claude-token.json'), 'utf8').includes(SECRET));
   assert.equal(tokenDaysLeft(readTokenRecord(home)!, new Date(2027, 9, 21, 23).getTime()), 14);
 
-  const m = (now: Date): Machine => ({ home, palHome: home, manifest: EMPTY_MANIFEST, run: () => ({ status: 0, stdout: '' }), uid: 1, user: 'at', now: now.getTime() });
+  const m = (now: Date): Machine => ({ home, heyaHome: home, manifest: EMPTY_MANIFEST, run: () => ({ status: 0, stdout: '' }), uid: 1, user: 'at', now: now.getTime() });
   const check = (now: Date) => doctor(m(now)).find(item => item.name.startsWith('Claude 令牌'))!;
   assert.deepEqual([check(new Date(2026, 10, 5)).name, check(new Date(2026, 10, 5)).ok], ['Claude 令牌还剩 364 天（2027-11-04 到期）', true]);
   assert.deepEqual([check(new Date(2027, 9, 21)).ok, check(new Date(2027, 9, 20)).ok], [false, true]);
@@ -358,7 +358,7 @@ test('claude fallback: with the main session on a relay, a task on the Claude si
   assert.equal(f.store.agentTask(claudeTask.id)!.seat, 'codex');
 });
 
-test('claude fallback: /new and /seat sent while pal is on its way to the fallback seat leave that move alone', async t => {
+test('claude fallback: /new and /seat sent while heya is on its way to the fallback seat leave that move alone', async t => {
   const f = fixture(t);
   f.owner('m1', '你好');
   await f.pump();
@@ -376,5 +376,5 @@ test('claude fallback: /new and /seat sent while pal is on its way to the fallba
   await f.pump();
   // No handoff prompt went to the Claude that cannot answer; the next session is on the fallback seat.
   assert.deepEqual(f.ended, [main.id]);
-  assert.ok(!f.prompts.some(prompt => prompt.text.startsWith('[pal 交接]')));
+  assert.ok(!f.prompts.some(prompt => prompt.text.startsWith('[heya 交接]')));
 });

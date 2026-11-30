@@ -35,7 +35,7 @@ const agents = {
 };
 
 function fixture(t: { after(fn: () => void): void }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-pick-label-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-pick-label-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   return { store, config: { accounts: {}, agents } as never };
 }

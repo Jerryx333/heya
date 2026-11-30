@@ -11,7 +11,7 @@ import { doctor, EMPTY_MANIFEST } from '../src/setup/index.ts';
 import { waitFor } from './prelaunch-helpers.ts';
 
 function fixture(t: { after(fn: () => void): void }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-cli-watch-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-cli-watch-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const versions: Partial<Record<CliKind, string>> = { claude: '2.1.308', codex: '0.166.0' };
   const results: Partial<Record<CliKind, CliProbe>> = {};
@@ -65,11 +65,11 @@ test('cli watch: a failed probe alerts, and the alert is a Bark through NotifyHu
   t.after(() => server.close());
   const port = (server.address() as { port: number }).port;
   const lines: string[] = [];
-  notifyCliProbe({ url: `http://127.0.0.1:${port}/v1/events`, recipients: ['owner'], source: 'pal' }, { kind: 'codex', from: '0.166.0', to: '0.167.0', now: 0 }, line => lines.push(line));
+  notifyCliProbe({ url: `http://127.0.0.1:${port}/v1/events`, recipients: ['owner'], source: 'heya' }, { kind: 'codex', from: '0.166.0', to: '0.167.0', now: 0 }, line => lines.push(line));
   await waitFor(() => posts.length === 1, 5000);
   const post = posts[0] as { channels: string[]; event_key: string; message: { headline: string; summary: string } };
   assert.deepEqual(post.channels, ['bark']);
-  assert.equal(post.event_key, 'pal:cli-probe:codex:0.167.0');
+  assert.equal(post.event_key, 'heya:cli-probe:codex:0.167.0');
   assert.equal(post.message.headline, 'Codex 升级后试跑没通过');
   assert.match(post.message.summary, /从 0\.166\.0 升到 0\.167\.0/);
   assert.deepEqual(lines, []);
@@ -105,13 +105,13 @@ test('cli watch: parses bundled Node, Codex and Claude version output', () => {
   assert.equal(parseVersion('2.1.331 (Claude Code)'), '2.1.331');
 });
 
-test('cli watch: pal doctor shows the versions and a failed probe', t => {
+test('cli watch: heya doctor shows the versions and a failed probe', t => {
   const f = fixture(t);
-  const palHome = join(f.home, '.pal');
-  mkdirSync(palHome);
-  writeFileSync(join(palHome, 'cli-versions.json'), JSON.stringify({ claude: { version: '2.1.309', seenAt: 1, probe: 'failed', probedAt: 1, from: '2.1.308' },
+  const heyaHome = join(f.home, '.heya');
+  mkdirSync(heyaHome);
+  writeFileSync(join(heyaHome, 'cli-versions.json'), JSON.stringify({ claude: { version: '2.1.309', seenAt: 1, probe: 'failed', probedAt: 1, from: '2.1.308' },
     codex: { version: '0.166.0', seenAt: 1 } }));
-  const checks = doctor({ home: f.home, palHome, manifest: EMPTY_MANIFEST, run: () => ({ status: 1, stdout: '' }), uid: 501, user: 'me', nodeVersion: '26.0.0', env: {} });
+  const checks = doctor({ home: f.home, heyaHome, manifest: EMPTY_MANIFEST, run: () => ({ status: 1, stdout: '' }), uid: 501, user: 'me', nodeVersion: '26.0.0', env: {} });
   const claude = checks.find(check => check.name.startsWith('Claude Code'))!;
   assert.equal(claude.name, 'Claude Code 2.1.309（从 2.1.308 升级后试跑没通过）');
   assert.equal(claude.ok, false);
@@ -139,13 +139,13 @@ test('cli watch: with agent.cliAlert the Bark is one manual NotifyHub message to
 });
 
 test('cli watch: agent.cliAlert needs an absolute command and recipient keys', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-cli-alert-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-cli-alert-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const write = (cliAlert: unknown) => writeFileSync(join(home, 'config.json'), JSON.stringify({
     discord: { transport: 'file', ownerUserId: '1', inbox: join(home, 'in'), outbox: join(home, 'out') },
     model: { provider: 'faux', responses: ['x'] }, agent: { kind: 'claude', runtime: 'hc', cliAlert } }));
-  write({ command: ['/usr/local/bin/notify-admin', '--actor', 'pal', 'message-send'], recipients: ['person:owner'] });
-  assert.deepEqual(readConfig(home).agent?.cliAlert, { command: ['/usr/local/bin/notify-admin', '--actor', 'pal', 'message-send'], recipients: ['person:owner'] });
+  write({ command: ['/usr/local/bin/notify-admin', '--actor', 'heya', 'message-send'], recipients: ['person:owner'] });
+  assert.deepEqual(readConfig(home).agent?.cliAlert, { command: ['/usr/local/bin/notify-admin', '--actor', 'heya', 'message-send'], recipients: ['person:owner'] });
   for (const bad of [{ command: ['notify-admin'], recipients: ['person:owner'] }, { command: ['/bin/x'], recipients: [] }, { command: ['/bin/x'], recipients: ['a b'] }, { command: ['/bin/x'], recipients: ['a'], extra: 1 }]) {
     write(bad);
     assert.throws(() => readConfig(home), /agent\.cliAlert/);
@@ -156,7 +156,7 @@ test('cli watch: agent.cliAlert needs an absolute command and recipient keys', t
 // the program is quoted into the -c line, so a startup file that clears the
 // positional parameters (`set --`) leaves it running instead of exec'ing nothing.
 test('cli watch: login runs the CLI when a zsh startup file clears the positional parameters', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-cli-watch-zdot-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-cli-watch-zdot-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   writeFileSync(join(home, '.zshrc'), 'set --\n');
   const previous = process.env.SHELL;

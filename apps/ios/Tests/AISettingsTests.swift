@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 @MainActor
 final class AISettingsTests: XCTestCase {

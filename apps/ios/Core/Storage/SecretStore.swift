@@ -15,7 +15,7 @@ struct KeychainError: Error, Equatable {
 /// Generic-password items of this app, readable after the first unlock, never synced or backed up to
 /// another device.
 struct KeychainStore: SecretStore {
-    var service = "pal.app"
+    var service = "heya.app"
 
     private func query(_ account: String) -> [String: Any] {
         [

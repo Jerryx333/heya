@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
 test('model sync changes candidate priority and preserves switches, rejects unknown model', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-model-sync-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-model-sync-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const file = join(home, 'seats.json');
   writeFileSync(file, JSON.stringify({ seats: { buddy: { model: 'one', models: ['one', 'two'], disabled: true, free_guard: true }, other: { model: 'keep' } } }));
   const run = (model: string) => spawnSync('python3', ['-B', 'scripts/sync-seat-model.py', '--config', file], {
@@ -21,7 +21,7 @@ test('model sync changes candidate priority and preserves switches, rejects unkn
 });
 
 test('model sync sends runnable source to remote and changes both candidate lists', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-model-remote-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-model-remote-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(join(home, '.config/aiw'), { recursive: true });
   const local = join(home, 'local.json'), remote = join(home, '.config/aiw/seats.local.json');
   const content = JSON.stringify({ seats: { buddy: { model: 'one', models: ['one', 'two'], disabled: true } } });

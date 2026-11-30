@@ -40,7 +40,7 @@ export function claudeModelOption(id: string): ModelOption | undefined {
   const name = version.family[0]!.toUpperCase() + version.family.slice(1);
   return { id, label: `${name} ${version.major}${/-\d+-\d+$/.test(id) ? `.${version.minor}` : ''}`, efforts: CLAUDE_EFFORTS, defaultEffort: null };
 }
-// What pal knows without asking Claude Code; Claude Code may know newer.
+// What heya knows without asking Claude Code; Claude Code may know newer.
 export const CLAUDE_MODELS: ModelOption[] = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-2', 'claude-haiku-5-5'].map(id => claudeModelOption(id)!);
 // The newest of each family across the lists, in the families' order.
 export function newestClaude(...lists: ModelOption[][]): ModelOption[] {
@@ -249,7 +249,7 @@ export const syncSeatModel = (argv: string[], selection: { name: string; model: 
   child.stdin?.end(JSON.stringify(selection));
 });
 const updating = new Set<string>();
-// Picks update pal.db and aiw for future sessions/tasks; running sessions keep their model.
+// Picks update heya.db and aiw for future sessions/tasks; running sessions keep their model.
 export async function setSeatModel(name: string, model: string, tier: string, deps: SeatModelDeps): Promise<{ model: string; effort: string; aiw: boolean }> {
   if (updating.has(name)) throw new SeatModelError('seat-busy');
   updating.add(name);
@@ -274,7 +274,7 @@ async function saveSeatModel(name: string, model: string, tier: string, deps: Se
     try {
       if (readAiwSeats(deps.aiwConfig).listed.has(name)) { writeAiwSeatKeys(deps.aiwConfig, name, { model, effort: chosen || undefined }); aiw = true; }
     } catch (error) {
-      // Nothing changes when aiw's file cannot take it: pal and aiw stay the same.
+      // Nothing changes when aiw's file cannot take it: heya and aiw stay the same.
       if (error instanceof AiwSeatsError) throw new SeatModelError('aiw-config');
       throw error;
     }

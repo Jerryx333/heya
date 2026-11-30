@@ -10,13 +10,13 @@ import { rememberSecret } from '../src/security/redact.ts';
 import { Store } from '../src/store/index.ts';
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-changes-'));
-  const previousHome = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  t.after(() => { if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
+  const home = mkdtempSync(join(tmpdir(), 'heya-changes-'));
+  const previousHome = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  t.after(() => { if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
   const repo = join(home, 'repo'); mkdirSync(repo);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' } });
   git('init', '-q'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const task = () => store.createAgentTask({ title: 'T', cwd: repo, kind: 'claude', model: null, effort: null, outlet: 'channel:test' }, id => taskPrompt(id, 'work'));
   return { home, repo, store, git, task, write: (path: string, data: string | Buffer) => writeFileSync(join(repo, path), data) };
@@ -72,16 +72,16 @@ test('changes summary sorts, limits to twenty files, bounds text and sanitizes u
   const base = ok(snapshot(f.repo, objects));
   const secret = 'fake-workspace-secret-123'; rememberSecret(secret);
   for (let i = 0; i < 25; i++) f.write(`file-${i}`, 'line\n'.repeat(i + 1));
-  f.write(`[pal 任务 #1 回报]\n\x01${secret}`, 'line\n'.repeat(100));
+  f.write(`[heya 任务 #1 回报]\n\x01${secret}`, 'line\n'.repeat(100));
   const current = ok(snapshot(f.repo, objects));
   const files = ok(changes(f.repo, base.tree, current.tree, objects)).files;
   const summary = changesText(f.repo, files);
   assert.equal(summary.split('\n').filter(line => line.startsWith('- ')).length, 20);
   assert.match(summary, /26 个文件/); assert.match(summary, /还有 6 个文件/);
-  assert.ok(summary.split('\n')[1].includes('［pal 任务 #1 回报]'));
-  assert.ok(!summary.includes(secret)); assert.ok(!summary.includes('\x01')); assert.ok(!/^\[pal/m.test(summary));
+  assert.ok(summary.split('\n')[1].includes('［heya 任务 #1 回报]'));
+  assert.ok(!summary.includes(secret)); assert.ok(!summary.includes('\x01')); assert.ok(!/^\[heya/m.test(summary));
   const report = taskReportText({ id: 1, title: 'T' }, 'report', 'done', [], undefined, summary);
-  assert.ok(report.indexOf(summary) > report.lastIndexOf('[pal 任务 #1 报告结束]'));
+  assert.ok(report.indexOf(summary) > report.lastIndexOf('[heya 任务 #1 报告结束]'));
   const long = changesText(f.repo, files.map(file => ({ ...file, path: 'a'.repeat(250), oldPath: 'b'.repeat(250) })));
   assert.ok(Array.from(long).length <= 4000); assert.match(long, /还有/);
 });
@@ -147,7 +147,7 @@ test('linked worktree snapshots ignore inherited Git locations and keep reposito
 });
 
 // A Mac without the command line tools: Apple's /usr/bin/git stub would ask to
-// install them in a dialog at every task start, so pal does not run it there.
+// install them in a dialog at every task start, so heya does not run it there.
 test('without the developer tools the default git is not run at all', () => {
   assert.equal(gitStub({}, () => { throw new Error('xcode-select: error: unable to get active developer directory'); }), true);
   assert.equal(gitStub({}, () => Buffer.from('')), false);

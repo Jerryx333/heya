@@ -3,14 +3,14 @@ package main
 import (
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 //: a seat switched off in the dispatch switch is greyed 「派单已关」, not 「已暂停」 (// read a switched-off DeepSeek as paused and could not tell why). Only a pause says 已暂停.
 func TestSeatOffNoteTellsSwitchedOffFromPaused(t *testing.T) {
-	snapshot := appstate.Snapshot{SeatStatus: &palapi.SeatStatusResponse{Seats: []palapi.SeatStatus{{Name: "off-seat", Disabled: true}, {Name: "on-seat"}}}}
+	snapshot := appstate.Snapshot{SeatStatus: &heyaapi.SeatStatusResponse{Seats: []heyaapi.SeatStatus{{Name: "off-seat", Disabled: true}, {Name: "on-seat"}}}}
 	if got := seatOffNote(snapshot, "off-seat"); got != locales.TaskModelSeatOff() {
 		t.Fatalf("switched off = %q", got)
 	}
@@ -19,8 +19,8 @@ func TestSeatOffNoteTellsSwitchedOffFromPaused(t *testing.T) {
 	}
 	str := func(s string) *string { return &s }
 	a := &App{}
-	choices := a.seatChoices([]palapi.Seat{{Name: "off-seat", Label: "DeepSeek", Model: str("deepseek-flash"), CanLead: true}},
-		func(palapi.Seat) []palapi.ModelOption { return nil }, func(name string) string { return seatOffNote(snapshot, name) })
+	choices := a.seatChoices([]heyaapi.Seat{{Name: "off-seat", Label: "DeepSeek", Model: str("deepseek-flash"), CanLead: true}},
+		func(heyaapi.Seat) []heyaapi.ModelOption { return nil }, func(name string) string { return seatOffNote(snapshot, name) })
 	row := pickModelRow{choices: choices}
 	if len(choices) != 1 || !choices[0].off || row.offNote() != locales.TaskModelSeatOff() || !shortOff(row.offNote()) {
 		t.Fatalf("menu row = %+v note %q", choices, row.offNote())

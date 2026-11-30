@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type autopilotAPI interface {
 	SetTaskAutopilot(context.Context, int64, bool) error
-	AutopilotReport(context.Context) (*palapi.AutopilotReport, error)
-	CloseAutopilotTasks(context.Context, string, []int64) ([]palapi.AutopilotCloseResult, error)
+	AutopilotReport(context.Context) (*heyaapi.AutopilotReport, error)
+	CloseAutopilotTasks(context.Context, string, []int64) ([]heyaapi.AutopilotCloseResult, error)
 }
 
 func (s *State) SetTaskAutopilot(ctx context.Context, id int64, enabled bool) error {
@@ -26,7 +26,7 @@ func (s *State) SetTaskAutopilot(ctx context.Context, id int64, enabled bool) er
 	return nil
 }
 
-func (s *State) AutopilotReport(ctx context.Context) (*palapi.AutopilotReport, error) {
+func (s *State) AutopilotReport(ctx context.Context) (*heyaapi.AutopilotReport, error) {
 	api, ok := s.currentAPI().(autopilotAPI)
 	if !ok {
 		return nil, errors.New("not connected")
@@ -34,7 +34,7 @@ func (s *State) AutopilotReport(ctx context.Context) (*palapi.AutopilotReport, e
 	return api.AutopilotReport(ctx)
 }
 
-func (s *State) CloseAutopilotTasks(ctx context.Context, date string, ids []int64) ([]palapi.AutopilotCloseResult, error) {
+func (s *State) CloseAutopilotTasks(ctx context.Context, date string, ids []int64) ([]heyaapi.AutopilotCloseResult, error) {
 	api, ok := s.currentAPI().(autopilotAPI)
 	if !ok {
 		return nil, errors.New("not connected")

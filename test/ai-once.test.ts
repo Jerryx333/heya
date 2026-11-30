@@ -10,11 +10,11 @@ import { claudeApiSettings, codexApiConfig } from '../src/agent/api.ts';
 
 const SECRET = 'fake-secret-plugin-674', PROMPT = 'private course text 674';
 function fixture(t: TestContext, code?: string) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-once-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-once-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(join(home, 'bin'));
   // Fake login shell: prints startup noise on stdout like a real profile (a terminal's
-  // OSC 7 cwd escape, a banner), then runs pal's -c script with the same argv.
+  // OSC 7 cwd escape, a banner), then runs heya's -c script with the same argv.
   const shell = join(home, 'shell'); writeFileSync(shell, '#!/bin/sh\nprintf \'\\033]7;file://localhost/x\\033\\\\banner\\n\'\nshift 2\nexec /bin/sh "$@"\n', { mode: 0o700 });
   for (const kind of ['claude', 'codex']) writeFileSync(join(home, 'bin', kind), `#!${process.execPath}
 let prompt = ''; process.stdin.setEncoding('utf8'); process.stdin.on('data', c => prompt += c); process.stdin.on('end', () => {
@@ -22,7 +22,7 @@ ${code ?? `const text = JSON.stringify({ args: process.argv.slice(2), prompt, ho
 console.log(${JSON.stringify(kind)} === 'claude' ? text : JSON.stringify({type:'item.completed', item:{type:'agent_message', text}}));`}
 });\n`, { mode: 0o700 });
   const run = (agent: OnceAgent, timeoutMs = 2000, signal = new AbortController().signal) => aiOnce({ agent, prompt: PROMPT, timeoutMs, signal, cwd: home, shell,
-    env: { HOME: home, PAL_HOME: home, PATH: join(home, 'bin'), CODEX_HOME: join(home, 'codex') } });
+    env: { HOME: home, HEYA_HOME: home, PATH: join(home, 'bin'), CODEX_HOME: join(home, 'codex') } });
   return { run, home };
 }
 for (const kind of ['claude', 'codex'] as const) for (const relay of [false, true]) test(`${kind} generates via stdin, ${relay ? 'with agent.api' : 'subscription'} arguments`, async t => {
@@ -69,14 +69,14 @@ function call(route: AiOnceRoute, extra: Partial<AppRequest> = {}) {
   let status = 0, body: unknown;
   const response = { json: (code: number, data: unknown) => { status = code; body = data; }, error: (code: number, error: string) => { status = code; body = { error }; } } as AppResponse;
   return route.handle({ method: 'POST', path: '/internal/ai/once', pathname: '/internal/ai/once', query: new URLSearchParams(), via: 'local', remoteAddress: '127.0.0.1',
-    headers: { 'x-pal-plugin-token': SECRET }, body: Buffer.from(JSON.stringify({ prompt: PROMPT })), ...extra }, response, new AbortController().signal).then(() => ({ status, body }));
+    headers: { 'x-heya-plugin-token': SECRET }, body: Buffer.from(JSON.stringify({ prompt: PROMPT })), ...extra }, response, new AbortController().signal).then(() => ({ status, body }));
 }
 const auth = (token: unknown) => token === SECRET ? 'notes' : token === 'second-plugin' ? 'other' : undefined;
 test('wrong token, non-local, mapped IPv6 and relay-forwarded requests are refused', async () => {
   let runs = 0;
   const route = new AiOnceRoute({ authenticate: auth, run: async () => { runs++; return 'private output'; } });
-  for (const extra of [{ headers: { 'x-pal-plugin-token': 'wrong' } }, { remoteAddress: '192.168.1.2' }, { remoteAddress: '::ffff:127.0.0.1' },
-    { via: 'proxy' as const, headers: { 'x-pal-plugin-token': SECRET, 'x-forwarded-for': 'heya-relay' } }, { via: 'proxy' as const, headers: { 'x-pal-plugin-token': SECRET, forwarded: 'for=127.0.0.1' } }]) {
+  for (const extra of [{ headers: { 'x-heya-plugin-token': 'wrong' } }, { remoteAddress: '192.168.1.2' }, { remoteAddress: '::ffff:127.0.0.1' },
+    { via: 'proxy' as const, headers: { 'x-heya-plugin-token': SECRET, 'x-forwarded-for': 'heya-relay' } }, { via: 'proxy' as const, headers: { 'x-heya-plugin-token': SECRET, forwarded: 'for=127.0.0.1' } }]) {
     assert.deepEqual(await call(route, extra), { status: 403, body: { error: 'ai-unavailable' } });
   }
   // a headerless forwarder on the main port still lacks the token; the relay socket never qualifies; the local socket does.
@@ -91,12 +91,12 @@ test('one global CLI at a time; hourly limit belongs to plugin identity and expi
   let now = 0, release!: (value: string) => void;
   const route = new AiOnceRoute({ authenticate: auth, now: () => now, run: async () => new Promise(resolve => { release = resolve; }) });
   const first = call(route);
-  assert.equal((await call(route, { headers: { 'x-pal-plugin-token': 'second-plugin' } })).status, 429);
+  assert.equal((await call(route, { headers: { 'x-heya-plugin-token': 'second-plugin' } })).status, 429);
   release('ok'); await first;
   const quota = new AiOnceRoute({ authenticate: auth, now: () => now, run: async () => 'ok' });
   for (let i = 0; i < 60; i++) assert.equal((await call(quota)).status, 200);
   assert.deepEqual(await call(quota), { status: 429, body: { error: 'rate-limited' } });
-  assert.equal((await call(quota, { headers: { 'x-pal-plugin-token': 'second-plugin' } })).status, 200);
+  assert.equal((await call(quota, { headers: { 'x-heya-plugin-token': 'second-plugin' } })).status, 200);
   now = 3_600_000; assert.equal((await call(quota)).status, 200);
 });
 test('bad input, errors, timeout and shutdown use fixed errors without raw data', async () => {
@@ -116,8 +116,8 @@ test('bad input, errors, timeout and shutdown use fixed errors without raw data'
 test('AppChannel dispatches internal AI before device auth, without logging prompt or output', async t => {
   const { Store } = await import('../src/store/index.ts');
   const { AppChannel } = await import('../src/channels/app/index.ts');
-  const home = mkdtempSync(join(tmpdir(), 'pal-once-route-'));
-  const store = new Store(join(home, 'pal.db')), logs: string[] = [];
+  const home = mkdtempSync(join(tmpdir(), 'heya-once-route-'));
+  const store = new Store(join(home, 'heya.db')), logs: string[] = [];
   const route = new AiOnceRoute({ authenticate: auth, run: async () => 'private model output' });
   const app = new AppChannel({ store, config: { port: 0 }, aiOnce: route, log: line => logs.push(line) });
   t.after(async () => { await app.stop(); store.close(); rmSync(home, { recursive: true, force: true }); });
@@ -132,7 +132,7 @@ test('AppChannel dispatches internal AI before device auth, without logging prom
 // the program is quoted into the -c line, so a startup file that clears the
 // positional parameters (`set --`) leaves it running instead of exec'ing nothing.
 test('once runs the CLI when a zsh startup file clears the positional parameters', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-once-zdot-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-once-zdot-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(join(home, 'bin'));
   writeFileSync(join(home, '.zshrc'), 'set --\n');

@@ -12,10 +12,10 @@ import { SkillError, decodePackage, inspect, validName, type Bundle, type SkillN
 // the key the App's updates are signed with.
 export const STORE_KEYS: ReadonlyMap<string, string> = new Map([['k1', 'DMyr66BgzBTx5sRJW4en/oDQiI4AjSP3jOysj+nCUwc=']]);
 export const STORE_ROOTS: string[] = [];
-// PAL_SKILL_STORE (comma separated, https) names other roots, as a trial's directory: what
+// HEYA_SKILL_STORE (comma separated, https) names other roots, as a trial's directory: what
 // they serve must still be signed with a key of STORE_KEYS.
 export function storeRoots(env: NodeJS.ProcessEnv = process.env): string[] {
-  const named = (env.PAL_SKILL_STORE ?? '').split(',').map(root => root.trim().replace(/\/+$/, '')).filter(root => /^https:\/\/[^\s?#]+$/.test(root));
+  const named = (env.HEYA_SKILL_STORE ?? '').split(',').map(root => root.trim().replace(/\/+$/, '')).filter(root => /^https:\/\/[^\s?#]+$/.test(root));
   return named.length > 0 ? named : STORE_ROOTS;
 }
 
@@ -132,7 +132,7 @@ export function verifyCatalog(raw: Buffer, keys: ReadonlyMap<string, string> = S
 
 // The cache: the envelope as it came (verified again whenever it is read), when, and the
 // highest serial this Mac accepted with that envelope's digest. file null: this process's
-// memory alone (the owner's pal, which makes nothing under <PAL_HOME>/skills).
+// memory alone (the owner's heya, which makes nothing under <HEYA_HOME>/skills).
 type Cached = { v: 1; serial: number; digest: string; envelope: string; fetchedAt: string };
 let remembered: Cached | null = null;
 function cached(file: string | null): Cached | null {

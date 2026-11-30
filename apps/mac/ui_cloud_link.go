@@ -1,13 +1,13 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The account card's 登录方式 and the question before two accounts become

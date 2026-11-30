@@ -2,11 +2,11 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-process.env.PAL_HOME = mkdtempSync(join(tmpdir(), 'pal-measure-'));
+process.env.HEYA_HOME = mkdtempSync(join(tmpdir(), 'heya-measure-'));
 const { configurePersonal } = await import('../src/agent/personal.ts');
 const { taskPrompt } = await import('../src/agent/task-paragraphs.ts');
-const persona = process.argv[2] ?? join(process.env.HOME!, '.pal/persona');
-configurePersonal({ callName: '老板', personal: persona }, process.env.PAL_HOME);
+const persona = process.argv[2] ?? join(process.env.HOME!, '.heya/persona');
+configurePersonal({ callName: '老板', personal: persona }, process.env.HEYA_HOME);
 const allow = { write: 'a,b', review: 'c', draft: 'd' } as never;
 const body = '改两行文案';
 for (const [name, text] of [

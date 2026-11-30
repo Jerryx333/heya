@@ -1,12 +1,12 @@
 package main
 
 import (
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // Old backends have prose only; known reasons use the same localized messages.
-func aiMigrationReason(failure palapi.ProviderMigrationFailure) string {
+func aiMigrationReason(failure heyaapi.ProviderMigrationFailure) string {
 	code := failure.ReasonCode
 	if code == "" {
 		switch failure.Reason {

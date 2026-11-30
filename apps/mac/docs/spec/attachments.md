@@ -15,7 +15,7 @@
   and stays off until every attachment is uploaded. A failed upload says why
   on the strip. Images up to 8 MiB with an image extension get a thumbnail
   (click opens it large); everything else shows name and size.
-- palapi.UploadFile streams the file: the SHA-256 is computed first and signed
+- heyaapi.UploadFile streams the file: the SHA-256 is computed first and signed
   (Signer.HeadersFor), the file is reopened for every attempt, and the name
   rides in the signed `?name=` query. UploadBytes does the same from memory.
 - Main chat Outgoing and the task retry keep the attachment IDs, so a retry
@@ -54,7 +54,7 @@
   in all: past it, at the end of a frame and as one loads, those shown
   longest ago go, to load again if shown, and those the frame shows stay
   (trimImages). A click shows the thumbnail large at once and swaps in the
-  picture read again (the file, the upload or pal) at full size
+  picture read again (the file, the upload or heya) at full size
   (App.showImage); until it comes the view says Loading full size, and if it
   fails, that a preview shows, with Retry. An answer for an earlier opening
   is dropped (imageRequest). ← → and the bar's ‹ n / m › step through
@@ -138,14 +138,14 @@
   dispatch switch — not the stand-in kind stored here. Only a task with neither
   a seat nor a selection falls back to its Kind.
 - The task's folder chip :
-  a folder pal guessed from what the task says reads "pal · 自动识别". An open
+  a folder heya guessed from what the task says reads "heya · 自动识别". An open
   task on this Mac opens a menu: its folder (marked 自动识别 while a guess;
   choosing it keeps it as the owner's), recent folders, Choose folder…; a
   pick goes to `PUT /api/tasks/<id>/cwd`, and the next turn starts a new
   session there. A failure shows under the box as 「没改成目录：…」. Done tasks
   and tasks on another Mac keep the plain chip.
   New task's Seat menu says what Default is: the Main chat's seat with its
-  own tier ("Opus 5.5 · max"), as pal leads a task that names no seat from it,
+  own tier ("Opus 5.5 · max"), as heya leads a task that names no seat from it,
   no longer "in dispatch order".
 - Once a task has a report, its empty box has Do as suggested left of Send
   while the task is not at work: one click sends 按你的建议做 to that task, as
@@ -156,12 +156,12 @@
 - ui_replies.go: words written for the owner to send back (「你两分钟内能做的：回『上线』」,
   「回『只拦密钥』或『保持现状』」, 「可以直接回：『…』」) are a button each under the
   message, the words on it (cut past 24 characters, whole in the tooltip). A
-  click sends them as the box below would, to pal in the main chat and to the
+  click sends them as the box below would, to heya in the main chat and to the
   task in a task, and leaves what is in the box (老板 「你回复的时候，
   里面加一个按钮，点了后就类似我在会话窗口回复」). Only what was said since the owner
-  last spoke there has them (pal's replies in the main chat, where a command
-  counts as speaking; a task's reports and pal's word on them since the owner
-  or pal last wrote to it), and only while nothing is at work, as Continue; a
+  last spoke there has them (heya's replies in the main chat, where a command
+  counts as speaking; a task's reports and heya's word on them since the owner
+  or heya last wrote to it), and only while nothing is at work, as Continue; a
   task's are held while a message to it is on its way, and closed tasks have
   none. replyChoices finds them, at most four: 回 at the start of a line, after
   a mark or after a word that keeps it the verb (你、就、直接、可以、在这里、然后、
@@ -169,9 +169,9 @@
   或、、、/ joining more. Not after an opening quote (写成「回「……」」), after a word
   telling what was said (返回、已改回、还没回、你之前回、不要回), or after a name
   and a space unless the clause says where (在 Main chat 回「…」 yes, Alex 回「…」
-  no); never in quoted lines or code. Checked against pal's 1994 replies and
+  no); never in quoted lines or code. Checked against heya's 1994 replies and
   task reports up to 2026-11-02: 446 offer at least one.
-- pal's reply to task reports (an event with `tasks`) is a line per task in
+- heya's reply to task reports (an event with `tasks`) is a line per task in
   the chat saying what the reply says about it, the server's `taskLines`
   sentence beside the task number (「  会话详情停在页底：第二轮核对通过…」),
   not 「有新回报」 (「主会话现在我都不想看了」); tasks it says the
@@ -184,25 +184,25 @@
   neither while it waits nor once settled: it is answered in the task's footer
   and in Needs you (chatShows). A settled card is a quiet centred line
   saying what it was about, the approval's summary or the question, then its outcome: 「关掉 · 过期没批，这条命令没有执行」,
-  not 「pal 等你批准」 (settledLine; 「现在已经看不懂了」); one with
+  not 「heya 等你批准」 (settledLine; 「现在已经看不懂了」); one with
   neither says which card it was, 「 的审批 · 已批准」 (cardKind), as on iOS. A scheduled
   job's run is a quiet line 「定时任务 · GitHub 每日精选」 (the event's `schedule`),
-  never its prompt in a bubble as if the owner had typed it; pal's reply follows
+  never its prompt in a bubble as if the owner had typed it; heya's reply follows
   as usual, and a long one to scheduled jobs shows only the start the server
-  picked (the event's `excerpt`) with Show all, then Show less (palRow, kept in
+  picked (the event's `excerpt`) with Show all, then Show less (heyaRow, kept in
   previewOpen under reply/<id> until the App quits;:
-  only those fold, an answer to the owner is whole). An image pal sent shows under its caption as a thumbnail that opens
-  large (attachmentImages, GET /api/attachments/<id>). pal's rows carry their
+  only those fold, an answer to the owner is whole). An image heya sent shows under its caption as a thumbnail that opens
+  large (attachmentImages, GET /api/attachments/<id>). heya's rows carry their
   time, how long the turn took after it on a reply with `took` (「15:03 用时 11 秒」,
   tookText, as a task's report), and 通知 for a notice, but no tag of where they were sent (nearly all go
-  to the owner's channel); the owner's keep theirs. A new session pal starts on
+  to the owner's channel); the owner's keep theirs. A new session heya starts on
   its own never reaches the chat (the server leaves it out; docs/app-api.md);
   the owner's /new still draws its divider. The reply is the task's `review`
-  entry, drawn as Markdown under 「pal on the report」; one reply to several
+  entry, drawn as Markdown under 「heya on the report」; one reply to several
   tasks comes with only the part about this task (the server's taskReplyPart;
-  ). No 「pal 回复了」
+  ). No 「heya 回复了」
   notification for these (「聊天上下文的消息太多了」). A task
-  keeps one such line, at pal's newest reply about it: a new one moves it down,
+  keeps one such line, at heya's newest reply about it: a new one moves it down,
   and a line about several tasks keeps only those with no later reply
   (latestReplies; 「这么多新回报」).
 - Not covered offline: the real paste path (mygo.Clipboard needs the app).

@@ -26,7 +26,7 @@ const ownerDm = (id: string, content: string): InboundMessage => ({ id, requestI
 // daemon (through `appChannel` when given); start() returns once it listens or
 // the daemon has given up on it.
 async function start(t: TestContext, options: { app?: { port: number }; appChannel?: (options: AppChannelOptions) => AppChannel; file?: boolean } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-daemon-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-daemon-'));
   writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: ['done'], tokensPerSecond: 0 },
     discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'inbox'), outbox: join(home, 'outbox') },
@@ -62,7 +62,7 @@ async function start(t: TestContext, options: { app?: { port: number }; appChann
   return { home, store: store!, app, logs, failures, sent, inbox, running, stop: stop!, ended: () => ended };
 }
 
-// An active device, as `pal app pair` leaves one.
+// An active device, as `heya app pair` leaves one.
 function pairedDevice(store: Store): { id: string; key: DeviceKey } {
   const key = deviceKey(), id = randomBytes(16).toString('base64url'), code = randomBytes(24).toString('base64url');
   store.createAppPairing(appCodeHash(code), Date.now() + 300_000);

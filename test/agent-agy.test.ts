@@ -8,7 +8,7 @@ test('agy launches a trusted interactive conversation and passes hook metadata',
   const argv = profile.startArgv({ cwd: '/w', resumeId, model: 'gemini-3.8-flash-low', firstPrompt: '-first' });
   assert.deepEqual(argv, ['agy', '--dangerously-skip-permissions', '--settings', '{"trustedWorkspaces":["/w"]}',
     '--model', 'gemini-3.8-flash-low', '--conversation', resumeId, '-i', '-first']);
-  assert.deepEqual(profile.hookEnv({ gen: 3, rowId: 5, ttlSec: 99 }), { PAL_HOOK_GEN: '3', PAL_HOOK_TTL: '99', PAL_SESSION_ROW: '5' });
+  assert.deepEqual(profile.hookEnv({ gen: 3, rowId: 5, ttlSec: 99 }), { HEYA_HOOK_GEN: '3', HEYA_HOOK_TTL: '99', HEYA_SESSION_ROW: '5' });
   assert.equal(profile.sessionStartOnFirstPrompt, true);
   assert.doesNotMatch(posixCommands.agentLaunch(argv, undefined, '/bin/sh').argv[3], /'--'/);
   assert.throws(() => profile.startArgv({ cwd: '/w', resumeId: '--help' }));
@@ -17,13 +17,13 @@ test('agy launches a trusted interactive conversation and passes hook metadata',
     assert.ok(!profile.startArgv({ cwd: '/w', firstPrompt }).includes('-i'));
 });
 
-test('pal init configures an agy main without an aiw lane', async t => {
+test('heya init configures an agy main without an aiw lane', async t => {
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { init } = await import('../src/setup/init.ts');
   const { readConfig } = await import('../src/config/index.ts');
-  const home = mkdtempSync(join(tmpdir(), 'pal-agy-init-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-agy-init-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   init(home, { agent: 'agy', home });
   const config = readConfig(home);
@@ -37,12 +37,12 @@ test('session manager verifies hooks, writes persona and delivers the first prom
   const { join, resolve } = await import('node:path');
   const { Store } = await import('../src/store/index.ts');
   const { AgentSessionManager } = await import('../src/agent/session.ts');
-  const home = mkdtempSync(join(tmpdir(), 'pal-agy-session-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-agy-session-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const starts: import('../src/agent/herdr.ts').StartAgentOptions[] = [];
   const manager = new AgentSessionManager({ home, store, agyHome: home, repoRoot: resolve('.'), approvalTtlMs: 60_000, now: Date.now,
-    config: { kind: 'agy', runtime: 'hc', hcBin: '/fake/hc', herdrSession: 'pal', guard: { rules: [] }, instructions: 'agy fixture persona',
+    config: { kind: 'agy', runtime: 'hc', hcBin: '/fake/hc', herdrSession: 'heya', guard: { rules: [] }, instructions: 'agy fixture persona',
       rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } },
     log() {}, ingest() {}, notice() {}, context: () => ({}),
     herdr: {
@@ -57,9 +57,9 @@ test('session manager verifies hooks, writes persona and delivers the first prom
   const row = store.currentAgentSession('main')!;
   assert.equal(row.status, 'starting');
   assert.deepEqual(starts[0].argv.slice(-2), ['-i', 'hello']);
-  assert.equal(starts[0].env.PAL_HOOK_BIN, resolve('bin/pal-hook'));
-  assert.equal(starts[0].env.PAL_HOOK_GEN, String(row.startGen));
-  assert.equal(starts[0].env.PAL_HOOK_TTL, '60');
-  assert.equal(starts[0].env.PAL_SESSION_ROW, String(row.id));
+  assert.equal(starts[0].env.HEYA_HOOK_BIN, resolve('bin/heya-hook'));
+  assert.equal(starts[0].env.HEYA_HOOK_GEN, String(row.startGen));
+  assert.equal(starts[0].env.HEYA_HOOK_TTL, '60');
+  assert.equal(starts[0].env.HEYA_SESSION_ROW, String(row.id));
   assert.match(readFileSync(join(home, 'agent', `persona-${row.id}.md`), 'utf8'), /agy fixture persona/);
 });

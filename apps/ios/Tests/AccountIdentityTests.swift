@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class AccountIdentityTests: XCTestCase {
     @MainActor

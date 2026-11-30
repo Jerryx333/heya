@@ -325,7 +325,7 @@ var flatButtonReasons = map[string]string{
 	"ui_task_plan.go:taskPlanChip ButtonBase label":                                                            "计划状态芯片在构造之后设置样式",
 	"ui_task_plan.go:taskPlanView ButtonBase locales.TaskPlanFold()":                                           "任务计划的折叠标题",
 	"ui_task_plan.go:planEarlierView ButtonBase label":                                                         "旧版计划的折叠标题",
-	"ui_task_send.go:palNoteLine ButtonBase":                                                                   "从消息行尾跳到主聊天的链接",
+	"ui_task_send.go:heyaNoteLine ButtonBase":                                                                   "从消息行尾跳到主聊天的链接",
 	"ui_task_sort.go:taskSortButton ButtonBase locales.TaskSortSort()":                                         "列表工具栏的排序图标",
 	"ui_task_usage.go:taskMetaLine ButtonBase":                                                                 "状态栏的用量数字可展开明细",
 	"ui_team.go:teamMoreToggle AccentTextButton text":                                                          "展开或收起更多历史分工记录",

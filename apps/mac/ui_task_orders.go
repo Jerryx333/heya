@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -15,7 +15,7 @@ import (
 // opening it shows one short row per order; opening a row shows that order's
 // exported instructions as Markdown, so headings read as headings rather than
 // literal # / ## marks, and the text stays selectable.
-func (a *App) taskOrdersView(c *ui.Context, task palapi.Task) {
+func (a *App) taskOrdersView(c *ui.Context, task heyaapi.Task) {
 	p := kit.Colors(c.Theme().Dark)
 	if a.orderOpen == nil {
 		a.orderOpen = map[int64]bool{}
@@ -73,7 +73,7 @@ func (a *App) taskOrdersView(c *ui.Context, task palapi.Task) {
 // handsoffLine is the last self-execution reason, at the bottom of the
 // unfolded area. unknown/error are internal judgements, never shown;
 // switch-off is the default state and not worth a line either.
-func (a *App) handsoffLine(c *ui.Context, task palapi.Task) {
+func (a *App) handsoffLine(c *ui.Context, task heyaapi.Task) {
 	if len(task.Handsoff) == 0 {
 		return
 	}
@@ -91,7 +91,7 @@ func (a *App) handsoffLine(c *ui.Context, task palapi.Task) {
 
 // orderSummary is the one folded line: the count, then only the non-zero
 // states. Each part is a whole localized sentence, joined for reading.
-func orderSummary(orders []palapi.TaskOrder) string {
+func orderSummary(orders []heyaapi.TaskOrder) string {
 	counts := map[string]int{}
 	for _, order := range orders {
 		counts[order.Status]++
@@ -114,7 +114,7 @@ func orderSummary(orders []palapi.TaskOrder) string {
 
 // orderLine is one unfolded row: id, short words for state/review/risk, the
 // roster's seat label when known, then the first sentence of what to do.
-func orderLine(order palapi.TaskOrder) string {
+func orderLine(order heyaapi.TaskOrder) string {
 	parts := []string{fmt.Sprintf("#%d", order.ID), orderStatusWord(order.Status)}
 	if order.Review != "" {
 		parts = append(parts, orderReviewWord(order.Review))
@@ -126,7 +126,7 @@ func orderLine(order palapi.TaskOrder) string {
 	return strings.Join(parts, " · ")
 }
 
-func orderRunLine(run palapi.TaskOrderRun) string {
+func orderRunLine(run heyaapi.TaskOrderRun) string {
 	status, version := orderStatusWord(run.Result), run.ArtifactVersion
 	if run.Result == "" {
 		status = orderStatusWord("running")

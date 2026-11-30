@@ -15,22 +15,22 @@ export type ReportOutput = { path: string; size: number; folder: boolean; data?:
 
 // Private and credential-like places (borrow.ts) never ride along. Check both the spelling and the real path. A link to a private place, and a
 // directory containing such a place, must not turn into an attachment either.
-function allowed(path: string, home: string, palHome?: string): boolean {
+function allowed(path: string, home: string, heyaHome?: string): boolean {
   const relative = path.slice(home.length + 1);
   if (!path.startsWith(home + sep) || [...PRIVATE, ...SENSITIVE].some(p => relative === p || relative.startsWith(p + '/'))) return false;
-  if (!palHome || path !== palHome && !path.startsWith(palHome + sep)) return true;
-  // Only a task's working directory is public, never the surrounding pal state.
-  const tasks = join(palHome, 'agent', 'tasks') + sep;
+  if (!heyaHome || path !== heyaHome && !path.startsWith(heyaHome + sep)) return true;
+  // Only a task's working directory is public, never the surrounding heya state.
+  const tasks = join(heyaHome, 'agent', 'tasks') + sep;
   return path.startsWith(tasks) && path.slice(tasks.length).split('/').filter(Boolean).length >= 1;
 }
-function inspect(path: string, home: string, palHome?: string): { size: number; folder: boolean; reason?: 'unsupported' } | undefined {
+function inspect(path: string, home: string, heyaHome?: string): { size: number; folder: boolean; reason?: 'unsupported' } | undefined {
   if (!isAbsolute(path) || /[\\\0-\x1f]/.test(path) || path.split('/').some(p => p === '..' || p === '.')) return;
   const root = realpathSync(home);
-  const palRoot = palHome ? realpathSync(palHome) : undefined;
+  const heyaRoot = heyaHome ? realpathSync(heyaHome) : undefined;
   let size = 0, entries = 0, unsupported = false;
   const folder = lstatSync(path).isDirectory();
   const visit = (file: string) => {
-    if (!allowed(file, home, palHome)) throw new Error('private output');
+    if (!allowed(file, home, heyaHome)) throw new Error('private output');
     const stat = lstatSync(file);
     if (++entries > OUTPUT_ENTRIES) { unsupported = true; return; }
     let real: string;
@@ -38,7 +38,7 @@ function inspect(path: string, home: string, palHome?: string): { size: number; 
       if (stat.isSymbolicLink() && (error as NodeJS.ErrnoException).code === 'ENOENT') { unsupported = true; return; }
       throw error;
     }
-    if (!allowed(real, root, palRoot)) throw new Error('private output');
+    if (!allowed(real, root, heyaRoot)) throw new Error('private output');
     if (stat.isSymbolicLink() || !stat.isFile() && !stat.isDirectory()) { unsupported = true; return; }
     if (stat.isDirectory()) {
       for (const name of readdirSync(file)) {
@@ -71,11 +71,11 @@ function readOutput(path: string, limit: number): Buffer {
 
 // The envelope's actual serialized size includes words, images, base64 and
 // metadata. Reserve all metadata before adding contents; images keep priority.
-export function reportOutputs(task: number, content: string, message: object, home = homedir(), palHome?: string): ReportOutput[] {
+export function reportOutputs(task: number, content: string, message: object, home = homedir(), heyaHome?: string): ReportOutput[] {
   const outputs: ReportOutput[] = [];
   for (const path of outputLines(reportParts(task, content)[0]).paths) {
     try {
-      const info = inspect(path, home, palHome);
+      const info = inspect(path, home, heyaHome);
       if (info) outputs.push({ path, reason: 'too-large', ...info });
     } catch { /* Missing, private or unreadable: do not publish metadata. */ }
   }
@@ -97,7 +97,7 @@ export function reportOutputs(task: number, content: string, message: object, ho
       if (bytes.length > OUTPUT_BYTES) continue;
       if (item.folder) outputZip(bytes, basename(item.path));
       // Recheck after reading/packing as well: never accept a newly inserted link.
-      const after = inspect(item.path, home, palHome);
+      const after = inspect(item.path, home, heyaHome);
       if (!after || after.reason || after.size !== item.size || after.folder !== item.folder) throw new Error('output changed');
       const added = delta(bytes.length);
       if (used + added <= BATCH_BYTES - 1024 - 32) {
@@ -119,7 +119,7 @@ export function reportOutputs(task: number, content: string, message: object, ho
 
 // Existing image collection, kept here so handoff stays below its line limit.
 // A private output named as an image must not slip through the image budget.
-export function reportImages(task: number, content: string, home = homedir(), palHome?: string): { path: string; data: string }[] {
+export function reportImages(task: number, content: string, home = homedir(), heyaHome?: string): { path: string; data: string }[] {
   const paths = new Set(outputLines(reportParts(task, content)[0]).paths);
   const images: { path: string; data: string }[] = [];
   let total = 0;
@@ -127,7 +127,7 @@ export function reportImages(task: number, content: string, home = homedir(), pa
     const path = match[1] ?? match[2] ?? '';
     if (images.length >= IMAGES_PER_REPORT || !isAbsolute(path)) continue;
     try {
-      if (paths.has(path)) { const info = inspect(path, home, palHome); if (!info || info.reason) continue; }
+      if (paths.has(path)) { const info = inspect(path, home, heyaHome); if (!info || info.reason) continue; }
       const stat = statSync(path);
       if (!stat.isFile() || stat.size > IMAGE_MAX || total + stat.size > IMAGE_BYTES) continue;
       const bytes = paths.has(path) ? readOutput(path, IMAGE_MAX) : readFileSync(path);

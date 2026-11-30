@@ -9,11 +9,11 @@ import { Store } from '../src/store/index.ts';
 
 const MiB = 1024 * 1024;
 function fixture(t: { after(fn: () => void): void }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-logs-'));
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-logs-'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   t.after(() => {
-    if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome;
     rmSync(home, { recursive: true, force: true });
   });
   mkdirSync(join(home, 'logs'));
@@ -34,7 +34,7 @@ test('log rotation preserves inode, complete tail lines and an existing append f
     rotateLog(out, undefined, undefined, () => now);
     const content = readFileSync(out, 'utf8'), first = content.indexOf('\n');
     const tailWindow = original.slice(-MiB), tail = tailWindow.slice(tailWindow.indexOf('\n') + 1);
-    assert.equal(content.slice(0, first + 1), `[${now.toISOString()}] pal: log rotated, kept last ${Buffer.byteLength(tail)} bytes\n`);
+    assert.equal(content.slice(0, first + 1), `[${now.toISOString()}] heya: log rotated, kept last ${Buffer.byteLength(tail)} bytes\n`);
     assert.equal(content.slice(first + 1), tail);
     assert.ok(content.slice(first + 1).startsWith(line));
     assert.ok(statSync(out).size <= MiB + Buffer.byteLength(content.slice(0, first + 1)));
@@ -61,7 +61,7 @@ test('log rotation drops a tail with no complete line', t => {
   const home = fixture(t), { err } = logPaths(home);
   writeFileSync(err, 'x'.repeat(6 * MiB));
   rotateLogs(home);
-  assert.match(readFileSync(err, 'utf8'), /^\[[^\n]+\] pal: log rotated, kept last 0 bytes\n$/);
+  assert.match(readFileSync(err, 'utf8'), /^\[[^\n]+\] heya: log rotated, kept last 0 bytes\n$/);
 });
 
 test('log rotation also covers the herdr-core LaunchAgent logs', t => {
@@ -74,18 +74,18 @@ test('log rotation also covers the herdr-core LaunchAgent logs', t => {
 });
 
 test('daily backup rotates logs even when backup is not due', async t => {
-  const home = fixture(t), store = new Store(join(home, 'pal.db'));
+  const home = fixture(t), store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const run = () => dailyBackup(home, { at: '00:00', keep: 14 }, 'Asia/Jakarta',
     new Date('2026-10-19T04:00:00+07:00'), { backup: async path => store.backup(path) }, store);
   await run();
   for (const path of Object.values(logPaths(home))) writeFileSync(path, 'line\n'.repeat(6 * MiB / 5 + 1));
   await run();
-  for (const path of Object.values(logPaths(home))) assert.match(readFileSync(path, 'utf8'), /^\[.*\] pal: log rotated/);
+  for (const path of Object.values(logPaths(home))) assert.match(readFileSync(path, 'utf8'), /^\[.*\] heya: log rotated/);
 });
 
 test('daily backup logs rotation failure and still performs Daily cleanup', async t => {
-  const home = fixture(t), store = new Store(join(home, 'pal.db')), logs: string[] = [];
+  const home = fixture(t), store = new Store(join(home, 'heya.db')), logs: string[] = [];
   t.after(() => store.close());
   // A non-directory ancestor makes stat fail with ENOTDIR, without relying on permissions.
   rmSync(join(home, 'logs'), { recursive: true });

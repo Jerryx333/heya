@@ -1,6 +1,6 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 
-// The last usage pal read for each part of a task: a session of its own
+// The last usage heya read for each part of a task: a session of its own
 // (`session:<row>`) or an aiw run it dispatched (`run:<run_dir>`), as JSON. Kept
 // so a task still shows what it spent once Claude Code has cleaned its transcript
 // away. Its own table, made on first use: the store's schema and a code-only

@@ -3,8 +3,8 @@ package main
 import (
 	"strconv"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // A task another task started is part of that one while it is open (,
@@ -14,7 +14,7 @@ import (
 // child that asks its parent first  waits in 在等别的, but its word
 // still says 在问主任务; other children there say their group's name.
 // column=you 时 decide/do/reopened 写 要你定/要你做/重新打开了。
-func childState(child palapi.TaskChild) string {
+func childState(child heyaapi.TaskChild) string {
 	if child.Column == "you" {
 		switch child.Reason {
 		case "decide":
@@ -57,21 +57,21 @@ func childState(child palapi.TaskChild) string {
 // A parent in Needs you for its child: the pill says why (出错, 卡住, 等你审批),
 // the line after it which child, the tooltip both and the child's title;
 // the row is too narrow for a sentence.
-func childNeedPill(task palapi.Task) string {
+func childNeedPill(task heyaapi.Task) string {
 	if len(task.ChildNeeds) == 0 {
 		return ""
 	}
 	return childState(task.ChildNeeds[0])
 }
 
-func childNeedLine(task palapi.Task) string {
+func childNeedLine(task heyaapi.Task) string {
 	if len(task.ChildNeeds) == 0 {
 		return ""
 	}
 	return "#" + strconv.FormatInt(task.ChildNeeds[0].ID, 10)
 }
 
-func childNeedTip(task palapi.Task) string {
+func childNeedTip(task heyaapi.Task) string {
 	if len(task.ChildNeeds) == 0 {
 		return ""
 	}
@@ -82,7 +82,7 @@ func childNeedTip(task palapi.Task) string {
 // childCardTitle is the subtask title a card's line over the box names: from
 // the page's children when it lists the subtask, else from the parent's Needs
 // you row.
-func childCardTitle(children []palapi.TaskChild, tasks []palapi.Task, parent, child int64) string {
+func childCardTitle(children []heyaapi.TaskChild, tasks []heyaapi.Task, parent, child int64) string {
 	for _, c := range children {
 		if c.ID == child && c.Title != "" {
 			return c.Title
@@ -105,7 +105,7 @@ func childCardFrom(child int64, title string) string {
 // notice, Find) shows its parent's. The board stays as the owner left it
 //; the child's card waits in the
 // conversation, and its lane unfolds if the owner opens the board later.
-func (a *App) childToParent(task palapi.Task) {
+func (a *App) childToParent(task heyaapi.Task) {
 	if task.Parent == 0 || a.sel != taskSel(task.ID) {
 		return
 	}
@@ -118,7 +118,7 @@ func (a *App) childToParent(task palapi.Task) {
 }
 
 // childProgress is a child's plan as its card says it, 4/6; "" without one.
-func childProgress(child palapi.TaskChild) string {
+func childProgress(child heyaapi.TaskChild) string {
 	if child.Plan == nil || child.Plan.Total <= 0 {
 		return ""
 	}
@@ -127,7 +127,7 @@ func childProgress(child palapi.TaskChild) string {
 
 // childDetail is an open child card's lines, in plain words: how far, what now,
 // where stuck, on which computer. Never its prompt nor its seat.
-func childDetail(child palapi.TaskChild) []string {
+func childDetail(child heyaapi.TaskChild) []string {
 	var lines []string
 	if plan := child.Plan; plan != nil && plan.Total > 0 {
 		lines = append(lines, locales.TaskChildPlan(plan.Done, plan.Total))
@@ -149,6 +149,6 @@ func childDetail(child palapi.TaskChild) []string {
 
 // childLabel is a child's number and title, " 修派单…", so the board
 // matches the #numbers the parent's reports mention.
-func childLabel(child palapi.TaskChild) string {
+func childLabel(child heyaapi.TaskChild) string {
 	return "#" + strconv.FormatInt(int64(child.ID), 10) + " " + child.Title
 }

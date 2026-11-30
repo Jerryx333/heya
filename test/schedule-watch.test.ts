@@ -20,7 +20,7 @@ import type { Envelope } from '../src/computers/outbox.ts';
 const NOW = Date.parse('2026-11-19T02:00Z'), DAY = 86_400_000, ZONE = 'Asia/Jakarta';
 const payload = { title: '等发布', prompt: '查公告', daily: '09:00', until: '正式发布' };
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-watch-')), path = join(home, 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-watch-')), path = join(home, 'heya.db');
   let store = new Store(path);
   store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
@@ -52,7 +52,7 @@ for (const result of ['unchanged', 'changed', 'found', 'missing'] as const) test
   const f = setup(t), task = f.task(), id = f.add(task), run = f.run(id);
   const sent: any[] = [];
   t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => { sent.push(JSON.parse(String(init.body))); return new Response(''); });
-  const config = { source: 'pal' as const, recipients: ['test-recipient'], url: 'https://example.test/events' };
+  const config = { source: 'heya' as const, recipients: ['test-recipient'], url: 'https://example.test/events' };
   const evidence = result === 'found' ? '原文摘录：已正式发布' : '问你：有问题：这是本次回报';
   if (result !== 'missing') assert.deepEqual(recordWatchResult(f.store, `task:${task}`, { run, result, evidence }), { ok: true });
   f.store.reportAgentTask('source:1', [run], task, evidence, 'answered', NOW + 1000);
@@ -67,7 +67,7 @@ for (const result of ['unchanged', 'changed', 'found', 'missing'] as const) test
   pushScheduleWatches(f.store, config, false, () => {}, NOW + 2000);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(sent.length, result === 'unchanged' ? 0 : 1);
-  if (sent.length) { assert.equal(sent[0].event_type, 'pal.watching'); assert.equal(sent[0].message.summary, evidence); }
+  if (sent.length) { assert.equal(sent[0].event_type, 'heya.watching'); assert.equal(sent[0].message.summary, evidence); }
   f.reopen();
   assert.equal(deliverAgentSchedules(f.store, ZONE, new Date(NOW + 3000)), 0);
   pushScheduleWatches(f.store, config, false, () => {}, NOW + 3000);
@@ -83,7 +83,7 @@ test(`watch ${result} 独立通道：notify=${notify}，phoneWatching=${phoneWat
   assert.deepEqual(recordWatchResult(f.store, 'main', { run, result, evidence }), { ok: true });
   f.store.enqueueAgentReply('agent:alert', { to: 'app', replyTo: run, content: evidence, chunk: 0, chunks: 1 }, [run], NOW + 1000);
   const channel = new AppChannel({ store: f.store, config: { port: 0,
-    ...(notify ? { notify: { source: 'pal', recipients: ['test'], url: 'https://example.test/events' } } : {}) },
+    ...(notify ? { notify: { source: 'heya', recipients: ['test'], url: 'https://example.test/events' } } : {}) },
     now: () => NOW + 2000, watchAlert: (title, body) => alerts.push({ title, body }) });
   t.after(() => channel.stop());
   const internals = channel as unknown as { hub: SseHub; checkDevices(): void; phoneWatching(): boolean };
@@ -143,7 +143,7 @@ test('watch 手机正在看时不推，旧定时不受新规则影响', async t 
   const f = setup(t), id = f.add(), run = f.run(id); let sent = 0;
   t.mock.method(globalThis, 'fetch', async () => { sent++; return new Response(''); });
   f.store.enqueueAgentReply('agent:watched', { to: 'app', replyTo: run, content: '有消息', chunk: 0, chunks: 1 }, [run], NOW + 1000);
-  const config = { source: 'pal' as const, recipients: ['test'], url: 'https://example.test' };
+  const config = { source: 'heya' as const, recipients: ['test'], url: 'https://example.test' };
   pushScheduleWatches(f.store, config, true, () => {}, NOW + 1000); pushScheduleWatches(f.store, config, false, () => {}, NOW + 2000);
   assert.equal(sent, 0);
   const legacy = f.add(null, false); const oldRun = f.run(legacy);

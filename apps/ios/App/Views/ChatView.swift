@@ -157,7 +157,7 @@ struct ChatView: View {
         Task { composerFocused = true }
     }
 
-    /// pal stops this round and the words come back to the box; with something already in the box, it stays.
+    /// heya stops this round and the words come back to the box; with something already in the box, it stays.
     private func edit(_ text: String) {
         guard draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         if chat.progress?.phase.isRunning == true { chat.stopRound() }

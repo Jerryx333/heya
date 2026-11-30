@@ -1,5 +1,5 @@
-// AI-drafted feedback for Heya for friends: the agent runs `pal
-// feedback draft`, pal keeps the scrubbed draft, Heya shows it on a card (GET
+// AI-drafted feedback for Heya for friends: the agent runs `heya
+// feedback draft`, heya keeps the scrubbed draft, Heya shows it on a card (GET
 // /api/feedback, the `feedback` frame) and says sent or dismissed (POST
 // /api/feedback/<id>). Only the friends' build (a daemon run from Heya's engine) has it.
 import { test, type TestContext } from 'node:test';
@@ -27,9 +27,9 @@ const DEVICE = 'abcdefghijklmnopqrstuv';
 const FAKE_KEY = 'sk-ant-api03-FAKEfeedbackKEY0123456789abcdefghijklmnop';
 
 function setup(t: TestContext, friends = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-feedback-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-feedback-'));
   chmodSync(home, 0o700);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   store.metadata('engine', friends ? 'abcdef0123456789abcdef0123456789abcdef01' : null);
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   return { home, store };
@@ -66,7 +66,7 @@ test('a draft carries what happened, the words and the task, within limits, unti
   assert.match(text, /发生了什么：\n整理照片的任务中途出错停了/);
   assert.match(text, /用户原话：\n「怎么又出错了」/);
   assert.match(text, new RegExp(`相关任务：#${task.id} 整理 ~ 的照片（在做，最近一轮出错）`));
-  assert.match(text, /pal 版本：abcdef0$/);
+  assert.match(text, /heya 版本：abcdef0$/);
   assert.deepEqual(pendingFeedback(store), [{ id: (result as { id: number }).id, createdAt: now, text }]);
 
   assert.deepEqual(draftFeedback(store, { what: '  ' }, now, scrub), { status: 'invalid', reason: 'what' });
@@ -93,11 +93,11 @@ test('a draft carries what happened, the words and the task, within limits, unti
 });
 
 function cli(home: string, ...args: string[]) {
-  const result = spawnSync(process.execPath, [CLI, 'feedback', ...args], { env: { ...process.env, PAL_HOME: home }, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [CLI, 'feedback', ...args], { env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8' });
   return { code: result.status, out: result.stdout, err: result.stderr };
 }
 
-test('`pal feedback draft` works on the friends\' build only, and the friend\'s model key never shows', t => {
+test('`heya feedback draft` works on the friends\' build only, and the friend\'s model key never shows', t => {
   const owner = setup(t, false);
   writeFileSync(join(owner.home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['x'] }, agent: { kind: 'claude', runtime: 'hc' }, app: { port: 8790 } }), { mode: 0o600 });
   const refused = cli(owner.home, 'draft', '--what', '不好用');
@@ -108,12 +108,12 @@ test('`pal feedback draft` works on the friends\' build only, and the friend\'s 
   const { home, store } = setup(t);
   const keyFile = join(home, 'agent-api-key-0123456789ab');
   writeFileSync(keyFile, `${FAKE_KEY.replace('sk-ant-api03-', 'zz')}\n`, { mode: 0o600 });
-  // What Heya's guide writes with a relay's key (pal init, #359).
+  // What Heya's guide writes with a relay's key (heya init, #359).
   const starter = starterConfig({ agent: 'claude', home, api: { baseUrl: 'https://relay.example.com', key: 'k', model: 'm' } }, keyFile);
   writeFileSync(join(home, 'config.json'), JSON.stringify(starter), { mode: 0o600 });
   initializeAgentChoices(home, starter);
   for (const args of [['draft'], ['draft', '--quote', 'x'], ['send', '--what', 'x'], ['draft', '--what'], ['draft', '--what', 'a', '--what', 'b'], ['draft', '--what', 'a', '--bogus', 'b']])
-    assert.match(cli(home, ...args).err, /用法 pal feedback draft/);
+    assert.match(cli(home, ...args).err, /用法 heya feedback draft/);
   assert.match(cli(home, 'draft', '--what', 'x', '--task', '7').err, /没有这个任务/);
   const made = cli(home, 'draft', '--what', `设置里填的密钥 ${FAKE_KEY.replace('sk-ant-api03-', 'zz')} 一直报错`, '--quote', '这个不好用');
   assert.equal(made.code, 0, made.err);
@@ -126,10 +126,10 @@ test('`pal feedback draft` works on the friends\' build only, and the friend\'s 
 
 test('the agent hears of it on the friends\' build only', t => {
   t.after(() => setFeedbackDrafts(false));
-  const off = personaText('/pal', undefined, undefined, undefined, undefined, false);
+  const off = personaText('/heya', undefined, undefined, undefined, undefined, false);
   assert.doesNotMatch(off + taskPrompt(3, '做点事'), /feedback draft/);
   setFeedbackDrafts(true);
-  assert.match(personaText('/pal', undefined, undefined, undefined, undefined, false), /## 替用户给 Heya 的作者提反馈[\s\S]*\/pal\/bin\/pal feedback draft --what/);
+  assert.match(personaText('/heya', undefined, undefined, undefined, undefined, false), /## 替用户给 Heya 的作者提反馈[\s\S]*\/heya\/bin\/heya feedback draft --what/);
   assert.match(taskPrompt(3, '做点事'), /feedback draft --what <发生了什么> \[--quote <用户的原话>\] --task 3/);
 });
 
@@ -163,7 +163,7 @@ function channel(t: TestContext, friends: boolean) {
   return { store, home, call, frames };
 }
 
-test('Heya reads the drafts and settles them; a pal not the friends\' build has no such route or frame', async t => {
+test('Heya reads the drafts and settles them; a heya not the friends\' build has no such route or frame', async t => {
   const owner = channel(t, false);
   assert.deepEqual(await owner.call('GET', '/api/feedback'), { status: 404, data: { error: 'not-found' } });
   assert.equal((await owner.call('POST', '/api/feedback/1', { status: 'sent' })).status, 404);

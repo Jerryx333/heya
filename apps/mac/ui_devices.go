@@ -4,8 +4,8 @@ import (
 	"os"
 	"strings"
 
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/locales"
 )
 
 // deviceName is what the terminal shows while the owner confirms: the

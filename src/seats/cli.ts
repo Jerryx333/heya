@@ -1,7 +1,7 @@
 import { initializeTeam, changePause } from '../team/service.ts';
 import { currentRoster } from '../team/context.ts';
 import { pausedSeats } from '../team/admission.ts';
-// `pal seat list | off <座位> | on <座位> | concurrency <座位> <并发数>`: the owner's seat
+// `heya seat list | off <座位> | on <座位> | concurrency <座位> <并发数>`: the owner's seat
 // switch and a seat's concurrency from the Mac terminal (docs/design.md「座位开关」,
 // docs/spec.md「座位」). Writes pauses and derives aiw's override; the concurrency is the
 // Agent catalog's (src/seats/concurrency.ts). The daemon reads the same files and database,
@@ -12,7 +12,7 @@ import { Store } from '../store/index.ts';
 import { AiwSeatsError, readAiwSeats, seatSwitchRows } from './aiw.ts';
 import { SeatConcurrencyError, setSeatConcurrency } from './concurrency.ts';
 
-const USAGE = 'seat: 用法 pal seat list [--json] | pal seat off <座位> | pal seat on <座位> | pal seat concurrency <座位> <并发数>';
+const USAGE = 'seat: 用法 heya seat list [--json] | heya seat off <座位> | heya seat on <座位> | heya seat concurrency <座位> <并发数>';
 
 export function seatCli(home: string, args: string[], _env: NodeJS.ProcessEnv = process.env, out = console.log, err = console.error): number {
   const list = args[0] === 'list' && (args.length === 1 || (args.length === 2 && args[1] === '--json'));
@@ -40,7 +40,7 @@ export function seatCli(home: string, args: string[], _env: NodeJS.ProcessEnv = 
   if (!config.aiwConfig) { err('seat: 没有配置 aiwConfig（aiw 本地配置的路径），开关不了座位'); return 1; }
   try {
     if (list) {
-      const store = new Store(join(home, 'pal.db'));
+      const store = new Store(join(home, 'heya.db'));
       let rows: { name: string; label: string; disabled: boolean; switchable: boolean }[];
       try {
         initializeTeam(store, config, Date.now());
@@ -55,7 +55,7 @@ export function seatCli(home: string, args: string[], _env: NodeJS.ProcessEnv = 
       return 0;
     }
     const disabled = args[0] === 'off', name = args[1]!;
-    const store = new Store(join(home, 'pal.db'));
+    const store = new Store(join(home, 'heya.db'));
     try {
       initializeTeam(store, config, Date.now());
       const changed = changePause(store, currentRoster(store, config.seats), { seat: name }, disabled, Date.now());

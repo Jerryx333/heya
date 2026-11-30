@@ -4,7 +4,7 @@ import { detectTool } from '../../setup/tool-cli.ts';
 import { divisionSyncIssues } from '../../computers/settings-sync.ts';
 import type { AppChannel } from './index.ts';
 import type { AppResponse } from './http.ts';
-import { palHome, readConfig } from '../../config/index.ts';
+import { heyaHome, readConfig } from '../../config/index.ts';
 import type { AppRequest } from './http.ts';
 import { jsonObject } from './input.ts';
 import { whereSuffix } from './error-where.ts';
@@ -34,7 +34,7 @@ function modelPicksRequest(app: AppChannel, response: AppResponse, request: AppR
   response.json(200, { favorites: favoriteModels(app.store), recent: recentModels(app.store) });
 }
 async function agentsPage(app: AppChannel, response: AppResponse, request?: AppRequest): Promise<void> {
-  const home = app.options.aiwConfig?.home ?? app.options.toolkitHome ?? palHome();
+  const home = app.options.aiwConfig?.home ?? app.options.toolkitHome ?? heyaHome();
   // Which step failed goes in the log, with the error type and where in src/ it was thrown
   //, never its message, as http.ts does for every 500.: 11-18 a quarter hour of 500s left nothing to go on.
   const step = <T>(name: string, run: () => T): T => {

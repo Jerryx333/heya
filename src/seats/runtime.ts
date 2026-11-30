@@ -3,12 +3,12 @@ import { isWindows, privateFiles } from '../platform/index.ts';
 import { windowsSystem32 } from '../platform/processes.ts';
 import { say } from '../l10n/index.ts';
 // What dispatch needs on a friend's Mac ( stage 1.5, docs/proposals/friend-multi-ai.md
-// 第 1 节; decisions //): aiw, carried in Heya's engine beside pal, and a
+// 第 1 节; decisions //): aiw, carried in Heya's engine beside heya, and a
 // Python of its own, downloaded only once there are two seats to dispatch between. It comes
 // from our download directory (where Heya's updates are, not GitHub), checked against the
-// SHA-256 pinned here, and lands in $PAL_HOME/runtime: the Mac's own Python is never used
+// SHA-256 pinned here, and lands in $HEYA_HOME/runtime: the Mac's own Python is never used
 // or touched. A download that fails or does not check out leaves nothing behind: only
-// dispatch waits, the rest of pal runs as before, and it can be tried again.
+// dispatch waits, the rest of heya runs as before, and it can be tried again.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -32,18 +32,18 @@ export const WINDOWS_PYTHON = {
   bytes: 25_430_260,
 };
 const pythonFor = (windows: boolean) => windows ? WINDOWS_PYTHON : PYTHON;
-// Beside Heya's updates; PAL_RUNTIME_URL names another (a trial's, a test's).
+// Beside Heya's updates; HEYA_RUNTIME_URL names another (a trial's, a test's).
 
 export type DispatchPaths = { runtime: string; python: string; marker: string; state: string; aiwConfig: string; bin: string };
 // Windows ( 第 4 步): python-build-standalone puts python.exe at the top of its folder.
 const pythonExe = (folder: string, windows: boolean) => windows ? join(folder, 'python.exe') : join(folder, 'bin', 'python3');
-export function dispatchPaths(palHome: string, windows = isWindows): DispatchPaths {
-  const runtime = join(palHome, 'runtime');
+export function dispatchPaths(heyaHome: string, windows = isWindows): DispatchPaths {
+  const runtime = join(heyaHome, 'runtime');
   return { runtime, python: pythonExe(join(runtime, `python-${pythonFor(windows).version}`), windows), marker: join(runtime, 'dispatch.json'),
     state: join(runtime, 'aiw-state'), aiwConfig: join(runtime, 'aiw-seats.json'), bin: join(runtime, 'bin') };
 }
-// The aiw Heya's engine carries: engine/aiw beside engine/pal, in an engine (its engine.json).
-// The owner's pal has none: the aiw checkout beside it is the owner's own (~/code/ai/aiw).
+// The aiw Heya's engine carries: engine/aiw beside engine/heya, in an engine (its engine.json).
+// The owner's heya has none: the aiw checkout beside it is the owner's own (~/code/ai/aiw).
 // On Windows its entry is bin/aiw.cmd, which runs aiw_windows.py (aiwArgv runs that directly:
 // Node starts no.cmd without a shell).
 export const bundledAiw = (repoRoot: string, windows = isWindows): string | undefined => {
@@ -55,27 +55,27 @@ export function aiwArgv(bin: string, python: string, args: readonly string[], wi
 }
 
 // Dispatch can run here: this Python was installed and checked, and the engine has aiw.
-export function dispatchReady(palHome: string, repoRoot: string, windows = isWindows): boolean {
-  const paths = dispatchPaths(palHome, windows);
+export function dispatchReady(heyaHome: string, repoRoot: string, windows = isWindows): boolean {
+  const paths = dispatchPaths(heyaHome, windows);
   if (!bundledAiw(repoRoot, windows) || !existsSync(paths.python)) return false;
   try { return (JSON.parse(readFileSync(paths.marker, 'utf8')) as { python?: unknown }).python === pythonFor(windows).version; } catch { return false; }
 }
 
-// What aiw from the engine runs with: its Python, a state and a seat table of pal's, and no
+// What aiw from the engine runs with: its Python, a state and a seat table of heya's, and no
 // bytecode written into the signed App.
 function aiwVars(paths: DispatchPaths): Record<string, string> {
   return { AIW_PYTHON: paths.python, AIW_STATE: paths.state, AIW_CONFIG: paths.aiwConfig, PYTHONDONTWRITEBYTECODE: '1' };
 }
 // A session's: those, and `aiw` first on its PATH (runtime/bin, see writeAiwCommand).
-export function dispatchEnv(palHome: string, repoRoot: string, path = process.env.PATH ?? ''): Record<string, string> {
-  const paths = dispatchPaths(palHome);
-  if (!dispatchReady(palHome, repoRoot)) return {};
+export function dispatchEnv(heyaHome: string, repoRoot: string, path = process.env.PATH ?? ''): Record<string, string> {
+  const paths = dispatchPaths(heyaHome);
+  if (!dispatchReady(heyaHome, repoRoot)) return {};
   const engine = appEngine(repoRoot);
-  return { ...aiwVars(paths), ...appDispatchEnv(palHome, repoRoot), PATH: [paths.bin, engine?.root, path].filter(Boolean).join(isWindows ? ';' : ':') };
+  return { ...aiwVars(paths), ...appDispatchEnv(heyaHome, repoRoot), PATH: [paths.bin, engine?.root, path].filter(Boolean).join(isWindows ? ';' : ':') };
 }
 // Only automatically planned seats use the engine's dispatch environment.
-export function sessionDispatchEnv(config: Pick<Config, 'plannedSeats' | 'agentCatalogVersion' | 'aiwConfig'>, palHome: string, repoRoot: string, path = process.env.PATH ?? ''): Record<string, string> {
-  const env = config.plannedSeats ? dispatchEnv(palHome, repoRoot, path) : {};
+export function sessionDispatchEnv(config: Pick<Config, 'plannedSeats' | 'agentCatalogVersion' | 'aiwConfig'>, heyaHome: string, repoRoot: string, path = process.env.PATH ?? ''): Record<string, string> {
+  const env = config.plannedSeats ? dispatchEnv(heyaHome, repoRoot, path) : {};
   return config.aiwConfig ? { ...env, AIW_CONFIG: config.aiwConfig } : env;
 }
 import { shellQuote as sh } from '../security/shell.ts';
@@ -83,9 +83,9 @@ const shq = sh;
 // runtime/bin/aiw: the engine's aiw with what it runs with, the same from a session's login
 // shell (whose profile may rebuild PATH: the session's own PATH entry is then not first)
 // and from the friend's own terminal. Written again at each start: Heya may have moved.
-export function writeAiwCommand(palHome: string, repoRoot: string, windows = isWindows): void {
+export function writeAiwCommand(heyaHome: string, repoRoot: string, windows = isWindows): void {
   const aiw = bundledAiw(repoRoot, windows);
-  if (aiw && dispatchReady(palHome, repoRoot, windows)) writeWrapper(dispatchPaths(palHome, windows), aiw, appDispatchEnv(palHome, repoRoot), appEngine(repoRoot)?.root, windows);
+  if (aiw && dispatchReady(heyaHome, repoRoot, windows)) writeWrapper(dispatchPaths(heyaHome, windows), aiw, appDispatchEnv(heyaHome, repoRoot), appEngine(repoRoot)?.root, windows);
 }
 function writeWrapper(paths: DispatchPaths, aiw: string, appEnv: Record<string, string> = {}, engineRoot?: string, windows = isWindows): void {
   mkdirSync(paths.bin, { recursive: true, mode: 0o700 });
@@ -93,7 +93,7 @@ function writeWrapper(paths: DispatchPaths, aiw: string, appEnv: Record<string, 
   const exports = Object.entries({ ...aiwVars(paths), ...appEnv }).map(([key, value]) => `export ${key}=${sh(value)}`).join('\n');
   const enginePath = engineRoot ? `\nexport PATH=${sh(engineRoot)}:"$PATH"` : '';
   const file = join(paths.bin, 'aiw');
-  atomicWritePrivate(file, `#!/bin/sh\n# Written by pal (src/seats/runtime.ts): Heya's aiw.\n${exports}${enginePath}\nunset PAL_AGENT_TOKEN\nexec ${sh(aiw)} "$@"\n`);
+  atomicWritePrivate(file, `#!/bin/sh\n# Written by heya (src/seats/runtime.ts): Heya's aiw.\n${exports}${enginePath}\nunset HEYA_AGENT_TOKEN\nexec ${sh(aiw)} "$@"\n`);
   privateFiles.protect(file, 0o700);
 }
 
@@ -118,18 +118,18 @@ function cmdPrefixes(paths: DispatchPaths): [string, string][] {
 function writeWindowsWrappers(paths: DispatchPaths, aiw: string, vars: Record<string, string>, engineRoot?: string): void {
   const [python, [, , entry]] = aiwArgv(aiw, paths.python, [], true);
   const all = { ...vars, PYTHONUTF8: '1' };
-  const sh = [`#!/bin/sh`, `# Written by pal (src/seats/runtime.ts): Heya's aiw.`,
+  const sh = [`#!/bin/sh`, `# Written by heya (src/seats/runtime.ts): Heya's aiw.`,
     ...Object.entries(all).map(([key, value]) => `export ${key}=${shq(value)}`),
     ...(engineRoot ? [`export PATH=${shq(msysPath(engineRoot))}:"$PATH"`] : []),
-    'unset PAL_AGENT_TOKEN', `exec ${shq(msysPath(python))} -X utf8 ${shq(entry!)} "$@"`, ''].join('\n');
+    'unset HEYA_AGENT_TOKEN', `exec ${shq(msysPath(python))} -X utf8 ${shq(entry!)} "$@"`, ''].join('\n');
   const prefixes = cmdPrefixes(paths), value = (v: string) => cmdValue(v, prefixes);
   const lines = [...Object.entries(all).map(([key, v]) => `set "${key}=${value(v)}"`),
     ...(engineRoot ? [`set "PATH=${value(engineRoot)};%PATH%"`] : []),
-    'set "PAL_AGENT_TOKEN="', `"${value(python)}" -X utf8 "${value(entry!)}" %*`];
+    'set "HEYA_AGENT_TOKEN="', `"${value(python)}" -X utf8 "${value(entry!)}" %*`];
   const ascii = lines.every(line => /^[\x20-\x7e]*$/.test(line));
-  const cmd = ['@echo off', `rem Written by pal (src/seats/runtime.ts): Heya's aiw.`, 'setlocal',
-    ...(ascii ? [] : ['for /f "tokens=2 delims=:." %%c in (\'chcp\') do set "PAL_CP=%%c"', 'chcp 65001 >nul']),
-    ...lines, ...(ascii ? ['exit /b %ERRORLEVEL%'] : ['set "PAL_RC=%ERRORLEVEL%"', 'chcp %PAL_CP% >nul', 'exit /b %PAL_RC%']), ''].join('\r\n');
+  const cmd = ['@echo off', `rem Written by heya (src/seats/runtime.ts): Heya's aiw.`, 'setlocal',
+    ...(ascii ? [] : ['for /f "tokens=2 delims=:." %%c in (\'chcp\') do set "HEYA_CP=%%c"', 'chcp 65001 >nul']),
+    ...lines, ...(ascii ? ['exit /b %ERRORLEVEL%'] : ['set "HEYA_RC=%ERRORLEVEL%"', 'chcp %HEYA_CP% >nul', 'exit /b %HEYA_RC%']), ''].join('\r\n');
   for (const [name, body] of [['aiw', sh], ['aiw.cmd', cmd]] as const) {
     const file = join(paths.bin, name);
     atomicWritePrivate(file, body);
@@ -142,7 +142,7 @@ export class DispatchInstallError extends Error {
   readonly code: InstallError;
   constructor(code: InstallError, message: string) { super(message); this.code = code; }
 }
-export type InstallDeps = { palHome: string; repoRoot: string; fetch?: typeof fetch; url?: string; signal?: AbortSignal; progress?(done: number, total: number): void;
+export type InstallDeps = { heyaHome: string; repoRoot: string; fetch?: typeof fetch; url?: string; signal?: AbortSignal; progress?(done: number, total: number): void;
   // Tests: another package (a fake Python) with its own checksum.
   python?: Pick<typeof PYTHON, 'file' | 'sha256' | 'bytes'> };
 
@@ -151,9 +151,9 @@ export type InstallDeps = { palHome: string; repoRoot: string; fetch?: typeof fe
 export async function installDispatch(deps: InstallDeps, windows = isWindows): Promise<void> {
   const aiw = bundledAiw(deps.repoRoot, windows);
   if (!aiw) throw new DispatchInstallError('no-aiw', say().accountDispatchMissing);
-  const base = deps.url ?? process.env.PAL_RUNTIME_URL;
+  const base = deps.url ?? process.env.HEYA_RUNTIME_URL;
   if (!base) throw new DispatchInstallError('offline', say().accountDispatchOffline);
-  const pkg = deps.python ?? pythonFor(windows), paths = dispatchPaths(deps.palHome, windows), url = `${base}/${encodeURIComponent(pkg.file)}`;
+  const pkg = deps.python ?? pythonFor(windows), paths = dispatchPaths(deps.heyaHome, windows), url = `${base}/${encodeURIComponent(pkg.file)}`;
   mkdirSync(paths.runtime, { recursive: true, mode: 0o700 });
   let body: Buffer;
   try {

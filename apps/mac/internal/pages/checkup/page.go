@@ -6,10 +6,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // 体检和反馈: one page in both builds, the check-up and the tools it
@@ -76,7 +76,7 @@ func (a *Page) checkupSection(c *ui.Context, state Snapshot) {
 
 // checkupRow is one check: its mark, name and one line, and the fix's button
 // at the right when there is something to do.
-func (a *Page) checkupRow(c *ui.Context, check palapi.DoctorCheck) {
+func (a *Page) checkupRow(c *ui.Context, check heyaapi.DoctorCheck) {
 	p := kit.Colors(c.Theme().Dark)
 	detail := check.Detail
 	if detail == "" {
@@ -178,10 +178,10 @@ func (a *Page) crashReportsSection(c *ui.Context, choice CrashChoice) {
 	})
 }
 
-// doctorChecksView lists the checks in the order pal ran them: a status
+// doctorChecksView lists the checks in the order heya ran them: a status
 // mark and its word (never color alone), the title, what was found, and for
-// a failure or a warning how to fix it and, when pal names one, a button.
-func (a *Page) doctorChecksView(c *ui.Context, checks []palapi.DoctorCheck) {
+// a failure or a warning how to fix it and, when heya names one, a button.
+func (a *Page) doctorChecksView(c *ui.Context, checks []heyaapi.DoctorCheck) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).Gap(0).FillWidth().Children(func() {
 		for i, check := range checks {
@@ -242,7 +242,7 @@ func doctorStatusColor(p kit.Palette, status string) ui.Color {
 	return p.Ink3
 }
 
-// doctorClock says an ISO time from pal as the page's clock, or "".
+// doctorClock says an ISO time from heya as the page's clock, or "".
 func (a *Page) doctorClock(at string) string {
 	if at == "" {
 		return ""

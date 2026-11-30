@@ -8,19 +8,19 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestDivisionConnectKeyInPlace(t *testing.T) {
 	api := agentsFixture()
 	signedOut := false
-	api.accounts().list.Local = []palapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, SignedIn: &signedOut}}
+	api.accounts().list.Local = []heyaapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, SignedIn: &signedOut}}
 	api.providerAdd().afterAdd = func() {
 		d := api.agentsData()
 		d.mu.Lock()
 		defer d.mu.Unlock()
-		d.page.Agents = append(d.page.Agents, palapi.AgentRow{ID: "new-tool", Label: "New tool", On: true, Accounts: []palapi.AgentAccount{{ID: "new-account", Credential: "xai-claude", Label: "New account", Cost: "metered", On: true, Models: []palapi.AgentModel{{ID: "new-model", Label: "New model", On: true}}}}})
+		d.page.Agents = append(d.page.Agents, heyaapi.AgentRow{ID: "new-tool", Label: "New tool", On: true, Accounts: []heyaapi.AgentAccount{{ID: "new-account", Credential: "xai-claude", Label: "New account", Cost: "metered", On: true, Models: []heyaapi.AgentModel{{ID: "new-model", Label: "New model", On: true}}}}})
 	}
 	h, tt := readyAgents(t, api)
 	h.a.state.RefreshProviders(context.Background())

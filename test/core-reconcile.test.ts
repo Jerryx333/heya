@@ -10,10 +10,10 @@ import { Store } from '../src/store/index.ts';
 // The daemon loop reconciles every 50 ms; a pass with no durable commit since
 // the last one reads no submissions, and the next commit brings a full pass.
 test('core: reconcile reads the submissions only after a durable commit', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-reconcile-'));
-  const priorHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-reconcile-'));
+  const priorHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   let core: Core | undefined;
   try {
     core = await Core.open(join(home, 'state.db'), { provider: 'faux', responses: ['first', 'second'], tokensPerSecond: 0 }, undefined, store);
@@ -56,7 +56,7 @@ test('core: reconcile reads the submissions only after a durable commit', async 
   } finally {
     await core?.close();
     store.close();
-    if (priorHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = priorHome;
+    if (priorHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = priorHome;
     rmSync(home, { recursive: true, force: true });
   }
 });

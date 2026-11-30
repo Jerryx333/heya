@@ -14,7 +14,7 @@ import type { FallbackSeat } from './ingest.ts';
 import type { TurnCall } from './transcript.ts';
 
 // Tools that change nothing: a turn that called only these had not acted. Everything else counts as acting,
-// Bash included whatever it ran (pal's own commands too: they run through Bash), and so does a subagent.
+// Bash included whatever it ran (heya's own commands too: they run through Bash), and so does a subagent.
 export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['Read', 'Grep', 'Glob', 'LS', 'NotebookRead', 'WebFetch', 'WebSearch',
   'TodoWrite', 'TodoRead', 'ToolSearch', 'BashOutput', 'AskUserQuestion']);
 const LINE_MAX = 160, CALLS_SHOWN = 12;

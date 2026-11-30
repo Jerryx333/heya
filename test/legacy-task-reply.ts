@@ -1,8 +1,8 @@
 import type { AgentRequest, Store } from '../src/store/index.ts';
 import { firstSentence } from '../src/agent/tasks.ts';
 
-// A reply of pal's to task reports as closeTurn wrote them before #166 (老板
-// 2026-11-02「我们压根不需要 pal 插话啊」): the database keeps such, and the task
+// A reply of heya's to task reports as closeTurn wrote them before #166 (老板
+// 2026-11-02「我们压根不需要 heya 插话啊」): the database keeps such, and the task
 // detail, the chat and Discord quoting still read them.
 export function legacyTaskReply(store: Store, batch: readonly AgentRequest[], source: string, content: string, now: number): boolean {
   const tasks = replyTasks(batch), last = batch.at(-1)!;
@@ -24,7 +24,7 @@ export function replyTasks(batch: readonly Pick<AgentRequest, 'replyTo'>[]): num
   return batch.length && ids.every(id => id !== undefined) ? [...new Set(ids.map(Number))] : [];
 }
 
-// What Discord got for pal's reply to task reports, before #166 stopped them: the tasks, the reply's first
+// What Discord got for heya's reply to task reports, before #166 stopped them: the tasks, the reply's first
 // sentence, and where the whole is.
 export function taskReplyLine(store: Pick<Store, 'agentTask'>, tasks: readonly number[], content: string): string {
   const sentence = firstSentence(content);

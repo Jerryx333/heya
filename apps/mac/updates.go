@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater/native"
 
-	"pal/apps/mac/internal/updatesource"
+	"heya/apps/mac/internal/updatesource"
 )
 
 // updateDir is where Heya for friends gets its updates: the download

@@ -17,9 +17,9 @@ class Child extends EventEmitter {
   finish(code = 0) { this.stdout.write(JSON.stringify({ secret: SECRET }) + '\n'); this.stderr.write('/private/path ' + SECRET); this.emit('close', code); }
 }
 function fixture(t: TestContext, overrides: Partial<ReviewConfig> = {}, outlet = '111') {
-  const home = mkdtempSync(join(tmpdir(), 'pal-review-daemon-')), store = new Store(join(home, 'pal.db'));
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const home = mkdtempSync(join(tmpdir(), 'heya-review-daemon-')), store = new Store(join(home, 'heya.db'));
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   let clock = Date.parse('2026-10-23T04:29:59+07:00');
   const children: Child[] = [], logs: string[] = [];
   const review: ReviewConfig = { at: '04:30', sources: [{ name: 'mac-a', kind: 'local' }], staleDays: 7, backfillDays: 30, ...overrides };
@@ -98,7 +98,7 @@ import { daemon } from ${JSON.stringify(join(process.cwd(), 'src/daemon/index.ts
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { writeFileSync } from 'node:fs';
-const home = process.env.PAL_HOME!;
+const home = process.env.HEYA_HOME!;
 await daemon(home, { now: () => new Date('2026-10-23T04:30:00+07:00'),
   spawn() { const child = new EventEmitter(); Object.assign(child, { stdout: new PassThrough(), stderr: new PassThrough(),
     kill(signal) { writeFileSync(home + '/killed', signal); return true; } });

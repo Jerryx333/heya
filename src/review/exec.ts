@@ -4,7 +4,7 @@ import { pipeline } from 'node:stream/promises';
 import type { CollectDeps, ExecResult } from './collect.ts';
 export const exec: CollectDeps['exec'] = async (file, args, options) => {
   return await new Promise<ExecResult>((resolve) => {
-    const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: process.env.LANG, PAL_HOME: process.env.PAL_HOME, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK } });
+    const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: process.env.LANG, HEYA_HOME: process.env.HEYA_HOME, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK } });
     let stdout = '', stderr = '', failure: ExecResult['failure'], killTimer: ReturnType<typeof setTimeout> | undefined;
     const output = options.stdoutFile ? pipeline(child.stdout, createWriteStream(options.stdoutFile, { mode: 0o600 })).catch(() => { child.kill('SIGTERM'); return false; }) : undefined;
     if (!output) child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });

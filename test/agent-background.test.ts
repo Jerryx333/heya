@@ -64,8 +64,8 @@ test('processes: ps rows parsed; the shells right under the agent, in groups of 
     '68530 68500 68530 claude --dangerously-skip-permissions --setting-sources project,local',
     '68541 68530 68530 /Applications/iPhoneUse.app/Contents/MacOS/iphone-use-mcp',
     '68542 68530 68530 caffeinate -i -t 300',
-    '68550 68530 68550 node /Users/alice/code/ai/pal/src/agent/hook-cli.ts PreToolUse 1 3605000',
-    '68551 68530 68551 /bin/sh /Users/alice/code/ai/pal/bin/pal-hook Stop 1',
+    '68550 68530 68550 node /Users/alice/code/ai/heya/src/agent/hook-cli.ts PreToolUse 1 3605000',
+    '68551 68530 68551 /bin/sh /Users/alice/code/ai/heya/bin/heya-hook Stop 1',
     '68552 68530 68552 rtk hook claude',
     "68560 68530 68560 /bin/zsh -c source /Users/alice/.claude/shell-snapshots/snapshot-zsh-1-a.sh 2>/dev/null || true && eval 'until [ -f x ]; do sleep 60; done' < /dev/null",
     '68561 68560 68560 sleep 60',
@@ -113,7 +113,7 @@ test('processes outside an agent\'s tree carrying its hc scope are told; its own
 
 // What a command was said to be for no longer makes it a service.
 test('background services: never guessed from words ; the Artifact watcher by name; what was seen of a shell is kept, an old guess is not; a dispatch keeps no key', () => {
-  const aiw = 'AIW_NO_FORWARD=1 aiw codex /Users/x/code/pal-wt-team 3600 /tmp/impl-1.md';
+  const aiw = 'AIW_NO_FORWARD=1 aiw codex /Users/x/code/heya-wt-team 3600 /tmp/impl-1.md';
   const items = stopBackground([shell('b1', '在本机重派服务端第一段', aiw), shell('b2', '在 8090 端口重新启动开发服务', 'cd /w && PORT=8090 npm run dev'),
     shell('b3', 'Start the API server', 'go run ./cmd/api'), shell('b4', 'live updates for artifact https://claude.ai/x', ''), subagent('a1', '起服务的研究员')], [], at(1));
   // b1 is a dispatch: no key, so no look can call it a service.
@@ -123,7 +123,7 @@ test('background services: never guessed from words ; the Artifact watcher by na
   const seen = items.map(item => item.id === 'b2' ? { ...item, service: true as const } : item);
   assert.equal(stopBackground([shell('b2', '在 8090 端口重新启动开发服务', 'cd /w && PORT=8090 npm run dev')], seen, at(5))[0]!.service, true);
   assert.equal(stopBackground([shell('b2', 'x', 'npm test')], seen, at(5))[0]!.service, undefined);
-  // as an older pal stored it: a service by its words, no key.
+  // as an older heya stored it: a service by its words, no key.
   const old = [{ id: 'b1', kind: 'command' as const, label: '在本机重派服务端第一段', startedAt: at(0), service: true as const }];
   const again = stopBackground([shell('b1', '在本机重派服务端第一段', aiw)], old, at(5))[0]!;
   assert.deepEqual([again.service, again.startedAt, typeof again.key], [undefined, at(0), 'undefined']);
@@ -134,9 +134,9 @@ test('background services: never guessed from words ; the Artifact watcher by na
 
 // a dispatch keeps its task working however long the seat runs and whatever port it opens.
 test('background: a dispatch to a seat has no key, so it is never seen as a service; other commands keep theirs; an old service mark goes on the next Stop', () => {
-  const aiw = 'AIW_NO_FORWARD=1 aiw codex /Users/x/code/pal-wt-team 3600 /tmp/impl-1.md';
+  const aiw = 'AIW_NO_FORWARD=1 aiw codex /Users/x/code/heya-wt-team 3600 /tmp/impl-1.md';
   const items = stopBackground([shell('d1', '派给 codex', aiw), shell('d2', '派给 qoder', 'cd /w && AIW_NO_FORWARD=1 /Users/alice/bin/aiw qoder /w 1800 brief.md > /tmp/a.log 2>&1'),
-    shell('d3', '派到另一台', 'zsh -lc "~/code/ai/pal/bin/pal-aiw codex-sol /w 900 brief.md"'), shell('d4', '说了一声 aiw', 'echo aiw codex'),
+    shell('d3', '派到另一台', 'zsh -lc "~/code/ai/heya/bin/heya-aiw codex-sol /w 900 brief.md"'), shell('d4', '说了一声 aiw', 'echo aiw codex'),
     shell('d5', '跑测试', 'npm test')], [], at(1));
   assert.deepEqual(items.map(item => [item.id, typeof item.key]), [['d1', 'undefined'], ['d2', 'undefined'], ['d3', 'undefined'], ['d4', 'string'], ['d5', 'string']]);
   // Stored before #993 as a service, with what was seen of its shell: the next Stop drops the mark and the key.

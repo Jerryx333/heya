@@ -10,7 +10,7 @@ import (
 	"text/scanner"
 	"time"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 type agySignInState int

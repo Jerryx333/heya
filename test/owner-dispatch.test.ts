@@ -15,8 +15,8 @@ import { markTaskOwnerDispatch, taskOwnerDispatch } from '../src/store/task-owne
 import type { SeatTable } from '../src/config/index.ts';
 
 function fixture(t: TestContext, owner = false) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-owner-dispatch-'));
-  const store = new Store(join(dir, 'pal.db'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-owner-dispatch-'));
+  const store = new Store(join(dir, 'heya.db'));
   t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
   const seats: SeatTable = {
     lead: { adapter: 'codex', label: 'Lead', model: 'gpt-test', private: true, maker: 'openai', cost: 'paid', canMain: true, canLead: true },
@@ -37,7 +37,7 @@ function fixture(t: TestContext, owner = false) {
   let seq = 0;
   const run = (seat: string, workdir = dir, mode = '--ro') => server.handle({ v: 1, op: 'pretool', token, payload: { session_id: 'test-id', tool_name: 'Bash',
     tool_use_id: `call-${++seq}`, cwd: dir, tool_input: { command: `aiw ${seat} ${workdir} 30 ${prompt} ${mode} --no-fallback --no-findings` } } }, new AbortController().signal);
-  return { store, task, disabled, run, dir, path: join(dir, 'pal.db') };
+  return { store, task, disabled, run, dir, path: join(dir, 'heya.db') };
 }
 
 test('owner-created task may use registered seats outside task and role lists', async t => {
@@ -91,5 +91,5 @@ test('owner-authorized seats outside default lists still respect occupied write 
 test('task instruction does not ask owner to approve a seat solely missing from its initial list', () => {
   const prompt = taskPrompt(1, '检查代码', { write: 'lead', review: null, draft: null }, undefined, false, true);
   assert.doesNotMatch(prompt, /要用的座位名单里没有.*问|同意就直接派/);
-  assert.match(taskRules('work', 'pal')!, /不再.*名单.*批准|无需.*批准/);
+  assert.match(taskRules('work', 'heya')!, /不再.*名单.*批准|无需.*批准/);
 });

@@ -8,10 +8,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -34,13 +34,13 @@ const (
 // aiProviderRow is one provider as the list draws it. Problem is why it is
 // in trouble ("" when it is not); Off that it is switched off; toggle nil
 // when there is no way to turn it on and off from here, and locked why the
-// switch cannot be used, said on the row. Billing is pal's word
-// for how it is paid ("" when pal does not say: the kind tells). Relogin,
+// switch cannot be used, said on the row. Billing is heya's word
+// for how it is paid ("" when heya does not say: the kind tells). Relogin,
 // when set, signs a signed-out subscription in again from the row.
 type aiProviderRow struct {
 	kind, id, name string
 	billing        string
-	week           *palapi.QuotaWindow
+	week           *heyaapi.QuotaWindow
 	resetsAt       *int64 // the reset time to say when there is no week window
 	status         string
 	problem        string
@@ -50,12 +50,12 @@ type aiProviderRow struct {
 	busy           bool
 	locked         string
 	openAgents     func() // when the switch is held by a tool turned off: shows it on the Agent page
-	sync           *palapi.ProviderSyncState
+	sync           *heyaapi.ProviderSyncState
 	hintOnly       bool // remote entries have no local switch or details
 	login          func()
 	credential     string
 	deviceStatus   string
-	signedIn       bool // pal says the subscription is signed in: 已登录 on its line
+	signedIn       bool // heya says the subscription is signed in: 已登录 on its line
 }
 
 // showInactiveAgents opens the Agent segment with its 未启用 tools unfolded, where a tool turned off is turned on.
@@ -83,10 +83,10 @@ func aiAgentName(agent string) string {
 }
 
 // aiSubscriptionSource says whether an /app/ais source is a subscription:
-// what pal says it is billed by; an older pal that does not say, an
+// what heya says it is billed by; an older heya that does not say, an
 // account whose models are billed by subscription, or a Claude or ChatGPT
 // sign-in (the vendor is the account's kind).
-func aiSubscriptionSource(source palapi.AISource) bool {
+func aiSubscriptionSource(source heyaapi.AISource) bool {
 	if source.Kind != "account" {
 		return false
 	}
@@ -106,7 +106,7 @@ func aiSubscriptionSource(source palapi.AISource) bool {
 
 // aiAgentAccount is the Agent page's account of a catalog source id
 // 「agent/account」, nil when the page has none.
-func aiAgentAccount(page *palapi.AgentsPage, id string) (*palapi.AgentRow, *palapi.AgentAccount) {
+func aiAgentAccount(page *heyaapi.AgentsPage, id string) (*heyaapi.AgentRow, *heyaapi.AgentAccount) {
 	agentID, accountID, ok := strings.Cut(id, "/")
 	if page == nil || !ok {
 		return nil, nil
@@ -126,7 +126,7 @@ func aiAgentAccount(page *palapi.AgentsPage, id string) (*palapi.AgentRow, *pala
 
 // aiAgentAccountByCredential is the Agent page's account carrying this
 // credential name (the name /api/accounts and the legacy list use).
-func aiAgentAccountByCredential(page *palapi.AgentsPage, credential string) (*palapi.AgentRow, *palapi.AgentAccount) {
+func aiAgentAccountByCredential(page *heyaapi.AgentsPage, credential string) (*heyaapi.AgentRow, *heyaapi.AgentAccount) {
 	if page == nil || credential == "" {
 		return nil, nil
 	}
@@ -142,7 +142,7 @@ func aiAgentAccountByCredential(page *palapi.AgentsPage, credential string) (*pa
 
 // aiProviderRows are the list's rows: subscriptions, API provider's providers,
 // the API-key accounts from before, then the free sources, each in the order
-// pal lists them.
+// heya lists them.
 func (a *App) aiProviderRows(snapshot appstate.Snapshot, agents appstate.AgentsView, accounts appstate.AccountsView, providers appstate.ProvidersView) []aiProviderRow {
 	var rows []aiProviderRow
 	now := a.now().UnixMilli()
@@ -217,9 +217,9 @@ func (a *App) aiProviderRows(snapshot appstate.Snapshot, agents appstate.AgentsV
 	return rows
 }
 
-// aiSourceBilling is what pal says the /app/ais source with this id is billed
+// aiSourceBilling is what heya says the /app/ais source with this id is billed
 // by, "" when it does not say or there is no such source.
-func aiSourceBilling(ais *palapi.AIs, id string) string {
+func aiSourceBilling(ais *heyaapi.AIs, id string) string {
 	if ais == nil {
 		return ""
 	}
@@ -232,15 +232,15 @@ func aiSourceBilling(ais *palapi.AIs, id string) string {
 }
 
 // aiProviderSignIn says how a subscription's sign-in is (方案 B):
-// pal says it is not signed in → 没登录; pal says it is → 已登录 on the line
+// heya says it is not signed in → 没登录; heya says it is → 已登录 on the line
 // (第 2 屏). One of its models' seats failed its last job (state error): the
-// seat's error label (/api/seats/status error: an HTTP code or pal's kind of
+// seat's error label (/api/seats/status error: an HTTP code or heya's kind of
 // failure) says what — a sign-in failure → 登录有问题, anything else said as
 // it is (服务暂时不可用（503）, 出错了（超时）), no label → 出错了; not by the
 // state alone (需求屏 3). Only a sign-in problem offers 重新登录, and only
-// where Heya can sign the account in again (a ChatGPT account of pal's own);
+// where Heya can sign the account in again (a ChatGPT account of heya's own);
 // elsewhere the line says to do it in the terminal.
-func (a *App) aiProviderSignIn(row *aiProviderRow, failedSeats []string, signedIn *bool, old *palapi.Account, accounts appstate.AccountsView, seats *palapi.SeatStatusResponse) {
+func (a *App) aiProviderSignIn(row *aiProviderRow, failedSeats []string, signedIn *bool, old *heyaapi.Account, accounts appstate.AccountsView, seats *heyaapi.SeatStatusResponse) {
 	out := signedIn != nil && !*signedIn
 	failed, label := aiSeatFailure(failedSeats, seats)
 	row.signedIn = signedIn != nil && *signedIn && !failed
@@ -267,8 +267,8 @@ func (a *App) aiProviderSignIn(row *aiProviderRow, failedSeats []string, signedI
 	}
 }
 
-// aiOfferRelogin gives the row 重新登录 where Heya can sign the account in again: a ChatGPT account of pal's own.
-func (a *App) aiOfferRelogin(row *aiProviderRow, old *palapi.Account, accounts appstate.AccountsView) {
+// aiOfferRelogin gives the row 重新登录 where Heya can sign the account in again: a ChatGPT account of heya's own.
+func (a *App) aiOfferRelogin(row *aiProviderRow, old *heyaapi.Account, accounts appstate.AccountsView) {
 	if old != nil && old.Kind == "chatgpt" && !old.Local {
 		account := *old
 		row.relogin = func() {
@@ -278,10 +278,10 @@ func (a *App) aiOfferRelogin(row *aiProviderRow, old *palapi.Account, accounts a
 	}
 }
 
-// aiSeatFailure says whether one of the 号's seats failed its last job (pal
+// aiSeatFailure says whether one of the 号's seats failed its last job (heya
 // lists them), and the first error label the seat status gives for them (""
 // when none does).
-func aiSeatFailure(failedSeats []string, seats *palapi.SeatStatusResponse) (failed bool, label string) {
+func aiSeatFailure(failedSeats []string, seats *heyaapi.SeatStatusResponse) (failed bool, label string) {
 	for _, name := range failedSeats {
 		failed = true
 		if seats == nil || label != "" {
@@ -298,7 +298,7 @@ func aiSeatFailure(failedSeats []string, seats *palapi.SeatStatusResponse) (fail
 }
 
 // aiSeatProblem says a seat's error label for the row, and whether it is a
-// sign-in failure: 401 or 403, or pal's kind saying so (auth, 登录失效,
+// sign-in failure: 401 or 403, or heya's kind saying so (auth, 登录失效,
 // Signed out). A 5xx is 服务暂时不可用, 429 too many requests; any other label
 // is said as it is, none is 出错了.
 func aiSeatProblem(label string) (text string, auth bool) {
@@ -309,7 +309,7 @@ func aiSeatProblem(label string) (text string, auth bool) {
 	if label == "401" || label == "403" {
 		return "", true
 	}
-	for _, word := range []string{"auth", "unauthori", "forbidden", "login", "sign", "登录"} { // l10n:content words matched in pal's label, not shown
+	for _, word := range []string{"auth", "unauthori", "forbidden", "login", "sign", "登录"} { // l10n:content words matched in heya's label, not shown
 		if strings.Contains(lower, word) {
 			return "", true
 		}
@@ -447,8 +447,8 @@ func (a *App) aiProviderRow(c *ui.Context, row aiProviderRow) {
 	})
 }
 
-// aiBillingLabel is the row's tag: 订阅, 按量付费 or 免费, as pal says it is
-// billed; from an older pal that does not say, by the kind of row.
+// aiBillingLabel is the row's tag: 订阅, 按量付费 or 免费, as heya says it is
+// billed; from an older heya that does not say, by the kind of row.
 func aiBillingLabel(row aiProviderRow) string {
 	if row.billing == "free" || row.billing == "" && row.kind == providerFree {
 		return locales.AiProvidersFree()
@@ -498,8 +498,8 @@ func quotaResetLabel(ms int64) string {
 // true when its 添加供应商 was clicked.
 // aiLocalFound lists the Claude Code and Codex Heya found on this Mac, each
 // with 加入 when it can be added as it is (accountLocalCLIs' rules).
-func (a *App) aiLocalFound(c *ui.Context, clis []palapi.LocalCLI, title, note string, busy bool) {
-	var found []palapi.LocalCLI
+func (a *App) aiLocalFound(c *ui.Context, clis []heyaapi.LocalCLI, title, note string, busy bool) {
+	var found []heyaapi.LocalCLI
 	for _, cli := range clis {
 		if cli.Found {
 			found = append(found, cli)

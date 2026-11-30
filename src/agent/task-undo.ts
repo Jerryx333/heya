@@ -159,7 +159,7 @@ export async function undoTask(store: Store, sessions: Partial<Pick<AgentSession
       store.prepare('INSERT OR IGNORE INTO task_undo_hidden VALUES (?,?,?)').run(r.requestId, id, now());
     store.prepare('INSERT INTO task_undo_cuts VALUES (?,?,?)').run(id, plan.firstAt!, now());
     const next = store.createAgentSession({ logical, kind: old.kind, seat: old.seat, model: old.model, effort: old.effort,
-      cwd: old.cwd, agentName: `pal-undo-${randomBytes(5).toString('hex')}`, tokenHash: hashAgentToken(randomBytes(32).toString('hex')) }, now());
+      cwd: old.cwd, agentName: `heya-undo-${randomBytes(5).toString('hex')}`, tokenHash: hashAgentToken(randomBytes(32).toString('hex')) }, now());
     store.prepare('INSERT INTO task_undo_sessions VALUES (?)').run(next.id);
     if (fork) {
       store.updateAgentSessionIds(next.id, { sessionId: fork.sessionId });

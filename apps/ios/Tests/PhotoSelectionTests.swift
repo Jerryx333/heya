@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Heya's own photo picker keeps what is ticked in the order ticked, never past the limit.
 final class PhotoSelectionTests: XCTestCase {

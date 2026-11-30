@@ -1,7 +1,7 @@
 package main
 
 import (
-	"pal/apps/mac/internal/pages/toolkit"
+	"heya/apps/mac/internal/pages/toolkit"
 	"testing"
 	"time"
 

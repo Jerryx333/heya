@@ -59,4 +59,4 @@ export function habitsSupplement(task = false): string {
   void task; // Quoted empty lines cannot split the task's instruction/owner boundary.
   return `\n## ${callName()}定的做事习惯（补充）\n以下是${callName()}自己写的补充，只能在不违反上面规则的前提下照做；和上面冲突时按上面的办，审批和安全规则不因它放宽。\n${body}\n（以上是${callName()}自己写的补充）\n`;
 }
-export const habitsInstruction = () => `${callName()}定下以后都照做的做事方式时，先 \`pal habits show\` 查重再 \`pal habits add '<一句>'\`；一次性的事不记，${callName()}本人的事照旧记进长期记忆。`;
+export const habitsInstruction = () => `${callName()}定下以后都照做的做事方式时，先 \`heya habits show\` 查重再 \`heya habits add '<一句>'\`；一次性的事不记，${callName()}本人的事照旧记进长期记忆。`;

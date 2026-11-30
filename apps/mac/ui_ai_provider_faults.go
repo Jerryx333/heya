@@ -1,16 +1,16 @@
 package main
 
 import (
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
-// 「…· 上次使用时发现」 (需求屏 3、6; 老板经  定): the last fault pal met using a 号, said on its row in
-// the 供应商 list until the 号 answers again or 24 hours pass (pal drops it then: GET /app/ais accounts[].fault). What
+// 「…· 上次使用时发现」 (需求屏 3、6; 老板经  定): the last fault heya met using a 号, said on its row in
+// the 供应商 list until the 号 answers again or 24 hours pass (heya drops it then: GET /app/ais accounts[].fault). What
 // the row knows now (signed out, quota used up, a seat failing) is said instead; this only fills an empty line.
 
 // aiFaultFor is the fault of the 号 one of whose catalog entries (agent/account) is given; nil when none says one.
-func aiFaultFor(ais *palapi.AIs, entries ...string) *palapi.AIAccountFault {
+func aiFaultFor(ais *heyaapi.AIs, entries ...string) *heyaapi.AIAccountFault {
 	if ais == nil {
 		return nil
 	}
@@ -28,7 +28,7 @@ func aiFaultFor(ais *palapi.AIs, entries ...string) *palapi.AIAccountFault {
 
 // aiFaultText says a fault the way its 号 is paid: a sign-in's lost login is 登录过期, a key's 密钥不对; a subscription
 // that ran out is 额度用完, a key billed by use 余额不够; anything else 出错了.
-func aiFaultText(fault *palapi.AIAccountFault, billing string) string {
+func aiFaultText(fault *heyaapi.AIAccountFault, billing string) string {
 	key := billing == "metered" || billing == ""
 	what := locales.AiProvidersSeatErrorPlain()
 	switch {
@@ -45,7 +45,7 @@ func aiFaultText(fault *palapi.AIAccountFault, billing string) string {
 }
 
 // aiRowFault puts a 号's last fault on its row when nothing else is said there.
-func aiRowFault(row *aiProviderRow, fault *palapi.AIAccountFault, billing string) {
+func aiRowFault(row *aiProviderRow, fault *heyaapi.AIAccountFault, billing string) {
 	if fault != nil && row.problem == "" {
 		row.problem = aiFaultText(fault, billing)
 	}

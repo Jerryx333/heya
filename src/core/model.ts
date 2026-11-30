@@ -143,7 +143,7 @@ export function protectedStreams(streams: ProviderStreams, timeoutMs?: number, r
 export function realProvider(config: Exclude<ModelConfig, { provider: 'faux' }>, apiKey: string, singleAttempt = false): Provider {
   fetchOverHttp1(); // every real model call, in the daemon or a one-off command: these are the requests that get aborted
   const api = config.provider === 'anthropic' ? 'anthropic-messages' : config.provider;
-  const id = config.provider === 'anthropic' ? 'pal-anthropic' : 'pal-openai';
+  const id = config.provider === 'anthropic' ? 'heya-anthropic' : 'heya-openai';
   const model: Model<string> = { id: config.modelId, name: config.modelId, provider: id, api,
     baseUrl: config.baseUrl, reasoning: config.reasoning, contextWindow: config.contextWindow, maxTokens: config.maxTokens,
     ...(config.reasoningEffort === undefined ? {} : { thinkingLevelMap: { off: config.reasoningEffort } }),

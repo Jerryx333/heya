@@ -21,10 +21,10 @@ function record(kind: string, when = at + 10, success = true, cmd = command) {
   ]).map(v => JSON.stringify(v)).join('\n');
 }
 for (const kind of ['claude', 'codex']) test(`${kind}: exact command, call ID, time, success and redaction`, t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-accept-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), path = join(home, 'session.jsonl');
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const home = mkdtempSync(join(tmpdir(), 'heya-accept-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), path = join(home, 'session.jsonl');
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   setTaskPlan(store.db, 1, ['一', '二'], at);
   const payload = planArgs(['--done', '1', '--check', command])!;
   for (const [raw, reason] of [[record(kind, at - 1), /计划报出之前/], [record(kind, at + 10, false), /失败/], [record(kind, at + 10, true, 'different'), /没有原样/], [record(kind).replaceAll('"call_id":"c"', '"call_id":"other"').split('\n')[0], /结果|没有原样/]] as const) {
@@ -49,10 +49,10 @@ for (const kind of ['claude', 'codex']) test(`${kind}: exact command, call ID, t
 });
 
 test('acceptance required; evidence, unverified, end done and API retain results', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-accept-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const home = mkdtempSync(join(tmpdir(), 'heya-accept-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const task = store.createAgentTask({ title: '验收', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '说明', at);
   const id = task.id, logical = `task:${id}`, end = () => reportTaskEnd(store, logical, { destination: 'done' }, at + 100);
   assert.equal(end().ok, true, 'no plan remains allowed');

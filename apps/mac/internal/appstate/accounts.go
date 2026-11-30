@@ -3,32 +3,32 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // Settings' AI 账号 page (decided /): the accounts of this Mac
-// as pal lists them, one change at a time. A ChatGPT sign-in goes on in the
-// browser after pal answered; whenever a read finds one going on, the page is
+// as heya lists them, one change at a time. A ChatGPT sign-in goes on in the
+// browser after heya answered; whenever a read finds one going on, the page is
 // read again every 2 s until it is over (one watcher at a time).
 
 type accountsAPI interface {
-	Accounts(ctx context.Context) (palapi.AccountsResponse, error)
-	AddAccount(ctx context.Context, account palapi.NewAccount) (string, error)
+	Accounts(ctx context.Context) (heyaapi.AccountsResponse, error)
+	AddAccount(ctx context.Context, account heyaapi.NewAccount) (string, error)
 	AccountAction(ctx context.Context, name, action string) error
 	RenameAccount(ctx context.Context, name, label string) error
 	InstallDispatch(ctx context.Context) error
 }
 
 // running: a sign-in or the dispatch component's download is going on.
-func running(list palapi.AccountsResponse) bool {
+func running(list heyaapi.AccountsResponse) bool {
 	return list.Login != nil && list.Login.State == "running" || list.Dispatch != nil && list.Dispatch.State == "running"
 }
 
 type accountsState struct {
-	list    *palapi.AccountsResponse
+	list    *heyaapi.AccountsResponse
 	working string // what is being changed, "" when nothing
 	err     string
 	// watching: a watchLogin is reading the list while a sign-in goes on.
@@ -47,7 +47,7 @@ type accountsState struct {
 // AccountsView is what the page shows: the list (nil before the first
 // read), what is being changed, and why the last change did not happen.
 type AccountsView struct {
-	List    *palapi.AccountsResponse
+	List    *heyaapi.AccountsResponse
 	Working string
 	Error   string
 	// ReadFailed: the last read did not answer; List, when there is one, is from before.
@@ -63,7 +63,7 @@ func (s *State) AccountsView() AccountsView {
 }
 
 // accountsAPINow is currentAPI for a caller already holding s.mu, so it takes the API together with the generation it
-// belongs to (currentAPI's rules). Everything here that asks pal and then writes the answer takes both together,
+// belongs to (currentAPI's rules). Everything here that asks heya and then writes the answer takes both together,
 // so a clearing in between (unpairing, another account) is seen when the answer comes.
 func (s *State) accountsAPINow() (accountsAPI, bool) {
 	if s.apiIncompatible {
@@ -82,7 +82,7 @@ var accountsBeforeTake func()
 // to: a reader of an older one reads nothing. The API, the generation and the read under way are taken under one
 // lock. It returns the list taken (nil when the answer was a failure, older than one already taken, or from before
 // a clearing), the generation, and whether a read was made at all.
-func (s *State) readAccounts(ctx context.Context, failed, only bool, want *uint64) (*palapi.AccountsResponse, uint64, bool) {
+func (s *State) readAccounts(ctx context.Context, failed, only bool, want *uint64) (*heyaapi.AccountsResponse, uint64, bool) {
 	if accountsBeforeTake != nil {
 		accountsBeforeTake()
 	}
@@ -212,9 +212,9 @@ func (s *State) ChangeAccount(ctx context.Context, what string, call func(api ac
 	s.RefreshTeam(ctx)
 }
 
-// AddAccount adds one (palapi.NewAccount); AccountAction is login, disable,
+// AddAccount adds one (heyaapi.NewAccount); AccountAction is login, disable,
 // enable or remove.
-func (s *State) AddAccount(ctx context.Context, account palapi.NewAccount) {
+func (s *State) AddAccount(ctx context.Context, account heyaapi.NewAccount) {
 	operation := "add:" + account.Kind
 	if account.Kind == "tool" {
 		operation += ":" + account.Tool
@@ -238,8 +238,8 @@ func (s *State) AccountAction(ctx context.Context, name, action string) {
 	s.ChangeAccount(ctx, action+":"+name, func(api accountsAPI) error { return api.AccountAction(ctx, name, action) })
 }
 
-// accountRefusals are pal's refusals in Settings' words; one not here shows
-// pal's own message (a config pal cannot take says what is wrong).
+// accountRefusals are heya's refusals in Settings' words; one not here shows
+// heya's own message (a config heya cannot take says what is wrong).
 var accountRefusals = map[string]func() string{
 	"busy":         locales.AccountsLoginBusy,
 	"claude-taken": locales.AccountsClaudeTaken,
@@ -249,7 +249,7 @@ var accountRefusals = map[string]func() string{
 }
 
 func describeAccount(err error) string {
-	var refusal *palapi.AccountError
+	var refusal *heyaapi.AccountError
 	if errors.As(err, &refusal) {
 		if text, ok := accountRefusals[refusal.Code]; ok {
 			return text()
@@ -258,7 +258,7 @@ func describeAccount(err error) string {
 			return refusal.Message
 		}
 	}
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) && failure.Code == "local-only" {
 		return locales.AccountsHostOnly()
 	}

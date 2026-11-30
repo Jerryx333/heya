@@ -1,6 +1,6 @@
-// `pal alert`: the owner's background scripts on this Mac put an alert into
-// 待处理 on Heya's 要事 page by writing pal.db themselves — no socket, no port, no
-// agent token; only who can write ~/.pal can call it. Deduped per key while it stands,
+// `heya alert`: the owner's background scripts on this Mac put an alert into
+// 待处理 on Heya's 要事 page by writing heya.db themselves — no socket, no port, no
+// agent token; only who can write ~/.heya can call it. Deduped per key while it stands,
 // rate-limited, never a request to the main session.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,8 +18,8 @@ const CLI = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 const OWNER = '111', minute = 60_000, hour = 60 * minute, now = Date.parse('2026-11-06T12:00:00Z');
 
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-local-alert-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-local-alert-'));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: OWNER });
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const view = (at: number) => highlightsView(store, { now: at, timezone: 'UTC', cards: [], live: [] });
@@ -34,10 +34,10 @@ test('an alert stands in 待处理 until marked seen, and is never a request to 
   assert.equal(pending.length, 1);
   assert.equal(pending[0]!.line, 'CPU 巡检：负载持续偏高');
   assert.match(pending[0]!.text, /负载 80/);
-  // Goes out like pal's notices; nothing for the agent or a model.
+  // Goes out like heya's notices; nothing for the agent or a model.
   assert.equal(store.list().length, 1);
   assert.equal((store.db.prepare('SELECT count(*) AS n FROM agent_requests').get() as { n: number }).n, 0);
-  // pal answering normally later does not end it: only 知道了 or a day does.
+  // heya answering normally later does not end it: only 知道了 or a day does.
   store.enqueueNotice('agent:reply-x', { to: 'app', content: '好的', replyTo: 'x', chunk: 0, chunks: 1 }, now + 2 * minute);
   store.db.prepare("UPDATE conversation_events SET data=json_set(data,'$.type','reply') WHERE key='out:agent:reply-x'").run();
   assert.equal(view(now + 3 * minute).pending.alerts.length, 1);
@@ -78,20 +78,20 @@ test('keys, titles and bodies are checked; the category comes from the source', 
 });
 
 function cli(t: TestContext, config: Record<string, unknown> | null) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-local-alert-cli-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-local-alert-cli-'));
   t.after(() => { chmodSync(home, 0o700); rmSync(home, { recursive: true, force: true }); });
   if (config) writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['ok'] },
     discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'in'), outbox: join(home, 'out') }, ...config }));
   const run = (args: string[], input?: string) => {
     const r = spawnSync(process.execPath, [CLI, 'alert', ...args], { input, encoding: 'utf8', timeout: 20_000,
-      env: { PATH: process.env.PATH, HOME: home, PAL_HOME: home, NODE_NO_WARNINGS: '1' } });
+      env: { PATH: process.env.PATH, HOME: home, HEYA_HOME: home, NODE_NO_WARNINGS: '1' } });
     for (const output of [r.stdout, r.stderr]) assert.ok(!output.includes('sk-fakeAlertSecret123'));
     return { code: r.status, stdout: r.stdout, stderr: r.stderr };
   };
   return { home, run };
 }
 
-test('pal alert needs no agent token and goes to the App outlet; exit codes tell the caller what happened', t => {
+test('heya alert needs no agent token and goes to the App outlet; exit codes tell the caller what happened', t => {
   const { home, run } = cli(t, { app: { port: 8790 }, agent: { kind: 'claude', runtime: 'hc' } });
   // No daemon here: stored, exit 2 so the script can notify another way too.
   let r = run(['cpu-watchdog', 'CPU 巡检：负载持续偏高', '-'], '负载 80，key sk-fakeAlertSecret123');
@@ -100,7 +100,7 @@ test('pal alert needs no agent token and goes to the App outlet; exit codes tell
   r = run(['cpu-watchdog', 'again', 'body']);
   assert.equal(r.code, 2);
   assert.equal(JSON.parse(r.stdout).deduped, true);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const rows = store.list();
     assert.equal(rows.length, 1);
@@ -119,13 +119,13 @@ test('pal alert needs no agent token and goes to the App outlet; exit codes tell
 test('without the App the alert goes to the Discord outlet; without config or write access it is refused', t => {
   const discord = cli(t, {});
   assert.equal(discord.run(['k', 't', 'b']).code, 2);
-  const store = new Store(join(discord.home, 'pal.db'));
+  const store = new Store(join(discord.home, 'heya.db'));
   try { assert.equal(store.list()[0]!.to, OWNER); } finally { store.close(); }
   const bare = cli(t, null);
   const r = bare.run(['k', 't', 'b']);
   assert.equal(r.code, 1);
   assert.match(r.stderr, /还没有配置/);
-  // Another user cannot write ~/.pal (0700); a home this process cannot write stands in for that.
+  // Another user cannot write ~/.heya (0700); a home this process cannot write stands in for that.
   const locked = cli(t, {});
   chmodSync(locked.home, 0o500);
   const denied = locked.run(['k', 't', 'b']);

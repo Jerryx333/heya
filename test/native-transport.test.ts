@@ -22,7 +22,7 @@ function sse(blocks: Record<string, unknown>[], reason = 'end_turn'): Response {
   return new Response(events.map(event => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
 }
 test('official Messages identity, redaction, no retries and multi-tool unknown gate', { timeout: 15000 }, async () => {
-  const home = mkdtempSync(join(tmpdir(), 'heya-native-wire-')), store = new Store(join(home, 'pal.db')), state = new NativeState(store);
+  const home = mkdtempSync(join(tmpdir(), 'heya-native-wire-')), store = new Store(join(home, 'heya.db')), state = new NativeState(store);
   const previousFetch = globalThis.fetch, oldKey = process.env.HEYA_TEST_API_KEY;
   process.env.HEYA_TEST_API_KEY = key;
   let requests = 0, mode = 'answer';

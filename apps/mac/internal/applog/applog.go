@@ -21,7 +21,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 	"path/filepath"
 	"runtime"
 	"runtime/debug"

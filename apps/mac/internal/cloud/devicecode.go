@@ -28,7 +28,7 @@ type DeviceCode struct {
 type Asking struct {
 	Node     Node   `json:"-"`
 	Device   string `json:"device"` // its ID in the account once approved
-	Kind     string `json:"kind"`   // host (a Mac's pal) | client
+	Kind     string `json:"kind"`   // host (a Mac's heya) | client
 	Platform string `json:"platform"`
 	Name     string `json:"name"`
 }

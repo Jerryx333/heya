@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// demoReply is one request answered by the demo's pal, as the App's client
+// demoReply is one request answered by the demo's heya, as the App's client
 // would send it; nothing listens on a port (AGENTS.md wants heyaDemoMissing()
 // empty, so every request the Agent page can make must be registered).
 func demoReply(t *testing.T, s *Server, method, path, body string) (int, []byte) {
@@ -34,13 +34,13 @@ func demoDecode[T any](t *testing.T, data []byte) T {
 	return out
 }
 
-func demoAIs(t *testing.T, s *Server) palapi.AIs {
+func demoAIs(t *testing.T, s *Server) heyaapi.AIs {
 	t.Helper()
 	status, body := demoReply(t, s, "GET", "/app/ais", "")
 	if status != 200 {
 		t.Fatalf("GET /app/ais = %d %s", status, body)
 	}
-	return demoDecode[palapi.AIs](t, body)
+	return demoDecode[heyaapi.AIs](t, body)
 }
 
 // TestAgentModelRoutesAnswerInMemory: the Agent page's claude model row
@@ -60,7 +60,7 @@ func TestAgentModelRoutesAnswerInMemory(t *testing.T) {
 	if status != 200 {
 		t.Fatalf("GET /app/agents = %d %s", status, body)
 	}
-	page := demoDecode[palapi.AgentsPage](t, body)
+	page := demoDecode[heyaapi.AgentsPage](t, body)
 	if len(page.Agents) == 0 || len(page.Agents[0].Accounts) == 0 || page.Agents[0].ID+"/"+page.Agents[0].Accounts[0].ID != ais.Sources[0].ID {
 		t.Fatalf("agents %+v do not pair with source %q", page.Agents, ais.Sources[0].ID)
 	}
@@ -70,7 +70,7 @@ func TestAgentModelRoutesAnswerInMemory(t *testing.T) {
 	if status != 200 {
 		t.Fatalf("PUT /api/seats/model = %d %s", status, body)
 	}
-	set := demoDecode[palapi.SeatModelResponse](t, body)
+	set := demoDecode[heyaapi.SeatModelResponse](t, body)
 	if set.Name != "claude" || set.Model != "opus" || set.Effort != "" {
 		t.Fatalf("PUT /api/seats/model = %s", body)
 	}
@@ -78,7 +78,7 @@ func TestAgentModelRoutesAnswerInMemory(t *testing.T) {
 	if status != 200 {
 		t.Fatalf("GET /api/seats = %d %s", status, body)
 	}
-	seats := demoDecode[palapi.SeatsResponse](t, body)
+	seats := demoDecode[heyaapi.SeatsResponse](t, body)
 	found := false
 	for _, seat := range seats.Seats {
 		if seat.Name != "claude" {
@@ -118,12 +118,12 @@ func TestAgentModelRoutesAnswerInMemory(t *testing.T) {
 func TestProvidersRoutesAnswer(t *testing.T) {
 	s := New(Options{})
 	status, body := demoReply(t, s, "GET", "/api/ai/providers", "")
-	if list := demoDecode[palapi.AIProviders](t, body); status != 200 || list.Unreadable || len(list.Providers) != 0 {
+	if list := demoDecode[heyaapi.AIProviders](t, body); status != 200 || list.Unreadable || len(list.Providers) != 0 {
 		t.Fatalf("GET /api/ai/providers = %d %s", status, body)
 	}
 	// 用量 ( 第⑤步): answered, empty.
 	status, body = demoReply(t, s, "GET", "/app/usage", "")
-	if usage := demoDecode[palapi.AppUsage](t, body); status != 200 || len(usage.Accounts) != 0 || len(usage.Balances) != 0 {
+	if usage := demoDecode[heyaapi.AppUsage](t, body); status != 200 || len(usage.Accounts) != 0 || len(usage.Balances) != 0 {
 		t.Fatalf("GET /app/usage = %d %s", status, body)
 	}
 	// 添加供应商：预设可读，写操作只限本机。

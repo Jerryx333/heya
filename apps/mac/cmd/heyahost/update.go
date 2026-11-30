@@ -198,7 +198,7 @@ func requireEngineShape(directory string, bytecode bool) error {
 		manifest.Bytecode == nil || *manifest.Bytecode != bytecode || manifest.Arch != "win-x64" {
 		return fmt.Errorf("Windows update engine shape differs from the channel")
 	}
-	dist := filepath.Join(engine, "pal", "dist")
+	dist := filepath.Join(engine, "heya", "dist")
 	if bytecode {
 		if err := localReleasePath(filepath.Join(dist, "load.cjs"), false); err != nil {
 			return err

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The card state machine: pending → each kind of decision, results from answering here (200, 409, 404),
 /// ended → late answer, and the late answer withdrawn once a new session starts.
@@ -108,7 +108,7 @@ final class CardStateTests: XCTestCase {
         context.late[.question(q1, 0)] = "删掉"
         XCTAssertEqual(phase([card, ended], .question(q1, 0), context: context), .answeredLate("删掉"))
 
-        // pal started a new session: the late answer is withdrawn and the card says it was not answered.
+        // heya started a new session: the late answer is withdrawn and the card says it was not answered.
         let session = sessionJSON(30, reason: "context")
         XCTAssertEqual(phase([card, ended, session], .question(q1, 0)), .missed)
         XCTAssertFalse(CardPhase.missed.takesAnswers)
@@ -194,9 +194,9 @@ final class CardStateTests: XCTestCase {
         XCTAssertEqual(display.text, "留着")
     }
 
-    /// pal's reply to task reports is a line per task saying what it said, the lines in a row one block, each task only
+    /// heya's reply to task reports is a line per task saying what it said, the lines in a row one block, each task only
     /// at its newest reply (2026-10-31「主会话现在我都不想看了」); a task's approval
-    /// is not in the full record at all, waiting or settled. pal's own card and an ordinary reply stay; settled, a
+    /// is not in the full record at all, waiting or settled. heya's own card and an ordinary reply stay; settled, a
     /// card is a quiet line.
     func testTaskRepliesAndCardsAreOneLineInTheChat() {
         let reply = jsonText(["id": 5, "kind": "out", "outlet": "app", "type": "reply", "text": "**部署好了**", "createdAt": 1_792_690_000_000,
@@ -220,7 +220,7 @@ final class CardStateTests: XCTestCase {
             if case let .taskBlock(_, lines) = row { return lines.map { $0.numbers + " " + $0.sentence } } else { return nil }
         }
         XCTAssertEqual(blocks, [["#70 #71 两份都核对了。", "#72 修登录 · 有新回报"]], "#70's earlier reply leaves the chat")
-        XCTAssertTrue(rows.contains { if case let .card(card) = $0 { return card.task == nil } else { return false } }, "pal's own card stays")
+        XCTAssertTrue(rows.contains { if case let .card(card) = $0 { return card.task == nil } else { return false } }, "heya's own card stays")
         XCTAssertTrue(rows.contains { if case let .event(event, _) = $0 { return event.id == 8 } else { return false } })
         let decided = ChatRow.build(timeline: timeline(events), queue: [], delivered: [], cards: context)
         let lines = decided.compactMap { row -> String? in
@@ -272,7 +272,7 @@ final class CardStateTests: XCTestCase {
         XCTAssertFalse(rows.contains { if case .event = $0 { return true } else { return false } }, "the prompt is not shown as the owner's")
     }
 
-    /// pal's long reply to scheduled jobs shows the start the server picked until the owner opens it; pal's rows carry
+    /// heya's long reply to scheduled jobs shows the start the server picked until the owner opens it; heya's rows carry
     /// no tag of where they went.
     func testALongScheduledReplyShowsItsStart() {
         let digest = jsonText(["id": 1, "kind": "out", "outlet": "discord-home", "type": "reply", "text": "**GitHub 精选**\n\n第一个\n\n第二个",

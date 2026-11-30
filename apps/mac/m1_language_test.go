@@ -2,9 +2,9 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/heyaapi"
 	"testing"
 )
 
@@ -33,7 +33,7 @@ func TestM1CloudSignInEnglish(t *testing.T) {
 func TestM1AccountsEnglish(t *testing.T) {
 	a := &App{}
 	tt := ui.NewTester(func(c *ui.Context) {
-		a.accountAdd(c, appstate.AccountsView{List: &palapi.AccountsResponse{}}, false, false)
+		a.accountAdd(c, appstate.AccountsView{List: &heyaapi.AccountsResponse{}}, false, false)
 	}, 720, 600)
 	showLanguage(t, tt, "en")
 	for _, text := range []string{"ChatGPT subscription", "Claude subscription", "API key"} {

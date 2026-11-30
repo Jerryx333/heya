@@ -6,13 +6,13 @@ import type { Expect } from './cassette.ts';
 // What recording and replay share: the config a flow runs under and the state it ends in.
 export const OWNER = '111';
 // An approval that runs nothing harmful: the guarded flow asks for this command.
-export const PROBE_RULE = { id: 'replay-probe', label: '回放探针', tool: '^Bash$', command: '^echo pal-replay-guarded\\b', why: '录制回放用的审批，只回显一行字' };
+export const PROBE_RULE = { id: 'replay-probe', label: '回放探针', tool: '^Bash$', command: '^echo heya-replay-guarded\\b', why: '录制回放用的审批，只回显一行字' };
 
 export function replayConfig(home: string, agent: Record<string, unknown>): Record<string, unknown> {
   return {
     discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'inbox'), outbox: join(home, 'outbox') },
     model: { provider: 'faux', responses: ['done'], tokensPerSecond: 0 },
-    // The cassettes were recorded on the owner's pal, which calls them 老板.
+    // The cassettes were recorded on the owner's heya, which calls them 老板.
     agent: { ...agent, callName: '老板', guard: { rules: [PROBE_RULE] } },
   };
 }
@@ -20,7 +20,7 @@ export function replayConfig(home: string, agent: Record<string, unknown>): Reco
 // The real daemon stops unless the Agent 名录 has switched, which needs the dispatch
 // consumer (aiw) it probes. Recording and replay both run with an empty HOME, so
 // both get this stand-in: it answers `capabilities` and can run no dispatch — these flows
-// only use the replay probe rule. Returns the path for PAL_AIW_BIN.
+// only use the replay probe rule. Returns the path for HEYA_AIW_BIN.
 export function offlineDispatch(home: string): string {
   const aiw = join(home, 'dispatch', 'bin', 'aiw');
   mkdirSync(dirname(aiw), { recursive: true });
@@ -54,7 +54,7 @@ const commandWords = (line: string): string[] => {
   return words;
 };
 
-// The Claude settings file pal starts the agent with, from the argv hc runs.
+// The Claude settings file heya starts the agent with, from the argv hc runs.
 // Since #1002 the program and its arguments are one shell-quoted `-c` line;
 // older argv lists them as separate words.
 export function settingsOf(argv: readonly string[]): string | undefined {
@@ -71,7 +71,7 @@ export function settingsOf(argv: readonly string[]): string | undefined {
 // The rows a flow is judged by: what was asked, what went out, the session's
 // and approvals' end states. Times and random IDs are left out, and so is the
 // context size read from the transcript: whether Claude has written its last
-// line by the time pal reads it at Stop is a race, live as on replay.
+// line by the time heya reads it at Stop is a race, live as on replay.
 const QUERIES: Record<string, string> = {
   agent_requests: 'SELECT requestId, logical, destination, replyTo, status, origin FROM agent_requests ORDER BY createdAt, requestId',
   outbox: 'SELECT toUser, replyTo, content, chunk, chunks, status, approvalId IS NOT NULL AS approval FROM outbox ORDER BY id',
@@ -82,8 +82,8 @@ const QUERIES: Record<string, string> = {
   conversation_events: 'SELECT kind, outlet, requestId, text FROM conversation_events ORDER BY id',
 };
 export function expectedState(home: string): Expect {
-  if (!existsSync(join(home, 'pal.db'))) return {};
-  const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+  if (!existsSync(join(home, 'heya.db'))) return {};
+  const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
   try {
     return Object.fromEntries(Object.entries(QUERIES).map(([table, sql]) =>
       [table, (db.prepare(sql).all() as Record<string, unknown>[]).map(row => ({ ...row }))]));

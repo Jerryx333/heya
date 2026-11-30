@@ -10,6 +10,7 @@ import { claudeApiSettings, codexApiConfig } from '../src/agent/api.ts';
 import { hookCommand, statusLineCommand, codexHookCommand } from '../src/agent/entry-commands.ts';
 import { askHookSocketResult, listenHookSocket, pokeHookSocket } from '../src/agent/hook-socket.ts';
 import { isWindows, privateFiles } from '../src/platform/index.ts';
+import { clearLegacyEnvironment } from '../src/platform/legacy-brand.ts';
 import { posixPrivateFiles } from '../src/platform/posix.ts';
 import { createWindowsHookIpc, windowsHookIpc } from '../src/platform/windows-hook.ts';
 import { powerShellCommand, windowsCommandLine, windowsNodeArgv } from '../src/platform/windows.ts';
@@ -18,25 +19,25 @@ import { keyCommand } from '../src/providers/keychain-command.ts';
 import { validateAccounts } from '../src/config/accounts.ts';
 
 function tempHome(t: TestContext): string {
-  const home = mkdtempSync(join(tmpdir(), 'pal-win-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-win-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   return home;
 }
 
-test('pal.cmd bootstrap handles 中文 space #%() and preserves startup order, argv and exit code', t => {
-  const launcher = readFileSync(new URL('../bin/pal.cmd', import.meta.url), 'utf8');
-  assert.ok(launcher.includes('"%PAL_NODE%" "%~dp0pal-bootstrap.mjs" %*'));
+test('heya.cmd bootstrap handles 中文 space #%() and preserves startup order, argv and exit code', t => {
+  const launcher = readFileSync(new URL('../bin/heya.cmd', import.meta.url), 'utf8');
+  assert.ok(launcher.includes('"%heya_boot_node%" "%~dp0heya-bootstrap.mjs" %*'));
   assert.ok(launcher.includes('exit /b %ERRORLEVEL%'));
   const root = join(realpathSync(tempHome(t)), '中文 space #%()');
   mkdirSync(join(root, 'bin'), { recursive: true });
   mkdirSync(join(root, 'src'));
-  const bootstrap = join(root, 'bin', 'pal-bootstrap.mjs');
-  copyFileSync(new URL('../bin/pal-bootstrap.mjs', import.meta.url), bootstrap);
-  writeFileSync(join(root, 'src', 'compile-cache.ts'), 'delete process.env.PAL_OWN_COMPILE_CACHE;');
+  const bootstrap = join(root, 'bin', 'heya-bootstrap.mjs');
+  copyFileSync(new URL('../bin/heya-bootstrap.mjs', import.meta.url), bootstrap);
+  writeFileSync(join(root, 'src', 'compile-cache.ts'), 'delete process.env.HEYA_OWN_COMPILE_CACHE;');
   writeFileSync(join(root, 'src', 'cli.ts'),
-    'console.log(JSON.stringify([process.env.PAL_OWN_COMPILE_CACHE ?? null, ...process.argv.slice(1)])); process.exitCode = 23;');
+    'console.log(JSON.stringify([process.env.HEYA_OWN_COMPILE_CACHE ?? null, ...process.argv.slice(1)])); process.exitCode = 23;');
   const result = spawnSync(process.execPath, [bootstrap, '中文 space #%()', '--flag'], {
-    encoding: 'utf8', env: { ...process.env, PAL_OWN_COMPILE_CACHE: '1' },
+    encoding: 'utf8', env: { ...process.env, HEYA_OWN_COMPILE_CACHE: '1' },
   });
   assert.equal(result.status, 23, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout), [null, join(root, 'src', 'cli.ts'), '中文 space #%()', '--flag']);
@@ -151,9 +152,9 @@ test('Windows hook fails startup if the private endpoint cannot be published', a
 
 test('Windows commands quote Chinese and spaces and reject unsafe shell characters', () => {
   const exe = String.raw`C:\程序 文件\node.exe`;
-  const entry = String.raw`D:\我的 目录\pal\src\cli.ts`;
+  const entry = String.raw`D:\我的 目录\heya\src\cli.ts`;
   const argv = windowsNodeArgv(entry, ['read-secret', 'relay'], exe);
-  assert.equal(windowsCommandLine(argv), '"C:/程序 文件/node.exe" "D:/我的 目录/pal/src/cli.ts" read-secret relay');
+  assert.equal(windowsCommandLine(argv), '"C:/程序 文件/node.exe" "D:/我的 目录/heya/src/cli.ts" read-secret relay');
   assert.throws(() => windowsNodeArgv('src/cli.ts', [], exe), /绝对路径/);
   for (const char of ['"', '%', '$', '`', '\r', '\n', '!']) {
     assert.throws(() => windowsNodeArgv(entry.replace('我的', `我的${char}`), [], exe), /不支持/);
@@ -163,9 +164,9 @@ test('Windows commands quote Chinese and spaces and reject unsafe shell characte
 
 test('Mac hook, statusLine and apiKeyHelper strings match the previous sh bytes', { skip: isWindows }, () => {
   const root = "/测试 文件/O'Neil";
-  assert.equal(hookCommand(root), "'/测试 文件/O'\\''Neil/bin/pal-hook'");
-  assert.equal(hookCommand(root, "/远程 文件/pal-hook"), "'/远程 文件/pal-hook'");
-  assert.equal(statusLineCommand(root), "'/测试 文件/O'\\''Neil/bin/pal-statusline'");
+  assert.equal(hookCommand(root), "'/测试 文件/O'\\''Neil/bin/heya-hook'");
+  assert.equal(hookCommand(root, "/远程 文件/heya-hook"), "'/远程 文件/heya-hook'");
+  assert.equal(statusLineCommand(root), "'/测试 文件/O'\\''Neil/bin/heya-statusline'");
   assert.equal(claudeApiSettings({ baseUrl: 'https://relay.invalid', apiKeyCommand: ['/bin/cat', "/测试 文件/O'Neil"] }, undefined).apiKeyHelper,
     "'/bin/cat' '/测试 文件/O'\\''Neil'");
 });
@@ -176,14 +177,14 @@ test('Node statusline retains the same quota data and leaves identical recent va
     five_hour: { used_percentage: 8, resets_at: false } } });
   const path = join(home, 'claude-rate-limits.json');
   const run = (data = input) => {
-    const result = spawnSync(process.execPath, ['src/agent/statusline-cli.ts'], { input: data, encoding: 'utf8', env: { ...process.env, PAL_HOME: home } });
+    const result = spawnSync(process.execPath, ['src/agent/statusline-cli.ts'], { input: data, encoding: 'utf8', env: { ...process.env, HEYA_HOME: home } });
     assert.deepEqual([result.status, result.stdout, result.stderr], [0, '', '']);
   };
   run();
   const cache = readFileSync(path, 'utf8');
   if (!isWindows) {
     rmSync(path);
-    const original = spawnSync('/bin/sh', ['bin/pal-statusline'], { input, encoding: 'utf8', env: { ...process.env, PAL_HOME: home } });
+    const original = spawnSync('/bin/sh', ['bin/heya-statusline'], { input, encoding: 'utf8', env: { ...process.env, HEYA_HOME: home } });
     assert.deepEqual([original.status, original.stdout, original.stderr], [0, '', '']);
     assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), JSON.parse(cache));
   }
@@ -207,7 +208,7 @@ test('Node statusline retains the same quota data and leaves identical recent va
 test('statusline exits quietly when the caller holds stdin open', { timeout: 8000 }, async t => {
   const home = tempHome(t);
   const args = isWindows ? ['src/agent/hook-cli.ts', 'statusline'] : ['src/agent/statusline-cli.ts'];
-  const child = spawn(process.execPath, args, { env: { ...process.env, PAL_HOME: home }, stdio: 'pipe' });
+  const child = spawn(process.execPath, args, { env: { ...process.env, HEYA_HOME: home }, stdio: 'pipe' });
   t.after(() => { child.stdin.destroy(); child.kill(); });
   const output: Buffer[] = [];
   child.stdout.on('data', chunk => output.push(chunk));
@@ -222,8 +223,10 @@ test('statusline exits quietly when the caller holds stdin open', { timeout: 800
 test('read-secret resolves only a local provider ID and errors leave stdout empty', async t => {
   const home = tempHome(t), fake = 'fake-provider-key';
   await fileKeychain(home, privateFiles).write('relay', fake);
+  const env = { ...process.env, HEYA_HOME: home };
+  clearLegacyEnvironment(env);
   const run = (...args: string[]) => spawnSync(process.execPath, ['src/cli.ts', 'read-secret', ...args], {
-    env: { ...process.env, PAL_HOME: home }, encoding: 'utf8',
+    env, encoding: 'utf8',
   });
   const ok = run('relay');
   assert.deepEqual([ok.status, ok.stdout === `${fake}\n`, ok.stderr], [0, true, '']);
@@ -238,7 +241,7 @@ test('read-secret resolves only a local provider ID and errors leave stdout empt
 test('Windows provider config accepts only its own read-secret argv', { skip: !isWindows }, () => {
   const argv = keyCommand('relay');
   assert.deepEqual(argv.slice(2), ['read-secret', 'relay']);
-  const root = 'D:/我的 目录/pal';
+  const root = 'D:/我的 目录/heya';
   const executable = `"${process.execPath.replaceAll('\\', '/')}"`;
   assert.equal(hookCommand(root), `${executable} "${root}/src/agent/hook-cli.ts"`);
   assert.equal(statusLineCommand(root), `${executable} "${root}/src/agent/statusline-cli.ts"`);
@@ -250,21 +253,21 @@ test('Windows provider config accepts only its own read-secret argv', { skip: !i
   }
 });
 
-test('Windows cmd runs a quoted Node entry and the manual pal launcher', { skip: !isWindows }, t => {
+test('Windows cmd runs a quoted Node entry and the manual heya launcher', { skip: !isWindows }, t => {
   const home = tempHome(t);
   const script = join(home, '中文 路径.ts');
   writeFileSync(script, 'process.stdout.write(process.argv[2]);');
   const cmd = process.env.ComSpec;
   assert.ok(cmd);
   const run = (line: string) => spawnSync(cmd, ['/d', '/s', '/c', `"${line}"`], {
-    windowsVerbatimArguments: true, encoding: 'utf8', env: { ...process.env, PAL_HOME: home, PAL_NODE: process.execPath,
+    windowsVerbatimArguments: true, encoding: 'utf8', env: { ...process.env, HEYA_HOME: home, HEYA_NODE: process.execPath,
       NODE_COMPILE_CACHE: join(home, 'compile-cache') },
   });
   const entry = run(windowsCommandLine(windowsNodeArgv(script, ['中文 参数'])));
   assert.deepEqual([entry.status, entry.stdout, entry.stderr], [0, '中文 参数', '']);
-  const pal = run(windowsCommandLine([resolve('bin', 'pal.cmd'), '--version']));
-  assert.equal(pal.status, 0);
-  assert.match(pal.stdout.trim(), /^\d+\.\d+\.\d+/);
+  const heya = run(windowsCommandLine([resolve('bin', 'heya.cmd'), '--version']));
+  assert.equal(heya.status, 0);
+  assert.match(heya.stdout.trim(), /^\d+\.\d+\.\d+/);
 });
 
 test('Windows installed Claude and Codex use the fixed Host for callbacks and managed key readers', t => {
@@ -274,26 +277,26 @@ test('Windows installed Claude and Codex use the fixed Host for callbacks and ma
     else process.env.LOCALAPPDATA = prior;
   });
   process.env.LOCALAPPDATA = 'C:/Users/Example/AppData/Local';
-  const root = 'C:/Users/Example/AppData/Local/Heya/versions/v1/engine/pal';
+  const root = 'C:/Users/Example/AppData/Local/Heya/versions/v1/engine/heya';
   const host = 'C:\\Users\\Example\\AppData\\Local\\Heya\\HeyaHost.exe';
   assert.equal(codexHookCommand(root, undefined, true), powerShellCommand([host, 'agent-hook']));
   assert.equal(hookCommand(root, undefined, true), '"C:/Users/Example/AppData/Local/Heya/HeyaHost.exe" agent-hook');
   assert.equal(statusLineCommand(root, true), '"C:/Users/Example/AppData/Local/Heya/HeyaHost.exe" agent-hook statusline');
-  const key = 'C:/Users/Example/AppData/Local/Heya/pal/init-api-key-123456789abc';
+  const key = 'C:/Users/Example/AppData/Local/Heya/heya/init-api-key-123456789abc';
   const api = { baseUrl: 'https://example.invalid', apiKeyCommand: [
     'C:/Users/Example/AppData/Local/Heya/versions/v1/engine/node.exe',
     root + '/src/cli.ts', 'read-key-file', key,
   ] };
   const claudeHelper = () => claudeApiSettings(api, undefined, root, true).apiKeyHelper;
   assert.equal(claudeHelper(), '"C:/Users/Example/AppData/Local/Heya/HeyaHost.exe" read-key-file "' + key + '"');
-  const command = (args: string[]) => args.find(arg => arg.startsWith('model_providers.pal.auth.command='));
-  assert.equal(command(codexApiConfig(api, root)), 'model_providers.pal.auth.command=' + JSON.stringify(host));
+  const command = (args: string[]) => args.find(arg => arg.startsWith('model_providers.heya.auth.command='));
+  assert.equal(command(codexApiConfig(api, root)), 'model_providers.heya.auth.command=' + JSON.stringify(host));
   api.apiKeyCommand.splice(2, 2, 'read-secret', 'provider-one');
   assert.equal(claudeHelper(), '"C:/Users/Example/AppData/Local/Heya/HeyaHost.exe" read-secret provider-one');
   const providerArgs = codexApiConfig(api, root);
-  assert.equal(command(providerArgs), 'model_providers.pal.auth.command=' + JSON.stringify(host));
-  assert.ok(providerArgs.includes('model_providers.pal.auth.args=["read-secret","provider-one"]'));
+  assert.equal(command(providerArgs), 'model_providers.heya.auth.command=' + JSON.stringify(host));
+  assert.ok(providerArgs.includes('model_providers.heya.auth.args=["read-secret","provider-one"]'));
   api.apiKeyCommand[0] = 'C:/Custom/node.exe';
   assert.ok(claudeHelper().startsWith('"C:/Custom/node.exe" '));
-  assert.equal(command(codexApiConfig(api, root)), 'model_providers.pal.auth.command="C:/Custom/node.exe"');
+  assert.equal(command(codexApiConfig(api, root)), 'model_providers.heya.auth.command="C:/Custom/node.exe"');
 });

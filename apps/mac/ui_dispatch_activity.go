@@ -4,18 +4,18 @@ import (
 	"sort"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // latestRunningDispatch prefers a known action over an unknown one, then
 // the newest action; without actions, the most recently started dispatch.
-func latestRunningDispatch(s appstate.Snapshot, owner palapi.DispatchOwner) *palapi.Dispatch {
-	var latest *palapi.Dispatch
+func latestRunningDispatch(s appstate.Snapshot, owner heyaapi.DispatchOwner) *heyaapi.Dispatch {
+	var latest *heyaapi.Dispatch
 	for _, d := range dispatchesFor(s, owner) {
 		if d.State != "running" {
 			continue
@@ -43,8 +43,8 @@ func latestRunningDispatch(s appstate.Snapshot, owner palapi.DispatchOwner) *pal
 
 const childDispatchCardLimit = 3
 
-func runningDispatches(s appstate.Snapshot, owner palapi.DispatchOwner) []palapi.Dispatch {
-	var running []palapi.Dispatch
+func runningDispatches(s appstate.Snapshot, owner heyaapi.DispatchOwner) []heyaapi.Dispatch {
+	var running []heyaapi.Dispatch
 	for _, d := range dispatchesFor(s, owner) {
 		if d.State == "running" {
 			running = append(running, d)
@@ -59,7 +59,7 @@ func runningDispatches(s appstate.Snapshot, owner palapi.DispatchOwner) []palapi
 	return running
 }
 
-func dispatchActivitySeatRow(s appstate.Snapshot, d palapi.Dispatch, alongside bool, now time.Time, p kit.Palette) (string, ui.Color) {
+func dispatchActivitySeatRow(s appstate.Snapshot, d heyaapi.Dispatch, alongside bool, now time.Time, p kit.Palette) (string, ui.Color) {
 	seat := d.Seat
 	if seat != "" {
 		for _, item := range s.Seats {
@@ -77,8 +77,8 @@ func dispatchActivitySeatRow(s appstate.Snapshot, d palapi.Dispatch, alongside b
 	return locales.DispatchActivitySeatRow(kit.Fallback(seat, locales.DispatchesUnknown()), line), ink
 }
 
-func (a *App) childDispatchCardActivity(c *ui.Context, s appstate.Snapshot, child palapi.TaskChild, p kit.Palette) {
-	running := runningDispatches(s, palapi.DispatchOwner{Kind: "task", Task: child.ID})
+func (a *App) childDispatchCardActivity(c *ui.Context, s appstate.Snapshot, child heyaapi.TaskChild, p kit.Palette) {
+	running := runningDispatches(s, heyaapi.DispatchOwner{Kind: "task", Task: child.ID})
 	if len(running) == 0 {
 		return
 	}
@@ -93,7 +93,7 @@ func (a *App) childDispatchCardActivity(c *ui.Context, s appstate.Snapshot, chil
 	}
 }
 
-func dispatchActivityLine(d palapi.Dispatch, alongside bool, now time.Time) (string, bool) {
+func dispatchActivityLine(d heyaapi.Dispatch, alongside bool, now time.Time) (string, bool) {
 	minutes := max(0, int(now.Sub(time.UnixMilli(d.StartedAt))/time.Minute))
 	duration := locales.DispatchActivityStarted()
 	if minutes >= 60 {
@@ -121,7 +121,7 @@ func dispatchActivityLine(d palapi.Dispatch, alongside bool, now time.Time) (str
 	return duration, quiet
 }
 
-func dispatchActivitySteps(c *ui.Context, d *palapi.Dispatch, now time.Time, p kit.Palette) {
+func dispatchActivitySteps(c *ui.Context, d *heyaapi.Dispatch, now time.Time, p kit.Palette) {
 	if d == nil || d.Activity == nil || len(d.Activity.Steps) == 0 {
 		return
 	}
@@ -133,18 +133,18 @@ func dispatchActivitySteps(c *ui.Context, d *palapi.Dispatch, now time.Time, p k
 }
 
 type childDispatchKey struct {
-	owner     palapi.DispatchOwner
+	owner     heyaapi.DispatchOwner
 	seat      string
 	startedAt int64
 }
 
-func dispatchKey(d palapi.Dispatch) childDispatchKey {
+func dispatchKey(d heyaapi.Dispatch) childDispatchKey {
 	return childDispatchKey{d.Owner, d.Seat, d.StartedAt}
 }
 
 // Read the current snapshot on each draw so that the displayed steps stay current.
 func (a *App) childDispatchActivity(c *ui.Context, s appstate.Snapshot, id int64, p kit.Palette) {
-	owner := palapi.DispatchOwner{Kind: "task", Task: id}
+	owner := heyaapi.DispatchOwner{Kind: "task", Task: id}
 	running := runningDispatches(s, owner)
 	active := make(map[childDispatchKey]bool, len(running))
 	for _, d := range running {

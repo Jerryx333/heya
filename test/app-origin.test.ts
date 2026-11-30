@@ -20,7 +20,7 @@ import { deviceKey, issued, signedHeaders, stream } from './app-helpers.ts';
 const unix = { skip: process.platform === 'win32', timeout: 15_000 };
 function temporaryHome(t: TestContext) {
   // A short parent is needed when the test runner sets a deeply nested TMPDIR.
-  const home = mkdtempSync('/tmp/pal-origin-');
+  const home = mkdtempSync('/tmp/heya-origin-');
   t.after(() => rmSync(home, { recursive: true, force: true }));
   return home;
 }
@@ -43,12 +43,12 @@ const proxyNames = ['X-Forwarded-For', 'Forwarded', 'X-Real-IP', 'CF-Connecting-
 const transport = (port: number, socket: string): { name: string; target: number | string; via: string; headers: Record<string, string | string[]> }[] => [
   { name: '主口', target: port, via: 'local', headers: {} },
   ...proxyNames.map(name => ({ name, target: port, via: 'proxy', headers: { [name]: ['', '127.0.0.1'] } })),
-  { name: '专口', target: socket, via: 'relay', headers: { 'x-pal-via': 'local' } },
+  { name: '专口', target: socket, via: 'relay', headers: { 'x-heya-via': 'local' } },
   { name: '专口+XFF', target: socket, via: 'relay', headers: { 'X-Forwarded-For': '127.0.0.1' } },
 ];
 
 test('两个 Unix 套接字路径都解析为绝对路径', unix, () => {
-  for (const home of ['relative/pal-home', resolve('absolute/pal-home')]) {
+  for (const home of ['relative/heya-home', resolve('absolute/heya-home')]) {
     assert.equal(localSocketPath(home), resolve(home, 'run', 'app-local.sock'));
     assert.equal(relaySocketPath(home), resolve(home, 'run', 'app-relay.sock'));
   }
@@ -138,7 +138,7 @@ test('残留 socket 和暂存目录可恢复、自己的过宽目录收紧为 07
 
 test('过渡期后只限本机接口和插件令牌的入口矩阵，中转 SSE 随设备撤销关闭', unix, async t => {
   const home = temporaryHome(t), socket = relaySocketPath(home)!, local = localSocketPath(home)!;
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   const now = Date.parse('2027-01-01'), key = deviceKey(), device = randomBytes(16).toString('base64url');
   const pluginToken = randomBytes(24).toString('base64url');
   const authenticate = (token: unknown) => token === pluginToken ? 'fixture' : undefined;
@@ -226,7 +226,7 @@ test('过渡期后只限本机接口和插件令牌的入口矩阵，中转 SSE 
       if (pluginError) {
         assert.deepEqual(await call(entry.target, method, path, entry.headers, body), { status: 403, body: { error: pluginError } }, `${entry.name} ${path} without token`);
       }
-      const headers = { ...(path === '/api/pair' ? {} : headersFor(method, path, body)), ...entry.headers, ...(pluginError ? { 'x-pal-plugin-token': pluginToken } : {}) };
+      const headers = { ...(path === '/api/pair' ? {} : headersFor(method, path, body)), ...entry.headers, ...(pluginError ? { 'x-heya-plugin-token': pluginToken } : {}) };
       const result = await call(entry.target, method, path, headers, body);
       assert.equal(JSON.stringify(result.body).includes(pluginToken), false);
       if (entry.target === local || (entry.target === port && entry.via === 'local' && pluginError) || group === 'ordinary') assert.equal(result.status, localStatus, `${entry.name} ${path}`);

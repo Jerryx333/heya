@@ -44,9 +44,9 @@ struct EnglishCircleView: Decodable {
     let me: Profile?
     let peers: [Peer]
     let prefs: Prefs
-    /// What I can throw; nil from a pal before it, which shows no throwing.
+    /// What I can throw; nil from a heya before it, which shows no throwing.
     var ammo: Int?
-    /// The throw buttons show: pal counts, I am named and seen.
+    /// The throw buttons show: heya counts, I am named and seen.
     var canThrow: Bool { ammo != nil && me?.named == true && me?.hidden == false }
     var summary: String {
         let names = peers.filter { $0.online && !$0.isAway }.map(\.name) // away is not online
@@ -107,7 +107,7 @@ final class EnglishCircle {
 
     /// When the last +1 came: the practice page shows it lightly at the top for a moment.
     var gained: Date?
-    /// One more for a screen typed right: pal counts it and says how many there are now.
+    /// One more for a screen typed right: heya counts it and says how many there are now.
     func earn() async {
         guard view?.ammo != nil else { return }
         guard let answer = try? await context.post("/api/circle/earn", Data(#"{"app":"english"}"#.utf8)),

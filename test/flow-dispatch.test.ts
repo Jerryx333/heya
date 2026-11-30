@@ -23,8 +23,8 @@ const seats: SeatTable = {
 const roles: SeatRoles = { write: ['codex'], review: ['sol', 'qoder'], draft: ['doubao'] };
 
 async function fixture(t: { after(fn: () => void): void }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-flow-dispatch-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-flow-dispatch-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const guard = buildGuard({}, [], 1000, { seats: true });
   const server = new AgentHookServer({ ...fakeAiwConfig(home, seats), store, seats, seatRoles: roles, ownerUserId: 'owner', guard, now: () => 1000, log() {}, destination: () => 'owner', pollMs: 1,

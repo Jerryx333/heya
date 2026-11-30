@@ -13,7 +13,7 @@ import type { SeatTable } from '../src/config/index.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 
 function fixture(t: TestContext, extraGuard = false) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-recipients-')), store = new Store(join(home, 'test.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-recipients-')), store = new Store(join(home, 'test.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const seats: SeatTable = {
     alpha: { adapter: 'codex', label: 'A', model: 'gpt-test', maker: 'openai', private: true, cost: 'paid', canLead: true, canMain: true },

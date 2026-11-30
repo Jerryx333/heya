@@ -1,7 +1,7 @@
 // The store's skills in the language Heya shows: the catalog carries each
 // skill's name, one-line description and publisher's notes in Chinese and, as `en`, in
 // English. What the page reads is put in the one language here, on the way out; what is on
-// disk, what `pal skills` prints for an AI and what a session loads are untouched. A skill
+// disk, what `heya skills` prints for an AI and what a session loads are untouched. A skill
 // that is not the store's (the person's own, a folder, GitHub) says what its SKILL.md says.
 import type { Catalog, CatalogEntry } from './catalog.ts';
 import type { Installed, Plan, SkillsView } from './home.ts';

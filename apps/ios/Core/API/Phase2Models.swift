@@ -6,12 +6,12 @@ import Foundation
 /// `out` events of type `approval` carry this.
 struct ApprovalInfo: Equatable, Decodable {
     let id: String
-    /// The tool pal wants to use, e.g. `Bash`.
+    /// The tool heya wants to use, e.g. `Bash`.
     let tool: String
     /// The arguments, redacted by the server, at most 500 characters.
     let preview: String
     let expiresAt: Int64?
-    /// Set when a task session asked, not pal's main session.
+    /// Set when a task session asked, not heya's main session.
     let task: Int?
     /// One line saying what the step does (for Bash, its description), when the server has one.
     let summary: String?
@@ -193,7 +193,7 @@ struct PendingItem: Equatable, Decodable {
     let question: QuestionInfo?
     /// Sub-questions only: answered already, listed until the rest of the question is answered.
     let answered: Bool
-    /// The task that asked; nil for pal's own.
+    /// The task that asked; nil for heya's own.
     let task: Int?
     /// The subtask that asked, when `task` is its top ancestor, which shows the card; nil for the task's own.
     let child: Int?
@@ -635,7 +635,7 @@ indirect enum JSONValue: Equatable, Decodable {
     }
 }
 
-/// `GET /api/status`, the router's `statusData()`: pal's main session, the current round and the task sessions.
+/// `GET /api/status`, the router's `statusData()`: heya's main session, the current round and the task sessions.
 /// Times are milliseconds. Fields inside are read leniently; the three parts themselves must have this shape, or
 /// the page falls back to laying out whatever came (`StatusReport.other`).
 struct AgentStatus: Equatable, Decodable {
@@ -648,7 +648,7 @@ struct AgentStatus: Equatable, Decodable {
         /// Input tokens of the last answer; nil before the first one.
         var contextTokens: Int?
         var windowTokens: Int?
-        /// Above this share of the window pal switches to a new session before the next message.
+        /// Above this share of the window heya switches to a new session before the next message.
         var contextRatio: Double?
         /// `active` or `starting`.
         var status: String

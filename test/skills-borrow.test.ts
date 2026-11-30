@@ -13,7 +13,7 @@ import { skillsCli } from '../src/skills/cli.ts';
 import { SKILL_ROUTE_NAMES, skillsRequest, skillsRoute, type SkillsApi } from '../src/channels/app/skill-routes.ts';
 import type { AppRequest, AppResponse } from '../src/channels/app/http.ts';
 
-const temp = (t: { after: (fn: () => void) => void }): string => { const dir = mkdtempSync(join(tmpdir(), 'pal-skill-borrow-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
+const temp = (t: { after: (fn: () => void) => void }): string => { const dir = mkdtempSync(join(tmpdir(), 'heya-skill-borrow-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
 const md = (name: string, description = 'does a thing'): Buffer => Buffer.from(`---\nname: ${name}\ndescription: ${description}\n---\n`);
 const offline: Fetch = async () => { throw new SkillError('network', 'offline'); };
 function skill(dir: string, name: string, description = 'does a thing'): string {
@@ -96,7 +96,7 @@ test('a .borrowed that is there and cannot be read is never written over', t => 
   assert.equal(code(() => unborrow(h, 'alpha')), 'unsafe-path');
 });
 
-test('a record of a program this pal does not know is kept, entry and all', t => {
+test('a record of a program this heya does not know is kept, entry and all', t => {
   const home = temp(t), other = temp(t), dirs = roots(other);
   skill(dirs[0]!.dir, 'alpha');
   const skills = join(home, 'skills'), file = join(skills, '.borrowed');
@@ -205,12 +205,12 @@ test('Heya\'s own skills are listed only when a session here gets them, and are 
   assert.equal(code(() => unborrow(h, 'heya-use')), 'unknown-skill');
 });
 
-test('pal skills borrow|unborrow and the same two routes the page uses', async t => {
+test('heya skills borrow|unborrow and the same two routes the page uses', async t => {
   const home = temp(t), other = temp(t), dirs = roots(other), real = skill(dirs[2]!.dir, 'alpha', 'from the shared folder');
   const out: string[] = [], err: string[] = [];
   const run = (...args: string[]): Promise<number> => { out.length = 0; err.length = 0; return skillsCli(home, args, { out: line => out.push(line), err: line => err.push(line) }, { elsewhere: dirs }); };
   assert.equal(await run(), 0);
-  assert.match(out.join('\n'), /没给 Heya 用的（1）[\s\S]*alpha（来自 通用目录）：from the shared folder[\s\S]*pal skills borrow alpha/);
+  assert.match(out.join('\n'), /没给 Heya 用的（1）[\s\S]*alpha（来自 通用目录）：from the shared folder[\s\S]*heya skills borrow alpha/);
   assert.equal(await run('borrow', 'alpha'), 0);
   assert.match(out.join('\n'), /alpha 已给 Heya 用，下一个新任务起生效/);
   assert.equal(realpathSync(join(home, 'skills', 'alpha')), real);

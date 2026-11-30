@@ -16,16 +16,16 @@ protocol RelayDialer: Sendable {
 /// hosts with their keys. The handshake then expects `hostKey` (the one pinned, or the one being checked) and no
 /// other: a relay listing another key for this host gets `.hostKeyChanged`, and nothing is sent.
 ///
-/// Nodes: either can carry the session (pal keeps one to each), and the faster one does (: a phone set to mainland
+/// Nodes: either can carry the session (heya keeps one to each), and the faster one does (: a phone set to mainland
 /// China but in Jakarta went through the cn node, 350 ms each way, while intl was 25 ms). A dial races the nodes as
 /// Happy Eyeballs does: the one `NodeOrder` puts first (the last that answered, else the region's) starts at once, each
 /// next one `stagger` later; the first to finish the handshake carries the session, the others are cancelled and any
 /// that still finish are closed. A node close by answers within the stagger, so a phone in China never touches Oracle.
 /// A first dial races with `firstWait`, then once more with `patientWait` (China to Oracle sometimes stalls for over
 /// ten seconds); a reconnect races patiently up to three times, `backoff` apart. `unauthorized` (a device signed in a
-/// second ago, not copied to this node yet) and `host-offline` (pal's link to this node is down) leave it to the other
+/// second ago, not copied to this node yet) and `host-offline` (heya's link to this node is down) leave it to the other
 /// node; in the first race a node saying `host-offline` is asked again every `offlinePause` for up to `offlineWait`,
-/// since pal restarting is offline for a second or so. `revoked` and `hostKeyChanged` end the dial at once.
+/// since heya restarting is offline for a second or so. `revoked` and `hostKeyChanged` end the dial at once.
 struct V2Dialer: RelayDialer {
     let order: NodeOrder
     let device: String
@@ -38,7 +38,7 @@ struct V2Dialer: RelayDialer {
     /// How long the first node has to itself before the next one starts too.
     var stagger: TimeInterval = 0.25
     /// A node answering `host-offline` in the first race is asked again this often, for up to `offlineWait` (: a
-    /// pal restart leaves it offline for about a second); a Mac that is really off still fails within seconds.
+    /// heya restart leaves it offline for about a second); a Mac that is really off still fails within seconds.
     var offlinePause: TimeInterval = 0.25
     var offlineWait: TimeInterval = 6
     var sleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
@@ -61,8 +61,8 @@ struct V2Dialer: RelayDialer {
             do {
                 let (node, connection) = try await race(order.current(), wait: wait) { node in
                     let began = RelayTrace.now()
-                    // pal restarting: this node has no link from it for a second or two. Asked again here, the
-                    // node that hears pal back first carries the session, not the slowest node's refusal.
+                    // heya restarting: this node has no link from it for a second or two. Asked again here, the
+                    // node that hears heya back first carries the session, not the slowest node's refusal.
                     var offline = 0
                     var waited: TimeInterval = 0
                     while true {

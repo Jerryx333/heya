@@ -14,10 +14,10 @@ const old = 31 * 86_400_000;
 const jq = spawnSync('jq', ['--version']).status === 0;
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-events-'));
-  const path = join(home, 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-events-'));
+  const path = join(home, 'heya.db');
   const store = new Store(path);
-  const env = { PATH: process.env.PATH, PAL_HOME: home, HOME: home, USERPROFILE: home };
+  const env = { PATH: process.env.PATH, HEYA_HOME: home, HOME: home, USERPROFILE: home };
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const task = (parent?: number, locked = false) => store.createAgentTask({
     title: '测试任务', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app',
@@ -28,7 +28,7 @@ function fixture(t: TestContext) {
     .run(logical, home, hashAgentToken(fake), Date.now());
   function cli(args: string[], token?: string) {
     const proc = spawn(process.execPath, ['src/cli.ts', ...args], {
-      env: { ...env, ...(token === undefined ? {} : { PAL_AGENT_TOKEN: token }) },
+      env: { ...env, ...(token === undefined ? {} : { HEYA_AGENT_TOKEN: token }) },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     t.after(() => { if (proc.exitCode === null && proc.signalCode === null) proc.kill('SIGKILL'); });
@@ -124,8 +124,8 @@ const workerCode = `
   import { join } from 'node:path';
   import { acquireLock } from './src/daemon/lock.ts';
   import { Store } from './src/store/index.ts';
-  const release = acquireLock(join(process.env.PAL_HOME, 'daemon.lock'));
-  const store = new Store(join(process.env.PAL_HOME, 'pal.db'));
+  const release = acquireLock(join(process.env.HEYA_HOME, 'daemon.lock'));
+  const store = new Store(join(process.env.HEYA_HOME, 'heya.db'));
   process.send({ ready: true });
   process.on('message', id => {
     if (id) store.setAgentTaskStatus(id, 'closed');
@@ -266,7 +266,7 @@ test('JSON 帮助和规格覆盖所有 CLI 解析入口（12）', { timeout: 800
       'setup windows init --agent claude|codex', 'setup windows probe-account <分身>', 'setup windows apply-account <分身>'],
     'skills/cli.ts': ['skills', 'skills list'],
   };
-  // offline-recovery.ts 只认出 `pal status|doctor --json` 这类免审命令，不解析参数。
+  // offline-recovery.ts 只认出 `heya status|doctor --json` 这类免审命令，不解析参数。
   const external = ['agent/approval-card.ts', 'agent/artifact-review.ts', 'agent/offline-recovery.ts', 'agent/once.ts', 'agent/repository-guard.ts', 'feishu/guard.ts', 'platform/windows-hc.ts', 'toolkit/index.ts'];
   const parsers = readdirSync('src', { recursive: true, encoding: 'utf8' })
     .filter(path => path.endsWith('.ts') && /['"]--json['"]/.test(readFileSync(join('src', path), 'utf8'))).sort();
@@ -281,7 +281,7 @@ test('JSON 帮助和规格覆盖所有 CLI 解析入口（12）', { timeout: 800
   }
   const { stdout } = await f.cli(['help', 'json']).result(0);
   const doc = readFileSync('docs/spec/core.md', 'utf8').replaceAll('\\|', '|');
-  const rows = (text: string) => [...text.matchAll(/^\| `pal (.+) --json` \| (.+) \|$/gm)].map(match => [match[1], match[2]]);
+  const rows = (text: string) => [...text.matchAll(/^\| `heya (.+) --json` \| (.+) \|$/gm)].map(match => [match[1], match[2]]);
   assert.deepEqual(rows(stdout).map(([command]) => command).sort(), Object.values(sources).flat().sort());
   assert.deepEqual(rows(stdout), rows(doc));
   for (const command of ['status', 'outbox list', 'memory list', 'plugins', 'privacy', 'toolkit',

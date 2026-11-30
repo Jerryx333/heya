@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 	"reflect"
 	"strconv"
 	"strings"
@@ -17,35 +17,35 @@ import (
 
 type fakeAgents struct {
 	mu             sync.Mutex
-	page           palapi.AgentsPage
+	page           heyaapi.AgentsPage
 	getErr, putErr error
 	reads          int
-	bodies         []palapi.AgentsChange
+	bodies         []heyaapi.AgentsChange
 }
 
 var agentsOf sync.Map
 
 func (f *testAPI) agentsData() *fakeAgents {
-	d, _ := agentsOf.LoadOrStore(f, &fakeAgents{getErr: &palapi.Error{Status: 404}})
+	d, _ := agentsOf.LoadOrStore(f, &fakeAgents{getErr: &heyaapi.Error{Status: 404}})
 	return d.(*fakeAgents)
 }
-func (f *testAPI) Agents(context.Context) (palapi.AgentsPage, error) {
+func (f *testAPI) Agents(context.Context) (heyaapi.AgentsPage, error) {
 	d := f.agentsData()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.reads++
 	b, _ := json.Marshal(d.page)
-	var page palapi.AgentsPage
+	var page heyaapi.AgentsPage
 	_ = json.Unmarshal(b, &page)
 	return page, d.getErr
 }
-func (f *testAPI) ChangeAgents(_ context.Context, change palapi.AgentsChange) (palapi.AgentsPage, error) {
+func (f *testAPI) ChangeAgents(_ context.Context, change heyaapi.AgentsChange) (heyaapi.AgentsPage, error) {
 	d := f.agentsData()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.bodies = append(d.bodies, change)
 	if d.putErr != nil {
-		return palapi.AgentsPage{}, d.putErr
+		return heyaapi.AgentsPage{}, d.putErr
 	}
 	if change.Main != nil {
 		d.page.Team.Main = *change.Main
@@ -81,7 +81,7 @@ func (f *testAPI) ChangeAgents(_ context.Context, change palapi.AgentsChange) (p
 // /api/seats/status. It only applies where the fake has the same
 // 「agent/account」 source the active catalog lists; a page no source backs is
 // left as a test wrote it.
-func (f *testAPI) applyAgentPauses(page *palapi.AgentsPage, pauses []palapi.AgentPause) {
+func (f *testAPI) applyAgentPauses(page *heyaapi.AgentsPage, pauses []heyaapi.AgentPause) {
 	td := f.teamData()
 	td.mu.Lock()
 	defer td.mu.Unlock()
@@ -93,7 +93,7 @@ func (f *testAPI) applyAgentPauses(page *palapi.AgentsPage, pauses []palapi.Agen
 		for j := range agent.Accounts {
 			account := &agent.Accounts[j]
 			sourceID := agent.ID + "/" + account.ID
-			var source *palapi.AISource
+			var source *heyaapi.AISource
 			for k := range td.ais.Sources {
 				if td.ais.Sources[k].ID == sourceID {
 					source = &td.ais.Sources[k]
@@ -123,7 +123,7 @@ func (f *testAPI) applyAgentPauses(page *palapi.AgentsPage, pauses []palapi.Agen
 					key := strings.TrimPrefix(change.Target, "model:"+sourceID+":")
 					base := strings.SplitN(key, "@", 2)[0]
 					for m := range account.Models {
-						if (palapi.AgentPick{Model: account.Models[m].ID}).ModelKey() == base {
+						if (heyaapi.AgentPick{Model: account.Models[m].ID}).ModelKey() == base {
 							account.Models[m].On = !change.Paused
 						}
 					}
@@ -133,7 +133,7 @@ func (f *testAPI) applyAgentPauses(page *palapi.AgentsPage, pauses []palapi.Agen
 	}
 }
 
-func (f *testAPI) pauseSourceSeats(source *palapi.AISource, paused bool) {
+func (f *testAPI) pauseSourceSeats(source *heyaapi.AISource, paused bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for _, model := range source.Models {
@@ -146,32 +146,32 @@ func (f *testAPI) pauseSourceSeats(source *palapi.AISource, paused bool) {
 }
 func agentsFixture() *testAPI {
 	api := divisionFixture()
-	pick := palapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "high"}
+	pick := heyaapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "high"}
 	low := pick
 	low.Effort = "low"
-	other := palapi.AgentPick{Agent: "other", Account: "free", Model: "lookup"}
+	other := heyaapi.AgentPick{Agent: "other", Account: "free", Model: "lookup"}
 	d := api.agentsData()
 	d.getErr = nil
-	d.page = palapi.AgentsPage{
+	d.page = heyaapi.AgentsPage{
 		Rev: "0123456789abcdef",
-		Team: palapi.AgentTeam{Rev: "0123456789abcdef", Main: pick, Hand: map[string]palapi.AgentLane{
-			"change":   {Primary: palapi.AgentAssignment{Kind: "pick", Pick: &pick}, Backups: []palapi.AgentPick{other, low}},
-			"check":    {Primary: palapi.AgentAssignment{Kind: "pick", Pick: &other}, Backups: []palapi.AgentPick{}},
-			"research": {Primary: palapi.AgentAssignment{Kind: "self"}, Backups: []palapi.AgentPick{}},
+		Team: heyaapi.AgentTeam{Rev: "0123456789abcdef", Main: pick, Hand: map[string]heyaapi.AgentLane{
+			"change":   {Primary: heyaapi.AgentAssignment{Kind: "pick", Pick: &pick}, Backups: []heyaapi.AgentPick{other, low}},
+			"check":    {Primary: heyaapi.AgentAssignment{Kind: "pick", Pick: &other}, Backups: []heyaapi.AgentPick{}},
+			"research": {Primary: heyaapi.AgentAssignment{Kind: "self"}, Backups: []heyaapi.AgentPick{}},
 		}},
-		Agents: []palapi.AgentRow{
-			{ID: "codex", Label: "示例工具", On: true, Accounts: []palapi.AgentAccount{
-				{ID: "sub", Credential: "sub", Label: "示例账号", On: true, Private: true, Trusted: true, Cost: "subscription", Default: "model@high", Models: []palapi.AgentModel{
+		Agents: []heyaapi.AgentRow{
+			{ID: "codex", Label: "示例工具", On: true, Accounts: []heyaapi.AgentAccount{
+				{ID: "sub", Credential: "sub", Label: "示例账号", On: true, Private: true, Trusted: true, Cost: "subscription", Default: "model@high", Models: []heyaapi.AgentModel{
 					{ID: "model", Label: "示例模型", On: true, DefaultEffort: "high", Efforts: []string{"low", "high", "max"}, PausedPicks: []string{"codex/sub:model@max"}},
 					{ID: "paused", Label: "暂停模型", On: false, Efforts: []string{"low", "high"}, PausedPicks: []string{"codex/sub:paused@high"}},
 				}},
 			}},
-			{ID: "other", Label: "资料工具", On: true, Accounts: []palapi.AgentAccount{{ID: "free", Label: "免费账号", Cost: "free", On: true, Default: "lookup", Models: []palapi.AgentModel{{ID: "lookup", Label: "资料模型", On: true}}}}},
+			{ID: "other", Label: "资料工具", On: true, Accounts: []heyaapi.AgentAccount{{ID: "free", Label: "免费账号", Cost: "free", On: true, Default: "lookup", Models: []heyaapi.AgentModel{{ID: "lookup", Label: "资料模型", On: true}}}}},
 		},
 		Labels: map[string]string{"codex/sub:model": "接口工具 · 接口账号 · 接口模型", "other/free:lookup": "资料工具 · 免费账号 · 资料模型"},
 	}
 	signedIn := true
-	api.accounts().list = palapi.AccountsResponse{Accounts: []palapi.Account{{Name: "sub", Kind: "chatgpt", Label: "示例账号", SignedIn: &signedIn, Seats: []palapi.AccountSeat{{Name: "codex/sub", Label: "示例账号"}}}}}
+	api.accounts().list = heyaapi.AccountsResponse{Accounts: []heyaapi.Account{{Name: "sub", Kind: "chatgpt", Label: "示例账号", SignedIn: &signedIn, Seats: []heyaapi.AccountSeat{{Name: "codex/sub", Label: "示例账号"}}}}}
 	return api
 }
 func readyAgents(t *testing.T, api *testAPI) (*testApp, *ui.Tester) {
@@ -219,7 +219,7 @@ func openAgentTool(t *testing.T, a *App, tt *ui.Tester, name string, wantInactiv
 	expected := len(wantInactive) > 0 && wantInactive[0]
 	found := false
 	for _, group := range []struct {
-		rows     []palapi.AgentRow
+		rows     []heyaapi.AgentRow
 		inactive bool
 	}{{active, false}, {inactive, true}} {
 		for _, tool := range group.rows {
@@ -412,20 +412,20 @@ func TestAgentsModelMenuChatAndNewTask(t *testing.T) {
 // model nobody named reads 未核实 rather than guessed.
 func TestAgentRowProblemsAndDefaultModel(t *testing.T) {
 	no := false
-	agent := palapi.AgentRow{ID: "codex", Label: "Codex", On: false, Installed: &no, SignedIn: &no,
-		Accounts: []palapi.AgentAccount{{ID: "sub", On: true, Models: []palapi.AgentModel{{ID: "model", Label: "示例模型"}}}}}
+	agent := heyaapi.AgentRow{ID: "codex", Label: "Codex", On: false, Installed: &no, SignedIn: &no,
+		Accounts: []heyaapi.AgentAccount{{ID: "sub", On: true, Models: []heyaapi.AgentModel{{ID: "model", Label: "示例模型"}}}}}
 	if got := agentDefaultModel(agent); got != "未核实" {
 		t.Fatalf("no default reads %q", got)
 	}
-	snapshot := appstate.Snapshot{Team: appstate.TeamView{AIs: &palapi.AIs{Sources: []palapi.AISource{
-		{ID: "codex/sub", Kind: "account", Quota: []palapi.QuotaWindow{{Window: "week", Used: 100}}},
+	snapshot := appstate.Snapshot{Team: appstate.TeamView{AIs: &heyaapi.AIs{Sources: []heyaapi.AISource{
+		{ID: "codex/sub", Kind: "account", Quota: []heyaapi.QuotaWindow{{Window: "week", Used: 100}}},
 	}}}}
 	want := []string{"未安装", "未登录", "已暂停", "所有启用账号额度用完"}
 	if got := agentProblems(snapshot, agent, time.UnixMilli(0)); !reflect.DeepEqual(got, want) {
 		t.Fatalf("problems %v, want %v", got, want)
 	}
 	// An answer that does not say is not written as a problem.
-	quiet := palapi.AgentRow{ID: "codex", On: true, Accounts: []palapi.AgentAccount{{ID: "sub", Default: "model", Models: []palapi.AgentModel{{ID: "model", Label: "示例模型"}}}}}
+	quiet := heyaapi.AgentRow{ID: "codex", On: true, Accounts: []heyaapi.AgentAccount{{ID: "sub", Default: "model", Models: []heyaapi.AgentModel{{ID: "model", Label: "示例模型"}}}}}
 	if got := agentProblems(appstate.Snapshot{}, quiet, time.UnixMilli(0)); len(got) != 0 {
 		t.Fatalf("unknown facts became problems: %v", got)
 	}
@@ -463,7 +463,7 @@ func TestAgentsDetailRowsAndSwitches(t *testing.T) {
 		t.Fatal("no seat must disable effort")
 	}
 
-	click := func(label string) palapi.AgentsChange {
+	click := func(label string) heyaapi.AgentsChange {
 		t.Helper()
 		mustClick(t, tt, label)
 		waitAgents(t, h)
@@ -473,17 +473,17 @@ func TestAgentsDetailRowsAndSwitches(t *testing.T) {
 		defer d.mu.Unlock()
 		return d.bodies[len(d.bodies)-1]
 	}
-	if got := click("开关 示例工具"); !reflect.DeepEqual(got.Pauses, []palapi.AgentPause{{Target: "agent:codex", Paused: true}}) {
+	if got := click("开关 示例工具"); !reflect.DeepEqual(got.Pauses, []heyaapi.AgentPause{{Target: "agent:codex", Paused: true}}) {
 		t.Fatalf("tool switch: %#v", got)
 	}
-	if got := click("开关 示例账号"); !reflect.DeepEqual(got.Pauses, []palapi.AgentPause{{Target: "account:codex/sub", Paused: true}}) {
+	if got := click("开关 示例账号"); !reflect.DeepEqual(got.Pauses, []heyaapi.AgentPause{{Target: "account:codex/sub", Paused: true}}) {
 		t.Fatalf("account switch: %#v", got)
 	}
-	if got := click("开关 示例模型"); !reflect.DeepEqual(got.Pauses, []palapi.AgentPause{{Target: "model:codex/sub:model", Paused: true}}) {
+	if got := click("开关 示例模型"); !reflect.DeepEqual(got.Pauses, []heyaapi.AgentPause{{Target: "model:codex/sub:model", Paused: true}}) {
 		t.Fatalf("model switch: %#v", got)
 	}
 	// Turning a paused model back on clears its whole-model and each tier pause under it.
-	if got := click("开关 暂停模型"); !reflect.DeepEqual(got.Pauses, []palapi.AgentPause{
+	if got := click("开关 暂停模型"); !reflect.DeepEqual(got.Pauses, []heyaapi.AgentPause{
 		{Target: "model:codex/sub:paused", Paused: false},
 		{Target: "model:codex/sub:paused@high", Paused: false},
 	}) {
@@ -625,7 +625,7 @@ func TestAgentsConflictAndValidation(t *testing.T) {
 			d.mu.Lock()
 			reads := d.reads
 			before := h.a.state.AgentsView().Page
-			d.putErr = &palapi.Error{Status: status, Code: "后台原文：这个组合还不能选"}
+			d.putErr = &heyaapi.Error{Status: status, Code: "后台原文：这个组合还不能选"}
 			d.page.Rev = "elsewhere"
 			d.mu.Unlock()
 			mustClick(t, tt, "更换改东西首选")
@@ -656,7 +656,7 @@ func TestAgentsConflictAndValidation(t *testing.T) {
 }
 func TestAgents404(t *testing.T) {
 	api := agentsFixture()
-	api.agentsData().getErr = &palapi.Error{Status: 404}
+	api.agentsData().getErr = &heyaapi.Error{Status: 404}
 	_, tt := readyAgents(t, api)
 	mustLabel(t, tt, "后台版本太旧，先更新 Heya 后台")
 	if tt.HasText("主 Agent") {
@@ -671,7 +671,7 @@ func TestAgentsReadFailureKeepsIndependentEntries(t *testing.T) {
 	for _, status := range []int{404, 503} {
 		t.Run(strconv.Itoa(status), func(t *testing.T) {
 			api := agentsFixture()
-			api.agentsData().getErr = &palapi.Error{Status: status}
+			api.agentsData().getErr = &heyaapi.Error{Status: status}
 			h, _ := readyAgents(t, api)
 			h.xhz.mu.Lock()
 			h.xhz.status = `{"mode":"home","host":"mac-a","port":8329,"healthy":true,"accounts":2,"syncedAt":""}`
@@ -707,7 +707,7 @@ func TestAgentsSingleToolAndSettingsEntry(t *testing.T) {
 	d := api.agentsData()
 	d.page.Agents = d.page.Agents[:1]
 	for _, lane := range []string{"change", "check", "research"} {
-		d.page.Team.Hand[lane] = palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "self"}, Backups: []palapi.AgentPick{}}
+		d.page.Team.Hand[lane] = heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "self"}, Backups: []heyaapi.AgentPick{}}
 	}
 	h, _ := readyAgents(t, api)
 	h.a.selectSettings()
@@ -737,11 +737,11 @@ func TestAgentsRefreshFromTeamAndFailedConflictRead(t *testing.T) {
 	if d.reads != reads+1 {
 		t.Fatal("team refresh missed Agent page")
 	}
-	d.putErr = &palapi.Error{Status: 409}
-	d.getErr = &palapi.Error{Status: 503}
+	d.putErr = &heyaapi.Error{Status: 409}
+	d.getErr = &heyaapi.Error{Status: 503}
 	d.mu.Unlock()
 	before := h.a.state.AgentsView().Page
-	h.a.state.ChangeAgents(context.Background(), palapi.AgentsChange{Rev: before.Rev, Main: &before.Team.Main})
+	h.a.state.ChangeAgents(context.Background(), heyaapi.AgentsChange{Rev: before.Rev, Main: &before.Team.Main})
 	view := h.a.state.AgentsView()
 	if view.Conflict || view.Error == "" || view.Page != before {
 		t.Fatal("failed refresh claimed success or changed page")
@@ -749,12 +749,12 @@ func TestAgentsRefreshFromTeamAndFailedConflictRead(t *testing.T) {
 }
 
 func TestAgentsModelIncludesUnspecifiedEffort(t *testing.T) {
-	var model palapi.AgentModel
+	var model heyaapi.AgentModel
 	if err := json.Unmarshal([]byte(`{"id":"model","efforts":["low"],"allowDefaultEffort":true}`), &model); err != nil {
 		t.Fatal(err)
 	}
-	got := agentModelPicks(palapi.AgentRow{ID: "tool"}, palapi.AgentAccount{ID: "sub"}, model)
-	want := []palapi.AgentPick{{Agent: "tool", Account: "sub", Model: "model"}, {Agent: "tool", Account: "sub", Model: "model", Effort: "low"}}
+	got := agentModelPicks(heyaapi.AgentRow{ID: "tool"}, heyaapi.AgentAccount{ID: "sub"}, model)
+	want := []heyaapi.AgentPick{{Agent: "tool", Account: "sub", Model: "model"}, {Agent: "tool", Account: "sub", Model: "model", Effort: "low"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
@@ -767,8 +767,8 @@ func TestAgentsBackupSkipsUsedAccount(t *testing.T) {
 	d := api.agentsData()
 	d.mu.Lock()
 	codex := &d.page.Agents[0]
-	codex.Accounts = append(codex.Accounts, palapi.AgentAccount{ID: "sub2", Label: "第二账号", On: true, Cost: "subscription",
-		Models: []palapi.AgentModel{{ID: "model", Label: "示例模型", On: true, Efforts: []string{"low", "high"}}}})
+	codex.Accounts = append(codex.Accounts, heyaapi.AgentAccount{ID: "sub2", Label: "第二账号", On: true, Cost: "subscription",
+		Models: []heyaapi.AgentModel{{ID: "model", Label: "示例模型", On: true, Efforts: []string{"low", "high"}}}})
 	d.mu.Unlock()
 	h, tt := readyAgents(t, api)
 	showAgentSegment(h.a, tt, agentSegDivision)
@@ -788,9 +788,9 @@ func TestAgentsBackupSkipsUsedAccount(t *testing.T) {
 
 // Claude API direct leads and chats; the three lanes do not offer it (the server refuses it there).
 func TestAgentsLeadOnlyStaysOutOfLanes(t *testing.T) {
-	page := palapi.AgentsPage{Agents: []palapi.AgentRow{
-		{ID: "claude-code", Label: "Claude Code", On: true, Accounts: []palapi.AgentAccount{{ID: "sub", Label: "Sub", On: true, Models: []palapi.AgentModel{{ID: "claude-opus-5-5", Label: "Opus 5.5", On: true}}}}},
-		{ID: "claude-api", Label: "Heya 直连", On: true, LeadOnly: true, Accounts: []palapi.AgentAccount{{ID: "direct", Label: "Direct", On: true, Models: []palapi.AgentModel{{ID: "claude-opus-5-5", Label: "Opus 5.5", On: true}}}}},
+	page := heyaapi.AgentsPage{Agents: []heyaapi.AgentRow{
+		{ID: "claude-code", Label: "Claude Code", On: true, Accounts: []heyaapi.AgentAccount{{ID: "sub", Label: "Sub", On: true, Models: []heyaapi.AgentModel{{ID: "claude-opus-5-5", Label: "Opus 5.5", On: true}}}}},
+		{ID: "claude-api", Label: "Heya 直连", On: true, LeadOnly: true, Accounts: []heyaapi.AgentAccount{{ID: "direct", Label: "Direct", On: true, Models: []heyaapi.AgentModel{{ID: "claude-opus-5-5", Label: "Opus 5.5", On: true}}}}},
 	}}
 	accounts := func(lane string) []string {
 		var out []string
@@ -809,7 +809,7 @@ func TestAgentsLeadOnlyStaysOutOfLanes(t *testing.T) {
 
 // Before the seat status loads, a task's "hand to" list leaves out Claude API direct as it does Claude Code.
 func TestDispatchSeatsLeaveOutNativeBeforeStatus(t *testing.T) {
-	snap := appstate.Snapshot{Seats: []palapi.Seat{{Name: "direct", Adapter: "native-api"}, {Name: "cc", Adapter: "claude"}, {Name: "worker", Adapter: "aiw"}}}
+	snap := appstate.Snapshot{Seats: []heyaapi.Seat{{Name: "direct", Adapter: "native-api"}, {Name: "cc", Adapter: "claude"}, {Name: "worker", Adapter: "aiw"}}}
 	var names []string
 	for _, seat := range dispatchSeats(snap) {
 		names = append(names, seat.Name)

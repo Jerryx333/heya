@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The widget and the share extension reach the Mac through the Heya account: the relay
 /// to the Mac the app used last (the old pairing was taken out).
@@ -32,7 +32,7 @@ final class MacLinkTests: XCTestCase {
         let secrets = MemorySecretStore()
         try signIn(secrets, pinned: true)
         let relay = FakeRelay { r in
-            guard r.recorded.signatureValid(publicKey: Fixture.key().publicKeyX963), r.header("X-Pal-Device") == "d_phone" else {
+            guard r.recorded.signatureValid(publicKey: Fixture.key().publicKeyX963), r.header("X-Heya-Device") == "d_phone" else {
                 return .json(#"{"error":"unauthorized"}"#, status: 401)
             }
             return .json(r.path == "/api/status" ? #"{"apiMajor":1}"# : Self.tasksJSON)

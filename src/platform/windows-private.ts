@@ -49,7 +49,7 @@ export function windowsFileProtection(env = process.env, run: typeof execFileSyn
       run(icacls, [path, '/setowner', `*${userSid}`, '/L'], options);
       run(icacls, [path, '/inheritance:r', '/grant:r', `*${userSid}:${flags}F`, '/remove:g', '*S-1-5-32-544', '/L'], options);
       if (verify) {
-        const directory = mkdtempSync(join(tmpdir(), 'pal-acl-'));
+        const directory = mkdtempSync(join(tmpdir(), 'heya-acl-'));
         try {
           const output = join(directory, 'acl.txt');
           run(icacls, [path, '/save', output, '/L'], { windowsHide: true, stdio: 'ignore', timeout: 5000 });

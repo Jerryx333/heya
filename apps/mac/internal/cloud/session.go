@@ -18,12 +18,12 @@ type Session struct {
 	Name    string `json:"name"`   // this Mac's name in the account
 	Who     string `json:"who"`    // how they signed in, masked: a***@qq.com, github
 	Region  string `json:"region"` // cn | intl: the node tried first
-	// Joined: this Mac's pal is in the account (Heya brought it in, or
+	// Joined: this Mac's heya is in the account (Heya brought it in, or
 	// found it there).
 	Joined bool `json:"joined,omitempty"`
-	// PalDevice is that pal's device in the account: once the list no
+	// HeyaDevice is that heya's device in the account: once the list no
 	// longer has it (removed), it is not joined any more.
-	PalDevice string `json:"palDevice,omitempty"`
+	HeyaDevice string `json:"heyaDevice,omitempty"`
 }
 
 // String never prints the key.

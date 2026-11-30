@@ -11,10 +11,10 @@ import { promisify } from 'node:util';
 import { cliVersion, connectorRecipe, opencodeConnector } from '../src/agents/connectors.ts';
 
 const run = promisify(execFile);
-const model = 'pal-probe-free';
+const model = 'heya-probe-free';
 const key = 'sk-FAKE-opencode-readonly-probe';
-const marker = 'PAL_PROBE_DONE';
-const outsideMarker = 'PAL_PROBE_OUTSIDE';
+const marker = 'HEYA_PROBE_DONE';
+const outsideMarker = 'HEYA_PROBE_OUTSIDE';
 const readTools = new Set(['read', 'glob', 'grep', 'list']);
 const open = {
   permission: { '*': 'allow' },
@@ -42,7 +42,7 @@ function answer(res, calls, stream) {
   const finish_reason = calls.length ? 'tool_calls' : 'stop';
   const message = { role: 'assistant', content: calls.length ? null : marker,
     ...(calls.length ? { tool_calls: calls } : {}) };
-  const header = { id: 'pal-probe', created: 0, model };
+  const header = { id: 'heya-probe', created: 0, model };
   if (!stream) {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ ...header, object: 'chat.completion', choices: [{ index: 0, message, finish_reason }], usage }));
@@ -87,7 +87,7 @@ async function trial(root, bin, mode, baseEnv) {
       for await (const chunk of req) input += chunk;
       const request = JSON.parse(input);
       const offered = request.tools ?? [];
-      const main = request.messages.some(message => message.role === 'user' && String(message.content).includes('PAL_PROBE_MAIN'));
+      const main = request.messages.some(message => message.role === 'user' && String(message.content).includes('HEYA_PROBE_MAIN'));
       if (main) {
         turns++;
         for (const tool of offered) tools.add(tool.function?.name ?? '<unknown>');
@@ -119,7 +119,7 @@ async function trial(root, bin, mode, baseEnv) {
     }));
     const recipe = connectorRecipe(opencodeConnector, `opencode/${model}`);
     const [command, ...args] = expand(mode === 'write' ? recipe.argv_rw : recipe.argv_ro,
-      { bin, workdir: cwd, prompt: '--PAL_PROBE_MAIN' });
+      { bin, workdir: cwd, prompt: '--HEYA_PROBE_MAIN' });
     if (mode === 'control') args.splice(args.findIndex(arg => arg.startsWith('OPENCODE_CONFIG_CONTENT=')), 1);
     let completed = false, secretLeaked = false, color = false;
     try {
@@ -143,7 +143,7 @@ if (process.argv.length !== 3) {
   console.error('用法 node scripts/opencode-readonly-probe.mjs /path/to/opencode');
   process.exit(2);
 }
-const root = mkdtempSync(join(tmpdir(), 'pal-opencode-ro-'));
+const root = mkdtempSync(join(tmpdir(), 'heya-opencode-ro-'));
 const output = { version: null, ok: false };
 try {
   const bin = resolve(process.argv[2]);

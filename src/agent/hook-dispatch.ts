@@ -176,8 +176,8 @@ export function admitDispatch(deps: AgentHookServerDeps, session: AgentSession, 
     for (const name of new Set([...chains.values()].flat())) {
       const source = [...chains].find(([primary, chain]) => primary !== name && chain.includes(name));
       const context = source ? `（${shown(source[0])} 的备用；仅用点名座位应在派单前明确 --no-fallback，本次拒绝不授权改参数重试）` : '';
-      if (name === '?') return { reason: '派单要直接写出座位名，pal 判断不了这条命令派给谁' };
-      if (AIW_ROLES.has(name)) return { reason: flow ? `流程文件里要点名座位，不写 ${name} 这类角色。能用的：${names.join('、') || '无'}` : `pal 里派单要点名座位，用 \`aiw <座位> …\`。能用的：${names.join('、') || '无'}` };
+      if (name === '?') return { reason: '派单要直接写出座位名，heya 判断不了这条命令派给谁' };
+      if (AIW_ROLES.has(name)) return { reason: flow ? `流程文件里要点名座位，不写 ${name} 这类角色。能用的：${names.join('、') || '无'}` : `heya 里派单要点名座位，用 \`aiw <座位> …\`。能用的：${names.join('、') || '无'}` };
       if (table?.seats[name]?.disabled || table?.seats[name]?.disabled_by_user) return { reason: `${shown(name)}${context} 已被停用；这条没有执行` };
       if (perWork && !table?.seats[name]) return { reason: `${shown(name)} 未登记在有效派单表；这条没有执行` };
       const result = seatAdmission(store, deps.seats, disabled, name, lock, true, table?.seats);
@@ -200,7 +200,7 @@ export function admitDispatch(deps: AgentHookServerDeps, session: AgentSession, 
   } catch (error) { return { reason: `${error instanceof Error ? error.message : '无法检查派单配置'}；这条没有执行` }; }
 }
 
-// aiw knows only its table rows (`agent-<hash>`), not pal's pick keys. A pick key
+// aiw knows only its table rows (`agent-<hash>`), not heya's pick keys. A pick key
 // named in a dispatch is refused with the row for this call's mode; the rewritten call goes
 // through the full admission again, where grants already compare by pick identity.
 function transportRepair(store: AgentHookServerDeps['store'], table: AiwTable | undefined, chain: string[], flags: Set<string>, inFlow = false) {

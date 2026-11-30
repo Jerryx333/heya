@@ -85,7 +85,7 @@ test('seat switch text: only seats.<name>.disabled changes, the rest keeps its l
 });
 
 test('seat switch file: writes through a symlink atomically, keeps the mode, reads what is off', t => {
-  const dir = temp(t, 'pal-seat-switch-'), repo = join(dir, 'private', 'config'), link = join(dir, 'aiw', 'seats.local.json');
+  const dir = temp(t, 'heya-seat-switch-'), repo = join(dir, 'private', 'config'), link = join(dir, 'aiw', 'seats.local.json');
   mkdirSync(repo, { recursive: true }); mkdirSync(join(dir, 'aiw'));
   writeFileSync(join(repo, 'seats.local.json'), OVERRIDE); chmodSync(join(repo, 'seats.local.json'), 0o644);
   symlinkSync(join(repo, 'seats.local.json'), link);
@@ -106,9 +106,9 @@ test('seat switch file: writes through a symlink atomically, keeps the mode, rea
 });
 
 test('seat switch: refuses seats aiw does not list, logs every switch and tells the main session', t => {
-  const home = temp(t, 'pal-seat-switch-home-'), path = join(home, 'seats.local.json');
+  const home = temp(t, 'heya-seat-switch-home-'), path = join(home, 'seats.local.json');
   writeFileSync(path, OVERRIDE);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const deps = { seats, aiwConfig: path, home, now: 5000, by: 'cli' as const, markSwitched: (now: number) => store.markSeatSwitched(now) };
   const session = { id: 7, createdAt: 1000 };
@@ -142,14 +142,14 @@ test('a switched-off seat leaves the persona lists, the task lists and the guard
   assert.deepEqual(defaultTaskAllow(roles, disabled), { write: 'codex', review: 'doubao', draft: 'doubao' });
   assert.deepEqual(defaultTaskAllow(roles, new Set(['codex', 'qoder', 'doubao'])), { write: null, review: null, draft: null });
 
-  const home = temp(t, 'pal-seat-switch-task-');
+  const home = temp(t, 'heya-seat-switch-task-');
   const parse = (payload: Record<string, unknown>, off: ReadonlySet<string>) => parseTaskStart({ title: 'T', prompt: 'P', ...payload }, home, ['claude', 'codex'], undefined, seats, roles, off);
   assert.deepEqual(parse({ seat: 'codex' }, new Set(['codex'])), { error: 'seat-disabled' });
   assert.deepEqual(parse({ allow: 'review=qoder' }, disabled), { error: 'seat-disabled' });
   const chosen = parse({ allow: 'write=none' }, disabled);
   assert.ok(!('error' in chosen)); assert.deepEqual(chosen.allow, { write: null, review: 'doubao', draft: 'doubao' });
 
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const token = generateAgentToken();
   const main = store.createAgentSession({ logical: 'main', kind: 'codex', cwd: home, agentName: 'main', tokenHash: hashAgentToken(token) });
@@ -179,10 +179,10 @@ test('a switched-off seat leaves the persona lists, the task lists and the guard
 });
 
 test('a running main session hears about a switch once, with the seats that are off', async t => {
-  const home = temp(t, 'pal-seat-switch-notice-'), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  t.after(() => { store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const home = temp(t, 'heya-seat-switch-notice-'), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  t.after(() => { store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   let clock = 1000;
   const session = store.createAgentSession({ logical: 'main', kind: 'claude', cwd: home, agentName: 'main', tokenHash: hashAgentToken('fake-switch-token') }, clock);
   store.setAgentSessionStatus(session.id, 'active', clock);
@@ -194,7 +194,7 @@ test('a running main session hears about a switch once, with the seats that are 
   const enqueue = (id: string) => store.enqueueAgentRequest({ requestId: id, content: id, logical: 'main', destination: 'owner', replyTo: id }, ++clock);
   store.markSeatSwitched(++clock);
   enqueue('one'); await router.pump();
-  assert.equal(withoutMarker(prompts[0]!), '[pal 设置] 分工变了（座位开关）：写代码 codex；评审 doubao；起草 doubao。已停用、不要派：qoder。以后按这个顺序点名座位。\n\none');
+  assert.equal(withoutMarker(prompts[0]!), '[heya 设置] 分工变了（座位开关）：写代码 codex；评审 doubao；起草 doubao。已停用、不要派：qoder。以后按这个顺序点名座位。\n\none');
   assert.equal(store.pendingSeatSwitchNotice(session), false);
   store.transitionAgentRequests(['one'], 'sent', undefined, ++clock); store.transitionAgentRequests(['one'], 'answered', undefined, ++clock);
   enqueue('two'); await router.pump();
@@ -203,14 +203,14 @@ test('a running main session hears about a switch once, with the seats that are 
   off = new Set();
   store.markSeatSwitched(++clock);
   enqueue('three'); await router.pump();
-  assert.equal(withoutMarker(prompts[2]!), '[pal 设置] 分工变了（座位开关）：写代码 codex → qoder；评审 qoder → doubao；起草 doubao。以后按这个顺序点名座位。\n\nthree');
+  assert.equal(withoutMarker(prompts[2]!), '[heya 设置] 分工变了（座位开关）：写代码 codex → qoder；评审 qoder → doubao；起草 doubao。以后按这个顺序点名座位。\n\nthree');
 });
 
 test('App: PUT /api/seats/disabled switches, logs and shows up in the seat status', async t => {
-  const home = temp(t, 'pal-seat-switch-app-'), previous = process.env.PAL_HOME, path = join(home, 'seats.local.json');
-  process.env.PAL_HOME = home;
+  const home = temp(t, 'heya-seat-switch-app-'), previous = process.env.HEYA_HOME, path = join(home, 'seats.local.json');
+  process.env.HEYA_HOME = home;
   writeFileSync(path, OVERRIDE);
-  const store = new Store(join(home, 'pal.db')), logs: string[] = [], now = 1_000_000;
+  const store = new Store(join(home, 'heya.db')), logs: string[] = [], now = 1_000_000;
   let aiwConfig: { path: string; home: string } | undefined = { path, home };
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, seats, seatRoles: roles, mainSeat: 'claude-opus', log: line => { logs.push(line); },
     get aiwConfig() { return aiwConfig; } });
@@ -220,7 +220,7 @@ test('App: PUT /api/seats/disabled switches, logs and shows up in the seat statu
   store.setAppDeviceStatus(device, 'active');
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
-  t.after(() => { channel.stop(); store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(() => { channel.stop(); store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const call = async (method: string, pathname: string, body?: unknown) => {
     const text = body === undefined ? '' : JSON.stringify(body);
     let result!: { status: number; body: any };
@@ -258,9 +258,9 @@ test('App: PUT /api/seats/disabled switches, logs and shows up in the seat statu
 });
 
 test('App: PUT /api/dispatch turns dispatch off for a while or for good and back on, the way aiw off / on do', async t => {
-  const home = temp(t, 'pal-dispatch-app-'), state = join(home, 'aiw-state'), file = join(state, 'dispatch.json');
+  const home = temp(t, 'heya-dispatch-app-'), state = join(home, 'aiw-state'), file = join(state, 'dispatch.json');
   mkdirSync(state);
-  const store = new Store(join(home, 'pal.db')), logs: string[] = [];
+  const store = new Store(join(home, 'heya.db')), logs: string[] = [];
   const now = new Date(2026, 9, 29, 18, 30).getTime();
   let aiwState: string | undefined = state;
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, seats, seatRoles: roles, mainSeat: 'claude-opus', log: line => { logs.push(line); },
@@ -306,8 +306,8 @@ test('App: PUT /api/dispatch turns dispatch off for a while or for good and back
   assert.ok(!logs.join('\n').includes(home));
 });
 
-test('pal seat list | off | on: from the terminal or a task, through the configured override', t => {
-  const home = temp(t, 'pal-seat-cli-'), path = join(home, 'aiw', 'seats.local.json');
+test('heya seat list | off | on: from the terminal or a task, through the configured override', t => {
+  const home = temp(t, 'heya-seat-cli-'), path = join(home, 'aiw', 'seats.local.json');
   mkdirSync(join(home, 'aiw'));
   writeFileSync(path, OVERRIDE);
   const config = (more: Record<string, unknown>) => writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] },
@@ -315,21 +315,21 @@ test('pal seat list | off | on: from the terminal or a task, through the configu
     agent: { seat: 'claude-opus', runtime: 'hc' }, seats: Object.fromEntries(Object.entries(seats).map(([name, { canMain, canLead, ...seat }]) => [name, seat])), ...more }));
   config({ aiwConfig: path });
   assert.equal(readConfig(home).aiwConfig, path);
-  const env: NodeJS.ProcessEnv = { ...process.env, PAL_HOME: home };
-  delete env.PAL_AGENT_TOKEN;
+  const env: NodeJS.ProcessEnv = { ...process.env, HEYA_HOME: home };
+  delete env.HEYA_AGENT_TOKEN;
   const run = (args: string[], extra: Record<string, string> = {}) => spawnSync(process.execPath, ['src/cli.ts', 'seat', ...args], { env: { ...env, ...extra }, encoding: 'utf8' });
   assert.deepEqual(run(['list']).stdout.trim().split('\n'), ['claude-opus\tOpus 5.5\t不归 aiw 派单', 'codex\tCodex\t在用', 'qoder\tQoder\t在用', 'doubao\t豆包\t在用']);
   const off = run(['off', 'qoder']);
   assert.equal(off.status, 0); assert.equal(off.stdout.trim(), 'qoder 已停用');
   assert.equal(run(['off', 'qoder']).stdout.trim(), 'qoder 本来就是停用的');
   assert.deepEqual(JSON.parse(run(['list', '--json']).stdout).seats[2], { name: 'qoder', label: 'Qoder', disabled: true, switchable: true });
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   assert.equal(store.pendingSeatSwitchNotice({ id: 1, createdAt: 0 }), true);
   store.close();
   // A task's AI switches seats too since #714 ().
-  const inside = run(['on', 'qoder'], { PAL_AGENT_TOKEN: 'fake-seat-cli-token' });
+  const inside = run(['on', 'qoder'], { HEYA_AGENT_TOKEN: 'fake-seat-cli-token' });
   assert.equal(inside.status, 0); assert.equal(inside.stdout.trim(), 'qoder 已启用');
-  assert.equal(run(['list'], { PAL_AGENT_TOKEN: 'fake-seat-cli-token' }).status, 0);
+  assert.equal(run(['list'], { HEYA_AGENT_TOKEN: 'fake-seat-cli-token' }).status, 0);
   assert.equal(run(['on', 'qoder']).stdout.trim(), 'qoder 本来就在用');
   assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).seats, JSON.parse(OVERRIDE).seats);
   for (const [args, message] of [[['off', 'missing'], /没有这个座位/], [['off'], /用法/], [['toggle', 'qoder'], /用法/]] as const) {
@@ -347,9 +347,9 @@ test('pal seat list | off | on: from the terminal or a task, through the configu
   assert.match(run(['list']).stderr, /Invalid config: aiwConfig/);
 });
 
-test('pal task allow: the main session changes an open task\'s dispatch list', async t => {
-  const home = temp(t, 'pal-task-allow-');
-  const store = new Store(join(home, 'pal.db'));
+test('heya task allow: the main session changes an open task\'s dispatch list', async t => {
+  const home = temp(t, 'heya-task-allow-');
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const token = generateAgentToken(), taskToken = generateAgentToken();
   const main = store.createAgentSession({ logical: 'main', kind: 'claude', cwd: home, agentName: 'main', tokenHash: hashAgentToken(token) });
@@ -383,7 +383,7 @@ test('pal task allow: the main session changes an open task\'s dispatch list', a
   assert.equal(blocked.decision, 'deny');
   assert.match(JSON.stringify(blocked), /权限超过|已被用户停用/);
   assert.match(store.queuedAgentRequests('task:1').at(-1)!.content, /派单名单改了，以后按这个来：写代码 codex、doubao；评审 不用；起草不用/);
-  // In a turn of the owner's, what pal sends names the owner's message.
+  // In a turn of the owner's, what heya sends names the owner's message.
   store.enqueueAgentRequest({ requestId: 'discord:o1', logical: 'main', destination: 'owner', replyTo: 'o1', content: '放行评审', provenance: { kind: 'owner' } }, 1700);
   store.transitionAgentRequests(['discord:o1'], 'sending', { batchId: 'b2', sessionRow: main.id }, 1700);
   assert.equal((await call(token, { action: 'allow', id: 1, allow: 'review=doubao' })).ok, true);
@@ -393,11 +393,11 @@ test('pal task allow: the main session changes an open task\'s dispatch list', a
 });
 
 test('a write dispatch into a directory an open task works in is refused', async t => {
-  const home = temp(t, 'pal-dispatch-busy-');
+  const home = temp(t, 'heya-dispatch-busy-');
   const shared = join(home, 'tasks'), repo = join(home, 'repo'), other = join(home, 'other');
   for (const dir of [shared, join(repo, 'sub'), other]) mkdirSync(dir, { recursive: true });
   writeFileSync(join(home, 'brief.md'), '画面升级');
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const token = generateAgentToken();
   const main = store.createAgentSession({ logical: 'main', kind: 'claude', cwd: home, agentName: 'main', tokenHash: hashAgentToken(token) });

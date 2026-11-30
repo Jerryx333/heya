@@ -3,7 +3,7 @@ package projects
 import (
 	"context"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type Host interface {
@@ -12,7 +12,7 @@ type Host interface {
 	Update(apply func())                                                          // Background thread, calls apply on UI.
 	RefreshProjects(context.Context, string)                                      // Background thread.
 	DescribeProject(context.Context, string, string, bool) (int64, string)        // Background thread.
-	SaveProject(context.Context, palapi.Project, string) (palapi.Project, string) // Background thread.
+	SaveProject(context.Context, heyaapi.Project, string) (heyaapi.Project, string) // Background thread.
 	DeleteProject(context.Context, string) string                                 // Background thread.
 	ChooseFolder(title, button string) string                                     // Background thread, waits for the dialog on UI.
 	ConfirmDelete(title, message, detail, yes string) bool                        // Background thread, waits for the dialog on UI.
@@ -27,7 +27,7 @@ type Page struct {
 	host         Host
 	projectQuery string
 	projectOpen  string
-	projectDraft palapi.Project
+	projectDraft heyaapi.Project
 	projectErr   string
 	projectBusy  bool
 	// Add project: the task reading the chosen folder until it reports.
@@ -46,7 +46,7 @@ func (p *Page) Enter() {
 func (p *Page) Left() {}
 
 func (p *Page) Query() string          { return p.projectQuery }
-func (p *Page) Draft() *palapi.Project { return &p.projectDraft }
+func (p *Page) Draft() *heyaapi.Project { return &p.projectDraft }
 func (p *Page) OpenPath() string       { return p.projectOpen }
 func (p *Page) PendingTask() int64     { return p.projectTask }
 func (p *Page) ErrorText() string      { return p.projectErr }

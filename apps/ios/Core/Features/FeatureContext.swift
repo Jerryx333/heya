@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// What a feature module gets from Heya (docs/design/app.md「功能模块」): its own service on the Mac, through
-/// pal, signed and over the relay as everything else. A feature uses this, the theme and the fonts, nothing of the
+/// heya, signed and over the relay as everything else. A feature uses this, the theme and the fonts, nothing of the
 /// chat, the tasks or the app's state; `scripts/feature-boundary.ts` checks that both ways.
 struct FeatureContext {
     let name: String
@@ -54,7 +54,7 @@ struct FeatureContext {
     }
 }
 
-/// pal's live frames that feature modules hear (: circle-throw, someone's egg): the shell posts them, a feature's
+/// heya's live frames that feature modules hear (: circle-throw, someone's egg): the shell posts them, a feature's
 /// overlay watches `last`. Only the newest is kept; each one is told once by its tick.
 @MainActor @Observable
 final class FeatureFrames {
@@ -86,7 +86,7 @@ struct PluginList: Decodable {
     let plugins: [Item]
 }
 
-/// Which feature modules pal on the Mac serves; the home page's Apps group lists those that are also built in.
+/// Which feature modules heya on the Mac serves; the home page's Apps group lists those that are also built in.
 @MainActor @Observable
 final class AppsModel {
     private let client: APIClient
@@ -94,7 +94,7 @@ final class AppsModel {
 
     init(client: APIClient) { self.client = client }
 
-    /// A pal without the route (404) or out of reach leaves the list as it was: no Apps group on an old pal.
+    /// A heya without the route (404) or out of reach leaves the list as it was: no Apps group on an old heya.
     func load() async {
         if let names = try? await client.pluginNames() { self.names = names }
     }

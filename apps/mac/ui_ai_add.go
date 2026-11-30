@@ -5,10 +5,10 @@ import (
 	"strconv"
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -16,21 +16,21 @@ import (
 // Settings → AI → 添加供应商 ( 第②b3步, 设计稿第 4 屏): a dialog in two
 // steps. First the presets, grouped as API provider groups them (relays their own
 // group), with a search and 自定义地址; then the form: the key, never shown,
-// and which Agents get it. pal tests the key before it keeps anything: a
-// failure leaves the dialog open with pal's own words.
+// and which Agents get it. heya tests the key before it keeps anything: a
+// failure leaves the dialog open with heya's own words.
 //
-// The key lives in aiAddForm.key only, until 试一下并添加 hands it to pal and
+// The key lives in aiAddForm.key only, until 试一下并添加 hands it to heya and
 // empties the field; closing the dialog empties it too.
 
 type aiAddForm struct {
 	inline  bool
-	onAdded func(palapi.AddedAIProvider)
+	onAdded func(heyaapi.AddedAIProvider)
 	open    bool
 	custom  bool
-	preset  *palapi.AIPresetItem // the one picked; nil on the first step and for a custom one
+	preset  *heyaapi.AIPresetItem // the one picked; nil on the first step and for a custom one
 	search  string
 	more    map[string]bool // groups shown whole
-	presets []palapi.AIPresetGroup
+	presets []heyaapi.AIPresetGroup
 	loaded  bool
 	readErr error
 
@@ -91,7 +91,7 @@ func (a *App) loadAIPresets() {
 }
 
 // aiAddAgents are the Agents the form may tick: a preset's own (both when
-// pal does not know), or by a custom one's addresses.
+// heya does not know), or by a custom one's addresses.
 func (f *aiAddForm) agentsAllowed() (claude, codex bool) {
 	if f.custom {
 		return validAddress(f.anthropic), validAddress(f.responses)
@@ -132,10 +132,10 @@ func (f *aiAddForm) ready() bool {
 	return some && strings.TrimSpace(f.name) != ""
 }
 
-// submitAIAdd hands the form to pal and empties the key at once.
+// submitAIAdd hands the form to heya and empties the key at once.
 func (a *App) submitAIAdd() {
 	f := &a.aiAdd
-	provider := palapi.NewAIProvider{Key: strings.TrimSpace(f.key)}
+	provider := heyaapi.NewAIProvider{Key: strings.TrimSpace(f.key)}
 	f.key = ""
 	if f.claude {
 		provider.Agents = append(provider.Agents, "claude")
@@ -144,7 +144,7 @@ func (a *App) submitAIAdd() {
 		provider.Agents = append(provider.Agents, "codex")
 	}
 	if f.custom {
-		provider.Custom = &palapi.AICustomProvider{Name: strings.TrimSpace(f.name), Anthropic: strings.TrimSpace(f.anthropic),
+		provider.Custom = &heyaapi.AICustomProvider{Name: strings.TrimSpace(f.name), Anthropic: strings.TrimSpace(f.anthropic),
 			Responses: strings.TrimSpace(f.responses), Chat: strings.TrimSpace(f.chat)}
 	} else {
 		provider.Preset = f.preset.ID
@@ -175,7 +175,7 @@ func (a *App) submitAIAdd() {
 	})
 }
 
-// useExistingProvider closes the dialog and points at the provider pal said
+// useExistingProvider closes the dialog and points at the provider heya said
 // is there already.
 func (a *App) useExistingProvider(id string) {
 	a.aiAdd.chosen = id
@@ -189,7 +189,7 @@ func (a *App) useExistingProvider(id string) {
 	a.run(func() {
 		a.state.RefreshProviders(ctx)
 		a.state.RefreshAgents(ctx)
-		added := palapi.AddedAIProvider{ID: id}
+		added := heyaapi.AddedAIProvider{ID: id}
 		if list := a.state.ProvidersView().List; list != nil {
 			for _, provider := range list.Providers {
 				if provider.ID == id {
@@ -279,12 +279,12 @@ func (a *App) aiAddPickStep(c *ui.Context) {
 	shown := subs
 	// 用 API key over the groups billed by use; 本地模型 last, on its own.
 	groups := slices.Clone(f.presets)
-	slices.SortStableFunc(groups, func(x, y palapi.AIPresetGroup) int { return cmpBool(x.ID == "local", y.ID == "local") })
+	slices.SortStableFunc(groups, func(x, y heyaapi.AIPresetGroup) int { return cmpBool(x.ID == "local", y.ID == "local") })
 	keyed := false
 	ui.Scroll(c).MaxHeight(420).FillWidth().Children(func() {
 		ui.Column(c).FillWidth().Gap(16).Padding(0, 2, 2, 0).Children(func() {
 			for _, group := range groups {
-				var items []palapi.AIPresetItem
+				var items []heyaapi.AIPresetItem
 				for _, item := range group.Items {
 					if query == "" || strings.Contains(strings.ToLower(item.Name), query) || strings.Contains(strings.ToLower(item.ID), query) {
 						items = append(items, item)
@@ -386,7 +386,7 @@ func (a *App) aiSubscriptionGroup(c *ui.Context, query string) int {
 	return len(subs)
 }
 
-// aiClaudeSubscription is the Claude Code tile, by this Mac's own Claude Code as pal found it (`claude auth status`,
+// aiClaudeSubscription is the Claude Code tile, by this Mac's own Claude Code as heya found it (`claude auth status`,
 // setup/local-cli.ts; the Agent page's 这台 Mac 上发现). Review: the account is added only onto a sign-in
 // that is there; Heya runs no Claude login itself (that is the terminal's `claude auth login`), so otherwise the tile
 // says how and writes nothing.
@@ -415,7 +415,7 @@ func (a *App) claudeSubscriptionOf(view appstate.AccountsView) aiSubscription {
 	if list == nil {
 		return s
 	}
-	var cli *palapi.LocalCLI
+	var cli *heyaapi.LocalCLI
 	for i := range list.Local {
 		if list.Local[i].Kind == "claude" {
 			cli = &list.Local[i]
@@ -478,7 +478,7 @@ func (a *App) retryAIAddAccounts() {
 
 // aiAddClaude adds the Claude Code signed in on this Mac (asked first), by the Agent page's 加入; the dialog closes
 // onto the Agent segment, where the account shows.
-func (a *App) aiAddClaude(cli palapi.LocalCLI) {
+func (a *App) aiAddClaude(cli heyaapi.LocalCLI) {
 	a.closeAIAdd()
 	a.agentsSeg, a.agentsTool = agentSegAgents, ""
 	a.run(func() {
@@ -503,8 +503,8 @@ func (a *App) aiAddChatGPT() {
 	a.accountForm.chatgpt, a.accountForm.api.open = true, false
 }
 
-// aiPresetGroupLabel says a group's heading; pal passes the preset group’s English id.
-func aiPresetGroupLabel(group palapi.AIPresetGroup) string {
+// aiPresetGroupLabel says a group's heading; heya passes the preset group’s English id.
+func aiPresetGroupLabel(group heyaapi.AIPresetGroup) string {
 	switch group.ID {
 	case "vendors":
 		return locales.AiAddGroupVendors()
@@ -518,7 +518,7 @@ func aiPresetGroupLabel(group palapi.AIPresetGroup) string {
 
 // aiPresetGroup is one group: its heading and count, a grid of three
 // columns and 还有 N 家 when it is long (all of it while searching).
-func (a *App) aiPresetGroup(c *ui.Context, group palapi.AIPresetGroup, items []palapi.AIPresetItem, searching bool) {
+func (a *App) aiPresetGroup(c *ui.Context, group heyaapi.AIPresetGroup, items []heyaapi.AIPresetItem, searching bool) {
 	p := kit.Colors(c.Theme().Dark)
 	f := &a.aiAdd
 	whole := searching || f.more[group.ID] || len(items) <= aiAddGroupSize
@@ -555,8 +555,8 @@ func (a *App) aiPresetGroup(c *ui.Context, group palapi.AIPresetGroup, items []p
 }
 
 // aiPresetAgents is the tile's second line: the Agents it can serve, or
-// 添加后确认 when pal does not know.
-func aiPresetAgents(item palapi.AIPresetItem) string {
+// 添加后确认 when heya does not know.
+func aiPresetAgents(item heyaapi.AIPresetItem) string {
 	if item.Agents == nil {
 		return locales.AiAddAgentsUnknown()
 	}
@@ -568,7 +568,7 @@ func aiPresetAgents(item palapi.AIPresetItem) string {
 }
 
 // aiPresetTile is one preset in the grid; true when it was picked.
-func aiPresetTile(c *ui.Context, item palapi.AIPresetItem) bool {
+func aiPresetTile(c *ui.Context, item heyaapi.AIPresetItem) bool {
 	p := kit.Colors(c.Theme().Dark)
 	agents := aiPresetAgents(item)
 	tile := kit.InsetRing(ui.ButtonBase(c).Label(item.Name).Tooltip(locales.AiProvidersForAgents(agents)), kit.RadiusBox).
@@ -598,7 +598,7 @@ func aiAddField(c *ui.Context, label string, field func()) {
 }
 
 // aiAddFormStep is the second step: a custom one's name and addresses, the
-// key, the Agents, pal's answer when it failed, and 试一下并添加.
+// key, the Agents, heya's answer when it failed, and 试一下并添加.
 func (a *App) aiAddFormStep(c *ui.Context) {
 	p := kit.Colors(c.Theme().Dark)
 	f := &a.aiAdd

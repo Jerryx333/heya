@@ -292,7 +292,7 @@ export async function runDeploy(id: number, deps: DeployDeps): Promise<number> {
     db.prepare("UPDATE deploys SET status='running' WHERE id=?").run(id);
     const releaseHosts = initial.filter(releaseHost).map(item => item.host);
     const useReleases = releaseHosts.length > 0;
-    // The layout migration also moves pal-ios-main onto the release, whatever the iOS diff says (same-commit M->M too).
+    // The layout migration also moves heya-ios-main onto the release, whatever the iOS diff says (same-commit M->M too).
     const migrating = initial.some(migrates);
     if (useReleases) await allHosts(releaseHosts, async host => {
       const out = await record('准备版本', host.name, () => step(host, 'stage', [String(id), target]));

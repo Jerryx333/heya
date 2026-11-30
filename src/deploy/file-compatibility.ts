@@ -30,7 +30,7 @@ export async function materializeMigrationFiles(home: string, out: StepOut) {
     // Never over a migration file copied above, or the drill would check the wrong contents.
     // Compared by first segment and without case: the volume may be case-insensitive.
     const first = rules.split('/')[0]!.toLowerCase();
-    if (first.startsWith('pal.db') || Object.values(paths).some(name => name.split('/')[0] === first)) {
+    if (first.startsWith('heya.db') || Object.values(paths).some(name => name.split('/')[0] === first)) {
       throw new Error('守卫规则文件路径和启动迁移文件重名');
     }
     const path = join(home, rules);
@@ -73,7 +73,7 @@ export async function probeMigrationFiles(root: string, home: string, migrate: b
       if (mode === 'migrate' && existsSync('./src/providers/service.ts')) {
         const { ApiProviders } = load('./src/providers/service.ts');
         stage = 'provider-identity-cleanup.json';
-        const service = new ApiProviders({ palHome: home, keychain, changed() {},
+        const service = new ApiProviders({ heyaHome: home, keychain, changed() {},
           legacyRead: async () => ({ status: 1, stdout: '' }),
           fetch: async () => { throw new Error('offline'); } });
         try {
@@ -93,7 +93,7 @@ export async function probeMigrationFiles(root: string, home: string, migrate: b
       process.exitCode = 1;
     }
   `, home, migrate ? 'migrate' : 'read'], { cwd: root, timeout: 60_000,
-    env: { HOME: home, PAL_HOME: home, PATH: '/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin' } });
+    env: { HOME: home, HEYA_HOME: home, PATH: '/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin' } });
   if (!result.code && result.out.trim() === 'ok') return;
   const stage = result.out.trim().split('\n').at(-1);
   if (result.code === 1 && ['config.json', 'provider-migration.json', 'provider-sync.json', 'provider-identity-cleanup.json'].includes(stage ?? '')) {

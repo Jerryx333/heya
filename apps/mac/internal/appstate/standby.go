@@ -12,10 +12,10 @@ import (
 	"time"
 )
 
-// Standby is which Mac runs pal now (the owner's pal-standby script): one Mac is home,
+// Standby is which Mac runs heya now (the owner's heya-standby script): one Mac is home,
 // the other takes over by hand when it is down. Settings shows it and can make
-// this Mac the main one. It reads the local script, not pal, so it works when
-// pal is down too, which is when it is needed.
+// this Mac the main one. It reads the local script, not heya, so it works when
+// heya is down too, which is when it is needed.
 type Standby struct {
 	This          string `json:"this"`
 	Peer          string `json:"peer"`
@@ -23,7 +23,7 @@ type Standby struct {
 	ThisRuns      bool   `json:"thisRuns"`
 	PeerReachable bool   `json:"peerReachable"`
 	PeerRuns      bool   `json:"peerRuns"`
-	// SyncedAt is how fresh this Mac's copy of the other's pal is, "" if none.
+	// SyncedAt is how fresh this Mac's copy of the other's heya is, "" if none.
 	SyncedAt string `json:"syncedAt"`
 }
 
@@ -40,17 +40,17 @@ type StandbyView struct {
 	Failed bool
 }
 
-// StandbyRun runs pal-standby with args and returns its combined output.
+// StandbyRun runs heya-standby with args and returns its combined output.
 type StandbyRun func(ctx context.Context, args ...string) ([]byte, error)
 
-var errNoStandby = errors.New("pal-standby not installed")
+var errNoStandby = errors.New("heya-standby not installed")
 
 func runStandby(ctx context.Context, args ...string) ([]byte, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
 	}
-	script := filepath.Join(home, ".local", "bin", "pal-standby")
+	script := filepath.Join(home, ".local", "bin", "heya-standby")
 	if _, err := os.Stat(script); err != nil {
 		return nil, errNoStandby
 	}
@@ -69,7 +69,7 @@ func runStandby(ctx context.Context, args ...string) ([]byte, error) {
 	return out.Bytes(), err
 }
 
-// RefreshStandby reads which Mac runs pal.
+// RefreshStandby reads which Mac runs heya.
 func (s *State) RefreshStandby(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -91,11 +91,11 @@ func (s *State) RefreshStandby(ctx context.Context) {
 	s.changed()
 }
 
-// MakeMain makes this Mac the one that runs pal: on the standby a takeover, on
-// the home Mac a handback run over there (or taking pal back when the standby is down).
+// MakeMain makes this Mac the one that runs heya: on the standby a takeover, on
+// the home Mac a handback run over there (or taking heya back when the standby is down).
 func (s *State) MakeMain(ctx context.Context) { s.switchMain(ctx, "takeover") }
 
-// HandOver makes the other Mac the one that runs pal, from the one that runs it now.
+// HandOver makes the other Mac the one that runs heya, from the one that runs it now.
 func (s *State) HandOver(ctx context.Context) { s.switchMain(ctx, "handover") }
 
 // switchMain runs one switch at a time and reads the status again when done.

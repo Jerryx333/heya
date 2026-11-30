@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"sync/atomic"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 func (a *App) appMenu(updates bool) *mygo.Menu {

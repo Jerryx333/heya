@@ -1,4 +1,4 @@
-// codex-sol 评审 pal 侧的复现测试。
+// codex-sol 评审 heya 侧的复现测试。
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
@@ -12,9 +12,9 @@ import { CloudConnector } from '../src/cloud/connector.ts';
 import { RelayConnector } from '../src/channels/app/relay.ts';
 
 function fixture(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-cloud-review-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-cloud-review-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const store = new Store(join(dir, 'pal.db'));
+  const store = new Store(join(dir, 'heya.db'));
   t.after(() => store.close());
   return { dir, store };
 }

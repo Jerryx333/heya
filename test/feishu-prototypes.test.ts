@@ -37,7 +37,7 @@ test('picturesIn : every picture people post is kept with its caption, whatever 
 });
 
 test('keepPictures : saved by date with sender, time and message ID before any labelling; not twice; a failed download is tried again', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-proto-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-proto-'));
   const img = msg('Lynn', '2026-11-19 13:59', '[Image: img_v3_a]'), other = msg('Gema', '2026-11-19 14:00', '[Image: img_v3_b]');
   const pics = picturesIn([img, other], [img, other]);
   const lark = fakeLark(new Set([other.id]));
@@ -57,7 +57,7 @@ test('keepPictures : saved by date with sender, time and message ID before any l
 });
 
 test('labels : a prototype with no 原型 in its caption goes into the prototype index; a plain screenshot does not; an unanswered one is labelled again later', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-proto-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-proto-'));
   const proto = msg('Lynn', '2026-11-27 18:58', '<file key="file_v3_m" name="会员管理.png"/>'), words = msg('Lynn', '2026-11-27 18:58', '新需求来了，后台新增会员管理模块');
   const shot = msg('Lynn', '2026-11-25 15:19', '![Image](img_v3_d) 组合选项SOP 配置页面，需要去掉【删除】按钮');
   const late = msg('Olaf', '2026-11-27 19:00', '[Image: img_v3_late]');
@@ -85,7 +85,7 @@ test('labels : a prototype with no 原型 in its caption goes into the prototype
 });
 
 test('cleanInbox : a picture that is not a prototype is deleted after 30 days, its row stays; prototypes stay', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-proto-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-proto-'));
   const a = msg('Lynn', '2026-11-01 10:00', '[Image: img_v3_x]'), b = msg('Lynn', '2026-11-01 10:01', '[Image: img_v3_y]');
   await keepPictures(dir, picturesIn([a, b], [a, b]), fakeLark(), T0, noShrink);
   applyLabels(dir, toLabel(dir, T0), `{"labels":[{"id":"${a.id}","prototype":false,"why":"截图"},{"id":"${b.id}","prototype":true,"requirement":"X","why":"原型"}]}`, T0);
@@ -98,7 +98,7 @@ test('cleanInbox : a picture that is not a prototype is deleted after 30 days, i
 });
 
 test('keepPictures : the first version\'s inbox (索引.md only) is taken over, its rows waiting to be labelled', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-proto-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-proto-'));
   const inbox = join(dir, '收件箱');
   mkdirSync(inbox);
   writeFileSync(join(inbox, '20261127-1856-Lynn-aace8360ef86.png'), 'x');
@@ -110,7 +110,7 @@ test('keepPictures : the first version\'s inbox (索引.md only) is taken over, 
 });
 
 test('pictures : every image of a rich post is kept; five failing downloads do not block a new one; conflicting labels wait; a bad state file is not replaced; a path in it cannot leave the inbox', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-proto-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-proto-'));
   const post = msg('Lynn', '2026-11-27 10:00', '![Image](img_v3_p1) 页面一 ![Image](img_v3_p2) 页面二');
   assert.deepEqual(picturesIn([post], [post]).map(p => [p.id, p.message, p.key]), [[post.id, post.id, 'img_v3_p1'], [`${post.id}#2`, post.id, 'img_v3_p2']]);
   const bad = Array.from({ length: 5 }, (_, i) => msg('Gema', `2026-11-27 09:0${i}`, `[Image: img_v3_bad${i}]`));

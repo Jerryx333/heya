@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
-func activityDispatch() palapi.Dispatch {
-	return palapi.Dispatch{Owner: palapi.DispatchOwner{Kind: "task", Task: 909}, State: "running", Seat: "private-worker", Repo: "private-repo", StartedAt: at(-12), Activity: &palapi.DispatchActivity{LastAt: at(-1), Steps: []palapi.DispatchActivityStep{
+func activityDispatch() heyaapi.Dispatch {
+	return heyaapi.Dispatch{Owner: heyaapi.DispatchOwner{Kind: "task", Task: 909}, State: "running", Seat: "private-worker", Repo: "private-repo", StartedAt: at(-12), Activity: &heyaapi.DispatchActivity{LastAt: at(-1), Steps: []heyaapi.DispatchActivityStep{
 		{Text: "读 guard.ts", At: at(-1)}, {Text: "核对入口", At: at(-2)}, {Text: "读取测试", At: at(-3)}, {Text: "检查类型", At: at(-4)}, {Text: "开始检查", At: at(-5)},
 	}}}
 }
@@ -60,7 +60,7 @@ func TestDispatchActivityLine(t *testing.T) {
 }
 
 func TestRunningDispatches(t *testing.T) {
-	owner := palapi.DispatchOwner{Kind: "task", Task: 909}
+	owner := heyaapi.DispatchOwner{Kind: "task", Task: 909}
 	old, recent, unknown := activityDispatch(), activityDispatch(), activityDispatch()
 	old.Activity.LastAt = at(-4)
 	recent.StartedAt = at(-20)
@@ -74,16 +74,16 @@ func TestRunningDispatches(t *testing.T) {
 	other := activityDispatch()
 	other.Owner.Task = 910
 	other.Activity.LastAt = at(0)
-	s := appstate.Snapshot{SeatStatus: &palapi.SeatStatusResponse{Dispatches: []palapi.Dispatch{old, unknown, done, other, recent, tied}}}
-	if got := runningDispatches(s, owner); !slices.Equal(got, []palapi.Dispatch{recent, tied, old, unknown}) {
+	s := appstate.Snapshot{SeatStatus: &heyaapi.SeatStatusResponse{Dispatches: []heyaapi.Dispatch{old, unknown, done, other, recent, tied}}}
+	if got := runningDispatches(s, owner); !slices.Equal(got, []heyaapi.Dispatch{recent, tied, old, unknown}) {
 		t.Fatalf("running order: %+v", got)
 	}
 	if line := dispatchLine(s, owner, nil); !strings.HasSuffix(line, " · 读 guard.ts") {
 		t.Fatal(line)
 	}
 	old.Activity = nil
-	s.SeatStatus.Dispatches = []palapi.Dispatch{unknown, old}
-	if got := runningDispatches(s, owner); !slices.Equal(got, []palapi.Dispatch{old, unknown}) {
+	s.SeatStatus.Dispatches = []heyaapi.Dispatch{unknown, old}
+	if got := runningDispatches(s, owner); !slices.Equal(got, []heyaapi.Dispatch{old, unknown}) {
 		t.Fatalf("start order without activity: %+v", got)
 	}
 	s.SeatStatus = nil
@@ -94,7 +94,7 @@ func TestRunningDispatches(t *testing.T) {
 
 // The single line under the conversation still uses the latest activity.
 func TestDispatchActivityLatest(t *testing.T) {
-	owner := palapi.DispatchOwner{Kind: "task", Task: 909}
+	owner := heyaapi.DispatchOwner{Kind: "task", Task: 909}
 	old, recent, unknown := activityDispatch(), activityDispatch(), activityDispatch()
 	old.Activity.LastAt = at(-4)
 	recent.StartedAt = at(-20)
@@ -102,12 +102,12 @@ func TestDispatchActivityLatest(t *testing.T) {
 	done, other := activityDispatch(), activityDispatch()
 	done.State, done.Activity.LastAt = "done", at(0)
 	other.Owner.Task, other.Activity.LastAt = 910, at(0)
-	s := appstate.Snapshot{SeatStatus: &palapi.SeatStatusResponse{Dispatches: []palapi.Dispatch{old, unknown, done, other, recent}}}
+	s := appstate.Snapshot{SeatStatus: &heyaapi.SeatStatusResponse{Dispatches: []heyaapi.Dispatch{old, unknown, done, other, recent}}}
 	if got := latestRunningDispatch(s, owner); got == nil || got.StartedAt != recent.StartedAt {
 		t.Fatalf("latest action: %+v", got)
 	}
 	old.Activity = nil
-	s.SeatStatus.Dispatches = []palapi.Dispatch{unknown, old}
+	s.SeatStatus.Dispatches = []heyaapi.Dispatch{unknown, old}
 	if got := latestRunningDispatch(s, owner); got == nil || got.StartedAt != unknown.StartedAt {
 		t.Fatalf("latest start: %+v", got)
 	}
@@ -118,19 +118,19 @@ func TestDispatchActivityLatest(t *testing.T) {
 }
 
 func TestChildBoardDispatchActivity(t *testing.T) {
-	child := palapi.TaskChild{ID: 909, Title: "核对守卫", Column: "running"}
-	parent := palapi.Task{ID: 893, Title: "主任务", Status: "idle", Children: []palapi.TaskChild{child}}
-	api := &testAPI{tasks: []palapi.Task{parent}, task: palapi.TaskDetail{Task: parent}, taskByID: map[int64]palapi.TaskDetail{909: {Task: palapi.Task{ID: 909, Parent: 893, Title: child.Title, Status: "running"}}}}
-	api.seats.Seats = []palapi.Seat{{Name: "private-worker", Label: "Runner · Work · Model"}}
+	child := heyaapi.TaskChild{ID: 909, Title: "核对守卫", Column: "running"}
+	parent := heyaapi.Task{ID: 893, Title: "主任务", Status: "idle", Children: []heyaapi.TaskChild{child}}
+	api := &testAPI{tasks: []heyaapi.Task{parent}, task: heyaapi.TaskDetail{Task: parent}, taskByID: map[int64]heyaapi.TaskDetail{909: {Task: heyaapi.Task{ID: 909, Parent: 893, Title: child.Title, Status: "running"}}}}
+	api.seats.Seats = []heyaapi.Seat{{Name: "private-worker", Label: "Runner · Work · Model"}}
 	review := activityDispatch()
 	review.Seat, review.StartedAt = "review", at(-10)
 	review.Activity.LastAt = at(-8)
-	review.Activity.Steps = []palapi.DispatchActivityStep{{Text: "评审改动", At: at(-8)}}
+	review.Activity.Steps = []heyaapi.DispatchActivityStep{{Text: "评审改动", At: at(-8)}}
 	draft, fourth := activityDispatch(), activityDispatch()
 	draft.Seat, draft.StartedAt = "draft", at(-6)
 	fourth.Seat, fourth.StartedAt = "fourth", at(-2)
 	draft.Activity, fourth.Activity = nil, nil
-	api.seatStatus.Dispatches = []palapi.Dispatch{fourth, draft, review, activityDispatch()}
+	api.seatStatus.Dispatches = []heyaapi.Dispatch{fourth, draft, review, activityDispatch()}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.waitUntil(t, "seat status", func(s appstate.Snapshot) bool { return s.SeatStatus != nil && len(s.Seats) > 0 })
@@ -138,7 +138,7 @@ func TestChildBoardDispatchActivity(t *testing.T) {
 	h.a.state.OpenTask(context.Background(), 893)
 	h.waitUntil(t, "task", func(s appstate.Snapshot) bool { return s.Task != nil })
 	// Isolated board uses the same renderer and state without any live server.
-	tt := ui.NewTester(func(c *ui.Context) { h.a.taskBoard(c, 893, []palapi.TaskChild{child}) }, 340, 740)
+	tt := ui.NewTester(func(c *ui.Context) { h.a.taskBoard(c, 893, []heyaapi.TaskChild{child}) }, 340, 740)
 	tt.Frame()
 	line := "Model · Work — 正在：读 guard.ts · 已跑 12 分钟"
 	reviewLine := "review — 正在：评审改动 · 8 分钟没动静"
@@ -201,16 +201,16 @@ func TestChildBoardDispatchActivity(t *testing.T) {
 		t.Fatal("steps did not collapse")
 	}
 	mustLabel(t, modal, "评审改动 · 8 分钟前")
-	snapshot.SeatStatus = &palapi.SeatStatusResponse{}
+	snapshot.SeatStatus = &heyaapi.SeatStatusResponse{}
 	modal.Frame()
-	snapshot.SeatStatus.Dispatches = []palapi.Dispatch{review}
+	snapshot.SeatStatus.Dispatches = []heyaapi.Dispatch{review}
 	modal.Frame()
 	if hasLabel(modal, "最近 5 步") {
 		t.Fatal("a stopped dispatch kept its expanded state")
 	}
 	fresh := activityDispatch()
 	fresh.Activity.Steps[0].Text = "跑相关测试"
-	snapshot.SeatStatus = &palapi.SeatStatusResponse{Dispatches: []palapi.Dispatch{fresh}}
+	snapshot.SeatStatus = &heyaapi.SeatStatusResponse{Dispatches: []heyaapi.Dispatch{fresh}}
 	modal.Frame()
 	mustLabel(t, modal, "Model · Work — 正在：跑相关测试 · 已跑 12 分钟")
 	snapshot.SeatStatus.Dispatches[0].Activity = nil

@@ -2,18 +2,18 @@ import Darwin
 import Foundation
 import Network
 
-/// Which network the phone is on, sent as `X-Pal-Network` with each request so pal can tell whether the owner is at
+/// Which network the phone is on, sent as `X-Heya-Network` with each request so heya can tell whether the owner is at
 /// home, at the office or out. A free Apple team cannot read the Wi-Fi's name, so the address stands in for it:
 /// `wifi 10.1.1.57/24` when the Wi-Fi interface (en0) has an IPv4 address, `cellular` when only the cellular one
 /// (pdp_ip0) is up, plain `wifi` on a Wi-Fi that gave only IPv6, nil otherwise. Reading interface addresses needs no permission.
 ///
-/// On Wi-Fi the phone also tries the computers pal names (`GET /api/me` → `probes`, `host:port` such as the home
+/// On Wi-Fi the phone also tries the computers heya names (`GET /api/me` → `probes`, `host:port` such as the home
 /// Mac's `<name>.local:22`) over the Wi-Fi alone, and adds `near <probe>` for the first one it reaches: a computer
 /// that answers on the local network says where the phone is better than a subnet another café may share. The
 /// probe runs in the background when the Wi-Fi address changes or the last result is five minutes old, so a
 /// request never waits for it; the first time iOS asks the owner for local network access.
 enum NetworkHint {
-    static let header = "X-Pal-Network"
+    static let header = "X-Heya-Network"
 
     /// Tests replace this; the app reads the interfaces on every request.
     nonisolated(unsafe) static var current: () -> String? = { annotate(read()) }
@@ -32,8 +32,8 @@ enum NetworkHint {
     static var knownProbes: [String] { lock.withLock { probes } }
     private static let queue = DispatchQueue(label: "heya.network-hint", qos: .utility)
 
-    /// Asks pal for the probes, the same Mac at most once every ten minutes. Another Mac (the account may connect
-    /// the phone to any of its Macs) is asked at once and the last Mac's probes are dropped: pal knows only
+    /// Asks heya for the probes, the same Mac at most once every ten minutes. Another Mac (the account may connect
+    /// the phone to any of its Macs) is asked at once and the last Mac's probes are dropped: heya knows only
     /// its own. Each step checks and writes under the one lock, so an answer that comes after another Mac was
     /// asked writes nothing (codex-sol).
     static func learn(from client: APIClient) {

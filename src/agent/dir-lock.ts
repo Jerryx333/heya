@@ -75,7 +75,7 @@ export class DirLock {
     return workTreeRoot(task.cwd, this.deps.home);
   }
 
-  // A repository pal runs live from (: its own checkout, which deploys pull into) that the task is
+  // A repository heya runs live from (: its own checkout, which deploys pull into) that the task is
   // registered in and has not worked in yet: it gets a worktree of its own whether or not the
   // repository is taken, read-only tasks too. Not one started in a worktree of its own (`--worktree`),
   // on another Mac, or in the shared task directory; not one whose session already ran there

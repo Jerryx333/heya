@@ -1,7 +1,7 @@
 package main
 
 import (
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )

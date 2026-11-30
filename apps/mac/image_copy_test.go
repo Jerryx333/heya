@@ -12,7 +12,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestCopyImageFromItsMenu: a report's picture and the same picture shown
@@ -23,10 +23,10 @@ func TestCopyImageFromItsMenu(t *testing.T) {
 	if err := jpeg.Encode(&photo, image.NewRGBA(image.Rect(0, 0, 640, 360)), nil); err != nil {
 		t.Fatal(err)
 	}
-	task := palapi.Task{ID: 4, Title: "缠论图", Status: "idle", DisplayState: "done", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, downloads: map[string][]byte{"a": photo.Bytes()},
-		task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "图在下面。",
-			Attachments: []palapi.Attachment{{ID: "a", Mime: "image/jpeg"}}}}}}
+	task := heyaapi.Task{ID: 4, Title: "缠论图", Status: "idle", DisplayState: "done", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, downloads: map[string][]byte{"a": photo.Bytes()},
+		task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "图在下面。",
+			Attachments: []heyaapi.Attachment{{ID: "a", Mime: "image/jpeg"}}}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	var mu sync.Mutex

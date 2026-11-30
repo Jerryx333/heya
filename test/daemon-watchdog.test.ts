@@ -15,7 +15,7 @@ import { homeWithConfig, start, waitFor } from './prelaunch-helpers.ts';
 const WATCHDOG = join(process.cwd(), 'src/daemon/watchdog.ts');
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-watchdog-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-watchdog-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   return home;
 }
@@ -24,7 +24,7 @@ function fixture(t: TestContext) {
 function child(t: TestContext, home: string, body: string, armed = true) {
   const driver = join(home, 'driver.ts');
   writeFileSync(driver, `import { startWatchdog } from ${JSON.stringify(WATCHDOG)};
-const w = startWatchdog(process.env.PAL_HOME!, { timeoutMs: 400, checkMs: 100, enabled: true, armed: ${armed} });
+const w = startWatchdog(process.env.HEYA_HOME!, { timeoutMs: 400, checkMs: 100, enabled: true, armed: ${armed} });
 ${body}
 `);
   const running = start(home, driver);
@@ -39,7 +39,7 @@ async function exitWithin(running: ReturnType<typeof start>, ms: number) {
 test('the marker names the stall and turns into one Heya alert, then goes', t => {
   const home = fixture(t), marker = watchdogPath(home), now = 1_791_000_000_000;
   writeFileSync(marker, JSON.stringify({ at: now - 5_000, stalledMs: 130_000, pid: 42 }));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   store.setEventOutlets({ ownerUserId: '111' });
 
@@ -51,7 +51,7 @@ test('the marker names the stall and turns into one Heya alert, then goes', t =>
   assert.equal(rows.length, 1);
   assert.equal(rows[0]!.to, 'app');
   assert.match(rows[0]!.content, /Heya 后台卡住.*130 秒.*已自动重启/s);
-  assert.doesNotMatch(rows[0]!.content, /pal|daemon/i);
+  assert.doesNotMatch(rows[0]!.content, /\bheya\b|daemon/);
   // The same start does not tell twice.
   assert.equal(armWatchdogAfterStart(store, home, 'app', now + 1), undefined);
   assert.equal(store.list().length, 1);
@@ -59,7 +59,7 @@ test('the marker names the stall and turns into one Heya alert, then goes', t =>
 
 test('an alert held back by the hourly limit keeps the marker for the next start', t => {
   const home = fixture(t), now = 1_791_000_000_000;
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   store.setEventOutlets({ ownerUserId: '111' });
   let last: ReturnType<typeof armWatchdogAfterStart>;
@@ -77,9 +77,9 @@ test('a half-written marker is ignored and removed; off and the timeout are conf
   assert.equal(readWatchdogMarker(home), undefined);
   assert.equal(existsSync(watchdogPath(home)), false);
   assert.deepEqual(watchdogSettings({}), { enabled: true, timeoutMs: DEFAULT_WATCHDOG_TIMEOUT_MS });
-  assert.deepEqual(watchdogSettings({ PAL_WATCHDOG: 'off' }), { enabled: false, timeoutMs: DEFAULT_WATCHDOG_TIMEOUT_MS });
-  assert.deepEqual(watchdogSettings({ PAL_WATCHDOG: '0', PAL_WATCHDOG_TIMEOUT_MS: '45000' }), { enabled: false, timeoutMs: 45_000 });
-  assert.deepEqual(watchdogSettings({ PAL_WATCHDOG_TIMEOUT_MS: '250' }), { enabled: true, timeoutMs: DEFAULT_WATCHDOG_TIMEOUT_MS });
+  assert.deepEqual(watchdogSettings({ HEYA_WATCHDOG: 'off' }), { enabled: false, timeoutMs: DEFAULT_WATCHDOG_TIMEOUT_MS });
+  assert.deepEqual(watchdogSettings({ HEYA_WATCHDOG: '0', HEYA_WATCHDOG_TIMEOUT_MS: '45000' }), { enabled: false, timeoutMs: 45_000 });
+  assert.deepEqual(watchdogSettings({ HEYA_WATCHDOG_TIMEOUT_MS: '250' }), { enabled: true, timeoutMs: DEFAULT_WATCHDOG_TIMEOUT_MS });
   const off = startWatchdog(home, { enabled: false });
   off.beat(); off.stop();
   assert.equal(existsSync(watchdogPath(home)), false);
@@ -146,17 +146,17 @@ test('the next real daemon start turns the marker into one alert and removes it'
   t.after(async () => { running.child.kill('SIGKILL'); await running.exited; rmSync(home, { recursive: true, force: true }); });
   await waitFor(() => {
     try {
-      const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+      const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
       // The alert goes in first and the marker after it (armWatchdogAfterStart), so seeing the alert alone
       // could be a moment early.
       try { return Number((db.prepare('SELECT count(*) AS n FROM outbox').get() as { n: number }).n) > 0 && !existsSync(join(home, WATCHDOG_MARKER)); } finally { db.close(); }
     } catch { return false; }
   }, 25_000);
   assert.equal(existsSync(join(home, WATCHDOG_MARKER)), false);
-  const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+  const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
   try {
     const row = db.prepare('SELECT content FROM outbox').get() as { content: string };
     assert.match(row.content, /Heya 后台卡住了 130 秒，已自动重启。/);
-    assert.doesNotMatch(row.content, /pal|daemon/i);
+    assert.doesNotMatch(row.content, /\bheya\b|daemon/);
   } finally { db.close(); }
 });

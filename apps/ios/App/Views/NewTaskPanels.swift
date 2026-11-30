@@ -117,7 +117,7 @@ struct FolderPanel: View {
     }
 }
 
-/// Which computer the task runs on: Auto lets pal hand it to the idlest; the Mac Heya talks to or
+/// Which computer the task runs on: Auto lets heya hand it to the idlest; the Mac Heya talks to or
 /// another of the account's keeps it there. One that is offline or has no free slot is greyed with why.
 struct ComputerPanel: View {
     let model: SeatsModel
@@ -195,7 +195,7 @@ struct LeadPanel: View {
 }
 
 /// Who the task can dispatch to, role by role: what each role has now side by side on top, the choices for the one
-/// picked out under them. Default follows the Mac's settings and says what pal gives the role; None and a seat are
+/// picked out under them. Default follows the Mac's settings and says what heya gives the role; None and a seat are
 /// this task's own picks, and Default takes a pick back, as on the Mac.
 struct DispatchPanel: View {
     let model: SeatsModel
@@ -547,7 +547,7 @@ struct LockPanel: View {
 /// under it; the panel opens on the maker of the model in use.
 struct ExactModelPanel: View {
     let options: TaskOptions
-    /// The makers pal knows, for their names (`SeatsModel.lockOptions`); one not in it goes by its first model's label.
+    /// The makers heya knows, for their names (`SeatsModel.lockOptions`); one not in it goes by its first model's label.
     var makers: [TaskLockChoice] = []
     @Binding var choice: String
     @Binding var effort: String

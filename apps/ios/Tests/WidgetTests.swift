@@ -1,7 +1,7 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
-/// The home-screen widget: what it counts and lists, and the `pal://task/<id>` links its rows open.
+/// The home-screen widget: what it counts and lists, and the `heya://task/<id>` links its rows open.
 @MainActor
 final class WidgetTests: XCTestCase {
     func testWhatNeedsTheOwnerComesFirstThenReportsThenRunning() throws {
@@ -21,7 +21,7 @@ final class WidgetTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1000)
         let snapshot = WidgetSnapshot.make(tasks: tasks, pending: pending, now: now)
 
-        XCTAssertEqual(snapshot.needs, 3, "the task's question, pal's own card, the waiting task")
+        XCTAssertEqual(snapshot.needs, 3, "the task's question, heya's own card, the waiting task")
         XCTAssertEqual(snapshot.reports, 1)
         XCTAssertEqual(snapshot.running, 3, "a task that left a command running counts; one asking the owner too")
         XCTAssertEqual(snapshot.rows.map(\.kind), [.needs, .needs, .needs, .report, .running, .running])
@@ -41,15 +41,15 @@ final class WidgetTests: XCTestCase {
     }
 
     func testWhichTaskLinksCount() {
-        XCTAssertEqual(WidgetLink.url(task: 13).absoluteString, "pal://task/13")
+        XCTAssertEqual(WidgetLink.url(task: 13).absoluteString, "heya://task/13")
         func parse(_ text: String) -> Int? { URL(string: text).flatMap(WidgetLink.task) }
-        XCTAssertEqual(parse("pal://task/13"), 13)
-        XCTAssertEqual(parse("PAL://Task/13/"), 13)
-        for odd in ["pal://task/", "pal://task", "pal://task/0", "pal://task/-1", "pal://task/013", "pal://task/1x", "pal://task/1/2",
-                    "pal://task/1?x=1", "pal://task/1#a", "pal://approval/13", "https://task/13", "pal://u@task/1", "pal://task:80/1"] {
+        XCTAssertEqual(parse("heya://task/13"), 13)
+        XCTAssertEqual(parse("HEYA://Task/13/"), 13)
+        for odd in ["heya://task/", "heya://task", "heya://task/0", "heya://task/-1", "heya://task/013", "heya://task/1x", "heya://task/1/2",
+                    "heya://task/1?x=1", "heya://task/1#a", "heya://approval/13", "https://task/13", "heya://u@task/1", "heya://task:80/1"] {
             XCTAssertNil(parse(odd), odd)
         }
-        XCTAssertNil(DeepLink.parse(URL(string: "pal://task/13")!), "Bark's links stay as they were")
+        XCTAssertNil(DeepLink.parse(URL(string: "heya://task/13")!), "Bark's links stay as they were")
     }
 
 }

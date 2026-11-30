@@ -13,7 +13,7 @@ export function closeMessage(close: CloseRequest, minutes: number | undefined, w
     : `允许关掉任务 #${close.id}「${plainLine(close.title)}」吗？下面还开着的 ${close.children.length} 个子任务也会一起关。`)
     + `\n${close.children.slice(0, 5).map(task => `#${task.id}「${plainLine(task.title)}」`).join('、')}${close.children.length > 5 ? `等 ${close.children.length} 个` : ''}`
     : `允许关掉任务 #${close.id}「${plainLine(close.title)}」吗？`;
-  return `${scope}${close.children.length ? '\n批准时下面新开的子任务也会一起关。' : ''}\npal 给的理由：${reason || '（没写理由）'}\n为什么要批：${why}\n`
+  return `${scope}${close.children.length ? '\n批准时下面新开的子任务也会一起关。' : ''}\nheya 给的理由：${reason || '（没写理由）'}\n为什么要批：${why}\n`
     + `${minutes === undefined ? '审批不过期。' : `${minutes} 分钟内有效，过期算不同意。`}点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。`;
 }
 export const closeRejected = (close: CloseRequest, reason: string | undefined) => `${callName()}没同意${close.ended ? `关掉任务 #${close.id} 下面还开着的 ${close.children.length} 个子任务，上级${parentState(close)}，子任务还开着` : `关掉任务 #${close.id}，任务还开着${close.children.length ? '，下面的子任务也还开着' : ''}`}。`

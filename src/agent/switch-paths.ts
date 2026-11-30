@@ -7,7 +7,7 @@ import { dirname, matchesGlob, resolve } from 'node:path';
 
 type PathsEnv = { cwd?: string; switchCwd?: string; handsoffHome?: string };
 export function expandSwitchPath(path: string, env: PathsEnv): string {
-  return path.replace(/^\$(?:PAL_HOME|\{PAL_HOME\})(?=\/|$)/, () => env.handsoffHome ?? resolve(homedir(), '.pal'))
+  return path.replace(/^\$(?:HEYA_HOME|\{HEYA_HOME\})(?=\/|$)/, () => env.handsoffHome ?? resolve(homedir(), '.heya'))
     .replace(/^(?:~|\$(?:HOME|\{HOME\}))(?=\/|$)/, () => homedir());
 }
 export function protectedSwitchPath(path: string, env: PathsEnv, ancestors = false): boolean {
@@ -15,7 +15,7 @@ export function protectedSwitchPath(path: string, env: PathsEnv, ancestors = fal
   const expanded = expandSwitchPath(path, env);
   if (expanded.startsWith('$') || expanded.startsWith('~')) return false;
   const full = resolve(expandSwitchPath(env.cwd ?? env.switchCwd ?? '.', env), expanded);
-  const homes = [resolve(homedir(), '.pal'), ...(env.handsoffHome ? [resolve(env.handsoffHome)] : [])];
+  const homes = [resolve(homedir(), '.heya'), ...(env.handsoffHome ? [resolve(env.handsoffHome)] : [])];
   return homes.some(home => {
     const dir = resolve(home, 'agent');
     return ['handsoff-on', 'privacy-mask-on', AUTOPILOT_DEFAULT_FLAG, 'handsoff-sessions'].some(name => {

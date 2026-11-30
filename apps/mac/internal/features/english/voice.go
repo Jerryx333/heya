@@ -10,7 +10,7 @@ import (
 
 // voice reads the words out in Ava (Premium), the board's voice:
 // english-learn makes it with say at the chosen pace and keeps it
-// (GET /api/audio, through pal as every call of a feature); the page plays
+// (GET /api/audio, through heya as every call of a feature); the page plays
 // it with afplay from a file of its own, kept for the page's life. Reading
 // stops the moment the words change: each Say or Stop starts a new session,
 // and what an older one fetched late is dropped (example.invalid's playSessionId).

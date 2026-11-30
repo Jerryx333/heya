@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 	"path/filepath"
 	"strconv"
 	"strings"

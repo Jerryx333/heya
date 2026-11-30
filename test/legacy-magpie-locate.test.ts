@@ -12,7 +12,7 @@ import { besideDir, magpieConfigDir } from '../src/providers/legacy-magpie.ts';
 
 // A throwaway home and program, real paths (/tmp is a link on macOS).
 function scratch(t: { after: (fn: () => void) => void }) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pal-locate-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'heya-locate-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = join(root, 'home');
   const config = join(home, '.config', 'magpie');

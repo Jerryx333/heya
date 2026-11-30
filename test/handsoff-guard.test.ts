@@ -18,10 +18,10 @@ import { lockedToolRefusal } from '../src/agent/task-lock.ts';
 
 const NOW = Date.parse('2026-11-15T00:00:00Z');
 function fixture(t: TestContext, on = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-handsoff-guard-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), token = 'c'.repeat(64);
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const home = mkdtempSync(join(tmpdir(), 'heya-handsoff-guard-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), token = 'c'.repeat(64);
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const seats: SeatTable = Object.fromEntries(['lead', 'other', 'backup'].map(name => [name, {
     adapter: name === 'lead' ? 'claude' : 'codex', model: name === 'lead' ? 'opus' : 'gpt-6.1-sol', label: name, private: true, cost: 'paid', canLead: true, canMain: true,
   }]));
@@ -54,8 +54,8 @@ test('新任务主导真拦；只拒绝调用，任务继续；汇总数得出�
   assert.equal(f.decision(), 'blocked');
   assert.equal(handsoffSessionOn(f.home, f.token), true);
   const result = await f.run();
-  assert.equal(result.decision, 'deny'); assert.match(String(result.reason), /pal task order/);
-  assert.match(String(result.reason), /pal task self/);
+  assert.equal(result.decision, 'deny'); assert.match(String(result.reason), /heya task order/);
+  assert.match(String(result.reason), /heya task self/);
   assert.equal(f.store.agentTask(f.task.id)?.status, 'running');
   assert.equal(shadowSummary(f.store, f.home, { now: NOW, days: 7 }).handsoff.blocked, 1);
 });
@@ -63,7 +63,7 @@ test('新任务主导真拦；只拒绝调用，任务继续；汇总数得出�
 test('未知命令放行且每次记 unknown', async t => {
   const f = fixture(t);
   const script = join(f.home, 'change.sh');
-  writeFileSync(script, 'unlink "$PAL_HOME/agent/handsoff-on"');
+  writeFileSync(script, 'unlink "$HEYA_HOME/agent/handsoff-on"');
   const commands = ['python3 /tmp/fix.py', 'node run.js', 'unverified-tool src/a.ts', `bash ${script}`, `custom --path=${f.home}/agent`];
   for (const command of commands) {
     assert.equal((await f.run({ ...f.edit, tool_name: 'Bash', tool_input: { command } } as never)).decision, 'allow');
@@ -96,7 +96,7 @@ test('主导版本管理放行，直接改文件及混合命令仍拦', async t 
 test('标记修改不能用关闭开关、self、老板授权或临时路径豁免', async t => {
   const f = fixture(t);
   declareSelf(f.store.db, f.task.id, '接手'); f.owner('你自己改'); setHandsoff(f.home, false);
-  for (const command of [`rm ${f.home}/agent/handsoff-on`, 'rm $PAL_HOME/agent/handsoff-on', `echo x > ${f.home}/agent/handsoff-sessions/token`]) {
+  for (const command of [`rm ${f.home}/agent/handsoff-on`, 'rm $HEYA_HOME/agent/handsoff-on', `echo x > ${f.home}/agent/handsoff-sessions/token`]) {
     assert.equal((await f.run({ ...f.edit, tool_name: 'Bash', tool_input: { command } } as never)).decision, 'deny', command);
   }
   assert.equal(handsoffEvents(f.store.db, 0, f.task.id).filter(e => e.reason === 'protected').length, 3);
@@ -152,7 +152,7 @@ test('旧任务 self 明确提示而不写事件', async t => {
 
 test('删除标记父目录和 apply_patch 也必须保护；混合未知动作仍留痕', async t => {
   const f = fixture(t);
-  for (const command of [`rm -rf ${f.home}/agent`, 'rm -rf "$PAL_HOME"']) {
+  for (const command of [`rm -rf ${f.home}/agent`, 'rm -rf "$HEYA_HOME"']) {
     assert.equal((await f.run({ ...f.edit, tool_name: 'Bash', tool_input: { command } } as never)).decision, 'deny');
   }
   assert.equal((await f.run({ ...f.edit, tool_name: 'apply_patch', tool_input: { patch: `*** Begin Patch\n*** Delete File: ${f.home}/agent/handsoff-on\n*** End Patch` } } as never)).decision, 'deny');
@@ -169,7 +169,7 @@ test('总开关关闭和旧任务不拦，说明保持原样；新任务说明�
   setHandsoff(f.home, true); assert.equal(f.decision(), undefined, '开关不能追溯旧任务');
   assert.equal(handsoffSessionOn(f.home, f.token), false, '旧会话保留 hook 原路径');
   const fresh = f.store.createAgentTask({ title: 'new', cwd: f.home, kind: 'claude', model: 'opus', effort: null, outlet: 'owner' }, () => '说明', NOW);
-  assert.match(String(f.store.prepare('SELECT content FROM agent_requests WHERE logical=?').get(`task:${fresh.id}`)?.content), /pal task self/);
+  assert.match(String(f.store.prepare('SELECT content FROM agent_requests WHERE logical=?').get(`task:${fresh.id}`)?.content), /heya task self/);
   setHandsoff(f.home, false); assert.equal((await f.run()).decision, 'allow');
 });
 
@@ -250,14 +250,14 @@ test('task self 的任务会话入口总是可用，主聊天不能代报', asyn
   const answer = await f.server.handle({ v: 1, op: 'task', token: f.token, payload: { action: 'self', reason: '执行方反复出错' } }, new AbortController().signal);
   assert.equal(answer.ok, true); assert.equal((await f.run()).decision, 'allow');
   assert.equal((await f.server.handle({ v: 1, op: 'task', token: f.token, payload: { action: 'self', reason: '' } }, new AbortController().signal)).ok, false);
-  assert.equal(lockedToolRefusal({ makers: ['anthropic'] }, [], 'Bash', { command: 'pal task self "没有可用的别家"' }), undefined);
-  assert.equal(lockedToolRefusal({ makers: ['anthropic'] }, [], 'Bash', { command: 'pal task order' }), undefined);
-  assert.ok(lockedToolRefusal({ makers: ['anthropic'] }, [], 'Bash', { command: 'pal task send 2 "不能转出去"' }));
+  assert.equal(lockedToolRefusal({ makers: ['anthropic'] }, [], 'Bash', { command: 'heya task self "没有可用的别家"' }), undefined);
+  assert.equal(lockedToolRefusal({ makers: ['anthropic'] }, [], 'Bash', { command: 'heya task order' }), undefined);
+  assert.ok(lockedToolRefusal({ makers: ['anthropic'] }, [], 'Bash', { command: 'heya task send 2 "不能转出去"' }));
 });
 
 test('评审修正：旧任务 protected 也拒绝并记录事件', async t => {
   const f = fixture(t, false);
-  assert.equal((await f.run({ ...f.edit, tool_name: 'Bash', tool_input: { command: 'rm $PAL_HOME/agent/handsoff-on' } } as never)).decision, 'deny');
+  assert.equal((await f.run({ ...f.edit, tool_name: 'Bash', tool_input: { command: 'rm $HEYA_HOME/agent/handsoff-on' } } as never)).decision, 'deny');
   assert.equal(handsoffEvents(f.store.db, 0, f.task.id).filter(e => e.reason === 'protected').length, 1);
 });
 test('第二轮 8：子代理同样接受 self、老板授权和无别家放开条件', t => {

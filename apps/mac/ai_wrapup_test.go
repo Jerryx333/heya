@@ -8,30 +8,30 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-//  第②b5步: pal's billing mark decides 订阅 / 按量付费; an older pal
+//  第②b5步: heya's billing mark decides 订阅 / 按量付费; an older heya
 // without it falls back to the guess by vendor and model cost.
-func TestAIBillingFromPalFirst(t *testing.T) {
-	var source palapi.AISource
+func TestAIBillingFromHeyaFirst(t *testing.T) {
+	var source heyaapi.AISource
 	if err := json.Unmarshal([]byte(`{"id":"x/y","kind":"account","vendor":"api","billing":"subscription"}`), &source); err != nil || source.Billing != "subscription" {
 		t.Fatalf("billing not read: %v %q", err, source.Billing)
 	}
 	sub := "subscription"
 	for _, c := range []struct {
 		name   string
-		source palapi.AISource
+		source heyaapi.AISource
 		want   bool
 	}{
-		{"pal says subscription, vendor says nothing", palapi.AISource{Kind: "account", Vendor: "api", Billing: "subscription"}, true},
-		{"pal says metered, though a Claude sign-in", palapi.AISource{Kind: "account", Vendor: "claude", Billing: "metered"}, false},
-		{"pal says metered, though its models cost a subscription", palapi.AISource{Kind: "account", Billing: "metered", Models: []palapi.AIModel{{Cost: &sub}}}, false},
-		{"older pal: a Claude sign-in", palapi.AISource{Kind: "account", Vendor: "claude"}, true},
-		{"older pal: models billed by subscription", palapi.AISource{Kind: "account", Vendor: "示例厂商", Models: []palapi.AIModel{{Cost: &sub}}}, true},
-		{"older pal: an API key", palapi.AISource{Kind: "account", Vendor: "api"}, false},
-		{"a tool", palapi.AISource{Kind: "tool", Vendor: "claude", Billing: "subscription"}, false},
+		{"heya says subscription, vendor says nothing", heyaapi.AISource{Kind: "account", Vendor: "api", Billing: "subscription"}, true},
+		{"heya says metered, though a Claude sign-in", heyaapi.AISource{Kind: "account", Vendor: "claude", Billing: "metered"}, false},
+		{"heya says metered, though its models cost a subscription", heyaapi.AISource{Kind: "account", Billing: "metered", Models: []heyaapi.AIModel{{Cost: &sub}}}, false},
+		{"older heya: a Claude sign-in", heyaapi.AISource{Kind: "account", Vendor: "claude"}, true},
+		{"older heya: models billed by subscription", heyaapi.AISource{Kind: "account", Vendor: "示例厂商", Models: []heyaapi.AIModel{{Cost: &sub}}}, true},
+		{"older heya: an API key", heyaapi.AISource{Kind: "account", Vendor: "api"}, false},
+		{"a tool", heyaapi.AISource{Kind: "tool", Vendor: "claude", Billing: "subscription"}, false},
 	} {
 		if got := aiSubscriptionSource(c.source); got != c.want {
 			t.Errorf("%s: subscription %v, want %v", c.name, got, c.want)
@@ -51,7 +51,7 @@ func TestAIBillingFromPalFirst(t *testing.T) {
 			t.Errorf("%+v: tag %q, want %q", c.row, got, c.want)
 		}
 	}
-	// In the list: pal saying the Claude sign-in is metered takes it off the
+	// In the list: heya saying the Claude sign-in is metered takes it off the
 	// subscriptions; the rest stay as they were guessed.
 	api := providersFixture(t)
 	td := api.teamData()
@@ -64,7 +64,7 @@ func TestAIBillingFromPalFirst(t *testing.T) {
 	td.mu.Unlock()
 	_, tt := readyProviders(t, api)
 	if tt.HasText("Claude 订阅") {
-		t.Fatalf("pal says it is metered: not a subscription row: %q", tt.Texts())
+		t.Fatalf("heya says it is metered: not a subscription row: %q", tt.Texts())
 	}
 	mustLabel(t, tt, "ChatGPT 订阅")
 }
@@ -96,8 +96,8 @@ func TestAIProviderNoNextOrNowCards(t *testing.T) {
 	}
 }
 
-// A subscription's sign-in (方案 B): 没登录 when pal says so, with
-// 重新登录 where Heya can do it; 已登录 when pal says it is signed in. A seat
+// A subscription's sign-in (方案 B): 没登录 when heya says so, with
+// 重新登录 where Heya can do it; 已登录 when heya says it is signed in. A seat
 // that failed is said by its error label (需求屏 3): 401 → 登录有问题 with
 // 重新登录, 503 → 服务暂时不可用（503）, an unknown label as it is, none →
 // 出错了; only the sign-in problem offers 重新登录.
@@ -113,7 +113,7 @@ func TestAIProviderSignInStates(t *testing.T) {
 	}{
 		{"signed out, Heya can sign in", &no, "idle", "", "没登录", true},
 		{"seat failed 401", nil, "error", "401", "登录有问题", true},
-		{"seat failed, pal's kind says signed out", nil, "error", "登录失效", "登录有问题", true},
+		{"seat failed, heya's kind says signed out", nil, "error", "登录失效", "登录有问题", true},
 		{"seat failed 503", nil, "error", "503", "服务暂时不可用（503）", false},
 		{"seat failed 429", nil, "error", "429", "请求太多，稍后再试（429）", false},
 		{"seat failed, unknown kind", nil, "error", "超时", "出错了（超时）", false},
@@ -134,7 +134,7 @@ func TestAIProviderSignInStates(t *testing.T) {
 			if c.seatErr != "" {
 				label := c.seatErr
 				api.mu.Lock()
-				api.seatStatus.Seats = []palapi.SeatStatus{{Name: seat, State: "error", Error: &label}}
+				api.seatStatus.Seats = []heyaapi.SeatStatus{{Name: seat, State: "error", Error: &label}}
 				api.mu.Unlock()
 			}
 			h, tt := readyProviders(t, api)
@@ -225,21 +225,21 @@ func TestDivisionRulesBlockMenuAndGuardSwitch(t *testing.T) {
 }
 
 // An API key under Claude Code in the catalog: its vendor is
-// the runner, claude, yet pal says it is metered — so it is no subscription
+// the runner, claude, yet heya says it is metered — so it is no subscription
 // row, and the list has it once, as the older API key it is.
 func TestAIMeteredKeyUnderClaudeListedOnce(t *testing.T) {
 	api := providersFixture(t)
 	td := api.teamData()
 	td.mu.Lock()
-	td.ais.Sources = append(td.ais.Sources, palapi.AISource{ID: "claude-code/relaykey", Label: "中转 Claude", Kind: "account", Vendor: "claude", Billing: "metered"})
+	td.ais.Sources = append(td.ais.Sources, heyaapi.AISource{ID: "claude-code/relaykey", Label: "中转 Claude", Kind: "account", Vendor: "claude", Billing: "metered"})
 	td.mu.Unlock()
 	d := api.agentsData()
 	d.mu.Lock()
-	d.page.Agents = append(d.page.Agents, palapi.AgentRow{ID: "claude-code", Label: "Claude Code", On: true,
-		Accounts: []palapi.AgentAccount{{ID: "relaykey", Credential: "relaykey", Label: "中转 Claude", On: true, Cost: "metered"}}})
+	d.page.Agents = append(d.page.Agents, heyaapi.AgentRow{ID: "claude-code", Label: "Claude Code", On: true,
+		Accounts: []heyaapi.AgentAccount{{ID: "relaykey", Credential: "relaykey", Label: "中转 Claude", On: true, Cost: "metered"}}})
 	d.mu.Unlock()
 	p := api.providersData()
-	p.list.Legacy = append(p.list.Legacy, palapi.AILegacyProvider{Account: "relaykey", Label: "中转 Claude", Agent: "claude", Kind: "api", Legacy: true})
+	p.list.Legacy = append(p.list.Legacy, heyaapi.AILegacyProvider{Account: "relaykey", Label: "中转 Claude", Agent: "claude", Kind: "api", Legacy: true})
 	h, tt := readyProviders(t, api)
 	rows := h.a.aiProviderRows(h.a.state.Snapshot(), h.a.state.AgentsView(), h.a.state.AccountsView(), h.a.state.ProvidersView())
 	n := 0

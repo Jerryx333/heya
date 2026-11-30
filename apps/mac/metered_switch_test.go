@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // meteredAsker stands in for the confirm dialog: it notes what it was asked and answers as told.
@@ -60,22 +60,22 @@ func TestPeerTaskSelectionMeteredAsksFirst(t *testing.T) {
 	asker := &meteredAsker{}
 	h.a.confirm = asker.confirm
 	medium := "medium"
-	opus := palapi.Selection{Model: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Effort: &medium}
-	options := palapi.TaskOptions{
-		Models: []palapi.TaskOptionModel{
-			{Choice: "anthropic/claude-opus-5-5", Selection: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: str("anthropic"), Efforts: []*string{str("medium")}},
-			{Choice: "openai/gpt-6.1-sol", Selection: palapi.ModelRef{NS: "openai", ID: "gpt-6.1-sol"}, Label: "GPT-6.1-Sol", Maker: str("openai"), Efforts: []*string{str("high")}},
-			{Choice: "deepseek/deepseek-v4-1-flash-1017", Selection: palapi.ModelRef{NS: "deepseek", ID: "deepseek-v4-1-flash-1017"}, Label: "DeepSeek V4.1 Flash", Maker: str("deepseek"), Efforts: []*string{str("low")}},
+	opus := heyaapi.Selection{Model: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Effort: &medium}
+	options := heyaapi.TaskOptions{
+		Models: []heyaapi.TaskOptionModel{
+			{Choice: "anthropic/claude-opus-5-5", Selection: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: str("anthropic"), Efforts: []*string{str("medium")}},
+			{Choice: "openai/gpt-6.1-sol", Selection: heyaapi.ModelRef{NS: "openai", ID: "gpt-6.1-sol"}, Label: "GPT-6.1-Sol", Maker: str("openai"), Efforts: []*string{str("high")}},
+			{Choice: "deepseek/deepseek-v4-1-flash-1017", Selection: heyaapi.ModelRef{NS: "deepseek", ID: "deepseek-v4-1-flash-1017"}, Label: "DeepSeek V4.1 Flash", Maker: str("deepseek"), Efforts: []*string{str("low")}},
 		},
-		Computers: []palapi.TaskOptionComputer{{ID: "B", Name: "Studio"}},
-		Cells: []palapi.TaskCell{
+		Computers: []heyaapi.TaskOptionComputer{{ID: "B", Name: "Studio"}},
+		Cells: []heyaapi.TaskCell{
 			{Choice: "anthropic/claude-opus-5-5", Effort: str("medium"), Computer: "B", State: "ready"},
 			{Choice: "openai/gpt-6.1-sol", Effort: str("high"), Computer: "B", State: "ready"},
 			{Choice: "deepseek/deepseek-v4-1-flash-1017", Effort: str("low"), Computer: "B", State: "metered-consent"},
 		},
 	}
 	h.a.taskSelection = taskSelectionTable{options: &options, at: h.a.now()}
-	task := palapi.Task{ID: 21, Status: "idle", Machine: "peer:B", Selection: &opus}
+	task := heyaapi.Task{ID: 21, Status: "idle", Machine: "peer:B", Selection: &opus}
 	h.a.taskModelMenu = true
 	tt := ui.NewTester(func(c *ui.Context) { h.a.taskModelChip(c, task, nil, h.a.state.Snapshot()) }, 900, 600)
 	tt.Frame()
@@ -122,8 +122,8 @@ func TestPeerTaskSelectionMeteredAsksFirst(t *testing.T) {
 // use: the row says 按量, the pick asks, and only a yes moves it, with meteredOk. Other seats move as before.
 func TestTaskModelChipMeteredSeatAsksFirst(t *testing.T) {
 	seat, effort := "claude-work", "max"
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/report", Seat: &seat, Effort: &effort}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}, seats: palapi.SeatsResponse{Seats: []palapi.Seat{
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/report", Seat: &seat, Effort: &effort}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}, seats: heyaapi.SeatsResponse{Seats: []heyaapi.Seat{
 		{Name: "claude-work", Label: "干活", Adapter: "claude", CanLead: true, Billing: "subscription"},
 		{Name: "codex-review", Label: "审稿", Adapter: "codex", CanLead: true, Billing: "metered"},
 	}}}
@@ -162,7 +162,7 @@ func TestTaskModelChipMeteredSeatAsksFirst(t *testing.T) {
 }
 
 func TestMeteredSeatReadsBilling(t *testing.T) {
-	seats := []palapi.Seat{{Name: "claude-opus", Pick: "claude-code/api:claude-opus-5-5@high", Billing: "metered"}, {Name: "codex", Billing: "subscription"}, {Name: "old"}}
+	seats := []heyaapi.Seat{{Name: "claude-opus", Pick: "claude-code/api:claude-opus-5-5@high", Billing: "metered"}, {Name: "codex", Billing: "subscription"}, {Name: "old"}}
 	for name, want := range map[string]bool{"claude-opus": true, "claude-code/api:claude-opus-5-5@high": true, "codex": false, "old": false, "missing": false} {
 		if got := meteredSeat(seats, name); got != want {
 			t.Errorf("%s: %v, want %v", name, got, want)

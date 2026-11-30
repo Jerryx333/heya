@@ -1,4 +1,4 @@
-import { palStateHome } from '../platform/index.ts';
+import { heyaStateHome } from '../platform/index.ts';
 import { ownRelease, stableRoot } from '../release.ts';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -6,11 +6,11 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { mirrorPath, pullFromRemote, pullInBackground, pullReportImages, sessionHost } from './remote-session.ts';
 
-// bin/pal-remote <machine>: where a session on another Mac reaches pal (remote-session.ts).
-// Its shim sends one JSON line first — {v, mode: hook|pal, token, argv} — so the
+// bin/heya-remote <machine>: where a session on another Mac reaches heya (remote-session.ts).
+// Its shim sends one JSON line first — {v, mode: hook|heya, token, argv} — so the
 // token never shows in argv on either Mac, then the hook payload or the command's stdin.
 // hook: the transcript Claude names is a path over there; it is mirrored under
-// $PAL_HOME/agent/remote/<machine>/ and the payload points at the copy, so the
+// $HEYA_HOME/agent/remote/<machine>/ and the payload points at the copy, so the
 // history, progress and turn checks read it like a local one.
 
 const HEADER_LIMIT = 64 * 1024;
@@ -44,25 +44,25 @@ function run(argv: string[], env: Record<string, string>, input: Buffer): Promis
 
 async function main(): Promise<number> {
   const machine = process.argv[2] ?? '';
-  const palHome = palStateHome();
-  const host = sessionHost(palHome, machine);
-  if (!host) { process.stderr.write('pal-remote: machine not set up for sessions\n'); return 2; }
+  const heyaHome = heyaStateHome();
+  const host = sessionHost(heyaHome, machine);
+  if (!host) { process.stderr.write('heya-remote: machine not set up for sessions\n'); return 2; }
   const { header, rest } = await readRequest();
   const { mode, token, argv } = header;
   if (header.v !== 1 || typeof token !== 'string' || !/^[\x21-\x7e]{1,512}$/.test(token)
     || !Array.isArray(argv) || !argv.every(arg => typeof arg === 'string' && !arg.includes('\0'))) {
-    process.stderr.write('pal-remote: invalid request\n');
+    process.stderr.write('heya-remote: invalid request\n');
     return 2;
   }
-  const node = process.env.PAL_NODE ?? process.execPath;
-  const env: Record<string, string> = { PAL_HOME: palHome, PAL_AGENT_TOKEN: token, PAL_NODE: node, PAL_MACHINE: machine };
+  const node = process.env.HEYA_NODE ?? process.execPath;
+  const env: Record<string, string> = { HEYA_HOME: heyaHome, HEYA_AGENT_TOKEN: token, HEYA_NODE: node, HEYA_MACHINE: machine };
   for (const key of ['HOME', 'PATH', 'LANG', 'USER', 'TMPDIR']) if (process.env[key] !== undefined) env[key] = process.env[key]!;
-  if (mode === 'pal') return run([join(repo, 'bin', 'pal'), ...argv as string[]], env, rest);
-  if (mode !== 'hook') { process.stderr.write('pal-remote: invalid request\n'); return 2; }
+  if (mode === 'heya') return run([join(repo, 'bin', 'heya'), ...argv as string[]], env, rest);
+  if (mode !== 'hook') { process.stderr.write('heya-remote: invalid request\n'); return 2; }
   let input = rest;
   try {
     const payload = JSON.parse(input.toString('utf8')) as Record<string, unknown>;
-    const mirror = mirrorPath(palHome, host, payload.transcript_path);
+    const mirror = mirrorPath(heyaHome, host, payload.transcript_path);
     if (mirror) {
       mkdirSync(dirname(mirror), { recursive: true, mode: 0o700 });
       // A tool call only refreshes progress, so it does not wait; a turn's end is read right after.
@@ -72,15 +72,15 @@ async function main(): Promise<number> {
       input = Buffer.from(JSON.stringify(payload));
     }
     // The images the turn's report names are files over there too.
-    if (argv[0] === 'Stop' && typeof payload.last_assistant_message === 'string') await pullReportImages(palHome, host, payload.last_assistant_message);
-  } catch { /* pal-hook answers an unreadable payload itself. */ }
-  // Same compile cache as bin/pal-hook (in Heya.app the user's, nothing is written in the
+    if (argv[0] === 'Stop' && typeof payload.last_assistant_message === 'string') await pullReportImages(heyaHome, host, payload.last_assistant_message);
+  } catch { /* heya-hook answers an unreadable payload itself. */ }
+  // Same compile cache as bin/heya-hook (in Heya.app the user's, nothing is written in the
   // app); the preload drops it again for the hook's children.
-  const dir = /\.app\/Contents\/Resources\/engine\/pal\/?$/.test(repo) ? join(homedir(), 'Library', 'Caches', 'Heya', 'node-compile-cache') : ownRelease() ? join(homedir(), 'Library', 'Caches', 'pal', 'node-compile-cache') : join(repo, '.node-compile-cache');
-  const cache = { NODE_COMPILE_CACHE: dir, PAL_OWN_COMPILE_CACHE: '1' };
+  const dir = /\.app\/Contents\/Resources\/engine\/heya\/?$/.test(repo) ? join(homedir(), 'Library', 'Caches', 'Heya', 'node-compile-cache') : ownRelease() ? join(homedir(), 'Library', 'Caches', 'heya', 'node-compile-cache') : join(repo, '.node-compile-cache');
+  const cache = { NODE_COMPILE_CACHE: dir, HEYA_OWN_COMPILE_CACHE: '1' };
   return run([node, '--import', join(repo, 'src', 'compile-cache.ts'), join(repo, 'src', 'agent', 'hook-cli.ts'), ...argv as string[]], { ...env, ...cache }, input);
 }
 
 process.stdout.on('error', () => {});
 try { process.exitCode = await main(); }
-catch { process.stderr.write('pal-remote: request could not be relayed\n'); process.exitCode = 2; }
+catch { process.stderr.write('heya-remote: request could not be relayed\n'); process.exitCode = 2; }

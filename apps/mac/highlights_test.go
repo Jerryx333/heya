@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The main-window history entry stays at the lower left, outside the task scroll.
@@ -20,7 +20,7 @@ func TestFullRecordAtSidebarFoot(t *testing.T) {
 		t.Run(fmt.Sprintf("%gx%g", size[0], size[1]), func(t *testing.T) {
 			api := &testAPI{}
 			for i := int64(1); i <= 30; i++ {
-				api.tasks = append(api.tasks, palapi.Task{ID: i, Title: fmt.Sprintf("示例任务 %d", i), Status: "running", CreatedAt: at(-30)})
+				api.tasks = append(api.tasks, heyaapi.Task{ID: i, Title: fmt.Sprintf("示例任务 %d", i), Status: "running", CreatedAt: at(-30)})
 			}
 			h := newTestApp(t, api, true)
 			h.waitReady(t)
@@ -58,22 +58,22 @@ func TestFullRecordAtSidebarFoot(t *testing.T) {
 }
 
 // testHighlights is GET /api/highlights and its dismissals; err answers
-// instead (an old pal's 404).
+// instead (an old heya's 404).
 type testHighlights struct {
-	data      palapi.Highlights
+	data      heyaapi.Highlights
 	err       error
 	reads     int
 	dismissed []string
 }
 
-func (f *testAPI) Highlights(context.Context) (palapi.Highlights, error) {
+func (f *testAPI) Highlights(context.Context) (heyaapi.Highlights, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.highlights.reads++
 	return f.highlights.data, f.highlights.err
 }
 
-func (f *testAPI) DismissHighlight(_ context.Context, dismissed palapi.HighlightItem) error {
+func (f *testAPI) DismissHighlight(_ context.Context, dismissed heyaapi.HighlightItem) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.highlights.dismissed = append(f.highlights.dismissed, dismissed.Key())
@@ -97,30 +97,30 @@ func (h *testApp) openHighlights(t *testing.T) *ui.Tester {
 	return tt
 }
 
-func highlightsSample() (palapi.Highlights, []palapi.PendingItem) {
+func highlightsSample() (heyaapi.Highlights, []heyaapi.PendingItem) {
 	task := int64(70)
-	approval := palapi.PendingItem{Target: "approval", ID: "ap-main", Outlet: "app", CreatedAt: at(-4), ExpiresAt: at(30), EventID: 813,
-		Approval: &palapi.Approval{ID: "ap-main", Tool: "Bash", Summary: "执行：重启 example-mac-a 上的 sample-clipboard", Why: "剪贴板记录停了两小时"}}
-	question := palapi.PendingItem{Target: "question", ID: "q-1", Index: intPtr(0), Outlet: "app", CreatedAt: at(-3), ExpiresAt: at(60), EventID: 814,
-		Question: &palapi.Question{Kind: "ask", Item: palapi.QuestionItem{Question: "周报这周还发吗？", Options: []palapi.QuestionOption{{Label: "发"}, {Label: "这周不发"}}}}}
-	taskCard := palapi.PendingItem{Target: "approval", ID: "ap-task", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 815,
-		Approval: &palapi.Approval{ID: "ap-task", Tool: "Bash", Summary: "执行：任务里的命令", Task: &task}}
-	data := palapi.Highlights{
-		Pending: palapi.HighlightsPending{
-			Alerts: []palapi.HighlightItem{
-				{EventID: 801, CreatedAt: at(-30), Line: "pal 卡在一个界面弹窗上，消息先排着。", Text: "pal 卡在一个界面弹窗上，消息先排着。\n\n弹窗写的是「要不要信任这个目录」，到 example-mac-a 上点一下就好。"},
+	approval := heyaapi.PendingItem{Target: "approval", ID: "ap-main", Outlet: "app", CreatedAt: at(-4), ExpiresAt: at(30), EventID: 813,
+		Approval: &heyaapi.Approval{ID: "ap-main", Tool: "Bash", Summary: "执行：重启 example-mac-a 上的 sample-clipboard", Why: "剪贴板记录停了两小时"}}
+	question := heyaapi.PendingItem{Target: "question", ID: "q-1", Index: intPtr(0), Outlet: "app", CreatedAt: at(-3), ExpiresAt: at(60), EventID: 814,
+		Question: &heyaapi.Question{Kind: "ask", Item: heyaapi.QuestionItem{Question: "周报这周还发吗？", Options: []heyaapi.QuestionOption{{Label: "发"}, {Label: "这周不发"}}}}}
+	taskCard := heyaapi.PendingItem{Target: "approval", ID: "ap-task", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 815,
+		Approval: &heyaapi.Approval{ID: "ap-task", Tool: "Bash", Summary: "执行：任务里的命令", Task: &task}}
+	data := heyaapi.Highlights{
+		Pending: heyaapi.HighlightsPending{
+			Alerts: []heyaapi.HighlightItem{
+				{EventID: 801, CreatedAt: at(-30), Line: "heya 卡在一个界面弹窗上，消息先排着。", Text: "heya 卡在一个界面弹窗上，消息先排着。\n\n弹窗写的是「要不要信任这个目录」，到 example-mac-a 上点一下就好。"},
 				{EventID: 802, CreatedAt: at(-90), Line: "模型调用失败：额度用完，这一轮没回。", Text: "模型调用失败：额度用完，这一轮没回。"},
 				{CreatedAt: at(-120), Title: "模拟交易 纸账户每日巡检", Line: "有问题：纸账户今天没有成交回报", Text: "有问题：纸账户今天没有成交回报", Task: 404, Ref: "report:task-report:404:3"},
 			},
-			Cards: []palapi.PendingItem{approval, question},
+			Cards: []heyaapi.PendingItem{approval, question},
 		},
-		Digests: []palapi.HighlightItem{
+		Digests: []heyaapi.HighlightItem{
 			{EventID: 900, CreatedAt: at(-300), Title: "GitHub 精选", Line: "agent 周边工具还在扎堆，今天三个和你相关", Text: "**和你相关**\n\n- vercel-labs/agent-desktop：给 AI agent 用的电脑操控命令行\n- mksglu/context-mode：把工具输出挡在上下文之外"},
-			{EventID: 901, CreatedAt: at(-200), Title: "安全漏洞速报", Line: "安全速报 2026-11-05：两条和你用的有关", Text: "安全速报 2026-11-05\n\n1. **OpenSSH 9.9p2** 修了一个远程漏洞，example-mac-a 上是 9.8，建议升级。\n2. Node 22 的 `undici` 有一个请求走私问题，pal 用的 26 不受影响。"},
+			{EventID: 901, CreatedAt: at(-200), Title: "安全漏洞速报", Line: "安全速报 2026-11-05：两条和你用的有关", Text: "安全速报 2026-11-05\n\n1. **OpenSSH 9.9p2** 修了一个远程漏洞，example-mac-a 上是 9.8，建议升级。\n2. Node 22 的 `undici` 有一个请求走私问题，heya 用的 26 不受影响。"},
 			{CreatedAt: at(-150), Title: "每日邮箱报告", Line: "今天 3 封要回：房东、银行、学校", Text: "**今天 3 封要回**\n\n- 房东：问续租\n- 银行：卡快到期\n- 学校：家长会改期", Task: 383, Ref: "report:task-report:mail"},
 			{EventID: 902, CreatedAt: at(-100), Line: "未收尾清单：3 件事还开着", Text: "- #350 iOS 搜索\n- #362 账号池\n- #371 GitHub 页"},
 		},
-		Records: []palapi.HighlightItem{
+		Records: []heyaapi.HighlightItem{
 			{CreatedAt: at(-40), Title: "每天领淘金币", Line: "领到 30 金币", Text: "领到 30 金币。", Task: 384, Ref: "report:task-report:coins"},
 			{EventID: 880, CreatedAt: at(-60), Title: "推特关注取关", Line: "本轮确认关注 4 人、取关 10 人，没有误取关的", Text: "本轮确认关注 4 人、取关 10 人。"},
 			{EventID: 870, CreatedAt: at(-24 * 60), Title: "照片备份", Line: "备份了 213 张照片到 NAS，用时 4 分钟", Text: "备份了 213 张。"},
@@ -129,17 +129,17 @@ func highlightsSample() (palapi.Highlights, []palapi.PendingItem) {
 			{EventID: 840, CreatedAt: at(-4 * 24 * 60), Title: "磁盘检查", Line: "example-mac-a 还剩 182 GB", Text: "182 GB。"},
 		},
 	}
-	return data, []palapi.PendingItem{approval, question, taskCard}
+	return data, []heyaapi.PendingItem{approval, question, taskCard}
 }
 
 // TestHighlightsPage: 要事 stands where Main chat was; its three sections
-// show what pal sent, the cards no task owns answered in place (a task's
+// show what heya sent, the cards no task owns answered in place (a task's
 // stays in the task), and 知道了 takes an alert away.
 func TestHighlightsPage(t *testing.T) {
 	data, pending := highlightsSample()
-	data.Pending.Live = []palapi.Alert{{Key: "claude-auth", Level: "error", Title: "Claude 掉登录了，pal 现在回不了话", Fix: "在 example-mac-a 上跑 claude login", Since: at(-5)}}
+	data.Pending.Live = []heyaapi.Alert{{Key: "claude-auth", Level: "error", Title: "Claude 掉登录了，heya 现在回不了话", Fix: "在 example-mac-a 上跑 claude login", Since: at(-5)}}
 	api := &testAPI{highlights: testHighlights{data: data}, pending: pending,
-		tasks: []palapi.Task{{ID: 70, Title: "部署", Status: "running", CreatedAt: at(-60)}}}
+		tasks: []heyaapi.Task{{ID: 70, Title: "部署", Status: "running", CreatedAt: at(-60)}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	if order := h.a.navOrder(h.a.state.Snapshot()); order[1] != selHighlights {
@@ -149,7 +149,7 @@ func TestHighlightsPage(t *testing.T) {
 	if hasLabel(tt, "Main chat") {
 		t.Fatalf("侧栏还有 Main chat：%q", tt.Texts())
 	}
-	for _, label := range []string{"要事", "待处理", "出错", "在 example-mac-a 上跑 claude login", "今日简报", "记录", "pal 卡在一个界面弹窗上，消息先排着。", "模型调用失败：额度用完，这一轮没回。",
+	for _, label := range []string{"要事", "待处理", "出错", "在 example-mac-a 上跑 claude login", "今日简报", "记录", "heya 卡在一个界面弹窗上，消息先排着。", "模型调用失败：额度用完，这一轮没回。",
 		"执行：重启 example-mac-a 上的 sample-clipboard", "周报这周还发吗？", "GitHub 精选", "安全漏洞速报", "简报", "未收尾清单：3 件事还开着",
 		"推特关注取关", "本轮确认关注 4 人、取关 10 人，没有误取关的", "14:34", "14:04", "10/26", "10/25"} {
 		mustLabel(t, tt, label)
@@ -160,7 +160,7 @@ func TestHighlightsPage(t *testing.T) {
 	}
 	// A digest opens to its whole text; an alert too.
 	mustClick(t, tt, "安全漏洞速报")
-	mustClick(t, tt, "pal 卡在一个界面弹窗上，消息先排着。")
+	mustClick(t, tt, "heya 卡在一个界面弹窗上，消息先排着。")
 	tt.Frame()
 	if !tt.HasText("OpenSSH 9.9p2") || !tt.HasText("弹窗写的是「要不要信任这个目录」，到 example-mac-a 上点一下就好。") {
 		t.Fatalf("点开没有全文：%q", tt.Texts())
@@ -186,7 +186,7 @@ func TestHighlightsPage(t *testing.T) {
 	// 知道了 on the first alert.
 	mustClick(t, tt, "知道了")
 	tt.Frame()
-	if len(api.highlights.dismissed) != 1 || api.highlights.dismissed[0] != "event:801" || tt.HasText("pal 卡在一个界面弹窗上，消息先排着。") {
+	if len(api.highlights.dismissed) != 1 || api.highlights.dismissed[0] != "event:801" || tt.HasText("heya 卡在一个界面弹窗上，消息先排着。") {
 		t.Fatalf("知道了：%v %q", api.highlights.dismissed, tt.Texts())
 	}
 	// The approval is answered here and leaves.
@@ -221,7 +221,7 @@ func TestHighlightsPage(t *testing.T) {
 func TestHighlightsReply(t *testing.T) {
 	data, pending := highlightsSample()
 	api := &testAPI{highlights: testHighlights{data: data}, pending: pending,
-		tasks: []palapi.Task{{ID: 384, Title: "淘金币", Status: "idle", CreatedAt: at(-60)}, {ID: 383, Title: "邮箱", Status: "done", CreatedAt: at(-60)}}}
+		tasks: []heyaapi.Task{{ID: 384, Title: "淘金币", Status: "idle", CreatedAt: at(-60)}, {ID: 383, Title: "邮箱", Status: "done", CreatedAt: at(-60)}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.openHighlights(t)
@@ -281,15 +281,15 @@ func TestHighlightsEmpty(t *testing.T) {
 func TestFullRecordOutsideSettings(t *testing.T) {
 	task := int64(70)
 	api := &testAPI{
-		tasks: []palapi.Task{{ID: 70, Title: "部署", Status: "running", CreatedAt: at(-60)}},
-		history: palapi.HistoryPage{Oldest: 30, Watermark: 32, Events: []palapi.Event{
-			{ID: 32, Kind: "out", Type: "approval", Text: "pal 等你批准", CreatedAt: at(-1), Approval: &palapi.Approval{ID: "ap-task", Tool: "Bash", Summary: "执行：任务里的命令", Task: &task}},
-			{ID: 31, Kind: "out", Type: "approval", Text: "pal 等你批准", CreatedAt: at(-2), Approval: &palapi.Approval{ID: "ap-main", Tool: "Bash", Summary: "执行：主会话的命令"}},
+		tasks: []heyaapi.Task{{ID: 70, Title: "部署", Status: "running", CreatedAt: at(-60)}},
+		history: heyaapi.HistoryPage{Oldest: 30, Watermark: 32, Events: []heyaapi.Event{
+			{ID: 32, Kind: "out", Type: "approval", Text: "heya 等你批准", CreatedAt: at(-1), Approval: &heyaapi.Approval{ID: "ap-task", Tool: "Bash", Summary: "执行：任务里的命令", Task: &task}},
+			{ID: 31, Kind: "out", Type: "approval", Text: "heya 等你批准", CreatedAt: at(-2), Approval: &heyaapi.Approval{ID: "ap-main", Tool: "Bash", Summary: "执行：主会话的命令"}},
 			{ID: 30, Kind: "out", Type: "reply", Text: "聊天里的话", CreatedAt: at(-3)},
 		}},
-		pending: []palapi.PendingItem{
-			{Target: "approval", ID: "ap-task", Outlet: "app", CreatedAt: at(-1), ExpiresAt: at(30), EventID: 32, Approval: &palapi.Approval{ID: "ap-task", Tool: "Bash", Summary: "执行：任务里的命令", Task: &task}},
-			{Target: "approval", ID: "ap-main", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 31, Approval: &palapi.Approval{ID: "ap-main", Tool: "Bash", Summary: "执行：主会话的命令"}},
+		pending: []heyaapi.PendingItem{
+			{Target: "approval", ID: "ap-task", Outlet: "app", CreatedAt: at(-1), ExpiresAt: at(30), EventID: 32, Approval: &heyaapi.Approval{ID: "ap-task", Tool: "Bash", Summary: "执行：任务里的命令", Task: &task}},
+			{Target: "approval", ID: "ap-main", Outlet: "app", CreatedAt: at(-2), ExpiresAt: at(30), EventID: 31, Approval: &heyaapi.Approval{ID: "ap-main", Tool: "Bash", Summary: "执行：主会话的命令"}},
 		},
 	}
 	h := newTestApp(t, api, true)
@@ -337,7 +337,7 @@ func TestHighlightsShots(t *testing.T) {
 		t.Skip("HEYA_SHOT not set")
 	}
 	data, pending := highlightsSample()
-	data.Pending.Live = []palapi.Alert{}
+	data.Pending.Live = []heyaapi.Alert{}
 	api := &testAPI{highlights: testHighlights{data: data}, pending: pending[:2]}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -366,7 +366,7 @@ func openFullRecord(t *testing.T, h *testApp, tt *ui.Tester) {
 }
 
 // TestHighlightsAlertReply: an open alert of 待处理 is answered like a digest
-//: 回复 quotes it in 完整记录, where pal asked for the decision.
+//: 回复 quotes it in 完整记录, where heya asked for the decision.
 func TestHighlightsAlertReply(t *testing.T) {
 	data, pending := highlightsSample()
 	h := newTestApp(t, &testAPI{highlights: testHighlights{data: data}, pending: pending}, true)
@@ -375,7 +375,7 @@ func TestHighlightsAlertReply(t *testing.T) {
 	if hasLabel(tt, "回复") {
 		t.Fatalf("折着就有回复：%q", tt.Texts())
 	}
-	mustClick(t, tt, "pal 卡在一个界面弹窗上，消息先排着。")
+	mustClick(t, tt, "heya 卡在一个界面弹窗上，消息先排着。")
 	tt.Frame()
 	if countLabel(tt, "回复") != 1 || countLabel(tt, "开新任务") != 1 {
 		t.Fatalf("点开的提醒没有回复和开新任务：%q", tt.Texts())

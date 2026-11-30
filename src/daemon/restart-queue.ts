@@ -7,14 +7,14 @@ import { addRestartRequest, openRestartRequests, restartRequest, settleRestartRe
 import { lockHeld } from './lock.ts';
 import { busy, describeBusy, type Busy } from './restart.ts';
 
-// Batched restarts. On 2026-11-12 parallel tasks each ran `pal daemon restart
+// Batched restarts. On 2026-11-12 parallel tasks each ran `heya daemon restart
 // --if-idle` after merging, 21 restarts in three hours, and the Mac App, which talks to the
 // daemon directly, lost it every eight or nine minutes. Now a request is a row
 // (src/store/restart-requests.ts) and the daemon restarts once for all of them: no sooner than
 // RESTART_GAP_MS after it started, and only idle (restart.ts busy, the check --if-idle made).
 // 15 minutes: at that day's pace (one every 8–9 minutes) two or three tasks share a restart, and a
 // task waits at most a quarter of an hour plus the idle wait for its code to run.
-// `pal daemon restart --now` is the old immediate restart, for incidents.
+// `heya daemon restart --now` is the old immediate restart, for incidents.
 export const RESTART_GAP_MS = 15 * 60_000;
 export const RESTART_CHECK_MS = 30_000;
 // The exit code then: not 0, so launchd (KeepAlive, SuccessfulExit false) starts the daemon
@@ -86,9 +86,9 @@ export interface RequestDeps {
   recorded?(id: number, dueAt: number): void;
   now(): number;
   launchdPid(): number | null;
-  // The launchd job named in messages (launchd.ts daemonJobFor); ai.pal.daemon when not given.
+  // The launchd job named in messages (launchd.ts daemonJobFor); ai.heya.daemon when not given.
   label?: string;
-  // HH:MM in pal's timezone.
+  // HH:MM in heya's timezone.
   clock(ms: number): string;
   token?: string;
   out(line: string): void;
@@ -114,22 +114,22 @@ function asker(db: DatabaseSync, token: string | undefined): string | null {
   } catch { return null; }
 }
 
-// pal daemon restart --if-idle [--wait]: record the request; the daemon restarts at the next
+// heya daemon restart --if-idle [--wait]: record the request; the daemon restarts at the next
 // batched restart. --wait blocks until the daemon that runs the request's code has started.
 export async function requestRestart(home: string, deps: RequestDeps, wait: boolean): Promise<number> {
-  const path = join(home, 'pal.db');
+  const path = join(home, 'heya.db');
   if (!lockHeld(join(home, 'daemon.lock')) || !existsSync(path)) {
-    deps.err('daemon restart: pal daemon 没在运行，不用重启');
+    deps.err('daemon restart: heya daemon 没在运行，不用重启');
     return 1;
   }
   const db = new DatabaseSync(path);
   let id: number;
   try {
     db.exec('PRAGMA busy_timeout=5000');
-    // The pal.db must belong to the daemon launchd runs (PAL_HOME may point at a test instance).
+    // The heya.db must belong to the daemon launchd runs (HEYA_HOME may point at a test instance).
     const pid = metadata(db, 'pid'), launchd = deps.launchdPid();
     if (launchd === null || pid !== String(launchd)) {
-      deps.err(`daemon restart: ${home} 的 daemon（pid ${pid ?? '无'}）不是 ${deps.ready ? 'Windows 计划任务' : 'launchd'} 的 ${deps.label ?? 'ai.pal.daemon'}（pid ${launchd ?? '无'}），没有记下重启`);
+      deps.err(`daemon restart: ${home} 的 daemon（pid ${pid ?? '无'}）不是 ${deps.ready ? 'Windows 计划任务' : 'launchd'} 的 ${deps.label ?? 'ai.heya.daemon'}（pid ${launchd ?? '无'}），没有记下重启`);
       return 1;
     }
     const now = deps.now(), started = Date.parse(metadata(db, 'startedAt') ?? '');
@@ -152,7 +152,7 @@ export async function requestRestart(home: string, deps: RequestDeps, wait: bool
       const due = restartDueAt(Number.isFinite(started) ? started : now, openRestartRequests(db)) ?? now;
       deps.recorded?.(id, due);
       const b = busy(db, now), waiting = b.sending || b.approvals || b.questions ? `；现在不空闲（${describeBusy(b)}），空闲了才重启` : '';
-      deps.out(`daemon restart: 已记下，统一重启时生效：最早 ${deps.clock(due)}${waiting}。急用（出事故）才用 pal daemon restart --now`);
+      deps.out(`daemon restart: 已记下，统一重启时生效：最早 ${deps.clock(due)}${waiting}。急用（出事故）才用 heya daemon restart --now`);
     }
   } finally { db.close(); }
   if (!wait) return 0;
@@ -163,10 +163,10 @@ export async function requestRestart(home: string, deps: RequestDeps, wait: bool
     try {
       const read = new DatabaseSync(path, { readOnly: true });
       try { if (restartRequest(read, id)?.doneAt != null) done = metadata(read, 'startedAt'); } finally { read.close(); }
-    } catch { /* The new daemon may still be opening pal.db. */ }
+    } catch { /* The new daemon may still be opening heya.db. */ }
     if (done !== null && (deps.ready?.() ?? true)) { deps.out(`daemon restart: 已重启，startedAt ${done}`); return 0; }
     if (left <= 0 || (deps.ready && performance.now() >= deadline)) {
-      deps.err(deps.ready && done ? 'daemon restart: 请求已生效，但新代际在期限内未就绪，请运行 pal status --json'
+      deps.err(deps.ready && done ? 'daemon restart: 请求已生效，但新代际在期限内未就绪，请运行 heya status --json'
         : 'daemon restart: 等到时间了还没重启（多半一直不空闲），请求还记着，下次统一重启时生效');
       return 1;
     }
@@ -174,12 +174,12 @@ export async function requestRestart(home: string, deps: RequestDeps, wait: bool
   }
 }
 
-// For pal status: how many requests wait, and when the next restart is due.
+// For heya status: how many requests wait, and when the next restart is due.
 export function restartStatus(db: DatabaseSync, startedAt: string | null): { waiting: number; dueAt: string | null } {
   let open: RestartRequest[] = [];
   try {
     if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='restart_requests'").get()) open = openRestartRequests(db);
-  } catch { /* An old pal.db. */ }
+  } catch { /* An old heya.db. */ }
   const started = Date.parse(startedAt ?? '');
   const due = Number.isFinite(started) ? restartDueAt(started, open) : null;
   return { waiting: open.length, dueAt: due === null ? null : new Date(due).toISOString() };

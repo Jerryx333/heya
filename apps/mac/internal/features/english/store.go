@@ -2,7 +2,7 @@ package english
 
 import (
 	"encoding/json"
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 // StoreCourse follows the store contract; installed is a version, not a boolean.

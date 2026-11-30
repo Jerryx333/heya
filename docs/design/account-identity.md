@@ -3,7 +3,7 @@
 以下为工作单 43 的设计原文。
 
 【问题】Anthropic 下菜单有 5 个账号（Claude、Claude · Opus 5.5、Claude 官方 API、官方额度、Claude 订阅），实际只有一份 Claude 订阅登录和一把 Anthropic API Key。ChatGPT 订阅在名录里 5 个账号，DeepSeek 3 个。
-【事实】(1) 一次运行=凭据×工具×模型×强度×权限(rw/ro/text)×电脑，老板只在意凭据、模型、强度。(2)  迁移时每个旧座位成了一个账号，账号=凭据×配方×旧座位名。逐项比对 ~/.pal/agent-tools.json：重复账号唯一差别是 ro_only——private-0e0f4fae… 是 ro_only 版 claude-code，private-9f91b557… 是 ro_only 版 codex，private-83f53fac… 与 claude-code 只差 ro_only:false；private-7497d6a4…（codex-cm context-mode 试用）和 private-1ab55060…（本机对照）是 11-06～11-13 的试用，已结束、不在派单名单。(3) 同一 1Password 条目的 API Key：*** 标 credits，claude-code/anthropic-api、claude-api/claude-direct 标 metered；src/models/bindings.ts rank 让 credits 免确认排在 metered 前——推断订阅不可用时 Auto 会免确认用这把 Key。(4) 只读本来就有：配方带 argv_ro，seat_alias 有 mode 列（claude、claude-api、codex-sol、codex-astra、qwen 为 ro）。(5) 引用旧账号的地方：seat_alias（claude-opus→claude-code/claude-93cd71a3:claude-fable-5-2@medium、claude-sonnet→claude-93cd71a3:claude-opus-5-5@low、claude-write→claude-30c3d2e8:opus、claude-api→claude-code/claude-api:claude-opus-5-5 ro、claude-api-main→anthropic-api:claude-opus-5-5@medium、codex-sol→codex/chatgpt-e9bffd83:gpt-6.1-sol@low ro、codex-astra→chatgpt-bb0d6e1f ro、codex-sol-cm/codex-sol-ctl→试用账号、deepseek-flash→pi/deepseek-flash），agent_choice（lane:check 主选 claude-code/claude-api:claude-opus-5-5、备选 codex/chatgpt-e9bffd83；default:<agent>/<account> 各行），seat_roles（只用旧名），agent_tasks.seat（开着的  claude-93cd71a3、/ claude-30c3d2e8）。
+【事实】(1) 一次运行=凭据×工具×模型×强度×权限(rw/ro/text)×电脑，老板只在意凭据、模型、强度。(2)  迁移时每个旧座位成了一个账号，账号=凭据×配方×旧座位名。逐项比对 ~/.heya/agent-tools.json：重复账号唯一差别是 ro_only——private-0e0f4fae… 是 ro_only 版 claude-code，private-9f91b557… 是 ro_only 版 codex，private-83f53fac… 与 claude-code 只差 ro_only:false；private-7497d6a4…（codex-cm context-mode 试用）和 private-1ab55060…（本机对照）是 11-06～11-13 的试用，已结束、不在派单名单。(3) 同一 1Password 条目的 API Key：*** 标 credits，claude-code/anthropic-api、claude-api/claude-direct 标 metered；src/models/bindings.ts rank 让 credits 免确认排在 metered 前——推断订阅不可用时 Auto 会免确认用这把 Key。(4) 只读本来就有：配方带 argv_ro，seat_alias 有 mode 列（claude、claude-api、codex-sol、codex-astra、qwen 为 ro）。(5) 引用旧账号的地方：seat_alias（claude-opus→claude-code/claude-93cd71a3:claude-fable-5-2@medium、claude-sonnet→claude-93cd71a3:claude-opus-5-5@low、claude-write→claude-30c3d2e8:opus、claude-api→claude-code/claude-api:claude-opus-5-5 ro、claude-api-main→anthropic-api:claude-opus-5-5@medium、codex-sol→codex/chatgpt-e9bffd83:gpt-6.1-sol@low ro、codex-astra→chatgpt-bb0d6e1f ro、codex-sol-cm/codex-sol-ctl→试用账号、deepseek-flash→pi/deepseek-flash），agent_choice（lane:check 主选 claude-code/claude-api:claude-opus-5-5、备选 codex/chatgpt-e9bffd83；default:<agent>/<account> 各行），seat_roles（只用旧名），agent_tasks.seat（开着的  claude-93cd71a3、/ claude-30c3d2e8）。
 【目标】A 身份 accountIdentity：api/native-api 用规范化 (baseUrl, apiKeyCommand)（~ 展开、去尾 /），inline run.account.api 同样；订阅（claude/chatgpt kind 或无 credential 的默认登录）用 (runner 家族, 登录目录：codex_home 或 env 的 CLAUDE_CONFIG_DIR/CODEX_HOME，未设为默认)；带 endpoint、freeOnly、判断不了的身份就是自己。菜单、Auto 排序、按量确认、计费显示都按身份。B 名录一个(工具,身份)只一个账号；同身份不同工具可并存但对外一行；reconcileAgentAccounts 和 Agent 页新增遇同工具同身份复用不新建。C 只读是派单模式：删只差 ro_only 的私有配方，ro 旧名在 seat_alias 记 mode=ro 并在派单时强制，rw 请求打到 ro 旧名要拒。D 迁移（按 A 自动算，不写死 id，两台各自跑）：claude-code/claude（配方改 claude-code）←claude-93cd71a3、claude-30c3d2e8（模型/强度并集，保留 opus 简称）；claude-code/anthropic-api←claude-api；claude-api/claude-direct 保留（直连工具，菜单与 anthropic-api 合一行）；codex/chatgpt←chatgpt-e9bffd83、chatgpt-bb0d6e1f；下架 chatgpt-42bb8362、chatgpt-73ab64cd（旧名标停用）；pi/deepseek←pi/deepseek-flash。留下的账号优先有 credential 引用的、其次引用最多的。E 旧账号→新账号别名在 parsePickKey 之后所有解析入口统一换（resolveName、seat_alias、任务 seat、跨机交接收到的 pick），历史任务行不改；agent_choice lane/default 和 seat_alias 目标由迁移改写。F 菜单账号栏按身份一行，行名用凭据名（Claude 订阅、Claude 官方 API、ChatGPT 订阅）；同身份多工具只一行，任务用 CLI，会话已在直连的留直连；只剩一个身份时账号栏不出。G 同身份 cost 统一取最贵（metered>credits>subscription）；派单评审走派单、不经新建任务按量确认，保持现状并有测试。
 
 ## 实现核对
@@ -14,9 +14,9 @@
 
 ## 副本迁移与回退
 
-先复制（不打印配置）：`mkdir -p /private/tmp/pal-account-copy`，`cp ~/.pal/config.json ~/.pal/agent-tools.json /private/tmp/pal-account-copy/`，`sqlite3 ~/.pal/pal.db ".backup /private/tmp/pal-account-copy/pal.db"`。用 Node 26 执行 `node scripts/migrate-account-identity.ts --home /private/tmp/pal-account-copy --dry-run`，检查后去掉 `--dry-run`，再次执行应为 `no changes`。默认拒绝线上 PAL_HOME，只有显式 `--live` 可原地迁移；不执行密钥读取命令。
+先复制（不打印配置）：`mkdir -p /private/tmp/heya-account-copy`，`cp ~/.heya/config.json ~/.heya/agent-tools.json /private/tmp/heya-account-copy/`，`sqlite3 ~/.heya/heya.db ".backup /private/tmp/heya-account-copy/heya.db"`。用 Node 26 执行 `node scripts/migrate-account-identity.ts --home /private/tmp/heya-account-copy --dry-run`，检查后去掉 `--dry-run`，再次执行应为 `no changes`。默认拒绝线上 HEYA_HOME，只有显式 `--live` 可原地迁移；不执行密钥读取命令。
 
-应用前在副本 `backup/account-identity-<时间>/` 保留 config.json、agent-tools.json 和 SQLite backup。中断后保留 `account-identity.pending.json`，重跑补齐；备份和试用配方均不删。回退时确保副本没有使用者，把上述三份备份一起复制回副本根目录，清掉副本的 pal.db-wal/pal.db-shm 和 pending 文件；不只还原配置。线上部署和回退另行授权，本单不操作线上、不重启。
+应用前在副本 `backup/account-identity-<时间>/` 保留 config.json、agent-tools.json 和 SQLite backup。中断后保留 `account-identity.pending.json`，重跑补齐；备份和试用配方均不删。回退时确保副本没有使用者，把上述三份备份一起复制回副本根目录，清掉副本的 heya.db-wal/heya.db-shm 和 pending 文件；不只还原配置。线上部署和回退另行授权，本单不操作线上、不重启。
 
 ## v3 补充身份规则与失效别名清理
 
@@ -43,8 +43,8 @@
 
 不要把副本数据库拷回正在运行的线上。顺序固定为「停后台 → 原地迁移 → 重建运行表 → 起后台」。两台各在自己的目录执行，不传凭据值。
 
-1. 在维护窗口用该机既有 LaunchAgent plist 停止 `ai.pal.daemon`（`launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.pal.daemon.plist`）；确认没有备用实例自动接管。不要停 herdr-core，也不要用 restart 代替停止。
-2. Node 26 执行 `node scripts/migrate-account-identity.ts --home ~/.pal --live --dry-run`，检查冲突及完整运行表校验；确认后去掉 --dry-run。脚本在打开数据前检查 daemon.lock 与 guard，真跑持有同一把锁直到落盘；后台未停则失败。记录 backup 路径。
+1. 在维护窗口用该机既有 LaunchAgent plist 停止 `ai.heya.daemon`（`launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.heya.daemon.plist`）；确认没有备用实例自动接管。不要停 herdr-core，也不要用 restart 代替停止。
+2. Node 26 执行 `node scripts/migrate-account-identity.ts --home ~/.heya --live --dry-run`，检查冲突及完整运行表校验；确认后去掉 --dry-run。脚本在打开数据前检查 daemon.lock 与 guard，真跑持有同一把锁直到落盘；后台未停则失败。记录 backup 路径。
 3. 仍停着时重建运行表（仓库根执行，使用迁移后配置）：
    ```sh
    PATH=/opt/homebrew/bin:$PATH node --input-type=module -e '
@@ -54,17 +54,17 @@
    import { readConfig } from "./src/config/index.ts";
    import { refreshAgentRuntime } from "./src/agents/runtime.ts";
    import { acquireLock } from "./src/daemon/lock.ts";
-   const home = join(homedir(), ".pal");
+   const home = join(homedir(), ".heya");
    const release = acquireLock(join(home, "daemon.lock"));
    let store;
-   try { store = new Store(join(home, "pal.db")); refreshAgentRuntime(store, readConfig(home)); }
+   try { store = new Store(join(home, "heya.db")); refreshAgentRuntime(store, readConfig(home)); }
    finally { store?.close(); release(); }
    '
    ```
    再跑迁移应输出 no changes。重建失败保持后台停止，检查或回退。
-4. 用同一 plist `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ai.pal.daemon.plist` 起后台，再用 `bin/pal status --json` 核对 startedAt、主聊天和分工；不在本任务中操作。
+4. 用同一 plist `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ai.heya.daemon.plist` 起后台，再用 `bin/heya status --json` 核对 startedAt、主聊天和分工；不在本任务中操作。
 
-回退：先 bootout 并确认 daemon/备用均已停，按 `docs/deploy.md:155-166` 的回滚前检查确认 `$PAL_HOME/agent/spool` 为空、`agent_requests` 无 sending/sent 在途轮次（有则按部署文档收尾，再停止重查），保留失败现场；从同一次 `backup/account-identity-*` 把 config.json、agent-tools.json、pal.db 一起恢复（会丢迁移后新增写入，须维护窗口决定），删已停止库的 pal.db-wal/pal.db-shm 与 pending 文件，移除派生 runtime/aiw-seats.json，恢复对应旧代码后 bootstrap；启动重建旧运行表，核对 status 和别名。不要只还原 JSON，也不要在存活 WAL 上覆盖数据库。daemon.lock/guard 不删。
+回退：先 bootout 并确认 daemon/备用均已停，按 `docs/deploy.md:155-166` 的回滚前检查确认 `$HEYA_HOME/agent/spool` 为空、`agent_requests` 无 sending/sent 在途轮次（有则按部署文档收尾，再停止重查），保留失败现场；从同一次 `backup/account-identity-*` 把 config.json、agent-tools.json、heya.db 一起恢复（会丢迁移后新增写入，须维护窗口决定），删已停止库的 heya.db-wal/heya.db-shm 与 pending 文件，移除派生 runtime/aiw-seats.json，恢复对应旧代码后 bootstrap；启动重建旧运行表，核对 status 和别名。不要只还原 JSON，也不要在存活 WAL 上覆盖数据库。daemon.lock/guard 不删。
 
 ## 工作单 56 v2 补充（2026-11-16）
 

@@ -7,20 +7,20 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // keyboardTaskAPI is a running task  that waits on an approval.
 func keyboardTaskAPI() *testAPI {
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report"}
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report"}
 	item := approvalItem()
 	id := int64(7)
 	item.Approval.Task = &id
 	return &testAPI{
-		tasks:   []palapi.Task{task},
-		task:    palapi.TaskDetail{Task: task},
-		pending: []palapi.PendingItem{item},
+		tasks:   []heyaapi.Task{task},
+		task:    heyaapi.TaskDetail{Task: task},
+		pending: []heyaapi.PendingItem{item},
 	}
 }
 

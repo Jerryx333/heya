@@ -9,7 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // machineChipApp is a task moved to another Mac, its page open at width.
@@ -17,11 +17,11 @@ func machineChipApp(t *testing.T, width int) *ui.Tester {
 	t.Helper()
 	id := int64(1324)
 	machine := "peer:d_oj_unTp3AUNSVQpbjINRxw"
-	row := palapi.Task{ID: id, Title: "快捷按钮", Status: "idle", Dir: "tasks", Machine: machine, CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done",
-		Computer: &palapi.TaskComputer{Name: "example-userdeMacBook-Pro"}}
+	row := heyaapi.Task{ID: id, Title: "快捷按钮", Status: "idle", Dir: "tasks", Machine: machine, CreatedAt: at(-30), ReportedAt: at(-5), DisplayState: "done",
+		Computer: &heyaapi.TaskComputer{Name: "example-userdeMacBook-Pro"}}
 	detail := row
 	detail.Computer = nil
-	api := &testAPI{tasks: []palapi.Task{row}, task: palapi.TaskDetail{Task: detail}}
+	api := &testAPI{tasks: []heyaapi.Task{row}, task: heyaapi.TaskDetail{Task: detail}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(id)
@@ -64,27 +64,27 @@ func TestComposerMachineChipNamesTheMac(t *testing.T) {
 //: the task's box named the other Mac by its raw peer id, which pushed
 // the quick replies off the bar.
 func TestMachineNameUsesListedName(t *testing.T) {
-	task := palapi.Task{ID: 7, Machine: "peer:d_oj_unTp3AUNSVQpbjINRxw"}
-	listed := []palapi.Task{{ID: 7, Machine: task.Machine, Computer: &palapi.TaskComputer{Name: "example-mac-b"}}}
+	task := heyaapi.Task{ID: 7, Machine: "peer:d_oj_unTp3AUNSVQpbjINRxw"}
+	listed := []heyaapi.Task{{ID: 7, Machine: task.Machine, Computer: &heyaapi.TaskComputer{Name: "example-mac-b"}}}
 	if got := machineName(listed, task); got != "example-mac-b" {
 		t.Fatalf("listed name: got %q", got)
 	}
 	if got := machineName(nil, task); got != "d_oj_unT…" {
 		t.Fatalf("no name yet: got %q", got)
 	}
-	if got := machineName(nil, palapi.Task{Machine: "studio"}); got != "studio" {
+	if got := machineName(nil, heyaapi.Task{Machine: "studio"}); got != "studio" {
 		t.Fatalf("plain machine: got %q", got)
 	}
 }
 
 // Edge cases of machineName: a bare "peer:", a listed row without a name.
 func TestMachineNameEdges(t *testing.T) {
-	bare := palapi.Task{ID: 1, Machine: "peer:"}
+	bare := heyaapi.Task{ID: 1, Machine: "peer:"}
 	if got := machineName(nil, bare); got != "peer:" {
 		t.Errorf("bare peer: got %q", got)
 	}
-	noName := []palapi.Task{{ID: 2, Computer: &palapi.TaskComputer{Name: ""}}}
-	if got := machineName(noName, palapi.Task{ID: 2, Machine: "peer:abc"}); got != "abc" {
+	noName := []heyaapi.Task{{ID: 2, Computer: &heyaapi.TaskComputer{Name: ""}}}
+	if got := machineName(noName, heyaapi.Task{ID: 2, Machine: "peer:abc"}); got != "abc" {
 		t.Errorf("unnamed row: got %q", got)
 	}
 }
@@ -92,8 +92,8 @@ func TestMachineNameEdges(t *testing.T) {
 // TestQuickRepliesWhileWorking: a
 // task at work keeps 继续 / 中文回答 / 怎么样了 beside ■ on an empty box.
 func TestQuickRepliesWhileWorking(t *testing.T) {
-	row := palapi.Task{ID: 31, Title: "在干活", Status: "running", Dir: "pal", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{row}, task: palapi.TaskDetail{Task: row}}
+	row := heyaapi.Task{ID: 31, Title: "在干活", Status: "running", Dir: "heya", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{row}, task: heyaapi.TaskDetail{Task: row}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.selectTask(31)

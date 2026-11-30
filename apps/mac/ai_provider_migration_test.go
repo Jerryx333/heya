@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func (f *testAPI) MigrateAIProviders(context.Context) error {
@@ -24,7 +24,7 @@ func (f *testAPI) MigrateAIProviders(context.Context) error {
 
 func TestAIProviderMigrationRetry(t *testing.T) {
 	api := providersFixture(t)
-	api.providersData().list.Migration.Failed = []palapi.ProviderMigrationFailure{
+	api.providersData().list.Migration.Failed = []heyaapi.ProviderMigrationFailure{
 		{ID: "relay", Name: "示例供应商", Reason: "这家没有 API 密钥", ReasonCode: "missing-key", At: "2026-11-23T00:00:00Z"},
 	}
 	h, tt := aiAddSettings(t, api)
@@ -50,8 +50,8 @@ func TestAIProviderMigrationRetry(t *testing.T) {
 func TestAIProviderMigrationEnglishAndRetryFailure(t *testing.T) {
 	api := providersFixture(t)
 	d := api.providersData()
-	d.list.Migration.Failed = []palapi.ProviderMigrationFailure{{ID: "relay", Name: "Example", Reason: "这家没有 API 密钥", ReasonCode: "missing-key"}}
-	d.migrationError = &palapi.AccountError{Code: "network", Message: "Try again later"}
+	d.list.Migration.Failed = []heyaapi.ProviderMigrationFailure{{ID: "relay", Name: "Example", Reason: "这家没有 API 密钥", ReasonCode: "missing-key"}}
+	d.migrationError = &heyaapi.AccountError{Code: "network", Message: "Try again later"}
 	_, tt := aiAddSettings(t, api)
 	showLanguage(t, tt, "en")
 	mustFind(t, tt, "This provider has no API key")
@@ -80,7 +80,7 @@ func TestAIProviderMigrationReasons(t *testing.T) {
 		{"", "数据读不懂", "Could not read the data"},
 		{"future", "新的中文错误", "Migration failed. Try again"},
 	} {
-		if got := aiMigrationReason(palapi.ProviderMigrationFailure{ReasonCode: tc.code, Reason: tc.reason}); got != tc.want {
+		if got := aiMigrationReason(heyaapi.ProviderMigrationFailure{ReasonCode: tc.code, Reason: tc.reason}); got != tc.want {
 			t.Errorf("%s/%s: got %q, want %q", tc.code, tc.reason, got, tc.want)
 		}
 	}

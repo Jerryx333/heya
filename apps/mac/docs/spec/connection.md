@@ -6,13 +6,13 @@
 
 - 模块：`internal/cloud` 纯 Go，不 import mygo：节点（`ParseNodes`、`Order`、`Region`）、客户端（`Client`：每个节点 4 秒没回、连不上、502/503/504 就换下一个，记住上次回话的节点；4xx 是回答，不换；登录的 start 和 finish 只在发起的节点）、签名（`SignedString`，标签 `heya-cloud-v1` 加节点 ID）、登录（`StartCode`/`FinishCode`、`OAuthStart`/`OAuthFinish`、`OAuthResult` 读 `heya://login?r=`）、`Session`（`String` 不打钥匙）。
 - 节点表：构建写进 `dist_build.go` 的 `cloudNodes`（`build-dist.sh` 的 `HEYA_CLOUD_NODES`，默认 `cn=https://cloud.example.com,intl=https://relay.example.com`）；开发时环境变量 `HEYA_CLOUD_NODES` 覆盖。都没有（老板自己的构建，update-local.sh）就用 `defaultCloudNodes`（同上两个节点）：老板自己的 Heya 也登录账号、看设备、收新设备提醒（「要加上」）。先连哪个节点看 `AppleLocale` 和时区（中国大陆→cn，其余→intl），连不上换另一个；页面上不让人选地区，也不显示用的是哪个（「不用区分大陆还是海外，直接都列出来」）。登录方式是先回话那个节点的 `methods` 加上它 `via` 转给别的节点的（cn 把 Google 转给 intl），所以哪里都列全。
-- 一把钥匙：设备钥匙和配对 pal 的 App 接口钥匙是同一把（合同 §2.1）。已配对就用配对的那把登录；首次引导先登录再配对，`appstate.Deps.GenerateKey` 换成 `cloudKey`，配对时取登录存下的那把。同一把钥匙被移出过账号（409 key-revoked）就换新钥匙重登，并用新钥匙重新配对本机 pal（`rekeyPairing`：先解除配对，再按指纹自动配对）。
+- 一把钥匙：设备钥匙和配对 heya 的 App 接口钥匙是同一把（合同 §2.1）。已配对就用配对的那把登录；首次引导先登录再配对，`appstate.Deps.GenerateKey` 换成 `cloudKey`，配对时取登录存下的那把。同一把钥匙被移出过账号（409 key-revoked）就换新钥匙重登，并用新钥匙重新配对本机 heya（`rekeyPairing`：先解除配对，再按指纹自动配对）。
 - 登录流程：取消、换个邮箱都让正在跑的那次作废（`attempt`），它回来的结果不存、新加的设备顺手移除；`heya://login` 只认本机发起的那次，`?error=` 只认节点会发的 `flow-gone`、`provider`，别的链接不理、不把链接里的字显示出来。
 - 存放：钥匙串条目 `cloud`（`keychain.Item`），朋友版放 `~/.config/heya/cloud.json`（`credfile.Blob`，0600、去 ACL，同凭据文件）。
-- 本机 pal 入网：`/v1/hosts/enroll` 拿入网码，再跑 `pal app cloud join <码> --trust <本机钥匙公钥> --api <给码的节点>?node=… --api <另一个>?node=…`（`internal/palcli/cloud.go`），先 `pal app cloud status --json` 看已在哪个账号；别的账号不动，提示先 `leave`。登录了就自己入网（ 起有账号才能用 Heya），失败时账号页「加入账号」重试。
+- 本机 heya 入网：`/v1/hosts/enroll` 拿入网码，再跑 `heya app cloud join <码> --trust <本机钥匙公钥> --api <给码的节点>?node=… --api <另一个>?node=…`（`internal/heyacli/cloud.go`），先 `heya app cloud status --json` 看已在哪个账号；别的账号不动，提示先 `leave`。登录了就自己入网（ 起有账号才能用 Heya），失败时账号页「加入账号」重试。
 - 有账号才能用：没有账号会话时 `mainView` 和设置窗口的 `settingsView` 都只画 `signInGate`（登录页），首次引导的登录步跳不过去；没登录不弹新设备加入提醒（登录后再弹），也不发系统通知、菜单栏不显示待办数字（`App.signedOut`，每帧更新）。退出登录回到登录页。
 - 设备码：这台 Mac 当新设备时 `/v1/auth/device/start`（签 `HostMessage("devicecode","",key,nil)`）拿 8 位码、在给码的节点上每 interval 秒 `poll`；当批准方时 `/v1/auth/device/show` 每个节点都问（码只在发起的节点），显示是哪台再 `approve`，记下它的设备 ID，它的加入提醒直接算留下。
-- 新设备加入提醒（老板照 Ikaga 定：手机登录账号就能用，不再在 Mac 上点允许）：每 2 秒（`watchCloud` → `cloudTick`）连着时问 `GET /api/cloud/pending`（404 就一分钟后再问；pal 只列新加入、还没告诉过的），新出现的弹一次「新设备加入了你的账号」；「知道了」、Esc、点外面都算留下，走 `POST /api/cloud/pending` accept=true；「不是我的，移除」走 accept=false（这台 Mac 马上吊销）再 `DELETE /v1/devices/<cloud>` 按云端 ID 移出账号（老配对转来的手机这里的 ID 和云端不同），Mac 没登录账号时说它还在账号里。账号页设备列表写「手机 N 台，Mac N 台」，每台标 iPhone / Android / Mac 上的 Heya / Mac，可改名、移除（设备登录时报 `platform`：iPhone 报 ios、Android 报 android、Mac 报 mac；ios 和 android 都计入手机，heya-relay）。此前是允许新设备、核对 6 位数字。
+- 新设备加入提醒（老板照 Ikaga 定：手机登录账号就能用，不再在 Mac 上点允许）：每 2 秒（`watchCloud` → `cloudTick`）连着时问 `GET /api/cloud/pending`（404 就一分钟后再问；heya 只列新加入、还没告诉过的），新出现的弹一次「新设备加入了你的账号」；「知道了」、Esc、点外面都算留下，走 `POST /api/cloud/pending` accept=true；「不是我的，移除」走 accept=false（这台 Mac 马上吊销）再 `DELETE /v1/devices/<cloud>` 按云端 ID 移出账号（老配对转来的手机这里的 ID 和云端不同），Mac 没登录账号时说它还在账号里。账号页设备列表写「手机 N 台，Mac N 台」，每台标 iPhone / Android / Mac 上的 Heya / Mac，可改名、移除（设备登录时报 `platform`：iPhone 报 ios、Android 报 android、Mac 报 mac；ios 和 android 都计入手机，heya-relay）。此前是允许新设备、核对 6 位数字。
 - 移除：别的设备先问再 `DELETE /v1/devices/<id>`；自己那台就是退出登录（钥匙作废，界面写明）。签名请求回 403/401 说明这台被别处移除了，清掉登录。
 - 更新源：`updatesource.New(dir, order...)`，`dist_build.go` 的 `updateMirrors`（`cn=https://cloud.example.com/dl/<和 updateDir 同名的目录>`）按地区排在 `updateDir` 前面；清单仍须写 `updateDir` 下的包名，文件从给清单的那个目录读，读不到换下一个，15 秒没开始回就换。国内那份由 `publish-dist.sh` 同步（：国内机器从海外拉、核对 SHA-256）。
 
@@ -36,7 +36,7 @@
 
 `firstrun.install`：官方安装脚本先拿到文件、确认是脚本（`#!` 开头）再跑，拿回网页就算地区不让下（`downloadTrouble` 的 refused）。Claude Code、Codex（`mirrorOf`）的官方安装出现下载类问题（`trouble` 看最后几行，不只看最后一行）时，当次改走 `fromMirror`（`mirror.go`）：读 `Options.Registry`（默认 `https://registry.npmmirror.com`）上的版本信息 → `verify` 核包名、版本下限、npm 发布签名（`npmKeys` 写死，ECDSA P-256）、下载地址同源（跳转只许同协议、同主机或同一主域名下，`sameSite`；跳去别处算核对失败）→ 下载边算 SHA-512 对 integrity → 只解 `root` 下的普通文件和目录 → `Options.Codesign`（默认 `/usr/bin/codesign`）按 `anchor apple generic and identifier … and certificate leaf[subject.OU] = …` 核厂商签名 → 挪到官方安装的位置、从 `~/.local/bin` 链过去。核对失败是 `checkError`：当场停、不重试，临时目录 `~/.local/share/heya/.download-*` 删掉；网络失败时共尝试三轮。herdr-core 没有镜像。离线测试用假镜像（`httptest`，测试自己的签名钥匙换进 `npmKeys`）和假 codesign；`HEYA_MIRROR_IT=1 go test -run TestMirrorIntegration./internal/firstrun/` 连真镜像、真 codesign 装一遍再跑 `--version`（约下 300 MB）。
 
-- 启动读取凭据：只有 `palapi.ErrNoCredentials` 自动配对；其他读取错误显示「读不到本机凭据，稍后重试」，不发配对请求、不删除原凭据。
+- 启动读取凭据：只有 `heyaapi.ErrNoCredentials` 自动配对；其他读取错误显示「读不到本机凭据，稍后重试」，不发配对请求、不删除原凭据。
 - `internal/appstate/start.go` 放启动时读取凭据和构造客户端；`state.go` 保留状态及配对生命周期。
 
 ## 接口大版本
@@ -52,11 +52,11 @@ Mac 在加载业务页面前及每次 SSE 连接前检查 `/api/status` 的 `api
 
 用 `apps/mac/scripts/build-dist-windows.sh [<ref>]` 从冻结提交构建 Windows x64 安装包。构建需要 Node、Go 和 `brew install makensis`。正式包需设置 `HEYA_WINDOWS_BYTECODE_HOST=<SSH 别名>`，在 Windows x64 上编译并验证随包引擎。使用 `HEYA_WINDOWS_TEST_PACKAGE=1` 从当前工作树构建测试包，可省略构建机并打包 JS。输出在 `apps/mac/build/windows/`，可用 `HEYA_WINDOWS_DIST_OUT` 指定其他目录。文件名含发行 ID，脚本打印安装 EXE 的 SHA-256。 可通过 `HEYA_WINDOWS_PAYLOAD_OUT` 将安装器中的版本目录导出到新目录或空目录。字节码构建的重建检查、回执校验与时限见 [Windows 构建设计](../../../../docs/design/windows.md#字节码与构建a)。
 
-安装器使用当前用户的 `%LOCALAPPDATA%\Heya`、开始菜单、桌面和 HKCU 卸载项。Host 校验整版文件散列后发布版本目录，再同卷替换 `active.json`。随包引擎和 `Heya.exe` 装在同一版本目录。管理员通过同账号 UAC 登记 S4U，普通用户直接登记本人登录任务。自启失败时桌面入口给出补装提示，`pal doctor` 可检查任务是否已登记。卸载先移除本人的自启任务，默认保留 `pal` 数据目录，勾选「同时删除我的数据」才删除。
+安装器使用当前用户的 `%LOCALAPPDATA%\Heya`、开始菜单、桌面和 HKCU 卸载项。Host 校验整版文件散列后发布版本目录，再同卷替换 `active.json`。随包引擎和 `Heya.exe` 装在同一版本目录。管理员通过同账号 UAC 登记 S4U，普通用户直接登记本人登录任务。自启失败时桌面入口给出补装提示，`heya doctor` 可检查任务是否已登记。卸载先移除本人的自启任务，默认保留 `heya` 数据目录，勾选「同时删除我的数据」才删除。
 
 ### Windows 桌面首次引导
 
-Host 和桌面端用同一套 `active.json` 校验定位内置 Node、bootstrap 和 PAL_HOME。引导显示工具、后台启动、配对、账号及首轮阶段。后台从固定 Host 启动，按指纹自动配对。配对后自动读取已有账号。试发后最多检查五分钟，持久化的首轮回复确认后自动进入主聊天。登录会话和配对凭据放在 `%LOCALAPPDATA%\Heya\desktop\credentials`，入网码由桌面经 stdin 交给引擎。日志放在 `%LOCALAPPDATA%\Heya\desktop\logs\heya.log`。中英文桌面词条在 Windows 使用平台覆盖。
+Host 和桌面端用同一套 `active.json` 校验定位内置 Node、bootstrap 和 HEYA_HOME。引导显示工具、后台启动、配对、账号及首轮阶段。后台从固定 Host 启动，按指纹自动配对。配对后自动读取已有账号。试发后最多检查五分钟，持久化的首轮回复确认后自动进入主聊天。登录会话和配对凭据放在 `%LOCALAPPDATA%\Heya\desktop\credentials`，入网码由桌面经 stdin 交给引擎。日志放在 `%LOCALAPPDATA%\Heya\desktop\logs\heya.log`。中英文桌面词条在 Windows 使用平台覆盖。
 
 ### Windows 朋友版整版更新
 

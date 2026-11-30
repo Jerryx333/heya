@@ -15,7 +15,7 @@ export class AiOnceRoute {
   stop(): void { this.stopped.abort(); }
   readonly handle: AppHandler = async (request, response, signal) => {
     // Forwarded headers are never evidence of a local origin.
-    const name = pluginOrigin(request) ? this.authenticate(request.headers['x-pal-plugin-token']) : undefined;
+    const name = pluginOrigin(request) ? this.authenticate(request.headers['x-heya-plugin-token']) : undefined;
     if (!name) { response.error(403, 'ai-unavailable'); return; }
     if (this.stopped.signal.aborted) { response.error(503, 'ai-unavailable'); return; }
     let body: { prompt: string; timeoutMs?: number };

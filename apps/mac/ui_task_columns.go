@@ -6,21 +6,21 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
-// The four groups pal works out for each task: 需要你, 进行中,
+// The four groups heya works out for each task: 需要你, 进行中,
 // 在等别的, 做完了. The app draws what comes (task.Column) and keeps no rules of
 // its own. A finished task's report not opened yet lists under 需要你 as New
-// reports until opened. A pal
+// reports until opened. A heya
 // from before them sends no Column: the app groups as it did (columnKnown).
 
-func columnKnown(task palapi.Task) bool { return task.Column != "" }
+func columnKnown(task heyaapi.Task) bool { return task.Column != "" }
 
 // columnWord is a task's pill in 等你: why it waits on the owner.
-func columnWord(task palapi.Task) string {
+func columnWord(task heyaapi.Task) string {
 	if task.Activity != nil && task.Activity.Kind == "you" && task.Activity.Why != "" {
 		return task.Activity.Why
 	}
@@ -58,7 +58,7 @@ func columnWord(task palapi.Task) string {
 	return locales.NeedsTitle()
 }
 
-func taskWaitWord(task palapi.Task) string {
+func taskWaitWord(task heyaapi.Task) string {
 	if task.WaitReason == nil {
 		return ""
 	}
@@ -99,9 +99,9 @@ func unreadDot(c *ui.Context, unread bool) {
 	ui.Box(c).Size(7, 7).Radius(4).Background(p.Danger).Label(locales.TaskColumnUnread())
 }
 
-// withoutYou leaves out what pal puts in 等你.
-func withoutYou(tasks []palapi.Task) []palapi.Task {
-	var kept []palapi.Task
+// withoutYou leaves out what heya puts in 等你.
+func withoutYou(tasks []heyaapi.Task) []heyaapi.Task {
+	var kept []heyaapi.Task
 	for _, task := range tasks {
 		if task.Column != "you" {
 			kept = append(kept, task)
@@ -112,7 +112,7 @@ func withoutYou(tasks []palapi.Task) []palapi.Task {
 
 // waitingForLine is a 在等别的 row's line: what it waits for and when it looks
 // again, 「明天 20:00 再看 · 看苹果回信」; "" without one.
-func waitingForLine(task palapi.Task, now time.Time) string {
+func waitingForLine(task heyaapi.Task, now time.Time) string {
 	w := task.WaitingFor
 	switch {
 	case w == nil:

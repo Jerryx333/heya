@@ -18,13 +18,13 @@ const agents = { 'claude-code': { label: 'Claude Code', runner: 'claude', accoun
   models: [{ id: 'deepseek-flash', label: 'DeepSeek V4.1 Flash', maker: 'deepseek', efforts: ['low', 'high', 'max'] },
     { id: 'other-model', label: '测试备用模型', maker: 'deepseek', efforts: ['low'] }] } } } };
 function host(t: import('node:test').TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-metered-reopen-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-metered-reopen-'));
   writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [], tokensPerSecond: 0 },
     discord: { transport: 'file', ownerUserId: 'owner', inbox: '/fake/in', outbox: '/fake/out', failSends: 0 }, outbox: { retryBaseMs: 1000 }, agents }));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
-  const handoff = new Handoff({ store, palHome: home, taskDir: () => join(home, 'tasks'), now: () => 1000, kinds: ['claude'], log: () => {},
+  const handoff = new Handoff({ store, heyaHome: home, taskDir: () => join(home, 'tasks'), now: () => 1000, kinds: ['claude'], log: () => {},
     outlet: () => 'app', poke: () => {}, taskAction: async () => {}, send: async () => [] });
   const start = (id: string, meteredOk?: boolean) => handoff.inbox('A', { envelopes: [{ id, task: 1, epoch: 0, kind: 'start-exact',
     selection: { model: { ns: 'deepseek', id: 'deepseek-flash' }, effort: 'low' }, ...(meteredOk === undefined ? {} : { meteredOk }),

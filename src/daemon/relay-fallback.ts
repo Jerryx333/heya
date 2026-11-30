@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { readPrivateFile } from '../platform/private-read.ts';
 import { isWindows, manualDaemon } from '../platform/index.ts';
 import type { Config } from '../config/index.ts';
-// When no relay service runs (docs/design/relay-service.md): a manual `pal daemon`,
-// tests, the standby Mac, or before ai.pal.relay is installed, the daemon dials the
+// When no relay service runs (docs/design/relay-service.md): a manual `heya daemon`,
+// tests, the standby Mac, or before ai.heya.relay is installed, the daemon dials the
 // Heya relay itself, as it always did, and first thing (: before the rest loads,
 // so a restart leaves the host offline for less). Whoever holds relay.lock dials;
 // under launchd with the service installed, the service does.
@@ -60,8 +60,8 @@ export async function relayService(home: string, config: Config, relay: DaemonRe
 }
 
 export function windowsTrial(home: string) {
-  const candidate = process.env.PAL_HEYA_TRIAL_VERSION;
-  if (!isWindows || !process.env.PAL_HEYA_TRIAL || !candidate) return undefined;
+  const candidate = process.env.HEYA_HEYA_TRIAL_VERSION;
+  if (!isWindows || !process.env.HEYA_HEYA_TRIAL || !candidate) return undefined;
   return windowsTrialState(home, candidate);
 }
 

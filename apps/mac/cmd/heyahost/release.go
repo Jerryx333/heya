@@ -82,7 +82,7 @@ func hashReleaseFiles(dir string, check func(string, bool) error) (map[string]st
 	if err != nil {
 		return nil, err
 	}
-	for _, path := range []string{"Heya.exe", "engine/node.exe", "engine/pal/bin/pal-bootstrap.mjs"} {
+	for _, path := range []string{"Heya.exe", "engine/node.exe", "engine/heya/bin/heya-bootstrap.mjs"} {
 		if files[path] == "" {
 			return nil, fmt.Errorf("missing release file %q", path)
 		}

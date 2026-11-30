@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Counts calls from URLSession threads.
 final class Counter {

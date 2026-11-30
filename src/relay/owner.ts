@@ -1,8 +1,8 @@
 import { isWindows, localProcesses } from '../platform/index.ts';
 // Who dials the Heya relay (docs/design/relay-service.md): whoever holds
-// $PAL_HOME/relay.lock. The relay service (ai.pal.relay) normally; the daemon
-// when no relay service runs (tests, a manual `pal daemon`, the standby Mac).
-// One holder per PAL_HOME, so one host link per Mac.
+// $HEYA_HOME/relay.lock. The relay service (ai.heya.relay) normally; the daemon
+// when no relay service runs (tests, a manual `heya daemon`, the standby Mac).
+// One holder per HEYA_HOME, so one host link per Mac.
 import { windowsProcess } from '../platform/processes.ts';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -33,7 +33,7 @@ export async function waitForRelay(home: string, signal: AbortSignal, everyMs = 
   }
 }
 
-// $PAL_HOME/relay-service.json: written by the relay service, read by the daemon (to
+// $HEYA_HOME/relay-service.json: written by the relay service, read by the daemon (to
 // restart it when its code changed) and by people looking. Not a lock.
 export type RelayLinkState = { node: string; state: string };
 export type RelayServiceState = { pid: number; startedAt: number; code: string; holding: boolean; links: RelayLinkState[] };
@@ -56,7 +56,7 @@ export function alive(pid: number): boolean {
   return localProcesses.alive(pid);
 }
 
-/** That pid is `pal relay`, not another process that got a dead service's pid (codex-sol). */
+/** That pid is `heya relay`, not another process that got a dead service's pid (codex-sol). */
 export function isRelayProcess(pid: number): boolean {
   if (isWindows) return /\bcli\.ts["']? relay\s*$/.test(windowsProcess(pid)?.command ?? '');
   if (!Number.isInteger(pid) || pid <= 0 || !alive(pid)) return false;
@@ -65,7 +65,7 @@ export function isRelayProcess(pid: number): boolean {
 }
 
 // The code the relay service runs: every file its entry loads, not counting `import type`.
-// The daemon restarts the service only when this changes, so a change to the rest of pal
+// The daemon restarts the service only when this changes, so a change to the rest of heya
 // leaves the phone's session alone. The same closure is checked by scripts/relay-boundary.ts.
 // The friend engine ships bytecode and no source (scripts/engine-bytecode.ts): it carries
 // relay-code.json, worked out from the source when it was built.

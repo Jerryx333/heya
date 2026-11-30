@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestLocalSocketAdoptionAndRetention(t *testing.T) {
@@ -34,10 +34,10 @@ func TestLocalSocketAdoptionAndRetention(t *testing.T) {
 	id := base64.RawURLEncoding.EncodeToString(make([]byte, 32))
 	var wrong atomic.Bool
 	var unixSigned, tcpSigned atomic.Int32
-	me := palapi.MeResponse{DeviceID: "fixture", Status: "active", LocalSocket: path, LocalInstance: id}
+	me := heyaapi.MeResponse{DeviceID: "fixture", Status: "active", LocalSocket: path, LocalInstance: id}
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/local/instance" {
-			if r.Header.Get(palapi.HeaderSignature) != "" {
+			if r.Header.Get(heyaapi.HeaderSignature) != "" {
 				t.Error("signed identity probe")
 			}
 			instance := id
@@ -58,16 +58,16 @@ func TestLocalSocketAdoptionAndRetention(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(me)
 	}))
 	defer tcp.Close()
-	key, err := palapi.GenerateKey()
+	key, err := heyaapi.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	der, err := palapi.MarshalPrivateKey(key)
+	der, err := heyaapi.MarshalPrivateKey(key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := palapi.NewMemoryStore()
-	if err := store.Save(palapi.Credentials{URL: tcp.URL, DeviceID: "fixture", PrivateKey: der}); err != nil {
+	store := heyaapi.NewMemoryStore()
+	if err := store.Save(heyaapi.Credentials{URL: tcp.URL, DeviceID: "fixture", PrivateKey: der}); err != nil {
 		t.Fatal(err)
 	}
 	state := New(Deps{Store: store})
@@ -114,7 +114,7 @@ func TestLocalSocketAdoptionAndRetention(t *testing.T) {
 }
 
 func TestLocalOnlyPairingMessage(t *testing.T) {
-	err := &palapi.Error{Status: 403, Code: "local-only"}
+	err := &heyaapi.Error{Status: 403, Code: "local-only"}
 	if got := localized(keepError("describePairing", err)); got != "请从本机的 Heya 配对，或更新 Heya" {
 		t.Fatalf("unexpected pairing message %q", got)
 	}
@@ -137,12 +137,12 @@ func TestPairingWithSocketVerifiesBeforeSendingCode(t *testing.T) {
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/local/instance":
-			if r.Header.Get(palapi.HeaderSignature) != "" {
+			if r.Header.Get(heyaapi.HeaderSignature) != "" {
 				t.Error("signed instance probe")
 			}
 			_ = json.NewEncoder(w).Encode(map[string]string{"instance": instance})
 		case "/api/pair":
-			if r.Header.Get(palapi.HeaderSignature) == "" {
+			if r.Header.Get(heyaapi.HeaderSignature) == "" {
 				t.Error("unsigned pairing")
 			}
 			claims.Add(1)
@@ -167,7 +167,7 @@ func TestPairingWithSocketVerifiesBeforeSendingCode(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			pairCtx, stop := context.WithCancel(ctx)
 			defer stop()
-			store := palapi.NewMemoryStore()
+			store := heyaapi.NewMemoryStore()
 			state := New(Deps{Store: store})
 			payload := map[string]any{"url": tcp.URL, "code": "fixture", "exp": time.Now().Add(time.Minute).UnixMilli()}
 			if tc.socket != "" {
@@ -177,7 +177,7 @@ func TestPairingWithSocketVerifiesBeforeSendingCode(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			pairing := "palapp:1:" + base64.RawURLEncoding.EncodeToString(raw)
+			pairing := "heyaapp:1:" + base64.RawURLEncoding.EncodeToString(raw)
 			err = state.Pair(pairCtx, pairing, "fixture")
 			cred, loadErr := store.Load()
 			if !tc.success {
@@ -213,7 +213,7 @@ func TestSSHForwardedMeKeepsTCPWhenLocalSocketIsUnverified(t *testing.T) {
 					t.Fatal(err)
 				}
 				local := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					if r.Method != http.MethodGet || r.URL.Path != "/api/local/instance" || r.Header.Get(palapi.HeaderSignature) != "" {
+					if r.Method != http.MethodGet || r.URL.Path != "/api/local/instance" || r.Header.Get(heyaapi.HeaderSignature) != "" {
 						t.Error("unverified local instance received a request other than an unsigned probe")
 					}
 					probes.Add(1)
@@ -226,25 +226,25 @@ func TestSSHForwardedMeKeepsTCPWhenLocalSocketIsUnverified(t *testing.T) {
 
 			// A loopback TCP server models the remote daemon as seen through ssh -L.
 			tcp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.URL.Path != "/api/me" || r.Header.Get(palapi.HeaderSignature) == "" {
+				if r.URL.Path != "/api/me" || r.Header.Get(heyaapi.HeaderSignature) == "" {
 					t.Error("expected a signed TCP /api/me request")
 				}
 				tcpRequests.Add(1)
-				_ = json.NewEncoder(w).Encode(palapi.MeResponse{
+				_ = json.NewEncoder(w).Encode(heyaapi.MeResponse{
 					DeviceID: "fixture", Status: "active", LocalSocket: path, LocalInstance: remoteID,
 				})
 			}))
 			defer tcp.Close()
-			key, err := palapi.GenerateKey()
+			key, err := heyaapi.GenerateKey()
 			if err != nil {
 				t.Fatal(err)
 			}
-			der, err := palapi.MarshalPrivateKey(key)
+			der, err := heyaapi.MarshalPrivateKey(key)
 			if err != nil {
 				t.Fatal(err)
 			}
-			store := palapi.NewMemoryStore()
-			before := palapi.Credentials{URL: tcp.URL, DeviceID: "fixture", PrivateKey: der}
+			store := heyaapi.NewMemoryStore()
+			before := heyaapi.Credentials{URL: tcp.URL, DeviceID: "fixture", PrivateKey: der}
 			if err := store.Save(before); err != nil {
 				t.Fatal(err)
 			}

@@ -18,7 +18,7 @@ func TestNavShortcutChips(t *testing.T) {
 			t.Fatalf("%s is not shown in the left column", key)
 		}
 	}
-	if !tt.HasText("要处理 · 今天") { // no 成果 off pal's own Mac
+	if !tt.HasText("要处理 · 今天") { // no 成果 off heya's own Mac
 		t.Fatal("要事 has no line under it before the page is read")
 	}
 	if path := os.Getenv("HEYA_NAV_SHOT"); path != "" {
@@ -26,7 +26,7 @@ func TestNavShortcutChips(t *testing.T) {
 	}
 }
 
-// Without the English column pal serves, there is no ⌘E to show.
+// Without the English column heya serves, there is no ⌘E to show.
 func TestNavShortcutChipsNoEnglish(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)

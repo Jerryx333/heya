@@ -58,9 +58,9 @@ export async function toolAccountCli(home: string, args: string[]): Promise<numb
   }
   try {
     if (!name || !options.has('--tool') || options.size * 2 !== flags.length)
-      throw new AccountError('invalid', `用法 pal account add <名字> tool --tool ${connectors.map(c => c.id).join('|')} [--label <叫法>]`);
+      throw new AccountError('invalid', `用法 heya account add <名字> tool --tool ${connectors.map(c => c.id).join('|')} [--label <叫法>]`);
     await addToolAccount(home, options.get('--tool')!, options.get('--label'), name);
-    console.log(`已添加 ${name}。pal 重启后生效：pal daemon restart --if-idle`);
+    console.log(`已添加 ${name}。heya 重启后生效：heya daemon restart --if-idle`);
     return 0;
   } catch (error) {
     if (!(error instanceof AccountError)) throw error;

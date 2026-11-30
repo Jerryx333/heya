@@ -80,7 +80,7 @@ export function youActivity(taskId: number, target: Who, reason: YouReason, cont
     ? [post('continue', '继续', 'messages', '继续')]
     : reason === 'undelivered' && context.onlyNonOwnerOverdue ? stuck
     : child ? rule.childActions ?? rule.actions : rule.actions;
-  const command = context.provider === 'claude' ? 'claude setup-token && pal claude-token set'
+  const command = context.provider === 'claude' ? 'claude setup-token && heya claude-token set'
     : context.provider === 'codex' ? 'codex login' : undefined;
   if (context.safeguarded) choices = [close, ...(platform === 'legacy' ? [] : [
     client('new-task', words.taskYouNewTask, words.taskYouNewDraft(target.title, context.safeguarded)),

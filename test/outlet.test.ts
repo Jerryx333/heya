@@ -79,14 +79,14 @@ test('allowMessage: App messages count as the owner\'s and skip the Discord chan
 });
 
 function router(t: TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-outlet-'));
-  const store = new Store(join(root, 'pal.db'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-outlet-'));
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   return { store, router: new AgentRouter({ home: root, store, herdr: { prompt: async () => {}, getAgent: async () => undefined },
     sessions: { ensure: async () => ({ state: 'offline' }) } as never, ownerUserId: OWNER, homeChannelId: HOME, now: () => Date.now(), log: () => {} }) };
 }
 
-test('a command or an answer on an owner outlet is recorded as an in event before pal\'s notice in reply', async t => {
+test('a command or an answer on an owner outlet is recorded as an in event before heya\'s notice in reply', async t => {
   const { store, router: agent } = router(t);
   store.setEventOutlets(withHome);
   const core = { async submit() { assert.fail('owner messages belong to the agent main session'); } };
@@ -109,13 +109,13 @@ test('a command or an answer on an owner outlet is recorded as an in event befor
   // Each in event comes before the notice the router writes while answering it, and says what answering did.
   assert.deepEqual(store.eventsAfter(0, 20).map(event => [event.kind, event.outlet, event.requestId, event.text.split('\n')[0], event.data]), [
     ['in', OWNER, 'discord:1300000000000000001', '/status', { via: 'discord', handled: 'command' }],
-    ['out', OWNER, null, '**pal 状态**', { type: 'notice', category: 'receipt' }],
+    ['out', OWNER, null, '**heya 状态**', { type: 'notice', category: 'receipt' }],
     ['out', 'app', null, store.approvalMessage(approval.id)!.split('\n')[0],
       { type: 'approval', category: 'approval', approval: { id: approval.id, tool: 'Bash', preview: '{"command":"git reset --hard"}', command: 'git reset --hard',
         full: { fields: [{ name: 'command', value: 'git reset --hard' }] }, expiresAt: approval.expiresAt } }],
     // Written as it was queued; nothing decided, no notice.
     ['in', 'app', 'app:a2', '批准', { via: 'app' }],
-    ['out', `channel:${HOME}`, null, 'pal 提问：选哪个？', { type: 'question', category: 'question', question: { id: question.id, index: 0, kind: 'ask',
+    ['out', `channel:${HOME}`, null, 'heya 提问：选哪个？', { type: 'question', category: 'question', question: { id: question.id, index: 0, kind: 'ask',
       item: { question: '选哪个？', options: [{ label: 'A' }, { label: 'B' }], multiSelect: false }, expiresAt: question.expiresAt } }],
     // As it reached the store: the Discord channel masks secrets before that (redactValue, #295).
     ['in', `channel:${HOME}`, 'discord:1300000000000000003', '都行，sk-abcdef1234567890', { via: 'discord', handled: 'question' }],
@@ -146,7 +146,7 @@ test('an App message goes to the main session and is answered in the App; it run
   assert.equal(store.approval(approval.id)!.status, 'pending');
   assert.equal(agent.answer({ ...app, id: 'a3', requestId: 'app:a3', content: '/status' }), 'command');
   assert.deepEqual(store.list().filter(row => !row.approvalId).map(row => [row.to, row.content.split('\n')[0]]),
-    [['app', '**pal 状态**']]);
+    [['app', '**heya 状态**']]);
   // Without via the same words are a stranger's: nothing is decided or run.
   const { via: _, ...plain } = app;
   assert.equal(agent.rootBound(plain), false);

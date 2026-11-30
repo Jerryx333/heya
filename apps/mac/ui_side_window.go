@@ -4,9 +4,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/features"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/features"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // The right column opens outside the page (「这个侧栏是不是最好是在外面
@@ -121,14 +121,14 @@ func (a *App) openSideToggle() {
 	})
 }
 
-// toggleRightPane opens or shuts the first column-page feature pal serves.
+// toggleRightPane opens or shuts the first column-page feature heya serves.
 func (a *App) toggleRightPane() {
 	if name := a.sideShortcutFeature(); name != "" {
 		a.toggleSide(name)
 	}
 }
 
-// sideShortcutFeature is the feature ⌘E opens: the first column page pal serves.
+// sideShortcutFeature is the feature ⌘E opens: the first column page heya serves.
 func (a *App) sideShortcutFeature() string {
 	for _, f := range shownFeatures(a.apps.names) {
 		if f.RightPane && f.New != nil {

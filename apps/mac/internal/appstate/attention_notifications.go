@@ -1,7 +1,7 @@
 package appstate
 
 import (
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type taskAttention struct {
@@ -9,13 +9,13 @@ type taskAttention struct {
 	reason string
 }
 
-func (s *State) setAlerts(alerts []palapi.Alert) {
+func (s *State) setAlerts(alerts []heyaapi.Alert) {
 	s.mu.Lock()
 	s.alerts = alerts
 	if s.claudeNoticed == nil {
 		s.claudeNoticed = make(map[string]int64)
 	}
-	var notices []palapi.Alert
+	var notices []heyaapi.Alert
 	for _, alert := range alerts {
 		if alert.Key != "claude-auth" && alert.Key != "claude-quota" {
 			continue
@@ -35,9 +35,9 @@ func (s *State) setAlerts(alerts []palapi.Alert) {
 	}
 }
 
-func taskNoticeKey(task palapi.Task) string {
+func taskNoticeKey(task heyaapi.Task) string {
 	switch {
-	// pal's groups: news is a task coming into 等你, or a report done
+	// heya's groups: news is a task coming into 等你, or a report done
 	// and unread; one under way or waiting on something else is not.
 	case task.Column == "you":
 		return "you:" + task.ColumnReason + ":" + task.LatestReport

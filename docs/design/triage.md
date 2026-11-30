@@ -1,4 +1,4 @@
-# pal 设计：事件分流（GitHub issue / PR / CI 失败 → Jev → 开单或审批卡）
+# heya 设计：事件分流（GitHub issue / PR / CI 失败 → Jev → 开单或审批卡）
 
 > （父，「借鉴 ikaga：Jev 事件分流」）。**已实现第一期，未上线。** 风险：高（会自动开单、有对外动作），实现完成后换家模型评审，合入上线前交用户确认。
 
@@ -42,16 +42,16 @@
 ```
 
 ```sh
-pal triage status            # 开关、上次轮询（成功/失败原因）、各状态件数、今日开单/上限、Jev 今日次数和中位毫秒、熔断状态及下次重试时间
-pal triage log [N]           # 最近 N 件：链接、分类、置信、Jev 毫秒、落地（任务 #/卡/忽略理由）
-pal triage pause|resume      # 暂停只停落地，事件照收；恢复后照顺序处理，暂停期间超过 24 小时的合成一张汇总卡
-pal triage try <链接>         # 现拉一件、真问 Jev、出「试跑」卡（批了也不发）、不开单
-pal triage poll              # 下一秒轮询一次
-pal triage duty <电脑名>       # 发给老板审批，确认后换班
+heya triage status            # 开关、上次轮询（成功/失败原因）、各状态件数、今日开单/上限、Jev 今日次数和中位毫秒、熔断状态及下次重试时间
+heya triage log [N]           # 最近 N 件：链接、分类、置信、Jev 毫秒、落地（任务 #/卡/忽略理由）
+heya triage pause|resume      # 暂停只停落地，事件照收；恢复后照顺序处理，暂停期间超过 24 小时的合成一张汇总卡
+heya triage try <链接>         # 现拉一件、真问 Jev、出「试跑」卡（批了也不发）、不开单
+heya triage poll              # 下一秒轮询一次
+heya triage duty <电脑名>       # 发给老板审批，确认后换班
 # 只在分流开出的任务会话里能用（daemon 核对调用方就是这个事件的任务）：
-pal triage propose merge  --pr 42 --why "<一句话>"
-pal triage propose review --pr 17 --body-file review.md          # 第一期 GitHub 评审只发 COMMENT
-pal triage propose reply  --body-file reply.md [--close]
+heya triage propose merge  --pr 42 --why "<一句话>"
+heya triage propose review --pr 17 --body-file review.md          # 第一期 GitHub 评审只发 COMMENT
+heya triage propose reply  --body-file reply.md [--close]
 ```
 
 一个私有仓库的 bug issue 从进来到「等你」：
@@ -65,7 +65,7 @@ TriageWatcher.tick()       → triageReceive()                   INSERT OR IGNOR
                            → decide(...)                       {kind:'start-task', role:'fix'}，过配额
                            → state→claimed 独立提交，再落地
                            → prepareTaskStart().write() + 事件 state→done(outcome task)  同一事务；提交后 afterCommit
-任务修好、推分支开 PR       → pal triage propose merge --pr 42  hook-server op → proposalCreate()（同事务建卡）
+任务修好、推分支开 PR       → heya triage propose merge --pr 42  hook-server op → proposalCreate()（同事务建卡）
 Heya「等你」：Allow        → executeProposal()                 现查 → 记步骤 → gh pr merge → executed
              Deny          → rejected，任务时间线写一行
 ```
@@ -117,7 +117,7 @@ CREATE TABLE triage_publish_steps (
 );
 ```
 
-另有 `$PAL_HOME/logs/triage.jsonl`（每步一行、整行过 redact）、`$PAL_HOME/triage/pause.json`。
+另有 `$HEYA_HOME/logs/triage.jsonl`（每步一行、整行过 redact）、`$HEYA_HOME/triage/pause.json`。
 
 ## 部署
 
@@ -129,7 +129,7 @@ CREATE TABLE triage_publish_steps (
 - 只有当前值班电脑收件、分类、开单和出新的事件卡。已有的提议卡继续由出卡电脑结算。修复与评审任务沿用普通放置，收件电脑不指定执行电脑。任务在另一台运行时，提议经电脑账本回到任务发起电脑。
 - `triage.duty.default` 设置 epoch 0 的电脑名。保存后的值班状态用电脑 ID 及单调递增的 epoch。签名状态交换传递 `triageDuty`，旧版缺这个字段时略过。启动时先等电脑目录中的对端完成一轮状态交换，最久 60 秒。
 - 事件按稳定键去重，落地前先独立提交 `claimed`。重启后找已提交的任务关联，找不到就出「拿不准」卡。游标与已领取和已完成键的摘要通过签名接口推送，只有键、状态和结果编号。镜像按序号补发。对端没有待处理事件的正文，所以镜像游标最多推进到最早尚未领取的事件，接班时从那里补读。
-- 老板用 `pal triage duty <电脑名>` 发起审批。在线交接时，旧机在事务里保存新 epoch 和新值班电脑，再返回完整游标和已领取、已完成名单。新机导入后才开始轮询。交接和镜像都以对端已领取或完成的摘要覆盖本地尚未处理的同键事件，保留本地已完成的结果。中途断开时旧机保留交接记录以便重发。
+- 老板用 `heya triage duty <电脑名>` 发起审批。在线交接时，旧机在事务里保存新 epoch 和新值班电脑，再返回完整游标和已领取、已完成名单。新机导入后才开始轮询。交接和镜像都以对端已领取或完成的摘要覆盖本地尚未处理的同键事件，保留本地已完成的结果。中途断开时旧机保留交接记录以便重发。
 - 非值班机每 10 分钟查看联系时间。超过 `triage.duty.staleMinutes`（默认 120）时，向 GitHub 搜索接口读一次游标之后的 issue/PR 计数，出「换本机值班／先不换」卡。同次失联只出一张，旧机恢复后自动作废。旧机连接不上时，老板仍可决定由本机从镜像接班，结果提示最后同步时间及此后可能重复开单。旧机恢复时先学到新 epoch，再补发本机结果。网络分区内的冲突受最后同步点限制。中转没有租约，换班始终由老板发起。
 
 ## 设计理由与边界

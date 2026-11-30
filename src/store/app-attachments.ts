@@ -9,7 +9,7 @@ import { isOwnerPrivate } from '../channels/outlet.ts';
 import type { OutboundFile } from '../channels/types.ts';
 import { IMAGE_LIMIT, imageHeader, imageType, mirroredImage, REPORT_IMAGE_PATH } from './images.ts';
 import type { InboundData, Store } from './index.ts';
-// Files the owner's App devices upload and the images pal sends (app_attachments, the inbox and
+// Files the owner's App devices upload and the images heya sends (app_attachments, the inbox and
 // attachments directories), as Store's methods of the same names.
 export class AttachmentError extends Error {}
 export class AttachmentQuotaError extends Error {}

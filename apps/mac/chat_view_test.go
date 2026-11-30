@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestChatNamesAScheduledJob: a scheduled job's run is a quiet line with its
 // name, not its prompt in a bubble as if the owner had typed it (// 2026-10-31「主会话现在我都不想看了」); without a name it says only that.
 func TestChatNamesAScheduledJob(t *testing.T) {
-	api := &testAPI{history: palapi.HistoryPage{Oldest: 40, Watermark: 42, Events: []palapi.Event{
+	api := &testAPI{history: heyaapi.HistoryPage{Oldest: 40, Watermark: 42, Events: []heyaapi.Event{
 		{ID: 42, Kind: "in", Outlet: "discord-home", Via: "schedule", Text: "[定时任务 x] 本条是老板在配置里排好的定时任务。\n跑一下", CreatedAt: at(-1)},
 		{ID: 41, Kind: "out", Outlet: "discord-home", Type: "reply", Text: "GitHub 精选 2026-10-31", CreatedAt: at(-2)},
 		{ID: 40, Kind: "in", Outlet: "discord-home", Via: "schedule", Schedule: "GitHub 每日精选", CreatedAt: at(-3),
@@ -34,26 +34,26 @@ func TestChatNamesAScheduledJob(t *testing.T) {
 	}
 }
 
-// TestChatSaysWhatEachTaskReplySays: pal's replies about tasks are a line per
+// TestChatSaysWhatEachTaskReplySays: heya's replies about tasks are a line per
 // task saying what the reply says about it, not 「有新回报」; the tasks it says
 // the same of share a line, lines in a row are one block, and a line opens
-// its first task. A pal that sends no sentence still gets 「有新回报」.
+// its first task. A heya that sends no sentence still gets 「有新回报」.
 func TestChatSaysWhatEachTaskReplySays(t *testing.T) {
 	together := "这批回报我核对完了：#122、#124 都已完成。"
 	api := &testAPI{
-		tasks: []palapi.Task{
+		tasks: []heyaapi.Task{
 			{ID: 122, Title: "改读接口", Status: "idle", CreatedAt: at(-60)},
 			{ID: 124, Title: "选择复制", Status: "idle", CreatedAt: at(-60)},
 			{ID: 131, Title: "停在页底", Status: "idle", CreatedAt: at(-60)},
 			{ID: 133, Title: "派单默认", Status: "idle", CreatedAt: at(-60)},
 		},
-		history: palapi.HistoryPage{Oldest: 50, Watermark: 53, Events: []palapi.Event{
+		history: heyaapi.HistoryPage{Oldest: 50, Watermark: 53, Events: []heyaapi.Event{
 			{ID: 53, Kind: "out", Type: "reply", Text: "合进 main 了。", Tasks: []int64{133}, CreatedAt: at(-1)},
 			{ID: 52, Kind: "in", Outlet: "app", Via: "app", Text: "好的", CreatedAt: at(-2)},
 			{ID: 51, Kind: "out", Type: "reply", Text: together, Tasks: []int64{122, 124}, CreatedAt: at(-3),
-				TaskLines: []palapi.TaskLine{{Task: 122, Line: together}, {Task: 124, Line: together}}},
+				TaskLines: []heyaapi.TaskLine{{Task: 122, Line: together}, {Task: 124, Line: together}}},
 			{ID: 50, Kind: "out", Type: "reply", Text: "#131 停在页底：第二轮核对通过。\n\n- 三个提交已推", Tasks: []int64{131}, CreatedAt: at(-4),
-				TaskLines: []palapi.TaskLine{{Task: 131, Line: "#131 停在页底：第二轮核对通过。"}}},
+				TaskLines: []heyaapi.TaskLine{{Task: 131, Line: "#131 停在页底：第二轮核对通过。"}}},
 		}},
 	}
 	h := newTestApp(t, api, true)
@@ -84,18 +84,18 @@ func TestChatSaysWhatEachTaskReplySays(t *testing.T) {
 	}
 }
 
-// TestChatShowsPalsImages: a picture pal sent shows under its words as a
-// thumbnail that opens large, not as a note to see it elsewhere; pal's rows
+// TestChatShowsHeyasImages: a picture heya sent shows under its words as a
+// thumbnail that opens large, not as a note to see it elsewhere; heya's rows
 // carry no tag of where they were sent, the owner's still do.
-func TestChatShowsPalsImages(t *testing.T) {
+func TestChatShowsHeyasImages(t *testing.T) {
 	var png bytes.Buffer
 	if err := imagepng.Encode(&png, image.NewRGBA(image.Rect(0, 0, 80, 50))); err != nil {
 		t.Fatal(err)
 	}
 	api := &testAPI{downloads: map[string][]byte{"att-9": png.Bytes()},
-		history: palapi.HistoryPage{Oldest: 60, Watermark: 61, Events: []palapi.Event{
+		history: heyaapi.HistoryPage{Oldest: 60, Watermark: 61, Events: []heyaapi.Event{
 			{ID: 61, Kind: "out", Outlet: "discord-home", Type: "image", Text: "#133 新任务页", CreatedAt: at(-1),
-				Attachments: []palapi.Attachment{{ID: "att-9", Mime: "image/png", Size: int64(png.Len()), Name: "image.png"}}},
+				Attachments: []heyaapi.Attachment{{ID: "att-9", Mime: "image/png", Size: int64(png.Len()), Name: "image.png"}}},
 			{ID: 60, Kind: "in", Outlet: "discord-home", Via: "discord", Text: "截个图看看", CreatedAt: at(-2)},
 		}}}
 	h := newTestApp(t, api, true)
@@ -106,7 +106,7 @@ func TestChatShowsPalsImages(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	if !h.a.imageOpen || h.a.imageShown == nil {
-		t.Errorf("pal 发的图没有能点开的缩略图：%q", tt.Texts())
+		t.Errorf("heya 发的图没有能点开的缩略图：%q", tt.Texts())
 	}
 	h.a.imageOpen = false
 	tt.Frame()
@@ -129,7 +129,7 @@ func TestChatShowsPalsImages(t *testing.T) {
 // start the server picked until opened, and folds again (// 「按你的建议做」); a reply without one is whole.
 func TestChatFoldsALongScheduledReply(t *testing.T) {
 	digest := "**GitHub 精选 2026-10-31**\n\nlightpanda-io/browser（Zig）\n给 AI 自动化用的无界面浏览器\n\nKeygraphHQ/shannon（TypeScript）\n读源码找攻击路径的渗透测试工具"
-	api := &testAPI{history: palapi.HistoryPage{Oldest: 69, Watermark: 72, Events: []palapi.Event{
+	api := &testAPI{history: heyaapi.HistoryPage{Oldest: 69, Watermark: 72, Events: []heyaapi.Event{
 		{ID: 72, Kind: "out", Outlet: "discord-home", Type: "reply", Text: "好的，明天再看。\n\n还有一段。", CreatedAt: at(-1)},
 		{ID: 71, Kind: "out", Outlet: "discord-home", Type: "reply", Text: digest, CreatedAt: at(-2),
 			Excerpt: "**GitHub 精选 2026-10-31**\n\nlightpanda-io/browser（Zig）\n给 AI 自动化用的无界面浏览器"},
@@ -160,7 +160,7 @@ func TestChatFoldsALongScheduledReply(t *testing.T) {
 // TestChatRepliesSayHowLongTheyTook: a reply says over itself how long its
 // turn took; one from before the server sent it says nothing.
 func TestChatRepliesSayHowLongTheyTook(t *testing.T) {
-	api := &testAPI{history: palapi.HistoryPage{Oldest: 60, Watermark: 63, Events: []palapi.Event{
+	api := &testAPI{history: heyaapi.HistoryPage{Oldest: 60, Watermark: 63, Events: []heyaapi.Event{
 		{ID: 63, Kind: "out", Outlet: "app", Type: "reply", Text: "嘿，有什么要帮忙的？", Took: 11_000, CreatedAt: at(-1)},
 		{ID: 62, Kind: "in", Outlet: "app", Via: "app", Text: "hi", CreatedAt: at(-2)},
 		{ID: 61, Kind: "out", Outlet: "app", Type: "reply", Text: "早上好", CreatedAt: at(-3)},

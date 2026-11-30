@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import type { execFileSync } from 'node:child_process';
-import { localProgram, manualDaemon, palStateHome, protectStateDirectory } from '../src/platform/index.ts';
+import { localProgram, manualDaemon, heyaStateHome, protectStateDirectory } from '../src/platform/index.ts';
 import { createWindowsProcesses, windowsProcess } from '../src/platform/processes.ts';
 import { findWindowsExecutable } from '../src/platform/windows.ts';
 import { isPrivateWindowsDacl, windowsFileProtection } from '../src/platform/windows-private.ts';
@@ -26,8 +26,8 @@ test('Windows searches PATH and PATHEXT, POSIX preserves the original path', () 
   assert.equal(findWindowsExecutable('git', env, path => path === 'D:\\two\\git.EXE'), 'D:\\two\\git.EXE');
   assert.equal(findWindowsExecutable('git', env, () => false), undefined);
   assert.equal(localProgram('/usr/bin/git', 'git', false), '/usr/bin/git');
-  assert.equal(palStateHome({ LOCALAPPDATA: 'C:\\Local' }, 'C:\\Home', true), 'C:\\Local\\Heya\\pal');
-  assert.equal(palStateHome({ PAL_HOME: 'D:\\custom', LOCALAPPDATA: 'C:\\Local' }, 'C:\\Home', true), 'D:\\custom');
+  assert.equal(heyaStateHome({ LOCALAPPDATA: 'C:\\Local' }, 'C:\\Home', true), 'C:\\Local\\Heya\\heya');
+  assert.equal(heyaStateHome({ HEYA_HOME: 'D:\\custom', LOCALAPPDATA: 'C:\\Local' }, 'C:\\Home', true), 'D:\\custom');
 });
 
 test('Windows process queries keep missing identity unknown', () => {
@@ -61,7 +61,7 @@ test('Windows protects the state directory through PrivateFiles and propagates f
 });
 
 test('Windows icacls grants inheritable rights on directories and file-only rights on files', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-中文 空格 #%()-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-中文 空格 #%()-'));
   try {
     const calls: unknown[][] = [];
     const run = ((...args: unknown[]) => {

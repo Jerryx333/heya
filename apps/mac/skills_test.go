@@ -9,18 +9,18 @@ import (
 	"sync"
 	"testing"
 
-	"pal/apps/mac/internal/pages/skills"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/pages/skills"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
 
 type skillUIData struct {
 	mu         sync.Mutex
-	list       palapi.SkillsResponse
-	plan       palapi.SkillPlan
-	requests   []palapi.SkillPlanRequest
+	list       heyaapi.SkillsResponse
+	plan       heyaapi.SkillPlan
+	requests   []heyaapi.SkillPlanRequest
 	applies    int
 	applied    []string // the plan IDs applied
 	confirmed  []string
@@ -38,24 +38,24 @@ func (f *testAPI) skillData() *skillUIData {
 	value, _ := skillsOf.LoadOrStore(f, &skillUIData{})
 	return value.(*skillUIData)
 }
-func (f *testAPI) Skills(context.Context) (palapi.SkillsResponse, error) {
+func (f *testAPI) Skills(context.Context) (heyaapi.SkillsResponse, error) {
 	d := f.skillData()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	// Every read is a new immutable snapshot, as a decoded HTTP response is.
 	raw, _ := json.Marshal(d.list)
-	var out palapi.SkillsResponse
+	var out heyaapi.SkillsResponse
 	_ = json.Unmarshal(raw, &out)
 	return out, nil
 }
-func (f *testAPI) RefreshSkills(ctx context.Context) (palapi.SkillsResponse, error) {
+func (f *testAPI) RefreshSkills(ctx context.Context) (heyaapi.SkillsResponse, error) {
 	d := f.skillData()
 	d.mu.Lock()
 	d.refreshes++
 	d.mu.Unlock()
 	return f.Skills(ctx)
 }
-func (f *testAPI) PlanSkill(_ context.Context, request palapi.SkillPlanRequest) (palapi.SkillPlan, error) {
+func (f *testAPI) PlanSkill(_ context.Context, request heyaapi.SkillPlanRequest) (heyaapi.SkillPlan, error) {
 	d := f.skillData()
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -106,8 +106,8 @@ func (f *testAPI) BorrowSkill(_ context.Context, name string) error {
 			continue
 		}
 		d.list.Elsewhere = append(d.list.Elsewhere[:i], d.list.Elsewhere[i+1:]...)
-		d.list.Installed = append(d.list.Installed, palapi.InstalledSkill{Name: skill.Name, Description: skill.Description, Dir: skill.Dir, Linked: true, Group: "own",
-			Origin: palapi.SkillOrigin{Kind: "borrowed", Program: skill.Program}, Enabled: true})
+		d.list.Installed = append(d.list.Installed, heyaapi.InstalledSkill{Name: skill.Name, Description: skill.Description, Dir: skill.Dir, Linked: true, Group: "own",
+			Origin: heyaapi.SkillOrigin{Kind: "borrowed", Program: skill.Program}, Enabled: true})
 		break
 	}
 	return nil
@@ -125,21 +125,21 @@ func (f *testAPI) UnborrowSkill(_ context.Context, name string) error {
 			continue
 		}
 		d.list.Installed = append(d.list.Installed[:i], d.list.Installed[i+1:]...)
-		d.list.Elsewhere = append(d.list.Elsewhere, palapi.ElsewhereSkill{Name: skill.Name, Description: skill.Description, Program: skill.Origin.Program, Dir: skill.Dir})
+		d.list.Elsewhere = append(d.list.Elsewhere, heyaapi.ElsewhereSkill{Name: skill.Name, Description: skill.Description, Program: skill.Origin.Program, Dir: skill.Dir})
 		break
 	}
 	return nil
 }
 func skillFixture() *skillUIData {
 	return &skillUIData{
-		list: palapi.SkillsResponse{Managed: true,
-			Installed: []palapi.InstalledSkill{
-				{Name: "own-skill", Group: "own", Enabled: true, Origin: palapi.SkillOrigin{Kind: "folder"}},
-				{Name: "store-skill", Description: "精选的一套方法", Group: "store", Enabled: true, Origin: palapi.SkillOrigin{Kind: "store", Version: 1}, Update: &palapi.SkillUpdate{Version: 2}},
+		list: heyaapi.SkillsResponse{Managed: true,
+			Installed: []heyaapi.InstalledSkill{
+				{Name: "own-skill", Group: "own", Enabled: true, Origin: heyaapi.SkillOrigin{Kind: "folder"}},
+				{Name: "store-skill", Description: "精选的一套方法", Group: "store", Enabled: true, Origin: heyaapi.SkillOrigin{Kind: "store", Version: 1}, Update: &heyaapi.SkillUpdate{Version: 2}},
 			},
-			Available: []palapi.SkillCatalogEntry{{Name: "text", Title: "纯文字方法", Description: "把事情做清楚", Version: 1}},
+			Available: []heyaapi.SkillCatalogEntry{{Name: "text", Title: "纯文字方法", Description: "把事情做清楚", Version: 1}},
 		},
-		plan: palapi.SkillPlan{ID: "preview", Name: "text", Origin: palapi.SkillOrigin{Kind: "store"}, Uses: palapi.SkillUses{Network: "no", Secrets: "no", Declared: true}},
+		plan: heyaapi.SkillPlan{ID: "preview", Name: "text", Origin: heyaapi.SkillOrigin{Kind: "store"}, Uses: heyaapi.SkillUses{Network: "no", Secrets: "no", Declared: true}},
 	}
 }
 
@@ -148,10 +148,10 @@ func skillFixture() *skillUIData {
 func skillRichFixture() *skillUIData {
 	d := skillFixture()
 	d.list.Installed = append(d.list.Installed,
-		palapi.InstalledSkill{Name: "heya-use", Description: "how to use Heya", Group: "builtin", Enabled: true, Dir: "/Users/x/engine/skills/heya-use", Origin: palapi.SkillOrigin{Kind: "builtin"}},
-		palapi.InstalledSkill{Name: "borrowed-skill", Description: "borrowed from another program", Group: "own", Enabled: true, Linked: true, Dir: "/Users/x/.claude/skills/borrowed-skill",
-			Origin: palapi.SkillOrigin{Kind: "borrowed", Program: "claude"}})
-	d.list.Elsewhere = []palapi.ElsewhereSkill{
+		heyaapi.InstalledSkill{Name: "heya-use", Description: "how to use Heya", Group: "builtin", Enabled: true, Dir: "/Users/x/engine/skills/heya-use", Origin: heyaapi.SkillOrigin{Kind: "builtin"}},
+		heyaapi.InstalledSkill{Name: "borrowed-skill", Description: "borrowed from another program", Group: "own", Enabled: true, Linked: true, Dir: "/Users/x/.claude/skills/borrowed-skill",
+			Origin: heyaapi.SkillOrigin{Kind: "borrowed", Program: "claude"}})
+	d.list.Elsewhere = []heyaapi.ElsewhereSkill{
 		{Name: "example-skill", Description: "another program's method", Program: "codex", Dir: "/Users/x/.codex/skills/example-skill"},
 		{Name: "shared-skill", Description: "kept in the shared folder", Program: "agents", Dir: "/Users/x/.agents/skills/shared-skill"},
 	}
@@ -260,7 +260,7 @@ func searchSkills(t *testing.T, tt *ui.Tester, query string) {
 
 func TestSkillSearchNarrowsTheCards(t *testing.T) {
 	d := skillFixture()
-	d.list.Available = append(d.list.Available, palapi.SkillCatalogEntry{Name: "checkup", Title: "代码体检", Description: "给仓库做体检", Version: 1})
+	d.list.Available = append(d.list.Available, heyaapi.SkillCatalogEntry{Name: "checkup", Title: "代码体检", Description: "给仓库做体检", Version: 1})
 	_, tt := readySkills(t, d)
 	searchSkills(t, tt, "体检")
 	mustLabel(t, tt, "代码体检")
@@ -281,9 +281,9 @@ func TestSkillTextInstallAndScriptConsent(t *testing.T) {
 		t.Fatal("text install not automatic")
 	}
 	d.plan.Confirm = []string{"scripts", "unsigned", "replace-own", "replace-changed"}
-	d.plan.Uses = palapi.SkillUses{Scripts: []string{"run.sh", "tool.py"}, Network: "yes", Secrets: "unknown", Hints: []string{"发现网络命令"}}
-	d.plan.Origin = palapi.SkillOrigin{Kind: "github", Source: &palapi.SkillGithubSource{Owner: "sample", Repo: "methods", Commit: "1234567890123456789012345678901234567890"}}
-	d.plan.Replaces = &palapi.SkillReplacement{Group: "own", Changed: true}
+	d.plan.Uses = heyaapi.SkillUses{Scripts: []string{"run.sh", "tool.py"}, Network: "yes", Secrets: "unknown", Hints: []string{"发现网络命令"}}
+	d.plan.Origin = heyaapi.SkillOrigin{Kind: "github", Source: &heyaapi.SkillGithubSource{Owner: "sample", Repo: "methods", Commit: "1234567890123456789012345678901234567890"}}
+	d.plan.Replaces = &heyaapi.SkillReplacement{Group: "own", Changed: true}
 	openSkill(t, tt, "text")
 	mustClick(t, tt, "安装 text")
 	tt.Frame()
@@ -360,7 +360,7 @@ func TestSkillToggleRemoveUpdateAndStatuses(t *testing.T) {
 	d.mu.Lock()
 	d.list.Installed[0].Problem = &problem
 	d.list.Installed[0].Changed = true
-	d.list.Installed[0].Withdrawn = &palapi.SkillWithdrawn{Blocked: true, Reason: "发布者撤回"}
+	d.list.Installed[0].Withdrawn = &heyaapi.SkillWithdrawn{Blocked: true, Reason: "发布者撤回"}
 	d.mu.Unlock()
 	h.a.state.RefreshSkills(context.Background())
 	tt.Frame()
@@ -480,7 +480,7 @@ func TestSkillWriteErrorSurvivesReadRefresh(t *testing.T) {
 	d := skillFixture()
 	h, tt := readySkills(t, d)
 	d.mu.Lock()
-	d.err = &palapi.Error{Status: 409, Code: "conflict"}
+	d.err = &heyaapi.Error{Status: 409, Code: "conflict"}
 	d.mu.Unlock()
 	h.a.state.RemoveSkill(context.Background(), "own-skill")
 	h.a.state.RefreshSkills(context.Background())
@@ -535,7 +535,7 @@ func TestSkillSearchInInstalledHidesGroupsWithoutAMatch(t *testing.T) {
 func TestSkillPreviewIsDroppedWhenThePersonLeavesThePage(t *testing.T) {
 	d := skillFixture()
 	d.plan.Confirm = []string{"scripts"}
-	d.plan.Uses = palapi.SkillUses{Scripts: []string{"run.sh"}}
+	d.plan.Uses = heyaapi.SkillUses{Scripts: []string{"run.sh"}}
 	h, _ := readySkills(t, d)
 	h.a.settingsTab = tabSkills
 	h.a.selectSettings()
@@ -563,7 +563,7 @@ func TestSkillPreviewIsDroppedWhenThePersonLeavesThePage(t *testing.T) {
 	h.a.settingsTab = tabAIs
 	set.Frame()
 	// One that comes back while the person is on another tab is dropped too.
-	h.a.state.PlanSkill(context.Background(), palapi.SkillPlanRequest{From: &palapi.SkillSource{Store: "text"}})
+	h.a.state.PlanSkill(context.Background(), heyaapi.SkillPlanRequest{From: &heyaapi.SkillSource{Store: "text"}})
 	set.Frame()
 	set.Frame()
 	if hasLabel(set, "确认安装技能") || h.a.state.Snapshot().Skills.Plan != nil || d.applies != 0 {
@@ -571,7 +571,7 @@ func TestSkillPreviewIsDroppedWhenThePersonLeavesThePage(t *testing.T) {
 	}
 	// And one left when Settings shut: the main window drops it.
 	h.a.settingsOpen, h.a.settingsFront = false, false
-	h.a.state.PlanSkill(context.Background(), palapi.SkillPlanRequest{From: &palapi.SkillSource{Store: "text"}})
+	h.a.state.PlanSkill(context.Background(), heyaapi.SkillPlanRequest{From: &heyaapi.SkillSource{Store: "text"}})
 	main := ui.NewTester(h.a.mainView, 1200, 900)
 	main.Frame()
 	if h.a.state.Snapshot().Skills.Plan != nil || d.applies != 0 {
@@ -582,8 +582,8 @@ func TestSkillPreviewIsDroppedWhenThePersonLeavesThePage(t *testing.T) {
 //.
 func TestSkillAskAIStartsATaskAboutItAndALinkIsRemovedNotDeleted(t *testing.T) {
 	d := skillFixture()
-	d.list.Installed[0].Dir = "/Users/x/.pal/skills/own-skill"
-	d.list.Installed = append(d.list.Installed, palapi.InstalledSkill{Name: "chrome-use", Description: "drives the browser", Group: "own", Enabled: true, Linked: true, Dir: "/Users/x/code/chrome-use", Origin: palapi.SkillOrigin{Kind: "own"}})
+	d.list.Installed[0].Dir = "/Users/x/.heya/skills/own-skill"
+	d.list.Installed = append(d.list.Installed, heyaapi.InstalledSkill{Name: "chrome-use", Description: "drives the browser", Group: "own", Enabled: true, Linked: true, Dir: "/Users/x/code/chrome-use", Origin: heyaapi.SkillOrigin{Kind: "own"}})
 	h, tt := readySkills(t, d)
 	showInstalled(t, tt, "3")
 	// A link: where it is, no guess at what it uses, and it is removed, its folder left.
@@ -611,9 +611,9 @@ func TestSkillAskAIStartsATaskAboutItAndALinkIsRemovedNotDeleted(t *testing.T) {
 		t.Fatal("the details stayed open over the conversation")
 	}
 	h.api.mu.Lock()
-	creates := append([]palapi.CreateTaskRequest(nil), h.api.creates...)
+	creates := append([]heyaapi.CreateTaskRequest(nil), h.api.creates...)
 	h.api.mu.Unlock()
-	if len(creates) != 1 || !strings.Contains(creates[0].Prompt, "「own-skill」") || !strings.Contains(creates[0].Prompt, "/Users/x/.pal/skills/own-skill") {
+	if len(creates) != 1 || !strings.Contains(creates[0].Prompt, "「own-skill」") || !strings.Contains(creates[0].Prompt, "/Users/x/.heya/skills/own-skill") {
 		t.Fatalf("the task: %+v", creates)
 	}
 	if creates[0].Allow != nil || creates[0].Lock != nil || len(h.a.newAllow) != 1 {
@@ -633,7 +633,7 @@ func TestSkillAskAIStartsATaskAboutItAndALinkIsRemovedNotDeleted(t *testing.T) {
 		t.Fatalf("asking again created %d tasks in total, want 2", createCount)
 	}
 
-	// One not on this Mac's disk as far as Heya knows (an older pal): no button.
+	// One not on this Mac's disk as far as Heya knows (an older heya): no button.
 	openSkill(t, tt, "store-skill")
 	if hasLabel(tt, "让 Agent 介绍和修改 store-skill") {
 		t.Fatal("asks about a skill with no folder")
@@ -644,7 +644,7 @@ func TestSkillAskAIStartsATaskAboutItAndALinkIsRemovedNotDeleted(t *testing.T) {
 // installed, and a skill of the person's own of that name counts as installed.
 func TestSkillFeaturedListsOnlyWhatIsNotInstalled(t *testing.T) {
 	d := skillFixture()
-	d.list.Available = append(d.list.Available, palapi.SkillCatalogEntry{Name: "Own-Skill", Title: "同名的精选", Description: "和自己加的同名", Version: 1})
+	d.list.Available = append(d.list.Available, heyaapi.SkillCatalogEntry{Name: "Own-Skill", Title: "同名的精选", Description: "和自己加的同名", Version: 1})
 	h, tt := readySkills(t, d)
 	mustLabel(t, tt, "纯文字方法")
 	for _, gone := range []string{"同名的精选", "store-skill", "own-skill"} {
@@ -665,7 +665,7 @@ func TestSkillFeaturedListsOnlyWhatIsNotInstalled(t *testing.T) {
 	mustLabel(t, tt, "有新版 2")
 	// …decided once: 精选 having something again later does not move the page.
 	d.mu.Lock()
-	d.list.Available = append(d.list.Available, palapi.SkillCatalogEntry{Name: "late-skill", Title: "后来上架的", Description: "刷新后才有", Version: 1})
+	d.list.Available = append(d.list.Available, heyaapi.SkillCatalogEntry{Name: "late-skill", Title: "后来上架的", Description: "刷新后才有", Version: 1})
 	d.mu.Unlock()
 	h.a.state.RefreshSkills(context.Background())
 	tt.Frame()
@@ -830,8 +830,8 @@ func TestSkillsSearchElsewhereRowFoldsAndReopens(t *testing.T) {
 func TestSkillBuiltinDetailsDrawNoDeleteUninstallOrSwitch(t *testing.T) {
 	d := skillFixture()
 	d.list.Installed = append(d.list.Installed,
-		palapi.InstalledSkill{Name: "heya-use", Description: "how to use Heya", Group: "builtin", Enabled: true, Origin: palapi.SkillOrigin{Kind: "builtin"}},
-		palapi.InstalledSkill{Name: "english-course", Description: "build a course", Group: "own", Enabled: true, Origin: palapi.SkillOrigin{Kind: "builtin"}})
+		heyaapi.InstalledSkill{Name: "heya-use", Description: "how to use Heya", Group: "builtin", Enabled: true, Origin: heyaapi.SkillOrigin{Kind: "builtin"}},
+		heyaapi.InstalledSkill{Name: "english-course", Description: "build a course", Group: "own", Enabled: true, Origin: heyaapi.SkillOrigin{Kind: "builtin"}})
 	_, tt := readySkills(t, d)
 	showInstalled(t, tt, "4")
 	for _, name := range []string{"heya-use", "english-course"} {

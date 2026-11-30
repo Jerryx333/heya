@@ -9,20 +9,20 @@ sha() { [ "${#1}" -eq 40 ] && case $1 in *[!0-9a-f]*) return 1;; *) return 0;; e
 number() { case $1 in ''|*[!0-9]*) return 1;; esac; }
 [ "$#" -ge 3 ] || fail 'deploy-host: 缺参数'
 case "$1:$2" in
-  .pal:ai.pal.daemon|.pal-peer:ai.pal.peer-daemon) ;;
+  .heya:ai.heya.daemon|.heya-peer:ai.heya.peer-daemon) ;;
   *) fail 'deploy-host: HOME 与标签不匹配';;
 esac
-PAL_HOME=$HOME/$1; PAL_NODE=/opt/homebrew/bin/node; export PAL_HOME PAL_NODE
+HEYA_HOME=$HOME/$1; HEYA_NODE=/opt/homebrew/bin/node; export HEYA_HOME HEYA_NODE
 label=$2; op=$3; shift 3
-live=${PAL_LIVE:-$HOME/code/ai/pal-live}
+live=${HEYA_LIVE:-$HOME/code/ai/heya-live}
 if ! command -v release_setup >/dev/null 2>&1; then
   . "$(dirname "$0")/deploy-release"
 fi
 release_setup
-pal=$live/bin/pal
+heya=$live/bin/heya
 job=gui/$(id -u)/$label
-pause=$PAL_HOME/watchdog.pause
-journal=$PAL_HOME/deploy-host
+pause=$HEYA_HOME/watchdog.pause
+journal=$HEYA_HOME/deploy-host
 git_live() { git --no-optional-locks -C "$live" "$@"; }
 job_pid() { launchctl print "$job" 2>/dev/null | sed -n 's/^[[:space:]]*pid = \([0-9][0-9]*\)$/\1/p' | head -n 1; }
 clean() {
@@ -31,7 +31,7 @@ clean() {
   [ -z "$changes" ] && [ ! -e "$gitdir/index.lock" ] && [ ! -e "$gitdir/MERGE_HEAD" ] &&
     [ ! -e "$gitdir/rebase-merge" ] && [ ! -e "$gitdir/rebase-apply" ] || fail '线上目录有改动、合并、变基或 git 锁'
 }
-standby() { [ ! -e "$HOME/.pal-standby/ACTIVE" ] || fail '备机标记有效'; }
+standby() { [ ! -e "$HOME/.heya-standby/ACTIVE" ] || fail '备机标记有效'; }
 pause_value() { cat "$pause" 2>/dev/null || :; }
 free_pause() {
   if [ -e "$pause" ]; then
@@ -95,10 +95,10 @@ change_code() {
     else release_switch "$@"; fi
   else change_git_code "$@"; fi
 }
-status_pal() {
-  if [ -x "$pal" ]; then printf '%s\n' "$pal"; return; fi
-  for root in "$legacy_dir" "$HOME/code/ai/pal" "$releases"/????????????????????????????????????????; do
-    if [ -x "$root/bin/pal" ]; then printf '%s\n' "$root/bin/pal"; return; fi
+status_heya() {
+  if [ -x "$heya" ]; then printf '%s\n' "$heya"; return; fi
+  for root in "$legacy_dir" "$HOME/code/ai/heya" "$releases"/????????????????????????????????????????; do
+    if [ -x "$root/bin/heya" ]; then printf '%s\n' "$root/bin/heya"; return; fi
   done
   return 1
 }
@@ -108,14 +108,14 @@ regular_or_absent() {
   [ ! -L "$1" ] && { [ -f "$1" ] || [ ! -e "$1" ]; }
 }
 migration_paths() {
-  [ ! -L "$PAL_HOME/runtime" ] && [ ! -L "$PAL_HOME/backup" ] || fail '启动迁移目录不能是软链接'
-  for path in $migration_files; do regular_or_absent "$PAL_HOME/$path" || fail "启动迁移路径异常：$path"; done
+  [ ! -L "$HEYA_HOME/runtime" ] && [ ! -L "$HEYA_HOME/backup" ] || fail '启动迁移目录不能是软链接'
+  for path in $migration_files; do regular_or_absent "$HEYA_HOME/$path" || fail "启动迁移路径异常：$path"; done
 }
 same_migration_files() {
   for path in $migration_files; do
     if [ -f "$1/$path" ]; then
-      cmp -s "$1/$path" "$PAL_HOME/$path" || return 1
-    elif [ -e "$PAL_HOME/$path" ]; then return 1; fi
+      cmp -s "$1/$path" "$HEYA_HOME/$path" || return 1
+    elif [ -e "$HEYA_HOME/$path" ]; then return 1; fi
   done
 }
 # The guard rules file config.json names under ~, relative to $HOME; empty when none is configured or it
@@ -125,11 +125,11 @@ same_migration_files() {
 # and a missing, non-regular or over 1 MiB file.
 guard_rules_rel() {
   # -type fails only when the key is absent; null and other non-strings fail the -expect below.
-  plutil -type agent.guard.rulesFile "$PAL_HOME/config.json" >/dev/null 2>&1 || return 0
-  plutil -extract agent.guard.rulesFile raw -expect string -o - "$PAL_HOME/config.json" >/dev/null 2>&1 ||
+  plutil -type agent.guard.rulesFile "$HEYA_HOME/config.json" >/dev/null 2>&1 || return 0
+  plutil -extract agent.guard.rulesFile raw -expect string -o - "$HEYA_HOME/config.json" >/dev/null 2>&1 ||
     fail '守卫规则文件配置不是字符串'
   # plutil ends raw output with one newline; the x keeps any the value itself ends with.
-  rules=$(plutil -extract agent.guard.rulesFile raw -expect string -o - "$PAL_HOME/config.json"; printf x)
+  rules=$(plutil -extract agent.guard.rulesFile raw -expect string -o - "$HEYA_HOME/config.json"; printf x)
   rules=${rules%x}; rules=${rules%"
 "}
   case $rules in '~/'*) ;; /*) return 0;; *) fail '守卫规则文件路径无效';; esac
@@ -138,7 +138,7 @@ guard_rules_rel() {
   case /$rel/ in */../*|*/./*) fail '守卫规则文件路径无效';; esac
   # Compared by first segment and without case: the volume may be case-insensitive.
   first=$(printf '%s' "${rel%%/*}" | tr '[:upper:]' '[:lower:]')
-  case $first in pal.db*) fail '守卫规则文件路径和启动迁移文件重名';; esac
+  case $first in heya.db*) fail '守卫规则文件路径和启动迁移文件重名';; esac
   for path in $migration_files; do
     [ "$first" != "${path%%/*}" ] || fail '守卫规则文件路径和启动迁移文件重名'
   done
@@ -160,7 +160,7 @@ save_migration_files() {
     trap 'rm -rf "$temporary"' EXIT
     mkdir "$temporary/runtime" "$temporary/backup" || exit 1
     for path in $migration_files; do
-      if [ -f "$PAL_HOME/$path" ]; then cp "$PAL_HOME/$path" "$temporary/$path" && chmod 600 "$temporary/$path" || exit 1; fi
+      if [ -f "$HEYA_HOME/$path" ]; then cp "$HEYA_HOME/$path" "$temporary/$path" && chmod 600 "$temporary/$path" || exit 1; fi
     done
     same_migration_files "$temporary" || fail '启动迁移文件在备份期间发生变化'
     [ ! -e "$journal/$1-files" ] && mv "$temporary" "$journal/$1-files"
@@ -173,7 +173,7 @@ restore_migration_files() {
     return 3
   fi
   guard_rules=$(guard_rules_rel) || return 3
-  (cd "$live" && GUARD_RULES="$guard_rules" OWNER_HOME="$HOME" HOME="$PAL_HOME" "$PAL_NODE" --input-type=module - "$journal/$1-files" $migration_files <<'JS'
+  (cd "$live" && GUARD_RULES="$guard_rules" OWNER_HOME="$HOME" HOME="$HEYA_HOME" "$HEYA_NODE" --input-type=module - "$journal/$1-files" $migration_files <<'JS'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -181,7 +181,7 @@ import { createRequire } from 'node:module';
 import { DatabaseSync, backup } from 'node:sqlite';
 const load = createRequire(join(process.cwd(), 'package.json'));
 const [snapshot, ...paths] = process.argv.slice(2);
-const state = process.env.PAL_HOME;
+const state = process.env.HEYA_HOME;
 let home;
 const copy = (from, to, name) => {
   const path = join(from, name), destination = join(to, name);
@@ -190,7 +190,7 @@ const copy = (from, to, name) => {
     copyFileSync(path, destination);
   } else rmSync(destination, { force: true });
 };
-let file = 'pal.db', rehearsing = true;
+let file = 'heya.db', rehearsing = true;
 const reportError = error => {
   let detail = '错误详情已隐藏';
   try {
@@ -201,14 +201,14 @@ const reportError = error => {
 };
 try {
   file = '启动迁移文件演练目录';
-  home = mkdtempSync(join(tmpdir(), 'pal-deploy-rollback-'));
-  process.env.HOME = process.env.PAL_HOME = home;
+  home = mkdtempSync(join(tmpdir(), 'heya-deploy-rollback-'));
+  process.env.HOME = process.env.HEYA_HOME = home;
   for (file of paths) copy(state, home, file);
   // The guard rules file config.json names under ~, where this rehearsal's HOME expects it.
   if (process.env.GUARD_RULES) { file = process.env.GUARD_RULES; copy(process.env.OWNER_HOME, home, file); }
-  file = 'pal.db';
-  const db = new DatabaseSync(join(state, 'pal.db'), { readOnly: true });
-  try { await backup(db, join(home, 'pal.db')); } finally { db.close(); }
+  file = 'heya.db';
+  const db = new DatabaseSync(join(state, 'heya.db'), { readOnly: true });
+  try { await backup(db, join(home, 'heya.db')); } finally { db.close(); }
   file = 'config.json';
   const { readConfig } = load('./src/config/index.ts');
   readConfig(home);
@@ -216,7 +216,7 @@ try {
     'provider-migration.json': () => load('./src/providers/migrate.ts').migrationState(home, true),
     'provider-sync.json': () => new (load('./src/providers/sync.ts').ProviderSync)(home),
   };
-  const restore = [], covered = ['config.json', 'pal.db'];
+  const restore = [], covered = ['config.json', 'heya.db'];
   for (const [name, read] of Object.entries(readers)) {
     const module = name === 'provider-sync.json' ? 'sync' : 'migrate';
     if (!existsSync(join(process.cwd(), 'src/providers', module + '.ts'))) continue;
@@ -263,7 +263,7 @@ ensure_daemon() (
   automatic=
   if grep -Fq -e --automatic "$live/bin/launchd-safe"; then automatic=--automatic; fi
   if ! grep -q LAUNCHD_SAFE_DEPLOY_PAUSE "$live/bin/launchd-safe"; then lock_owned_pause "$1"; fi
-  if [ -z "$automatic" ] && [ -e "$PAL_HOME/standby.yielded" ] && [ -f "$PAL_HOME/standby.json" ]; then
+  if [ -z "$automatic" ] && [ -e "$HEYA_HOME/standby.yielded" ] && [ -f "$HEYA_HOME/standby.json" ]; then
     printf '%s\n' skipped:standby-yielded
     return 1
   fi
@@ -293,8 +293,8 @@ prune_migration_files() {
 read_migration_files() {
   migration_paths
   for path in $migration_files; do
-    [ -f "$PAL_HOME/$path" ] || continue
-    encoded=$(base64 < "$PAL_HOME/$path") || fail '无法读取启动迁移文件'
+    [ -f "$HEYA_HOME/$path" ] || continue
+    encoded=$(base64 < "$HEYA_HOME/$path") || fail '无法读取启动迁移文件'
     key=$(printf '%s' "$path" | tr '/-' '__')
     printf 'migration.%s=%s\n' "$key" "$(printf '%s' "$encoded" | tr -d '\n')"
   done
@@ -325,15 +325,15 @@ ios_setting() {
   printf '%s' "$value"
 }
 ios_settings() {
-  config=${PAL_IOS_CONFIG:-$HOME/.config/pal/ios.env}
-  ios=$(ios_setting PAL_IOS_STATE)
-  ios=${ios:-$HOME/.local/state/pal/ios-autoresign}
+  config=${HEYA_IOS_CONFIG:-$HOME/.config/heya/ios.env}
+  ios=$(ios_setting HEYA_IOS_STATE)
+  ios=${ios:-$HOME/.local/state/heya/ios-autoresign}
 }
 # The renewal job the deploy relies on: registered in the GUI domain and running the live checkout's script.
 # Signing needs that session's login keychain; over ssh codesign fails with errSecInternalComponent.
 ios_job_info() {
-  ios_prefix=$(ios_setting PAL_IOS_LABEL_PREFIX)
-  ios_prefix=${ios_prefix:-local.pal}
+  ios_prefix=$(ios_setting HEYA_IOS_LABEL_PREFIX)
+  ios_prefix=${ios_prefix:-local.heya}
   case $ios_prefix in *[!a-zA-Z0-9.-]*) fail 'iOS LaunchAgent 标签无效';; esac
   ios_label=$ios_prefix.ios-autoresign
   ios_job=gui/$(id -u)/$ios_label
@@ -345,7 +345,7 @@ ios_job_info() {
     ios_job_state=disabled
   elif loaded=$(launchctl print "$ios_job" 2>/dev/null); then
     ios_loaded_script=$(printf '%s\n' "$loaded" | awk '/^\targuments = \{/{a=1;n=0;next} a&&/^\t\}/{a=0} a&&++n==2{sub(/^[ \t]+/,"");print}')
-    ios_loaded_env=$(printf '%s\n' "$loaded" | awk '/^\tenvironment = \{/{e=1;next} e&&/^\t\}/{e=0} e&&/PAL_IOS_[A-Z_]+ => /{sub(/^[ \t]+/,"");print}' | sort)
+    ios_loaded_env=$(printf '%s\n' "$loaded" | awk '/^\tenvironment = \{/{e=1;next} e&&/^\t\}/{e=0} e&&/HEYA_IOS_[A-Z_]+ => /{sub(/^[ \t]+/,"");print}' | sort)
     if [ "$ios_loaded_script" = "$ios_script" ]; then ios_job_state=ok; else ios_job_state=stale; fi
   else
     ios_job_state=missing
@@ -353,7 +353,7 @@ ios_job_info() {
 }
 phone_rows() {
   ios_settings
-  devices=$(ios_setting PAL_IOS_DEVICES)
+  devices=$(ios_setting HEYA_IOS_DEVICES)
   [ -n "$devices" ] || { printf 'phoneConfig=empty\n'; return; }
   desired=$(cat "$ios/target" 2>/dev/null) || desired=
   blocked=$(cat "$ios/target-status" 2>/dev/null) || blocked=
@@ -421,7 +421,7 @@ phone_rows() {
     printf 'phone.%s=%s|%s\n' "$key" "$installed" "$reason"
   done
 }
-relay_job=gui/$(id -u)/ai.pal.relay
+relay_job=gui/$(id -u)/ai.heya.relay
 relay_pid() {
   launchctl print "$relay_job" 2>/dev/null | sed -n 's/^[[:space:]]*pid = \([0-9][0-9]*\)$/\1/p' | head -n 1
 }
@@ -442,46 +442,46 @@ const [root, pid] = process.argv.slice(2);
 const { relayCode } = await import(pathToFileURL(join(root, 'src/relay/owner.ts')).href);
 console.log('relayExpected=' + relayCode(root));
 try {
-  const state = JSON.parse(readFileSync(join(process.env.PAL_HOME, 'relay-service.json'), 'utf8'));
+  const state = JSON.parse(readFileSync(join(process.env.HEYA_HOME, 'relay-service.json'), 'utf8'));
   if (state.pid === Number(pid) && /^[a-f0-9]{16}$/.test(state.code)) console.log('relayCode=' + state.code);
 } catch {}
 JS
 }
 
 status_pid() {
-  printf '%s' "$status" | "$PAL_NODE" -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).pid'
+  printf '%s' "$status" | "$HEYA_NODE" -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).pid'
 }
 
 case "$op" in
   merge-submit)
-    [ "$label" = ai.pal.daemon ] && { [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && number "$3"; }; } &&
+    [ "$label" = ai.heya.daemon ] && { [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && number "$3"; }; } &&
       printf '%s\n' "$1" | grep -Eq '^refs/heads/merge/[a-zA-Z0-9_-]{1,64}-[0-9]{1,29}$' || fail '合入提交参数错误'
     sha "$2" || fail '合入提交号错误'
-    submitted=$("$pal" merge --submit-only "$@") || exit "$?"
-    printf 'id=%s\n' "$(printf '%s' "$submitted" | "$PAL_NODE" -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).id')"
+    submitted=$("$heya" merge --submit-only "$@") || exit "$?"
+    printf 'id=%s\n' "$(printf '%s' "$submitted" | "$HEYA_NODE" -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).id')"
     ;;
   merge-status)
-    [ "$label" = ai.pal.daemon ] && { [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && number "$1"; }; } || fail '合入状态参数错误'
-    row=$("$pal" merge status --json "$@") || exit "$?"
+    [ "$label" = ai.heya.daemon ] && { [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && number "$1"; }; } || fail '合入状态参数错误'
+    row=$("$heya" merge status --json "$@") || exit "$?"
     printf 'merge=%s\n' "$row"
     ;;
   merge-report)
-    [ "$label" = ai.pal.peer-daemon ] && [ "$#" -eq 3 ] && number "$1" && number "$2" || fail '合入回报参数错误'
+    [ "$label" = ai.heya.peer-daemon ] && [ "$#" -eq 3 ] && number "$1" && number "$2" || fail '合入回报参数错误'
     case "$3" in ''|*[!a-zA-Z0-9_-]*) fail '合入回报格式错误';; esac
-    "$pal" merge --receive-report "$@"
+    "$heya" merge --receive-report "$@"
     ;;
   preflight)
     { [ "$#" -eq 0 ] || { [ "$#" -le 2 ] && sha "$1"; }; } || fail 'preflight 参数错误'
     standby; free_pause
     pid=$(job_pid); number "$pid" || fail 'launchd daemon 没在运行'
-    status_bin=$(status_pal) || fail '找不到状态命令'
+    status_bin=$(status_heya) || fail '找不到状态命令'
     status=$(cd "$HOME" && "$status_bin" status --json)
     if [ "$(status_pid)" != "$pid" ]; then
       sleep 3
       pid=$(job_pid); number "$pid" || fail 'launchd daemon 没在运行'
-      status_bin=$(status_pal) || fail '找不到状态命令'
+      status_bin=$(status_heya) || fail '找不到状态命令'
       status=$(cd "$HOME" && "$status_bin" status --json)
-      [ "$(status_pid)" = "$pid" ] || fail 'pal status 与 launchd PID 不一致'
+      [ "$(status_pid)" = "$pid" ] || fail 'heya status 与 launchd PID 不一致'
     fi
     if [ -d "$live" ] && [ ! -L "$live" ]; then
       cwd=$(cd "$live" && pwd -P)
@@ -538,7 +538,7 @@ case "$op" in
           : > "$journal/$release_id-restored" || return 1
         fi
       fi
-      PAL_DEPLOY=1; export PAL_DEPLOY
+      HEYA_DEPLOY=1; export HEYA_DEPLOY
       "release_$op" "$@"
     }
     record "$release_id" "$op" release_operation "$@" ;;
@@ -553,7 +553,7 @@ case "$op" in
         fail 'checkout 执行结果未知，需人工确认后回滚'
       fi
     }
-    PAL_DEPLOY=1; export PAL_DEPLOY
+    HEYA_DEPLOY=1; export HEYA_DEPLOY
     if [ "$op" = rollback ]; then
       rollback_id=$1
       previous=$(release_head)
@@ -611,10 +611,10 @@ case "$op" in
     [ "$#" -eq 2 ] && number "$1" || fail 'restart 参数错误'
     owned_pause "$1"; standby
     case $2 in
-      idle) record "$1" restart-idle "$pal" deploy --request-restart "$1" "$label" idle;;
+      idle) record "$1" restart-idle "$heya" deploy --request-restart "$1" "$label" idle;;
       now)
-        PAL_LESSON_OK=daemon-restart-now; export PAL_LESSON_OK
-        record "$1" restart-now "$pal" deploy --request-restart "$1" "$label" now;;
+        HEYA_LESSON_OK=daemon-restart-now; export HEYA_LESSON_OK
+        record "$1" restart-now "$heya" deploy --request-restart "$1" "$label" now;;
       recover)
         recover() {
           if ! launchctl print "$job" >/dev/null 2>&1; then
@@ -631,7 +631,7 @@ case "$op" in
   status)
     case ${1:-} in
       '') [ "$#" -eq 0 ] || fail 'status 参数错误'
-          value=$("$(status_pal)" status --json) || {
+          value=$("$(status_heya)" status --json) || {
             [ -z "$(job_pid)" ] || fail '后台状态暂时无法读取'
             value=null
           }
@@ -649,7 +649,7 @@ case "$op" in
       heya) [ "$#" -eq 1 ] || fail 'status 参数错误'; heya_version ;;
       snapshot)
         [ "$#" -eq 1 ] || fail 'status 参数错误'
-        exec "$PAL_NODE" --input-type=module -e '
+        exec "$HEYA_NODE" --input-type=module -e '
           import {spawn} from "node:child_process";
           import {mkdtempSync,readFileSync,rmSync} from "node:fs";
           import {tmpdir} from "node:os";
@@ -671,8 +671,8 @@ case "$op" in
           process.stdout.on("error",()=>stop(1,"快照传输失败"));
           let stage="SQLite 一致性备份失败";
           try {
-            dir=mkdtempSync(join(tmpdir(),"pal-deploy-db-"));
-            const file=join(dir,"pal.db"), compressed=file+".gz";
+            dir=mkdtempSync(join(tmpdir(),"heya-deploy-db-"));
+            const file=join(dir,"heya.db"), compressed=file+".gz";
             child=spawn(process.execPath,["--input-type=module","-e",`
               import {DatabaseSync,backup} from "node:sqlite";
               import {createReadStream,createWriteStream} from "node:fs";
@@ -680,7 +680,7 @@ case "$op" in
               import {pipeline} from "node:stream/promises";
               import {createGzip} from "node:zlib";
               const [file,compressed]=process.argv.slice(1);
-              const db=new DatabaseSync(join(process.env.PAL_HOME,"pal.db"),{readOnly:true});
+              const db=new DatabaseSync(join(process.env.HEYA_HOME,"heya.db"),{readOnly:true});
               // Use the largest signed page count to copy in one SQLite backup step.
               try { await backup(db,file,{rate:0x7fffffff}); } finally { db.close(); }
               try { await pipeline(createReadStream(file),createGzip(),createWriteStream(compressed)); }
@@ -735,7 +735,7 @@ case "$op" in
           exec 8>> "$journal/operations.lock"
           lockf -s -t 20 8 || fail '已有部署操作正在执行，无法清理快照'
         fi
-        exec 9>> "$PAL_HOME/watchdog.pause.lock"
+        exec 9>> "$HEYA_HOME/watchdog.pause.lock"
         lockf -s -t 20 9 || fail '已有后台维护操作正在执行'
         case $3 in
           begin|renew)
@@ -798,7 +798,7 @@ case "$op" in
       ios_settings
       ios_job_info
       mkdir -p "$ios" || return 1
-      # pal-ios-main follows pal-live: a Mac still on the git worktree (not yet --migrate'd) keeps its iOS checkout.
+      # heya-ios-main follows heya-live: a Mac still on the git worktree (not yet --migrate'd) keeps its iOS checkout.
       if [ -L "$live" ] && [ -d "$releases/$1" ]; then
         (
           release_lock
@@ -818,18 +818,18 @@ case "$op" in
         ) || return 1
       fi
       printf '%s\n' "$1" > "$ios/target.tmp" && mv "$ios/target.tmp" "$ios/target" || return 1
-      [ -n "$(ios_setting PAL_IOS_DEVICES)" ] || { printf 'iosMode=未配置手机，跳过\n'; return 0; }
+      [ -n "$(ios_setting HEYA_IOS_DEVICES)" ] || { printf 'iosMode=未配置手机，跳过\n'; return 0; }
       if [ "$ios_job_state" = disabled ]; then
         printf '续签任务被停用（launchctl disable %s），没换也没触发\n' "$ios_job" >&2; return 1
       fi
       # Point the job at this checkout's script.
-      app_dir=$(ios_setting PAL_IOS_APP_DIR)
+      app_dir=$(ios_setting HEYA_IOS_APP_DIR)
       app_dir=${app_dir:-$ios_link/apps/ios}
       mkdir -p "$HOME/Library/LaunchAgents" || return 1
       new=$ios_plist.deploy.$$
-      PAL_IOS_CONFIG="$config" PAL_IOS_STATE="$ios" /bin/bash "$live/apps/ios/scripts/install-autoresign.sh" \
+      HEYA_IOS_CONFIG="$config" HEYA_IOS_STATE="$ios" /bin/bash "$live/apps/ios/scripts/install-autoresign.sh" \
         --label "$ios_prefix" --app-dir "$app_dir" --print > "$new" || { rm -f "$new"; return 1; }
-      want_env=$(printf 'PAL_IOS_APP_DIR => %s\nPAL_IOS_CONFIG => %s\nPAL_IOS_STATE => %s\n' "$app_dir" "$config" "$ios" | sort)
+      want_env=$(printf 'HEYA_IOS_APP_DIR => %s\nHEYA_IOS_CONFIG => %s\nHEYA_IOS_STATE => %s\n' "$app_dir" "$config" "$ios" | sort)
       # Right means launchd runs the live script with this deploy's environment.
       job_right() { [ "$ios_job_state" = ok ] && [ "$ios_loaded_env" = "$want_env" ]; }
       replaced=
@@ -845,11 +845,11 @@ case "$op" in
         # would read from the config it sees, else the default (plists from older installers carry neither).
         old_state=
         if [ "$ios_job_state" != missing ]; then
-          old_state=$(printf '%s\n' "$ios_loaded_env" | sed -n 's/^PAL_IOS_STATE => //p')
+          old_state=$(printf '%s\n' "$ios_loaded_env" | sed -n 's/^HEYA_IOS_STATE => //p')
           if [ -z "$old_state" ]; then
-            old_config=$(printf '%s\n' "$ios_loaded_env" | sed -n 's/^PAL_IOS_CONFIG => //p')
-            old_state=$(config=${old_config:-$HOME/.config/pal/ios.env}; PAL_IOS_STATE=; unset PAL_IOS_STATE; ios_setting PAL_IOS_STATE)
-            old_state=${old_state:-$HOME/.local/state/pal/ios-autoresign}
+            old_config=$(printf '%s\n' "$ios_loaded_env" | sed -n 's/^HEYA_IOS_CONFIG => //p')
+            old_state=$(config=${old_config:-$HOME/.config/heya/ios.env}; HEYA_IOS_STATE=; unset HEYA_IOS_STATE; ios_setting HEYA_IOS_STATE)
+            old_state=${old_state:-$HOME/.local/state/heya/ios-autoresign}
           fi
         fi
         for dir in "$ios" "$old_state"; do

@@ -11,7 +11,7 @@ export const locked: Record<Layer, readonly string[]> = {
   task: ['identity', 'images', 'outputs', 'keep-files', 'memory-use', 'progress', 'dispatch', 'decision', 'correction', 'privacy'],
   'task-owner': ['dispatch', 'start', 'schedule', 'send', 'handoff'],
 };
-// Paragraphs pal no longer has: an old file may still carry one, read as nothing and not as a mistake.
+// Paragraphs heya no longer has: an old file may still carry one, read as nothing and not as a mistake.
 // spoken: the 「念：」 line, gone with.
 const retired: Partial<Record<Layer, readonly string[]>> = { task: ['no-approval', 'spoken', 'done', 'ask', 'unattended', 'owner-seats', 'review-tiers', 'owner-review-tiers', 'build-first', 'report-habits', 'report-language'] };
 export function personalIssues(layer: Layer, file: PersonalFile): string[] {

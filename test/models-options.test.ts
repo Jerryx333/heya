@@ -20,7 +20,7 @@ const reading = (computer: string, cpuIdle = .9): Reading => ({ receivedAt: 1000
   capacity: 1000, running: 0, reserved: { cpu: 0, memMiB: 0 }, agents: [{ kind: 'claude', ready: true }], owns: [], repos: [] } });
 
 test('验收1：两个独立目录、不同账号的 Opus 只有一个模型，两台落自己的订阅', t => {
-  const dirs = ['a', 'b'].map(s => mkdtempSync(join(tmpdir(), `pal-model-${s}-`)));
+  const dirs = ['a', 'b'].map(s => mkdtempSync(join(tmpdir(), `heya-model-${s}-`)));
   t.after(() => dirs.forEach(d => rmSync(d, { recursive: true, force: true })));
   const cats = [catalog('office-random'), catalog('home-unrelated')];
   dirs.forEach((d, i) => writeFileSync(join(d, 'catalog.json'), JSON.stringify(cats[i])));

@@ -18,9 +18,9 @@ const NOW = 1_800_000_000_000;
 const secret = 'sk-ant-api03-' + 'q'.repeat(40);
 const state = (status = 'waiting', since = NOW, pid = 42) => `${status}\n${since}\nclaude\n${pid}\nWed Oct 28 12:00:00 2026\n/private/${secret}\nBash ${secret}\n批准 ${secret}\n下一行 ${'文'.repeat(130)}\n`;
 function home(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-owner-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-owner-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const root = join(dir, '.pal', 'owner-sessions'); mkdirSync(root, { recursive: true });
+  const root = join(dir, '.heya', 'owner-sessions'); mkdirSync(root, { recursive: true });
   return { dir, root, write: (sid: string, text: string) => {
     mkdirSync(join(root, sid), { recursive: true }); writeFileSync(join(root, sid, 'state'), text);
   } };
@@ -44,9 +44,9 @@ test('owner reader: local state, pid plus start time for every state, bounded re
     assert.equal(row.repo, '***'); assert.equal(Array.from(row.summary).length, 120); assert.ok(!row.summary.includes('\n'));
   }
   assert.ok(!JSON.stringify(result).includes(secret)); assert.ok(!JSON.stringify(result).includes('/private/'));
-  writeFileSync(join(h.root, 'done.log'), `${NOW - 10}\tone\tclaude\t${secret}\n${NOW}\tone\tclaude\tpal\n${NOW - 100}\ttwo\tcodex\tother\n`);
+  writeFileSync(join(h.root, 'done.log'), `${NOW - 10}\tone\tclaude\t${secret}\n${NOW}\tone\tclaude\theya\n${NOW - 100}\ttwo\tcodex\tother\n`);
   const done = await reader.completedSince(NOW - 100);
-  assert.deepEqual(done.completed.map(row => [row.repo, row.since]), [['pal', NOW]]);
+  assert.deepEqual(done.completed.map(row => [row.repo, row.since]), [['heya', NOW]]);
   assert.deepEqual(await new OwnerSessions({ home: join(h.dir, 'absent') }).read(true), { sessions: [], unreachable: [] });
 });
 
@@ -56,7 +56,7 @@ test('owner reader: remote triples, independent failures, timeout kills, cache a
   const reader = new OwnerSessions({ home: h.dir, host: 'mac', now: () => now, remotes: ['good', 'bad', 'slow'], timeoutMs: 15,
     exec: (file, args, callback) => {
       assert.equal(file, '/usr/bin/ssh'); calls++; argv.push(args);
-      if (args[5] === 'good') queueMicrotask(() => callback(null, `state\0remote\0${state('done')}\0${args.at(-1) === 'dump' ? '' : `done\0\0${NOW}\tone\tcodex\tpal\n${NOW - 1}\tone\tcodex\told\n\0`}`));
+      if (args[5] === 'good') queueMicrotask(() => callback(null, `state\0remote\0${state('done')}\0${args.at(-1) === 'dump' ? '' : `done\0\0${NOW}\tone\tcodex\theya\n${NOW - 1}\tone\tcodex\told\n\0`}`));
       if (args[5] === 'bad') queueMicrotask(() => callback(new Error(secret), ''));
       return { kill: signal => { assert.equal(signal, 'SIGKILL'); killed++; } };
     } });
@@ -64,12 +64,12 @@ test('owner reader: remote triples, independent failures, timeout kills, cache a
   const [one, two] = await Promise.all([reader.read(true), reader.read(true)]);
   assert.deepEqual(one, two); assert.equal(calls, 3); assert.equal(killed, 1);
   assert.deepEqual(one.unreachable, ['bad', 'slow']); assert.equal(one.sessions[0]!.host, 'good');
-  assert.deepEqual(argv[0], ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', '--', 'good', '/bin/sh', '~/.pal/owner-sessions/hook.sh', 'dump']);
+  assert.deepEqual(argv[0], ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', '--', 'good', '/bin/sh', '~/.heya/owner-sessions/hook.sh', 'dump']);
   assert.ok(!JSON.stringify(one).includes(secret));
   now += 14_999; await reader.read(true); assert.equal(calls, 3);
   now++; await reader.read(true); assert.equal(calls, 6);
   const done = await reader.completedSince(NOW - 10);
-  assert.equal(calls, 9); assert.equal(done.completed.length, 1); assert.equal(done.completed[0]!.repo, 'pal');
+  assert.equal(calls, 9); assert.equal(done.completed.length, 1); assert.equal(done.completed[0]!.repo, 'heya');
   assert.deepEqual(done.unreachable, ['bad', 'slow']); assert.equal(argv.at(-1)!.at(-1), String(NOW - 10));
 });
 
@@ -90,7 +90,7 @@ test('owner reader: obsolete terminal metadata is ignored for local and remote s
 });
 
 test('owner sessions: waiting oldest, unseen done newest, working, seen done; stale since does not swallow a new result', () => {
-  const rows = ['done', 'working', 'waiting', 'done', 'waiting', 'done'].map((status, i) => ({ id: String(i), host: 'mac', agent: 'claude', repo: 'pal',
+  const rows = ['done', 'working', 'waiting', 'done', 'waiting', 'done'].map((status, i) => ({ id: String(i), host: 'mac', agent: 'claude', repo: 'heya',
     state: status as 'done' | 'working' | 'waiting', since: NOW + i, tool: '', summary: '' }));
   assert.deepEqual(ownerSessionsSeen({ sessions: rows, unreachable: [] }, id => id === '0' ? NOW : undefined).sessions.map(row => row.id), ['2', '4', '5', '3', '1', '0']);
   assert.equal(ownerSessionsSeen({ sessions: [rows[3]!], unreachable: [] }, () => NOW).sessions[0]!.seen, false);
@@ -98,8 +98,8 @@ test('owner sessions: waiting oldest, unseen done newest, working, seen done; st
 });
 
 function fixture(t: TestContext, owner: OwnerSessionsOptions = {}) {
-  const h = home(t), prev = process.env.PAL_HOME; process.env.PAL_HOME = h.dir;
-  const store = new Store(join(h.dir, 'pal.db')), logs: string[] = [], frames: any[] = [];
+  const h = home(t), prev = process.env.HEYA_HOME; process.env.HEYA_HOME = h.dir;
+  const store = new Store(join(h.dir, 'heya.db')), logs: string[] = [], frames: any[] = [];
   let now = NOW;
   const channel = new AppChannel({ store, config: { port: 0, ownerSessions: { remotes: ['remote'] } }, now: () => now,
     log: line => logs.push(line), ownerSessions: { home: h.dir, host: 'mac', alive: () => true, ...owner },
@@ -111,7 +111,7 @@ function fixture(t: TestContext, owner: OwnerSessionsOptions = {}) {
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler; streams: Set<any>; push(): void;
     refreshSessions(): Promise<void>; refreshSeatStatus(): void };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
-  t.after(() => { channel.stop(); store.close(); if (prev === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = prev; });
+  t.after(() => { channel.stop(); store.close(); if (prev === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = prev; });
   const call = async (method: string, pathname: string, body?: unknown, signed = true, from: { remoteAddress?: string; headers?: Record<string, string> } = {}) => {
     const text = body === undefined ? '' : JSON.stringify(body); let result!: { status: number; body: any; headers?: any };
     const response = { json: (status: number, body: unknown, headers?: Record<string, string>) => { result = { status, body, ...(headers ? { headers } : {}) }; },
@@ -195,7 +195,7 @@ test('task unseen uses latest report ID, ignores updatedAt and emits tasks frame
   await f.call('POST', `/api/tasks/${task.id}/seen`, { report: second });
   await f.call('POST', `/api/tasks/${task.id}/seen`, { report: first });
   assert.equal((await list()).unseen, false, 'late old ack cannot undo latest seen');
-  const reopened = new Store(join(f.dir, 'pal.db'));
+  const reopened = new Store(join(f.dir, 'heya.db'));
   assert.equal(reopened.appTaskSeen(task.id), second, 'seen persists across reopening the database'); reopened.close();
   f.store.setAgentTaskStatus(task.id, 'running', NOW + 5); assert.equal((await list()).unseen, false);
   assert.equal((await f.call('POST', '/api/tasks/999/seen', { report: first })).status, 404);
@@ -213,7 +213,7 @@ test('task pin is shared by every device, survives reopening and emits a tasks f
   assert.equal(f.frames.length, before + 1, 'pinning again changes nothing');
   assert.equal((await list()).pinned, true);
   assert.equal((await f.call('GET', `/api/tasks/${task.id}`)).body.task.pinned, true);
-  const reopened = new Store(join(f.dir, 'pal.db'));
+  const reopened = new Store(join(f.dir, 'heya.db'));
   assert.equal(taskPinned(reopened.db, task.id), true, 'pin persists across reopening the database'); reopened.close();
   assert.equal((await f.call('PUT', `/api/tasks/${task.id}/pin`, { pinned: false })).status, 204);
   assert.equal((await list()).pinned, false);
@@ -234,7 +234,7 @@ test('later is shared by every device, emits a tasks frame only when it changes,
   assert.equal(f.frames.length, before + 1, 'marking again changes nothing');
   assert.equal((await list()).pinned, false, 'later is not a pin');
   assert.equal((await f.call('GET', `/api/tasks/${task.id}`)).body.task.later, true);
-  const reopened = new Store(join(f.dir, 'pal.db'));
+  const reopened = new Store(join(f.dir, 'heya.db'));
   assert.equal(taskLater(reopened.db, task.id), true, 'later persists across reopening the database'); reopened.close();
   f.store.setAgentTaskStatus(task.id, 'closed', NOW + 1);
   f.store.db.prepare('UPDATE agent_tasks SET closedAt=? WHERE id=?').run(NOW - 30 * 86_400_000, task.id);
@@ -301,7 +301,7 @@ test('session conversation API: local only, the recorded transcript tail as owne
     ['owner', '/goal 适配流体云'], ['note', 'Goal set: 适配流体云'], ['owner', '[Image #1] 这是什么？'],
     ['owner', '[Image #6] 这是关闭的会话吗？'], ['note', 'Agent "第 1 批" finished'], ['owner', '我发了消息']]);
   // Outside where transcripts live: never opened.
-  writeFileSync(join(f.root, 'one/transcript'), join(f.dir, 'pal.db.jsonl') + '\n');
+  writeFileSync(join(f.root, 'one/transcript'), join(f.dir, 'heya.db.jsonl') + '\n');
   assert.deepEqual((await f.call('GET', path, undefined, true, local)).body, { messages: [], unavailable: 'no-transcript' });
   writeFileSync(join(f.root, 'one/transcript'), `${dir}/../-repo/one.jsonl\n`);
   assert.equal((await f.call('GET', path, undefined, true, local)).body.unavailable, 'no-transcript');
@@ -516,10 +516,10 @@ test('session titles: a handoff opener is skipped for the rest of the line or th
     return (await f.call('GET', `/api/sessions/${ownerSessionId('mac', sid)}`)).body.title;
   };
   assert.equal(await titleOf('rest', '读交接文件 /x/handoffs/onboard-stops.md，按它实现班车 App 的到站提醒，测试、部署'), '按它实现班车 App 的到站提醒，测试、部署');
-  assert.equal(await titleOf('step', '读交接文件 /x/20261029-113456-pal.md，先核对现状，再按「做法」第 1 步把问题汇总成一条消息问我。'),
+  assert.equal(await titleOf('step', '读交接文件 /x/20261029-113456-heya.md，先核对现状，再按「做法」第 1 步把问题汇总成一条消息问我。'),
     '按「做法」第 1 步把问题汇总成一条消息问我。');
   assert.equal(await titleOf('next', opener, '好', '座位管理先做 Seats 页'), '座位管理先做 Seats 页');
-  assert.equal(await titleOf('stamp', '~/.claude/state/handoffs/20261012-162144-pal.md 读交接'), 'Handoff: pal');
+  assert.equal(await titleOf('stamp', '~/.claude/state/handoffs/20261012-162144-heya.md 读交接'), 'Handoff: heya');
   // Only the handoff so far: named after the file, until the owner says more.
   assert.equal(await titleOf('only', opener), 'Handoff: heya');
   assert.equal(await titleOf('only', opener, '把标题改好'), '把标题改好');

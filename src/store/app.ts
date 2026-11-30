@@ -12,7 +12,7 @@ import { requestProvenance, type AgentRequest } from './agent-requests.ts';
 import { taskLogical } from './agent-tasks.ts';
 import type { AgentQuestion, ApprovalOutcome, ConversationEvent, Store } from './index.ts';
 
-// pal App devices (docs/design.md「自研 App 前端」). A device signs every request
+// heya App devices (docs/design.md「自研 App 前端」). A device signs every request
 // with its key; pending until the owner confirms its fingerprint in the terminal.
 export type AppDeviceStatus = 'pending' | 'active' | 'revoked';
 export type AppDevice = { id: string; name: string; publicKey: string; fingerprint: string; status: AppDeviceStatus; pairingId: number | null; createdAt: number; lastUsedAt: number | null; revokedAt: number | null };
@@ -29,7 +29,7 @@ function eventRow(row: Record<string, unknown>): ConversationEvent {
 const deviceRow = (row: Record<string, unknown> | undefined): AppDevice | undefined => row && { ...row } as AppDevice;
 // The App's side of the store: pairing and devices, what it saw, its conversation events, and the
 // approvals and questions it shows, as Store's methods of the same names.
-// A one-time pairing code (only its hash) for `pal app pair`; returns the pairing row ID.
+// A one-time pairing code (only its hash) for `heya app pair`; returns the pairing row ID.
 export function createAppPairing(store: Store, codeHash: string, expiresAt: number, now = Date.now()): number {
   if (!/^[a-f0-9]{64}$/.test(codeHash)) throw new Error('Invalid app pairing code hash');
   return Number(store.prepare('INSERT INTO app_pairings(codeHash,expiresAt,createdAt) VALUES (?,?,?)').run(codeHash, expiresAt, now).lastInsertRowid);
@@ -92,7 +92,7 @@ export function appDigestReports(store: Store, since: number, until: number): st
   return titles;
 }
 export function latestAppTaskReport(store: Store, taskId: number): string | null {
-  // The display timeline is capped at 50; owner/pal messages must not hide an older report.
+  // The display timeline is capped at 50; owner/heya messages must not hide an older report.
   const requests = store.prepare("SELECT * FROM agent_requests WHERE logical='main' AND replyTo=? AND requestId NOT IN (SELECT requestId FROM task_undo_hidden) ORDER BY createdAt DESC,rowid DESC").iterate(taskLogical(taskId));
   for (const row of requests) {
     const request = row as AgentRequest;

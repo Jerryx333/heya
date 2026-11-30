@@ -13,19 +13,19 @@ import type { ComputerStatus, Reading } from '../src/computers/types.ts';
 
 // A (where the owner starts tasks, keeps the ledger) and B (where one runs), wired inbox to inbox and ledger to ledger.
 function pair(t: TestContext) {
-  const dirs = [mkdtempSync(join(tmpdir(), 'pal-led-a-')), mkdtempSync(join(tmpdir(), 'pal-led-b-'))];
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = dirs[0];
-  const [a, b] = dirs.map(dir => new Store(join(dir, 'pal.db'))) as [Store, Store];
+  const dirs = [mkdtempSync(join(tmpdir(), 'heya-led-a-')), mkdtempSync(join(tmpdir(), 'heya-led-b-'))];
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = dirs[0];
+  const [a, b] = dirs.map(dir => new Store(join(dir, 'heya.db'))) as [Store, Store];
   for (const store of [a, b]) store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { a.close(); b.close(); for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   let now = 1_000;
   const ran: { task: number; cause: string | null; call: LedgerOp }[] = [];
   const base = { now: () => now, kinds: ['claude'], log: () => {}, outlet: () => 'app', policy: () => buildGuard({}, [], 60_000) };
   let ha: Handoff, hb: Handoff;
-  ha = new Handoff({ ...base, store: a, palHome: dirs[0]!, taskDir: () => join(dirs[0]!, 'tasks'), poke: () => {}, taskAction: async () => {},
+  ha = new Handoff({ ...base, store: a, heyaHome: dirs[0]!, taskDir: () => join(dirs[0]!, 'tasks'), poke: () => {}, taskAction: async () => {},
     send: async (_peer, envelopes) => (hb.inbox('A', { envelopes }).body as { stored: string[] }).stored });
-  hb = new Handoff({ ...base, store: b, palHome: dirs[1]!, taskDir: () => join(dirs[1]!, 'tasks'), poke: () => {}, taskAction: async () => {},
+  hb = new Handoff({ ...base, store: b, heyaHome: dirs[1]!, taskDir: () => join(dirs[1]!, 'tasks'), poke: () => {}, taskAction: async () => {},
     send: async (_peer, envelopes) => (ha.inbox('B', { envelopes }).body as { stored: string[] }).stored });
   b.taskReportRelays.add(hb.relay.bind(hb));
   const desk = new LedgerDesk({ store: a, now: () => now, run: async (task, cause, call) => { ran.push({ task, cause, call });
@@ -172,7 +172,7 @@ test('a task that started another hears once how it ended, wherever it runs', as
   p.a.setAgentTaskStatus(other.id, 'closed', 4_000);
   assert.equal(queued().length, 2);
   assert.match(queued()[1]!.content, /结果不明/);
-  // a report as it really comes, wrapped by pal (header, end marker last), still counts its 「收工」.
+  // a report as it really comes, wrapped by heya (header, end marker last), still counts its 「收工」.
   const wrapped = p.a.createAgentTask({ title: '报本机名', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app', parent: parent.id }, () => '报本机名', 1_000);
   p.a.prepare("UPDATE agent_requests SET status='sent' WHERE requestId=?").run(`task:${wrapped.id}:1`);
   const body = '本机名是 example-mac-a。\n\n念：测试单报了本机名，不用管。\n\n收工';
@@ -180,7 +180,7 @@ test('a task that started another hears once how it ended, wherever it runs', as
   assert.equal(queued().length, 3);
   assert.match(queued()[2]!.content, /#\d+「报本机名」已收工/);
   assert.match(queued()[2]!.content, /本机名是 example-mac-a/);
-  assert.doesNotMatch(queued()[2]!.content, /报告结束|本条由后台任务/, 'pal\'s wrapping is not passed on');
+  assert.doesNotMatch(queued()[2]!.content, /报告结束|本条由后台任务/, 'heya\'s wrapping is not passed on');
   // One that still asks the owner something has not ended: no 收工 note, its question goes up instead.
   const asking = p.a.createAgentTask({ title: '发布', cwd: '/tmp', kind: 'claude', model: null, effort: null, outlet: 'app', parent: parent.id }, () => '发布', 1_000);
   p.a.prepare("UPDATE agent_requests SET status='sent' WHERE requestId=?").run(`task:${asking.id}:1`);
@@ -236,15 +236,15 @@ test('work that is this computer\'s own stays; a child goes where its parent run
 test('the hook server sends a hosted task\'s starts, words and schedules to its ledger; close stays the main session\'s', async t => {
   const { AgentHookServer } = await import('../src/agent/hook-server.ts');
   const { generateAgentToken, hashAgentToken } = await import('../src/agent/token.ts');
-  const dir = mkdtempSync(join(tmpdir(), 'pal-led-hook-'));
-  const store = new Store(join(dir, 'pal.db'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-led-hook-'));
+  const store = new Store(join(dir, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
-  new Handoff({ store, palHome: dir, now: () => 1_000, kinds: ['claude'], log: () => {}, outlet: () => 'app', taskDir: () => dir, poke: () => {}, taskAction: async () => {}, send: async () => [] });
+  new Handoff({ store, heyaHome: dir, now: () => 1_000, kinds: ['claude'], log: () => {}, outlet: () => 'app', taskDir: () => dir, poke: () => {}, taskAction: async () => {}, send: async () => [] });
   const hosted = store.createAgentTask({ title: '确认配置', cwd: join(dir, 'x'), kind: 'claude', model: null, effort: null, outlet: 'app', via: 'peer' }, () => '确认', 1_000);
   store.prepare('INSERT INTO computer_hosted(task,origin,originTask,epoch,at) VALUES (?,?,?,?,?)').run(hosted.id, 'A', 869, 0, 1_000);
   const token = generateAgentToken();
-  store.createAgentSession({ logical: `task:${hosted.id}`, kind: 'claude', agentName: 'pal-task-x', cwd: dir, tokenHash: hashAgentToken(token) });
+  store.createAgentSession({ logical: `task:${hosted.id}`, kind: 'claude', agentName: 'heya-task-x', cwd: dir, tokenHash: hashAgentToken(token) });
   const calls: [number, LedgerOp][] = [];
   const server = new AgentHookServer({ store, ownerUserId: 'owner', guard: buildGuard({}, [], 60_000), now: () => 1_000, log() {}, destination: () => 'app',
     tasks: { defaultCwd: dir, kinds: ['claude'], poke() {} },
@@ -283,7 +283,7 @@ test('review: only the owner\'s latest words carry a call, and not for a closed 
 test('review: a crash between the work and its answer never does the work twice', async t => {
   const p = pair(t);
   const { task } = await awayTask(p);
-  // The pal stopped after claiming the call: the claim is all that is left.
+  // The heya stopped after claiming the call: the claim is all that is left.
   p.a.prepare(`CREATE TABLE IF NOT EXISTS computer_ledger (peer TEXT NOT NULL, idem TEXT NOT NULL, at INTEGER NOT NULL, reply TEXT NOT NULL, PRIMARY KEY(peer, idem))`).run();
   p.a.prepare('INSERT INTO computer_ledger(peer,idem,at,reply) VALUES (?,?,?,?)').run('B', 'crashed-send-1', 900, '"claimed"');
   const send: LedgerCall = { idem: 'crashed-send-1', task: task.id, epoch: 0, cause: `task:${task.id}:1`, call: { op: 'task.send', payload: { id: 3, text: 'x' } } };
@@ -316,8 +316,8 @@ test('review: the note of a late answer is not lost to a crash before it', async
 
 // only naming this computer (or its disk) keeps a task here; what the work is about does not.
 test('only naming this computer keeps a task here, not words of what it does', () => {
-  for (const title of ['检查这台的服务', '本机重启一下 pal', '看看 example-mac-a 的日志']) assert.ok(needsOf({ title, agents: [], home: 'local', homeName: 'example-mac-a' }).stays, title);
-  for (const title of ['部署 pal 服务', '合入后部署', '重启网站的服务', '上线验收：报在哪台电脑', '网站上线前检查', '换版后看看'])
+  for (const title of ['检查这台的服务', '本机重启一下 heya', '看看 example-mac-a 的日志']) assert.ok(needsOf({ title, agents: [], home: 'local', homeName: 'example-mac-a' }).stays, title);
+  for (const title of ['部署 heya 服务', '合入后部署', '重启网站的服务', '上线验收：报在哪台电脑', '网站上线前检查', '换版后看看'])
     assert.equal(needsOf({ title, agents: [], home: 'local', homeName: 'example-mac-a' }).stays, undefined, title);
 });
 

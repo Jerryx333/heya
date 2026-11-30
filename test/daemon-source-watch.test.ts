@@ -72,12 +72,12 @@ test('版本目录监视稳定链接，换链后登记空闲重启', async t => 
   const { join } = await import('node:path');
   const { tmpdir } = await import('node:os');
   const { execFileSync } = await import('node:child_process');
-  const home = mkdtempSync(join(tmpdir(), 'pal-source-release-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-source-release-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const a = 'a'.repeat(40), b = 'b'.repeat(40), live = join(home, 'pal-live');
+  const a = 'a'.repeat(40), b = 'b'.repeat(40), live = join(home, 'heya-live');
   for (const sha of [a, b]) {
     mkdirSync(join(home, sha));
-    writeFileSync(join(home, sha, '.pal-release.json'), JSON.stringify({
+    writeFileSync(join(home, sha, '.heya-release.json'), JSON.stringify({
       version: 1, commit: sha, liveLink: live, digest: 'sha256:' + sha + '0'.repeat(24), createdAt: new Date().toISOString(), node: process.version, files: 1,
     }));
   }
@@ -89,16 +89,16 @@ test('版本目录监视稳定链接，换链后登记空闲重启', async t => 
     import assert from 'node:assert/strict';
     import { unlinkSync, symlinkSync } from 'node:fs';
     import { DatabaseSync } from 'node:sqlite';
-    import { watchSource, captureSourceCommit } from './pal-live/src/daemon/source-watch.ts';
-    import { openRestartRequests } from './pal-live/src/store/restart-requests.ts';
+    import { watchSource, captureSourceCommit } from './heya-live/src/daemon/source-watch.ts';
+    import { openRestartRequests } from './heya-live/src/store/restart-requests.ts';
     const db = new DatabaseSync(':memory:');
     assert.equal(await captureSourceCommit(), '${a}');
     let tick;
     await watchSource({ db, now: () => 123, every: fn => { tick = fn; return { unref() {} }; } });
     tick();
     assert.equal(openRestartRequests(db).length, 0);
-    unlinkSync('pal-live'); symlinkSync('${b}', 'pal-live');
+    unlinkSync('heya-live'); symlinkSync('${b}', 'heya-live');
     tick(); tick();
     assert.equal(openRestartRequests(db)[0].who, '代码更新');
-  `], { cwd: home, env: { ...process.env, HOME: home, PAL_HOME: join(home, '.pal') } });
+  `], { cwd: home, env: { ...process.env, HOME: home, HEYA_HOME: join(home, '.heya') } });
 });

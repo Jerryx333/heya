@@ -43,7 +43,7 @@ func TestActivationRejectsWindowsPathEscapes(t *testing.T) {
 func TestLocateKeepsActiveDuringPendingTrial(t *testing.T) {
 	root := t.TempDir()
 	active := filepath.Join(root, "versions", "active")
-	bin := filepath.Join(active, "engine", "pal", "bin")
+	bin := filepath.Join(active, "engine", "heya", "bin")
 	if err := os.MkdirAll(bin, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestLocateKeepsActiveDuringPendingTrial(t *testing.T) {
 		filepath.Join(root, "active.json"):          `{"active":"active","previous":null,"pending":"missing","generation":13,"testing":true}`,
 		filepath.Join(active, "release.json"):       "{}",
 		filepath.Join(active, "engine", "node.exe"): "",
-		filepath.Join(bin, "pal-bootstrap.mjs"):     "",
+		filepath.Join(bin, "heya-bootstrap.mjs"):     "",
 	} {
 		if err := os.WriteFile(name, []byte(data), 0600); err != nil {
 			t.Fatal(err)
@@ -66,14 +66,14 @@ func TestLocateKeepsActiveDuringPendingTrial(t *testing.T) {
 func TestLocateRejectsRedirectedVersionAndMissingRelease(t *testing.T) {
 	root := t.TempDir()
 	version := filepath.Join(root, "versions", "1.2.3-beta.1")
-	bin := filepath.Join(version, "engine", "pal", "bin")
+	bin := filepath.Join(version, "engine", "heya", "bin")
 	if err := os.MkdirAll(bin, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	files := map[string]string{
 		filepath.Join(root, "active.json"):           activeJSON,
 		filepath.Join(version, "engine", "node.exe"): "",
-		filepath.Join(bin, "pal-bootstrap.mjs"):      "",
+		filepath.Join(bin, "heya-bootstrap.mjs"):      "",
 	}
 	for name, content := range files {
 		if err := os.WriteFile(name, []byte(content), 0o600); err != nil {
@@ -97,7 +97,7 @@ func TestLocateRejectsRedirectedVersionAndMissingRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	found, err := locate(root, check)
-	if err != nil || found.Bootstrap != filepath.Join(bin, "pal-bootstrap.mjs") {
+	if err != nil || found.Bootstrap != filepath.Join(bin, "heya-bootstrap.mjs") {
 		t.Fatalf("locate = %+v, %v", found, err)
 	}
 	if _, err := locate(root, func(path string, dir bool) error {

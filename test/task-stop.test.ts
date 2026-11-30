@@ -32,15 +32,15 @@ const seats: SeatTable = {
 const accounts: AccountTable = { relay: { kind: 'api', label: '中转站', agent: 'claude', baseUrl: 'https://relay.example.com', apiKeyCommand: ['/bin/cat', '/x/key'] } } as AccountTable;
 
 function fixture(t: TestContext, backups: string[] = ['codex', 'metered']) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-task-stop-')));
-  const previousHome = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-task-stop-')));
+  const previousHome = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   let clock = 10 * HOUR, serial = 0, probe: 'ok' | 'quota' | 'auth' = 'quota';
   const tokens = new Map<number, string>(), logs: string[] = [];
   const prompts: { agent: string; text: string }[] = [];
   const start = (logical: string, seat: string | null, kind: 'claude' | 'codex') => {
     const token = generateAgentToken();
-    const row = store.createAgentSession({ logical, seat, kind, agentName: `pal-${logical.replace(':', '-')}-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, clock);
+    const row = store.createAgentSession({ logical, seat, kind, agentName: `heya-${logical.replace(':', '-')}-${++serial}`, cwd: home, tokenHash: hashAgentToken(token) }, clock);
     store.updateAgentSessionIds(row.id, { sessionId: `session-${serial}`, paneId: 'pane', workspaceId: `ws-${serial}` });
     store.setAgentSessionStatus(row.id, 'active', clock);
     tokens.set(row.id, token);
@@ -64,7 +64,7 @@ function fixture(t: TestContext, backups: string[] = ['codex', 'metered']) {
       async restart() { return true; },
     } });
   t.after(async () => { router.close(); await router.drain(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
+    if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
   const spool = join(home, 'agent', 'spool');
   const hook = (logical: string, event: string, payload: Record<string, unknown>) => {
     const session = store.currentAgentSession(logical)!;
@@ -97,7 +97,7 @@ function fixture(t: TestContext, backups: string[] = ['codex', 'metered']) {
     assert.ok(store.answerQuestion(q.id, 0, clock, 'app', () => typeof choice === 'number' ? { selected: [choice], done: true } : { selected: [], done: true, text: choice }));
   };
   const statuses = (id: number) => store.db.prepare('SELECT status FROM agent_requests WHERE logical=? ORDER BY createdAt').all(taskLogical(id)).map(row => String(row.status));
-  const sentTo = (id: number) => prompts.filter(p => p.agent.startsWith(`pal-task-${id}-`)).map(p => withoutMarker(p.text));
+  const sentTo = (id: number) => prompts.filter(p => p.agent.startsWith(`heya-task-${id}-`)).map(p => withoutMarker(p.text));
   return { store, router, hook, confirm, transcript, task, pump, question, answer, statuses, sentTo, logs, prompts,
     advance: (ms: number) => { clock += ms; }, now: () => clock, setProbe: (value: typeof probe) => { probe = value; } };
 }
@@ -264,8 +264,8 @@ test('an API key out of balance stops even before acting, with no "once back" (n
 });
 
 test('a Codex task that lost its sign-in stops (from its rollout): the card offers another model or "signed in, continue"', t => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-task-stop-codex-')));
-  const store = new Store(join(home, 'pal.db'));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-task-stop-codex-')));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const now = 10 * HOUR;
   const task = store.createAgentTask({ seat: 'codex', title: 'x', cwd: home, kind: 'codex', model: 'gpt-6.1-sol', effort: 'low', outlet: `channel:${HOME}` }, id => taskPrompt(id, '做 x'), now);
@@ -440,7 +440,7 @@ test('a stopped task notes the fault on the seat its turn ran on', t => {
   t.after(() => store.close());
   const task = store.createAgentTask({ title: 'x', cwd: '/nonexistent', kind: 'codex', seat: 'a', model: null, effort: null, outlet: 'channel:x' }, () => '旧操作', 1000);
   const logical = taskLogical(task.id);
-  const session = store.createAgentSession({ logical, seat: 'a', kind: 'codex', agentName: 'pal-task-a', cwd: '/tmp', tokenHash: hashAgentToken('fake-stop-seat') });
+  const session = store.createAgentSession({ logical, seat: 'a', kind: 'codex', agentName: 'heya-task-a', cwd: '/tmp', tokenHash: hashAgentToken('fake-stop-seat') });
   const ids = store.queuedAgentRequests(logical).map(request => request.requestId);
   store.transitionAgentRequests(ids, 'sending', { batchId: 'b1', sessionRow: session.id }, 1000);
   store.transitionAgentRequests(ids, 'sent', undefined, 1000);

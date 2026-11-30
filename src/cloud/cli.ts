@@ -1,8 +1,8 @@
-// pal app cloud … (heya-relay docs/design/cloud-account.md §1.1, §1.5):
-//   join <code> --trust <key> [--api <url>]…  Heya Mac brings this pal into its account (prints JSON);
+// heya app cloud … (heya-relay docs/design/cloud-account.md §1.1, §1.5):
+//   join <code> --trust <key> [--api <url>]…  Heya Mac brings this heya into its account (prints JSON);
 //                                            several --api give the nodes in order, the first takes the claim
 //                                            (its enrolment code lives on that node alone)
-//   login [--api <url>]                      sign this pal in from the terminal: a code to type in Heya
+//   login [--api <url>]                      sign this heya in from the terminal: a code to type in Heya
 //   status [--json] | allow <device> | remove <device> | leave   (allow/remove: a device that joined)
 // The daemon picks cloud.json up by itself (no restart).
 import { existsSync, readSync, unlinkSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { Store } from '../store/index.ts';
 import { devicePublic, hostPublic, newKeys, readCloudIdentity, signWith, writeCloudIdentity, type CloudIdentity, type CloudNode } from './identity.ts';
 import { joinedCloudDevices, markCloudDeviceNoticed, switchRosterAuthorization } from './roster.ts';
 
-// Built-in nodes (design §5). pal dials all of them; the CLI asks the first
+// Built-in nodes (design §5). heya dials all of them; the CLI asks the first
 // that answers, so either node being down leaves the other.
 function configuredNodes(): CloudNode[] {
   return (process.env.HEYA_CLOUD_NODES ?? '').split(',').filter(Boolean).map(entry => {
@@ -25,10 +25,10 @@ function configuredNodes(): CloudNode[] {
   });
 }
 
-export const CLOUD_USAGE = `pal app cloud join <入网码> --trust <Heya Mac 公钥> [--api <节点地址>]…
-pal app cloud login [--api <节点地址>]…
-pal app cloud status [--json] | allow <设备> | remove <设备> | leave
-pal app cloud invite [--days <天数>] [备注…] | invites | disable <账号> | enable <账号>（管理员）`;
+export const CLOUD_USAGE = `heya app cloud join <入网码> --trust <Heya Mac 公钥> [--api <节点地址>]…
+heya app cloud login [--api <节点地址>]…
+heya app cloud status [--json] | allow <设备> | remove <设备> | leave
+heya app cloud invite [--days <天数>] [备注…] | invites | disable <账号> | enable <账号>（管理员）`;
 
 type Fetch = typeof fetch;
 
@@ -124,7 +124,7 @@ async function runCloudCommand(home: string, rest: string[], fetcher: Fetch, win
     if (replacement && (current?.device !== replacement || !account || !/^u_[A-Za-z0-9_-]{22}$/.test(account))) {
       console.error('这台电脑的账号状态已变化，请重试'); return 1;
     }
-    if (current && !current.revoked && !replacement) { console.error(`这台 pal 已经在云账号 ${current.account} 里；要换账号先 pal app cloud leave`); return 1; }
+    if (current && !current.revoked && !replacement) { console.error(`这台 heya 已经在云账号 ${current.account} 里；要换账号先 heya app cloud leave`); return 1; }
     let nodes: CloudNode[];
     try { nodes = nodesFor(flags(args, '--api')); } catch (error) { console.error(String((error as Error).message)); return 1; }
     if (nodes.length === 0) { console.error('云连接未配置，请设置 HEYA_CLOUD_NODES 或传入 --api'); return 1; }
@@ -174,7 +174,7 @@ async function runCloudCommand(home: string, rest: string[], fetcher: Fetch, win
     if (switching) identity.replaceRosterAccess = true;
     if (pendingPath && (!pending || pending.device === replacement)) writeCloudIdentity(pendingPath, identity);
     if (switching) {
-      const store = new Store(join(home, 'pal.db'));
+      const store = new Store(join(home, 'heya.db'));
       try { switchRosterAuthorization(store, identity.device, () => existing(path)?.device === replacement, () => writeCloudIdentity(path, identity)); }
       finally { store.close(); }
     } else writeCloudIdentity(path, identity);
@@ -188,7 +188,7 @@ async function runCloudCommand(home: string, rest: string[], fetcher: Fetch, win
   }
   const identity = existing(path);
   if (!identity && sub === 'status' && args.length === 1 && args[0] === '--json') { console.log(JSON.stringify({ joined: false })); return 0; }
-  if (!identity) { console.error('这台 pal 没加入云账号'); return 1; }
+  if (!identity) { console.error('这台 heya 没加入云账号'); return 1; }
   if (sub === 'status' && args.length === 1 && args[0] === '--json') {
     console.log(JSON.stringify({ joined: true, account: identity.account, device: identity.device, revoked: identity.revoked === true, nodes: identity.nodes.map(n => n.id) }));
     return 0;
@@ -196,15 +196,15 @@ async function runCloudCommand(home: string, rest: string[], fetcher: Fetch, win
   if (sub === 'status' && !args.length) {
     console.log(`云账号 ${identity.account}，这台 ${identity.device}${identity.revoked ? '（已被移出账号）' : ''}`);
     console.log(`节点：${identity.nodes.map(n => `${n.id} ${n.api}`).join('，')}`);
-    const store = new Store(join(home, 'pal.db'));
+    const store = new Store(join(home, 'heya.db'));
     try {
-      for (const d of joinedCloudDevices(store)) console.log(`新加入账号：${d.id}「${d.name}」（不是你的就 pal app cloud remove ${d.id}）`);
+      for (const d of joinedCloudDevices(store)) console.log(`新加入账号：${d.id}「${d.name}」（不是你的就 heya app cloud remove ${d.id}）`);
     } finally { store.close(); }
     return 0;
   }
   // A device that joined the account: keep it (just told), or remove it from this Mac.
   if ((sub === 'allow' || sub === 'remove') && args.length === 1) {
-    const store = new Store(join(home, 'pal.db'));
+    const store = new Store(join(home, 'heya.db'));
     try {
       const joined = joinedCloudDevices(store).filter(d => d.id === args[0] || d.name === args[0]);
       if (joined.length !== 1) { console.error(joined.length ? '有重名，用设备 ID' : '没有这台新加入的设备'); return 1; }

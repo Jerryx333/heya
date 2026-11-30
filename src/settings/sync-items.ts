@@ -284,7 +284,7 @@ function skillNames(env: SyncEnv): string[] {
   return [...new Set([...names, ...switchedOff(skills)])].filter(name => SKILL.test(name)).sort();
 }
 
-// The Mac's own preferences (~/.config/heya, written by Heya itself or `pal app`): a file's text, or null for none.
+// The Mac's own preferences (~/.config/heya, written by Heya itself or `heya app`): a file's text, or null for none.
 function macItems(): SyncItem[] {
   const text = (name: string): string | null => { try { return readFileSync(join(macDir(), name), 'utf8').trim(); } catch { return null; } };
   const file = (key: string, name: string, valid: (value: string) => boolean): SyncItem => ({

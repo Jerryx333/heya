@@ -15,19 +15,19 @@ export type AiwCommand =
   | { kind: 'flow' }
   | { kind: 'invalid'; reason: string }
   | { kind: 'dispatch'; seat: string; positional: string[]; flags: Set<string>; attach: string[]; chain?: string[] };
-// A seat is an aiw row (`agent-<hash>`, an alias) or a pal pick key such as
+// A seat is an aiw row (`agent-<hash>`, an alias) or a heya pick key such as
 // `claude-code/claude:claude-opus-5-5@high` or `claude-code/main:%40default`.
 // Admission maps a pick key to its aiw row; this only keeps shell syntax out of the name.
 export const SEAT_NAME = /^[A-Za-z0-9][A-Za-z0-9._/:@%-]{0,199}$/;
 const invalid = (reason: string): AiwCommand => ({ kind: 'invalid', reason: `${reason}；这条没有执行` });
 export function classifyAiw(argv: readonly string[]): AiwCommand | undefined {
-  // pal-aiw takes inline prompt text, not a prompt file. Keep that distinction:
+  // heya-aiw takes inline prompt text, not a prompt file. Keep that distinction:
   // discover the receiver, but never mistake the text for a verified work order.
-  if (argv[0] === 'pal-aiw') return argv.length === 4
+  if (argv[0] === 'heya-aiw') return argv.length === 4
     ? { kind: 'dispatch', seat: argv[1]!, positional: [argv[1]!, argv[2]!, ''], flags: new Set(), attach: [] }
-    : invalid('pal-aiw 参数无效');
+    : invalid('heya-aiw 参数无效');
   if (argv[0] !== 'aiw') return;
-  if (argv.includes('--dynamic-arguments')) return invalid('派单要直接写出座位名，pal 判断不了这条命令派给谁');
+  if (argv.includes('--dynamic-arguments')) return invalid('派单要直接写出座位名，heya 判断不了这条命令派给谁');
   const sub = argv[1] ?? 'help';
   if (sub === 'doctor' && !(argv.length === 2 || argv.length === 3 && argv[2] === '--fingerprint')) return invalid('doctor 只接受空参数或 --fingerprint');
   if (sub === 'enable') return invalid('恢复停用会撤掉保护，不能从派单入口执行');

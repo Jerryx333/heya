@@ -21,12 +21,12 @@ test('Mac shortcut aliases, modifiers, duplicates, and whole-file fallback', () 
   assert.deepEqual(validShortcuts({ newTask: 'Meta+n', globalOpenHeya: 'option+A' }), {}, 'only changed entries persist');
 });
 
-test('pal app shortcut lists, writes, rejects without writes, and resets through the real CLI entry', t => {
+test('heya app shortcut lists, writes, rejects without writes, and resets through the real CLI entry', t => {
   const dir = mkdtempSync(join(tmpdir(), 'heya-shortcut-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const config = join(dir, 'heya'), file = join(config, 'shortcuts.json');
   const cli = (...args: string[]) => spawnSync(process.execPath, ['src/cli.ts', 'app', 'shortcut', ...args], {
-    encoding: 'utf8', env: { ...process.env, HEYA_CONFIG_DIR: config, PAL_HOME: join(dir, 'pal') }, timeout: 30_000,
+    encoding: 'utf8', env: { ...process.env, HEYA_CONFIG_DIR: config, HEYA_HOME: join(dir, 'heya') }, timeout: 30_000,
   });
   let result = cli('list');
   assert.equal(result.status, 0, result.stderr);

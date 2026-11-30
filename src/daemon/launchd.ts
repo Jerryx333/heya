@@ -22,12 +22,12 @@ export function stableNode(executable: string): string {
   catch { return executable; }
 }
 
-// The launchd job running the daemon whose pid this PAL_HOME's pal.db records: ai.pal.daemon, or on
-// the other Mac the one taking tasks from this one (ai.pal.peer-daemon) or the standby that took over
-// (ai.pal.standby-daemon), each with its own PAL_HOME. Matched by pid, not by paths in the job's
+// The launchd job running the daemon whose pid this HEYA_HOME's heya.db records: ai.heya.daemon, or on
+// the other Mac the one taking tasks from this one (ai.heya.peer-daemon) or the standby that took over
+// (ai.heya.standby-daemon), each with its own HEYA_HOME. Matched by pid, not by paths in the job's
 // environment (inherited ones, links, two jobs alike). `print(label)` is `launchctl print gui/<uid>/<label>`,
-// null when there is no such job. None running that pid: ai.pal.daemon, whose check then refuses.
-export const DAEMON_JOBS = ['ai.pal.daemon', 'ai.pal.peer-daemon', 'ai.pal.standby-daemon'] as const;
+// null when there is no such job. None running that pid: ai.heya.daemon, whose check then refuses.
+export const DAEMON_JOBS = ['ai.heya.daemon', 'ai.heya.peer-daemon', 'ai.heya.standby-daemon'] as const;
 export function launchdJobPid(print: string | null): number | null {
   const pid = print === null ? null : /^\s*pid = (\d+)$/m.exec(print);
   return pid ? Number(pid[1]) : null;
@@ -37,7 +37,7 @@ export function daemonJobFor(dbPid: string | null, print: (label: string) => str
   return DAEMON_JOBS[0];
 }
 
-// Heya for friends runs pal from the Node in its App (Heya.app/Contents/Resources/engine/node,
+// Heya for friends runs heya from the Node in its App (Heya.app/Contents/Resources/engine/node,
 // scripts/engine.ts). Its LaunchAgents name the App (AssociatedBundleIdentifiers), so that
 // macOS shows "Heya" for them in Login Items and the background notification instead of
 // "node" and "env". macOS takes the name only from an App signed by the program's team, so
@@ -81,10 +81,10 @@ export function associateAgents(files: string[], app: string | undefined): strin
   return changed;
 }
 
-/** The daemon's and herdr-core's LaunchAgents of this user, when this pal runs from Heya's engine. */
+/** The daemon's and herdr-core's LaunchAgents of this user, when this heya runs from Heya's engine. */
 export function associateOwnAgents(dir = join(homedir(), 'Library', 'LaunchAgents')): void {
   if (isWindows) { console.error(manualDaemon); return; }
-  for (const file of associateAgents([join(dir, 'ai.pal.daemon.plist'), join(dir, 'ai.pal.hc.plist')], heyaApp())) console.log(`launchd: ${file} names Heya now`);
+  for (const file of associateAgents([join(dir, 'ai.heya.daemon.plist'), join(dir, 'ai.heya.hc.plist')], heyaApp())) console.log(`launchd: ${file} names Heya now`);
 }
 
 /** Render only: no filesystem changes or launchctl calls. */
@@ -94,7 +94,7 @@ export function renderLaunchAgent(
   cli = join(renderCheckout(), 'src', 'cli.ts'),
   path = DEFAULT_LAUNCHD_PATH,
 ): string {
-  return renderPalAgent('ai.pal.daemon', 'daemon', logPaths(home), home, executable, cli, path);
+  return renderHeyaAgent('ai.heya.daemon', 'daemon', logPaths(home), home, executable, cli, path);
 }
 
 /** Render only. The relay service (docs/design/relay-service.md): the same node and checkout as the daemon. */
@@ -104,7 +104,7 @@ export function renderRelayAgent(
   cli = join(renderCheckout(), 'src', 'cli.ts'),
   path = DEFAULT_LAUNCHD_PATH,
 ): string {
-  return renderPalAgent('ai.pal.relay', 'relay', relayLogPaths(home), home, executable, cli, path);
+  return renderHeyaAgent('ai.heya.relay', 'relay', relayLogPaths(home), home, executable, cli, path);
 }
 
 /** Installed only on the instance configured as the deployment coordinator. */
@@ -117,7 +117,7 @@ export function renderMergeAgent(home: string, executable: string | undefined, c
 }
 
 function renderQueueAgent(service: 'deploy' | 'merge', home: string, executable: string | undefined, cli: string, path: string) {
-  return renderPalAgent(`ai.pal.${service}`, [service, '--run-queued'], {
+  return renderHeyaAgent(`ai.heya.${service}`, [service, '--run-queued'], {
     out: join(home, `logs/${service}.out.log`), err: join(home, `logs/${service}.err.log`),
   }, home, executable ?? stableNode(process.execPath), cli, path, join(home, `${service}-queue`), service === 'merge');
 }
@@ -125,9 +125,9 @@ function renderQueueAgent(service: 'deploy' | 'merge', home: string, executable:
 export function renderWatchdogAgent(home: string, options: {
   checkout?: string; peer?: boolean; path?: string; executable?: string;
 } = {}): string {
-  const label = options.peer ? 'ai.pal.peer-watchdog' : 'ai.pal.watchdog';
-  const daemon = options.peer ? 'ai.pal.peer-daemon' : 'ai.pal.daemon';
-  const script = join(options.checkout ?? renderCheckout(), 'bin', 'pal-watchdog');
+  const label = options.peer ? 'ai.heya.peer-watchdog' : 'ai.heya.watchdog';
+  const daemon = options.peer ? 'ai.heya.peer-daemon' : 'ai.heya.daemon';
+  const script = join(options.checkout ?? renderCheckout(), 'bin', 'heya-watchdog');
   const string = (value: string) => `<string>${xml(value)}</string>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -141,16 +141,16 @@ export function renderWatchdogAgent(home: string, options: {
   <key>StandardErrorPath</key>${string(join(resolve(home), 'logs/watchdog.err.log'))}
   <key>EnvironmentVariables</key>
   <dict>
-    <key>PAL_HOME</key>${string(resolve(home))}
+    <key>HEYA_HOME</key>${string(resolve(home))}
     <key>PATH</key>${string(options.path ?? DEFAULT_LAUNCHD_PATH)}
-    <key>PAL_NODE</key>${string(options.executable ?? stableNode(process.execPath))}
+    <key>HEYA_NODE</key>${string(options.executable ?? stableNode(process.execPath))}
   </dict>
 </dict>
 </plist>
 `;
 }
 
-function renderPalAgent(label: string, command: string | string[], logs: { out: string; err: string }, home: string, executable: string, cli: string, path: string, queue?: string, nightly = false): string {
+function renderHeyaAgent(label: string, command: string | string[], logs: { out: string; err: string }, home: string, executable: string, cli: string, path: string, queue?: string, nightly = false): string {
   const absoluteHome = resolve(home);
   const string = (value: string) => `<string>${xml(value)}</string>`;
   const key = (value: string) => `<key>${xml(value)}</key>`;
@@ -172,9 +172,9 @@ function renderPalAgent(label: string, command: string | string[], logs: { out: 
   ${key('StartCalendarInterval')}<dict>${key('Hour')}<integer>3</integer>${key('Minute')}<integer>0</integer></dict>` : ''}
   ${key('EnvironmentVariables')}
   <dict>
-    ${key('PAL_HOME')}${string(absoluteHome)}
+    ${key('HEYA_HOME')}${string(absoluteHome)}
     ${key('PATH')}${string(path)}
-    ${key('NODE_COMPILE_CACHE')}${string(join(homedir(), 'Library/Caches/pal/node-compile-cache'))}
+    ${key('NODE_COMPILE_CACHE')}${string(join(homedir(), 'Library/Caches/heya/node-compile-cache'))}
   </dict>
   ${key('StandardOutPath')}${string(logs.out)}
   ${key('StandardErrorPath')}${string(logs.err)}
@@ -187,7 +187,7 @@ ${association(heyaApp(executable))}</dict>
 export type HcLaunchAgentOptions = {
   hcBin: string; session: string; path?: string;
   user?: string; homeDir?: string; shell?: string; lang?: string;
-  // The App it belongs to (heyaApp): by default the one whose engine runs this pal.
+  // The App it belongs to (heyaApp): by default the one whose engine runs this heya.
   app?: string;
 };
 
@@ -196,7 +196,7 @@ export type HcLaunchAgentOptions = {
  * listed variables. Its terminals live in holder processes and survive a core crash.
  */
 export function renderHcLaunchAgent(home: string, options: HcLaunchAgentOptions): string {
-  return renderRuntimeAgent('ai.pal.hc', hcLogPaths(home), options, [resolve(options.hcBin), 'serve'], { HC_SESSION: options.session });
+  return renderRuntimeAgent('ai.heya.hc', hcLogPaths(home), options, [resolve(options.hcBin), 'serve'], { HC_SESSION: options.session });
 }
 
 function renderRuntimeAgent(label: string, logs: { out: string; err: string }, options: Omit<HcLaunchAgentOptions, 'hcBin' | 'session'>,

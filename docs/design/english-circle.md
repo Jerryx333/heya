@@ -12,24 +12,24 @@
 隐私口径（采纳 B 的说法）：课程只存在本人电脑上，只会发给本人的 AI 和本人的手机，不进同伴服务，也不进日志和崩溃报告。同伴服务只收白名单里的几个整数和昵称。
 
 ## 形状
-- **插件不直接连云端。** 插件在正常回包里加一个 `X-Heya-Signal` 头，里面只有整数。pal 的通用转发器解析这个头，解析不了就整条丢掉；然后由 pal 用主机的云身份签名，上报给云端。出站路径上只有整数，课程内容在类型上就发不出去。
+- **插件不直接连云端。** 插件在正常回包里加一个 `X-Heya-Signal` 头，里面只有整数。heya 的通用转发器解析这个头，解析不了就整条丢掉；然后由 heya 用主机的云身份签名，上报给云端。出站路径上只有整数，课程内容在类型上就发不出去。
 - **云端加一个通用的 circle 模块，不认识「英语」。**
   - 资料（昵称、隐身）写进 ops 日志，两个节点同步。
   - 活动（正在练、今天几句、连续几天）放在每个节点的内存里，同时转发给对端。
-  - 在线＝English 页开着且最近 5 分钟有键鼠操作。英语页在前台时每 30 秒拉一次同伴列表，pal 转发时带 here=1，云端记下「在场」，90 秒没有新的就算离线。Mac 每次都带 idle=<空闲秒数>，空闲 ≥300 秒或锁屏时再带 away=1，pal 转发成 here=2。云端 here、away、input 三个时间都只往前走（合并取最大，转发乱序也一样）：here 比 away 新且在 90 秒内算在线，away 不比 here 旧且在 90 秒内算离开（变离开的那次轮询当场生效，不等旧 here 过期）；input＝收到时间减 idle，就是 seen，空闲那几分钟的轮询不推进它。读不到空闲数据就不带 idle、当有操作，不误判离开。睡眠或关掉英语页照旧不再上报，变离线。pal 后台每分钟拉的那次用 here=0（不算在场）；常驻连接、开着 Heya 别的页都不算在线。
-- **提醒由收件人自己的 pal 判断。** 每分钟拉一次同伴列表，看到某人的 active 从 0 变成 1，并且这人今天还没提醒过，就发一条。
-  - 老板的两台 Mac 是冷备，同一时间只有一个 pal 守护进程在跑（`src/daemon/standby.ts`，推断不会两台各提醒一次）。
+  - 在线＝English 页开着且最近 5 分钟有键鼠操作。英语页在前台时每 30 秒拉一次同伴列表，heya 转发时带 here=1，云端记下「在场」，90 秒没有新的就算离线。Mac 每次都带 idle=<空闲秒数>，空闲 ≥300 秒或锁屏时再带 away=1，heya 转发成 here=2。云端 here、away、input 三个时间都只往前走（合并取最大，转发乱序也一样）：here 比 away 新且在 90 秒内算在线，away 不比 here 旧且在 90 秒内算离开（变离开的那次轮询当场生效，不等旧 here 过期）；input＝收到时间减 idle，就是 seen，空闲那几分钟的轮询不推进它。读不到空闲数据就不带 idle、当有操作，不误判离开。睡眠或关掉英语页照旧不再上报，变离线。heya 后台每分钟拉的那次用 here=0（不算在场）；常驻连接、开着 Heya 别的页都不算在线。
+- **提醒由收件人自己的 heya 判断。** 每分钟拉一次同伴列表，看到某人的 active 从 0 变成 1，并且这人今天还没提醒过，就发一条。
+  - 老板的两台 Mac 是冷备，同一时间只有一个 heya 守护进程在跑（`src/daemon/standby.ts`，推断不会两台各提醒一次）。
   - 朋友在两台 Mac 上登同一个账号时可能各提醒一次。这种情况先接受，写进已知限制。
 - **朋友用的英语插件是 Node 写的，编成字节码随 dmg 一起装**（第二期）。Gema 那条流水线还是 Python，只在老板机器上跑，往同一个数据目录写文件。
 
 ## 分两期
 - **第一期，同伴功能先跑通，老板和测试账号能互相看到。**
   - 云端：加 circle。
-  - pal：加信号头解析、上报、同伴接口、收件人提醒。
+  - heya：加信号头解析、上报、同伴接口、收件人提醒。
   - Python 版 sample-language-plugin：回包里加信号头，加 completionID 去重。
   - Heya 两端：同伴栏和三项设置。
 - **第二期，朋友也能练、能建课。**
-  - pal：随包插件的起停，以及给插件用的 `ai.once`。
+  - heya：随包插件的起停，以及给插件用的 `ai.once`。
   - sample-language-plugin/node：练习、入门课、建课。
   - Heya 两端：建课页。
   - 打包：build-dist 把插件带进 dmg，firstrun 写好插件配置。
@@ -67,7 +67,7 @@ type Activity struct {
     Day     int32  // 发布者本地日期 YYYYMMDD；拿 today 时，日期不是今天就当 0 处理
     Today   int32  // 0..100000，是绝对值，不是增量
     Streak  int32  // 0..100000
-    Seq     int64  // 发布方 pal 自己持久化的递增号（采纳 B），比现有小或相等就丢掉
+    Seq     int64  // 发布方 heya 自己持久化的递增号（采纳 B），比现有小或相等就丢掉
     At      int64  // 服务端收到的时间（毫秒）
 }
 
@@ -104,7 +104,7 @@ type PeerView struct {
 部署：两个节点的 nginx 白名单都加上 `circle`，用 root 重新载入。先上云端，再发客户端。
  起转发里多了 away、input 两个字段，旧节点严格解码会拒收：只有 cn 往 intl 转发（intl 不推，cn 用宽松解码拉 intl 的快照），所以先换 intl、再换 cn。here=2 不带 idle 时不动 input；Mac 空闲超过一天按 86400 报。
 
-## pal 核心（只加通用能力，不写英语）
+## heya 核心（只加通用能力，不写英语）
 ```ts
 // src/channels/app/signal.ts
 export const SIGNAL_KEYS = ['active', 'day', 'today', 'streak'] as const;
@@ -114,7 +114,7 @@ export function parseSignal(header: string | undefined): Signal | null; // 键�
 
 // src/cloud/circle.ts
 export class CircleClient {
-  report(app: string, s: Signal): void;     // active 从 0 变 1 时马上发，其余情况合并后最多 20 秒发一次；seq 记在 $PAL_HOME/circle.json
+  report(app: string, s: Signal): void;     // active 从 0 变 1 时马上发，其余情况合并后最多 20 秒发一次；seq 记在 $HEYA_HOME/circle.json
   view(app: string, here: boolean): Promise<CircleView>; // here=true 只来自 Heya 页面的 /api/circle，不走缓存；后台提醒用 here=false，缓存 30 秒；没有云身份时回 {me:null, peers:[]}
   setProfile(p: { name?: string; hidden?: boolean }): Promise<void>;
 }
@@ -169,7 +169,7 @@ B 的这几处没采纳：
 ## 实现时要测到（验收用）
 - 抓包看上报内容：只有白名单里的整数和昵称，不能出现课程标题、句子或者哈希。
 - 隐身打开后，另一个账号再读同伴列表，看不到这个人。
-- 重启 pal 后不会补发一串提醒；关掉提醒以后不再发。
+- 重启 heya 后不会补发一串提醒；关掉提醒以后不再发。
 - 同一个 completionID 重发两次，数只加一次。
 - 跨过午夜以后，today 显示 0。
 - 建课做到一半杀掉进程，重启后能接着做完。

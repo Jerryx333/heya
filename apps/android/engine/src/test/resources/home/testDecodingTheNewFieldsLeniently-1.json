@@ -1,2 +1,2 @@
-{"tasks":[{"id":3,"title":"t","status":"running","dir":"pal","kind":"codex","seat":"codex","step":{"summary":"运行 npm test","at":1}},
+{"tasks":[{"id":3,"title":"t","status":"running","dir":"heya","kind":"codex","seat":"codex","step":{"summary":"运行 npm test","at":1}},
                       {"id":2,"title":"old","status":"closed","kind":"claude","seat":null,"step":null}]}

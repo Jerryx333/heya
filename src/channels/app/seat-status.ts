@@ -1,6 +1,6 @@
 import { localProcesses } from '../../platform/index.ts';
 // What each seat is doing, for the App's home page (docs/app-api.md「座位状态」).
-// pal's own sessions say which seats work as the main session or lead a task;
+// heya's own sessions say which seats work as the main session or lead a task;
 // aiw's state directory says which seats are dispatched to, paused or failing.
 // Only aiw's files on this Mac are read, and only a state, a count, a short
 // error label and times leave this module: never a prompt, a full path or an error text.
@@ -121,7 +121,7 @@ function readAiw(dir: string, now: number, host: string, alive: (pid: number) =>
       : task && Number.isSafeInteger(Number(task[1])) ? { kind: 'task', task: Number(task[1]) } : undefined;
     if (!logical) {
       if (!directories) {
-        try { directories = new Set(readdirSync(join(input.ownerSessions?.home ?? homedir(), '.pal', 'owner-sessions'),
+        try { directories = new Set(readdirSync(join(input.ownerSessions?.home ?? homedir(), '.heya', 'owner-sessions'),
           { withFileTypes: true }).filter(dir => dir.isDirectory()).map(dir => dir.name)); } catch { directories = new Set(); }
       }
       if (directories.has(session)) owner = { kind: 'session',

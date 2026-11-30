@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type fakePairProcess struct {
@@ -38,13 +38,13 @@ func awaitAuto(t *testing.T, s *State, predicate func(Snapshot) bool) Snapshot {
 }
 
 type loadErrorStore struct {
-	palapi.Store
+	heyaapi.Store
 	err     error
 	deletes atomic.Int32
 }
 
-func (s *loadErrorStore) Load() (palapi.Credentials, error) {
-	return palapi.Credentials{}, s.err
+func (s *loadErrorStore) Load() (heyaapi.Credentials, error) {
+	return heyaapi.Credentials{}, s.err
 }
 
 func (s *loadErrorStore) Delete() error {
@@ -55,7 +55,7 @@ func (s *loadErrorStore) Delete() error {
 func TestStartWithoutCredentialsAutoPairs(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	store := &loadErrorStore{Store: palapi.NewMemoryStore(), err: fmt.Errorf("load: %w", palapi.ErrNoCredentials)}
+	store := &loadErrorStore{Store: heyaapi.NewMemoryStore(), err: fmt.Errorf("load: %w", heyaapi.ErrNoCredentials)}
 	var calls atomic.Int32
 	s := New(Deps{Store: store, RunPairCLI: func(context.Context, string) (PairProcess, error) {
 		calls.Add(1)
@@ -71,7 +71,7 @@ func TestStartWithoutCredentialsAutoPairs(t *testing.T) {
 func TestStartUnreadableCredentialsDoesNotPairOrDelete(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	store := &loadErrorStore{Store: palapi.NewMemoryStore(), err: errors.New("keychain locked")}
+	store := &loadErrorStore{Store: heyaapi.NewMemoryStore(), err: errors.New("keychain locked")}
 	var calls atomic.Int32
 	s := New(Deps{Store: store, RunPairCLI: func(context.Context, string) (PairProcess, error) {
 		calls.Add(1)
@@ -93,19 +93,19 @@ func TestStartUnreadableCredentialsDoesNotPairOrDelete(t *testing.T) {
 func TestAutoPairKeyAndSingleFlight(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	raw := "palapp:1:" + pairingPayload(t)
+	raw := "heyaapp:1:" + pairingPayload(t)
 	p := &fakePairProcess{raw: raw, exit: make(chan error, 1)}
-	store := palapi.NewMemoryStore()
-	api := &fakeAPI{meStatus: "active", pairReply: palapi.PairResponse{DeviceID: "device"}}
+	store := heyaapi.NewMemoryStore()
+	api := &fakeAPI{meStatus: "active", pairReply: heyaapi.PairResponse{DeviceID: "device"}}
 	var keys, calls atomic.Int32
 	var cliFinger string
 	var claimedKey *ecdsa.PrivateKey
 	s := New(Deps{Store: store, DeviceName: func() string { return "mac-a" },
-		GenerateKey: func() (*ecdsa.PrivateKey, error) { keys.Add(1); return palapi.GenerateKey() },
+		GenerateKey: func() (*ecdsa.PrivateKey, error) { keys.Add(1); return heyaapi.GenerateKey() },
 	})
 	// Capture the CLI argument and the signer used by the claim API.
 	s.deps.RunPairCLI = func(_ context.Context, f string) (PairProcess, error) { calls.Add(1); cliFinger = f; return p, nil }
-	s.deps.NewClient = func(_ string, signer *palapi.Signer) (API, error) {
+	s.deps.NewClient = func(_ string, signer *heyaapi.Signer) (API, error) {
 		if signer.DeviceID == "" {
 			claimedKey = signer.Key
 		}
@@ -121,7 +121,7 @@ func TestAutoPairKeyAndSingleFlight(t *testing.T) {
 	if keys.Load() != 1 || calls.Load() != 1 {
 		t.Fatal("pairing generated multiple keys or commands")
 	}
-	finger, err := palapi.Fingerprint(&claimedKey.PublicKey)
+	finger, err := heyaapi.Fingerprint(&claimedKey.PublicKey)
 	if err != nil || finger != cliFinger {
 		t.Fatal("CLI and claim fingerprints differ")
 	}
@@ -129,11 +129,11 @@ func TestAutoPairKeyAndSingleFlight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	key, err := palapi.ParsePrivateKey(saved.PrivateKey)
+	key, err := heyaapi.ParsePrivateKey(saved.PrivateKey)
 	if err != nil {
 		t.Fatal(err)
 	}
-	savedFinger, _ := palapi.Fingerprint(&key.PublicKey)
+	savedFinger, _ := heyaapi.Fingerprint(&key.PublicKey)
 	if savedFinger != finger {
 		t.Fatal("saved key differs from claimed key")
 	}
@@ -142,25 +142,25 @@ func TestAutoPairKeyAndSingleFlight(t *testing.T) {
 }
 
 func TestAutoPairFailureDeletesPendingCredentials(t *testing.T) {
-	for _, reason := range []string{"exit status 1：未确认", "palapp:1:do-not-display"} {
+	for _, reason := range []string{"exit status 1：未确认", "heyaapp:1:do-not-display"} {
 		t.Run("failure", func(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			raw := "palapp:1:" + pairingPayload(t)
+			raw := "heyaapp:1:" + pairingPayload(t)
 			p := &fakePairProcess{raw: raw, exit: make(chan error, 1)}
-			store := palapi.NewMemoryStore()
-			api := &fakeAPI{pairReply: palapi.PairResponse{DeviceID: "device"}}
-			s := New(Deps{Store: store, NewClient: func(string, *palapi.Signer) (API, error) { return api, nil }, RunPairCLI: func(context.Context, string) (PairProcess, error) { return p, nil }, PollInterval: time.Hour})
+			store := heyaapi.NewMemoryStore()
+			api := &fakeAPI{pairReply: heyaapi.PairResponse{DeviceID: "device"}}
+			s := New(Deps{Store: store, NewClient: func(string, *heyaapi.Signer) (API, error) { return api, nil }, RunPairCLI: func(context.Context, string) (PairProcess, error) { return p, nil }, PollInterval: time.Hour})
 			if err := s.AutoPair(ctx, "mac-a"); err != nil {
 				t.Fatal("claim failed")
 			}
 			p.exit <- errors.New(reason)
 			snapshot := awaitAuto(t, s, func(x Snapshot) bool { return x.Connection == Unpaired && x.PairingError != "" })
-			if _, err := store.Load(); !errors.Is(err, palapi.ErrNoCredentials) {
+			if _, err := store.Load(); !errors.Is(err, heyaapi.ErrNoCredentials) {
 				t.Fatal("pending credentials retained")
 			}
 			text := fmt.Sprintf("%+v", snapshot)
-			if strings.Contains(text, "palapp:") || strings.Contains(text, raw) {
+			if strings.Contains(text, "heyaapp:") || strings.Contains(text, raw) {
 				t.Fatal("pairing secret leaked")
 			}
 		})
@@ -168,9 +168,9 @@ func TestAutoPairFailureDeletesPendingCredentials(t *testing.T) {
 }
 
 func TestAutoPairLaunchErrorDoesNotLeak(t *testing.T) {
-	s := New(Deps{Store: palapi.NewMemoryStore(), RunPairCLI: func(context.Context, string) (PairProcess, error) { return nil, errors.New("palapp:1:secret") }})
+	s := New(Deps{Store: heyaapi.NewMemoryStore(), RunPairCLI: func(context.Context, string) (PairProcess, error) { return nil, errors.New("heyaapp:1:secret") }})
 	err := s.AutoPair(context.Background(), "mac-a")
-	if err == nil || strings.Contains(err.Error(), "palapp:") || strings.Contains(fmt.Sprint(s.Snapshot()), "palapp:") {
+	if err == nil || strings.Contains(err.Error(), "heyaapp:") || strings.Contains(fmt.Sprint(s.Snapshot()), "heyaapp:") {
 		t.Fatal("unsafe pairing error")
 	}
 }
@@ -197,29 +197,29 @@ func (p *savedPairingProcess) Wait() error {
 	}
 }
 
-type failingSaveStore struct{ *palapi.MemoryStore }
+type failingSaveStore struct{ *heyaapi.MemoryStore }
 
-func (s failingSaveStore) Save(palapi.Credentials) error { return errors.New("injected save failure") }
+func (s failingSaveStore) Save(heyaapi.Credentials) error { return errors.New("injected save failure") }
 
 func TestAutoPairAbortsWindowsFallbackWhenSavingCredentialsFails(t *testing.T) {
-	key, err := palapi.GenerateKey()
+	key, err := heyaapi.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw := "palapp:1:" + pairingPayload(t)
-	rejected := &fakeAPI{pairErr: &palapi.Error{Status: 410, Code: "pairing-invalid"}}
-	claimed := &fakeAPI{pairReply: palapi.PairResponse{DeviceID: "fallback-device"}}
+	raw := "heyaapp:1:" + pairingPayload(t)
+	rejected := &fakeAPI{pairErr: &heyaapi.Error{Status: 410, Code: "pairing-invalid"}}
+	claimed := &fakeAPI{pairReply: heyaapi.PairResponse{DeviceID: "fallback-device"}}
 	var decisions []bool
 	var attempts int
 	s := New(Deps{
-		Store:           failingSaveStore{palapi.NewMemoryStore()},
+		Store:           failingSaveStore{heyaapi.NewMemoryStore()},
 		GenerateKey:     func() (*ecdsa.PrivateKey, error) { return key, nil },
 		CloudPairDevice: func(*ecdsa.PrivateKey) string { return "signed-in-cloud-device" },
 		RunPairCLI: func(ctx context.Context, _ string) (PairProcess, error) {
 			attempts++
 			return &savedPairingProcess{ctx: ctx, raw: raw, ack: make(chan struct{}), decisions: &decisions}, nil
 		},
-		NewClient: func(string, *palapi.Signer) (API, error) {
+		NewClient: func(string, *heyaapi.Signer) (API, error) {
 			if attempts%2 == 1 {
 				return rejected, nil
 			}

@@ -28,7 +28,7 @@ const AGREE = /^\s*(?:按你?的?建议做|按建议做|照改|照做|照这个�
 const labelsPath = (home: string) => join(home, 'agent', 'rework-labels.json');
 // 去掉转交时加的标头（「[用户直接发来]」这类单独一行）和传输记号，只留用户说的话。
 export const ownerWords = (text: string): string => text.replace(/^\[[^\]\n]{1,40}\]\n/u, '')
-  .split('\n').filter(line => !/^\s*[\[（(]?(?:pal-delivery:|下一行是传输记号)/u.test(line)).join('\n').trim();
+  .split('\n').filter(line => !/^\s*[\[（(]?(?:heya-delivery:|下一行是传输记号)/u.test(line)).join('\n').trim();
 
 export function readLabels(home: string): Map<string, ReworkLabel> {
   try {
@@ -142,10 +142,10 @@ function haiku(home: string): Classify {
     env: account && !account.disabled ? accountEnv(account) : undefined });
 }
 
-// `pal shadow rework [--days N] [--json]`：读的是普通任务里老板的话（锁定任务不读），和 `pal history task` 同一条规矩：
+// `heya shadow rework [--days N] [--json]`：读的是普通任务里老板的话（锁定任务不读），和 `heya history task` 同一条规矩：
 // 老板、私密座位上的主聊天和任务能跑，频道会话和非私密座位不能。
 export async function shadowReworkCli(args: readonly string[], home: string, token: string | undefined, options: { now?: number; classify?: Classify } = {}): Promise<string> {
-  const usage = () => new Error('shadow: 用法 pal shadow rework [--days N] [--json]');
+  const usage = () => new Error('shadow: 用法 heya shadow rework [--days N] [--json]');
   let days = 7, json = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--json') json = true;
@@ -153,7 +153,7 @@ export async function shadowReworkCli(args: readonly string[], home: string, tok
     else throw usage();
   }
   if (!Number.isSafeInteger(days) || days < 1 || days > 90) throw usage();
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const config = existsSync(join(home, 'config.json')) ? readConfig(home) : undefined;
     try { checkTaskHistoryAccess(store, token, config?.seats, config?.agent?.seat); } catch { throw new Error('shadow: 返工统计要读任务里老板的话，只有老板、主聊天和私密座位上的任务能跑'); }

@@ -30,7 +30,7 @@ export function appLocalChecks(home: string, config: AppConfig, now: number): Ch
   const policy = legacyLocalPolicy(config.legacyLocalTcp, () => {});
   let db: DatabaseSync | undefined;
   try {
-    const file = join(home, 'pal.db');
+    const file = join(home, 'heya.db');
     if (existsSync(file)) db = new DatabaseSync(file, { readOnly: true });
     const migratedSchema = !!db?.prepare("SELECT 1 FROM sqlite_master WHERE name='app_local_devices'").get();
     const state = migratedSchema ? db : undefined;

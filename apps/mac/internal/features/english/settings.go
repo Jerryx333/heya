@@ -3,7 +3,7 @@ package english
 import (
 	"encoding/json"
 	"os"
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 	"path/filepath"
 	"slices"
 )

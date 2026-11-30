@@ -4,9 +4,9 @@ import (
 	"strconv"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -23,7 +23,7 @@ func skillUseWord(value string) string {
 
 // skillUses lists what a skill uses: its program files are a fact; network and secrets are
 // the publisher's signed word for a featured skill, hints for any other.
-func skillUses(c *ui.Context, uses palapi.SkillUses, featured bool) {
+func skillUses(c *ui.Context, uses heyaapi.SkillUses, featured bool) {
 	kit.TeamText(c, locales.SkillsUsesTitle())
 	scripts := locales.SkillsUsesTextOnly()
 	if len(uses.Scripts) > 0 {

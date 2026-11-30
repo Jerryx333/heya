@@ -1,5 +1,5 @@
 import { canSend, compatibility, type Compatibility } from './compatibility.ts';
-// The owner's other computers as this pal knows them (docs/design/computers.md「模块」):
+// The owner's other computers as this heya knows them (docs/design/computers.md「模块」):
 // every host device of the cloud account but this one, from the roster the relay
 // service writes (cloud-roster.json). Each is polled for its status every 15 s over
 // /v3/peer; readings live in memory only. The X25519 key the relay lists for a
@@ -16,7 +16,7 @@ import type { ComputerId, ComputerStatus, Reading } from './types.ts';
 import { isQuiet } from './where.ts';
 
 export type Mode = 'peer' | 'ssh' | 'off';
-// $PAL_HOME/computers/settings.json; every field optional.
+// $HEYA_HOME/computers/settings.json; every field optional.
 export type ComputerSettings = { enabled?: boolean; capacity?: number; mode?: Record<string, Mode> };
 // A reading kept through failed pulls this long (as placement's STALE_MS): older says nothing of now.
 const READING_KEEP_MS = 45_000;
@@ -28,7 +28,7 @@ const PROBE_GRACE_MS = 250;
 const RECHECK_MS = 10 * 60_000;
 const OLD_SESSION_GRACE_MS = 120_000;
 // After a failed pull, try again this soon rather than at the next 15 s tick. A few times
-// only: a computer that is off, or an old pal, must not be asked twice a second all day. Counted
+// only: a computer that is off, or an old heya, must not be asked twice a second all day. Counted
 // per computer: one that was off for days must not use up the retries of one that is just slow.
 const RETRY_MS = 2_000;
 const MAX_RETRIES = 3;

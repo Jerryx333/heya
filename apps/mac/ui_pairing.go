@@ -3,12 +3,12 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
-// pairingView is the window while this Mac's Heya pairs with pal: the status
+// pairingView is the window while this Mac's Heya pairs with heya: the status
 // card the locked page uses ( 第 5 批, 统一规范版 第 12 屏), turning while
 // it pairs, else why not and the one way out.
 func (a *App) pairingView(c *ui.Context, snapshot appstate.Snapshot) {

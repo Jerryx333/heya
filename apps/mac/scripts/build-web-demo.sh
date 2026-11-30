@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Heya's website demo (decided; docs/design/web-demo.md):
-# the real App for js/wasm, its pal made up in the page.
+# the real App for js/wasm, its heya made up in the page.
 #   ENGLISH_LEARN_DIR=~/code/ai/english-learn scripts/build-web-demo.sh [<out dir>]
 # HEYA_DEMO_AUDIO: a directory of audio made before (make-audio.ts), reused
 # and filled in. HEYA_PRIVATE_WORDS: a file of words, one a line, that must
@@ -11,7 +11,7 @@ learn=${ENGLISH_LEARN_DIR:?set ENGLISH_LEARN_DIR to the english-learn checkout}
 out=${1:-build/web-demo}
 audio=${HEYA_DEMO_AUDIO:-build/web-demo-audio}
 words=${HEYA_PRIVATE_WORDS:-$HOME/.config/heya/private-words}
-node_root=${PAL_NODE_ROOT:-$(git rev-parse --path-format=absolute --git-common-dir)/..}
+node_root=${HEYA_NODE_ROOT:-$(git rev-parse --path-format=absolute --git-common-dir)/..}
 work=$(mktemp -d "${TMPDIR:-/tmp}/heya-web-demo.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
@@ -21,7 +21,7 @@ name=$(basename "$wasm").gz
 mkdir -p "$work/site"
 gzip -9 -c "$wasm" > "$work/site/$name"
 cp "$work/build/web/wasm_exec.js" "$work/build/web/icon.png" "$work/site/"
-PAL_NODE_ROOT=$node_root node web-demo/english/build.mjs "$learn" "$work/site/english-demo.js"
+HEYA_NODE_ROOT=$node_root node web-demo/english/build.mjs "$learn" "$work/site/english-demo.js"
 TMPDIR=$work nice -n 10 node web-demo/english/make-audio.ts "$learn" "$audio"
 cp -R "$audio" "$work/site/english-audio"
 bytes=$(wc -c < "$work/site/$name" | tr -d ' ')

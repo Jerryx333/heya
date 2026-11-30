@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/palcli"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/heyacli"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 type windowsSetup struct {
@@ -50,7 +50,7 @@ func (a *App) windowsPairConnected(ctx context.Context, snapshot appstate.Snapsh
 
 func (a *App) windowsSetupCLI(ctx context.Context, args ...string) (firstrun.WindowsStatus, error) {
 	a.log.Info("windows setup command", "step", args[0])
-	cmd, err := palcli.WindowsCommand(ctx, append(append([]string{"setup", "windows"}, args...), "--json")...)
+	cmd, err := heyacli.WindowsCommand(ctx, append(append([]string{"setup", "windows"}, args...), "--json")...)
 	if err != nil {
 		a.log.Error("windows setup launch", "step", args[0], "err", err)
 		return firstrun.WindowsStatus{}, locales.NewError("cloudCLILaunchFailed")
@@ -154,7 +154,7 @@ func (a *App) runWindowsSetupStep(ctx context.Context, step string, args []strin
 			}
 		}
 	case "service":
-		if err := palcli.WindowsInstallService(ctx); err != nil {
+		if err := heyacli.WindowsInstallService(ctx); err != nil {
 			a.log.Error("windows setup service", "err", err)
 			return firstrun.WindowsStatus{}, locales.NewError("windowsSetupFailed")
 		}
@@ -252,7 +252,7 @@ func (a *App) windowsAccountStep(c *ui.Context, snapshot appstate.Snapshot) {
 	}
 	if kit.PrimaryButton(c, locales.AiAddTitle()).Clicked() {
 		a.openAIAdd()
-		a.aiAdd.onAdded = func(palapi.AddedAIProvider) { a.run(func() { a.state.RefreshAgents(ctx) }) }
+		a.aiAdd.onAdded = func(heyaapi.AddedAIProvider) { a.run(func() { a.state.RefreshAgents(ctx) }) }
 	}
 	if kit.PrimaryButton(c, locales.CommonSearch()).Clicked() {
 		a.run(func() { a.state.RefreshAgents(ctx) })
@@ -275,7 +275,7 @@ func (a *App) windowsAccountStep(c *ui.Context, snapshot appstate.Snapshot) {
 					if !model.On || model.AliasOf != "" {
 						continue
 					}
-					pick := palapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID, Effort: model.DefaultEffort}
+					pick := heyaapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID, Effort: model.DefaultEffort}
 					if kit.PrimaryButton(c, account.Label+" · "+model.Label).Clicked() {
 						a.windowsSetupStep(ctx, "account", pick.Key())
 					}

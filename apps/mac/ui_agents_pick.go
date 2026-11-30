@@ -6,10 +6,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // The Agents settings' lanes pick their Agent in three steps, as New task does
@@ -25,7 +25,7 @@ import (
 // read-only: the server takes it, but the work could not be written (
 // review). A source that cannot be paired leaves the model in, and the server's
 // refusal is shown instead.
-func (a *App) agentPickChoices(page palapi.AgentsPage, lane string, snapshot appstate.Snapshot) []pickChoice {
+func (a *App) agentPickChoices(page heyaapi.AgentsPage, lane string, snapshot appstate.Snapshot) []pickChoice {
 	var choices []pickChoice
 	for _, agent := range page.Agents {
 		if lane != "main" && agent.LeadOnly {
@@ -50,7 +50,7 @@ func (a *App) agentPickChoices(page palapi.AgentsPage, lane string, snapshot app
 			if account.Cost == "metered" {
 				label += " · " + locales.AisMetered()
 			}
-			if slices.ContainsFunc(agent.Accounts, func(other palapi.AgentAccount) bool {
+			if slices.ContainsFunc(agent.Accounts, func(other heyaapi.AgentAccount) bool {
 				return other.ID != account.ID && other.Label == account.Label
 			}) {
 				label += " (" + account.ID + ")"
@@ -90,7 +90,7 @@ func (a *App) agentPickChoices(page palapi.AgentsPage, lane string, snapshot app
 // agentPickSteps is a lane's menu: the three steps, lit on the pick in use.
 // Picks used already are not offered (another account of the model still is,
 // codex-sol 评审); while busy, a pick does nothing.
-func (a *App) agentPickSteps(c *ui.Context, page palapi.AgentsPage, snapshot appstate.Snapshot, key string, current palapi.AgentPick, open *bool, used func(palapi.AgentPick) bool, busy bool, save func(palapi.AgentPick)) {
+func (a *App) agentPickSteps(c *ui.Context, page heyaapi.AgentsPage, snapshot appstate.Snapshot, key string, current heyaapi.AgentPick, open *bool, used func(heyaapi.AgentPick) bool, busy bool, save func(heyaapi.AgentPick)) {
 	if a.agentConnectPanel(c, page, snapshot, key, current, open, used, busy, save) {
 		return
 	}
@@ -127,7 +127,7 @@ func (a *App) agentPickSteps(c *ui.Context, page palapi.AgentsPage, snapshot app
 	if used != nil {
 		for i, choice := range choices {
 			agent, account, _ := strings.Cut(choice.account, "/")
-			pick := palapi.AgentPick{Agent: agent, Account: account, Model: choice.model}
+			pick := heyaapi.AgentPick{Agent: agent, Account: account, Model: choice.model}
 			if len(choice.tiers) == 0 {
 				choices[i].off = choice.off || used(pick)
 				continue
@@ -158,7 +158,7 @@ func (a *App) agentPickSteps(c *ui.Context, page palapi.AgentsPage, snapshot app
 				*open = false
 			}
 			agent, account, _ := strings.Cut(at.account, "/")
-			pick := palapi.AgentPick{Agent: agent, Account: account, Model: at.model, Effort: at.tier}
+			pick := heyaapi.AgentPick{Agent: agent, Account: account, Model: at.model, Effort: at.tier}
 			if busy || pick == current || !slices.Contains(agentChoices(page), pick) || used != nil && used(pick) {
 				return
 			}
@@ -169,7 +169,7 @@ func (a *App) agentPickSteps(c *ui.Context, page palapi.AgentsPage, snapshot app
 }
 
 // agentAccountOf is an agent/account of the page ("agent/account"), nil when there is none.
-func agentAccountOf(page palapi.AgentsPage, source string) *palapi.AgentAccount {
+func agentAccountOf(page heyaapi.AgentsPage, source string) *heyaapi.AgentAccount {
 	agentID, accountID, _ := strings.Cut(source, "/")
 	for _, agent := range page.Agents {
 		if agent.ID != agentID {

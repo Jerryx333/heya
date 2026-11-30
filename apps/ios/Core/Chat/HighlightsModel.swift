@@ -12,7 +12,7 @@ final class HighlightsModel {
         /// Nothing fetched yet.
         case loading
         case ready
-        /// The pal answered 404: it has no 要事 page yet.
+        /// The heya answered 404: it has no 要事 page yet.
         case outdated
         /// The first fetch failed, with why; a later failure keeps what was shown and sets `error`.
         case failed(String)

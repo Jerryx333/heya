@@ -11,7 +11,7 @@ import { endTakeover, startTakeover } from '../store/task-takeovers.ts';
 
 // Where a task's hc terminal lives and how to reach it live: this Mac's
 // core over its socket, another Mac's over SSH as every other call to it goes.
-// Only for the hc runtime: herdr has no framed attach pal speaks.
+// Only for the hc runtime: herdr has no framed attach heya speaks.
 export type LiveDeps = {
   home: string; hcSession: string; store: Store;
   resolve: TerminalProvider['resolve'];

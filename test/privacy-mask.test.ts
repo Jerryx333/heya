@@ -32,7 +32,7 @@ import { taskOrderCommand, dispatchOrders, ordersUnchanged } from '../src/agent/
 
 const KEY = 'ghp_FAKEfake0123456789abcdefghijklmnop';
 function fixture(t: TestContext, on = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-privacy-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-privacy-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   if (on) setPrivacyMask(home, true);
   const seats: SeatTable = {
@@ -122,7 +122,7 @@ test('流水线和远端派单说明也遮住，审批摘要使用遮后的文�
   assert.equal(first.action, 'pass'); assert.ok(!readFileSync(path, 'utf8').includes(KEY));
   assert.deepEqual(scanDispatch(command, home, () => false, { maskSecrets: true }, readFlow(command, home)), first);
   writeFileSync(schema, KEY);
-  assert.equal(scanDispatch(`pal computer dispatch peer other project ${schema}`, home, () => false, { maskSecrets: true }).action, 'pass');
+  assert.equal(scanDispatch(`heya computer dispatch peer other project ${schema}`, home, () => false, { maskSecrets: true }).action, 'pass');
   assert.equal(readFileSync(schema, 'utf8'), '[密钥已遮住#1]');
 });
 
@@ -138,7 +138,7 @@ test('旧值全否、private:false、未勾信任和显式 noPrivate 都放行�
   assert.equal(admitAi('lead', { store: f.store, roster: currentRoster(f.store) }).ok, true);
   assert.equal(admitAi('lead', { store: f.store, roster: buildRoster(f.store, { seats: { lead: f.seats.lead! } }) }).ok, true);
   assert.equal(allowTaskOutbound(f.store, f.logical, f.store.queuedAgentRequests(f.logical), f.seats, 'lead', new Set(), 3), true);
-  const reopened = new Store(join(f.home, 'pal.db'));
+  const reopened = new Store(join(f.home, 'heya.db'));
   try { assert.equal(sourceNoPrivate(reopened, 'tool:codex'), true); } finally { reopened.close(); }
   setSourceNoPrivate(f.store, 'tool:codex', false);
   const next = policy(f.store); next.guards['private-to-trusted'] = true; writePolicy(f.store, next, 4);
@@ -263,7 +263,7 @@ test('实际 task pick 不再因 noPrivate 排除来源，仍独立于总开关'
     [[name, row(p)], ...(['rw', 'ro', 'text'] as const).map(use => [transportName(p, use), row(p)])])), fallback: {} };
   const f = catalogFixture(t, { catalog, main: pLead, aliases: { lead: pLead, other: pOther }, aiw, stateInSubdir: true,
     lanes: { change: { primary: { kind: 'pick', pick: pOther }, backups: [] } } });
-  setPrivacyMask(f.palHome, true); setHandsoff(f.palHome, true);
+  setPrivacyMask(f.heyaHome, true); setHandsoff(f.heyaHome, true);
   const pub = join(f.home, 'public.json');
   writeFileSync(pub, JSON.stringify({ seats: {}, fallback: {} }));
   const created = await startTask({ title: '私密任务', prompt: '整理资料', privateWork: true, seat: 'lead' }, { store: f.store, seats: f.seats,
@@ -279,7 +279,7 @@ test('实际 task pick 不再因 noPrivate 排除来源，仍独立于总开关'
   assert.equal(currentRoster(f.store).sources.find(s => s.id === source)?.noPrivate, true);
   const picked = taskPickCommand(deps, session, { action: 'pick' });
   assert.deepEqual(seatsOf(picked), [transportName(pOther, 'rw')]);
-  assert.doesNotMatch(String(picked.message), /pal ai private-on/);
+  assert.doesNotMatch(String(picked.message), /heya ai private-on/);
 });
 
 test('二进制派单附件不拒绝且不改字节，记录未扫描并绑定审批摘要', t => {

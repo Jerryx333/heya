@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The language Heya shows: what the phone prefers, the choice kept, and the words in both.
 final class LanguageTests: XCTestCase {

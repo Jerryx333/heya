@@ -89,7 +89,7 @@ function options(args: string[]): { agent: 'claude' | 'codex'; port?: number } {
   const port = Number(portArg);
   if ((args.length !== 2 && args.length !== 4) || agentFlag !== '--agent' || (agent !== 'claude' && agent !== 'codex')
     || (args.length === 4 && (portFlag !== '--port' || !/^\d+$/.test(portArg ?? '') || port < 1 || port > 65535)))
-    throw new Error('用法：pal setup windows init --agent claude|codex [--port <端口>] --json');
+    throw new Error('用法：heya setup windows init --agent claude|codex [--port <端口>] --json');
   return { agent, port: portArg === undefined ? undefined : port };
 }
 
@@ -107,7 +107,7 @@ async function initialize(home: string, local: string, state: WindowsSetupState,
     if (current.app && current.agent?.kind === 'claude') prepareWindowsClaudeOnboarding();
   }
   const config = readConfig(home);
-  if (!config.app || !config.agent) throw new Error('现有 pal 配置缺少桌面端或主导配置');
+  if (!config.app || !config.agent) throw new Error('现有 heya 配置缺少桌面端或主导配置');
   const existing = readWindowsInstall(home);
   if (existing && existing.hcExecutable?.toLowerCase() !== hc.path.toLowerCase()) {
     const endpoint = windowsInstallEndpoint(home, () => state.sid);
@@ -138,7 +138,7 @@ export async function windowsSetupCli(home: string, args: string[], out = consol
       const ensure = step === 'ensure-tool' && windowsTools.includes(tool) && (tail.length === 1 || (tail.length === 3 && tail[1] === '--path'));
       const selected = step === 'init' ? options(tail) : undefined;
       const accountStep = (step === 'probe-account' || step === 'apply-account') && tail.length === 1;
-      if (process.env.PAL_AGENT_TOKEN) throw new Error('Windows 引导写入只能由本机用户运行');
+      if (process.env.HEYA_AGENT_TOKEN) throw new Error('Windows 引导写入只能由本机用户运行');
       if (!ensure && !selected && !accountStep) throw new Error('未知 Windows 引导步骤或参数');
       const root = join(local, 'Heya');
       const locks = join(root, 'setup-locks');

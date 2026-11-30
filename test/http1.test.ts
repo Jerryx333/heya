@@ -15,7 +15,7 @@ const child = fileURLToPath(new URL('./fixtures/http1-abort-child.ts', import.me
 // A server that speaks both protocols, grants a 1 KiB window and reads nothing for 1.5 s: the
 // client's 4 KB body is still queued when it aborts at 600 ms, and window arrives afterwards.
 async function run(t: TestContext, mode: 'fix' | 'raw') {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-http1-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-http1-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem'), '-days', '1', '-subj', '/CN=127.0.0.1'], { stdio: 'ignore' });
   const server = createSecureServer({ allowHTTP1: true, settings: { initialWindowSize: 1024 }, key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem')) });
@@ -51,7 +51,7 @@ test('an aborted upload over the pinned HTTP/1.1 dispatcher leaves the event loo
 
 // What the pin is for, kept runnable: on a Node without nodejs/node#67372 the same abort over
 // HTTP/2 stops the loop. When this starts failing the Node in use is fixed and the pin can go.
-test('without the pin the same abort over HTTP/2 stops the event loop (Node defect)', { timeout: 30_000, skip: process.env.PAL_TEST_HEAVY !== '1' }, async t => {
+test('without the pin the same abort over HTTP/2 stops the event loop (Node defect)', { timeout: 30_000, skip: process.env.HEYA_TEST_HEAVY !== '1' }, async t => {
   const seen = await run(t, 'raw');
   assert.deepEqual(seen.protocols, ['h2']);
   assert.ok(seen.silent >= 1_500 || seen.rss > 800, `silent ${seen.silent} ms, ${Math.round(seen.rss)} MiB`);

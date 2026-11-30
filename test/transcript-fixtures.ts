@@ -1,7 +1,7 @@
 // Claude Code transcript entries shaped after real ones (2.1.308), for tests.
 
 // The passage #123 wrote on 10-31 at 18:12, the one text of that turn.
-export const TURN_123_WORDS = 'mac-b 更新成功了——我前几轮被 SSH 的超长输出和进程噪声卡住、没能回报,让你干等了,抱歉。**现状:mac-b 的 pal 已拉到 `c226108`,和 origin/main(含 mac-a 全部改动)完全一致。**\n\n剩下冒烟验证和组件对比我这就跑完,一起给你完整回报。';
+export const TURN_123_WORDS = 'mac-b 更新成功了——我前几轮被 SSH 的超长输出和进程噪声卡住、没能回报,让你干等了,抱歉。**现状:mac-b 的 heya 已拉到 `c226108`,和 origin/main(含 mac-a 全部改动)完全一致。**\n\n剩下冒烟验证和组件对比我这就跑完,一起给你完整回报。';
 export const TURN_123_STEPS = ['执行：冒烟验证跨机通道并看 mac-a 的 aiw 组件版本', '执行：看 mac-b 的 aiw 组件版本'];
 
 const think = { type: 'thinking', thinking: '', signature: 'fake-signature' };
@@ -29,7 +29,7 @@ export function turn123(promptId: string, start: number, options: { switched?: b
     ...options.empty ? [] : [
       said(at, 'msg_T', 'tool_use', 18, { type: 'text', text: TURN_123_WORDS }),
       said(at, 'msg_T', 'tool_use', 21, { type: 'tool_use', id: 'toolu_1', name: 'Bash', input: {
-        command: 'echo "=冒烟:mac-a 跨机读 mac-b 项目="; /Users/alice/code/ai/pal/bin/pal computer projects mac-b 2>&1 | head -15', description: '冒烟验证跨机通道并看 mac-a 的 aiw 组件版本' } }),
+        command: 'echo "=冒烟:mac-a 跨机读 mac-b 项目="; /Users/alice/code/ai/heya/bin/heya computer projects mac-b 2>&1 | head -15', description: '冒烟验证跨机通道并看 mac-a 的 aiw 组件版本' } }),
       result('toolu_1', 21),
       said(at, 'msg_T', 'tool_use', 22, { type: 'tool_use', id: 'toolu_2', name: 'Bash', input: {
         command: 'ssh -o BatchMode=yes -o ConnectTimeout=10 mac-b \'git -C ~/code/ai/aiw log --oneline -1\' 2>&1 | head -8', description: '看 mac-b 的 aiw 组件版本' } }),

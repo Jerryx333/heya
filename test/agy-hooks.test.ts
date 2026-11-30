@@ -24,7 +24,7 @@ test('heya replaces only its own group, backs up once and leaves equal content u
   const ino = statSync(path).ino;
   assert.equal(ensureHeyaHooks(home), 'unchanged');
   assert.equal(statSync(path).ino, ino);
-  assert.match(readFileSync(shimPath(home), 'utf8'), /exec "\$PAL_HOOK_BIN" agy "\$1"/);
+  assert.match(readFileSync(shimPath(home), 'utf8'), /exec "\$HEYA_HOOK_BIN" agy "\$1"/);
   assert.equal(execFileSync(shimPath(home), ['PreToolUse'], { env: {}, encoding: 'utf8' }).trim(), '{}');
   removeHeyaHooks(home);
   assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), JSON.parse(original));

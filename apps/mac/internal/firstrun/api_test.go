@@ -368,7 +368,7 @@ func TestConnectTriesARelayForClaudeCodeOnlyAsClaudeCodeChecks(t *testing.T) {
 	}
 }
 
-func TestGuideWithARelaySkipsTheSignInAndHandsPalTheKeyOnItsInput(t *testing.T) {
+func TestGuideWithARelaySkipsTheSignInAndHandsHeyaTheKeyOnItsInput(t *testing.T) {
 	m := newMac(t, "Applications")
 	r := newRelay(t)
 	r.answer("/v1/messages", 200, messageOK)
@@ -379,7 +379,7 @@ func TestGuideWithARelaySkipsTheSignInAndHandsPalTheKeyOnItsInput(t *testing.T) 
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	s := m.guide.Snapshot()
 	if s.Step != Done || s.Error != "" || !s.API || s.Signed[Claude] || s.Via != strings.TrimPrefix(r.URL, "http://") || !s.Have["claude"] {
@@ -388,7 +388,7 @@ func TestGuideWithARelaySkipsTheSignInAndHandsPalTheKeyOnItsInput(t *testing.T) 
 	args, _ := os.ReadFile(filepath.Join(m.home, ".init-args"))
 	key, _ := os.ReadFile(filepath.Join(m.home, ".init-key"))
 	if want := "--api-base\n" + r.URL + "\n--model\nkimi-k3[1m]\n--small-model\nkimi-k3[1m]\n--api-key-stdin\n"; !strings.Contains(string(args), want) || strings.Contains(string(args), "sk-test-4") {
-		t.Fatalf("pal init's words: %q", args)
+		t.Fatalf("heya init's words: %q", args)
 	}
 	if string(key) != "sk-test-4\n" {
 		t.Fatalf("the key on its input: %q", key)
@@ -398,18 +398,18 @@ func TestGuideWithARelaySkipsTheSignInAndHandsPalTheKeyOnItsInput(t *testing.T) 
 		t.Fatalf("Claude Code's first screens marked seen: %s", data)
 	}
 	if !configAPI(m.home) {
-		t.Fatal("pal's config has the API")
+		t.Fatal("heya's config has the API")
 	}
 }
 
-func TestGuideKeepsToAnAPIPalIsSetUpWith(t *testing.T) {
+func TestGuideKeepsToAnAPIHeyaIsSetUpWith(t *testing.T) {
 	m := newMac(t, "Applications")
-	write(t, filepath.Join(m.home, ".pal", "config.json"), `{"accounts":{"main":{"kind":"api"}},"agent":{"kind":"codex","account":"main"},"app":{"port":`+os.Getenv("FAKE_PORT")+`}}`, 0o600)
+	write(t, filepath.Join(m.home, ".heya", "config.json"), `{"accounts":{"main":{"kind":"api"}},"agent":{"kind":"codex","account":"main"},"app":{"port":`+os.Getenv("FAKE_PORT")+`}}`, 0o600)
 	m.guide.Begin(context.Background())
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	if s := m.guide.Snapshot(); s.Agent != Codex || !s.API || !s.FixedAPI || s.Signed[Codex] || s.Error != "" {
 		t.Fatalf("started without a sign-in or a new key: %+v", s)
@@ -436,7 +436,7 @@ func TestGuideRetriesARelayThatFailedWithTheSameChoice(t *testing.T) {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	if key, _ := os.ReadFile(filepath.Join(m.home, ".init-key")); string(key) != "sk-test-5\n" {
 		t.Fatalf("the same key: %q", key)

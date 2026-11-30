@@ -18,7 +18,7 @@ import { aiwConfigPath } from '../team/context.ts';
 import { readAiwTable } from './aiw-config.ts';
 import { logHandsoff } from './handsoff-flag.ts';
 
-export const HANDSOFF_DENY = '主导这次不能自己改：先 pal task order --do <做什么> --not <不做什么> --where <文件和现状> --accept <验收命令或证据> --risk low|medium|high，再 pal task pick --order <单号> 挑人（派到别的工作区先带 --dir <派单工作目录>），最后 aiw <别家座位> <目录> <超时> <工作单文件>。任务继续；派不出去时可 pal task self <原因> 接手，不必停下问老板。';
+export const HANDSOFF_DENY = '主导这次不能自己改：先 heya task order --do <做什么> --not <不做什么> --where <文件和现状> --accept <验收命令或证据> --risk low|medium|high，再 heya task pick --order <单号> 挑人（派到别的工作区先带 --dir <派单工作目录>），最后 aiw <别家座位> <目录> <超时> <工作单文件>。任务继续；派不出去时可 heya task self <原因> 接手，不必停下问老板。';
 export type HandsOffDeps = { store: Store; seats?: SeatTable; disabledSeats?(): ReadonlySet<string>; dispatchOff?(): boolean;
   aiwState?: string; aiwConfig?: string; aiwPublicConfig?: string; aiwBin?: string; now(): number };
 export function handsoffActive(store: Store, taskId: number): boolean {
@@ -93,10 +93,10 @@ function decideHandsoff(deps: HandsOffDeps, session: AgentSession, payload: Reco
   const lock = taskLock(store.db, taskId);
   const status = seatStatus({ seats: deps.seats ?? {}, roles: store.seatRoles(), tasks: [], aiwState: deps.aiwState, now: deps.now() });
   const { failed, unavailable } = dispatchHealth(store, taskId, deps.aiwState, deps.now());
-  // Same selector as pal task pick: the change lane, a non-self pick that is usable right now.
+  // Same selector as heya task pick: the change lane, a non-self pick that is usable right now.
   const dispatchOff = deps.dispatchOff?.() || status.dispatch.off;
   const choice = taskLaneChoice({ allow: task.allow, lane: 'write', kind: taskKind(task.pick), policy: policy(store), dispatchOff });
-  // Dispatch off means pal forces no hand-off (a seat the task itself names may still be used),
+  // Dispatch off means heya forces no hand-off (a seat the task itself names may still be used),
   // so it must not block the lead on a seat it would only have picked by default: no-other.
   const candidates = (dispatchOff ? [] : choice.seats).flatMap(name => {
     const row = roster.models.find(model => model.seat === name || model.dispatchNames?.write === name);
@@ -135,5 +135,5 @@ export function checkHandsoff(deps: HandsOffDeps, session: AgentSession, payload
       recordHandsoff(deps.store.db, id, reason, reason === 'self' ? taskHandsoff(deps.store.db, id)?.selfReason ?? '' : '', deps.now());
     }
   } catch { /* A broken event store must not turn fail-open into denial. */ }
-  return reason === 'protected' ? '不能直接改写开关或会话标记；开关请单独运行 pal handsoff on|off 或 pal privacy-mask on|off，等老板批准。' : reason === 'blocked' ? HANDSOFF_DENY : undefined;
+  return reason === 'protected' ? '不能直接改写开关或会话标记；开关请单独运行 heya handsoff on|off 或 heya privacy-mask on|off，等老板批准。' : reason === 'blocked' ? HANDSOFF_DENY : undefined;
 }

@@ -17,9 +17,9 @@ import { claimAppPairing, createAppPairing, appCodeHash } from '../src/store/app
 import { fingerprint, RequestVerifier, signingString } from '../src/channels/app/auth.ts';
 
 function fixture(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-cloud-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-cloud-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const store = new Store(join(dir, 'pal.db'));
+  const store = new Store(join(dir, 'heya.db'));
   t.after(() => store.close());
   return { dir, store };
 }
@@ -98,7 +98,7 @@ test('a device that joined the account is active at once; the owner is told once
   applyRoster(store, [entry(cloudId(1), phone), entry(cloudId(2), stranger), entry(cloudId(3), mac)], { device: cloudId(9), trusted: mac });
   assert.equal(store.appDevice(cloudId(1))?.status, 'active', 'signing in to the account is enough');
   assert.equal(store.appDevice(cloudId(2))?.status, 'active');
-  assert.deepEqual(joinedCloudDevices(store).map(d => d.id), [cloudId(1), cloudId(2)], 'the Heya Mac that brought pal in is not news');
+  assert.deepEqual(joinedCloudDevices(store).map(d => d.id), [cloudId(1), cloudId(2)], 'the Heya Mac that brought heya in is not news');
   const out: { status?: number; body?: unknown } = {};
   const response = { json: (status: number, body: unknown) => { out.status = status; out.body = body; }, error: (status: number, error: string) => { out.status = status; out.body = { error }; } };
   cloudPendingRequest(store, path, { method: 'GET', body: Buffer.alloc(0) } as never, response as never, Date.now());
@@ -116,7 +116,7 @@ test('a device that joined the account is active at once; the owner is told once
 });
 
 // codex-sol 第二轮 #1: an old-paired phone linked by its key is told under its cloud ID too (the Mac removes it
-// from the account with that), and the Heya Mac that brought pal in is not news even when it was paired before.
+// from the account with that), and the Heya Mac that brought heya in is not news even when it was paired before.
 test('a linked old-paired device is told with its cloud ID; the trusted Mac is never news', (t: TestContext) => {
   const { store } = fixture(t);
   const key = clientKey(), mac = clientKey();
@@ -129,16 +129,16 @@ test('a linked old-paired device is told with its cloud ID; the trusted Mac is n
   assert.deepEqual(joinedCloudDevices(store).map(d => [d.id, d.cloud]), [['P'.repeat(22), cloudId(1)]]);
 });
 
-// codex-sol 第二轮 #3: a cloud phone still pending from before #625 is usable once this pal is upgraded.
+// codex-sol 第二轮 #3: a cloud phone still pending from before #625 is usable once this heya is upgraded.
 test('cloud phones left pending before #625 become usable on upgrade', (t: TestContext) => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-cloud-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-cloud-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const store = new Store(join(dir, 'pal.db'));
+  const store = new Store(join(dir, 'heya.db'));
   applyRoster(store, [entry(cloudId(1), clientKey())], { device: cloudId(9) });
-  store.db.prepare("UPDATE app_devices SET status='pending' WHERE id=?").run(cloudId(1)); // as a pal from before #625 left it
-  store.db.exec('ALTER TABLE app_cloud_devices DROP COLUMN noticedAt'); // as a pal from before #625 left it
+  store.db.prepare("UPDATE app_devices SET status='pending' WHERE id=?").run(cloudId(1)); // as a heya from before #625 left it
+  store.db.exec('ALTER TABLE app_cloud_devices DROP COLUMN noticedAt'); // as a heya from before #625 left it
   store.close();
-  const again = new Store(join(dir, 'pal.db'));
+  const again = new Store(join(dir, 'heya.db'));
   t.after(() => again.close());
   assert.equal(again.appDevice(cloudId(1))?.status, 'active');
   assert.deepEqual(joinedCloudDevices(again).map(d => d.id), [cloudId(1)], 'and the owner is still told of it');
@@ -170,7 +170,7 @@ class FakeSocket {
   text(value: unknown) { this.onmessage?.({ data: JSON.stringify(value) }); }
 }
 
-test('pal dials every node with v2, signs the challenge, and takes each roster; a kick stops it for good', (t: TestContext) => {
+test('heya dials every node with v2, signs the challenge, and takes each roster; a kick stops it for good', (t: TestContext) => {
   const { dir, store } = fixture(t);
   const keys = newKeys();
   const path = join(dir, 'cloud.json');
@@ -209,7 +209,7 @@ test('pal dials every node with v2, signs the challenge, and takes each roster; 
   assert.equal(CloudConnector.open({ path, port: 1, log: () => {} }), undefined);
 });
 
-test('pal app cloud join signs the claim the way the node checks it, writes cloud.json, and leave kicks itself', async (t: TestContext) => {
+test('heya app cloud join signs the claim the way the node checks it, writes cloud.json, and leave kicks itself', async (t: TestContext) => {
   const { dir } = fixture(t);
   const calls: { url: string; init: RequestInit }[] = [];
   const fetcher = (async (url: string, init: RequestInit) => {
@@ -256,7 +256,7 @@ test('join goes on to the other node when the first is down', async (t: TestCont
   assert.deepEqual(readCloudIdentity(join(dir, 'cloud.json'))!.nodes.map(n => n.id), ['intl', 'cn']);
 });
 
-test('pal app cloud join takes the nodes Heya passes, in order, and status --json says whether it joined', async (t: TestContext) => {
+test('heya app cloud join takes the nodes Heya passes, in order, and status --json says whether it joined', async (t: TestContext) => {
   const { dir } = fixture(t);
   const calls: string[] = [];
   const fetcher = (async (url: string) => {
@@ -292,7 +292,7 @@ test('Windows replaces the old host only after the new account claims it', async
     const nonce = randomBytes(18).toString('base64url'), timestamp = String(now), path = '/api/me';
     const signature = signWith(oldPhone.deviceKey)(Buffer.from(signingString('GET', path, timestamp, nonce, createHash('sha256').digest('hex'))));
     return verifier.verify({ method: 'GET', path, body: Buffer.alloc(0), headers: {
-      'x-pal-device': cloudId(7), 'x-pal-timestamp': timestamp, 'x-pal-nonce': nonce, 'x-pal-signature': signature.toString('base64')
+      'x-heya-device': cloudId(7), 'x-heya-timestamp': timestamp, 'x-heya-nonce': nonce, 'x-heya-signature': signature.toString('base64')
     } }, id => store.appDevice(id));
   };
   applyRoster(store, [entry(cloudId(2), revoked), entry(cloudId(2), revoked, true)], old);

@@ -18,7 +18,7 @@ const tools: Record<string, ToolConfig> = {
   x_post: tool('danger', ['/opt/homebrew/bin/python3', '/x/x_use.py', 'post', '--', '{text}']),
   tap: tool('write', ['/x/phone-gateway', 'cmd', 'tap', '--args', '{args}']),
   tap_confirm: tool('danger', ['/x/phone-gateway', 'cmd', 'tap', '--args', '{args}']),
-  notify: tool('danger', ['/usr/bin/env', 'A=1', '/x/notify-admin', '--actor', 'pal', 'person-archive', '{id}']),
+  notify: tool('danger', ['/usr/bin/env', 'A=1', '/x/notify-admin', '--actor', 'heya', 'person-archive', '{id}']),
 };
 const guard: GuardFile = buildGuard(tools, [{ label: 'deploy', tool: '^Bash$', command: '^deploy\\b' },
   { label: 'mcp send', tool: '^mcp__mail__', input: '"action":"send"' },
@@ -106,7 +106,7 @@ test('guard: danger tools of config.tools keep the owner grading', () => {
 });
 
 test('guard: file is atomic 0600, missing or invalid files read as unavailable', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-guard-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-guard-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   assert.equal(readGuard(home), undefined);
   writeGuard(home, guard);
@@ -141,37 +141,37 @@ test('guard: review regressions — control structures, wrapper long options, un
   assert.equal(hit('cat <<EOF\n$(git reset --hard\nEOF'), 'unparseable');
 });
 
-test('guard: pal task close is guarded under any path; only the bare command parses as a close request', () => {
-  for (const command of ['/Users/demo/code/pal/bin/pal task close 3 已完成', 'pal task close 3', '"/path with space/bin/pal" task close 4',
+test('guard: heya task close is guarded under any path; only the bare command parses as a close request', () => {
+  for (const command of ['/Users/demo/code/heya/bin/heya task close 3 已完成', 'heya task close 3', '"/path with space/bin/heya" task close 4',
     // First among the rules: chained with another guarded command, it is still the close that matches.
-    'cd /x && pal task close 1', 'sudo pal task close 2', 'git reset --hard; pal task close 1', 'bash -c "pal task close 1"'])
+    'cd /x && heya task close 1', 'sudo heya task close 2', 'git reset --hard; heya task close 1', 'bash -c "heya task close 1"'])
     assert.equal(hit(command), 'task-close', command);
-  for (const command of ['pal task list', 'pal task send 1 -', 'pal task start --title x -', 'echo pal task close 1',
-    'git commit -m "pal task close 1"', 'pal task closeall 1', 'palx task close 1'])
+  for (const command of ['heya task list', 'heya task send 1 -', 'heya task start --title x -', 'echo heya task close 1',
+    'git commit -m "heya task close 1"', 'heya task closeall 1', 'heyax task close 1'])
     assert.equal(hit(command), undefined, command);
 
-  assert.deepEqual(taskCloseCommand('/Users/demo/code/pal/bin/pal task close 3 已完成'), { id: 3, reason: '已完成' });
-  assert.deepEqual(taskCloseCommand('pal task close 12'), { id: 12, reason: '' });
-  assert.deepEqual(taskCloseCommand('pal task close 7 "测试  都过了" 不用了 # 注释'), { id: 7, reason: '测试  都过了 不用了' });
-  assert.deepEqual(taskCloseCommand('"/path with space/bin/pal" task close 999999999 好了'), { id: 999_999_999, reason: '好了' });
-  for (const command of ['pal task close 1 && echo ok', 'pal task close 1; pal task close 2', 'pal task close 1\npal task close 2',
-    'echo 1 | pal task close 1', 'pal task close 1 "$(cat reason.txt)"', 'pal task close 1 `whoami`', 'bash -c "pal task close 1"',
-    'eval pal task close 1', 'sudo pal task close 1', 'env A=1 pal task close 1', 'nohup pal task close 1', 'xargs pal task close 1',
-    'pal task close', 'pal task close 0', 'pal task close 01', 'pal task close 1234567890', 'pal task close -1', 'pal task close x',
-    'pal task close "1 2"', 'pal task close #1', 'pal task close 1 "unterminated', 'pal task list', 'pal task send 1 x', 'other task close 1', ''])
+  assert.deepEqual(taskCloseCommand('/Users/demo/code/heya/bin/heya task close 3 已完成'), { id: 3, reason: '已完成' });
+  assert.deepEqual(taskCloseCommand('heya task close 12'), { id: 12, reason: '' });
+  assert.deepEqual(taskCloseCommand('heya task close 7 "测试  都过了" 不用了 # 注释'), { id: 7, reason: '测试  都过了 不用了' });
+  assert.deepEqual(taskCloseCommand('"/path with space/bin/heya" task close 999999999 好了'), { id: 999_999_999, reason: '好了' });
+  for (const command of ['heya task close 1 && echo ok', 'heya task close 1; heya task close 2', 'heya task close 1\nheya task close 2',
+    'echo 1 | heya task close 1', 'heya task close 1 "$(cat reason.txt)"', 'heya task close 1 `whoami`', 'bash -c "heya task close 1"',
+    'eval heya task close 1', 'sudo heya task close 1', 'env A=1 heya task close 1', 'nohup heya task close 1', 'xargs heya task close 1',
+    'heya task close', 'heya task close 0', 'heya task close 01', 'heya task close 1234567890', 'heya task close -1', 'heya task close x',
+    'heya task close "1 2"', 'heya task close #1', 'heya task close 1 "unterminated', 'heya task list', 'heya task send 1 x', 'other task close 1', ''])
     assert.equal(taskCloseCommand(command), undefined, command);
 });
 
 test('guard: a close command with shell syntax outside quotes is no close request, even when it parses as one command', () => {
-  for (const command of ['pal task close 1 &', '(pal task close 1)', 'pal task close 1 |', 'pal task close 1 > /dev/null', 'pal task close 1 "$X"',
-    'pal task close 1 < reason.txt', 'pal task close 1 2>&1', 'pal task close 1 $X', 'pal task close 1 "`id`"', "pal task close 1 'x",
+  for (const command of ['heya task close 1 &', '(heya task close 1)', 'heya task close 1 |', 'heya task close 1 > /dev/null', 'heya task close 1 "$X"',
+    'heya task close 1 < reason.txt', 'heya task close 1 2>&1', 'heya task close 1 $X', 'heya task close 1 "`id`"', "heya task close 1 'x",
     // Backslashes: an escaped backslash leaves the next character live; inside single quotes a backslash is literal.
-    'pal task close 1 \\\\; echo', 'pal task close 1 "\\\\$X"', "pal task close 1 'a\\' ; echo"])
+    'heya task close 1 \\\\; echo', 'heya task close 1 "\\\\$X"', "heya task close 1 'a\\' ; echo"])
     assert.equal(taskCloseCommand(command), undefined, command);
-  assert.deepEqual(taskCloseCommand('pal task close 1 "a; b (c)"'), { id: 1, reason: 'a; b (c)' });
-  assert.deepEqual(taskCloseCommand("pal task close 1 'x|y'"), { id: 1, reason: 'x|y' });
-  assert.deepEqual(taskCloseCommand("pal task close 1 '$X `id` <@1>'"), { id: 1, reason: '$X `id` <@1>' });
-  assert.deepEqual(taskCloseCommand('pal task close 1 a\\;b "\\$X" "x\\"; y"'), { id: 1, reason: 'a;b $X x"; y' }, 'escaped characters are literal');
+  assert.deepEqual(taskCloseCommand('heya task close 1 "a; b (c)"'), { id: 1, reason: 'a; b (c)' });
+  assert.deepEqual(taskCloseCommand("heya task close 1 'x|y'"), { id: 1, reason: 'x|y' });
+  assert.deepEqual(taskCloseCommand("heya task close 1 '$X `id` <@1>'"), { id: 1, reason: '$X `id` <@1>' });
+  assert.deepEqual(taskCloseCommand('heya task close 1 a\\;b "\\$X" "x\\"; y"'), { id: 1, reason: 'a;b $X x"; y' }, 'escaped characters are literal');
 });
 
 
@@ -193,7 +193,7 @@ test('guard defaults without seats; seat rule follows task-close only when confi
 // disk with new code before a restart rewrites it, and an unreadable file denies every
 // tool of every session (10-30 #119, one builtin removed). Removing or tightening what
 // this file uses must keep it readable; rewrite it only with a migration of the file.
-const GUARD_2026_11_06 = String.raw`{"v":1,"ttlMs":60000,"rules":[{"id":"task-close","label":"关掉任务","tool":"^Bash$","command":"^pal\\s+task\\s+close\\b","why":"关掉后这个任务的会话就结束了，要接着做可以在 Heya 里重新打开它"},{"id":"aiw-seat","label":"派单座位","tool":"^Bash$","builtin":"aiw-seat"},{"id":"schedule-add","label":"排定时事项","tool":"^Bash$","command":"^pal\\s+schedule\\s+add\\b","why":"批准后 pal 到点会自己去做这件事，不用你再发话"},{"id":"git-force-push","label":"强推","tool":"^Bash$","builtin":"git-force-push","why":"会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉"},{"id":"git-reset-hard","label":"git reset --hard","tool":"^Bash$","builtin":"git-reset-hard","why":"会丢掉仓库里还没提交的改动，找不回来"},{"id":"git-clean","label":"git clean","tool":"^Bash$","builtin":"git-clean","why":"会删掉仓库里没被 git 跟踪的文件，这些文件不在 git 里，删了找不回来"},{"id":"keychain-read","label":"读取钥匙串凭据","tool":"^Bash$","command":"^security\\s+find-(?:generic|internet)-password\\b.*\\s-[A-Za-z]*[wg][A-Za-z]*(?:\\s|$)","why":"会把钥匙串里的密码明文读出来，交给 pal 这一轮使用"},{"id":"sudo","label":"sudo","tool":"^Bash$","command":"^sudo\\b","why":"会用管理员权限执行命令，能改动系统里的任何东西"},{"id":"rm-recursive","label":"递归删除","tool":"^Bash$","builtin":"rm-recursive"}],"review":{"enabled":true}}`;
+const GUARD_2026_11_06 = String.raw`{"v":1,"ttlMs":60000,"rules":[{"id":"task-close","label":"关掉任务","tool":"^Bash$","command":"^heya\\s+task\\s+close\\b","why":"关掉后这个任务的会话就结束了，要接着做可以在 Heya 里重新打开它"},{"id":"aiw-seat","label":"派单座位","tool":"^Bash$","builtin":"aiw-seat"},{"id":"schedule-add","label":"排定时事项","tool":"^Bash$","command":"^heya\\s+schedule\\s+add\\b","why":"批准后 heya 到点会自己去做这件事，不用你再发话"},{"id":"git-force-push","label":"强推","tool":"^Bash$","builtin":"git-force-push","why":"会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉"},{"id":"git-reset-hard","label":"git reset --hard","tool":"^Bash$","builtin":"git-reset-hard","why":"会丢掉仓库里还没提交的改动，找不回来"},{"id":"git-clean","label":"git clean","tool":"^Bash$","builtin":"git-clean","why":"会删掉仓库里没被 git 跟踪的文件，这些文件不在 git 里，删了找不回来"},{"id":"keychain-read","label":"读取钥匙串凭据","tool":"^Bash$","command":"^security\\s+find-(?:generic|internet)-password\\b.*\\s-[A-Za-z]*[wg][A-Za-z]*(?:\\s|$)","why":"会把钥匙串里的密码明文读出来，交给 heya 这一轮使用"},{"id":"sudo","label":"sudo","tool":"^Bash$","command":"^sudo\\b","why":"会用管理员权限执行命令，能改动系统里的任何东西"},{"id":"rm-recursive","label":"递归删除","tool":"^Bash$","builtin":"rm-recursive"}],"review":{"enabled":true}}`;
 test('guard: a guard.json written by an earlier version stays readable', () => {
   const old = parseGuard(GUARD_2026_11_06);
   assert.ok(old, 'the guard.json on disk would deny every tool call');
@@ -250,7 +250,7 @@ test('wrapper spellings found in the 11-13 review cannot hide a dispatch or a ne
 
 
 test('guard: only the hook defers well-shaped future built-ins and the marker stays in memory', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-guard-skew-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-guard-skew-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const guard = buildGuard({}, [], 1000, { seats: true });
   const future = { id: 'future', label: '未来规则', tool: '^Bash$', builtin: 'future-rule', command: '^echo' };

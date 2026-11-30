@@ -7,11 +7,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func (f *testAPI) ReopenTask(_ context.Context, id int64) (palapi.TaskReopened, error) {
+func (f *testAPI) ReopenTask(_ context.Context, id int64) (heyaapi.TaskReopened, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.reopened = append(f.reopened, id)
@@ -25,14 +25,14 @@ func (f *testAPI) ReopenTask(_ context.Context, id int64) (palapi.TaskReopened, 
 }
 
 // TestReopenClosedTask: a closed task's page offers Reopen instead of
-// Close and Terminal; one click reopens it, no dialog, and when pal could not
+// Close and Terminal; one click reopens it, no dialog, and when heya could not
 // go on with the old conversation the page says so.
 func TestReopenClosedTask(t *testing.T) {
 	for _, status := range []string{"closed", "stopped"} {
 		fresh := false
-		task := palapi.Task{ID: 7, Title: "整理本周提交", Status: status, CreatedAt: at(-30)}
-		api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task},
-			reopenOut: palapi.TaskReopened{Status: "idle", Resumed: &fresh, Note: "没能续上原来的对话，已开新对话并带上之前的记录。"}}
+		task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: status, CreatedAt: at(-30)}
+		api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task},
+			reopenOut: heyaapi.TaskReopened{Status: "idle", Resumed: &fresh, Note: "没能续上原来的对话，已开新对话并带上之前的记录。"}}
 		h := newTestApp(t, api, true)
 		h.waitReady(t)
 		h.a.selectTask(7)

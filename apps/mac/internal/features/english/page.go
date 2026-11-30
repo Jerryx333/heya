@@ -9,7 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 // Feature is English's entry in Heya (ui_apps.go's registry): its row under

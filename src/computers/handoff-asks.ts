@@ -80,7 +80,7 @@ export function questionTables(store: Store): void {
     CREATE TABLE IF NOT EXISTS computer_question_ends (peer TEXT NOT NULL, remote TEXT NOT NULL, task INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(peer, remote, task));`);
 }
 
-// What the host sent, as questions of this pal's shape; undefined when anything is off (nothing is shown then).
+// What the host sent, as questions of this heya's shape; undefined when anything is off (nothing is shown then).
 function cleanQuestions(raw: unknown): AgentQuestionItem[] | undefined {
   if (!Array.isArray(raw) || !raw.length || raw.length > 9) return;
   const out: AgentQuestionItem[] = [];

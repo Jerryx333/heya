@@ -45,7 +45,7 @@ test('v2 S1 ongoing legacy peer task survives origin and receiver migrations wit
   b.store.prepare("INSERT INTO seat_alias VALUES('old','*','codex/previous:model',NULL)").run();
   const switches: unknown[] = [];
   let ha: Handoff, hb: Handoff;
-  const deps = (f: typeof a): Omit<HandoffDeps, 'send'> => ({ store: f.store, palHome: f.home, kinds: ['codex'], now: () => 1000,
+  const deps = (f: typeof a): Omit<HandoffDeps, 'send'> => ({ store: f.store, heyaHome: f.home, kinds: ['codex'], now: () => 1000,
     taskDir: () => f.home, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {}, policy: () => buildGuard({}, [], 60000) });
   ha = new Handoff({ ...deps(a), send: async (_peer, envelopes) => (hb.inbox('A', { envelopes }).body as { stored: string[] }).stored });
   hb = new Handoff({ ...deps(b), switchSeat: (_id, input) => { switches.push(input); return { error: 'should-not-switch' }; },

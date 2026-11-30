@@ -9,12 +9,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func headerTask() palapi.Task {
-	return palapi.Task{ID: 716, Title: "优化会话详情页的手机端流畅度", Status: "idle", DisplayState: "done", CreatedAt: at(-30), ReportedAt: at(-1),
-		Plan: &palapi.TaskPlan{Done: 2, Total: 2, Steps: []palapi.PlanStep{{Text: "第一步", Done: true}, {Text: "第二步", Done: true}}}}
+func headerTask() heyaapi.Task {
+	return heyaapi.Task{ID: 716, Title: "优化会话详情页的手机端流畅度", Status: "idle", DisplayState: "done", CreatedAt: at(-30), ReportedAt: at(-1),
+		Plan: &heyaapi.TaskPlan{Done: 2, Total: 2, Steps: []heyaapi.PlanStep{{Text: "第一步", Done: true}, {Text: "第二步", Done: true}}}}
 }
 
 func TestIncompletePlanPresentation(t *testing.T) {
@@ -25,7 +25,7 @@ func TestIncompletePlanPresentation(t *testing.T) {
 	if word == taskStatusWord("idle") || waitingWord(task) != word || taskAsks(task) || taskWaitAccent(task) {
 		t.Fatalf("未完计划状态错误: %s / %s / %v", word, waitingWord(task), taskAsks(task))
 	}
-	waiting, done := splitIncomplete([]palapi.Task{task})
+	waiting, done := splitIncomplete([]heyaapi.Task{task})
 	if len(waiting) != 1 || len(done) != 0 {
 		t.Fatal("未完计划进入已完成")
 	}
@@ -40,45 +40,45 @@ func TestIncompletePlanPresentation(t *testing.T) {
 // / 轮到你：几张卡或要你定 / 多久没动静 / 在等别的.
 func TestTaskNowText(t *testing.T) {
 	cases := []struct {
-		activity *palapi.TaskActivity
+		activity *heyaapi.TaskActivity
 		want     string
 	}{
 		{nil, ""},
-		{&palapi.TaskActivity{Kind: "done"}, "做完了"},
-		{&palapi.TaskActivity{Kind: "working", Step: "跑相关测试"}, "Heya 在做：跑相关测试"},
-		{&palapi.TaskActivity{Kind: "working"}, "Heya 在做"},
-		{&palapi.TaskActivity{Kind: "background", Label: "codex 复审", StartedAt: at(-3)}, "后台在跑：codex 复审 · 3 分钟"},
-		{&palapi.TaskActivity{Kind: "child", ID: 909, Title: "上线验收", Step: "换新版"}, "在等 #909（正在：换新版）"},
-		{&palapi.TaskActivity{Kind: "child", ID: 909, Title: "上线验收",
-			Background: []palapi.TaskBackground{{Kind: "agent", Label: "codex 复审", StartedAt: at(-3)}}}, "在等 #909（后台在跑：codex 复审 · 3 分钟）"},
-		{&palapi.TaskActivity{Kind: "child", ID: 909, Title: "上线验收"}, "在等 #909"},
-		{&palapi.TaskActivity{Kind: "you", Reason: "card", Cards: 2}, "轮到你：2 张卡"},
-		{&palapi.TaskActivity{Kind: "you", Reason: "decide", Decide: true}, "轮到你：要你定"},
-		{&palapi.TaskActivity{Kind: "you", Reason: "do"}, "轮到你：要你做"},
-		{&palapi.TaskActivity{Kind: "you", Reason: "error"}, "轮到你"},
-		{&palapi.TaskActivity{Kind: "quiet", Minutes: 5}, "停下 5 分钟"},
-		{&palapi.TaskActivity{Kind: "quiet", Minutes: 26}, "26 分钟没动静"},
-		{&palapi.TaskActivity{Kind: "quiet", Minutes: 32, Stuck: true}, "卡住 32 分钟"},
-		{&palapi.TaskActivity{Kind: "quiet", Minutes: 75, Stuck: true}, "卡住 1 小时 15 分"},
-		{&palapi.TaskActivity{Kind: "waiting"}, "在等别的"},
+		{&heyaapi.TaskActivity{Kind: "done"}, "做完了"},
+		{&heyaapi.TaskActivity{Kind: "working", Step: "跑相关测试"}, "Heya 在做：跑相关测试"},
+		{&heyaapi.TaskActivity{Kind: "working"}, "Heya 在做"},
+		{&heyaapi.TaskActivity{Kind: "background", Label: "codex 复审", StartedAt: at(-3)}, "后台在跑：codex 复审 · 3 分钟"},
+		{&heyaapi.TaskActivity{Kind: "child", ID: 909, Title: "上线验收", Step: "换新版"}, "在等 #909（正在：换新版）"},
+		{&heyaapi.TaskActivity{Kind: "child", ID: 909, Title: "上线验收",
+			Background: []heyaapi.TaskBackground{{Kind: "agent", Label: "codex 复审", StartedAt: at(-3)}}}, "在等 #909（后台在跑：codex 复审 · 3 分钟）"},
+		{&heyaapi.TaskActivity{Kind: "child", ID: 909, Title: "上线验收"}, "在等 #909"},
+		{&heyaapi.TaskActivity{Kind: "you", Reason: "card", Cards: 2}, "轮到你：2 张卡"},
+		{&heyaapi.TaskActivity{Kind: "you", Reason: "decide", Decide: true}, "轮到你：要你定"},
+		{&heyaapi.TaskActivity{Kind: "you", Reason: "do"}, "轮到你：要你做"},
+		{&heyaapi.TaskActivity{Kind: "you", Reason: "error"}, "轮到你"},
+		{&heyaapi.TaskActivity{Kind: "quiet", Minutes: 5}, "停下 5 分钟"},
+		{&heyaapi.TaskActivity{Kind: "quiet", Minutes: 26}, "26 分钟没动静"},
+		{&heyaapi.TaskActivity{Kind: "quiet", Minutes: 32, Stuck: true}, "卡住 32 分钟"},
+		{&heyaapi.TaskActivity{Kind: "quiet", Minutes: 75, Stuck: true}, "卡住 1 小时 15 分"},
+		{&heyaapi.TaskActivity{Kind: "waiting"}, "在等别的"},
 	}
 	for _, c := range cases {
-		if got := taskNowText(palapi.Task{Activity: c.activity}, testNow); got != c.want {
+		if got := taskNowText(heyaapi.Task{Activity: c.activity}, testNow); got != c.want {
 			t.Errorf("%+v: %q, want %q", c.activity, got, c.want)
 		}
 	}
-	if taskMoving(palapi.Task{Status: "running"}) || childMoving(palapi.TaskChild{Reason: "running"}) {
+	if taskMoving(heyaapi.Task{Status: "running"}) || childMoving(heyaapi.TaskChild{Reason: "running"}) {
 		t.Fatal("missing moving must not infer work from legacy fields")
 	}
 	//  review: moving is the server's own fact, not inferred from the line. A turn under way that also waits on
 	// a card still moves; a line that says child does not, with no turn and nothing running.
 	yes, no := true, false
-	if !taskMoving(palapi.Task{Activity: &palapi.TaskActivity{Kind: "you", Reason: "card", Moving: &yes}}) ||
-		taskMoving(palapi.Task{Activity: &palapi.TaskActivity{Kind: "child", Moving: &no}}) ||
-		!taskMoving(palapi.Task{Activity: &palapi.TaskActivity{Kind: "child", Moving: &yes}}) {
+	if !taskMoving(heyaapi.Task{Activity: &heyaapi.TaskActivity{Kind: "you", Reason: "card", Moving: &yes}}) ||
+		taskMoving(heyaapi.Task{Activity: &heyaapi.TaskActivity{Kind: "child", Moving: &no}}) ||
+		!taskMoving(heyaapi.Task{Activity: &heyaapi.TaskActivity{Kind: "child", Moving: &yes}}) {
 		t.Fatal("taskMoving reads the server's moving")
 	}
-	if !childMoving(palapi.TaskChild{Reason: "done", Moving: &yes}) || childMoving(palapi.TaskChild{Reason: "running", Moving: &no}) {
+	if !childMoving(heyaapi.TaskChild{Reason: "done", Moving: &yes}) || childMoving(heyaapi.TaskChild{Reason: "running", Moving: &no}) {
 		t.Fatal("childMoving reads the server's moving")
 	}
 }
@@ -88,8 +88,8 @@ func TestTaskNowText(t *testing.T) {
 func TestTaskHeaderNowLine(t *testing.T) {
 	task := headerTask()
 	task.DisplayState = "done"
-	task.Activity = &palapi.TaskActivity{Kind: "background", Label: "codex 复审", StartedAt: at(-3)}
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+	task.Activity = &heyaapi.TaskActivity{Kind: "background", Label: "codex 复审", StartedAt: at(-3)}
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 	h.waitReady(t)
 	tt := openHeaderTask(t, h)
 	for _, label := range []string{"现在", "后台在跑：codex 复审 · 3 分钟"} {
@@ -108,7 +108,7 @@ func TestTaskHeaderNowLine(t *testing.T) {
 func TestNativeTaskHasNoTerminalButton(t *testing.T) {
 	task := headerTask()
 	task.Kind = "native-api"
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 	h.waitReady(t)
 	h.a.taskPage.ShowTerminal = true
 	tt := openHeaderTask(t, h)
@@ -136,7 +136,7 @@ func openHeaderTask(t *testing.T, h *testApp) *ui.Tester {
 // same on every task and after a restart.
 func TestTaskHeaderFolds(t *testing.T) {
 	task := headerTask()
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 	h.waitReady(t)
 	tt := openHeaderTask(t, h)
 	if hasText(tt, "第二步") || !hasText(tt, "计划") || !hasText(tt, "做完了 · #716 · 1 分钟前") {
@@ -176,7 +176,7 @@ func TestTaskHeaderFolds(t *testing.T) {
 // Settings → 通用 → 任务页 shows it, and it stays shown.
 func TestSettingsShowsTaskTerminal(t *testing.T) {
 	task := headerTask()
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 	h.waitReady(t)
 	tt := openHeaderTask(t, h)
 	if hasLabel(tt, "在终端打开") {

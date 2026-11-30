@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // adviceNote writes to the log, once per report and state, why a task page
@@ -11,7 +11,7 @@ import (
 // 「按建议做」, and that it shows once it does after all (: the owner
 // saw none on several tasks and nothing said why). A report answered
 // already is not news; one shown at once says nothing.
-func (a *App) adviceNote(id int64, detail *palapi.TaskDetail, queued int, loading, shown bool) {
+func (a *App) adviceNote(id int64, detail *heyaapi.TaskDetail, queued int, loading, shown bool) {
 	if detail == nil || len(detail.Timeline) == 0 || a.answered(id, detail) {
 		return
 	}

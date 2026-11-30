@@ -4,23 +4,23 @@ import (
 	"context"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// FindView is pal's answer to the ⌘K box's words: Query is what was
+// FindView is heya's answer to the ⌘K box's words: Query is what was
 // asked, Busy while a newer one is on its way; Err says why it failed (an
-// older pal without the route, the connection), and the box then has only
+// older heya without the route, the connection), and the box then has only
 // what the App loaded.
 type FindView struct {
 	Query string
-	Hits  []palapi.SearchHit
+	Hits  []heyaapi.SearchHit
 	Total int
 	Busy  bool
 	Err   string
 	seq   int
 }
 
-// Find asks pal for query; only the latest answer lands.
+// Find asks heya for query; only the latest answer lands.
 func (s *State) Find(ctx context.Context, query string) {
 	api := s.currentAPI()
 	query = strings.TrimSpace(query)
@@ -61,7 +61,7 @@ func (s *State) ShowTaskFrom(id, from int64) {
 }
 
 // LoadThrough reads older pages of the main chat until event id is in it,
-// or there is no older page; a search result in pal's history opens there.
+// or there is no older page; a search result in heya's history opens there.
 func (s *State) LoadThrough(ctx context.Context, id int64) {
 	for range 200 {
 		s.mu.Lock()

@@ -2,14 +2,14 @@ package appstate
 
 import (
 	"github.com/egoist/mygo/i18n"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 	"testing"
 )
 
 func TestM5RetainedFailureUsesCurrentLanguage(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "" }) })
-	failure := &palapi.Error{Status: 503}
+	failure := &heyaapi.Error{Status: 503}
 	stored := locales.Message("highlightsReadFailed", keepError("describe", failure))
 	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
 	if got := localized(stored); got != "没读到要事：Heya 正忙，稍后再试" {

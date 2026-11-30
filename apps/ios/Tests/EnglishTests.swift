@@ -1,8 +1,8 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Practice English, the first feature module: one slot per word checked with the whole screen, the round from words to the
-/// whole sentence, rounds with example.invalid's feel, and its calls going to sample-language-plugin's service through pal.
+/// whole sentence, rounds with example.invalid's feel, and its calls going to sample-language-plugin's service through heya.
 final class EnglishTests: XCTestCase {
     private static let catalog = #"{"version":2,"courses":[],"packs":[{"id":"test","title":"Test","count":3,"position":0,"studied":0}],"current":"test"}"#
 
@@ -608,7 +608,7 @@ final class EnglishTests: XCTestCase {
         XCTAssertEqual(empty.phase, .empty)
     }
 
-    /// The home page lists the built-in features pal serves; an old pal (404) shows none.
+    /// The home page lists the built-in features heya serves; an old heya (404) shows none.
     @MainActor func testAppsList() async {
         let server = StubServer { request in
             if request.target.hasSuffix("/api/packs") { return .json(Self.catalog) }

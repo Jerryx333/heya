@@ -22,7 +22,7 @@ export type LiveProvider = {
   opener(agent: string): StreamOpener;
   attach(opener: StreamOpener, options: AttachOptions, events: AttachEvents, signal?: AbortSignal): Promise<{ attach: HcAttach; info: AttachInfo }>;
   keys(agent: string, keys: string[]): Promise<void>;
-  // The task still runs and this agent is still its session, from pal's own records only (no hc call), so
+  // The task still runs and this agent is still its session, from heya's own records only (no hc call), so
   // it can be asked before every write. Without it each write asks resolve.
   bound?(task: number, agent: string): boolean;
   // Takeover records for the task's timeline.

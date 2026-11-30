@@ -11,9 +11,9 @@ import { localDate } from '../src/review/parse.ts';
 import { shiftDay } from '../src/review/collect.ts';
 const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-review-cli-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-review-cli-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const run = (...args: string[]) => {
-    const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, HOME: home, PAL_HOME: home, NODE_NO_WARNINGS: '1' }, timeout: 10000 });
+    const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, HOME: home, HEYA_HOME: home, NODE_NO_WARNINGS: '1' }, timeout: 10000 });
     for (const output of [r.stdout, r.stderr]) assert.ok(!output.includes('sk-fakeCliSecret123'));
     return { code: r.status, stdout: r.stdout, stderr: r.stderr };
   };
@@ -33,7 +33,7 @@ test('todo lifecycle, positional arguments, redaction and fixed diagnostics', t 
   assert.equal(run('todo', 'add', '', 'detail').code, 1);
 });
 test('review status/pending/done and aggregate status share data, missing digest omitted', t => {
-  const { home, run } = fixture(t), db = new Store(join(home, 'pal.db')); t.after(() => db.close());
+  const { home, run } = fixture(t), db = new Store(join(home, 'heya.db')); t.after(() => db.close());
   const today = localDate(Date.now(), 'Asia/Shanghai'), date = shiftDay(today, -1), missing = shiftDay(today, -2);
   const digest = renderDigest({ source: 'local', date, timezone: 'Asia/Shanghai', sessions: [{ tool: 'Claude Code', file: 'fake.jsonl', cwd: '/fake', branch: null, title: null, turns: [{ at: Date.now(), prompt: 'ask', reply: 'answer', commands: [], failed: false }] }] });
   mkdirSync(join(home, 'review', 'digests', 'local'), { recursive: true }); const path = join(home, 'review', 'digests', 'local', date + '.md'); writeFileSync(path, digest.text);

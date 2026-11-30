@@ -13,7 +13,7 @@ final class SeatsModel {
     func loadTaskOptions(cwd: String = "", attachments: Bool = false, privateWork: Bool = false, lockMaker: String? = nil) async {
         optionsGeneration += 1
         let generation = optionsGeneration
-        // No table (an older pal, or no model directory: 404) or no models brings back the old seat menu; any other
+        // No table (an older heya, or no model directory: 404) or no models brings back the old seat menu; any other
         // failure is passing, and the last table stays so the menus do not flip back and forth.
         let result: TaskOptions?
         do { result = try await client.taskOptions(cwd: cwd, attachments: attachments, privateWork: privateWork, lockMaker: lockMaker) }
@@ -205,7 +205,7 @@ final class SeatsModel {
     /// The owner switched this seat off.
     func isOff(_ name: String) -> Bool { statuses[name]?.disabled == true }
 
-    /// What pal gives a role a new task leaves alone (`defaultTaskAllow` on the Mac): the first seat in the role's
+    /// What heya gives a role a new task leaves alone (`defaultTaskAllow` on the Mac): the first seat in the role's
     /// dispatch order that is on; none while dispatch is off.
     func defaultSeat(for role: SeatRole) -> String? {
         if dispatch?.off == true { return nil }
@@ -216,7 +216,7 @@ final class SeatsModel {
     /// order. The ones switched off stay listed, greyed out at the bottom, so a seat does not seem to have gone (    ///); `kept` stays listed too.
     func allowOptions(for role: SeatRole, keeping kept: String = "") -> [Seat] {
         var dispatchable = Set(seats.filter { statuses[$0.name]?.switchable == true }.map(\.name))
-        // Before the states are read, or when pal cannot read aiw's config: all but Claude Code's, as the Mac App does.
+        // Before the states are read, or when heya cannot read aiw's config: all but Claude Code's, as the Mac App does.
         if dispatchable.isEmpty { dispatchable = Set(seats.filter { $0.adapter != "claude" }.map(\.name)) }
         dispatchable.formUnion(roles[role])
         return seats.filter { $0.name == kept || dispatchable.contains($0.name) }
@@ -225,7 +225,7 @@ final class SeatsModel {
     /// The seats a new task's Seat panel lists: all that can lead, the ones switched off greyed out there.
     var leadOptions: [Seat] { seats.filter(\.canLead) }
 
-    /// The seats a new task can be led by, without the ones switched off (pal refuses them); `kept` stays listed.
+    /// The seats a new task can be led by, without the ones switched off (heya refuses them); `kept` stays listed.
     func leadSeats(keeping kept: String = "") -> [Seat] {
         seats.filter { $0.canLead && ($0.name == kept || !isOff($0.name)) }
     }
@@ -256,7 +256,7 @@ final class SeatsModel {
 
     // MARK: What Default means in a new task's menus
 
-    /// The seat a task started on Default is led from, as pal's `withMainSeat` picks it: the main chat's seat while it
+    /// The seat a task started on Default is led from, as heya's `withMainSeat` picks it: the main chat's seat while it
     /// can lead, takes private work and is on; nil: the task goes with no seat.
     var defaultTaskLead: Seat? {
         guard let name = main?.seat, let seat = seats.first(where: { $0.name == name }),
@@ -266,14 +266,14 @@ final class SeatsModel {
 
     private func lead(_ name: String) -> Seat? { name.isEmpty ? defaultTaskLead : seats.first { $0.name == name } }
 
-    /// The model a seat runs on now, as pal lists it for that seat.
+    /// The model a seat runs on now, as heya lists it for that seat.
     private func option(_ seat: Seat) -> ModelOption? {
         guard let options = models?.seats[seat.name] else { return nil }
         return options.first { $0.id == seat.model } ?? (options.count == 1 ? options.first : nil)
     }
 
-    /// The tiers a task led by `name` ("" for Default) can take, in pal's order: its model's; none for a model without
-    /// tiers (a local one); all of Claude Code's with no seat, or when pal does not say (an older server).
+    /// The tiers a task led by `name` ("" for Default) can take, in heya's order: its model's; none for a model without
+    /// tiers (a local one); all of Claude Code's with no seat, or when heya does not say (an older server).
     func efforts(forLead name: String, model: String = "") -> [String] {
         if let picked = taskModel(forLead: name, model: model) { return picked.efforts }
         guard let seat = lead(name), let option = option(seat) else { return SeatEffort.values }
@@ -281,7 +281,7 @@ final class SeatsModel {
     }
 
     /// The tier a task led by `name` ("" for Default) runs at when Effort is left on Default: the seat's own, else its
-    /// model's default; nil when pal does not say (Claude Code's own setting then).
+    /// model's default; nil when heya does not say (Claude Code's own setting then).
     func defaultEffort(forLead name: String, model: String = "") -> String? {
         guard let seat = lead(name) else { return nil }
         if let picked = taskModel(forLead: name, model: model) {
@@ -312,7 +312,7 @@ final class SeatsModel {
         model.isEmpty ? nil : taskModels(forLead: name).first { $0.id == model }
     }
 
-    /// The seat's own model as its panel names it: pal's label for it, else its id.
+    /// The seat's own model as its panel names it: heya's label for it, else its id.
     func ownModelLabel(forLead name: String) -> String? {
         guard let seat = lead(name) else { return nil }
         return option(seat)?.label ?? seat.model
@@ -320,8 +320,8 @@ final class SeatsModel {
 
     /// A seat's second line in the New task panels: the model it runs unless
     /// its name says so already, then its own tier — "gpt-6.1-sol · high" for "Codex · gpt-6.1-sol", "xhigh" for
-    /// "Opus 5.5"; nil with neither. The model's name comes from the label, else pal's list of models, else, from an
-    /// older pal that sends no list, the seat's own model id.
+    /// "Opus 5.5"; nil with neither. The model's name comes from the label, else heya's list of models, else, from an
+    /// older heya that sends no list, the seat's own model id.
     func panelDetail(for seat: Seat) -> String? {
         let name = seat.shortName
         let named = { (model: String) in model.isEmpty || name.localizedCaseInsensitiveContains(model) }
@@ -389,7 +389,7 @@ final class SeatsModel {
         return L.seats.defaultName(defaultSeat(for: role).map(shortName) ?? L.seats.none)
     }
 
-    /// What Default gives a role, in its list: none while dispatch is off, else the seat pal picks from Seats.
+    /// What Default gives a role, in its list: none while dispatch is off, else the seat heya picks from Seats.
     func dispatchDefaultLine(for role: SeatRole) -> String {
         if dispatch?.off == true { return L.seats.dispatchOffNone }
         let label = defaultSeat(for: role).map { name in seats.first { $0.name == name }?.label ?? name }
@@ -419,7 +419,7 @@ final class SeatsModel {
         if let result = try? await client.taskDirs() { taskDirs = result.dirs }
     }
 
-    /// New task's 电脑: the account's other computers pal can hand a task to, and the host's own name. A failure
+    /// New task's 电脑: the account's other computers heya can hand a task to, and the host's own name. A failure
     /// keeps the last list; with none, the Computer row stays off.
     private(set) var computers: [OtherComputer] = []
     private(set) var hostName: String?
@@ -437,7 +437,7 @@ final class SeatsModel {
         return L.newTask.modelHereOnly(hostName ?? L.newTask.computerHost)
     }
     /// Every computer's name seen, so a pick that left the list since still reads as itself: it is sent as picked and
-    /// pal refuses the start, never Auto in its place.
+    /// heya refuses the start, never Auto in its place.
     private var computerNames: [String: String] = [:]
     func loadComputers() async {
         guard let result = try? await client.computers() else { return }

@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -362,7 +362,7 @@ func (m *Model) edit(change func(*Slots), sound string, key bool) {
 
 // ping tells the service someone is typing, at most once a minute: a read of
 // one sentence, which the service answers with 正在练 in its signal header for
-// pal to pass on.
+// heya to pass on.
 // and the circle forgets 正在练 three minutes after the last word from here.
 func (m *Model) ping() {
 	if now := m.now(); m.pinged.IsZero() || now.Sub(m.pinged) >= time.Minute {

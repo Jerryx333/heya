@@ -1,6 +1,6 @@
 // How much a model reads at once ( →  屏 10「一次能读多少」), only from a source that says so; never guessed.
 // Codex writes its catalog to <CODEX_HOME>/models_cache.json with each model's context_window; Claude Code has no
-// such file here, so its models say null. Reading is switched on by `pal daemon` only (src/cli.ts, not daemon() itself):
+// such file here, so its models say null. Reading is switched on by `heya daemon` only (src/cli.ts, not daemon() itself):
 // tests and one-off commands stay off the owner's real Codex directory.
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';

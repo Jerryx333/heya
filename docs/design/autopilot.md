@@ -10,8 +10,8 @@
 - `src/store/autopilot.ts`：惰性建表（照 `task-handsoff.ts`）。
   - `task_autopilot(taskId PK, enabled INT, changedAt INT, by TEXT)`，`task_autopilot_events(id, taskId, at, enabled, by)`。
   - `setAutopilot(db, taskId, on, by: 'owner'|'task', at)`；`autopilotOn(db, taskId): boolean`（无记录 = 关）。
-- 只有老板能打开：Heya 新建任务表单勾选、Heya 任务页开关（`src/channels/app/task-routes.ts` 新路由，现有签名鉴权）、或主会话 `pal task start --autopilot`（主会话这条须经新的守卫规则 `autopilot-on` 弹卡，除非是老板在本轮原话要求——沿用 handoff/ownerWords 机制，拿不准就弹卡）。
-- 任务自己只能关：`pal task autopilot off "<原因>"`，任何会话都可。`pal task autopilot log [<编号>]` 列开关事件和自动放行流水。
+- 只有老板能打开：Heya 新建任务表单勾选、Heya 任务页开关（`src/channels/app/task-routes.ts` 新路由，现有签名鉴权）、或主会话 `heya task start --autopilot`（主会话这条须经新的守卫规则 `autopilot-on` 弹卡，除非是老板在本轮原话要求——沿用 handoff/ownerWords 机制，拿不准就弹卡）。
+- 任务自己只能关：`heya task autopilot off "<原因>"`，任何会话都可。`heya task autopilot log [<编号>]` 列开关事件和自动放行流水。
 - 子任务（任务开的任务）默认关，不继承。
 - 中途打开：从打开那一刻起生效；关掉后下一次调用即恢复弹卡（每次 pretool 现读旗，不缓存）。
 
@@ -48,12 +48,12 @@
   ```
 - daemon 在派单准入放行时按调用记录任务、当前轮、工作单版本、目录、点名与备用座位及时间。写派单从准入配置记录可能执行的厂商（含模型覆盖和备用），包括未登记写运行的派单。厂商未知时验收留待人工处理。
 - 自动驾驶的评审须独立执行一条 aiw Bash 派单。前台评审由 daemon 在同一工具调用的 PostToolUse 从 aiw 诊断输出定位运行目录，核对其为配置的 runs 的直接子目录、创建时间晚于准入时间、账本行与派单匹配，并匹配运行内的说明和工作单正文。当场把账本字段、运行时间和说明的 SHA-256 摘要与派单一起存入 daemon 库。一次派单只能快照一次，一次运行只能归属一张派单。Claude 前台输出缺失或无法唯一定位时留待人工处理。
-- 在单条只读评审获准时把待捕获记录写入 daemon 库。会话用 `$PAL_HOME/agent/autopilot-review/<会话 token 的 SHA-256>` 作为 PostToolUse 开关，捕获、作废、过期或关闭自动驾驶后清除，daemon 重启按库重建。Claude 后台派单由同一调用的 PostToolUse 确认后转入扫描。Codex 0.172 的 Bash PostToolUse 提供字符串 `tool_response`，可从中提取 aiw 回执。Codex 评审从准入起同时进入扫描，覆盖回执被截断或回调未到的情况。
+- 在单条只读评审获准时把待捕获记录写入 daemon 库。会话用 `$HEYA_HOME/agent/autopilot-review/<会话 token 的 SHA-256>` 作为 PostToolUse 开关，捕获、作废、过期或关闭自动驾驶后清除，daemon 重启按库重建。Claude 后台派单由同一调用的 PostToolUse 确认后转入扫描。Codex 0.172 的 Bash PostToolUse 提供字符串 `tool_response`，可从中提取 aiw 回执。Codex 评审从准入起同时进入扫描，覆盖回执被截断或回调未到的情况。
 - daemon 启动时及每 30 秒扫描，准入满 3 小时退出周期扫描。候选必须在准入之后创建，座位与说明匹配。没有账本时也计入候选，两个候选即终止捕获。唯一候选经账本核验后可快照。登记评审前再扫一次，允许当前轮、当前工作单版本的已过期派单补捕获一次。仍须唯一匹配，登记路径须等于该候选路径，账本须有完成状态。已因歧义或无效前台输出终结的派单保持终结。
 - 同一用户身份经多层间接手段仍可能伪造证据。这套检查针对 agent 的误操作和偷懒，无法抵御同一用户身份下的蓄意攻击。
 - `--run --review` 和自动验收只认该快照。只读调查沿用原有意图判定。评审须由执行座位明确报成功，任务另登记检查结果。没有快照的回执（含旧绑定）判 `review-unverified`。
 - 通过条件：计划非空，步骤完成并带 `check` 或 `evidence`（只有老板授权的 dropped 才排除）。每张发生写入的工作单均须由主导和所有写派单之外的厂商评审，并在本轮最后一次写入之后运行。代码改动要求工作目录摘要与准入时一致，并有「成果：…证据/index.html」且文件存在非空。回报时最多核对四个工作目录，同一次判定按实际目录复用摘要，摘要受文件数、字节数、层级和时间限制。验收异常记日志并记录失败结论，任务回报继续入库。
-- 判定时机：自动驾驶任务 `pal task end done` 时（`reportTaskEnd`）判一次，存 `autopilot_verdicts(taskId, round, at, passed, missing JSON, PK(taskId, round))`。新一轮开始后旧结论失效（栏目按最新轮读）。daemon 重启不需补扫：结论随回报写入。
+- 判定时机：自动驾驶任务 `heya task end done` 时（`reportTaskEnd`）判一次，存 `autopilot_verdicts(taskId, round, at, passed, missing JSON, PK(taskId, round))`。新一轮开始后旧结论失效（栏目按最新轮读）。daemon 重启不需补扫：结论随回报写入。
 - 不关单：只改栏目。
 
 ## 4. 栏目与推送（验收 3、4）

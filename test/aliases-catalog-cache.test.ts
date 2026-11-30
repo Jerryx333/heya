@@ -8,9 +8,9 @@ import { resolveName } from '../src/agents/aliases.ts';
 
 // The parsed catalog is kept between calls, but a changed config.json is read again at once.
 test('seat names follow a config change at once though the catalog is kept between calls', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-alias-cache-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-alias-cache-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const write = (canonical: string) => {
     const agents = { codex: { runner: 'codex', accounts: { [canonical]: { label: 'x', cost: 'subscription', private: false, models: ['m'], aliases: ['old'] } } } };

@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 	"os"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 	"path/filepath"
 	"testing"
 
@@ -19,7 +19,7 @@ func TestNeedsHeadingCountsOnlyAsks(t *testing.T) {
 			h.waitReady(t)
 			s := appstate.Snapshot{TaskUnread: map[int64]bool{}}
 			for i := 0; i < tc.asks+tc.reports; i++ {
-				task := palapi.Task{ID: int64(i + 1), Title: fmt.Sprintf("新回报任务 %c", 'A'+i), Status: "idle", DisplayState: "done", Column: "done", LatestReport: fmt.Sprint(i + 1), Unseen: true, CreatedAt: at(-60 - i)}
+				task := heyaapi.Task{ID: int64(i + 1), Title: fmt.Sprintf("新回报任务 %c", 'A'+i), Status: "idle", DisplayState: "done", Column: "done", LatestReport: fmt.Sprint(i + 1), Unseen: true, CreatedAt: at(-60 - i)}
 				if i < tc.asks {
 					task.Title = fmt.Sprintf("要你定 %c", 'A'+i)
 					task.Column = "you"
@@ -84,7 +84,7 @@ func TestNeedsHeadingEnglishSingularReport(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
 	s := appstate.Snapshot{
-		Tasks:      []palapi.Task{{ID: 1, Title: "新回报任务", Status: "idle", DisplayState: "done", Column: "done", LatestReport: "完成", Unseen: true, CreatedAt: at(-60)}},
+		Tasks:      []heyaapi.Task{{ID: 1, Title: "新回报任务", Status: "idle", DisplayState: "done", Column: "done", LatestReport: "完成", Unseen: true, CreatedAt: at(-60)}},
 		TaskUnread: map[int64]bool{1: true},
 	}
 	tt := ui.NewTester(func(c *ui.Context) { h.a.needsGroup(c, s) }, 360, 300)

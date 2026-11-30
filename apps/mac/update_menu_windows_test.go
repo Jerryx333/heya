@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 func TestWindowsMenuTreeHasLabelsAndCleanSeparators(t *testing.T) {

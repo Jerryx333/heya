@@ -1,4 +1,4 @@
-// The words pal writes for Heya to show as they are (docs/design/i18n.md): an
+// The words heya writes for Heya to show as they are (docs/design/i18n.md): an
 // approval card's lines, why a task stopped, a push's title. Not prompts for a model,
 // not logs, not what the CLI prints for an AI to read.
 //
@@ -10,8 +10,8 @@
 //
 // One language for the daemon, not one per request: what is written into the database
 // (a card, a notice) is written once, in the language Heya showed then, and stays so.
-// Each device says its language with every request (`X-Pal-Lang`); when a device's
-// changes, the daemon's follows it (AppChannel). A CLI process reads PAL_LANG, then the
+// Each device says its language with every request (`X-Heya-Lang`); when a device's
+// changes, the daemon's follows it (AppChannel). A CLI process reads HEYA_LANG, then the
 // database (`useStoredLang`). Unset, it is Chinese, as before there were two.
 import { zh } from './zh.ts';
 import { en } from './en.ts';
@@ -31,7 +31,7 @@ export function parseLang(value: unknown): Lang | undefined {
   return undefined;
 }
 
-let current: Lang = parseLang(process.env.PAL_LANG) ?? 'zh-Hans';
+let current: Lang = parseLang(process.env.HEYA_LANG) ?? 'zh-Hans';
 export const lang = (): Lang => current;
 export function setLang(next: Lang): void { current = next; }
 export const sayIn = (which: Lang | undefined): Say => which === 'en' ? en : zh;
@@ -39,9 +39,9 @@ export const say = (): Say => sayIn(current);
 
 type Metadata = { readMetadata(key: string): unknown; metadata(key: string, value: unknown): void };
 // At the start of a process with the database open: the language kept there, unless
-// PAL_LANG names one for this process.
+// HEYA_LANG names one for this process.
 export function useStoredLang(store: Pick<Metadata, 'readMetadata'>): void {
-  if (parseLang(process.env.PAL_LANG)) return;
+  if (parseLang(process.env.HEYA_LANG)) return;
   let stored: unknown;
   try { stored = store.readMetadata(LANG_KEY); } catch { return; }
   current = parseLang(stored) ?? 'zh-Hans';

@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // beat is how long each plan step of a new task takes.
@@ -24,7 +24,7 @@ func pick(prompt string) story {
 	return general
 }
 
-// titleOf is the task's title as pal's AI would sum it up: here its first
+// titleOf is the task's title as heya's AI would sum it up: here its first
 // sentence, cut short.
 func titleOf(prompt string) string {
 	line := strings.TrimSpace(strings.SplitN(prompt, "\n", 2)[0])
@@ -41,13 +41,13 @@ func titleOf(prompt string) string {
 
 // start is a new task: it lists a plan, does it a step at a time and
 // reports, the way a real one shows on the task page.
-func (w *world) start(now time.Time, r palapi.CreateTaskRequest) *task {
+func (w *world) start(now time.Time, r heyaapi.CreateTaskRequest) *task {
 	s := pick(r.Prompt)
 	seat := r.Seat
 	if seat == "" {
 		seat = "claude"
 	}
-	t := &task{t: palapi.Task{ID: w.nextID, Title: titleOf(r.Prompt), Status: "running", Seat: &seat, Kind: seat, CreatedAt: ms(now), Dir: "Documents"}}
+	t := &task{t: heyaapi.Task{ID: w.nextID, Title: titleOf(r.Prompt), Status: "running", Seat: &seat, Kind: seat, CreatedAt: ms(now), Dir: "Documents"}}
 	if s.title != "" && t.t.Title == "" {
 		t.t.Title = s.title
 	}
@@ -55,7 +55,7 @@ func (w *world) start(now time.Time, r palapi.CreateTaskRequest) *task {
 	t.step(now, "在读任务") // l10n:content 演示数据
 	w.add(t)
 	t.after(now, 1500*time.Millisecond, func(w *world, t *task, now time.Time) {
-		t.say(now, "pal", texts.gotIt)
+		t.say(now, "heya", texts.gotIt)
 		t.plan(s.plan...)
 		t.step(now, s.steps[0])
 	})
@@ -107,11 +107,11 @@ func (w *world) follow(now time.Time, t *task, text string) {
 
 // chat is the main conversation: one fixed reply.
 func (w *world) chat(now time.Time, clientID, text string) {
-	w.event(palapi.Event{Kind: "in", Via: "app", ClientID: clientID, Text: text, CreatedAt: ms(now)})
-	w.event(palapi.Event{Kind: "out", Type: "reply", Text: texts.chatReply, CreatedAt: ms(now.Add(time.Second))})
+	w.event(heyaapi.Event{Kind: "in", Via: "app", ClientID: clientID, Text: text, CreatedAt: ms(now)})
+	w.event(heyaapi.Event{Kind: "out", Type: "reply", Text: texts.chatReply, CreatedAt: ms(now.Add(time.Second))})
 }
 
-func (w *world) answer(now time.Time, id string, a palapi.QuestionAnswer) bool {
+func (w *world) answer(now time.Time, id string, a heyaapi.QuestionAnswer) bool {
 	for i, c := range w.cards {
 		if c.item.ID == id {
 			w.cards = append(w.cards[:i], w.cards[i+1:]...)

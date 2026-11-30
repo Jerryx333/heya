@@ -31,7 +31,7 @@ function pair(t: Parameters<typeof fixture>[0], aConfig?: Pick<PauseSyncContext,
   const ctxA = (): PauseSyncContext => ({ self: 'A', catalog: catalogA(), ...aConfig, log: line => logs.push(`A ${line}`) });
   const ctxB = (): PauseSyncContext => ({ self: 'B', catalog: catalogB(), ...bConfig, log: line => logs.push(`B ${line}`) });
   bindPauseSync(a.store, ctxA); bindPauseSync(b.store, ctxB);
-  const deps = (f: typeof a): Omit<HandoffDeps, 'send'> => ({ store: f.store, palHome: f.home, kinds: ['codex'], now: () => 1,
+  const deps = (f: typeof a): Omit<HandoffDeps, 'send'> => ({ store: f.store, heyaHome: f.home, kinds: ['codex'], now: () => 1,
     taskDir: () => f.home, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {}, policy: () => buildGuard({}, [], 60000) });
   let hb: Handoff;
   // As computers/index.ts sends: the switches the other names in its answer count as there.
@@ -131,7 +131,7 @@ test('pause sync: the push sets the other as this one, on switches too, and an o
 
 test('pause sync: a switch turned by the CLI on its own connection is sent by the daemon', async t => {
   const { a, b, settle, paused } = pair(t);
-  const cli = new Store(join(a.home, 'pal.db'));
+  const cli = new Store(join(a.home, 'heya.db'));
   try { setPause(cli, 'agent:claude-api', true, 1_000); } finally { cli.close(); }
   await settle();
   assert.deepEqual(paused(b), ['agent:claude-api']);
@@ -140,7 +140,7 @@ test('pause sync: a switch turned by the CLI on its own connection is sent by th
 test('pause sync: a computer that cannot take switches yet is sent them once it can', async t => {
   const { a, b, paused, settle, ctxA } = pair(t);
   setPause(a.store, 'agent:claude-api', true, 1_000);
-  // B is not among those that say they take them (an older pal): nothing for it.
+  // B is not among those that say they take them (an older heya): nothing for it.
   assert.equal(sendOwedPauses(a.store, [], ctxA(), 1), 0);
   assert.deepEqual(due(a.store.db, 'B'), []);
   await settle(); // now it does
@@ -169,7 +169,7 @@ test('pause sync: a switch from elsewhere marks the dispatch table to write agai
   assert.equal(writes, 1, 'written once, after the failed try');
 });
 
-test('pause sync: an envelope dropped unacked (expired, or held from an older pal) is owed again', async t => {
+test('pause sync: an envelope dropped unacked (expired, or held from an older heya) is owed again', async t => {
   const { a, b, settle, paused, ctxA } = pair(t);
   setPause(a.store, 'agent:claude-api', true, 1_000);
   assert.equal(sendOwedPauses(a.store, ['B'], ctxA(), 1), 1);
@@ -205,7 +205,7 @@ test('pause sync: the push turns on a tier the other lists and this one does not
   stampAll(a.store, listed(), 2_000);
   sendOwedPauses(a.store, ['B'], { self: 'A', catalog: listed() }, 1);
   assert.ok(due(a.store.db, 'B').some(e => e.target === 'model:codex/chatgpt:gpt@ultra' && e.paused === false));
-  const hb = new Handoff({ store: b.store, palHome: b.home, kinds: ['codex'], now: () => 1, taskDir: () => b.home, log() {}, outlet: () => 'app', poke() {},
+  const hb = new Handoff({ store: b.store, heyaHome: b.home, kinds: ['codex'], now: () => 1, taskDir: () => b.home, log() {}, outlet: () => 'app', poke() {},
     taskAction: async () => {}, policy: () => buildGuard({}, [], 60000), send: async () => [] });
   hb.inbox('A', { envelopes: due(a.store.db, 'B', 500) });
   assert.deepEqual(paused(b), []);
@@ -223,19 +223,19 @@ test('pause sync: a computer that stops taking switches while the session opens 
   assert.equal(sendOwedPauses(a.store, ['B'], ctxA(), 1), 1, 'owed again once it takes them');
 });
 
-test('pause sync: one acked by an older pal, which does not name it as a switch it took, is owed again', async t => {
+test('pause sync: one acked by an older heya, which does not name it as a switch it took, is owed again', async t => {
   const { a, ctxA } = pair(t);
   setPause(a.store, 'agent:claude-api', true, 1_000);
   sendOwedPauses(a.store, ['B'], ctxA(), 1);
-  // An older pal: stores (acks) every envelope, names no switch.
-  const old = new Handoff({ store: a.store, palHome: a.home, kinds: ['codex'], now: () => 1, taskDir: () => a.home, log() {}, outlet: () => 'app', poke() {},
+  // An older heya: stores (acks) every envelope, names no switch.
+  const old = new Handoff({ store: a.store, heyaHome: a.home, kinds: ['codex'], now: () => 1, taskDir: () => a.home, log() {}, outlet: () => 'app', poke() {},
     taskAction: async () => {}, policy: () => buildGuard({}, [], 60000), send: async (_peer, envelopes) => envelopes.map(e => e.id) });
   await old.tick();
   assert.deepEqual(due(a.store.db, 'B'), [], 'acked away');
   assert.equal(sendOwedPauses(a.store, ['B'], ctxA(), 1), 1, 'owed again');
 });
 
-test('pause sync: an id an older pal stored without applying is applied once it is upgraded and the id comes again', async t => {
+test('pause sync: an id an older heya stored without applying is applied once it is upgraded and the id comes again', async t => {
   const { a, b, ctxA, paused } = pair(t);
   setPause(a.store, 'agent:claude-api', true, 1_000);
   sendOwedPauses(a.store, ['B'], ctxA(), 1);
@@ -244,7 +244,7 @@ test('pause sync: an id an older pal stored without applying is applied once it 
   b.store.db.exec("CREATE TABLE IF NOT EXISTS computer_seen (peer TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(peer, id))");
   b.store.db.prepare('INSERT INTO computer_seen VALUES(?,?,?)').run('A', envelope!.id, 1);
   // Upgraded B gets the same id again.
-  const hb = new Handoff({ store: b.store, palHome: b.home, kinds: ['codex'], now: () => 1, taskDir: () => b.home, log() {}, outlet: () => 'app', poke() {},
+  const hb = new Handoff({ store: b.store, heyaHome: b.home, kinds: ['codex'], now: () => 1, taskDir: () => b.home, log() {}, outlet: () => 'app', poke() {},
     taskAction: async () => {}, policy: () => buildGuard({}, [], 60000), send: async () => [] });
   const body = hb.inbox('A', { envelopes: [envelope] }).body as { stored: string[]; pauses: string[] };
   assert.deepEqual([body.stored, body.pauses], [[envelope!.id], [envelope!.id]]);

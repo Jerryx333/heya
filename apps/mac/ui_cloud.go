@@ -2,16 +2,16 @@ package main
 
 import (
 	"fmt"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"runtime"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The Heya cloud account's pages: signing in (in the first-run guide
@@ -238,17 +238,17 @@ func (a *App) cloudTab(c *ui.Context) {
 		kit.NavRule(c)
 		a.cloudApprove(c)
 	})
-	a.cloudPalSection(c)
+	a.cloudHeyaSection(c)
 	if cs.note != "" {
 		ui.Text(c, sayM1Text(cs.note)).FontSize(kit.FontBody).TextColor(p.Ink2).Selectable()
 	}
 }
 
-// cloudPalSection shows only when phones cannot reach this Mac for a
-// reason they can act on: signed in already means its pal is in the
+// cloudHeyaSection shows only when phones cannot reach this Mac for a
+// reason they can act on: signed in already means its heya is in the
 // account, so there is no join button.
-// The page never says pal: people know Heya.
-func (a *App) cloudPalSection(c *ui.Context) {
+// The page never says heya: people know Heya.
+func (a *App) cloudHeyaSection(c *ui.Context) {
 	cs := a.cloud
 	if cs.joinErr == "" || cs.joining || cs.session.Joined {
 		return
@@ -256,7 +256,7 @@ func (a *App) cloudPalSection(c *ui.Context) {
 	seatSection(c, locales.CloudUnreachableMac(), "", func() {
 		kit.ErrorRowWith(c, sayM1Text(cs.joinErr), "", func() {
 			if kit.OutlineButton(c, locales.CommonRetry()).Clicked() {
-				a.joinPal()
+				a.joinHeya()
 			}
 		})
 	})
@@ -275,17 +275,17 @@ func (a *App) selfReach() string {
 	return locales.CloudReaching()
 }
 
-// accountDevices is the list as shown: this Mac's pal is folded into this
+// accountDevices is the list as shown: this Mac's heya is folded into this
 // Mac's own row, one Mac, one row.
 func (a *App) accountDevices() []cloud.Device {
 	cs := a.cloud
-	pal := ""
+	heya := ""
 	if cs.session != nil && cs.session.Joined {
-		pal = cs.session.PalDevice
+		heya = cs.session.HeyaDevice
 	}
 	out := make([]cloud.Device, 0, len(cs.devices))
 	for _, d := range cs.devices {
-		if pal != "" && d.ID == pal {
+		if heya != "" && d.ID == heya {
 			continue
 		}
 		out = append(out, d)
@@ -448,7 +448,7 @@ func deviceCounts(devices []cloud.Device) string {
 
 }
 
-// sortDevices: this Mac, then the Macs' pals, then the phones, then the rest, as listed.
+// sortDevices: this Mac, then the Macs' heyas, then the phones, then the rest, as listed.
 func sortDevices(devices []cloud.Device) []cloud.Device {
 	rank := func(d cloud.Device) int {
 		switch {
@@ -512,7 +512,7 @@ func (a *App) cloudAllowModal(c *ui.Context) {
 	}
 }
 
-// cloudApprove: a new iPhone or Mac (or `pal app cloud login`) shows a code;
+// cloudApprove: a new iPhone or Mac (or `heya app cloud login`) shows a code;
 // typed here, it says which device asks, then 批准 lets it in.
 // 老板  要求默认展开；点击标题可收起，有待处理的码或响应时保持展开。
 func (a *App) cloudApprove(c *ui.Context) {

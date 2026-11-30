@@ -11,13 +11,13 @@ import { buildGuard, guardPath, writeGuard } from '../src/agent/guard.ts';
 import { hashAgentToken } from '../src/agent/token.ts';
 
 const SECRET = 'SECRET-fake-agent-token-and-reply-392ab';
-const cli = fileURLToPath(new URL('../bin/pal-hook', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/heya-hook', import.meta.url));
 const limit = 4 * 1024 * 1024;
 const contextLimit = 64 * 1024;
 
 function fixture(t: TestContext) {
   // Keep Unix socket paths short on macOS, independently of its long TMPDIR.
-  const root = mkdtempSync('/tmp/pal-hook-');
+  const root = mkdtempSync('/tmp/heya-hook-');
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = join(root, 'home');
   const spool = join(home, 'agent', 'spool');
@@ -28,7 +28,7 @@ function fixture(t: TestContext) {
       // Hang guard only. Node startup can take seconds under full-suite load.
       input, encoding: 'utf8', timeout: 30_000, maxBuffer: 2 * contextLimit,
       env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root,
-        PAL_HOME: home, PAL_AGENT_TOKEN: SECRET, ...overrides },
+        HEYA_HOME: home, HEYA_AGENT_TOKEN: SECRET, ...overrides },
     });
     assert.equal(result.error, undefined);
     assert.equal(result.signal, null);
@@ -96,23 +96,23 @@ test('Stop: a cyber fallback ends the turn even if a 收工 hook would continue 
   assert.equal(f.records().length, 1);
 });
 
-test('PAL_NODE wins over the node a project switched PATH to', t => {
+test('HEYA_NODE wins over the node a project switched PATH to', t => {
   const f = fixture(t);
   // As fnm does on cd into a project with .node-version: a node that cannot run .ts first on PATH.
   const bin = join(f.root, 'old-node');
   mkdirSync(bin);
   writeFileSync(join(bin, 'node'), '#!/bin/sh\necho old node >&2\nexit 1\n', { mode: 0o755 });
-  const result = f.run('SessionStart', '{"source":"startup"}', { PATH: `${bin}:/usr/bin:/bin`, PAL_NODE: process.execPath });
+  const result = f.run('SessionStart', '{"source":"startup"}', { PATH: `${bin}:/usr/bin:/bin`, HEYA_NODE: process.execPath });
   assert.equal(result.stderr, '');
   assert.equal(f.records().length, 1);
 });
 
 test('missing environment and unknown events stay quiet except for required diagnostics', t => {
   const f = fixture(t);
-  for (const key of ['PAL_HOME', 'PAL_AGENT_TOKEN']) {
+  for (const key of ['HEYA_HOME', 'HEYA_AGENT_TOKEN']) {
     const result = f.run('Stop', SECRET, { [key]: undefined });
     assert.equal(result.stdout, '');
-    assert.equal(result.stderr, 'pal-hook: PAL_HOME and PAL_AGENT_TOKEN are required\n');
+    assert.equal(result.stderr, 'heya-hook: HEYA_HOME and HEYA_AGENT_TOKEN are required\n');
     assert.deepEqual(readdirSync(f.root), []);
   }
   for (const event of ['unknown', 'PermissionRequest', '']) {
@@ -122,15 +122,15 @@ test('missing environment and unknown events stay quiet except for required diag
     assert.deepEqual(readdirSync(f.root), []);
   }
   // PreToolUse never fails open: without environment or guard file it denies.
-  for (const env of [{ PAL_HOME: undefined }, { PAL_AGENT_TOKEN: undefined }, {}]) {
+  for (const env of [{ HEYA_HOME: undefined }, { HEYA_AGENT_TOKEN: undefined }, {}]) {
     const result = f.run('PreToolUse', JSON.stringify({ session_id: 's', tool_name: 'Read', tool_input: {} }), env);
     assert.deepEqual(JSON.parse(result.stdout), { hookSpecificOutput: { hookEventName: 'PreToolUse',
       permissionDecision: 'deny', permissionDecisionReason: '守卫规则不可用' } });
     assert.equal(result.stderr, '');
-    if ('PAL_HOME' in env) assert.deepEqual(readdirSync(f.root), []);
+    if ('HEYA_HOME' in env) assert.deepEqual(readdirSync(f.root), []);
     else {
       const log = readFileSync(join(f.home, 'agent', 'guard-denied.log'), 'utf8');
-      assert.match(log, new RegExp(`unavailable:${'PAL_AGENT_TOKEN' in env ? 'no-token' : 'no-file'} Read\n`));
+      assert.match(log, new RegExp(`unavailable:${'HEYA_AGENT_TOKEN' in env ? 'no-token' : 'no-file'} Read\n`));
       assert.ok(!log.includes(SECRET));
     }
   }
@@ -192,7 +192,7 @@ test('filesystem errors use a fixed diagnostic without paths, input or token', t
   writeFileSync(f.home, SECRET);
   const result = f.run('Stop', JSON.stringify({ last_assistant_message: SECRET }));
   assert.equal(result.stdout, '');
-  assert.equal(result.stderr, 'pal-hook: event could not be recorded\n');
+  assert.equal(result.stderr, 'heya-hook: event could not be recorded\n');
   assert.ok(!result.stderr.includes(f.home));
   assert.equal(readFileSync(f.home, 'utf8'), SECRET);
 });
@@ -277,7 +277,7 @@ test('PostToolUse: while nothing waits for any session node is never started, an
   const marker = join(f.root, 'node-ran'), node = join(f.root, 'node');
   writeFileSync(node, `#!/bin/sh\ntouch '${marker}'\nexec '${process.execPath}' "$@"\n`, { mode: 0o755 });
   for (const event of ['PostToolUse', 'PostToolUseFailure']) {
-    const result = f.run(event, JSON.stringify({ session_id: 's', tool_name: 'Bash', tool_response: SECRET.repeat(1000) }), { PAL_NODE: node });
+    const result = f.run(event, JSON.stringify({ session_id: 's', tool_name: 'Bash', tool_response: SECRET.repeat(1000) }), { HEYA_NODE: node });
     assert.equal(result.stdout, '');
     assert.equal(result.stderr, '');
   }
@@ -285,7 +285,7 @@ test('PostToolUse: while nothing waits for any session node is never started, an
   // Another session's flag starts node, which finds none of its own and asks nothing.
   mkdirSync(join(f.home, 'agent', 'deliver'), { recursive: true });
   writeFileSync(join(f.home, 'agent', 'deliver', hashAgentToken('another-token')), '');
-  const result = f.run('PostToolUse', JSON.stringify({ session_id: 's', tool_name: 'Bash' }), { PAL_NODE: node });
+  const result = f.run('PostToolUse', JSON.stringify({ session_id: 's', tool_name: 'Bash' }), { HEYA_NODE: node });
   assert.equal(result.stdout, '');
   assert.equal(existsSync(marker), true);
   assert.equal(existsSync(f.spool), false);
@@ -301,7 +301,7 @@ test('PostToolUse and Stop hand over what the daemon answers, with this token\'s
   t.after(() => listener.close());
   // Run without blocking the listener in this process.
   const run = (event: string, payload: Record<string, unknown>) => new Promise<string>((resolve, reject) => {
-    const child = spawn(cli, [event], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: f.root, PAL_HOME: f.home, PAL_AGENT_TOKEN: SECRET } });
+    const child = spawn(cli, [event], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: f.root, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: SECRET } });
     let stdout = '';
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.on('error', reject);
@@ -358,7 +358,7 @@ test('--locked: every PreToolUse goes to the daemon, which may refuse it; unmatc
   let open = true;
   t.after(async () => { if (open) await listener.close(); });
   const run = (args: string[], command: string) => new Promise<string>((resolve, reject) => {
-    const child = spawn(cli, ['PreToolUse', '1', '5000', ...args], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: f.root, PAL_HOME: f.home, PAL_AGENT_TOKEN: SECRET } });
+    const child = spawn(cli, ['PreToolUse', '1', '5000', ...args], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: f.root, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: SECRET } });
     let stdout = '';
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.on('error', reject);
@@ -384,7 +384,7 @@ test('Stop: a 收工 report whose plan has steps not ticked goes back once ; non
   const asked: string[] = [];
   const listener = await listenHookSocket(f.home, () => {}, async request => { asked.push(request.op); return request.op === 'planleft' ? { left } : {}; });
   const run = (payload: Record<string, unknown>) => new Promise<string>((resolve, reject) => {
-    const child = spawn(cli, ['Stop'], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: f.root, PAL_HOME: f.home, PAL_AGENT_TOKEN: SECRET } });
+    const child = spawn(cli, ['Stop'], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: f.root, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: SECRET } });
     let stdout = '';
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.on('error', reject);
@@ -437,7 +437,7 @@ test('version skew sends an unmatched Read to pretool, or logs the restart denia
   try {
     const result = await new Promise<string>((resolve, reject) => {
       const child = spawn(cli, ['PreToolUse'], { env: {
-        PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: f.root, PAL_HOME: f.home, PAL_AGENT_TOKEN: SECRET,
+        PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: f.root, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: SECRET,
       } });
       let stdout = '', stderr = '';
       child.stdout.on('data', chunk => { stdout += chunk; });
@@ -455,7 +455,7 @@ test('version skew sends an unmatched Read to pretool, or logs the restart denia
 
   const log = join(f.home, 'agent', 'guard-denied.log');
   assert.equal(existsSync(log), false);
-  const offline = f.run('PreToolUse', payload, { PAL_TEST_PRETOOL_RESTART_MS: '650' });
+  const offline = f.run('PreToolUse', payload, { HEYA_TEST_PRETOOL_RESTART_MS: '650' });
   assert.equal(JSON.parse(offline.stdout).hookSpecificOutput.permissionDecisionReason, UNJUDGED_DAEMON_UNREACHABLE);
   const denied = readFileSync(log, 'utf8');
   assert.match(denied, /^\d{4}-\d\d-\d\dT\S+Z unjudged:daemon-unreachable Read\n$/);
@@ -485,10 +485,10 @@ test('PreToolUse advises on a live checkout without denying the tool', t => {
   const f = fixture(t);
   writeGuard(f.home, buildGuard({}, [], 1000));
   const result = f.run('PreToolUse', JSON.stringify({
-    session_id: 's', tool_name: 'Bash', tool_use_id: 'u', cwd: join(f.root, 'code/ai/pal-live'),
+    session_id: 's', tool_name: 'Bash', tool_use_id: 'u', cwd: join(f.root, 'code/ai/heya-live'),
     tool_input: { command: 'git checkout main' },
   }));
   assert.equal(result.status, 0);
   assert.equal(result.stdout, '');
-  assert.match(result.stderr, /线上目录只读，由 pal deploy 更新/);
+  assert.match(result.stderr, /线上目录只读，由 heya deploy 更新/);
 });

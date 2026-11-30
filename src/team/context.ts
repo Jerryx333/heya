@@ -9,7 +9,7 @@ import { aiwDefinitions, buildRoster, rosterForSeats } from './roster.ts';
 import type { Roster } from './types.ts';
 import { activeRoster } from '../agents/roster.ts';
 
-// Context lives with a Store connection, never a global PAL_HOME/config singleton.
+// Context lives with a Store connection, never a global HEYA_HOME/config singleton.
 const active = new WeakSet<Store>();
 const catalogConfigs = new WeakMap<Store, Config>();
 export function refreshActiveCatalog(store: Store, catalog: Catalog): void {
@@ -57,7 +57,7 @@ export function currentRoster(store: Store, seats?: SeatTable, disabled: Readonl
   return roster;
 }
 // The task picker, run registration and handsoff guard share the effective
-// dispatch table, including named receivers absent from pal's main/lead roster.
+// dispatch table, including named receivers absent from heya's main/lead roster.
 export function dispatchRoster(store: Store, seats: SeatTable | undefined, disabled: ReadonlySet<string>, definitions: ReturnType<typeof aiwDefinitions>): Roster {
   const roster = currentRoster(store, seats, disabled);
   for (const [name, definition] of Object.entries(definitions)) {
@@ -73,9 +73,9 @@ export function privateWork(prompt: unknown, marked: unknown, attachments = fals
   if (marked === true || attachments || typeof prompt !== 'string' || !prompt.trim()) return true;
   try { return scanText(prompt, options).length > 0; } catch { return true; }
 }
-// A seat only the aiw table defines (no pal seat entry, e.g. deepseek-flash) is still a seat a task
+// A seat only the aiw table defines (no heya seat entry, e.g. deepseek-flash) is still a seat a task
 // may dispatch to by name — dispatch only, never a lead/reopen/main chat ( refused it as 「没有这个 AI」): admission adds it for this check alone,
-// so pauses, locks and privacy still apply, while auto-picking and the team page keep to pal's seats.
+// so pauses, locks and privacy still apply, while auto-picking and the team page keep to heya's seats.
 function withAiwSeat(store: Store, roster: Roster, seat: string, disabled: ReadonlySet<string> = new Set(), effective?: ReturnType<typeof aiwDefinitions>): Roster {
   if (roster.models.some(model => model.seat === seat)) return roster;
   const path = aiwTables.get(store), definitions = effective ?? aiwDefinitions(path); if (!Object.hasOwn(definitions, seat)) return roster;

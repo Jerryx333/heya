@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/i18n"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 const githubSample = "GitHub 精选 2026-11-03\n\n**和你相关**\nvercel-labs/agent-desktop（Rust，今日 +2275★）\n给 AI agent 用的电脑操控命令行\nhttps://github.com/vercel-labs/agent-desktop\n\n" +
@@ -14,7 +14,7 @@ const githubSample = "GitHub 精选 2026-11-03\n\n**和你相关**\nvercel-labs/
 	"**综合热门**\nD4Vinci/Scrapling（Python，今日 +706★）\n自适应网页抓取框架\nhttps://github.com/D4Vinci/Scrapling\n\n今天的趋势：agent 周边工具还在扎堆。"
 
 func TestParseGitHub(t *testing.T) {
-	d := parseGitHub(githubText(palapi.GitHubDay{Date: "2026-11-03", Text: githubSample}))
+	d := parseGitHub(githubText(heyaapi.GitHubDay{Date: "2026-11-03", Text: githubSample}))
 	want := githubDigest{Sections: []githubSection{
 		{Title: "和你相关", Picks: []githubPick{
 			{Repo: "vercel-labs/agent-desktop", Lang: "Rust", Stars: "今日 +2275★", About: "给 AI agent 用的电脑操控命令行", URL: "https://github.com/vercel-labs/agent-desktop"},
@@ -42,14 +42,14 @@ func TestGitHubBody(t *testing.T) {
 		{"GitHub 精选 2026-11-02\n别的日子的标题留着", "GitHub 精选 2026-11-02  \n别的日子的标题留着"},
 		{"今天抓取失败", "今天抓取失败"},
 	} {
-		if got := githubBody(palapi.GitHubDay{Date: "2026-11-03", Text: tc.text}); got != tc.want {
+		if got := githubBody(heyaapi.GitHubDay{Date: "2026-11-03", Text: tc.text}); got != tc.want {
 			t.Errorf("%q: %q", tc.text, got)
 		}
 	}
 }
 
 func TestGitHubPrompts(t *testing.T) {
-	day := palapi.GitHubDay{Date: "2026-11-03", Text: githubSample}
+	day := heyaapi.GitHubDay{Date: "2026-11-03", Text: githubSample}
 	d := parseGitHub(githubText(day))
 	if got := githubPickPrompt(d.Sections[0].Picks[0]); got != "GitHub 精选里的 vercel-labs/agent-desktop（https://github.com/vercel-labs/agent-desktop）：给 AI agent 用的电脑操控命令行\n\n" {
 		t.Fatalf("%q", got)

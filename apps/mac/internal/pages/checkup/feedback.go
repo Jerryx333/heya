@@ -2,9 +2,9 @@ package checkup
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"strings"
 )
 
@@ -115,7 +115,7 @@ func (a *Page) runFeedbackDoctor() {
 		return
 	}
 	a.feedbackDoctorBusy, a.feedbackDoctorErr = true, ""
-	a.host.ReadDiagnostics(func(text string, checks []palapi.DoctorCheck, err string) {
+	a.host.ReadDiagnostics(func(text string, checks []heyaapi.DoctorCheck, err string) {
 		a.feedbackDoctorBusy = false
 		a.feedbackDoctorRan = err == ""
 		a.feedbackDoctorJSON, a.feedbackDoctorChecks, a.feedbackDoctorErr = text, checks, err
@@ -123,7 +123,7 @@ func (a *Page) runFeedbackDoctor() {
 }
 
 // feedbackDoctorView is the check-up over the feedback box: the friend sees
-// what pal found and the exact diagnostics.json going with the words.
+// what heya found and the exact diagnostics.json going with the words.
 func (a *Page) feedbackDoctorView(c *ui.Context) {
 	if !a.feedbackDiag {
 		return

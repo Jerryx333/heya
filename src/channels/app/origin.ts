@@ -23,10 +23,10 @@ export function mainOrigin(remoteAddress: string | undefined, headers: object, l
     && !hasProxyHeaders(headers) ? 'local' : 'proxy';
 }
 
-export function relaySocketPath(palHome: string): string | undefined {
-  return isWindows ? undefined : resolve(palHome, 'run', 'app-relay.sock');
+export function relaySocketPath(heyaHome: string): string | undefined {
+  return isWindows ? undefined : resolve(heyaHome, 'run', 'app-relay.sock');
 }
 
-export function localSocketPath(palHome: string): string | undefined {
-  return isWindows ? undefined : resolve(palHome, 'run', 'app-local.sock');
+export function localSocketPath(heyaHome: string): string | undefined {
+  return isWindows ? undefined : resolve(heyaHome, 'run', 'app-local.sock');
 }

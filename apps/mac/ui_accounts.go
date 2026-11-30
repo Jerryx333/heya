@@ -3,15 +3,15 @@ package main
 import (
 	"context"
 	"fmt"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // Settings' AI 账号 tab (/): one concept
@@ -19,10 +19,10 @@ import (
 // per Mac), ChatGPT subscriptions (each signed in on its own), relays and
 // model makers' APIs. Each is a card; its seats, the account's uses, are
 // listed in it. aiw stays out of sight. Every change is confirmed first, and
-// pal restarts to take it once nothing would be cut off.
+// heya restarts to take it once nothing would be cut off.
 
 // accountForm is a relay's or a maker's API being added: the first-run
-// guide's form (guideAPIForm) and its connection check, then pal keeps it.
+// guide's form (guideAPIForm) and its connection check, then heya keeps it.
 // chatgpt is the ChatGPT one's panel (what to call it, then sign in), and
 // renaming the card whose name is being changed (: two of a kind never
 // look alike).
@@ -39,7 +39,7 @@ type accountForm struct {
 	renaming, renameText string
 }
 
-// Windows dispatches since  第 4 步; the backend still says when a pal cannot.
+// Windows dispatches since  第 4 步; the backend still says when a heya cannot.
 func (a *App) dispatchUnsupported() bool {
 	list := a.state.AccountsView().List
 	return list != nil && list.Dispatch != nil && list.Dispatch.State == "unsupported"
@@ -47,7 +47,7 @@ func (a *App) dispatchUnsupported() bool {
 
 // dispatchCard asks once the accounts make two seats (decided):
 // passing work between them needs a component Heya downloads on the word.
-func (a *App) dispatchCard(c *ui.Context, d *palapi.AccountDispatch, busy bool) {
+func (a *App) dispatchCard(c *ui.Context, d *heyaapi.AccountDispatch, busy bool) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).FillWidth().Gap(8).Padding(14).Radius(kit.RadiusBox).Border(1, p.Line).Background(p.Card).Children(func() {
 		ui.Text(c, locales.AccountsHandoff()).FontSize(kit.FontBody).Bold().TextColor(p.InkStrong)
@@ -79,7 +79,7 @@ func (a *App) dispatchCard(c *ui.Context, d *palapi.AccountDispatch, busy bool) 
 }
 
 // confirmAccount asks first (criterion 4 of), then changes it.
-func (a *App) confirmAccount(account palapi.Account, action, title, detail, yes string) {
+func (a *App) confirmAccount(account heyaapi.Account, action, title, detail, yes string) {
 	ctx := a.context()
 	a.run(func() {
 		ask := a.confirm
@@ -142,7 +142,7 @@ func (a *App) accountChatGPTForm(c *ui.Context, off bool) {
 				label := strings.TrimSpace(f.chatgptName)
 				f.chatgpt, f.chatgptName = false, ""
 				ctx := a.context()
-				a.run(func() { a.state.AddAccount(ctx, palapi.NewAccount{Kind: "chatgpt", Label: label}) })
+				a.run(func() { a.state.AddAccount(ctx, heyaapi.NewAccount{Kind: "chatgpt", Label: label}) })
 			}
 			if kit.OutlineButton(c, locales.CommonCancel()).Clicked() {
 				f.chatgpt, f.chatgptName = false, ""
@@ -152,7 +152,7 @@ func (a *App) accountChatGPTForm(c *ui.Context, off bool) {
 }
 
 // accountAPIForm: the guide's fields; 试一下并添加 checks the connection as the
-// guide does and only then hands pal the key. The key is never shown.
+// guide does and only then hands heya the key. The key is never shown.
 func (a *App) accountAPIForm(c *ui.Context, busy bool) {
 	p := kit.Colors(c.Theme().Dark)
 	f := &a.accountForm
@@ -219,7 +219,7 @@ func (a *App) accountAPIForm(c *ui.Context, busy bool) {
 }
 
 // testAccountAPI checks the choice off the UI thread, then adds it; the form
-// (and the key in it) is cleared once pal has it.
+// (and the key in it) is cleared once heya has it.
 func (a *App) testAccountAPI(choice firstrun.APIChoice, name string) {
 	f := &a.accountForm
 	f.testing, f.err, f.line = true, "", keepM1Text("accountsTesting", nil)
@@ -239,7 +239,7 @@ func (a *App) testAccountAPI(choice firstrun.APIChoice, name string) {
 			label = freeAccountLabel(a.state.AccountsView().List, label)
 		}
 		if err == nil {
-			a.state.AddAccount(ctx, palapi.NewAccount{Kind: "api", Label: label, Agent: string(choice.Agent), BaseURL: result.BaseURL, SmallModel: result.AccountModel(), Key: strings.TrimSpace(choice.Key)})
+			a.state.AddAccount(ctx, heyaapi.NewAccount{Kind: "api", Label: label, Agent: string(choice.Agent), BaseURL: result.BaseURL, SmallModel: result.AccountModel(), Key: strings.TrimSpace(choice.Key)})
 		}
 		a.uiUpdate(func() {
 			if err != nil {
@@ -270,8 +270,8 @@ func accountRow(c *ui.Context, label string, field func()) {
 }
 
 // freeAccountLabel numbers a kind's own name past the ones there are (Kimi,
-// Kimi 2…), as pal does for one with no name.
-func freeAccountLabel(list *palapi.AccountsResponse, base string) string {
+// Kimi 2…), as heya does for one with no name.
+func freeAccountLabel(list *heyaapi.AccountsResponse, base string) string {
 	taken := map[string]bool{}
 	if list != nil {
 		for _, account := range list.Accounts {

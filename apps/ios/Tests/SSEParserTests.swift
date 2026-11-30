@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class SSEParserTests: XCTestCase {
     private func parse(_ chunks: [String]) -> [SSEItem] {

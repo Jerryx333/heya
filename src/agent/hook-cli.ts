@@ -89,7 +89,7 @@ const codex = process.argv[5] === 'codex';
 const agy = process.argv[2] === 'agy';
 const preToolUse = (decision: 'allow' | 'deny', reason?: string, context?: string) =>
   agy ? { decision, ...(decision === 'deny' ? { reason: reason ?? GUARD_UNAVAILABLE } : {}) } : preToolUseOutput(decision, codex, reason, context);
-const hookFlags = (name: string) => process.argv.includes(name) || agy && (process.env.PAL_HOOK_FLAGS ?? '').split(' ').includes(name);
+const hookFlags = (name: string) => process.argv.includes(name) || agy && (process.env.HEYA_HOOK_FLAGS ?? '').split(' ').includes(name);
 
 // Known guard rules are judged locally; newer built-ins require the daemon.
 const started = performance.now();
@@ -98,7 +98,7 @@ const started = performance.now();
 // Settings without it (older starts) fall back to guard.json.
 function budget(home: string | undefined): number {
   if (agy) {
-    const ttl = process.env.PAL_HOOK_TTL ?? '';
+    const ttl = process.env.HEYA_HOOK_TTL ?? '';
     return /^[1-9]\d{0,6}$/.test(ttl) ? Number(ttl) * 1000 + HOOK_GRACE_MS : HOOK_GRACE_MS;
   }
   const arg = process.argv[4] ?? '';
@@ -112,7 +112,7 @@ function daemonRestarting(result: HookSocketResult): boolean {
 }
 
 async function askPretool(home: string, request: HookRequest, waitMs: number): Promise<{ result: HookSocketResult; retried: boolean; offline: boolean }> {
-  const override = process.env.PAL_TEST_PRETOOL_RESTART_MS ?? '';
+  const override = process.env.HEYA_TEST_PRETOOL_RESTART_MS ?? '';
   const window = /^\d{1,4}$/.test(override) ? Math.min(Number(override), PRETOOL_RESTART_MS) : PRETOOL_RESTART_MS;
   const deadline = performance.now() + window;
   let result = await askHookSocketResult(home, request, remaining(waitMs)), retried = false;
@@ -326,7 +326,7 @@ async function askOwner(home: string | undefined, token: string | undefined, wai
 // A synchronous hook answers within its budget, counted from process start
 // and covering stdin too; when time runs out it answers `fallback`.
 async function answerSync(work: (waitMs: number) => Promise<unknown>, fallback: unknown, failure: string, timeoutOrError?: (code: string) => void): Promise<void> {
-  const waitMs = budget(process.env.PAL_HOME);
+  const waitMs = budget(process.env.HEYA_HOME);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<unknown>(resolve => { timer = setTimeout(() => { timeoutOrError?.('timeout'); resolve(fallback); }, remaining(waitMs)); });
   try {
@@ -336,7 +336,7 @@ async function answerSync(work: (waitMs: number) => Promise<unknown>, fallback: 
     timeoutOrError?.(agy ? 'timeout' : 'hook-error');
     if (agy) { await write(fallback); process.exit(0); }
     // Exit code 2 blocks the call even if the JSON answer was lost.
-    process.stderr.write(`pal-hook: ${failure}\n`);
+    process.stderr.write(`heya-hook: ${failure}\n`);
     process.exitCode = 2;
   } finally { clearTimeout(timer); }
   // Unfinished stdin or socket work must not keep the hook alive past its answer.
@@ -380,7 +380,7 @@ async function spoolEvent(home: string, token: string, event: string, input: Awa
 }
 
 async function agyHook(home: string | undefined, token: string | undefined): Promise<void> {
-  if (!home || !token || !process.env.PAL_HOOK_BIN) return write({});
+  if (!home || !token || !process.env.HEYA_HOOK_BIN) return write({});
   const event = process.argv[3];
   const handle = async (waitMs: number) => {
     const { payload } = await readInput();
@@ -396,9 +396,9 @@ async function agyHook(home: string | undefined, token: string | undefined): Pro
       return result && (result as { decision?: unknown }).decision === 'deny' ? result : preToolUse('allow');
     }
     if (nextState && nextState !== before) state.write(nextState, now);
-    for (const item of translated) await spoolEvent(home, token, item.event, { payload: item.payload }, process.env.PAL_HOOK_GEN);
+    for (const item of translated) await spoolEvent(home, token, item.event, { payload: item.payload }, process.env.HEYA_HOOK_GEN);
     if (!nextState && before) state.write(null, now);
-    const row = process.env.PAL_SESSION_ROW ?? '';
+    const row = process.env.HEYA_SESSION_ROW ?? '';
     if (event === 'SessionStart' && /^[1-9]\d*$/.test(row)) {
       try {
         const persona = readFileSync(join(home, 'agent', `persona-${row}.md`), 'utf8');
@@ -413,8 +413,8 @@ async function agyHook(home: string | undefined, token: string | undefined): Pro
 
 async function main(): Promise<void> {
   const event = process.argv[2];
-  const { PAL_HOME: home, PAL_AGENT_TOKEN: token } = process.env;
-  if (agy && (!home || !token || !process.env.PAL_HOOK_BIN)) return write({});
+  const { HEYA_HOME: home, HEYA_AGENT_TOKEN: token } = process.env;
+  if (agy && (!home || !token || !process.env.HEYA_HOOK_BIN)) return write({});
   if (home) useLocalPersonal(home);
   if (agy) return agyHook(home, token);
   if (event === 'PermissionRequest') return answerSync(waitMs => askOwner(home, token, waitMs),
@@ -434,10 +434,10 @@ async function main(): Promise<void> {
     return;
   }
   if (!events.has(event)) return;
-  if (!home || !token) { process.stderr.write('pal-hook: PAL_HOME and PAL_AGENT_TOKEN are required\n'); return; }
+  if (!home || !token) { process.stderr.write('heya-hook: HEYA_HOME and HEYA_AGENT_TOKEN are required\n'); return; }
   if (event === 'SessionStart') {
     try { agentPath(process.env.CLAUDE_ENV_FILE); }
-    catch { process.stderr.write('pal-hook: agent PATH could not be set\n'); }
+    catch { process.stderr.write('heya-hook: agent PATH could not be set\n'); }
   }
   const input = await readInput();
   // A 收工 report over a command still running goes back once, before anything is recorded: the turn goes on.
@@ -474,5 +474,5 @@ try {
   if (isWindows && process.argv[2] === 'statusline') await statusline();
   else await main();
 }
-catch { if (agy) await write(process.argv[3] === 'PreToolUse' ? guardDeny(process.env.PAL_HOME, process.env.PAL_AGENT_TOKEN, pretoolName, 'hook-error', GUARD_UNAVAILABLE) : {}); else process.stderr.write('pal-hook: event could not be recorded\n'); }
+catch { if (agy) await write(process.argv[3] === 'PreToolUse' ? guardDeny(process.env.HEYA_HOME, process.env.HEYA_AGENT_TOKEN, pretoolName, 'hook-error', GUARD_UNAVAILABLE) : {}); else process.stderr.write('heya-hook: event could not be recorded\n'); }
 process.exitCode ??= 0;

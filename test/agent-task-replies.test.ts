@@ -11,20 +11,20 @@ import type { Provenance } from '../src/agent/provenance.ts';
 import { taskDetail } from '../src/channels/app/tasks.ts';
 import { legacyReportQueue, legacyTaskReply, replyTasks, taskReplyLine } from './legacy-task-reply.ts';
 
-// pal's replies to task reports, from before #166 stopped them, show in the tasks,
+// heya's replies to task reports, from before #166 stopped them, show in the tasks,
 // not the chat.
 function fixture(t: TestContext, destination: string, replyTos: string[], jobs: { requestId: string; provenance: Provenance }[] = []) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-replies-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-replies-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   store.setEventOutlets({ ownerUserId: '111' });
   for (const title of ['仿做网站并部署', '修登录']) {
     store.db.prepare("INSERT INTO agent_tasks(title,status,outlet,createdAt,updatedAt,cwd,kind) VALUES (?,'idle',?,1000,1000,?,'claude')").run(title, destination, home);
   }
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-r', cwd: home, tokenHash: hashAgentToken('fake-reply-token') });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-r', cwd: home, tokenHash: hashAgentToken('fake-reply-token') });
   // A scheduled job's request replies to itself, as the router queues it.
   for (const { requestId, replyTo, provenance } of [...replyTos.map((replyTo, i) => ({ requestId: `r${i}`, replyTo, provenance: undefined })),
     ...jobs.map(job => ({ ...job, replyTo: job.requestId }))]) {
-    store.enqueueAgentRequest({ requestId, logical: 'main', destination, replyTo, content: '[pal 任务 #1 回报] …', provenance }, 1000);
+    store.enqueueAgentRequest({ requestId, logical: 'main', destination, replyTo, content: '[heya 任务 #1 回报] …', provenance }, 1000);
     legacyReportQueue(store);
     store.transitionAgentRequests([requestId], 'sending', { batchId: 'batch', sessionRow: session.id }, 1000);
     store.transitionAgentRequests([requestId], 'sent', undefined, 1000);
@@ -48,23 +48,23 @@ test('an earlier reply to one task report: the event names the task, Discord got
   assert.deepEqual(eventJson(stored[0]!).tasks, [1]);
   assert.deepEqual(eventJson(stored[0]!).taskLines, [{ task: 1, line: '部署好了，链接能打开。' }], 'the chat\'s line about the task');
   const timeline = (taskDetail(f.store, 1) as { timeline: { kind: string; text: string }[] }).timeline;
-  assert.deepEqual(timeline.map(entry => entry.kind), ['report', 'review'], 'the report, then pal\'s reply to it');
+  assert.deepEqual(timeline.map(entry => entry.kind), ['report', 'review'], 'the report, then heya\'s reply to it');
   assert.equal(timeline[1]!.text, REPLY);
   assert.deepEqual(f.store.taskReplyEvents(2), []);
 });
 
-// Whatever pal answers to task reports goes nowhere:
+// Whatever heya answers to task reports goes nowhere:
 // no event, no Discord, no review.
 test('an older database: task messages still queued for the main session are settled when it opens', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-old-queue-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-old-queue-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  let store = new Store(join(home, 'pal.db'));
-  store.enqueueAgentRequest({ requestId: 'task-report:old', logical: 'main', destination: 'app', replyTo: 'task:7', content: '[pal 任务 #7 回报] 旧' }, 1000);
+  let store = new Store(join(home, 'heya.db'));
+  store.enqueueAgentRequest({ requestId: 'task-report:old', logical: 'main', destination: 'app', replyTo: 'task:7', content: '[heya 任务 #7 回报] 旧' }, 1000);
   store.enqueueAgentRequest({ requestId: 'discord:owner-1', logical: 'main', destination: 'app', replyTo: 'owner-1', content: '老板的话' }, 1000);
   legacyReportQueue(store);
   assert.deepEqual(store.queuedAgentRequests('main').map(request => request.requestId), ['task-report:old', 'discord:owner-1']);
   store.close();
-  store = new Store(join(home, 'pal.db'));
+  store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   assert.equal(store.agentRequest('task-report:old')!.status, 'answered');
   assert.deepEqual(store.queuedAgentRequests('main').map(request => request.requestId), ['discord:owner-1'], 'the owner\'s words stay queued');
@@ -222,7 +222,7 @@ test('a batch with the owner\'s words or a task report in it is not folded', t =
   }
   const ended = fixture(t, '111', [], JOBS);
   closeTurn(ended.store, ended.home, ended.batch, 'main', 'stop-u', DIGEST, 'uncertain', 2000);
-  assert.deepEqual(ended.outEvents()[0]!.data, { type: 'notice', category: 'chatter' }, 'a turn that ended without a reply is pal\'s notice');
+  assert.deepEqual(ended.outEvents()[0]!.data, { type: 'notice', category: 'chatter' }, 'a turn that ended without a reply is heya\'s notice');
   // Folding is for the App's chat; an older event without the mark stays whole.
   assert.equal(eventJson({ id: 1, kind: 'out', outlet: 'app', requestId: null, text: DIGEST, data: { type: 'reply' }, createdAt: 1 }).excerpt, undefined);
 });
@@ -254,7 +254,7 @@ test('a reply carries how long its turn took, from when the batch went in; a not
   assert.equal(closeTurn(f.store, f.home, f.batch, 'main', 'stop-took', '嘿，有什么要帮忙的？', 'answered', 12_000), true);
   assert.equal(f.outEvents()[0]!.data.took, 11_000);
   // Read back from the file as the App reads it, as after a restart.
-  const again = new Store(join(f.home, 'pal.db'));
+  const again = new Store(join(f.home, 'heya.db'));
   t.after(() => again.close());
   const [event] = again.eventsAfter(0, 10).filter(row => row.kind === 'out');
   assert.equal(eventJson(event!).took, 11_000);

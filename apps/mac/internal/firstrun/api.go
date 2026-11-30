@@ -1,8 +1,8 @@
 package firstrun
 
 // A relay, or a model maker's own API, instead of the agent's sign-in (//): the friend picks a maker (or types a relay's address) and
-// gives a key; the guide tries them before it installs anything, and pal gets
-// them from `pal init --api-base … --api-key-stdin` (its agent.api). The key
+// gives a key; the guide tries them before it installs anything, and heya gets
+// them from `heya init --api-base … --api-key-stdin` (its agent.api). The key
 // goes on standard input, never on a command line, on the page or in a log.
 
 import (
@@ -16,7 +16,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"regexp"
 	"strconv"
 	"strings"
@@ -106,7 +106,7 @@ type APIChoice struct {
 	Key      string
 }
 
-// apiSetup is what pal gets once the choice answered.
+// apiSetup is what heya gets once the choice answered.
 type apiSetup struct {
 	baseURL, model, smallModel, key string
 	via                             string // what answered, for the page
@@ -376,7 +376,7 @@ func check(ctx context.Context, agent Agent, base, model, key string) (verdict, 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+key)
 	if agent == Claude {
-		// Claude Code's apiKeyHelper sends the key both ways (pal agent/api.ts).
+		// Claude Code's apiKeyHelper sends the key both ways (heya agent/api.ts).
 		req.Header.Set("X-Api-Key", key)
 		req.Header.Set("Anthropic-Version", "2023-06-01")
 		req.Header.Set("User-Agent", claudeAgent)

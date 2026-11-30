@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 	"strings"
 )
 
-// Connection is what the App knows about its link to pal.
+// Connection is what the App knows about its link to heya.
 type Connection int
 
 const (
@@ -27,12 +27,12 @@ const (
 	Connected
 	// Reconnecting means the link dropped and is being retried.
 	Reconnecting
-	// Revoked means pal no longer accepts this device.
+	// Revoked means heya no longer accepts this device.
 	Revoked
-	// Locked means pal in Heya for friends stopped working: its account was
+	// Locked means heya in Heya for friends stopped working: its account was
 	// switched off or this Mac removed (note "removed"), or no cloud node answered for
 	// three days (note "offline"), or it never joined one (note "unjoined": Heya has it
-	// join). pal answers /api/me only; it is asked again now and then.
+	// join). heya answers /api/me only; it is asked again now and then.
 	Locked
 	// Incompatible means the connected backend speaks an unsupported API generation.
 	Incompatible
@@ -67,8 +67,8 @@ func (c Connection) Online() bool { return c == Connected }
 
 // keepError retains the failure code, so switching language also updates old errors.
 func keepError(kind string, err error) string {
-	var failure *palapi.Error
-	var account *palapi.AccountError
+	var failure *heyaapi.Error
+	var account *heyaapi.AccountError
 	ref := struct {
 		Kind                 string
 		Status               int
@@ -83,15 +83,15 @@ func keepError(kind string, err error) string {
 		ref.Code, ref.Content = account.Code, account.Message
 	}
 	if failure == nil && account == nil {
-		var transport *palapi.TransportError
+		var transport *heyaapi.TransportError
 		switch {
-		case errors.Is(err, palapi.ErrPairingExpired):
+		case errors.Is(err, heyaapi.ErrPairingExpired):
 			ref.Code = "pairing-expired"
-		case errors.Is(err, palapi.ErrPairingMalformed):
+		case errors.Is(err, heyaapi.ErrPairingMalformed):
 			ref.Code = "pairing-malformed"
-		case errors.Is(err, palapi.ErrPairingVersion):
+		case errors.Is(err, heyaapi.ErrPairingVersion):
 			ref.Code = "pairing-version"
-		case errors.Is(err, palapi.ErrPairingAddress):
+		case errors.Is(err, heyaapi.ErrPairingAddress):
 			ref.Code = "pairing-address"
 		case errors.As(err, &transport), errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 			ref.Code = "transport"
@@ -115,19 +115,19 @@ func localized(value string) string {
 	if json.Unmarshal([]byte(strings.TrimPrefix(value, "\x00error:")), &ref) != nil {
 		return value
 	}
-	var err error = &palapi.Error{Status: ref.Status, Code: ref.Code, Found: ref.Found, SafeguardCyber: ref.SafeguardCyber}
+	var err error = &heyaapi.Error{Status: ref.Status, Code: ref.Code, Found: ref.Found, SafeguardCyber: ref.SafeguardCyber}
 	if ref.Status == 0 {
 		switch ref.Code {
 		case "pairing-expired":
-			err = palapi.ErrPairingExpired
+			err = heyaapi.ErrPairingExpired
 		case "pairing-malformed":
-			err = palapi.ErrPairingMalformed
+			err = heyaapi.ErrPairingMalformed
 		case "pairing-version":
-			err = palapi.ErrPairingVersion
+			err = heyaapi.ErrPairingVersion
 		case "pairing-address":
-			err = palapi.ErrPairingAddress
+			err = heyaapi.ErrPairingAddress
 		case "transport":
-			err = &palapi.TransportError{Err: context.Canceled}
+			err = &heyaapi.TransportError{Err: context.Canceled}
 		default:
 			err = errors.New("unknown")
 		}
@@ -136,7 +136,7 @@ func localized(value string) string {
 	case "team":
 		return teamError(err)
 	case "describeAccount":
-		return describeAccount(&palapi.AccountError{Code: ref.Code, Message: ref.Content})
+		return describeAccount(&heyaapi.AccountError{Code: ref.Code, Message: ref.Content})
 	case "describeProvider":
 		if ref.Content != "" {
 			return ref.Content

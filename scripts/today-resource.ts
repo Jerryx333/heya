@@ -1,6 +1,6 @@
 // 资源实测：常驻进程里模拟 /app/today 每分钟刷新 30 次（不真等），每次清掉 30 秒结果缓存，
 // 在同机真实数据上量单次耗时、RSS/堆增量与总 CPU，最后跑 GC（--expose-gc）看回落。
-// 运行：PATH=/opt/homebrew/bin:$PATH PAL_HOME=~/.pal-peer node --expose-gc \
+// 运行：PATH=/opt/homebrew/bin:$PATH HEYA_HOME=~/.heya-peer node --expose-gc \
 //   scripts/today-resource.ts --aiw-state /Users/example/code/ai/aiw/state
 // 只读、不打印会话/命令/路径等正文，不写库。
 import { DatabaseSync } from 'node:sqlite';
@@ -20,7 +20,7 @@ for (let i = 0; i < args.length; i += 2) {
 }
 if (!state) throw new Error('参数：--aiw-state <目录>');
 if (!Number.isFinite(now)) throw new Error('无效时间');
-const home = process.env.PAL_HOME ?? join(homedir(), '.pal'), path = join(home, 'pal.db');
+const home = process.env.HEYA_HOME ?? join(homedir(), '.heya'), path = join(home, 'heya.db');
 const db = existsSync(path) ? new DatabaseSync(path, { readOnly: true }) : undefined;
 const configPath = join(home, 'config.json');
 const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) as

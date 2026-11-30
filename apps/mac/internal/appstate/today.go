@@ -3,16 +3,16 @@ package appstate
 import (
 	"context"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // ReadToday uses the paired client; visibility and refresh belong to the window.
-func (s *State) ReadToday(ctx context.Context) (palapi.TodayView, error) {
+func (s *State) ReadToday(ctx context.Context) (heyaapi.TodayView, error) {
 	api, ok := s.currentAPI().(interface {
-		Today(context.Context) (palapi.TodayView, error)
+		Today(context.Context) (heyaapi.TodayView, error)
 	})
 	if !ok {
-		return palapi.TodayView{}, errNotPaired
+		return heyaapi.TodayView{}, errNotPaired
 	}
 	return api.Today(ctx)
 }

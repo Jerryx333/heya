@@ -8,16 +8,16 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // 别的电脑: the owner's other computers a whole task can move to, in
 // Settings → 设备, each with a line of how it is (GET /api/computers).
 type computersView struct {
-	list    []palapi.Computer
-	self    string    // the name of the computer pal runs on, "" before it says
+	list    []heyaapi.Computer
+	self    string    // the name of the computer heya runs on, "" before it says
 	askedAt time.Time // when the last read started; zero before the first
 	loading bool
 }
@@ -84,7 +84,7 @@ func (a *App) otherComputers(c *ui.Context) {
 
 // computerLine is a computer's line, 「空闲 92% · 1/2 在跑 · Claude ✓ Codex ✓」,
 // and whether it is a problem to show in the warning color.
-func computerLine(computer palapi.Computer) (string, bool) {
+func computerLine(computer heyaapi.Computer) (string, bool) {
 	switch {
 	case computer.Mode == "off":
 		return locales.ComputersOff(), false
@@ -107,7 +107,7 @@ func computerLine(computer palapi.Computer) (string, bool) {
 	parts := []string{
 		locales.ComputersIdle(int(math.Round(s.CPUIdle * 100))),
 	}
-	// 1000 and up is pal's NO_CAP: no fixed number.
+	// 1000 and up is heya's NO_CAP: no fixed number.
 	if s.Capacity != nil && *s.Capacity < 1000 {
 		parts = append(parts, locales.ComputersRunning(s.Running, *s.Capacity))
 	} else {
@@ -133,7 +133,7 @@ func computerLine(computer palapi.Computer) (string, bool) {
 // computerTag is the small mark on a task that runs on another computer:
 // Keep its location even when disconnected; only the small icon warns.
 // Nothing for a task running here.
-func computerTag(c *ui.Context, computer *palapi.TaskComputer, size float32) {
+func computerTag(c *ui.Context, computer *heyaapi.TaskComputer, size float32) {
 	if computer == nil || computer.Name == "" {
 		return
 	}
@@ -153,13 +153,13 @@ func computerTag(c *ui.Context, computer *palapi.TaskComputer, size float32) {
 	})
 }
 
-func quietComputerLong(computer *palapi.TaskComputer, now time.Time) bool {
+func quietComputerLong(computer *heyaapi.TaskComputer, now time.Time) bool {
 	return computer.QuietSince > 0 && now.Sub(time.UnixMilli(computer.QuietSince)) >= 5*time.Minute
 }
 
 // quietComputerBanners explains missing progress once per computer, above the
 // scrolling task groups. Closed tasks do not keep a warning on screen.
-func (a *App) quietComputerBanners(c *ui.Context, tasks []palapi.Task) {
+func (a *App) quietComputerBanners(c *ui.Context, tasks []heyaapi.Task) {
 	p := kit.Colors(c.Theme().Dark)
 	now := a.now()
 	seen := make(map[string]bool)
@@ -188,13 +188,13 @@ func (a *App) quietComputerBanners(c *ui.Context, tasks []palapi.Task) {
 	}
 }
 
-// listedComputer is where a task runs, from its row in the list, which pal
+// listedComputer is where a task runs, from its row in the list, which heya
 // keeps fresh (quiet comes and goes); the detail's own when it is not listed.
-// machineName is the other Mac a task runs on, by the name pal's task row
-// gives it; before pal says, the start of its id. Never the raw peer:<id>:
+// machineName is the other Mac a task runs on, by the name heya's task row
+// gives it; before heya says, the start of its id. Never the raw peer:<id>:
 // on the task's box it pushed the chips onto a second line and the quick
 // replies off the bar (「快捷按钮怎么只剩一个了」).
-func machineName(tasks []palapi.Task, task palapi.Task) string {
+func machineName(tasks []heyaapi.Task, task heyaapi.Task) string {
 	if computer := listedComputer(tasks, task); computer != nil && computer.Name != "" {
 		return computer.Name
 	}
@@ -205,9 +205,9 @@ func machineName(tasks []palapi.Task, task palapi.Task) string {
 }
 
 // childMachine is machineName for a task's child card (看板、子任务行),
-// which pal sends as the raw peer:<id> too.
-func (a *App) childMachine(child palapi.TaskChild) string {
-	return machineName(a.state.Snapshot().Tasks, palapi.Task{ID: child.ID, Machine: child.Machine})
+// which heya sends as the raw peer:<id> too.
+func (a *App) childMachine(child heyaapi.TaskChild) string {
+	return machineName(a.state.Snapshot().Tasks, heyaapi.Task{ID: child.ID, Machine: child.Machine})
 }
 
 // machineIcon is the box's mark that the task runs on another Mac: the
@@ -219,7 +219,7 @@ func machineIcon(c *ui.Context, name string) {
 	})
 }
 
-func listedComputer(tasks []palapi.Task, task palapi.Task) *palapi.TaskComputer {
+func listedComputer(tasks []heyaapi.Task, task heyaapi.Task) *heyaapi.TaskComputer {
 	for _, t := range tasks {
 		if t.ID == task.ID {
 			return t.Computer

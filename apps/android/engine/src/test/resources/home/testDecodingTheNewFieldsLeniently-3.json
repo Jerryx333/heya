@@ -1,3 +1,3 @@
-{"task":{"id":1,"title":"t","status":"idle"},"timeline":[{"kind":"pal","at":1,"text":"做吧"},
-             {"kind":"report","at":2,"text":"第一版","changes":"pal 核对的改动（pal）：1 个文件，+1 −0\n- a.ts +1 −0"},
+{"task":{"id":1,"title":"t","status":"idle"},"timeline":[{"kind":"heya","at":1,"text":"做吧"},
+             {"kind":"report","at":2,"text":"第一版","changes":"heya 核对的改动（heya）：1 个文件，+1 −0\n- a.ts +1 −0"},
              {"kind":"report","at":3,"text":"第二版"}]}

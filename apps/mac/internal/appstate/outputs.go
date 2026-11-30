@@ -4,37 +4,37 @@ import (
 	"context"
 	"errors"
 	"io"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The Outputs page  sits in the review group: the files tasks made,
-// read when the page opens. It shows once pal says a task has named one.
+// read when the page opens. It shows once heya says a task has named one.
 
-// HasOutputs is whether pal lists the Outputs page; a pal from before
+// HasOutputs is whether heya lists the Outputs page; a heya from before
 // has no such route, so only its own word counts.
 func (r ReviewView) HasOutputs() bool { return slices.Contains(r.Pages, "outputs") }
 
 // RefreshOutputs reads the list; only the latest read lands.
 func (s *State) RefreshOutputs(ctx context.Context) {
-	readLatest(s, ctx, &s.review.outputsSeq, func(api API) ([]palapi.Output, error) { return api.Outputs(ctx) }, func(list []palapi.Output, err error) {
+	readLatest(s, ctx, &s.review.outputsSeq, func(api API) ([]heyaapi.Output, error) { return api.Outputs(ctx) }, func(list []heyaapi.Output, err error) {
 		if err != nil {
 			s.review.OutputsErr = locales.Message("outputsReadFailed", keepError("describe", err))
 			return
 		}
-		s.review.Outputs, s.review.OutputsReady, s.review.OutputsErr = append([]palapi.Output{}, list...), true, ""
+		s.review.Outputs, s.review.OutputsReady, s.review.OutputsErr = append([]heyaapi.Output{}, list...), true, ""
 	})
 }
 
-// outputFileAPI fetches one output off pal's disk.
+// outputFileAPI fetches one output off heya's disk.
 type outputFileAPI interface {
 	OutputFile(ctx context.Context, path string, w io.Writer) error
 }
 
 // FetchOutput writes a listed output, a folder as a zip, to w: for a Heya
-// on another Mac than pal's, where the paths are not on this disk.
+// on another Mac than heya's, where the paths are not on this disk.
 func (s *State) FetchOutput(ctx context.Context, path string, w io.Writer) error {
 	api, ok := s.currentAPI().(outputFileAPI)
 	if !ok {

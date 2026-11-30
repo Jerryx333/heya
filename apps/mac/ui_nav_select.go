@@ -5,7 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 )
 
 // Choosing what the right column shows: the new task form, the main chat, a

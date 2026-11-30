@@ -1,5 +1,5 @@
 {
-  "name": "pal",
+  "name": "heya",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     "node": ">=22.19"
   },
   "bin": {
-    "pal": "bin/pal"
+    "heya": "bin/heya"
   },
   "//": "scripts.typecheck 仅用 && 连接 tsc（可带长标志）和 node <脚本路径>，详见 docs/design/merge-queue.md。",
   "scripts": {

@@ -42,7 +42,7 @@ async function reuseInstalledPackages(repo: string, root: string) {
 }
 
 export async function withWorktree<T>(repo: string, commit: string, fn: (root: string) => Promise<T>, offline = false) {
-  const temp = await mkdtemp(join(tmpdir(), 'pal-deploy-check-'));
+  const temp = await mkdtemp(join(tmpdir(), 'heya-deploy-check-'));
   const root = join(temp, 'src');
   try {
     await git(repo, 'worktree', 'add', '-q', '--detach', root, commit);
@@ -98,7 +98,7 @@ export async function runGates(root: string, gates: string[][], options: {
     const result = await command('nice', ['-n', '10', file, ...args], {
       cwd: file === 'go' ? join(root, 'apps/mac') : root,
       env: { ...environment, ...(file === 'go' ? { GOROOT: undefined } : {}),
-        ...(tap ? { PAL_TEST_IN_GATE_GROUP: options.failFast ? undefined : '1' } : {}) },
+        ...(tap ? { HEYA_TEST_IN_GATE_GROUP: options.failFast ? undefined : '1' } : {}) },
       signal: options.signal, timeout: options.timeout ?? 20 * 60_000, limit: 16 * 1024 * 1024,
       ...(options.failFast ? {} : { processGroup: true, gracefulTimeout: true }),
     });

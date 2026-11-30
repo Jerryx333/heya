@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Answering cards against a stub server: request bodies, 200, 409, 404, failures, late answers.
 @MainActor
@@ -277,7 +277,7 @@ final class CardFlowTests: XCTestCase {
         XCTAssertEqual(display.quote, "要把 /ask 删掉吗？")
         XCTAssertEqual(display.text, "删掉")
 
-        // pal then starts a new session; the card keeps saying it was answered late.
+        // heya then starts a new session; the card keeps saying it was answered late.
         model.handle(.frame(SSEFrame(event: "event", data: sessionJSON(23, reason: "context"), id: "23")))
         XCTAssertEqual(card(model, 20)?.state.phase, .answeredLate("删掉"))
     }
@@ -315,7 +315,7 @@ final class CardFlowTests: XCTestCase {
         XCTAssertTrue(server.requests(to: "/api/messages").isEmpty, "nothing to answer any more")
     }
 
-    /// pal's reply to a task's report is one line in the chat  that names the task; the task's approval
+    /// heya's reply to a task's report is one line in the chat  that names the task; the task's approval
     /// has no copy in the full record: it is answered in the task.
     func testTaskTitlesAreLookedUpForTaskCards() async throws {
         let reply = jsonText(["id": 11, "kind": "out", "outlet": "app", "type": "reply", "text": "改好了", "createdAt": 1_792_690_000_000, "tasks": [13]] as [String: Any])

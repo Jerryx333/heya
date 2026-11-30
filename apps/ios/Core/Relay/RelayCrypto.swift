@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// The end-to-end session between Heya and pal over the relay (heya-relay `docs/protocol.md`「第二层」): an X25519
+/// The end-to-end session between Heya and heya over the relay (heya-relay `docs/protocol.md`「第二层」): an X25519
 /// handshake in the manner of Noise NK (the client knows the host's static key from the pairing string), then
 /// AES-256-GCM frames with a counter nonce, one counter each way. Mirrors heya-relay's `e2e/crypto.go`.
 enum RelayCrypto {
@@ -138,7 +138,7 @@ enum RelayError: Error, Equatable {
     case closed
     case handshake
     case decrypt
-    /// The host answered `0x23`: `upstream` (pal not reachable on the Mac) or `invalid`.
+    /// The host answered `0x23`: `upstream` (heya not reachable on the Mac) or `invalid`.
     case host(String)
     case timedOut
     /// v2: this device was removed from the account (hello refused `revoked`, or the session closed with 4003).

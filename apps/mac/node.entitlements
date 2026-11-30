@@ -4,7 +4,7 @@
      hardened runtime of the Developer ID, V8 compiles JavaScript and WebAssembly at
      run time into MAP_JIT memory, which needs allow-jit. Measured on Node 26.12.1
 : without it Node dies at start; with it alone the JIT, regular
-     expressions, WebAssembly, fetch (llhttp), workers, node:sqlite, tsc and pal run.
+     expressions, WebAssembly, fetch (llhttp), workers, node:sqlite, tsc and heya run.
      allow-unsigned-executable-memory, disable-library-validation and the others
      Node's own build carries are left out: the engine loads no native addons and
      no code from outside the App. -->

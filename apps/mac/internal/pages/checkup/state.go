@@ -2,7 +2,7 @@ package checkup
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"time"
 )
 
@@ -17,7 +17,7 @@ const (
 type Snapshot struct {
 	At, Err, AnswerErr, Version                     string
 	Busy, AnswerBusy, Ran, HasLogs, FeedbackEnabled bool
-	Checks                                          []palapi.DoctorCheck
+	Checks                                          []heyaapi.DoctorCheck
 	CrashChoice                                     CrashChoice
 }
 
@@ -25,7 +25,7 @@ type Host interface {
 	OpenLogs()                                                  // UI.
 	RunDoctor()                                                 // UI, starts the background check.
 	Spinner(*ui.Context)                                        // UI.
-	DoctorAction(*ui.Context, palapi.DoctorCheck)               // UI.
+	DoctorAction(*ui.Context, heyaapi.DoctorCheck)               // UI.
 	Toolbox(*ui.Context)                                        // UI.
 	ClockText(int64) string                                     // UI.
 	DisplayText(string) string                                  // UI.
@@ -35,7 +35,7 @@ type Host interface {
 	FeedbackLimit() int                                         // UI.
 	FeedbackTooLong() string                                    // UI.
 	Now() time.Time                                             // UI.
-	ReadDiagnostics(func(string, []palapi.DoctorCheck, string)) // UI, reads in the background and calls back on UI.
+	ReadDiagnostics(func(string, []heyaapi.DoctorCheck, string)) // UI, reads in the background and calls back on UI.
 	SendFeedback(string, bool, string, func(string))            // UI, sends in the background and calls back on UI.
 }
 
@@ -54,7 +54,7 @@ type Page struct {
 	feedbackDoctorErr    string
 	feedbackDoctorRan    bool
 	feedbackDoctorJSON   string
-	feedbackDoctorChecks []palapi.DoctorCheck
+	feedbackDoctorChecks []heyaapi.DoctorCheck
 }
 
 func New(host Host) *Page { return &Page{host: host} }

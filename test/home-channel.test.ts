@@ -18,11 +18,11 @@ const input = (id: string, channelId?: string) => ({ id, requestId: `discord:${i
   dm: !channelId, channelId, content: `input-${id}` });
 const job: ScheduleConfig = { id: 'digest', at: '22:30', days: 'daily', prompt: 'digest' };
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-home-channel-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-home-channel-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   t.after(() => {
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   });
   return home;
@@ -60,7 +60,7 @@ test('home config validates without echoing values; file ignores it; deployment 
 
 test('destinations persist before admission, replace independently, survive cleanup and reopen', async t => {
   const home = fixture(t);
-  let store = new Store(join(home, 'pal.db'));
+  let store = new Store(join(home, 'heya.db'));
   try {
     for (const channelId of [undefined, homeId]) {
       const m = input(channelId ? 'home' : 'dm', channelId);
@@ -81,14 +81,14 @@ test('destinations persist before admission, replace independently, survive clea
     assert.deepEqual(store.scheduleRuns(), []);
     store.recordDestination('discord:home', owner);
     store.cleanup(Date.now() + 100 * 86_400_000, '2027-01-27');
-    store.close(); store = new Store(join(home, 'pal.db'));
+    store.close(); store = new Store(join(home, 'heya.db'));
     assert.equal(store.destination('discord:home'), owner);
     assert.equal(store.hasRequest('discord:home'), false);
   } finally { store.close(); }
 });
 
 test('home and DM share root memory/context/tools; ordinary channels stay separate; cron and fallback route per request', async t => {
-  const home = fixture(t), store = new Store(join(home, 'pal.db'));
+  const home = fixture(t), store = new Store(join(home, 'heya.db'));
   const prompts: string[] = [];
   const original = Harness.open;
   t.mock.method(Harness, 'open', async (...args: Parameters<typeof Harness.open>) => {
@@ -128,7 +128,7 @@ test('home and DM share root memory/context/tools; ordinary channels stay separa
 });
 
 test('old home mapping survives startup but new inputs go to root; failure also uses stored destination', async t => {
-  const home = fixture(t), store = new Store(join(home, 'pal.db'));
+  const home = fixture(t), store = new Store(join(home, 'heya.db'));
   let core: Core | undefined;
   const open = (id?: string) => Core.open(join(home, 'state.db'), { provider: 'faux', responses: [], tokensPerSecond: 0 },
     undefined, store, {}, undefined, undefined, [homeId], undefined, id);
@@ -147,7 +147,7 @@ test('old home mapping survives startup but new inputs go to root; failure also 
 });
 
 test('lightweight home danger tool approval stays in DM; Discord takes approval buttons only in DM and the home channel', async t => {
-  const home = fixture(t), store = new Store(join(home, 'pal.db'));
+  const home = fixture(t), store = new Store(join(home, 'heya.db'));
   let core: Core | undefined;
   const client = new FakeDiscord(), sends: string[] = [];
   client.sendDM = async id => { sends.push(id); };

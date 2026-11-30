@@ -10,7 +10,7 @@ test('reportEnd : a 「收工」 line last comes off and says done', () => {
   ]) assert.equal(reportEnd(text).done, undefined, text);
   assert.deepEqual(reportEnd('```\n收工\n```'), { text: '```\n收工\n```' });
   // The blank lines of a command above stay as written (codex-sol 评审).
-  const handoff = "交给 pal：\n```bash\ncat <<'X'\na\n\n\n\nb\nX\n```";
+  const handoff = "交给 heya：\n```bash\ncat <<'X'\na\n\n\n\nb\nX\n```";
   assert.deepEqual(reportEnd(`${handoff}\n\n收工`), { text: handoff, done: true });
 });
 

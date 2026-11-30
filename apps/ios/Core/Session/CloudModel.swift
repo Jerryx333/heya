@@ -424,8 +424,8 @@ final class CloudModel {
         case revoked
         /// The relay lists another key for this Mac than the one pinned or being checked.
         case hostKeyChanged(String)
-        /// pal refused this phone (403 revoked): out of the account, or the Mac said no.
-        case palRefused(String)
+        /// heya refused this phone (403 revoked): out of the account, or the Mac said no.
+        case heyaRefused(String)
     }
 
     /// The one way out of the chat and the checking.
@@ -435,12 +435,12 @@ final class CloudModel {
             signOutHere(notice: DeferredText(L.cloud.phoneRemoved))
         case let .hostKeyChanged(host):
             leaveHost(host, forget: false, why: L.cloud.hostKeyChanged)
-        case let .palRefused(host):
+        case let .heyaRefused(host):
             Task { await macRefused(host) }
         }
     }
 
-    /// pal turned the phone away: ask the cloud whether the phone is still in the account. Out: sign out here.
+    /// heya turned the phone away: ask the cloud whether the phone is still in the account. Out: sign out here.
     /// In: that Mac said no (or removed it); forget its pin and go back to the list. No answer: leave the Mac but keep
     /// its pin, nothing is known. An answer that comes after the phone moved on (another Mac, signed out) is dropped.
     private func macRefused(_ host: String) async {
@@ -703,7 +703,7 @@ final class CloudModel {
     }
 
     #if DEBUG
-    /// Design demo only (`-PalDesignDemo cloud-…`): a page as it looks, without the network behind it.
+    /// Design demo only (`-HeyaDesignDemo cloud-…`): a page as it looks, without the network behind it.
     func showDemo(_ stage: Stage, methods: LoginMethods? = nil, flow: LoginFlow? = nil, hosts: [HostInfo] = [], hostsError: String? = nil,
                   deviceCode: DeviceCodeFlow? = nil, notice: String? = nil) {
         self.stage = stage

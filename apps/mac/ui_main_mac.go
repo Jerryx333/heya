@@ -3,14 +3,14 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // mainMacRows is the main Mac inside 设置 → 设备 → 我的设备 (// 「把这个加到设置页吧，也方便看谁现在是主机」; one row since): which Mac
-// runs pal, and handing that over or taking it. It reads the local pal-standby
-// script, so it still works while pal is down. refresh is false when the
+// runs heya, and handing that over or taking it. It reads the local heya-standby
+// script, so it still works while heya is down. refresh is false when the
 // devices list below carries the page's one 刷新.
 func (a *App) mainMacRows(c *ui.Context, view appstate.StandbyView, refresh bool) {
 	p := kit.Colors(c.Theme().Dark)

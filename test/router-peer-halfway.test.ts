@@ -9,8 +9,8 @@ import { AgentRouter } from '../src/agent/router.ts';
 import { Store, type AgentTask } from '../src/store/index.ts';
 
 test('a stand-in for another computer is asked where it stopped before it is forwarded', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-peer-halfway-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-peer-halfway-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const forwarded: number[] = [], asked: number[] = [];
   const router = new AgentRouter({ home, store, ownerUserId: 'owner', now: () => 1_000, log: () => {},

@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 const selResearch = "review:research"
@@ -24,7 +24,7 @@ func (h researchHost) Ask(title, message, detail, yes string) bool {
 func (h researchHost) AskDanger(title, message, detail, yes string) bool {
 	return h.a.askDanger(title, message, detail, yes)
 }
-func (h researchHost) Reports() []palapi.ResearchReport { return h.State.Snapshot().Review.Research }
+func (h researchHost) Reports() []heyaapi.ResearchReport { return h.State.Snapshot().Review.Research }
 func (h researchHost) Confirming() bool                 { return h.a.asking != nil }
 func (researchHost) DisplayText(text string) string     { return displayText(text) }
 func (researchHost) DeferredText(key string, args map[string]any) string {

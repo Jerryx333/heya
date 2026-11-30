@@ -27,12 +27,12 @@ export function fixture(t: TestContext, deviceId: string, modelIds = ['@default'
   due(catalog.store.db, 'peer'); // 实际 outbox schema，泄漏扫描不能漏掉这张表。
   let running = false, now = 1000, changes = 0;
   const notices: string[] = [], keys = new MemoryKeychain();
-  const service = new ApiProviders({ palHome: home, device: deviceId, now: () => now, keychain: keys, changed: () => changes++,
+  const service = new ApiProviders({ heyaHome: home, device: deviceId, now: () => now, keychain: keys, changed: () => changes++,
     inUse: () => running, notifySync: state => { notices.push(JSON.stringify(state)); catalog.store.enqueueNotice(`sync:${state.uid}:${'state' in state ? state.state : 'warning'}`, {
       to: 'test', content: state.reason, replyTo: 'test', chunk: 0, chunks: 1 }, now); },
     fetch: async () => Response.json({ data: [{ id: 'model-1' }] }) });
   t.after(() => service.close());
-  return { home, service, keys, notices, get store() { return store; }, reopen: () => { store.close(); store = new Store(join(home, 'pal.db')); return store; }, device: device(deviceId), running: (v: boolean) => { running = v; },
+  return { home, service, keys, notices, get store() { return store; }, reopen: () => { store.close(); store = new Store(join(home, 'heya.db')); return store; }, device: device(deviceId), running: (v: boolean) => { running = v; },
     time: (v: number) => { now = v; }, changes: () => changes, raw: () => JSON.parse(readFileSync(join(home, 'config.json'), 'utf8')) };
 }
 export function serve(routes: ComputerRoutes) {

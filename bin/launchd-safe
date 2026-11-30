@@ -1,10 +1,10 @@
 #!/bin/sh
-# Load, unload and replace pal's LaunchAgents without leaving a job unregistered.
-# On 11-26 a hand-written switch booted ai.pal.peer-daemon out and bootstrapped it again at
+# Load, unload and replace heya's LaunchAgents without leaving a job unregistered.
+# On 11-26 a hand-written switch booted ai.heya.peer-daemon out and bootstrapped it again at
 # once; launchd answered "Bootstrap failed: 5: Input/output error" (the old job was still
-# going), nothing registered it again, and that Mac's pal was gone until someone looked.
+# going), nothing registered it again, and that Mac's heya was gone until someone looked.
 # KeepAlive restarts a process, never a job that is not registered. Every bootout/bootstrap
-# of a pal job goes through here: unload waits until the job is gone, ensure retries the
+# of a heya job goes through here: unload waits until the job is gone, ensure retries the
 # bootstrap and checks it took, reload puts the old plist back when the new one will not load.
 # POSIX sh without node: launchd scripts and `ssh <host> sh -s` run it too.
 #
@@ -13,7 +13,7 @@
 #   launchd-safe reload <label> <plist> <new> [--if-loaded]   replace and reload, restoring on failure; with the flag an unloaded job stays off
 #   launchd-safe stop <label>                   a stop meant to last: disable, then unload (ensure skips it)
 #   launchd-safe start <label> <plist>          clear standby yield, enable, then ensure (75 while paused)
-#   launchd-safe ensure-all                     ensure the pal daemons whose plists are in ~/Library/LaunchAgents
+#   launchd-safe ensure-all                     ensure the heya daemons whose plists are in ~/Library/LaunchAgents
 #
 # ensure prints one of: running | started | skipped:<why> | failed. Exit 0 for running,
 # started and skipped. Tests point LAUNCHD_SAFE_LAUNCHCTL / _PLUTIL at fakes and set
@@ -32,9 +32,9 @@ AGENTS=${LAUNCHD_SAFE_AGENTS:-$HOME/Library/LaunchAgents}
 # Resolve from the installed plist first, since remote ensure-all visits both instances.
 lock_daemon() {
   state=
-  case $1 in ai.pal.daemon) default=$HOME/.pal;; ai.pal.peer-daemon) default=$HOME/.pal-peer;; *) return 0;; esac
-  state=$("$PLUTIL" -extract EnvironmentVariables.PAL_HOME raw -o - "${2:-$AGENTS/$1.plist}" 2>/dev/null) || state=
-  case $state in /*) ;; *) state=${PAL_HOME:-$default};; esac
+  case $1 in ai.heya.daemon) default=$HOME/.heya;; ai.heya.peer-daemon) default=$HOME/.heya-peer;; *) return 0;; esac
+  state=$("$PLUTIL" -extract EnvironmentVariables.HEYA_HOME raw -o - "${2:-$AGENTS/$1.plist}" 2>/dev/null) || state=
+  case $state in /*) ;; *) state=${HEYA_HOME:-$default};; esac
   mkdir -p "$state" || return 1
   exec 8>> "$state/watchdog.pause.lock"
   lockf -s -t "$WAIT" 8 || { say "$1 有其他维护操作正在执行"; return 1; }
@@ -141,8 +141,8 @@ ensure() {
   if [ "${3:-}" = --automatic ] && [ -n "$state" ] && [ -e "$state/standby.yielded" ] && [ -f "$state/standby.json" ]; then
     echo "skipped:standby-yielded"; return 0
   fi
-  # The other Mac runs this Mac's pal now (private repo's standby.sh); its own stays off.
-  case $label in ai.pal.peer-*) [ ! -e "$HOME/.pal-standby/ACTIVE" ] || { echo "skipped:standby-active"; return 0; } ;; esac
+  # The other Mac runs this Mac's heya now (private repo's standby.sh); its own stays off.
+  case $label in ai.heya.peer-*) [ ! -e "$HOME/.heya-standby/ACTIVE" ] || { echo "skipped:standby-active"; return 0; } ;; esac
   if load "$label" "$plist"; then echo started; return 0; fi
   say "$label 装不上（${plist}）"
   echo failed; return 1
@@ -207,11 +207,11 @@ case ${1:-} in
       "$LAUNCHCTL" kickstart "$DOMAIN/$2"
     fi ;;
   ensure-all)
-    # The daemons only: each starts what else it needs. A standby's own jobs live in ~/.pal-standby.
+    # The daemons only: each starts what else it needs. A standby's own jobs live in ~/.heya-standby.
     status=0
-    for label in ai.pal.daemon ai.pal.peer-daemon; do
+    for label in ai.heya.daemon ai.heya.peer-daemon; do
       [ -f "$AGENTS/$label.plist" ] || continue
-      result=$(unset PAL_HOME LAUNCHD_SAFE_DEPLOY_PAUSE; lock_daemon "$label" "$AGENTS/$label.plist" && ensure "$label" "$AGENTS/$label.plist" --automatic) || {
+      result=$(unset HEYA_HOME LAUNCHD_SAFE_DEPLOY_PAUSE; lock_daemon "$label" "$AGENTS/$label.plist" && ensure "$label" "$AGENTS/$label.plist" --automatic) || {
         rc=$?
         [ "$status" -eq 78 ] || status=$rc
       }

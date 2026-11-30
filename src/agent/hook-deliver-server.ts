@@ -25,7 +25,7 @@ export function deliverHook(deps: AgentHookServerDeps, session: AgentSession, pa
   if (signal.aborted) return { result: 'aborted' };
   if (event !== 'Stop') store.confirmHookDeliveries(session.id, now());
   const promptId = typeof payload.prompt_id === 'string' && payload.prompt_id ? payload.prompt_id : null;
-  // A session about to restart (`pal task web`, a model switch) hands nothing over: it goes in after the restart.
+  // A session about to restart (`heya task web`, a model switch) hands nothing over: it goes in after the restart.
   const current = store.agentSession(session.id), pending = current?.pendingAction;
   if (pending === 'restart' || pending === 'new') return { result: 'pending-restart' };
   const queued = store.queuedAgentRequests(session.logical);

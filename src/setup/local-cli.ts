@@ -1,5 +1,5 @@
 import { readAgyQuota, type AgyBucket } from '../agent/runners/agy-quota.ts';
-import { commands, isWindows, palStateHome } from '../platform/index.ts';
+import { commands, isWindows, heyaStateHome } from '../platform/index.ts';
 // Local sign-ins: ask the CLI, never inspect credentials.
 import { CLI_KINDS, login, parseVersion, type CliKind } from '../agent/cli-watch.ts';
 import { windowsBoundTool } from '../platform/windows-tool-bindings.ts';
@@ -26,7 +26,7 @@ export const cliOlder = (version: string, min: string): boolean => {
 // A factory keeps fake execution and time isolated in offline tests. Concurrent reads
 // share the in-flight probe; only CLI facts are cached, never the configured accounts.
 // `only`: just that CLI (adding one need not wait for the other); each CLI is cached on its own.
-export function localCliDetector(run: Run = login, now: () => number = Date.now): (palHome: string, only?: LocalCli['kind']) => Promise<LocalCli[]> {
+export function localCliDetector(run: Run = login, now: () => number = Date.now): (heyaHome: string, only?: LocalCli['kind']) => Promise<LocalCli[]> {
   const cache = new Map<string, { until: number; pending: Promise<LocalCli> }>();
   async function probe(kind: CliKind, cwd: string): Promise<LocalCli> {
     const result: LocalCli = { kind: kind === 'codex' ? 'chatgpt' : kind, cli: kind === 'claude' ? 'Claude Code' : kind === 'agy' ? 'Antigravity' : 'Codex',
@@ -60,19 +60,19 @@ export function localCliDetector(run: Run = login, now: () => number = Date.now)
     } catch { /* A CLI that cannot answer is unknown, never assumed signed in. */ }
     return result;
   }
-  const one = (palHome: string, kind: CliKind) => {
-    const key = JSON.stringify([palHome, codexHome(undefined), kind]);
+  const one = (heyaHome: string, kind: CliKind) => {
+    const key = JSON.stringify([heyaHome, codexHome(undefined), kind]);
     let entry = cache.get(key);
     if (!entry || now() >= entry.until) {
-      entry = { until: now() + 60_000, pending: probe(kind, palHome) };
+      entry = { until: now() + 60_000, pending: probe(kind, heyaHome) };
       cache.set(key, entry);
     }
     return entry.pending;
   };
-  return async (palHome, only) => {
+  return async (heyaHome, only) => {
     const kinds = only ? CLI_KINDS.filter(kind => (kind === 'codex' ? 'chatgpt' : kind) === only) : CLI_KINDS;
-    const rows = await Promise.all(kinds.map(kind => one(palHome, kind)));
-    const config = readConfig(palHome), accounts = Object.values(config.accounts ?? {});
+    const rows = await Promise.all(kinds.map(kind => one(heyaHome, kind)));
+    const config = readConfig(heyaHome), accounts = Object.values(config.accounts ?? {});
     return rows.map(row => ({ ...row, added: row.kind === 'agy' ? Object.values(config.agents ?? {}).some(def => def.runner === 'agy') : accounts.some(account => row.kind === 'claude' ? account.kind === 'claude' : isLocalCodex(account)) }));
   };
 }
@@ -88,23 +88,23 @@ function claudeAuthStatus(stdout: string): boolean | null {
 }
 
 // Whether Claude Code says it is signed in, asked once and waited for (the terminal commands that write a Claude
-// account: `pal account add … claude`, `pal init --agent claude`). The same command and shell as the detector
+// account: `heya account add … claude`, `heya init --agent claude`). The same command and shell as the detector
 // above; null when Claude Code is not there or does not say.
 export function claudeSignedInNow(cwd: string): boolean | null {
   if (isWindows) {
-    const executable = windowsBoundTool(palStateHome(), 'claude') ?? commands.findExecutable('claude');
+    const executable = windowsBoundTool(heyaStateHome(), 'claude') ?? commands.findExecutable('claude');
     if (!executable) return null;
     const result = spawnSync(executable, ['auth', 'status'], { cwd, encoding: 'utf8', timeout: 10_000, windowsHide: true });
     return claudeAuthStatus(result.stdout ?? '');
   }
   const shell = loginShell();
-  const done = spawnSync(shell, ['-l', '-i', '-c', `exec ${['claude', 'auth', 'status'].map(shellQuote).join(' ')}`, 'pal-cli-watch'], { cwd, encoding: 'utf8', timeout: 10_000,
+  const done = spawnSync(shell, ['-l', '-i', '-c', `exec ${['claude', 'auth', 'status'].map(shellQuote).join(' ')}`, 'heya-cli-watch'], { cwd, encoding: 'utf8', timeout: 10_000,
     killSignal: 'SIGKILL', input: '', env: { HOME: process.env.HOME, USER: process.env.USER, LANG: process.env.LANG ?? 'en_US.UTF-8', PATH: process.env.PATH, SHELL: shell, DISABLE_AUTO_UPDATE: 'true' } });
   return done.status === null && done.error ? null : claudeAuthStatus(done.stdout ?? '');
 }
 
-export async function detectAgy(palHome: string): Promise<{ installed: boolean; version?: string; signedIn: 'yes' | 'no' | 'unknown'; quota?: AgyBucket[] }> {
-  const [row] = await detectLocalClis(palHome, 'agy');
+export async function detectAgy(heyaHome: string): Promise<{ installed: boolean; version?: string; signedIn: 'yes' | 'no' | 'unknown'; quota?: AgyBucket[] }> {
+  const [row] = await detectLocalClis(heyaHome, 'agy');
   return { installed: row?.found ?? false, version: row?.version,
     signedIn: row?.signedIn === true ? 'yes' : row?.signedIn === false ? 'no' : 'unknown', quota: row?.quota };
 }

@@ -12,10 +12,10 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// The fake pal's side of a provider's details: what it was asked and what
+// The fake heya's side of a provider's details: what it was asked and what
 // to refuse with.
 type fakeProviderDetail struct {
 	mu        sync.Mutex
@@ -24,10 +24,10 @@ type fakeProviderDetail struct {
 	models    []string
 	agents    []string // "id claude,codex"
 	deletes   []string
-	refuseKey *palapi.AccountError
-	refuseMod *palapi.AccountError
-	refuseAg  *palapi.AccountError
-	refuseDel *palapi.AccountError
+	refuseKey *heyaapi.AccountError
+	refuseMod *heyaapi.AccountError
+	refuseAg  *heyaapi.AccountError
+	refuseDel *heyaapi.AccountError
 }
 
 var providerDetailOf sync.Map // *testAPI -> *fakeProviderDetail
@@ -84,9 +84,9 @@ func (f *testAPI) SetAIProviderAgents(_ context.Context, id string, agents []str
 		if p.list.Providers[i].ID != id {
 			continue
 		}
-		var bound []palapi.AIProviderBinding
+		var bound []heyaapi.AIProviderBinding
 		for _, agent := range agents {
-			bound = append(bound, palapi.AIProviderBinding{Agent: agent, Account: id + "-" + agent})
+			bound = append(bound, heyaapi.AIProviderBinding{Agent: agent, Account: id + "-" + agent})
 		}
 		p.list.Providers[i].Bound = bound
 	}
@@ -105,7 +105,7 @@ func (f *testAPI) DeleteAIProvider(_ context.Context, id string) error {
 	p := f.providersData()
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.list.Providers = slices.DeleteFunc(p.list.Providers, func(provider palapi.AIProvider) bool { return provider.ID == id })
+	p.list.Providers = slices.DeleteFunc(p.list.Providers, func(provider heyaapi.AIProvider) bool { return provider.ID == id })
 	return nil
 }
 
@@ -162,7 +162,7 @@ func TestAIProviderDetailOpensAndGoesBack(t *testing.T) {
 	}
 }
 
-// 换密钥: a refused key says pal's words, keeps the old one and says no
+// 换密钥: a refused key says heya's words, keeps the old one and says no
 // success; a good one empties the field, reads the list again and shows the
 // new masked key. The key made up for this test is on no screen, in no log.
 func TestAIProviderDetailChangesKey(t *testing.T) {
@@ -177,7 +177,7 @@ func TestAIProviderDetailChangesKey(t *testing.T) {
 	h.a.log = logger
 	key := newKey(t)
 	fake := api.providerDetail()
-	fake.refuseKey = &palapi.AccountError{Code: "bad-key", Message: "密钥不对：拉取模型清单被拒绝（401）"}
+	fake.refuseKey = &heyaapi.AccountError{Code: "bad-key", Message: "密钥不对：拉取模型清单被拒绝（401）"}
 	mustClick(t, tt, "换密钥")
 	tt.Frame()
 	mustClick(t, tt, "新的 API 密钥")
@@ -189,10 +189,10 @@ func TestAIProviderDetailChangesKey(t *testing.T) {
 	mustClick(t, tt, "验一下并换")
 	tt.Frame()
 	if keys, _, _, _ := fake.asked(); len(keys) != 1 || keys[0] != "deepseek "+key {
-		t.Fatalf("pal got %d keys", len(keys))
+		t.Fatalf("heya got %d keys", len(keys))
 	}
 	if h.a.aiDetail.key != "" {
-		t.Fatal("the key stays in the field after it went to pal")
+		t.Fatal("the key stays in the field after it went to heya")
 	}
 	mustFind(t, tt, "密钥不对")
 	mustFind(t, tt, "拉取模型清单被拒绝（401）")
@@ -234,7 +234,7 @@ func TestAIProviderDetailChangesKey(t *testing.T) {
 	noFakeKey(t, tt)
 }
 
-// 拉一次模型清单 lists the ids pal got; a failure says pal's words.
+// 拉一次模型清单 lists the ids heya got; a failure says heya's words.
 func TestAIProviderDetailFetchesModels(t *testing.T) {
 	api := providersFixture(t)
 	_, tt := openDeepSeek(t, api)
@@ -243,11 +243,11 @@ func TestAIProviderDetailFetchesModels(t *testing.T) {
 	tt.Frame()
 	chat, reasoner := mustFind(t, tt, "deepseek-chat"), mustFind(t, tt, "deepseek-reasoner")
 	if reasoner.Y <= chat.Y {
-		t.Fatal("the models in pal's order")
+		t.Fatal("the models in heya's order")
 	}
 	fake := api.providerDetail()
 	fake.mu.Lock()
-	fake.refuseMod = &palapi.AccountError{Code: "other", Message: "拉取模型清单没有成功"}
+	fake.refuseMod = &heyaapi.AccountError{Code: "other", Message: "拉取模型清单没有成功"}
 	fake.mu.Unlock()
 	mustClick(t, tt, "拉一次模型清单")
 	tt.Frame()
@@ -264,12 +264,12 @@ func TestAIProviderDetailFetchesModels(t *testing.T) {
 // is grey and its row says why — the last one on, an account in use, an
 // interface the provider lacks — and clicking it sends nothing. A refusal
 // (in use after all, the vendor's 403) leaves the switches as they were and
-// says pal's words.
+// says heya's words.
 func TestAIProviderDetailAgents(t *testing.T) {
 	api := providersFixture(t)
 	h, tt := openDeepSeek(t, api)
 	fake := api.providerDetail()
-	deepseek := func() palapi.AIProvider { return *h.a.aiDetailProvider(h.a.state.ProvidersView()) }
+	deepseek := func() heyaapi.AIProvider { return *h.a.aiDetailProvider(h.a.state.ProvidersView()) }
 	if got := h.a.aiDetailAgents(deepseek()); strings.Join(got, ",") != "claude" {
 		t.Fatal("Claude Code is on, as bound", got)
 	}
@@ -311,7 +311,7 @@ func TestAIProviderDetailAgents(t *testing.T) {
 		t.Fatal(agents)
 	}
 	if got := h.a.aiDetailAgents(deepseek()); strings.Join(got, ",") != "claude,codex" {
-		t.Fatal("both are on once pal has them", got)
+		t.Fatal("both are on once heya has them", got)
 	}
 	if tt.HasText("至少留一个 Agent；不想用了可以停用或删除这个供应商") {
 		t.Fatal("two on: neither is the last")
@@ -334,14 +334,14 @@ func TestAIProviderDetailAgents(t *testing.T) {
 		t.Fatal("in use: nothing sent", agents)
 	}
 
-	// pal refuses all the same (it came into use since the list was read).
+	// heya refuses all the same (it came into use since the list was read).
 	p.mu.Lock()
 	p.list.Providers[0].Bound[1].InUse = false
 	p.mu.Unlock()
 	h.a.state.RefreshProviders(context.Background())
 	tt.Frame()
 	fake.mu.Lock()
-	fake.refuseAg = &palapi.AccountError{Code: "in-use", Message: "deepseek-codex 正被座位或主会话用着，先换掉再删"}
+	fake.refuseAg = &heyaapi.AccountError{Code: "in-use", Message: "deepseek-codex 正被座位或主会话用着，先换掉再删"}
 	fake.mu.Unlock()
 	mustClick(t, tt, "给 Codex 用")
 	tt.Frame()
@@ -352,9 +352,9 @@ func TestAIProviderDetailAgents(t *testing.T) {
 	if got := h.a.aiDetailAgents(deepseek()); strings.Join(got, ",") != "claude,codex" {
 		t.Fatal("refused, the switches are as before", got)
 	}
-	// The vendor's 403 says pal's words too, not a general line.
+	// The vendor's 403 says heya's words too, not a general line.
 	fake.mu.Lock()
-	fake.refuseAg = &palapi.AccountError{Code: "forbidden", Message: "没有权限（403）"}
+	fake.refuseAg = &heyaapi.AccountError{Code: "forbidden", Message: "没有权限（403）"}
 	fake.mu.Unlock()
 	mustClick(t, tt, "给 Codex 用")
 	tt.Frame()
@@ -382,7 +382,7 @@ func TestAIProviderDetailAgents(t *testing.T) {
 func TestAIProviderDetailEndpoints(t *testing.T) {
 	api := providersFixture(t)
 	p := api.providersData()
-	p.list.Providers[0].Endpoints = palapi.AIProviderEndpoints{Chat: "https://api.deepseek.com/v1", Anthropic: "https://api.deepseek.com/anthropic"}
+	p.list.Providers[0].Endpoints = heyaapi.AIProviderEndpoints{Chat: "https://api.deepseek.com/v1", Anthropic: "https://api.deepseek.com/anthropic"}
 	_, tt := openDeepSeek(t, api)
 	heading := mustFind(t, tt, "地址")
 	for _, text := range []string{"Chat Completions", "https://api.deepseek.com/v1", "Anthropic Messages", "https://api.deepseek.com/anthropic"} {
@@ -402,7 +402,7 @@ func TestAIProviderDetailEndpoints(t *testing.T) {
 
 // 出错时 is no standing card: only a failed key change puts a
 // row in the 密钥 block (between its heading and 模型), and the vendor's 403
-// says pal's words there; without a failure there is none.
+// says heya's words there; without a failure there is none.
 func TestAIProviderDetailKeyErrorOnlyInKeyBlock(t *testing.T) {
 	api := providersFixture(t)
 	_, tt := openDeepSeek(t, api)
@@ -412,7 +412,7 @@ func TestAIProviderDetailKeyErrorOnlyInKeyBlock(t *testing.T) {
 		}
 	}
 	key := newKey(t)
-	api.providerDetail().refuseKey = &palapi.AccountError{Code: "forbidden", Message: "没有权限（403）"}
+	api.providerDetail().refuseKey = &heyaapi.AccountError{Code: "forbidden", Message: "没有权限（403）"}
 	mustClick(t, tt, "换密钥")
 	tt.Frame()
 	mustClick(t, tt, "新的 API 密钥")
@@ -468,7 +468,7 @@ func TestAIProviderDetailDeletes(t *testing.T) {
 	}
 
 	fake.mu.Lock()
-	fake.refuseDel = &palapi.AccountError{Code: "in-use", Message: "ds-claude 正被座位或主会话用着，先换掉再删"}
+	fake.refuseDel = &heyaapi.AccountError{Code: "in-use", Message: "ds-claude 正被座位或主会话用着，先换掉再删"}
 	fake.mu.Unlock()
 	mustClick(t, tt, "DeepSeek 的更多操作")
 	tt.Frame()
@@ -496,7 +496,7 @@ func TestAIProviderDetailDeletes(t *testing.T) {
 }
 
 // HEYA_SHOT=<dir>: DeepSeek's details in Settings, light and dark, with 换密钥
-// open and pal's answer to a bad key (the red row), Codex in use and the
+// open and heya's answer to a bad key (the red row), Codex in use and the
 // direct row grey, its addresses; and the ⋯ menu open in light.
 func TestAIProviderDetailShots(t *testing.T) {
 	for _, shot := range []struct {
@@ -509,8 +509,8 @@ func TestAIProviderDetailShots(t *testing.T) {
 	} {
 		api := providersFixture(t)
 		p := api.providersData()
-		p.list.Providers[0].Bound = append(p.list.Providers[0].Bound, palapi.AIProviderBinding{Agent: "codex", Account: "ds-codex", InUse: true})
-		p.list.Providers[0].Endpoints = palapi.AIProviderEndpoints{Chat: "https://api.deepseek.com/v1", Anthropic: "https://api.deepseek.com/anthropic"}
+		p.list.Providers[0].Bound = append(p.list.Providers[0].Bound, heyaapi.AIProviderBinding{Agent: "codex", Account: "ds-codex", InUse: true})
+		p.list.Providers[0].Endpoints = heyaapi.AIProviderEndpoints{Chat: "https://api.deepseek.com/v1", Anthropic: "https://api.deepseek.com/anthropic"}
 		h := newTestApp(t, api, true)
 		h.waitReady(t)
 		ctx := context.Background()
@@ -531,7 +531,7 @@ func TestAIProviderDetailShots(t *testing.T) {
 		if shot.menu {
 			mustClick(t, tt, "DeepSeek 的更多操作")
 		} else {
-			api.providerDetail().refuseKey = &palapi.AccountError{Code: "bad-key", Message: "密钥不对：拉取模型清单被拒绝（401）"}
+			api.providerDetail().refuseKey = &heyaapi.AccountError{Code: "bad-key", Message: "密钥不对：拉取模型清单被拒绝（401）"}
 			mustClick(t, tt, "换密钥")
 			tt.Frame()
 			mustClick(t, tt, "新的 API 密钥")

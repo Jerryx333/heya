@@ -1,8 +1,8 @@
 // Package cloud is Heya Mac's side of the Heya cloud account (heya-relay
 // docs/design/cloud-account.md §1.1, §1.3, §1.4, §2.4): signing in with an
 // email code or GitHub / Google, the account's devices, the enrolment code
-// that brings this Mac's pal into the account, and which of the two nodes
-// (cn, intl) answers. It is plain Go: no mygo, no pal source.
+// that brings this Mac's heya into the account, and which of the two nodes
+// (cn, intl) answers. It is plain Go: no mygo, no heya source.
 //
 // Nodes: every node holds the whole device roster, so a request that one
 // node does not answer, or answers too slowly, goes to the other without

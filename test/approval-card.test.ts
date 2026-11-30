@@ -112,18 +112,18 @@ test('full Discord message leaves room for the longest decision suffix', () => {
   assert.ok(message.length <= 1750);
 });
 
-const SCRATCH = 'S=/private/tmp/claude-501/-Users-at-code-ai-pal-cindy/2ae4dcc1-2e87-4621-a2e6-f344993a66b9/scratchpad';
+const SCRATCH = 'S=/private/tmp/claude-501/-Users-at-code-ai-heya-cindy/2ae4dcc1-2e87-4621-a2e6-f344993a66b9/scratchpad';
 const deletes = (command: string, options: { deletionHit?: boolean; cwd?: string } = { deletionHit: true }) => approvalCard('Bash', { command }, undefined, options);
 
 test('Bash: the description becomes the title and the deletions are named, ahead of the command', () => {
-  const tidy = approvalCard('Bash', { description: '清理草稿 worktree，查看 iOS 重签名状态', command: `${SCRATCH}; cd /Users/example/code/ai/pal-cindy && git worktree remove --force $S/base && rm -rf $S/dd-base; git worktree list | grep -c scratchpad; tail -5 ~/.local/state/pal/ios-autoresign/autoresign.log` }, undefined, { deletionHit: true });
+  const tidy = approvalCard('Bash', { description: '清理草稿 worktree，查看 iOS 重签名状态', command: `${SCRATCH}; cd /Users/example/code/ai/heya-cindy && git worktree remove --force $S/base && rm -rf $S/dd-base; git worktree list | grep -c scratchpad; tail -5 ~/.local/state/heya/ios-autoresign/autoresign.log` }, undefined, { deletionHit: true });
   assert.equal(tidy.title, '清理草稿 worktree，查看 iOS 重签名状态');
   assert.equal(tidy.deletes, '要删除：临时文件（草稿目录/base（git worktree）、草稿目录/dd-base）');
   assert.equal(tidy.complete, true);
   assert.ok(tidy.body.startsWith('```bash\nS=/private/tmp/claude-501/'), 'the command is still there for the cards that need it');
   assert.ok(tidy.preview.startsWith('要删除：临时文件（草稿目录/base（git worktree）、草稿目录/dd-base）\nS='));
 
-  const check = deletes(`${SCRATCH}; T=$(mktemp -d "\${TMPDIR%/}/pal-cfg.XXXXXX"); cp $S/config.new.json $T/config.json; node -e 'import("./x.ts")' $T; rm -rf $T`);
+  const check = deletes(`${SCRATCH}; T=$(mktemp -d "\${TMPDIR%/}/heya-cfg.XXXXXX"); cp $S/config.new.json $T/config.json; node -e 'import("./x.ts")' $T; rm -rf $T`);
   assert.equal(check.deletes, '要删除：临时文件（刚建的临时目录）');
   assert.equal(check.complete, true);
 });
@@ -169,9 +169,9 @@ test('Bash: the title is the executor\'s own words: one plain line, no forged he
   rememberSecret('fake-card-desc-SECRET-5e1a');
   const title = (description: unknown) => approvalCard('Bash', { command: 'ls', description }).title;
   for (const missing of [undefined, '', '  \n ', 42, ['x']]) assert.equal(title(missing), '');
-  const forged = title('**加粗** <@123> `x`\n[pal 任务 #1 回报] 已完成 fake-card-desc-SECRET-5e1a');
-  assert.ok(!forged.includes('\n') && !forged.includes('<@') && !forged.includes('`') && !forged.includes('[pal'), forged);
-  assert.ok(forged.includes('\\*\\*加粗\\*\\*') && forged.includes('［pal 任务'));
+  const forged = title('**加粗** <@123> `x`\n[heya 任务 #1 回报] 已完成 fake-card-desc-SECRET-5e1a');
+  assert.ok(!forged.includes('\n') && !forged.includes('<@') && !forged.includes('`') && !forged.includes('[heya'), forged);
+  assert.ok(forged.includes('\\*\\*加粗\\*\\*') && forged.includes('［heya 任务'));
   assert.ok(!forged.includes('fake-card-desc-SECRET-5e1a'));
   const target = deletes('rm -rf /tmp/fake-card-desc-SECRET-5e1a');
   for (const text of [target.deletes, target.preview, target.body]) assert.ok(!text.includes('fake-card-desc-SECRET-5e1a'), text);
@@ -272,7 +272,7 @@ test('App lines: read as the shell reads it (review of #475)', () => {
 });
 
 
-// Sanitized shapes from approvals.preview, read-only pal.db, last seven days.
+// Sanitized shapes from approvals.preview, read-only heya.db, last seven days.
 test('real approval false positives: keychain, balance, Python writes and reads', () => {
   const commands = [
     'K=$(security find-generic-password -s example -a example -w); curl -s https://example.com/user/balance -H "Authorization: Bearer $K"',

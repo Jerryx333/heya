@@ -37,7 +37,7 @@ import { cardTask, childLines, childNeeds, factsOf, descendantLines, shownParent
 // delegates for the frames it pushes.
 
 type QueueWait = 'paused' | 'waking' | 'step' | 'turn';
-type QueueJson = { paused: boolean; waiting: QueueWait; items: { id: number; from: 'owner' | 'pal'; outlet: string; clientId?: string; text: string; attachments: unknown[]; files?: { id: string; name: string; size: number }[]; createdAt: number }[] };
+type QueueJson = { paused: boolean; waiting: QueueWait; items: { id: number; from: 'owner' | 'heya'; outlet: string; clientId?: string; text: string; attachments: unknown[]; files?: { id: string; name: string; size: number }[]; createdAt: number }[] };
 // A queue item's text, at most 200 code points.
 const preview = (text: string) => { const chars = Array.from(text); return chars.length > 200 ? `${chars.slice(0, 199).join('')}…` : text; };
 
@@ -57,7 +57,7 @@ export async function newTaskRequest(app: AppChannel, route: 'task-dirs' | 'task
     const selected = exactTask(app, body);
     if ('error' in selected) { response.error(400, selected.error); return; }
     body = selected.body;
-    // New task's 电脑: left out, pal places it; `local`, this Mac; else one of the account's other computers by id.
+    // New task's 电脑: left out, heya places it; `local`, this Mac; else one of the account's other computers by id.
     if (body.computer !== undefined) {
       if (typeof body.computer !== 'string' || !/^(local|[\w-]{1,128})$/.test(body.computer)) { response.error(400, 'computer'); return; }
       body.machine = body.computer === 'local' ? 'local' : peerMachine(body.computer);
@@ -277,7 +277,7 @@ export async function taskRequest(app: AppChannel, route: Route, id: number, req
     const computers = (app.options.computers?.list() ?? []) as ComputerRow[];
     const quiet = task ? taskWhere(task, computers, now)?.quiet ?? false : false;
     // Each child is judged by the computer it runs on, not by the parent's (task-family-view.ts childLines).
-    const capability = request.headers['x-pal-task-actions'];
+    const capability = request.headers['x-heya-task-actions'];
     const detail = taskDetail(app.store, id, app.options.taskProgress, now, from === null ? undefined : Number(from), app.options.aiwState, quiet,
       child => taskWhere(child, computers, now)?.quiet ?? false,
       target => taskWhere(target, computers, now), app.options.computers?.name?.(), capability === 'mac' || capability === 'ios' ? capability : 'legacy',
@@ -417,7 +417,7 @@ function queueWait(app: AppChannel, logical: string): QueueWait {
 }
 
 // The queue bar (docs/app-api.md「排队」): the owner's requests not sent yet,
-// and in a task's queue pal's follow-ups too, which only the owner's can be taken back.
+// and in a task's queue heya's follow-ups too, which only the owner's can be taken back.
 export function queueJson(app: AppChannel): { main: QueueJson; tasks: Record<string, QueueJson> } {
   const store = app.store;
   const view = (logical: string): QueueJson => ({ paused: store.agentQueueHeld(logical), waiting: queueWait(app, logical), items: store.queuedAgentRequests(logical).flatMap<QueueJson['items'][number]>(request => {
@@ -425,7 +425,7 @@ export function queueJson(app: AppChannel): { main: QueueJson; tasks: Record<str
     const owner = source?.kind === 'owner', relay = source?.kind === 'dispatch' && source.event === 'relay';
     if (!owner && !relay) return [];
     const text = owner ? store.ownerRequestText(request) : relayedText(Number(request.logical.slice('task:'.length)), request.content) ?? request.content;
-    return [{ id: store.agentRequestRowid(request.requestId)!, from: owner ? 'owner' : 'pal', outlet: outletName(request.destination),
+    return [{ id: store.agentRequestRowid(request.requestId)!, from: owner ? 'owner' : 'heya', outlet: outletName(request.destination),
       ...(request.requestId.startsWith('app:') ? { clientId: request.requestId.slice(4) } : {}),
       text: owner ? preview(text) : redact(preview(text)), ...store.attachmentFields(owner ? store.requestAttachmentIds(request.requestId) : [], true), createdAt: request.createdAt }];
   }).concat(logical.startsWith('task:') ? topicQueueItems(store, Number(logical.slice(5))).map(row => ({

@@ -9,11 +9,11 @@ import { acquireLock } from '../src/daemon/lock.ts';
 import { Store } from '../src/store/index.ts';
 
 test('status exposes Discord metadata only while daemon is running, and missing metadata is null', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-status-discord-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-status-discord-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   assert.equal(status(home).discord, null);
   assert.deepEqual(readdirSync(home), []);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   let release: (() => void) | undefined;
   try {
     release = acquireLock(join(home, 'daemon.lock'));
@@ -32,7 +32,7 @@ test('status exposes Discord metadata only while daemon is running, and missing 
 
 for (const kind of ['connection', 'authentication', 'other']) {
   test(`daemon ${kind} receive failure persists safe lastError and exits nonzero`, t => {
-    const home = mkdtempSync(join(tmpdir(), 'pal-fatal-discord-'));
+    const home = mkdtempSync(join(tmpdir(), 'heya-fatal-discord-'));
     t.after(() => rmSync(home, { recursive: true, force: true }));
     const secret = 'fake-daemon-fatal-key-819';
     writeFileSync(join(home, 'config.json'), JSON.stringify({
@@ -51,12 +51,12 @@ for (const kind of ['connection', 'authentication', 'other']) {
     `);
     // Run through the real CLI catch to verify its diagnostic whitelist and exit code too.
     const result = spawnSync(process.execPath, ['--import', driver, new URL('../src/cli.ts', import.meta.url).pathname, 'daemon'], {
-      env: { ...process.env, PAL_HOME: home }, encoding: 'utf8', timeout: 20_000,
+      env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8', timeout: 20_000,
     });
     assert.equal(result.status, 1);
     assert.ok(!result.error, String(result.error));
-    assert.ok(result.stderr.split('\n').includes(kind === 'other' ? 'pal operation failed' : hint));
-    const store = new Store(join(home, 'pal.db'));
+    assert.ok(result.stderr.split('\n').includes(kind === 'other' ? 'heya operation failed' : hint));
+    const store = new Store(join(home, 'heya.db'));
     try { assert.equal(store.readMetadata('lastError'), kind === 'other' ? 'Daemon operation failed' : hint); }
     finally { store.close(); }
     assert.ok(!(result.stdout + result.stderr).includes(secret));

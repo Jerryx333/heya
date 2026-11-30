@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestTaskUsageDecodesAndReads(t *testing.T) {
-	var task palapi.Task
+	var task heyaapi.Task
 	raw := `{"id":430,"title":"t","status":"idle","usage":{"tokens":3210000,"input":1200,"output":85000,"cacheRead":3000000,"cacheWrite":123800,
 		"activeMs":3900000,"unknown":2,"context":272281,"parts":[
 		{"kind":"task","seat":"claude-opus","model":"claude-opus-5-5","runs":1,"unknown":0,"tokens":3100000,"input":1,"output":2,"cacheRead":3,"cacheWrite":4,"activeMs":3600000},
@@ -42,7 +42,7 @@ func TestTaskUsageDecodesAndReads(t *testing.T) {
 }
 
 func TestTaskUsageUnknownIsNotZero(t *testing.T) {
-	var task palapi.Task
+	var task heyaapi.Task
 	if err := json.Unmarshal([]byte(`{"id":1,"usage":{"tokens":null,"activeMs":0,"unknown":1,"parts":[]}}`), &task); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestTaskUsageUnknownIsNotZero(t *testing.T) {
 		t.Fatalf("summary = %q", got)
 	}
 	// An older server: no usage, nothing shown.
-	var old palapi.Task
+	var old heyaapi.Task
 	if err := json.Unmarshal([]byte(`{"id":1}`), &old); err != nil || old.Usage != nil {
 		t.Fatalf("old = %+v %v", old.Usage, err)
 	}
@@ -70,7 +70,7 @@ func TestTaskUsageContextRedAbove(t *testing.T) {
 		{n(120_000), "上下文 120K", false},
 		{nil, "", false},
 	} {
-		text, over := usageContext(palapi.TaskUsage{Context: tc.context})
+		text, over := usageContext(heyaapi.TaskUsage{Context: tc.context})
 		if text != tc.text || over != tc.over {
 			t.Errorf("usageContext(%v) = %q %v, want %q %v", tc.context, text, over, tc.text, tc.over)
 		}
@@ -79,10 +79,10 @@ func TestTaskUsageContextRedAbove(t *testing.T) {
 
 //: no note unless something is unknown.
 func TestTaskUsageFootnoteOnlyForUnknown(t *testing.T) {
-	if got := usageFootnote(palapi.TaskUsage{}); got != "" {
+	if got := usageFootnote(heyaapi.TaskUsage{}); got != "" {
 		t.Fatalf("footnote = %q", got)
 	}
-	if got := usageFootnote(palapi.TaskUsage{Unknown: 1}); !strings.HasSuffix(got, "使用了不记录 token 的 Agent。") {
+	if got := usageFootnote(heyaapi.TaskUsage{Unknown: 1}); !strings.HasSuffix(got, "使用了不记录 token 的 Agent。") {
 		t.Fatalf("footnote = %q", got)
 	}
 }
@@ -101,7 +101,7 @@ func TestTokenCountAndSpentTime(t *testing.T) {
 }
 
 func TestTaskUsageCost(t *testing.T) {
-	var u palapi.TaskUsage
+	var u heyaapi.TaskUsage
 	raw := `{"tokens":3000,"activeMs":0,"unknown":0,"costUsd":12.3456,"unpriced":1500,"parts":[
 		{"kind":"task","seat":"claude-opus","model":"claude-opus-5-5","runs":1,"tokens":1000,"activeMs":60000,"costUsd":12.3456,"costFrom":"model"},
 		{"kind":"dispatch","seat":"codex-sol","model":null,"runs":1,"tokens":500,"activeMs":null,"costUsd":0.004,"costFrom":"seat"},

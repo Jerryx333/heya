@@ -27,7 +27,7 @@
   --purple-soft: rgba(88, 86, 214, .12);
   --me: #007aff;
   --me-text: #ffffff;
-  --pal: #ffffff;
+  --heya: #ffffff;
   --term-bg: #16161a;
   --term-text: #d4d4d8;
   --bar: rgba(249, 249, 249, .94);
@@ -56,7 +56,7 @@
     --purple: #5e5ce6;
     --purple-soft: rgba(94, 92, 230, .2);
     --me: #0a84ff;
-    --pal: #1c1c1e;
+    --heya: #1c1c1e;
     --term-bg: #0e0e10;
     --bar: rgba(22, 22, 24, .94);
     --frame: #2a2a2e;
@@ -84,7 +84,7 @@
   --purple: #5e5ce6;
   --purple-soft: rgba(94, 92, 230, .2);
   --me: #0a84ff;
-  --pal: #1c1c1e;
+  --heya: #1c1c1e;
   --term-bg: #0e0e10;
   --bar: rgba(22, 22, 24, .94);
   --frame: #2a2a2e;
@@ -153,9 +153,9 @@ code, pre, .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
 .msg.me { align-items: flex-end; }
 .msg .meta { font-size: 11px; color: var(--text3); margin: 0 8px 3px; display: flex; gap: 6px; align-items: center; }
 .src { font-size: 10.5px; padding: 1px 6px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); font-weight: 600; }
-.bubble { max-width: 84%; padding: 8px 12px; border-radius: 18px; background: var(--pal); word-wrap: break-word; }
+.bubble { max-width: 84%; padding: 8px 12px; border-radius: 18px; background: var(--heya); word-wrap: break-word; }
 .me .bubble { background: var(--me); color: var(--me-text); border-bottom-right-radius: 6px; }
-.pal .bubble { border-bottom-left-radius: 6px; }
+.heya .bubble { border-bottom-left-radius: 6px; }
 .bubble p { margin: 0 0 6px; } .bubble p:last-child { margin: 0; }
 .bubble ol, .bubble ul { margin: 2px 0 6px; padding-left: 20px; }
 .bubble code { font-size: 12.5px; background: var(--card2); padding: 1px 4px; border-radius: 4px; }
@@ -329,7 +329,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
 .divider::before, .divider::after { content: ""; flex: 1; height: .5px; background: var(--sep); }
 .card .sub { font-size: 13px; color: var(--text2); }
 .sheet .card { max-width: 100%; margin: 0 0 10px; }
-.card .from.pal { color: var(--accent); }
+.card .from.heya { color: var(--accent); }
 .sheet .card[data-goitem] { cursor: pointer; }
 .sheet .card[data-goitem]:active { background: var(--card2); }
 .sheet .msgtext { color: var(--text2); font-size: 14px; margin: 0 0 16px; }
@@ -407,13 +407,13 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
     <div class="democap" style="margin:0 0 10px" id="democap"><div class="dn"><span id="demostep"></span><button id="demostop">停止</button></div><div class="dt" id="demotext"></div></div>
     <div class="scen demo">
       <button data-demo="all"><b>全部连着看</b><span>七段，两分钟左右；随时可以停</span></button>
-      <button data-demo="answer"><b>pal 问你，点一下就行</b><span>卡片作答、收起，pal 接着做</span></button>
+      <button data-demo="answer"><b>heya 问你，点一下就行</b><span>卡片作答、收起，heya 接着做</span></button>
       <button data-demo="inbox"><b>找到所有等你的事</b><span>提醒条 → 清单 → 就地回 → 跳回原处</span></button>
       <button data-demo="cut"><b>没回答就聊别的</b><span>卡片标「被打断」，之后还能补答</span></button>
       <button data-demo="image"><b>发图片</b><span>选的图先放着，和文字一起发</span></button>
       <button data-demo="lock"><b>手机锁着时</b><span>点通知，直接到那件事</span></button>
       <button data-demo="task"><b>看后台任务</b><span>汇报、屏幕、去回复</span></button>
-      <button data-demo="restart"><b>让 pal 重新开始</b><span>换会话不用等，消息先排队</span></button>
+      <button data-demo="restart"><b>让 heya 重新开始</b><span>换会话不用等，消息先排队</span></button>
     </div>
 
     <h2>试试这些情况</h2>
@@ -422,8 +422,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       <button data-scen="bark"><b>手机锁着，任务请求允许</b><span>锁屏收到通知，点开直接到那件事</span></button>
       <button data-scen="discord"><b>你在 Discord 里先回了</b><span>App 里那件事自动变成「已允许」</span></button>
       <button data-scen="many"><b>一下来了很多事</b><span>点顶部「N 件事等你回」，清单可以上下滑</span></button>
-      <button data-scen="close"><b>pal 要关掉一个任务</b><span>先问你，允许了才关</span></button>
-      <button data-scen="relay"><b>你让 pal 转告任务</b><span>回复里写明转告了什么，任务汇报里也看得到</span></button>
+      <button data-scen="close"><b>heya 要关掉一个任务</b><span>先问你，允许了才关</span></button>
+      <button data-scen="relay"><b>你让 heya 转告任务</b><span>回复里写明转告了什么，任务汇报里也看得到</span></button>
       <button data-scen="net"><b>出门换了网络</b><span>自动重连，不用管</span></button>
       <button data-scen="pair"><b>第一次打开 App</b><span>扫一下 Mac 上的二维码</span></button>
       <button data-scen="reset"><b>重来</b><span>回到初始数据</span></button>
@@ -489,8 +489,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
 
     <div class="pair" id="pair">
       <div class="appicon" style="width:64px;height:64px;border-radius:15px;font-size:26px">p</div>
-      <h3>连接你的 pal</h3>
-      <p>在 Mac 上运行 <code>pal app pair</code>，<br>扫一下出现的二维码</p>
+      <h3>连接你的 heya</h3>
+      <p>在 Mac 上运行 <code>heya app pair</code>，<br>扫一下出现的二维码</p>
       <div class="finder"><div class="qr" id="qr"></div></div>
       <div class="psteps" id="psteps"></div>
       <button class="btn pri" id="pairbtn">模拟扫到二维码</button>
@@ -517,7 +517,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
   };
 
   // ---------- data ----------
-  // 聊天里只有两种 pal 的东西：pal 自己的「一轮回复」（turn，一整块），和任务发来的请求（带紫色任务标头）。
+  // 聊天里只有两种 heya 的东西：heya 自己的「一轮回复」（turn，一整块），和任务发来的请求（带紫色任务标头）。
   function initialData() {
     return {
       items: {
@@ -525,7 +525,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
         a3: { id: 'a3', type: 'approval', task: 13, t: '08:47', title: '允许上传修好的代码？', sub: '修好了串号的问题，要推送到 GitHub。', cmd: 'git push origin fix/codex-hook-token', status: 'open' },
         a1: { id: 'a1', type: 'approval', task: 14, t: '09:20', title: '允许删除旧的编译文件？', sub: '清掉上次编译留下的文件，再跑一遍检查。', cmd: 'rm -rf dist/ .cache/tsbuild', status: 'open' },
         q1: { id: 'q1', type: 'question', title: '要把 /ask 从命令列表里删掉吗？', sub: '它是旧版留下的，现在用不到。', options: ['删掉', '先留着'], status: 'open' },
-        a5: { id: 'a5', type: 'approval', title: '允许重启 pal？', sub: '改完要重启一下 Discord 才会刷新命令列表，大约 5 秒。', cmd: 'launchctl kickstart -k gui/$UID/<label>.pal', status: 'open' }
+        a5: { id: 'a5', type: 'approval', title: '允许重启 heya？', sub: '改完要重启一下 Discord 才会刷新命令列表，大约 5 秒。', cmd: 'launchctl kickstart -k gui/$UID/<label>.heya', status: 'open' }
       },
       turns: {
         t1: { id: 't1', state: 'done', start: '08:41', took: '0:20', steps: ['开了任务 #13 去查'], items: [], reply: '<p>好，我开了任务 #13 去查，查到了告诉你。</p>' },
@@ -533,7 +533,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
         t3: { id: 't3', state: 'wait', startMs: Date.now() - 78000, start: '09:24', steps: ['看了截图', '找到旧版留下的 /ask'], items: ['q1'], reply: '' }
       },
       messages: [
-        { id: 'm0', kind: 'divider', text: 'pal 换了个新会话（昨天聊的已经记下）' },
+        { id: 'm0', kind: 'divider', text: 'heya 换了个新会话（昨天聊的已经记下）' },
         { id: 'm1', who: 'me', src: 'discord', t: '08:41', html: '<p>帮我查一下两个任务同时跑会串号的问题</p>' },
         { id: 'm2', kind: 'turn', turn: 't1', src: 'discord' },
         { id: 'm3', kind: 'req', item: 'a3' },
@@ -557,7 +557,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       memory: [
         { id: 1, text: '汇报用中文，先说结论和要我做的事，再说细节。', t: '10月14日' },
         { id: 2, text: '公开仓库里不放私人信息：域名、设备号、局域网地址都用占位符；密钥存 Bitwarden。', t: '10月14日' },
-        { id: 3, text: 'pal 跑测试和部署用 Node 25。', t: '10月16日' },
+        { id: 3, text: 'heya 跑测试和部署用 Node 25。', t: '10月16日' },
         { id: 4, text: '提交用 UTC 时间；推送前先问我。', t: '10月18日' },
         { id: 5, text: '手机通知只发需要我允许、要我回答的事。', t: '10月21日' },
         { id: 6, text: '班车 App 每 30 分钟检查一次，快过期就自动重装。', t: '10月21日' }
@@ -583,8 +583,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
   const live = t => t.status === 'running' || t.status === 'waiting';
 
   const NOTES = {
-    chat: '<b>聊天</b><ul><li>pal 的每次回复是一整块：上面是状态和做过的步骤，要你回答的问题就在块里，做完回复也在块里。</li><li>带紫色「任务 #…」标头的，是任务发来的请求，点标头看那个任务。</li><li>选项都不合适，就在「其他回答…」里自己写。</li><li>聊天框发的话只给 pal，不会替你回答卡片上的事；pal 在等你回答时发新消息，那一轮就结束，问题留着可以补答，补的回答作为新消息发给 pal。</li><li>顶部「几件事等你回」点开是一张清单，列出所有等你的事，可以就地回；点卡片其他地方跳到聊天里的原处。</li><li>pal 在忙时，发送键变成停止键。</li><li>灰色分隔线是 pal 换了新会话：每天第一次聊、或聊得太长时自动换，之前的事它记下了。想手动换，在「设置 → 让 pal 重新开始」。</li></ul>',
-    tasks: '<b>任务</b><ul><li>pal 交出去单独做的活儿，分「等你 / 在做 / 结束」。</li><li>点进去看汇报或屏幕，也能直接跟它说话。</li></ul>',
+    chat: '<b>聊天</b><ul><li>heya 的每次回复是一整块：上面是状态和做过的步骤，要你回答的问题就在块里，做完回复也在块里。</li><li>带紫色「任务 #…」标头的，是任务发来的请求，点标头看那个任务。</li><li>选项都不合适，就在「其他回答…」里自己写。</li><li>聊天框发的话只给 heya，不会替你回答卡片上的事；heya 在等你回答时发新消息，那一轮就结束，问题留着可以补答，补的回答作为新消息发给 heya。</li><li>顶部「几件事等你回」点开是一张清单，列出所有等你的事，可以就地回；点卡片其他地方跳到聊天里的原处。</li><li>heya 在忙时，发送键变成停止键。</li><li>灰色分隔线是 heya 换了新会话：每天第一次聊、或聊得太长时自动换，之前的事它记下了。想手动换，在「设置 → 让 heya 重新开始」。</li></ul>',
+    tasks: '<b>任务</b><ul><li>heya 交出去单独做的活儿，分「等你 / 在做 / 结束」。</li><li>点进去看汇报或屏幕，也能直接跟它说话。</li></ul>',
     gear: '<b>设置</b>：记忆、连接、通知、模型。平时不用来。'
   };
 
@@ -612,7 +612,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
     const h = $('#header');
     if (S.tab === 'chat') {
       const st = S.conn === 'switching' ? '<span class="dot warn"></span>重新连接中…' : D.switching ? '<span class="dot warn"></span>正在换新会话…' : '<span class="dot"></span>在线';
-      h.innerHTML = '<div class="appicon" style="width:34px;height:34px;border-radius:50%;font-size:14px">p</div><div class="title">pal<small>' + st + '</small></div>';
+      h.innerHTML = '<div class="appicon" style="width:34px;height:34px;border-radius:50%;font-size:14px">p</div><div class="title">heya<small>' + st + '</small></div>';
     } else if (S.tab === 'tasks' && S.task !== null) {
       h.innerHTML = '<button class="back" data-act="back">' + I.back + ' 任务</button>';
     } else if (S.tab === 'gear' && S.page === 'mem') {
@@ -640,7 +640,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
     if (kind && kind.startsWith('chat')) {
       // 选的图先放在输入框上面，和文字一起发
       const tray = S.chatAtt ? '<div class="atts tray">' + Array.from({ length: S.chatAtt }, () => '<span class="th"><button data-act="imgdel" title="去掉">×</button></span>').join('') + '</div>' : '';
-      f.innerHTML = '<div class="composer">' + tray + '<div class="inputrow"><button class="plus" data-act="img" title="加图片">' + I.plus + '</button><input class="field" id="chatin" placeholder="跟 pal 说…" autocomplete="off">' +
+      f.innerHTML = '<div class="composer">' + tray + '<div class="inputrow"><button class="plus" data-act="img" title="加图片">' + I.plus + '</button><input class="field" id="chatin" placeholder="跟 heya 说…" autocomplete="off">' +
         (working() ? '<button class="send stop" data-act="stop" title="停下"><i></i></button>' : '<button class="send" data-act="send">' + I.send + '</button>') + '</div></div>';
       $('#chatin').value = old;
     } else if (kind && kind.endsWith('live')) {
@@ -669,17 +669,17 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       const where = m.src === 'discord' ? '在 Discord · ' : '';
       if (m.kind === 'divider') { out += '<div class="divider' + nw + '">' + (m.busy ? '<span class="spin"></span>' : '') + esc(m.text) + '</div>'; continue; }
       // 还没做事就被打断的一轮不显示
-      if (m.kind === 'turn') { const t = D.turns[m.turn]; if (t.cut && !t.steps.length && !t.items.length) continue; out += '<div class="msg pal' + nw + '"><div class="meta">' + where + t.start + '</div>' + renderTurn(t) + '</div>'; continue; }
-      if (m.kind === 'req') { const it = D.items[m.item]; out += '<div class="msg pal' + nw + '"><div class="meta">' + it.t + '</div>' + renderReq(it) + '</div>'; continue; }
+      if (m.kind === 'turn') { const t = D.turns[m.turn]; if (t.cut && !t.steps.length && !t.items.length) continue; out += '<div class="msg heya' + nw + '"><div class="meta">' + where + t.start + '</div>' + renderTurn(t) + '</div>'; continue; }
+      if (m.kind === 'req') { const it = D.items[m.item]; out += '<div class="msg heya' + nw + '"><div class="meta">' + it.t + '</div>' + renderReq(it) + '</div>'; continue; }
       if (m.kind === 'image') { out += '<div class="msg me' + nw + '"><div class="meta">' + where + m.t + '</div><div class="img-bubble"><div class="ph"></div><div class="cap">' + esc(m.cap) + '</div></div></div>'; continue; }
       if (m.imgs) { out += '<div class="msg me' + nw + '"><div class="meta">' + m.t + '</div><div class="imgs' + (m.imgs === 1 ? ' one' : '') + '" style="grid-template-columns:repeat(' + Math.min(m.imgs, 2) + ',auto)">' + '<div class="ph"></div>'.repeat(m.imgs) + '</div>' + (m.html ? '<div class="bubble">' + m.html + '</div>' : '') + '</div>'; continue; }
-      out += '<div class="msg me' + nw + '"><div class="meta">' + where + m.t + (m.queued ? ' · 等 pal 换好再处理' : '') + '</div><div class="bubble">' + m.html + '</div></div>';
+      out += '<div class="msg me' + nw + '"><div class="meta">' + where + m.t + (m.queued ? ' · 等 heya 换好再处理' : '') + '</div><div class="bubble">' + m.html + '</div></div>';
     }
     seenReady = true;
     return out;
   }
 
-  // pal 自己的一轮：一整块
+  // heya 自己的一轮：一整块
   function renderTurn(t) {
     // 状态文字包一层 .lbl、图标包 .ic，各风格可以单独改样式
     let top, st;
@@ -731,8 +731,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
         b += otherRow(it);
       }
     } else if (it.status === 'late') {
-      // 这一轮已经结束，问题还能补答：补的回答作为一条新消息发给 pal
-      b += '<div class="late">这轮已经结束，现在回答会作为新消息发给 pal</div>';
+      // 这一轮已经结束，问题还能补答：补的回答作为一条新消息发给 heya
+      b += '<div class="late">这轮已经结束，现在回答会作为新消息发给 heya</div>';
       b += it.type === 'question'
         ? '<div class="row">' + it.options.map((o, i) => '<button class="btn sec" data-ans="' + it.id + ':' + i + '">' + esc(o) + '</button>').join('') + '</div>'
         : '<div class="row"><button class="btn sec" data-ans="' + it.id + ':yes">同意</button></div>';
@@ -768,7 +768,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
     if (live(t)) out += '<div class="row">' + (t.status === 'waiting' ? '<button class="btn pri" data-act="goitem" data-id="' + t.item + '">去回复</button>' : '') + '<button class="btn no" data-act="taskstop">停止任务</button></div>';
     out += '</div><div class="seg" style="margin-top:12px"><button class="' + (S.taskSeg === 'rep' ? 'on' : '') + '" data-tseg="rep">汇报</button><button class="' + (S.taskSeg === 'screen' ? 'on' : '') + '" data-tseg="screen">屏幕</button></div>';
     if (S.taskSeg === 'screen') out += '<div class="term mono" id="term">' + termText(t) + '</div>';
-    else out += t.reports.map(r => '<div class="report' + (r.me ? ' owner' : '') + '"><div class="rt">' + r.t + (r.me ? ' <span class="tag-owner">你说的</span>' : r.pal ? ' <span class="tag-owner">pal 转告</span>' : '') + '</div>' + esc(r.text) + '</div>').join('');
+    else out += t.reports.map(r => '<div class="report' + (r.me ? ' owner' : '') + '"><div class="rt">' + r.t + (r.me ? ' <span class="tag-owner">你说的</span>' : r.heya ? ' <span class="tag-owner">heya 转告</span>' : '') + '</div>' + esc(r.text) + '</div>').join('');
     return out;
   }
 
@@ -787,7 +787,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
   // ---------- settings ----------
   function renderGear() {
     const cell = (b, s, v, act) => '<' + (act ? 'button data-act="' + act + '"' : 'div') + ' class="cell"><div class="main"><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</div>' + (v ? '<span class="val">' + v + '</span>' : '') + (act ? '<span class="chev">' + I.chev + '</span>' : '') + '</' + (act ? 'button' : 'div') + '>';
-    return '<div class="group">' + cell('记忆', 'pal 长期记住的事', D.memory.length + ' 条', 'mem') + cell('让 pal 重新开始', 'pal 会记下现在在做的事，换个干净的会话接着聊', D.restartPending ? '等这一轮做完' : '', D.restartPending ? '' : 'newtopic') + '</div>' +
+    return '<div class="group">' + cell('记忆', 'heya 长期记住的事', D.memory.length + ' 条', 'mem') + cell('让 heya 重新开始', 'heya 会记下现在在做的事，换个干净的会话接着聊', D.restartPending ? '等这一轮做完' : '', D.restartPending ? '' : 'newtopic') + '</div>' +
       '<div class="group">' + cell('连接', S.conn === 'away' ? '外网（Cloudflare）' : '家里网络（Tailscale）', '<span style="color:var(--green)">在线</span>') +
       cell('通知', 'App 没开时，需要你允许或回答的事会推送到手机', '') + '</div>' +
       '<div class="group">' + cell('模型', '', esc(D.model), 'model') + cell('思考深度', '', esc(D.effort), 'effort') + '</div>' +
@@ -833,12 +833,12 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
     D.restartPending = false;
     for (const it of Object.values(D.items)) if (it.status === 'late') { it.status = 'done'; it.result = '没回答'; }
     // 换会话要一会儿（先写交接，再起新会话）；期间照样能发，消息排队，换好后由新会话处理
-    const div = { id: 'd' + Date.now(), kind: 'divider', text: 'pal 正在换新会话…', busy: true };
+    const div = { id: 'd' + Date.now(), kind: 'divider', text: 'heya 正在换新会话…', busy: true };
     D.messages.push(div);
     D.switching = true;
     clearTimeout(switchTimer);
     switchTimer = setTimeout(() => {
-      div.text = 'pal 重新开始了（之前在做的事已经记下）'; div.busy = false; D.switching = false;
+      div.text = 'heya 重新开始了（之前在做的事已经记下）'; div.busy = false; D.switching = false;
       const q = D.messages.filter(m => m.queued);
       q.forEach(m => { m.queued = false; });
       if (q.length) newTurn(['看你的消息'], { reply: '<p>收到：「' + esc(q.map(m => m.text).join(' / ').slice(0, 60)) + '」。（新会话接着聊，之前在做的事它知道。）</p>' });
@@ -907,11 +907,11 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       if (text.includes('删掉')) advance(t, ['从命令列表里删掉 /ask'], { ask: 'a5' });
       else advance(t, ['记下了'], { reply: '<p>好，先留着。</p>' });
     } else if (id === 'a6') {
-      if (ok) { const k = task(12); k.status = 'closed'; k.end = now(); k.now = '你允许后 pal 关掉了'; advance(t, ['关掉任务 #12'], { reply: '<p>任务 #12 关掉了。</p>' }); }
+      if (ok) { const k = task(12); k.status = 'closed'; k.end = now(); k.now = '你允许后 heya 关掉了'; advance(t, ['关掉任务 #12'], { reply: '<p>任务 #12 关掉了。</p>' }); }
       else { finish(t, '<p>好，先留着，之后还能追问它。</p>'); render(); }
     } else if (id === 'a5') {
-      if (ok) advance(t, ['重启 pal', '检查 Discord 命令列表'], { reply: '<p>删掉了，Discord 里现在只剩六个命令，<code>/ask</code> 不见了。</p>' });
-      else { finish(t, '<p>好，先不重启。改动已经保存，下次 pal 重启后 <code>/ask</code> 就会消失。</p>'); render(); }
+      if (ok) advance(t, ['重启 heya', '检查 Discord 命令列表'], { reply: '<p>删掉了，Discord 里现在只剩六个命令，<code>/ask</code> 不见了。</p>' });
+      else { finish(t, '<p>好，先不重启。改动已经保存，下次 heya 重启后 <code>/ask</code> 就会消失。</p>'); render(); }
     } else render();
   }
 
@@ -931,7 +931,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
     const cur = curTurn(); if (cur) cut(cur, '被新消息打断'); // 先结束上一轮（要换会话就先换），再放你的消息
     if (D.switching) { D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), html: '<p>' + esc(text) + '</p>', text, queued: true }); S.scrollBottom = true; return render(); }
     D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), html: '<p>' + esc(text) + '</p>' });
-    newTurn(['看你的消息', '查一下相关记录'], { reply: '<p>收到：「' + esc(text.slice(0, 60)) + '」。</p><p>（原型里只会这样回，真的 App 里是 pal 的完整回复。）</p>' });
+    newTurn(['看你的消息', '查一下相关记录'], { reply: '<p>收到：「' + esc(text.slice(0, 60)) + '」。</p><p>（原型里只会这样回，真的 App 里是 heya 的完整回复。）</p>' });
   }
 
   function sendTask() {
@@ -985,7 +985,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       S.inbox.map(id => {
         const it = D.items[id], tk = task(it.task);
         // 点卡片空白处跳到聊天里的原处；按钮、输入框照常作答
-        const from = it.task ? '<div class="from">任务 #' + it.task + ' · ' + esc(tk ? tk.name : '') + '</div>' : '<div class="from pal">pal 问你</div>';
+        const from = it.task ? '<div class="from">任务 #' + it.task + ' · ' + esc(tk ? tk.name : '') + '</div>' : '<div class="from heya">heya 问你</div>';
         return '<div class="card" data-goitem="' + id + '">' + from + renderAsk(it, false) + '</div>';
       }).join('');
     inSheet = false;
@@ -995,7 +995,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
 
   function memSheet(m) {
     openSheet('<div class="sh"><button style="color:var(--accent)" data-act="sheetclose">取消</button><b>' + (m ? '修改' : '新增') + '</b><button style="color:var(--accent);font-weight:600" data-act="memsave" data-id="' + (m ? m.id : '') + '">保存</button></div>' +
-      '<textarea id="memtext" placeholder="要 pal 一直记得的事">' + (m ? esc(m.text) : '') + '</textarea>' +
+      '<textarea id="memtext" placeholder="要 heya 一直记得的事">' + (m ? esc(m.text) : '') + '</textarea>' +
       (m ? '<button class="btn no" data-act="memdel" data-id="' + m.id + '" style="width:100%;margin-top:14px">删除</button>' : ''));
     setTimeout(() => $('#memtext').focus(), 50);
   }
@@ -1026,7 +1026,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       if (task(13).status === 'waiting') settle('a3', '已允许', 'Discord');
       taskRequest('a4', 13, '允许删除 GitHub 上的旧分支？', '旧分支已经被新的取代了。', 'git push origin --delete fix/codex-hook-token-old');
       render();
-      $('#lockstack').innerHTML = '<button class="lnotif" id="barknotif"><div class="appicon bark">B</div><div class="bt"><b>pal<small>现在</small></b><span><b style="display:inline">任务 #13 请求允许</b></span><span style="opacity:.85">允许删除 GitHub 上的旧分支？</span></div></button>';
+      $('#lockstack').innerHTML = '<button class="lnotif" id="barknotif"><div class="appicon bark">B</div><div class="bt"><b>heya<small>现在</small></b><span><b style="display:inline">任务 #13 请求允许</b></span><span style="opacity:.85">允许删除 GitHub 上的旧分支？</span></div></button>';
       $('#lock').classList.add('show');
       $('#barknotif').onclick = () => { $('#lock').classList.remove('show'); goItem('a4'); };
     },
@@ -1039,7 +1039,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       if (D.items.x0) return toast('演示过了，先点「重来」');
       const reqs = [
         [14, '允许访问网络？', '要下载一个测试用的依赖包。', 'npm install --no-save undici@7.1.0'],
-        [13, '允许改 GitHub 上的分支说明？', '把分支描述改成修好后的说法。', 'gh api -X PATCH repos/<owner>/pal/…'],
+        [13, '允许改 GitHub 上的分支说明？', '把分支描述改成修好后的说法。', 'gh api -X PATCH repos/<owner>/heya/…'],
         [14, '允许删掉旧的测试快照？', '快照和新格式对不上，要重新生成。', 'rm -rf test/__snapshots__'],
         [13, '允许重跑一遍 CI？', '上次失败是网络超时，不是代码问题。', 'gh run rerun <id>'],
         [14, '允许改 package-lock.json？', '新加的依赖要写进锁文件。', 'npm install'],
@@ -1064,7 +1064,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       D.relayed = true;
       Object.assign(S, { tab: 'chat', task: null, page: null });
       D.messages.push({ id: 'u' + Date.now(), who: 'me', t: now(), html: '<p>让 #14 顺便把注释改成中文</p>' });
-      task(14).reports.push({ t: now(), text: '顺便把注释改成中文。', pal: true });
+      task(14).reports.push({ t: now(), text: '顺便把注释改成中文。', heya: true });
       newTurn(['已转告任务 #14：顺便把注释改成中文'], { reply: '<p>转告了，任务 #14 会在这一步里一起改。</p>' });
     },
     net() {
@@ -1090,7 +1090,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
   };
 
   function startPair() {
-    const steps = ['读到二维码', '在手机里生成这台设备的密钥', '把公钥交给 pal', '配对完成'];
+    const steps = ['读到二维码', '在手机里生成这台设备的密钥', '把公钥交给 heya', '配对完成'];
     const box = $('#psteps');
     $('#qr').classList.add('scan');
     $('#pairbtn').textContent = '配对中…'; $('#pairbtn').onclick = null;
@@ -1125,28 +1125,28 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
   function setSkin(k) {
     document.documentElement.dataset.skin = k;
     document.querySelectorAll('[data-skin-set]').forEach(x => x.classList.toggle('on', x.dataset.skinSet === k));
-    try { localStorage.setItem('pal-skin-v4', k); } catch (_) {}
+    try { localStorage.setItem('heya-skin-v4', k); } catch (_) {}
   }
   const SKINS = ['b', 'o', 'a', 'c', 'g1', 'g2', 'g3'];
-  try { const k = localStorage.getItem('pal-skin-v4'); if (SKINS.includes(k)) setSkin(k); } catch (_) {}
+  try { const k = localStorage.getItem('heya-skin-v4'); if (SKINS.includes(k)) setSkin(k); } catch (_) {}
   { const k = new URLSearchParams(location.search).get('skin'); if (SKINS.includes(k)) setSkin(k); }
   // 头像标志（替换包子）
   function setMark(k) {
     document.documentElement.dataset.mark = k;
     document.querySelectorAll('[data-mark-set]').forEach(x => x.classList.toggle('on', x.dataset.markSet === k));
-    try { localStorage.setItem('pal-mark', k); } catch (_) {}
+    try { localStorage.setItem('heya-mark', k); } catch (_) {}
   }
   const MARKS = ['p', 'rings', 'bubble'];
-  try { const k = localStorage.getItem('pal-mark'); if (MARKS.includes(k)) setMark(k); } catch (_) {}
+  try { const k = localStorage.getItem('heya-mark'); if (MARKS.includes(k)) setMark(k); } catch (_) {}
   { const k = new URLSearchParams(location.search).get('mark'); if (MARKS.includes(k)) setMark(k); }
 
   // ---------- 自动演示：手指点屏幕，左边一步步说明 ----------
   // 每段先「重来」到初始数据；tap = 移过去点一下，point = 只指着，type = 打字，until = 等到条件成立
   const DEMOS = {
-    answer: { name: 'pal 问你，点一下就行', steps: [
-      { say: 'pal 做事时遇到要你拿主意的事，会在聊天里放一张卡片。', point: '[data-card="q1"]', wait: 2600 },
+    answer: { name: 'heya 问你，点一下就行', steps: [
+      { say: 'heya 做事时遇到要你拿主意的事，会在聊天里放一张卡片。', point: '[data-card="q1"]', wait: 2600 },
       { say: '点一下就答完了，卡片收起成一行结果。', tap: '[data-ans="q1:0"]', wait: 1800 },
-      { say: 'pal 接着做。下一步要重启它自己，影响大，所以先问你允许。', point: '[data-ans="a5:yes"]', wait: 2800 },
+      { say: 'heya 接着做。下一步要重启它自己，影响大，所以先问你允许。', point: '[data-ans="a5:yes"]', wait: 2800 },
       { say: '允许以后它做完，给出结果。', tap: '[data-ans="a5:yes"]', until: () => !curTurn(), wait: 2600 },
     ] },
     inbox: { name: '找到所有等你的事', steps: [
@@ -1155,18 +1155,18 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       { say: '想看前因后果，点卡片空白处，就跳回聊天里它原来的位置。', tap: '#sheet [data-goitem="a1"] h4', wait: 3200 },
     ] },
     cut: { name: '没回答就聊别的', steps: [
-      { say: 'pal 在等你回答时，你也可以直接聊别的。', type: ['#chatin', '先帮我看下昨晚的报错日志'], wait: 500 },
+      { say: 'heya 在等你回答时，你也可以直接聊别的。', type: ['#chatin', '先帮我看下昨晚的报错日志'], wait: 500 },
       { tap: '[data-act="send"]', until: () => !curTurn(), wait: 800 },
-      { say: '没答的那张卡片标成「被新消息打断」，pal 先处理你的新消息。', point: '[data-card="q1"]', wait: 3000 },
-      { say: '想起来再补答也行：补的回答引用原来的问题，作为一条新消息发给 pal。', tap: '[data-ans="q1:0"]', wait: 2000 },
-      { say: 'pal 按补的回答接着做，要重启时照样先问你。', tap: '[data-ans="a5:yes"]', until: () => !curTurn(), wait: 2400 },
+      { say: '没答的那张卡片标成「被新消息打断」，heya 先处理你的新消息。', point: '[data-card="q1"]', wait: 3000 },
+      { say: '想起来再补答也行：补的回答引用原来的问题，作为一条新消息发给 heya。', tap: '[data-ans="q1:0"]', wait: 2000 },
+      { say: 'heya 按补的回答接着做，要重启时照样先问你。', tap: '[data-ans="a5:yes"]', until: () => !curTurn(), wait: 2400 },
     ] },
     image: { name: '发图片', steps: [
       { say: '点输入框左边的 +，选图。选好的图先放在输入框上面，不会马上发出去。', tap: '[data-act="img"]', wait: 900 },
       { tap: '[data-act="img"]', wait: 1500 },
       { say: '再写几句话，图和字作为一条消息一起发。', type: ['#chatin', '这两个页面哪里不一样？'], wait: 500 },
       { tap: '[data-act="send"]', wait: 600 },
-      { say: 'pal 看完图回复你。', until: () => !curTurn(), wait: 2600 },
+      { say: 'heya 看完图回复你。', until: () => !curTurn(), wait: 2600 },
     ] },
     lock: { name: '手机锁着时', steps: [
       { say: '手机锁着时，后台任务请求允许，会推一条通知。', do: () => SCEN.bark(), wait: 2600 },
@@ -1180,10 +1180,10 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       { say: '「汇报」是它说过的话。', tap: '[data-tseg="rep"]', wait: 1800 },
       { say: '它在等你时，点「去回复」回到聊天里那张卡片。', tap: '[data-act="goitem"]', wait: 3000 },
     ] },
-    restart: { name: '让 pal 重新开始', setup: async () => { answer('q1', '1'); await until(() => !curTurn()); }, steps: [
-      { say: '设置里有「让 pal 重新开始」，相当于开一个新会话。', tap: '[data-tab="gear"]', wait: 1200 },
-      { tap: '[data-act="newtopic"]', wait: 2600, say: 'pal 会先记下在做的事；聊天记录和任务都不受影响。' },
-      { tap: '[data-act="newtopicgo"]', wait: 1400, say: '聊天里插一条分隔线，pal 开始换会话。' },
+    restart: { name: '让 heya 重新开始', setup: async () => { answer('q1', '1'); await until(() => !curTurn()); }, steps: [
+      { say: '设置里有「让 heya 重新开始」，相当于开一个新会话。', tap: '[data-tab="gear"]', wait: 1200 },
+      { tap: '[data-act="newtopic"]', wait: 2600, say: 'heya 会先记下在做的事；聊天记录和任务都不受影响。' },
+      { tap: '[data-act="newtopicgo"]', wait: 1400, say: '聊天里插一条分隔线，heya 开始换会话。' },
       { say: '换的时候不用等，照样发，消息先排队。', type: ['#chatin', '继续看 Discord 命令的事'], wait: 400 },
       { tap: '[data-act="send"]', wait: 2600 },
       { say: '换好后，新会话接着处理排队的消息。', until: () => !D.switching && !curTurn(), wait: 2600 },
@@ -1301,7 +1301,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; }
       case 'imgdel': S.chatAtt = Math.max(0, S.chatAtt - 1); return renderFooter();
       case 'jump': return openInbox();
       case 'newtopic':
-        return openSheet('<div class="sh"><span style="width:40px"></span><b>让 pal 重新开始？</b><span style="width:40px"></span></div><p class="msgtext">pal 会记下现在在做的事，换个干净的会话接着聊。聊天记录还在，任务不受影响。' + (curTurn() ? '<br>pal 正在忙，会等这一轮做完再换。' : '') + '</p><div class="row"><button class="btn sec" data-act="sheetclose">取消</button><button class="btn pri" data-act="newtopicgo">重新开始</button></div>');
+        return openSheet('<div class="sh"><span style="width:40px"></span><b>让 heya 重新开始？</b><span style="width:40px"></span></div><p class="msgtext">heya 会记下现在在做的事，换个干净的会话接着聊。聊天记录还在，任务不受影响。' + (curTurn() ? '<br>heya 正在忙，会等这一轮做完再换。' : '') + '</p><div class="row"><button class="btn sec" data-act="sheetclose">取消</button><button class="btn pri" data-act="newtopicgo">重新开始</button></div>');
       case 'newtopicgo': {
         closeSheet();
         if (curTurn()) { D.restartPending = true; render(); return toast('这一轮做完后重新开始'); }

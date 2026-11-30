@@ -1,12 +1,12 @@
 import Foundation
 
-/// `pal://approval/<id>` and `pal://question/<id>`: what a Bark reminder opens. The chat opens and, if the card
+/// `heya://approval/<id>` and `heya://question/<id>`: what a Bark reminder opens. The chat opens and, if the card
 /// still waits for the owner, scrolls to it and lights it.
 enum DeepLink: Equatable {
     case approval(String)
     case question(String)
 
-    static let scheme = "pal"
+    static let scheme = "heya"
 
     enum Page: String { case highlights, toolkit, circle }
 
@@ -61,7 +61,7 @@ struct JumpRequest: Equatable {
 }
 
 /// A task's timeline entry to scroll to and light once, from a search result: by its index in the timeline
-/// shown, or (one pal found) by its time and kind, read from then on (`from`).
+/// shown, or (one heya found) by its time and kind, read from then on (`from`).
 struct FindSpot: Equatable {
     let task: Int
     var index: Int? = nil

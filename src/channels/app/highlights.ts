@@ -32,18 +32,18 @@ function statements(db: DatabaseSync): Statements {
     found = {
       since: db.prepare(`SELECT id,key,text,data,createdAt FROM conversation_events WHERE kind='out' AND createdAt>=? AND json_valid(data)
         AND json_extract(data,'$.category')=? ORDER BY id DESC`),
-      // pal answered normally after it: whatever stood in its way is gone.
+      // heya answered normally after it: whatever stood in its way is gone.
       replyAfter: db.prepare("SELECT 1 FROM conversation_events WHERE kind='out' AND id>? AND json_valid(data) AND json_extract(data,'$.type')='reply' LIMIT 1"),
       // The task's own report to the main session, not words sent to the task.
       taskAfter: db.prepare("SELECT 1 FROM agent_requests WHERE logical='main' AND substr(requestId,1,12)='task-report:' AND replyTo=? AND createdAt>? LIMIT 1"),
       inEvent: db.prepare("SELECT text FROM conversation_events WHERE key=? AND kind='in'"),
       schedule: db.prepare('SELECT title FROM agent_schedules WHERE id=?'),
       alert: db.prepare("SELECT 1 FROM conversation_events WHERE id=? AND kind='out' AND json_valid(data) AND json_extract(data,'$.category')='alert'"),
-      report: db.prepare(`SELECT requestId,pal_request_content(requestId,content,archivedAt) AS content,json_extract(provenance,'$.task') AS task FROM agent_requests WHERE requestId=? AND logical='main'
+      report: db.prepare(`SELECT requestId,heya_request_content(requestId,content,archivedAt) AS content,json_extract(provenance,'$.task') AS task FROM agent_requests WHERE requestId=? AND logical='main'
         AND json_valid(provenance) AND json_extract(provenance,'$.kind')='task' AND json_extract(provenance,'$.event')='report'`),
       // A task turn's reports: the main session got them, the owner reads them in the task.
       // Every event of theirs: an error or a stop ends the turn too, only a report is shown.
-      reports: db.prepare(`SELECT requestId,pal_request_content(requestId,content,archivedAt) AS content,createdAt,json_extract(provenance,'$.task') AS task,json_extract(provenance,'$.event') AS event
+      reports: db.prepare(`SELECT requestId,heya_request_content(requestId,content,archivedAt) AS content,createdAt,json_extract(provenance,'$.task') AS task,json_extract(provenance,'$.event') AS event
         FROM agent_requests WHERE logical='main' AND createdAt>=? AND substr(requestId,1,5)='task-' AND json_valid(provenance)
         AND json_extract(provenance,'$.kind')='task' ORDER BY createdAt,rowid`),
       // The requests that turn answered: reportAgentTask ends them at the report's own time.
@@ -69,9 +69,9 @@ export function firstLine(text: string): string {
   return chars.length > LINE_MAX ? `${chars.slice(0, LINE_MAX - 1).join('')}…` : line;
 }
 
-// A scheduled job's name: `names` (config app.highlights.names) by its config id or pal's
+// A scheduled job's name: `names` (config app.highlights.names) by its config id or heya's
 // title, else as the chat shows the request (`schedule` of its in event), else the title
-// pal gave it, else the config job's id.
+// heya gave it, else the config job's id.
 function jobTitle(db: DatabaseSync, job: string | undefined, names: Readonly<Record<string, string>>): string | undefined {
   if (!job) return undefined;
   const s = statements(db), cron = /^cron:([^:]+):/.exec(job)?.[1], later = /^later:(\d+):/.exec(job)?.[1];

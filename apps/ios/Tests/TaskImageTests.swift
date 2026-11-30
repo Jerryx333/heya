@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 @MainActor
 final class TaskImageTests: XCTestCase {
@@ -218,7 +218,7 @@ final class TaskImageTests: XCTestCase {
     }
 
     func testTimelineAttachmentsAndOldFields() throws {
-        let json = #"{"task":{"id":1,"title":"旧任务","status":"idle","kind":"codex"},"timeline":[{"kind":"owner","text":"","at":1,"attachments":[{"id":"one","mime":"image/png","size":12}]},{"kind":"pal","text":"说明","at":2,"attachments":[{"id":"two","mime":"image/jpeg","size":24}]},{"kind":"report","at":3,"text":"旧回报","changes":"file.swift +1"}]}"#
+        let json = #"{"task":{"id":1,"title":"旧任务","status":"idle","kind":"codex"},"timeline":[{"kind":"owner","text":"","at":1,"attachments":[{"id":"one","mime":"image/png","size":12}]},{"kind":"heya","text":"说明","at":2,"attachments":[{"id":"two","mime":"image/jpeg","size":24}]},{"kind":"report","at":3,"text":"旧回报","changes":"file.swift +1"}]}"#
         let decoded = try APIClient.decode(TaskDetail.self, Data(json.utf8))
         XCTAssertEqual(decoded.timeline[0].attachments?.first?.id, "one")
         XCTAssertEqual(decoded.timeline[1].attachments?.first?.size, 24)

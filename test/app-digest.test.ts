@@ -16,12 +16,12 @@ import { fingerprint } from '../src/channels/app/auth.ts';
 const SECRET = 'fake-digest-secret-a7b9';
 const time = (at: string) => Date.parse(`2026-10-28T${at}+07:00`);
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-digest-')), root = join(home, '.pal', 'owner-sessions');
+  const home = mkdtempSync(join(tmpdir(), 'heya-digest-')), root = join(home, '.heya', 'owner-sessions');
   mkdirSync(root, { recursive: true });
-  const store = new Store(join(home, 'pal.db')), logs: string[] = [];
+  const store = new Store(join(home, 'heya.db')), logs: string[] = [];
   store.setEventOutlets({ ownerUserId: 'owner' });
   let now = time('12:30:00'), connected = false, stopped = false, reads = 0;
-  const config = { url: 'http://127.0.0.1/api/events', source: 'pal' as const, recipients: ['fake-recipient'], digest: ['18:30', '12:30'] };
+  const config = { url: 'http://127.0.0.1/api/events', source: 'heya' as const, recipients: ['fake-recipient'], digest: ['18:30', '12:30'] };
   const reader = new OwnerSessions({ home, now: () => now, alive: () => true, remotes: ['mac-b'], exec: (_file, _args, callback) => {
     reads++; queueMicrotask(() => callback(new Error(SECRET), '')); return { kill() {} };
   } });
@@ -31,7 +31,7 @@ function fixture(t: TestContext) {
   rememberSecret(SECRET);
   const fetchMock = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => { requests.push(JSON.parse(String(init.body))); return new Response(null, { status: 202 }); });
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); assert.ok(!JSON.stringify([requests, logs]).includes(SECRET)); });
-  const write = (sid: string, state: string) => { mkdirSync(join(root, sid), { recursive: true }); writeFileSync(join(root, sid, 'state'), `${state}\n${now}\nclaude\n42\nstart\n/private/pal\nBash\n${SECRET}\n`); };
+  const write = (sid: string, state: string) => { mkdirSync(join(root, sid), { recursive: true }); writeFileSync(join(root, sid, 'state'), `${state}\n${now}\nclaude\n42\nstart\n/private/heya\nBash\n${SECRET}\n`); };
   const task = store.createAgentTask({ title: `title ${SECRET}`, cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'work', time('00:00:00'));
   return { home, root, store, options, config, requests, logs, write, task, make, fetchMock, setNow: (at: string) => { now = time(at); }, connect: (value: boolean) => { connected = value; }, stop: () => { stopped = true; }, reads: () => reads };
 }
@@ -58,20 +58,20 @@ test('digest: slot intervals, report titles and counts, Mac deduplication, pendi
   const question = f.store.createAgentQuestion({ callId: 'ask', logical: 'main', destination: 'owner', kind: 'ask', questions: [0, 1].map(() => ({ question: 'q', options: [], multiSelect: false })) }, 60_000, time('12:30:00'));
   f.store.answerAppQuestion(question.id, 0, { text: 'a' }, time('12:30:00'));
   f.write('waiting', 'waiting'); f.write('working', 'working');
-  writeFileSync(join(f.root, 'done.log'), `${time('01:00:00')}\ta\tclaude\t${SECRET}\n${time('02:00:00')}\ta\tclaude\tpal\n${time('03:00:00')}\tb\tcodex\ttiller\n`);
+  writeFileSync(join(f.root, 'done.log'), `${time('01:00:00')}\ta\tclaude\t${SECRET}\n${time('02:00:00')}\ta\tclaude\theya\n${time('03:00:00')}\tb\tcodex\ttiller\n`);
   f.setNow('12:29:59'); await digest.check(); assert.equal(f.requests.length, 0);
   f.setNow('12:30:00'); await Promise.all([digest.check(), digest.check()]); await digest.check(); await f.make().check(true);
-  const reopened = new Store(join(f.home, 'pal.db'));
+  const reopened = new Store(join(f.home, 'heya.db'));
   try { await new AppDigest({ ...f.options, store: reopened }).check(true); } finally { reopened.close(); }
   assert.equal(f.requests.length, 1); const event = f.requests[0];
-  assert.equal(event.event_type, 'pal.digest'); assert.equal(event.event_key, 'pal:digest:2026-10-28:12:30');
-  assert.equal(event.message.headline, 'pal 摘要'); assert.equal(event.message.action.required, false); assert.equal(event.message.action.url, 'pal://highlights');
-  assert.match(event.message.summary, /上午 pal 任务回报 4 件（title \*\*\*、title \*\*\*、title \*\*\*…）/);
-  assert.match(event.message.summary, /Mac 会话做完 2 件（pal、tiller）/); assert.match(event.message.summary, /3 件等你，mac-b 没读到/);
+  assert.equal(event.event_type, 'heya.digest'); assert.equal(event.event_key, 'heya:digest:2026-10-28:12:30');
+  assert.equal(event.message.headline, 'heya 摘要'); assert.equal(event.message.action.required, false); assert.equal(event.message.action.url, 'heya://highlights');
+  assert.match(event.message.summary, /上午 heya 任务回报 4 件（title \*\*\*、title \*\*\*、title \*\*\*…）/);
+  assert.match(event.message.summary, /Mac 会话做完 2 件（heya、tiller）/); assert.match(event.message.summary, /3 件等你，mac-b 没读到/);
   f.store.reportAgentTask('boundary', [], f.task.id, 'done', 'answered', time('12:30:00'));
   f.store.reportAgentTask('afternoon', [], f.task.id, 'done', 'answered', time('13:00:00'));
   f.setNow('18:30:00'); await digest.check();
-  assert.equal(f.requests.length, 2); assert.match(f.requests[1].message.summary, /下午 pal 任务回报 1 件/);
+  assert.equal(f.requests.length, 2); assert.match(f.requests[1].message.summary, /下午 heya 任务回报 1 件/);
   assert.doesNotMatch(f.requests[1].message.summary, /Mac 会话做完/);
 });
 
@@ -113,7 +113,7 @@ test('digest: App starts its own timer and stops it; real loopback NotifyHub pay
     } } });
   t.after(() => channel.close());
   await channel.start(); await until(() => received.length === 1);
-  assert.equal(received[0].message.action.url, 'pal://highlights'); assert.ok(!JSON.stringify(received).includes(SECRET));
+  assert.equal(received[0].message.action.url, 'heya://highlights'); assert.ok(!JSON.stringify(received).includes(SECRET));
   const key = deviceKey(), device = 'd'.repeat(22);
   f.store.createAppPairing(appCodeHash('digest-code'), time('19:00:00'), f.options.now());
   f.store.claimAppPairing(appCodeHash('digest-code'), { id: device, name: 'phone', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, f.options.now());

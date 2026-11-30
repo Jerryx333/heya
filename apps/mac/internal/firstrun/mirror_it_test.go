@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/heyacli"
 )
 
 // The real thing, by hand (HEYA_MIRROR_IT=1; downloads some 300 MB): the
@@ -23,7 +23,7 @@ func TestMirrorIntegration(t *testing.T) {
 		t.Skip("HEYA_MIRROR_IT=1 runs it")
 	}
 	home := t.TempDir()
-	g := New(Options{Where: palcli.Where{Home: home, Getenv: func(string) string { return "" }}, Again: 10 * time.Millisecond,
+	g := New(Options{Where: heyacli.Where{Home: home, Getenv: func(string) string { return "" }}, Again: 10 * time.Millisecond,
 		OnChange: func() {}})
 	for _, tool := range []Tool{ClaudeCode, CodexCLI} {
 		t.Run(tool.Name, func(t *testing.T) {

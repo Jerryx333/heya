@@ -11,7 +11,7 @@ const QUOTA = [
 ].join('\n');
 
 function clean(notice: string) {
-  assert.doesNotMatch(notice, /```|HC_SESSION|herdr|Bash\(|shell commands|private-file|Switch to|What do you|pal task list|Enter to/);
+  assert.doesNotMatch(notice, /```|HC_SESSION|herdr|Bash\(|shell commands|private-file|Switch to|What do you|heya task list|Enter to/);
 }
 
 test('weekly limit task report explains the pause without terminal output or paid action', () => {

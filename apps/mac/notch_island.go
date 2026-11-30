@@ -10,9 +10,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 const (
@@ -37,7 +37,7 @@ type notchIsland struct {
 	disabled       bool
 	settingsFile   string
 
-	running     []palapi.Task
+	running     []heyaapi.Task
 	recent      []taskIslandEntry
 	needs       []taskIslandRow
 	snapshot    appstate.Snapshot
@@ -96,7 +96,7 @@ func (s *notchIsland) forget(id int64) bool {
 	return len(s.recent) != before
 }
 
-func (s *notchIsland) observe(snapshot appstate.Snapshot, running []palapi.Task, order []string, now time.Time) {
+func (s *notchIsland) observe(snapshot appstate.Snapshot, running []heyaapi.Task, order []string, now time.Time) {
 	needs := taskIslandNeeds(order, snapshot)
 	recent, _ := updateTaskIsland(s.running, running, snapshot.Tasks, s.recent, now)
 	s.recent = keepIslandRecent(recent, s.needs, needs)

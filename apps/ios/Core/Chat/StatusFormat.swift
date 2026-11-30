@@ -9,7 +9,7 @@ enum StatusFormat {
         let value: String
         /// Times, numbers and model names read better in Geist Mono.
         var mono: Bool = false
-        /// A thin bar under the row: how full the context is, and where pal switches sessions.
+        /// A thin bar under the row: how full the context is, and where heya switches sessions.
         var meter: Meter? = nil
         /// A muted line under the row.
         var note: String? = nil

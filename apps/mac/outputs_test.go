@@ -12,18 +12,18 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func (f *testAPI) Outputs(context.Context) ([]palapi.Output, error) {
+func (f *testAPI) Outputs(context.Context) ([]heyaapi.Output, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.review.local {
 		return nil, localOnlyErr
 	}
 	f.review.outputsReads++
-	return append([]palapi.Output(nil), f.review.outputs...), nil
+	return append([]heyaapi.Output(nil), f.review.outputs...), nil
 }
 
 func outputSize(n int64) *int64 { return &n }
@@ -32,7 +32,7 @@ func TestOutputTooLargeLine(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
 	tt := h.main(t)
-	output := palapi.Output{Task: 1, Title: "报告", Missing: true, Reason: "too-large", Elsewhere: "Work Mac"}
+	output := heyaapi.Output{Task: 1, Title: "报告", Missing: true, Reason: "too-large", Elsewhere: "Work Mac"}
 	if line := h.a.files.Line(output); !strings.Contains(line, "在 Work Mac 上，文件太大没带回") || strings.Contains(line, "文件已不在了") {
 		t.Fatal(line)
 	}
@@ -46,7 +46,7 @@ func TestOutputUnsupportedLine(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
 	tt := h.main(t)
-	output := palapi.Output{Task: 1, Title: "报告", Missing: true, Reason: "unsupported", Elsewhere: "Work Mac"}
+	output := heyaapi.Output{Task: 1, Title: "报告", Missing: true, Reason: "unsupported", Elsewhere: "Work Mac"}
 	if line := h.a.files.Line(output); !strings.Contains(line, "在 Work Mac 上，没能带回") || strings.Contains(line, "文件已不在了") {
 		t.Fatal(line)
 	}
@@ -56,7 +56,7 @@ func TestOutputUnsupportedLine(t *testing.T) {
 	}
 }
 
-// TestOutputsPage: the files tasks named show in Review once pal has
+// TestOutputsPage: the files tasks named show in Review once heya has
 // some; a click previews, Open and Show in Finder reach the desktop, a gone
 // file says so, and a report's line opens the page on its task.
 func TestOutputsPage(t *testing.T) {
@@ -72,10 +72,10 @@ func TestOutputsPage(t *testing.T) {
 	h.a.outputs.look = func(path string) error { looked = append(looked, path); return nil }
 	h.a.outputs.open = func(path string) error { opened = append(opened, path); return nil }
 	h.a.outputs.reveal = func(path string) { shown = append(shown, path) }
-	h.a.outputs.here = func(palapi.Output) bool { return true }
+	h.a.outputs.here = func(heyaapi.Output) bool { return true }
 	api.mu.Lock()
 	api.review.pages = []string{"outputs"}
-	api.review.outputs = []palapi.Output{
+	api.review.outputs = []heyaapi.Output{
 		{Task: 4, Title: "体检", Ref: "report:r2", At: testNow.UnixMilli(), Path: "/Users/x/Heya/体检报告.md", Name: "体检报告.md", Size: outputSize(2048)},
 		{Task: 5, Title: "整理", Ref: "report:r3", At: testNow.UnixMilli(), Path: "/Users/x/Heya/下载", Name: "下载", Folder: true},
 		{Task: 4, Title: "体检", Ref: "report:r1", At: testNow.UnixMilli(), Path: "/Users/x/Heya/旧.md", Name: "旧.md", Missing: true},
@@ -114,8 +114,8 @@ func TestOutputsPage(t *testing.T) {
 
 	// A report that named files says how many and opens the page on its task.
 	api.mu.Lock()
-	api.tasks = []palapi.Task{{ID: 4, Title: "体检", Status: "idle", CreatedAt: testNow.UnixMilli()}}
-	api.task = palapi.TaskDetail{Task: palapi.Task{Title: "体检", Status: "idle"}, Timeline: []palapi.TaskTimelineEntry{
+	api.tasks = []heyaapi.Task{{ID: 4, Title: "体检", Status: "idle", CreatedAt: testNow.UnixMilli()}}
+	api.task = heyaapi.TaskDetail{Task: heyaapi.Task{Title: "体检", Status: "idle"}, Timeline: []heyaapi.TaskTimelineEntry{
 		{Kind: "report", At: testNow.UnixMilli(), Text: "写好了。", Ref: "report:r2", Outputs: 2}}}
 	api.mu.Unlock()
 	h.a.state.RefreshTasks(h.a.context())
@@ -158,8 +158,8 @@ func TestOutputsPage(t *testing.T) {
 	h.a.files.FilterTask(0)
 }
 
-// TestOutputsElsewhere: on another Mac than pal's the paths are not
-// here; Preview, Open and Show in Finder act on a copy fetched from pal, a
+// TestOutputsElsewhere: on another Mac than heya's the paths are not
+// here; Preview, Open and Show in Finder act on a copy fetched from heya, a
 // file fetched once while unchanged, a folder unzipped; a failure says so.
 func TestOutputsElsewhere(t *testing.T) {
 	api := &testAPI{review: testReview{local: true, pages: []string{"outputs"}}}
@@ -197,9 +197,9 @@ func TestOutputsElsewhere(t *testing.T) {
 		return errors.New("Not found")
 	}
 	at := testNow.Add(-time.Hour).UnixMilli()
-	report := palapi.Output{Task: 4, Title: "体检", At: testNow.UnixMilli(), Path: "/Users/elsewhere/Heya/报告.md", Name: "报告.md", Size: outputSize(9), ModifiedAt: &at}
-	folder := palapi.Output{Task: 4, Title: "体检", At: testNow.UnixMilli(), Path: "/Users/elsewhere/Heya/下载", Name: "下载", Folder: true}
-	gone := palapi.Output{Task: 4, Title: "体检", At: testNow.UnixMilli(), Path: "/Users/elsewhere/Heya/x.md", Name: "x.md", Size: outputSize(1)}
+	report := heyaapi.Output{Task: 4, Title: "体检", At: testNow.UnixMilli(), Path: "/Users/elsewhere/Heya/报告.md", Name: "报告.md", Size: outputSize(9), ModifiedAt: &at}
+	folder := heyaapi.Output{Task: 4, Title: "体检", At: testNow.UnixMilli(), Path: "/Users/elsewhere/Heya/下载", Name: "下载", Folder: true}
+	gone := heyaapi.Output{Task: 4, Title: "体检", At: testNow.UnixMilli(), Path: "/Users/elsewhere/Heya/x.md", Name: "x.md", Size: outputSize(1)}
 	done := func(n int) {
 		h.waitUntil(t, "fetched", func(appstate.Snapshot) bool {
 			return h.a.outputs.fetching == "" && len(looked)+len(opened)+len(shown) >= n
@@ -228,9 +228,9 @@ func TestOutputsElsewhere(t *testing.T) {
 	}
 }
 
-// TestStarters: a pal with no task offers tasks to start with a
+// TestStarters: a heya with no task offers tasks to start with a
 // click; one that asks for a folder starts there, one with words to fill in
-// puts them in the box; a pal with tasks (the owner's) shows none.
+// puts them in the box; a heya with tasks (the owner's) shows none.
 func TestStarters(t *testing.T) {
 	api := &testAPI{}
 	h := newTestApp(t, api, true)
@@ -264,9 +264,9 @@ func TestStarters(t *testing.T) {
 		t.Fatal(h.a.newDraft)
 	}
 
-	// The owner's pal has tasks: no starters.
+	// The owner's heya has tasks: no starters.
 	api.mu.Lock()
-	api.tasks = []palapi.Task{{ID: 1, Title: "x", Status: "closed", CreatedAt: testNow.UnixMilli()}}
+	api.tasks = []heyaapi.Task{{ID: 1, Title: "x", Status: "closed", CreatedAt: testNow.UnixMilli()}}
 	api.mu.Unlock()
 	h.a.state.RefreshTasks(h.a.context())
 	h.a.selectNew()

@@ -1,8 +1,8 @@
 // Replays one cassette against the real daemon: only the agent process side
-// (herdr-core's socket and the agent that runs pal-hook and writes the
+// (herdr-core's socket and the agent that runs heya-hook and writes the
 // transcript) is the cassette. Run by test/replay.test.ts in a child of its own,
-// with PAL_HOME and HOME set to a fresh directory; it writes how far it got to
-// $PAL_HOME/replay-verdict.json and leaves the end state in pal.db to compare.
+// with HEYA_HOME and HOME set to a fresh directory; it writes how far it got to
+// $HEYA_HOME/replay-verdict.json and leaves the end state in heya.db to compare.
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, existsSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -14,19 +14,19 @@ import { difference, fill, loadCassette, QUERIES, scrub, slug, type Frame, type 
 import { OWNER, settingsOf } from './flow.ts';
 
 const cassette = loadCassette(process.argv[2]!);
-const home = process.env.PAL_HOME!;
+const home = process.env.HEYA_HOME!;
 const repo = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const transcripts = join(home, 'replay-transcripts');
 mkdirSync(transcripts, { recursive: true });
-// Placeholders for this run; agents are bound as pal names them.
+// Placeholders for this run; agents are bound as heya names them.
 const places: Places = [
-  [realpathSync(home), '<PAL_HOME>'], [home, '<PAL_HOME>'], [repo, '<REPO>'], [transcripts, '<TRANSCRIPTS>'],
+  [realpathSync(home), '<HEYA_HOME>'], [home, '<HEYA_HOME>'], [repo, '<REPO>'], [transcripts, '<TRANSCRIPTS>'],
   [process.execPath, '<NODE>'], ['/opt/homebrew/bin/node', '<NODE>'],
-  [slug(realpathSync(home)), '<PAL_HOME_SLUG>'], [slug(home), '<PAL_HOME_SLUG>'], [homedir(), '<HOME>'],
+  [slug(realpathSync(home)), '<HEYA_HOME_SLUG>'], [slug(home), '<HEYA_HOME_SLUG>'], [homedir(), '<HOME>'],
 ];
 // The other way, one real value per placeholder.
-const fills: Places = [[home, '<PAL_HOME>'], [repo, '<REPO>'], [transcripts, '<TRANSCRIPTS>'], [process.execPath, '<NODE>'],
-  [slug(home), '<PAL_HOME_SLUG>'], [homedir(), '<HOME>']];
+const fills: Places = [[home, '<HEYA_HOME>'], [repo, '<REPO>'], [transcripts, '<TRANSCRIPTS>'], [process.execPath, '<NODE>'],
+  [slug(home), '<HEYA_HOME_SLUG>'], [homedir(), '<HOME>']];
 let agents = 0;
 const bind = (params: Record<string, unknown>) => {
   for (const key of ['terminal', 'name']) {
@@ -44,7 +44,7 @@ const verdict = () => writeFileSync(join(home, 'replay-verdict.json'), JSON.stri
 const fail = (why: string) => { failures.push(why); verdict(); };
 verdict();
 
-// What pal sends on terminal.run includes the Claude settings it starts the agent with.
+// What heya sends on terminal.run includes the Claude settings it starts the agent with.
 const augment = (method: string, params: Record<string, unknown>) => {
   if (method !== 'terminal.run') return params;
   const settings = settingsOf(params.argv as string[]);
@@ -57,11 +57,11 @@ function expectedParams(frame: Extract<Frame, { t: 'call' }>): unknown {
   if (cassette.kind !== 'codex' || frame.method !== 'terminal.run' || !Array.isArray(params.argv)) return params;
   const before = " '-c' 'check_for_update_on_startup=false'";
   const setup = "export PATH='<REPO>/bin/agent:<REPO>/bin':\"$PATH\"; "
-    + "pal_path_config=$(unset NODE_OPTIONS && \"${PAL_NODE:-node}\" -e 'process.stdout.write(JSON.stringify(process.env.PATH).replaceAll(String.fromCharCode(127), \"\\\\u007f\"))') || exit 1; ";
+    + "heya_path_config=$(unset NODE_OPTIONS && \"${HEYA_NODE:-node}\" -e 'process.stdout.write(JSON.stringify(process.env.PATH).replaceAll(String.fromCharCode(127), \"\\\\u007f\"))') || exit 1; ";
   const prompt = " '--' ";
   return { ...params, argv: params.argv.map(arg => arg.startsWith("exec 'codex'") ? setup + arg
     .replace(before, ` '-c' 'allow_login_shell=false'${before}`)
-    .replace(prompt, ` -c "shell_environment_policy.set.PATH=$pal_path_config"${prompt}`) : arg) };
+    .replace(prompt, ` -c "shell_environment_policy.set.PATH=$heya_path_config"${prompt}`) : arg) };
 }
 const message = (reply: Reply) => fill(reply.error !== undefined ? { jsonrpc: '2.0', id: 1, error: reply.error } : { jsonrpc: '2.0', id: 1, result: reply.result }, fills);
 const keyOf = (method: string, params: unknown) => JSON.stringify([method, params]);
@@ -79,11 +79,11 @@ type Pending = { method: string; params: unknown; resolve: (value: unknown) => v
 const pending: Pending[] = [];
 let wake: (() => void) | undefined;
 let workspaceEnv: Record<string, string> = {};
-// pal gives every batch a delivery marker; it is fresh every run, while
+// heya gives every batch a delivery marker; it is fresh every run, while
 // the cassette's submission (recorded with it) names it <HEX32>. A batch goes in
 // typed into a session already up, or as a start's first prompt — after `--`
 // at the end of terminal.run's argv  — so both carry the marker to fill in.
-const DELIVERY = /\[pal-delivery:v1:([0-9a-f]{32})\]/;
+const DELIVERY = /\[heya-delivery:v1:([0-9a-f]{32})\]/;
 const sentMarkers: string[] = [];
 const rememberMarker = (text: unknown) => {
   if (typeof text !== 'string') return;
@@ -103,11 +103,11 @@ const replay: HcCall = async (method, params) => {
     let reply = states.get(key);
     // Asked a little earlier than when recorded: the next recorded answer.
     if (!reply) reply = frames.slice(cursor).find(frame => frame.t === 'state' && keyOf(frame.method, frame.params) === key) as Reply | undefined;
-    if (!reply) { fail(`pal asked ${method} ${JSON.stringify(got).slice(0, 300)}, which the recording never did`); return message({ error: { code: -32000, data: { kind: 'replay_unrecorded' } } }); }
+    if (!reply) { fail(`heya asked ${method} ${JSON.stringify(got).slice(0, 300)}, which the recording never did`); return message({ error: { code: -32000, data: { kind: 'replay_unrecorded' } } }); }
     return message(reply);
   }
   if (method === 'terminal.run') workspaceEnv = params.env as Record<string, string>;
-  if (done) { fail(`pal sent ${method} after the recording ended`); return message({ error: { code: -32000, data: { kind: 'replay_ended' } } }); }
+  if (done) { fail(`heya sent ${method} after the recording ended`); return message({ error: { code: -32000, data: { kind: 'replay_ended' } } }); }
   return new Promise(resolve => { pending.push({ method, params: got, resolve }); wake?.(); });
 };
 const nextCall = (ms: number) => new Promise<Pending | undefined>(resolve => {
@@ -124,10 +124,10 @@ const outbox = () => existsSync(join(home, 'outbox'))
   ? readFileSync(join(home, 'outbox'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line) as Record<string, unknown>) : [];
 const inbox = (line: Record<string, unknown>) => appendFileSync(join(home, 'inbox'), JSON.stringify(line) + '\n');
 
-// A hook runs as the agent would run it: pal-hook with the recorded arguments, in the agent's environment.
+// A hook runs as the agent would run it: heya-hook with the recorded arguments, in the agent's environment.
 const hooks = new Map<number, Promise<{ stdout: string; code: number }>>();
 const runHook = (argv: string[], payload: unknown) => new Promise<{ stdout: string; code: number }>(resolve => {
-  const child = spawn(join(repo, 'bin', 'pal-hook'), argv, { cwd: home, stdio: ['pipe', 'pipe', 'inherit'],
+  const child = spawn(join(repo, 'bin', 'heya-hook'), argv, { cwd: home, stdio: ['pipe', 'pipe', 'inherit'],
     env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: homedir(), LANG: 'en_US.UTF-8', ...workspaceEnv } });
   let stdout = '';
   child.stdout.on('data', chunk => { stdout += chunk; });
@@ -142,10 +142,10 @@ try {
   await until(() => existsSync(join(home, 'agent', 'hook.sock')), 20_000, 'hook socket');
   for (; cursor < frames.length; cursor++) {
     const frame = frames[cursor];
-    if (process.env.PAL_REPLAY_TRACE) console.error(`replay ${Date.now() - begun}ms frame ${cursor} ${frame.t} ${'method' in frame ? frame.method : ''}`);
+    if (process.env.HEYA_REPLAY_TRACE) console.error(`replay ${Date.now() - begun}ms frame ${cursor} ${frame.t} ${'method' in frame ? frame.method : ''}`);
     if (frame.t === 'state') { states.set(keyOf(frame.method, frame.params), frame); continue; }
     if (frame.t === 'owner') {
-      await until(() => outbox().length >= (frame.seen ?? 0), 20_000, `pal's message ${frame.seen} before the owner's ${frame.id}`);
+      await until(() => outbox().length >= (frame.seen ?? 0), 20_000, `heya's message ${frame.seen} before the owner's ${frame.id}`);
       inbox({ id: frame.id, authorId: OWNER, dm: true, content: frame.content });
       continue;
     }
@@ -163,7 +163,7 @@ try {
     }
     if (frame.t === 'hook') {
       const payload = fill(frame.payload, fills) as Record<string, unknown>;
-      // The submission names the batch by the marker pal typed, which the cassette writes as <HEX32>.
+      // The submission names the batch by the marker heya typed, which the cassette writes as <HEX32>.
       if (frame.argv[0] === 'UserPromptSubmit' && typeof payload.prompt === 'string' && payload.prompt.includes('<HEX32>')) {
         const marker = sentMarkers.shift();
         if (marker) payload.prompt = payload.prompt.replace('<HEX32>', marker);
@@ -179,12 +179,12 @@ try {
       if (off) { fail(`hook ${frame.n} answered differently: ${off}`); break; }
       continue;
     }
-    // A call that changes the terminal: pal must send this one next.
+    // A call that changes the terminal: heya must send this one next.
     const call = await nextCall(20_000);
-    if (!call) { fail(`frame ${cursor}: pal never sent ${frame.method}`); break; }
+    if (!call) { fail(`frame ${cursor}: heya never sent ${frame.method}`); break; }
     const off = call.method !== frame.method ? `method: want ${frame.method}, got ${call.method}` : difference(expectedParams(frame), call.params);
     if (off) {
-      fail(`frame ${cursor}: pal sent ${call.method} differently: ${off}`);
+      fail(`frame ${cursor}: heya sent ${call.method} differently: ${off}`);
       call.resolve(message({ error: { code: -32000, data: { kind: 'replay_mismatch' } } }));
       break;
     }
@@ -194,7 +194,7 @@ try {
 } catch (error) { fail((error as Error).message); }
 done = true;
 verdict();
-for (const call of pending.splice(0)) { fail(`pal sent ${call.method} after the recording ended`); call.resolve(message({ error: { code: -32000, data: { kind: 'replay_ended' } } })); }
-// The test reads pal.db, then stops the daemon; the wait timers above need not run out.
+for (const call of pending.splice(0)) { fail(`heya sent ${call.method} after the recording ended`); call.resolve(message({ error: { code: -32000, data: { kind: 'replay_ended' } } })); }
+// The test reads heya.db, then stops the daemon; the wait timers above need not run out.
 await running;
 process.exit(0);

@@ -29,9 +29,9 @@ import { taskOutboundText } from '../security/task-privacy.ts';
 // store's own paths — reports by reportAgentTask, plans by setTaskPlan, approval cards by
 // createApproval — so Heya shows it like any task.
 //
-// Where it runs (the host) it is an ordinary task of that pal, started from the origin's
+// Where it runs (the host) it is an ordinary task of that heya, started from the origin's
 // first request (with local dispatch advice), run by that
-// pal's own router, guard and seats. Its reports, plan, status and approval cards go back.
+// heya's own router, guard and seats. Its reports, plan, status and approval cards go back.
 //
 // Every message rides outbox.ts: written with the change, at least once, applied once.
 import { refuseTaskPin, taskPin } from '../store/task-pins.ts';
@@ -72,13 +72,13 @@ import { deliveryReportIds, revokeDeliveryMisreport } from '../agent/delivery.ts
 import type { PeerReply } from './routes.ts';
 
 import { isPeerMachine, PEER, peerMachine, peerOf } from './machine.ts';
-import { palBin, repoSyncBin } from '../agent/tasks.ts';
+import { heyaBin, repoSyncBin } from '../agent/tasks.ts';
 export { isPeerMachine, peerMachine, peerOf };
 
 
 export type HandoffDeps = {
   store: Store;
-  palHome: string;
+  heyaHome: string;
   home?: string; // File export boundary; defaults to the OS user's home.
   now: () => number;
   // Sends envelopes to a computer; answers the ids it stored (peer.ts session, POST /api/computer/inbox).
@@ -103,7 +103,7 @@ export type HandoffDeps = {
   nameOf?: (device: string) => string | undefined;
   // A task the owner is moving (move.ts): what is queued for it waits instead of going out.
   moving?: (task: number) => boolean;
-  // This pal's guard file (its live guard.json), sent with each task it moves: both rule sets judge it there.
+  // This heya's guard file (its live guard.json), sent with each task it moves: both rule sets judge it there.
   policy?: () => GuardFile | undefined;
 };
 
@@ -160,7 +160,7 @@ export class Handoff {
           store.prepare('INSERT OR IGNORE INTO computer_away(task,peer,epoch,at,selection) VALUES (?,?,0,?,?)').run(task.id, peer, now(), task.selection ?? null);
           const start = { task: task.id, epoch: 0, kind: task.selection ? 'start-exact' : 'start', ...(task.selection ? { selection: JSON.parse(task.selection), privateWork: privateTask(store, task.id) || privateWork(request.originalText ?? content, false, false, privacyOptions(store)), meteredOk: taskMeteredOk(store, task.id) } : {}), title: task.title, kindOf: task.kind, model: task.model, effort: task.effort,
             seat: seat, allow: task.allow, ownerDispatch: taskOwnerDispatch(store, task.id), prompt: content, inbox: store.inboxDir, files: inboxFiles(store.inboxDir, content),
-            palBin, repoSync: repoSyncBin, ...repoSyncFields(content, this.deps.palHome, peer, this.deps.nameOf?.(peer)), ...homeRelative(task.cwd), ...policyField(this.deps.policy, store, task.id), titlePending: !!task.titlePending,
+            heyaBin, repoSync: repoSyncBin, ...repoSyncFields(content, this.deps.heyaHome, peer, this.deps.nameOf?.(peer)), ...homeRelative(task.cwd), ...policyField(this.deps.policy, store, task.id), titlePending: !!task.titlePending,
             // The owner's own first words (the App's new task): there, the task may act on them as on later ones (ledger.ts cause).
             ...(request.origin === 'owner' || request.originalText != null ? { owner: true } : {}),
             ref: request.requestId, originalText: request.originalText == null ? null : taskOutboundText(store, taskLogical(task.id), request.originalText) };
@@ -325,7 +325,7 @@ export class Handoff {
       refuseTaskPin(store.db, task.id, reason, now());
       if (task.selection) store.reportAgentTask(`exact-refused:${task.id}:${epoch}`, [], task.id, say().taskExactRefused(this.deps.nameOf?.(peerOf(task.machine!)) ?? peerOf(task.machine!), reason), 'uncertain', now(), 'error');
       if (task.selection) {
-        bindLocalTask(store, store.agentTask(task.id)!, this.deps.palHome, now(), true);
+        bindLocalTask(store, store.agentTask(task.id)!, this.deps.heyaHome, now(), true);
         store.setAgentTaskStatus(task.id, 'stopped', now());
       }
       this.deps.log(`computers: task ${task.id} refused by ${peerOf(task.machine!)} (${reason}); the owner named it, so it stops`);
@@ -421,7 +421,7 @@ export class Handoff {
       const selection = e.kind === 'start-exact' ? parseSelection(e.selection) : null;
       if (e.kind === 'start-exact') {
         if (!selection) { this.unmatched.set(e.id, 'model-missing'); return; }
-        const live = liveModels(store, this.deps.palHome, this.deps.status?.());
+        const live = liveModels(store, this.deps.heyaHome, this.deps.status?.());
         const hostBindings = live.bindings.filter(b => this.hostKinds.includes(live.catalog[b.pick.agent]!.runner));
         const sameModel = (b: { selection: { model: { ns: string; id: string } } }) => choiceKey(b.selection.model) === choiceKey(selection.model);
         if (!hostBindings.some(sameModel) && live.bindings.some(sameModel)) { this.unmatched.set(e.id, 'unsupported-kind'); return; }
@@ -437,7 +437,7 @@ export class Handoff {
       const dir = same && existsSync(same) && statSync(same).isDirectory() ? same : join(this.deps.taskDir(), `${from.slice(2, 10)}-${e.task}`);
       mkdirSync(dir, { recursive: true });
       const meteredYes = exactBinding?.billing === 'metered' && e.meteredOk === true; // landed on a metered account, as applyExactSelection
-      const handsOff = handsoffOn(this.deps.palHome);
+      const handsOff = handsoffOn(this.deps.heyaHome);
       let allow: TaskAllow | undefined;
       if (typeof e.allow === 'string') {
         try { const parsed = JSON.parse(e.allow); if (parsed && typeof parsed === 'object') allow = parsed; } catch { /* Missing or old dispatch list. */ }
@@ -453,7 +453,7 @@ export class Handoff {
           if (meteredYes) store.metadata(`task-metered:${id}`, true);
           store.prepare('INSERT INTO computer_hosted(task,origin,originTask,epoch,at,policy,selection) VALUES (?,?,?,?,?,?,?)').run(id, from, e.task, e.epoch, now(), policyOf(e),
           selection ? JSON.stringify(selection) : typeof e.seat === 'string' ? JSON.stringify({ seat: e.seat, model: typeof e.model === 'string' ? e.model : null, effort: typeof e.effort === 'string' ? e.effort : null }) : null); } },
-        () => hostPrompt(e, this.deps.nameOf?.(from) ?? '另一台电脑', join(this.deps.palHome, 'computers', 'inbox'), now(), shownAllow, dir, handsOff), now());
+        () => hostPrompt(e, this.deps.nameOf?.(from) ?? '另一台电脑', join(this.deps.heyaHome, 'computers', 'inbox'), now(), shownAllow, dir, handsOff), now());
       const seat = exactBinding ? pickKey(exactBinding.pick) : typeof e.seat === 'string' ? e.seat : null;
       let created;
       try { created = create({ seat, kind,
@@ -464,7 +464,7 @@ export class Handoff {
         this.unmatched.set(e.id, 'model-missing'); return;
       }
       // Its first words the owner's (forward): as for a later message, so a turn on them may start a task there (ledger.ts).
-      // The ref is kept for every start, the owner's or pal's: its report's `done` names it, and the
+      // The ref is kept for every start, the owner's or heya's: its report's `done` names it, and the
       // origin answers that request there and stores the round's destination on it.
       if (typeof e.ref === 'string' && e.ref.length <= 200) {
         const first = `${taskLogical(created.id)}:1`;
@@ -487,7 +487,7 @@ export class Handoff {
       return false;
     }
     if (current && selectionKey(selection) === selectionKey(current)) return true;
-    const live = liveModels(store, this.deps.palHome, this.deps.status?.());
+    const live = liveModels(store, this.deps.heyaHome, this.deps.status?.());
     const resolved = resolveSelection(live.bindings.filter(b => this.hostKinds.includes(live.catalog[b.pick.agent]!.runner)), selection, { makerOf: live.makerOf, meteredOk: e.kind === 'selection' && e.meteredOk === true });
     const result = 'refuse' in resolved ? { error: resolved.refuse }
       : !this.hostKinds.includes(live.catalog[resolved.binding.pick.agent]!.runner) ? { error: 'unsupported-kind' }
@@ -518,7 +518,7 @@ export class Handoff {
         if (!hosted || hosted.epoch < e.epoch) enqueueTaskReply(store, this.canQueue, from, { task: e.task, epoch: e.epoch, kind: 'refused', reason: 'start-failed' }, now());
         return;
       }
-      // Without the origin's rules it would run by this computer's alone: not taken (an older pal, a broken guard file).
+      // Without the origin's rules it would run by this computer's alone: not taken (an older heya, a broken guard file).
       if (!hosted && policyOf(e) === null) {
         this.deps.log(`computers: refused task ${e.task} from ${from} (policy): ${e.policy === undefined ? 'missing guard file' : 'unparseable guard file'}`);
         enqueueTaskReply(store, this.canQueue, from, { task: e.task, epoch: e.epoch, kind: 'refused', reason: 'policy' }, now());
@@ -588,7 +588,7 @@ export class Handoff {
       }
       // Stamped where it was written (the owner's header, the attachment lines): queued as it is.
       // The owner's words still release a hold here, as sendAgentTask's own do.
-      const text = withFiles(join(this.deps.palHome, 'computers', 'inbox'), e, now());
+      const text = withFiles(join(this.deps.heyaHome, 'computers', 'inbox'), e, now());
       if (safeguard && ['running', 'idle'].includes(store.agentTask(hosted.task)?.status ?? '')) clearTaskSafeguard(store, hosted.task);
       if (e.owner === true) store.releaseAgentQueue(taskLogical(hosted.task), now());
       // Which request here carries it (sendAgentTask names it by turn): its report tells the origin it was done.
@@ -655,7 +655,7 @@ export class Handoff {
     // idle snapshot before and after, none would be sent and the origin's stand-in stayed running.
     // The report joins the snapshot as owed; the next sweep says the current state once more.
     store.prepare('UPDATE computer_hosted SET sent=NULL WHERE task=?').run(task.id);
-    const images = event === 'report' ? reportImages(task.id, content, this.deps.home, this.deps.palHome) : [];
+    const images = event === 'report' ? reportImages(task.id, content, this.deps.home, this.deps.heyaHome) : [];
     // The origin's words answered here so far: a move from there leaves them out of its resume point (move.ts).
     const done = (store.prepare("SELECT h.ref FROM computer_heard h JOIN agent_requests r ON r.requestId=h.request WHERE h.task=? AND r.status='answered' LIMIT 200").all(task.id) as { ref: string }[]).map(r => r.ref);
     for (const ref of done) store.prepare('DELETE FROM computer_heard WHERE task=? AND ref=?').run(task.id, ref);
@@ -670,7 +670,7 @@ export class Handoff {
       ...(said ? { destination: { value: said.destination, note: said.note, item: said.item } } : {}) };
     // Preserve the image fallback, then spend only the remaining envelope budget.
     const base = fits({ ...report, outputs: [] }) ? report : { ...report, images: [] };
-    const outputs = event === 'report' ? reportOutputs(task.id, content, base, this.deps.home, this.deps.palHome) : [];
+    const outputs = event === 'report' ? reportOutputs(task.id, content, base, this.deps.home, this.deps.heyaHome) : [];
     enqueue(store.db, row.origin, { ...base, outputs }, now());
     this.kick();
     return true;
@@ -696,7 +696,7 @@ export class Handoff {
     const rows = store.prepare('SELECT h.task, h.origin, h.originTask, h.epoch, h.sent, t.status, t.title, t.titlePending FROM computer_hosted h JOIN agent_tasks t ON t.id=h.task WHERE h.epoch>=0')
       .all() as { task: number; origin: string; originTask: number; epoch: number; sent: string | null; status: string; title: string; titlePending: number | null }[];
     for (const row of rows) {
-      // The title once the task named itself there (`pal task title`).
+      // The title once the task named itself there (`heya task title`).
       const state = JSON.stringify(hostedTaskState(store, row, this.deps.taskStep, this.deps.status?.().name ?? '本机', now()));
       if (this.activityGate.ready(row.task, state, row.sent, now())) store.transaction(() => {
         if (!this.canQueue(row.origin, { task: row.originTask, epoch: row.epoch, kind: 'state' })) return;
@@ -761,7 +761,7 @@ export class Handoff {
     for (const row of store.prepare('SELECT task,request,ref FROM computer_heard').all())
       store.prepare('INSERT OR IGNORE INTO computer_undo_refs VALUES (?,?,?)').run(row.task!, row.request!, row.ref!);
     if (stored.length) this.deps.poke();
-    return { status: 200, body: { stored, pauses: switches.stored } }; // switches go by version, not seen ids; an older pal names none (pause-sync.ts)
+    return { status: 200, body: { stored, pauses: switches.stored } }; // switches go by version, not seen ids; an older heya names none (pause-sync.ts)
   }
 
   tick(): Promise<void> {

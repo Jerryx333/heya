@@ -23,7 +23,7 @@
 | `src/computers/routes.ts`（现有） | 固定 peer 路由表新增 `GET /api/computer/today` |
 | `src/computers/index.ts`、`src/daemon/index.ts`（现有） | 注入本地服务及 directory；peer 接口只能返回本地事实，禁止递归询问 |
 | `src/channels/app/index.ts`（现有） | 登记 App 路由及依赖，不把计算写进 HTTP handler |
-| `apps/mac/internal/palapi/today.go` | JSON 类型与请求；不读日志、SQLite 或文件系统 |
+| `apps/mac/internal/heyaapi/today.go` | JSON 类型与请求；不读日志、SQLite 或文件系统 |
 | `apps/mac/internal/appstate/today.go` | 当前日快照、请求取消、可见时刷新、防旧回包覆盖 |
 | `apps/mac/ui_today.go`、`ui_today_clock.go` | 三卡和排行；环形几何、命中检测、悬停与键盘详情 |
 | `apps/mac/ui_nav.go`、`ui_main.go`（现有） | 要事下新增「今天 / 跨任务的工作全貌」，`sel="today"` 打开页面 |
@@ -109,7 +109,7 @@ dispatch 的 result 为 `done|incomplete|notStarted|running|unknown`；reason �
 
 ## 3. 计算口径与单机去重
 
-**来源归属。** 先从本 PAL_HOME 的 `agent_sessions` 建索引，包含轮换前的 sessionId 及 transcript 文件名中的 UUID。
+**来源归属。** 先从本 HEYA_HOME 的 `agent_sessions` 建索引，包含轮换前的 sessionId 及 transcript 文件名中的 UUID。
 索引覆盖 `task:N` 与主聊天 logical；会话 UUID 规范为小写，只接受本实例实际主导过的会话。
 不得扫描账本后按 workdir、任务标题、主机名猜任务，也不收其他实例或手开会话的派单。
 当前已搬走的任务在本机发生过的历史仍算；远端代办行、镜像记录不作为本地执行来源。
@@ -195,9 +195,9 @@ App 页面持有前台租约 75 秒；有租约后台最多每 50 秒采集一�
 页面可见时随同一分钟刷新重取；404 显示「这台还不支持今天总览」，断连显示「上次读到 HH:mm」，从未成功显示缺失。
 不把本页成功/失败写成目录 status 的 lastOk，不改变已有失联与放置策略；吊销或退出账号立即清对应缓存。
 各台只报本地执行事实；发起方按 fact.id/replaces 去重后重算全部卡片、时长、排行、阈值和最忙格，不相加各机摘要。
-`sourceId` 是已认证 host 加稳定 PAL_HOME 实例 ID；实例 ID 用本地 metadata 的随机 UUID，不发送 PAL_HOME 路径。
+`sourceId` 是已认证 host 加稳定 HEYA_HOME 实例 ID；实例 ID 用本地 metadata 的随机 UUID，不发送 HEYA_HOME 路径。
 事实 ID 独立于 sourceId：账本以 hash(host、规范账本位置、session、run_dir)；轮以原会话 UUID+轮 ID；审批以原执行端实例+审批 ID。
-同机两个 PAL_HOME 共享账本时，各自先按所属会话过滤；相同原始单的 hash 一致，再防一次重复，不以两个数据库行号当不同单。
+同机两个 HEYA_HOME 共享账本时，各自先按所属会话过滤；相同原始单的 hash 一致，再防一次重复，不以两个数据库行号当不同单。
 规范账本位置仅本地参与哈希，不出接口；文件复制/主机改名会改变命名空间，需显式别名或报冲突，不能声称哈希解决所有迁移。
 托管任务通过 `computer_hosted(origin,originTask,epoch)` 映射回发起任务引用（`handoff-tables.ts:5–9`）；本地任务用本实例 origin。
 发起端 `computer_asks` 的镜像审批不再统计；只接受执行端原始审批事实，避免等待在两台各算一次。
@@ -216,13 +216,13 @@ RTT>2 秒、|offset|>5 分钟或偏差突跳>60 秒，标 clock-skew，保留旧
 
 ## 6. 五条验收对应的测试清单
 
-全部用临时 PAL_HOME、人工 transcript/ledger/审批、假时钟、假 peer；不读真实账号数据、不调真实模型、不跑全量测试。
+全部用临时 HEYA_HOME、人工 transcript/ledger/审批、假时钟、假 peer；不读真实账号数据、不调真实模型、不跑全量测试。
 
 | 验收 | 测试与可审证据 |
 | --- | --- |
 | ① 页面与设计一致，数字能独立重算 | `test/today-calculate.test.ts`：手工区间 fixture，另用逐秒枚举参考算法复算卡片、每格、排行、最忙；核对总量守恒。Mac `today_ui_test.go` 固定时钟 1440×1000 截图对 C1，另验窄窗口、深浅色、空态、悬停和键盘；动态阈值与小家合并差异按本文标注 |
 | ② 正在跑的 1 分钟内上图 | `test/today-refresh.test.ts`：在刷新后 1ms 新建 inflight/轮/审批，推进假时钟至 60 秒，断言 App 已收到更新；终态先落账本、在途后删不翻倍；锁失效、PID 复用、读取失败冻结而非无限增长 |
-| ③ 新用户、跨午夜、双实例 | `test/today-sources.test.ts`：无 aiw 无任务全灰；缺日志是未知；23:59–00:01 各日一分钟；审批昨日创建今日决定；轮换、闭单、主聊天、重复消息、tool_result、DST；两个 PAL_HOME 共一账本，各只认自己 UUID，合计不重复 |
+| ③ 新用户、跨午夜、双实例 | `test/today-sources.test.ts`：无 aiw 无任务全灰；缺日志是未知；23:59–00:01 各日一分钟；审批昨日创建今日决定；轮换、闭单、主聊天、重复消息、tool_result、DST；两个 HEYA_HOME 共一账本，各只认自己 UUID，合计不重复 |
 | ④ 1 秒及 CPU/内存 | `test/today-performance.test.ts`：代表性 256 会话、50,000 事实，缓存命中与进程冷启分别记录首张完整图 p95；刷新只读新增字节，恒定 96 格；开/关页与 12 客户端单请求复用。记录 RSS 增量目标≤32 MiB、平均 CPU 增量≤单核 1%、空闲无本页采集；有界试验≤60 秒、低优先级、并发≤2，未达标不得只报类型检查通过 |
 | ⑤ 跨电脑合并与断连 | `test/computers-today.test.ts`：两台不同任务/同家、同任务搬机、审批镜像、双实例、跨机短家合并后达阈值；分页乱序、版本变化、重放、旧协议、吊销、断连冻结、重连替换、无缓存缺失；±时钟差、长 RTT、跨午夜、不合法负数/超长 payload、签名被拒均离线覆盖 |
 

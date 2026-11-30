@@ -10,8 +10,8 @@ import { Handoff } from '../src/computers/handoff.ts';
 import { buildGuard } from '../src/agent/guard.ts';
 
 test('a message to a task the host closed comes back refused and the reopen behind it still runs', async t => {
-  const dirs = [mkdtempSync(join(tmpdir(), 'pal-closed-a-')), mkdtempSync(join(tmpdir(), 'pal-closed-b-'))];
-  const [a, b] = dirs.map(dir => new Store(join(dir, 'pal.db')));
+  const dirs = [mkdtempSync(join(tmpdir(), 'heya-closed-a-')), mkdtempSync(join(tmpdir(), 'heya-closed-b-'))];
+  const [a, b] = dirs.map(dir => new Store(join(dir, 'heya.db')));
   for (const s of [a, b]) s.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { a.close(); b.close(); for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
   let now = 1_000;
@@ -19,9 +19,9 @@ test('a message to a task the host closed comes back refused and the reopen behi
   const base = { now: () => now, kinds: ['claude', 'codex'], log: () => {}, outlet: () => 'app', policy: () => buildGuard({}, [], 60_000) };
   let ha: any, hb: any;
   let hostToOrigin = true;
-  ha = new Handoff({ ...base, store: a, palHome: dirs[0], taskDir: () => join(dirs[0], 'tasks'), poke: () => {}, taskAction: async () => {},
+  ha = new Handoff({ ...base, store: a, heyaHome: dirs[0], taskDir: () => join(dirs[0], 'tasks'), poke: () => {}, taskAction: async () => {},
     send: async (_p: string, envelopes: any[]) => hb.inbox('A', { envelopes }).body.stored });
-  hb = new Handoff({ ...base, store: b, palHome: dirs[1], taskDir: () => join(dirs[1], 'tasks'), poke: () => {},
+  hb = new Handoff({ ...base, store: b, heyaHome: dirs[1], taskDir: () => join(dirs[1], 'tasks'), poke: () => {},
     taskAction: async (id: number, action: string) => { actions.push([id, action]); if (action === 'reopen') b.prepare("UPDATE agent_tasks SET status='idle', closedAt=NULL WHERE id=?").run(id); },
     send: async (_p: string, envelopes: any[]) => hostToOrigin ? ha.inbox('B', { envelopes }).body.stored : [] });
   b.taskReportRelays.add(hb.relay.bind(hb));

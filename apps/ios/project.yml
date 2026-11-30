@@ -1,4 +1,4 @@
-name: Pal
+name: Heya
 options:
   developmentLanguage: zh-Hans
   deploymentTarget:
@@ -12,7 +12,7 @@ settings:
     TARGETED_DEVICE_FAMILY: '1'
     CODE_SIGN_STYLE: Automatic
     # The Mac app's version (apps/mac/mygo.json): the phone and the Mac are one Heya. The build stamps the commit and
-    # the time it was built into the app's Info.plist (PalCommit, PalBuilt) for Settings' Version row.
+    # the time it was built into the app's Info.plist (HeyaCommit, HeyaBuilt) for Settings' Version row.
     MARKETING_VERSION: '0.3.25'
     # TestFlight wants a larger build number for every upload of the same version: pass one on the command line
     # (`CURRENT_PROJECT_VERSION=$(git rev-list --count HEAD)`); '1' is for local builds. Autoresign passes the release build number.
@@ -20,7 +20,7 @@ settings:
     # Simulator builds need no team or certificate; device builds take DEVELOPMENT_TEAM from Config/Local.xcconfig.
     CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: '-'
 targets:
-  Pal:
+  Heya:
     type: application
     platform: iOS
     # App: SwiftUI views. Core: pairing, signing, API, SSE, chat state; no UIKit or SwiftUI, so it can be
@@ -39,8 +39,8 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_NAME: Pal
-        PRODUCT_BUNDLE_IDENTIFIER: $(PAL_BUNDLE_ID_PREFIX).app
+        PRODUCT_NAME: Heya
+        PRODUCT_BUNDLE_IDENTIFIER: $(HEYA_BUNDLE_ID_PREFIX).app
         # iPhone only: XcodeGen gives an app target '1,2' unless told, and an iPad build must allow every orientation.
         TARGETED_DEVICE_FAMILY: '1'
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -53,14 +53,14 @@ targets:
         inputFiles: [$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)]
         script: |
           plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
-          if [ -n "${PAL_BUILD_COMMIT:-}" ]; then
-            commit=$(printf '%.7s' "$PAL_BUILD_COMMIT")
+          if [ -n "${HEYA_BUILD_COMMIT:-}" ]; then
+            commit=$(printf '%.7s' "$HEYA_BUILD_COMMIT")
           else
             commit=$(git -C "$SRCROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)
             git -C "$SRCROOT" diff --quiet HEAD -- . 2>/dev/null || commit="$commit+"
           fi
-          for key in PalCommit PalBuilt; do /usr/libexec/PlistBuddy -c "Delete :$key" "$plist" 2>/dev/null || true; done
-          /usr/libexec/PlistBuddy -c "Add :PalCommit string $commit" -c "Add :PalBuilt string $(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$plist"
+          for key in HeyaCommit HeyaBuilt; do /usr/libexec/PlistBuddy -c "Delete :$key" "$plist" 2>/dev/null || true; done
+          /usr/libexec/PlistBuddy -c "Add :HeyaCommit string $commit" -c "Add :HeyaBuilt string $(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$plist"
     info:
       path: App/Info.plist
       properties:
@@ -82,16 +82,16 @@ targets:
         # round and draws grouped lists and bar buttons rounder still, none of it adjustable. Apple drops this key in the
         # SDK after 26; built with that, the panels and lists go back to floating and round and want drawing by hand.
         UIDesignRequiresCompatibility: true
-        # pal://approval/<id> and pal://question/<id>, opened from Bark reminders.
+        # heya://approval/<id> and heya://question/<id>, opened from Bark reminders.
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
-            CFBundleURLSchemes: [pal]
+            CFBundleURLSchemes: [heya]
         # Heya's own photo picker reads the library (用户要像微信那样选前能看大图); saving a picture from the
         # viewer only adds.
         # NetworkHint tries the home and office Macs on the Wi-Fi to tell where the phone is.
         NSLocalNetworkUsageDescription: 用来在 Wi-Fi 里找一下家里和公司的电脑，判断你现在在家、在公司还是在外面。只试着连一下，不传任何内容。
         # The home and office circles (PlaceFence,): iOS wakes the app when the phone crosses one; only
-        # 「进了家附近」「离开公司附近」 go to pal, never coordinates.
+        # 「进了家附近」「离开公司附近」 go to heya, never coordinates.
         NSLocationWhenInUseUsageDescription: 用来把你现在的位置设成家或公司。坐标只存在手机上，不会发给电脑。
         NSLocationAlwaysAndWhenInUseUsageDescription: 进出家和公司附近时告诉 Heya 一声（只说进了还是离开了，不传坐标），这样不开 App 也知道你在哪。
         NSPhotoLibraryUsageDescription: 用来在 Heya 里选图片发给你的电脑，选之前可以点开看大图。只有你选中的图片会发出去。
@@ -104,13 +104,13 @@ targets:
     # The share extension reads the pairing from the keychain: both list the app's own application identifier as
     # their first keychain group, so the items the app already has stay where they are.
     entitlements:
-      path: App/Pal.entitlements
+      path: App/Heya.entitlements
       properties:
-        keychain-access-groups: [$(AppIdentifierPrefix)$(PAL_BUNDLE_ID_PREFIX).app]
+        keychain-access-groups: [$(AppIdentifierPrefix)$(HEYA_BUNDLE_ID_PREFIX).app]
     dependencies:
-      - target: PalShare
-      - target: PalWidget
-  PalShare:
+      - target: HeyaShare
+      - target: HeyaWidget
+  HeyaShare:
     type: app-extension
     platform: iOS
     # The app's palette and fonts come along so the sheet looks like the app.
@@ -118,8 +118,8 @@ targets:
     settings:
       base:
         TARGETED_DEVICE_FAMILY: '1'
-        PRODUCT_NAME: PalShare
-        PRODUCT_BUNDLE_IDENTIFIER: $(PAL_BUNDLE_ID_PREFIX).app.share
+        PRODUCT_NAME: HeyaShare
+        PRODUCT_BUNDLE_IDENTIFIER: $(HEYA_BUNDLE_ID_PREFIX).app.share
     info:
       path: Share/Info.plist
       properties:
@@ -141,10 +141,10 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     entitlements:
-      path: Share/PalShare.entitlements
+      path: Share/HeyaShare.entitlements
       properties:
-        keychain-access-groups: [$(AppIdentifierPrefix)$(PAL_BUNDLE_ID_PREFIX).app]
-  PalWidget:
+        keychain-access-groups: [$(AppIdentifierPrefix)$(HEYA_BUNDLE_ID_PREFIX).app]
+  HeyaWidget:
     type: app-extension
     platform: iOS
     # The home-screen widget: signs its two reads with the app's pairing from the shared keychain group, as the
@@ -153,8 +153,8 @@ targets:
     settings:
       base:
         TARGETED_DEVICE_FAMILY: '1'
-        PRODUCT_NAME: PalWidget
-        PRODUCT_BUNDLE_IDENTIFIER: $(PAL_BUNDLE_ID_PREFIX).app.widget
+        PRODUCT_NAME: HeyaWidget
+        PRODUCT_BUNDLE_IDENTIFIER: $(HEYA_BUNDLE_ID_PREFIX).app.widget
     info:
       path: Widget/Info.plist
       properties:
@@ -167,23 +167,23 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     entitlements:
-      path: Widget/PalWidget.entitlements
+      path: Widget/HeyaWidget.entitlements
       properties:
-        keychain-access-groups: [$(AppIdentifierPrefix)$(PAL_BUNDLE_ID_PREFIX).app]
-  PalTests:
+        keychain-access-groups: [$(AppIdentifierPrefix)$(HEYA_BUNDLE_ID_PREFIX).app]
+  HeyaTests:
     type: bundle.unit-test
     platform: iOS
     sources: [Tests]
     dependencies:
-      - target: Pal
+      - target: Heya
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: $(PAL_BUNDLE_ID_PREFIX).app.tests
+        PRODUCT_BUNDLE_IDENTIFIER: $(HEYA_BUNDLE_ID_PREFIX).app.tests
 schemes:
-  Pal:
+  Heya:
     build:
       targets:
-        Pal: all
+        Heya: all
     test:
-      targets: [PalTests]
+      targets: [HeyaTests]

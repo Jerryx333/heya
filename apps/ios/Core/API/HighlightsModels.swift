@@ -100,7 +100,7 @@ struct HighlightEntry: Equatable, Identifiable, Decodable {
     }
 }
 
-/// An `alerts` frame entry: something standing in pal's way now (`claude-auth`, `claude-quota`, `claude-token`).
+/// An `alerts` frame entry: something standing in heya's way now (`claude-auth`, `claude-quota`, `claude-token`).
 struct LiveAlert: Equatable, Identifiable, Decodable {
     let key: String
     /// `error` or `warn`.

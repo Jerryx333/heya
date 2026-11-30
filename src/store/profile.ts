@@ -13,8 +13,8 @@ export const MEMORY_AREAS = [
   ['learning', '兴趣与学习'], ['invest', '投资交易'], ['routine', '作息与地点'], ['tools', '设备与工具'],
 ] as const;
 export type MemoryArea = typeof MEMORY_AREAS[number][0];
-// said: the owner said it. corrected: the owner corrected pal on it (comes first).
-// inferred: pal's guess, waiting for the owner; never injected, gone after 30 days unconfirmed.
+// said: the owner said it. corrected: the owner corrected heya on it (comes first).
+// inferred: heya's guess, waiting for the owner; never injected, gone after 30 days unconfirmed.
 export const MEMORY_ORIGINS = ['said', 'corrected', 'inferred'] as const;
 export type MemoryOrigin = typeof MEMORY_ORIGINS[number];
 export type CardTag = { area: MemoryArea; origin: MemoryOrigin; confirmedAt: number };
@@ -78,7 +78,7 @@ export function tagCard(db: DatabaseSync, id: number, area: string, origin = 'sa
   } catch (error) { db.exec('ROLLBACK'); throw error; }
   return value;
 }
-// Inside the caller's transaction: `pal memory add` tags the new card in the
+// Inside the caller's transaction: `heya memory add` tags the new card in the
 // same commit, so an inferred card is never live untagged ( codex-sol review).
 export function writeTag(db: DatabaseSync, id: number, area: string, origin: string, now: number): void {
   const s = statements(db), checked = { area: memoryArea(area), origin: memoryOrigin(origin) };
@@ -97,7 +97,7 @@ export function expireInferred(db: DatabaseSync, now = Date.now()): number[] {
   return ids;
 }
 
-// Cards as `pal memory list --json` and `search` show them: with area, origin and confirmedAt, null when untagged.
+// Cards as `heya memory list --json` and `search` show them: with area, origin and confirmedAt, null when untagged.
 export function withTags<T extends { id: number }>(db: DatabaseSync, cards: T[]): (T & { area: MemoryArea | null; origin: MemoryOrigin | null; confirmedAt: number | null })[] {
   const tags = cardTags(db);
   return cards.map(card => {
@@ -109,7 +109,7 @@ export function withTags<T extends { id: number }>(db: DatabaseSync, cards: T[])
 // What a task session starts with: a small working set, not the whole memory
 // (four models and the X / GitHub survey agreed a long profile dilutes the
 // context). In order, each part only while the budget lasts: what the owner
-// corrected pal on; up to five cards related to this task (`related`, from a
+// corrected heya on; up to five cards related to this task (`related`, from a
 // search on its title); how to work with the owner (style); who the owner is
 // and where (facts of work, routine, life, people). Titles only; inferred
 // cards never. Within a part the most searched come first, then the newest.

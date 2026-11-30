@@ -10,10 +10,10 @@
 // main). Ad-hoc test builds still use them.
 //
 // The credentials hold the device's private key and tokens. Heya for
-// friends has no relay yet and pal listens on the loopback only, so a copy
-// of the file reaches no pal from another machine; the user's other
-// programs can read pal's own state in ~/.pal anyway. Once it has a relay,
-// a copy would reach pal through it until the device is revoked (pal app
+// friends has no relay yet and heya listens on the loopback only, so a copy
+// of the file reaches no heya from another machine; the user's other
+// programs can read heya's own state in ~/.heya anyway. Once it has a relay,
+// a copy would reach heya through it until the device is revoked (heya app
 // revoke), and the credentials should go back to the keychain.
 //
 // The file is the user's alone by its mode, 0600, and Heya strips any ACL
@@ -29,18 +29,18 @@ import (
 	"os"
 	"path/filepath"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // maxSize is far more than credentials take: a damaged file is not read whole.
 const maxSize = 1 << 20
 
-// Store implements palapi.Store with a file.
+// Store implements heyaapi.Store with a file.
 type Store struct {
 	path string
 }
 
-var _ palapi.Store = (*Store)(nil)
+var _ heyaapi.Store = (*Store)(nil)
 
 // New returns the store of the file credentials.json in dir, such as
 // ~/.config/heya.
@@ -48,23 +48,23 @@ func New(dir string) *Store {
 	return &Store{path: filepath.Join(dir, "credentials.json")}
 }
 
-// Load reads the credentials, or palapi.ErrNoCredentials before pairing.
+// Load reads the credentials, or heyaapi.ErrNoCredentials before pairing.
 // Only a file is read: not through a symbolic link, and not a FIFO, whose
 // open would wait for a writer. Either fails as damaged credentials do, and
 // the next pairing saves a file in its place. A file others could read is
 // made the user's alone first.
-func (s *Store) Load() (palapi.Credentials, error) {
+func (s *Store) Load() (heyaapi.Credentials, error) {
 	data, err := readPrivate(s.path, "credentials")
 	if errors.Is(err, fs.ErrNotExist) {
-		return palapi.Credentials{}, palapi.ErrNoCredentials
+		return heyaapi.Credentials{}, heyaapi.ErrNoCredentials
 	}
 	if err != nil {
-		return palapi.Credentials{}, err
+		return heyaapi.Credentials{}, err
 	}
-	var credentials palapi.Credentials
+	var credentials heyaapi.Credentials
 	if err := json.Unmarshal(data, &credentials); err != nil {
 		// The stored value may be damaged; it is never echoed.
-		return palapi.Credentials{}, errors.New("credfile: stored credentials are unreadable")
+		return heyaapi.Credentials{}, errors.New("credfile: stored credentials are unreadable")
 	}
 	return credentials, nil
 }
@@ -72,7 +72,7 @@ func (s *Store) Load() (palapi.Credentials, error) {
 // Save replaces the stored credentials: written whole to a file of the
 // user's alone beside it, then renamed over it, so a read finds the old
 // ones or the new. That file has no ACL before they are written to it.
-func (s *Store) Save(credentials palapi.Credentials) error {
+func (s *Store) Save(credentials heyaapi.Credentials) error {
 	data, err := json.Marshal(credentials)
 	if err != nil {
 		return fmt.Errorf("credfile: encode credentials: %w", err)

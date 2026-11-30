@@ -8,8 +8,8 @@
 //   allowed with six digits;
 // - a key already paired the old way is the same device: linked, status kept;
 //   from then on the cloud can kick it, on every path. That device keeps
-//   using its old device ID with this Mac (X-Pal-Device); only devices new
-//   here use their cloud ID (codex-sol 评审 pal 侧, design §2.3).
+//   using its old device ID with this Mac (X-Heya-Device); only devices new
+//   here use their cloud ID (codex-sol 评审 heya 侧, design §2.3).
 import type { Store } from '../store/index.ts';
 import type { RosterEntry } from '../channels/app/relay.ts';
 import { fingerprint, parsePublicKey } from '../channels/app/auth.ts';
@@ -61,7 +61,7 @@ export function applyRoster(store: Store, roster: RosterEntry[], self: { device:
         continue;
       }
       // A key revoked under any cloud ID stays revoked under every other one
-      // (codex-sol 评审 pal 侧): the cloud cannot bring it back by renaming it.
+      // (codex-sol 评审 heya 侧): the cloud cannot bring it back by renaming it.
       if (!byKey && db.prepare('SELECT 1 FROM app_cloud_devices WHERE publicKey=? AND revokedAt IS NOT NULL').get(entry.key)) {
         db.prepare('INSERT INTO app_cloud_devices(cloudId,deviceId,publicKey,revokedAt,linkedAt) VALUES (?,NULL,?,?,?)').run(entry.id, entry.key, now, now);
         continue;
@@ -72,7 +72,7 @@ export function applyRoster(store: Store, roster: RosterEntry[], self: { device:
         continue;
       }
       const name = [...entry.name].slice(0, 40).join('') || 'Heya';
-      // The Heya Mac that brought this pal in is the owner at this Mac: nothing to tell.
+      // The Heya Mac that brought this heya in is the owner at this Mac: nothing to tell.
       const noticed = baseline || entry.key === self.trusted ? now : null;
       db.prepare(`INSERT INTO app_devices(id,name,publicKey,fingerprint,status,pairingId,createdAt) VALUES (?,?,?,?,'active',NULL,?)`)
         .run(entry.id, name, entry.key, fingerprint(entry.key), now);

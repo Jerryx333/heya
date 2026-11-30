@@ -2,7 +2,7 @@ package main
 
 import (
 	"github.com/egoist/mygo"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 func windowsMenus(settings *mygo.MenuItem) (app, edit, window *mygo.MenuItem) {

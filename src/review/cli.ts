@@ -32,10 +32,10 @@ export async function reviewCli(home: string, group: string, args: string[]): Pr
     if (!words.length) throw new Error('review: invalid arguments');
     let config; try { config = readConfig(home); } catch { throw new Error('review: cannot read config'); }
     if (!config.review) throw new Error('review: no work records');
-    // Like `pal history`: the owner, or the main session on a private seat; never a task or channel session.
-    const token = process.env.PAL_AGENT_TOKEN;
+    // Like `heya history`: the owner, or the main session on a private seat; never a task or channel session.
+    const token = process.env.HEYA_AGENT_TOKEN;
     if (token) {
-      let store: Store; try { store = new Store(join(home, 'pal.db')); } catch { throw new Error('review: database unavailable'); }
+      let store: Store; try { store = new Store(join(home, 'heya.db')); } catch { throw new Error('review: database unavailable'); }
       try { checkHistoryAccess(store, token, config.seats, config.agent?.seat); }
       catch { throw new Error('review: only the main session can search work records'); }
       finally { store.close(); }
@@ -55,7 +55,7 @@ export async function reviewCli(home: string, group: string, args: string[]): Pr
     if (!validDate(rest[1])) throw new Error('review: invalid date');
   }
   if (group === 'todo' && ['update', 'close', 'rm'].includes(action) && (!/^[1-9]\d*$/.test(rest[0]) || !Number.isSafeInteger(Number(rest[0])))) throw new Error('todo: invalid id');
-  let store: Store; try { store = new Store(join(home, 'pal.db')); } catch { throw new Error(`${group}: database unavailable`); }
+  let store: Store; try { store = new Store(join(home, 'heya.db')); } catch { throw new Error(`${group}: database unavailable`); }
   try {
     if (group === 'todo') {
       if (action === 'add') print({ id: store.addOpenItem(rest[0], rest[1], rest[2], Date.now()) });

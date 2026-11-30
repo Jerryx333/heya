@@ -1,4 +1,5 @@
-import { absoluteCommandPath, commands, isWindows, palStateHome } from '../platform/index.ts';
+import { notificationSource } from '../platform/legacy-brand.ts';
+import { absoluteCommandPath, commands, isWindows, heyaStateHome } from '../platform/index.ts';
 import { validateProviders, type ProviderTable } from './providers.ts';
 import { validateTriage, type TriageConfig } from '../triage/config.ts';
 import { personalConfig } from './personal.ts';
@@ -36,9 +37,9 @@ export type FileConfig = { transport: 'file'; ownerUserId: string; inbox: string
 export type AppOnlyConfig = { transport: 'none'; ownerUserId: typeof APP_OUTLET };
 export type DiscordConfig = { transport: 'discord'; ownerUserId: string; allowedChannelIds?: string[]; homeChannelId?: string; tokenEnv?: string; tokenCommand?: string[]; tokenFallbackCommand?: string[] };
 export type AgentGuardRule = { id?: string; label: string; tool: string; command?: string; input?: string; why?: string };
-// The pal App's HTTP service on 127.0.0.1:<port>; publicUrl is the address in the pairing string.
+// The heya App's HTTP service on 127.0.0.1:<port>; publicUrl is the address in the pairing string.
 export type AppAccessConfig = { clientIdCommand: string[]; clientSecretCommand: string[] };
-export type NotifyConfig = { url: string; recipients: string[]; source: 'knowledge' | 'pal'; digest?: string[] };
+export type NotifyConfig = { url: string; recipients: string[]; source: 'knowledge' | 'heya'; digest?: string[] };
 // aiwState: aiw's state directory, read for the home page's seat states.
 // quota: the caches holding Claude Code's and Codex's subscription quota, and the
 // command that refreshes each (src/channels/app/quota.ts).
@@ -48,10 +49,10 @@ export type QuotaConfig = { claude?: QuotaSource; codex?: QuotaSource };
 // cloudUsers: the heya-relay repository; its deploy/accounts.sh feeds the Mac App's 所有用户 page.
 // plugins: the feature modules' services on this Mac, [{name, url: "http://127.0.0.1:<port>"}] (docs/design/app.md「功能模块」).
 // highlights.records: scheduled jobs whose results are routine records on the 要事 page, not digests:
-// a config schedule's id or the title of a schedule pal set; highlights.names: the page's name for such a job.
+// a config schedule's id or the title of a schedule heya set; highlights.names: the page's name for such a job.
 // suggest: the small model that continues a half-typed prompt as grey text (POST /api/suggest).
 // places: the owner's Wi-Fi networks by subnet, [{name: "家", cidr: "192.168.1.0/24"}], for where the phone is.
-// relay: the Heya relay this pal dials out to (heya-relay); the identity is $PAL_HOME/relay.json.
+// relay: the Heya relay this heya dials out to (heya-relay); the identity is $HEYA_HOME/relay.json.
 export type AppRelayConfig = { url: string; name?: string };
 export type AppConfig = { autopilot?: { reportAt: string }; port: number; legacyLocalTcp?: string; taskTopicRouting?: { enabled: boolean }; publicUrl?: string; access?: AppAccessConfig; relay?: AppRelayConfig; notify?: NotifyConfig; aiwState?: string; quota?: QuotaConfig; ownerSessions?: { remotes: string[] }; researchHome?: string; cloudUsers?: string; plugins?: PluginConfig[]; places?: PlaceConfig[]; suggest?: { model: ModelConfig }; smallModel?: SmallModelChoice; highlights?: { records: string[]; names?: Record<string, string> } };
 export const SEAT_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -96,7 +97,7 @@ export const listedTier = (seat: Seat, model: string | undefined, tier: string):
   const efforts = seat.models?.find(m => m.id === model)?.efforts;
   return !efforts || (efforts as string[]).includes(tier);
 };
-// A relay, or a model maker's own API, the agent uses instead of its sign-in (// agent/api.ts); the key comes from a command (pal init: cat of a file only the owner reads).
+// A relay, or a model maker's own API, the agent uses instead of its sign-in (// agent/api.ts); the key comes from a command (heya init: cat of a file only the owner reads).
 export type AgentApi = { baseUrl: string; apiKeyCommand: string[]; smallModel?: string; webSearch?: boolean };
 export type AgentConfig = {
   seat?: string;
@@ -115,7 +116,7 @@ export type AgentConfig = {
   // Context rotation: before the next message once the context exceeds
   // contextRatio × windowTokens, or after idleHours when the local date changed.
   rotate: { contextRatio: number; windowTokens: number; idleHours: number };
-  // pal's copies of ended main-session transcripts: sessions ended within
+  // heya's copies of ended main-session transcripts: sessions ended within
   // keepDays, at most maxMiB in all; the oldest go first.
   transcripts: { keepDays: number; maxMiB: number };
   // Sessions do not load the owner's user-level Claude settings; these are
@@ -144,9 +145,9 @@ export type Config = {
   // Set only by withPlannedSeats, never read from config.json.
   plannedSeats?: true;
   seatRoles?: SeatRoles;
-  // aiw's local override, where the owner's seat switch lives (`pal seat`, docs/design.md「座位开关」).
+  // aiw's local override, where the owner's seat switch lives (`heya seat`, docs/design.md「座位开关」).
   aiwConfig?: string;
-  // The owner's private repo (machine.json and the like, for `pal doctor` / `pal setup`); PAL_PRIVATE wins.
+  // The owner's private repo (machine.json and the like, for `heya doctor` / `heya setup`); HEYA_PRIVATE wins.
   private?: string;
   instructions?: string;
   discord: FileConfig | DiscordConfig | AppOnlyConfig;
@@ -163,7 +164,7 @@ export type Config = {
   // Dispatches to seats that may not take private content: the owner's words
   // to look for, and values let through whoever finds them (docs/design.md「派单前检查」).
   privacy?: PrivacyConfig;
-  // The Feishu group pal answers in for the owner (docs/design/core.md「飞书群自动回复」).
+  // The Feishu group heya answers in for the owner (docs/design/core.md「飞书群自动回复」).
   feishu?: FeishuConfig;
   triage?: TriageConfig;
 };
@@ -171,7 +172,7 @@ export type PrivacyConfig = { words: string[]; allow: string[]; localOnly?: stri
 // agentPrompt: with `agent` configured, the job goes to the agent main session with this prompt.
 export type ScheduleConfig = { id: string; at: string; days: 'daily' | 'weekdays' | { every: number; from: string }; prompt: string; agentPrompt?: string; quiet?: boolean };
 export const DEFAULT_LAUNCHD_PATH = '/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin';
-export const palHome = () => palStateHome();
+export const heyaHome = () => heyaStateHome();
 const object = (v: unknown): Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 function requireValue(ok: boolean, field: string): asserts ok {
   if (!ok) throw new Error(`Invalid config: ${field}`);
@@ -187,7 +188,7 @@ export function readConfig(home: string): Config {
     : withPlannedSeats(raw, ready && { aiwConfig: paths.aiwConfig, aiwState: paths.state, aiwCommand: join(paths.bin, 'aiw') }));
   configurePersonal(config.agent, home); return config;
 }
-// A config.json's content, checked: what readConfig gives, for one not yet written (pal account).
+// A config.json's content, checked: what readConfig gives, for one not yet written (heya account).
 export function parseConfig(value: unknown): Config {
   const c = object(value), m = object(c.model), d = object(c.discord), o = object(c.outbox);
   const model = validateModel(m);
@@ -394,10 +395,10 @@ function validateAgent(value: unknown, seats?: SeatTable, accounts?: AccountTabl
   requireValue(mainAccount?.disabled !== true, 'the main agent\'s account must not be disabled');
   const api = accountApi(mainAccount);
   requireValue(api === undefined || value.claudeTokenCommand === undefined, 'a relay account for the main agent cannot be combined with agent.claudeTokenCommand');
-  const herdrSession = value.herdrSession === undefined ? 'pal' : value.herdrSession;
+  const herdrSession = value.herdrSession === undefined ? 'heya' : value.herdrSession;
   requireValue(typeof herdrSession === 'string' && /^[a-z][a-z0-9_-]{0,31}$/.test(herdrSession),
     'agent.herdrSession must be a lowercase agent name of at most 32 characters');
-  // Another pal of the same user on this Mac keeps its own (example-mac-b's beside its cold standby).
+  // Another heya of the same user on this Mac keeps its own (example-mac-b's beside its cold standby).
   const runtime = 'hc' as const;
   const hcBin = value.hcBin === undefined ? (isWindows ? commands.findExecutable('herdr-core') ?? commands.findExecutable('hc') ?? 'herdr-core.exe' : join(homedir(), '.local', 'bin', 'herdr-core')) : value.hcBin;
   requireValue(typeof hcBin === 'string' && absoluteCommandPath(hcBin) && !hcBin.includes('\0'),
@@ -447,7 +448,7 @@ function validateAgent(value: unknown, seats?: SeatTable, accounts?: AccountTabl
     && cliAlert.recipients.every(key => typeof key === 'string' && /^[\w:.-]{1,100}$/.test(key))),
   'agent.cliAlert must have a command (argv starting with an absolute path) and 1–20 recipient keys');
   // Last, so every other field's own error still comes first; required, so an old config is told and never switched silently.
-  requireValue(value.runtime === 'hc', 'agent.runtime 必须写 "hc"：旧的 herdr 托管方式已移除，pal 不会替你悄悄换。先装 herdr-core 和它的启动项（docs/deploy.md），再在 agent 里写 "runtime": "hc"');
+  requireValue(value.runtime === 'hc', 'agent.runtime 必须写 "hc"：旧的 herdr 托管方式已移除，heya 不会替你悄悄换。先装 herdr-core 和它的启动项（docs/deploy.md），再在 agent 里写 "runtime": "hc"');
   return { kind, ...(seats === undefined ? {} : { seat: value.seat as string }), ...(model === undefined ? {} : { model }), ...(effort === undefined ? {} : { effort: effort as Effort }),
     ...(accountName === undefined ? {} : { account: accountName as string }), ...(api === undefined ? {} : { api }), herdrSession, runtime, hcBin,
     ...personalConfig(value),
@@ -615,7 +616,8 @@ function validateQuota(value: unknown): QuotaConfig | undefined {
 function validateNotify(value: unknown): { notify?: NotifyConfig } {
   if (value === undefined) return {};
   requireValue(isObject(value) && Object.keys(value).every(key => ['url', 'recipients', 'source', 'digest'].includes(key)), 'app.notify must contain only url, recipients, source and digest');
-  const { url, recipients, source, digest } = value;
+  const { url, recipients, digest } = value;
+  const source = notificationSource(value.source);
   let parsed: URL | undefined;
   try { parsed = typeof url === 'string' ? new URL(url) : undefined; } catch { /* Fixed errors only. */ }
   requireValue(typeof url === 'string' && /^http:\/\/(?:127\.0\.0\.1|\[::1\])(?::[0-9]+)?(?:\/|$)/.test(url)
@@ -625,7 +627,7 @@ function validateNotify(value: unknown): { notify?: NotifyConfig } {
   requireValue(Array.isArray(recipients) && recipients.length >= 1 && recipients.length <= 5 && new Set(recipients).size === recipients.length
     && recipients.every(recipient => typeof recipient === 'string' && recipient.trim().length > 0 && recipient === recipient.trim() && !/[\p{Cc}]/u.test(recipient)),
     'app.notify.recipients must contain 1–5 unique nonempty keys without surrounding whitespace or control characters');
-  requireValue(source === 'knowledge' || source === 'pal', 'app.notify.source must be knowledge or pal');
+  requireValue(source === 'knowledge' || source === 'heya', 'app.notify.source must be knowledge or heya');
   requireValue(digest === undefined || (Array.isArray(digest) && digest.length >= 1 && digest.length <= 4
     && new Set(digest).size === digest.length && digest.every(at => typeof at === 'string' && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(at))),
     'app.notify.digest must contain 1–4 unique HH:MM times');
@@ -633,7 +635,7 @@ function validateNotify(value: unknown): { notify?: NotifyConfig } {
 }
 
 // Search aliases for memory cards: the owner approves each group (the nightly
-// tidy-up only suggests them), so pal never writes this itself.
+// tidy-up only suggests them), so heya never writes this itself.
 export function validateMemoryAliases(value: unknown): Record<string, string[]> | undefined {
   if (value === undefined) return undefined;
   const word = (v: unknown) => typeof v === 'string' && v.trim() === v && v.length > 0 && [...v].length <= 40 && !/[\0-\x1f\x7f\s]/.test(v);

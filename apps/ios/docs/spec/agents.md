@@ -5,7 +5,7 @@
 - 账号详情（ 起从新 Agent 页每个工具的账号行「来源设置」进，`AISourceView`，不再有独立旧版入口）：额度按来源 id `agent/account` 配；模型列表（用在 / 最近）、页底改名/删除、本机 Codex/Claude 终端登录/登出按 `/api/accounts` 的 `name` 配，后台在账号行给的 `credential` 必须两边非空且相等才显示，没有凭据的账号（本机登录、免费）不显示改名、删除、终端提示和描述，也不按名字猜。删除原因只在点后弹窗；可删除才确认。`AIModelView`：左标题右值的模型/思考菜单、用在、最近；来源暂停禁用菜单并显示一句 footer。来源暂停和模型暂停已由新 Agent 页的账号、模型开关负责，这里不再重复。添加来源在新 Agent 页底；聊天用的 Agent 座位和思考档位仍从完整记录右上角的座位名打开 `MainSeatSheet`。
 - 手机中转站：AI → 添加来源 →「填 API 密钥添加中转站」（`AIAddAPIView`），给谁用（Claude Code/Codex）、地址、SecureField 密钥、必填模型和可选叫法；文案沿用 Mac，按钮「添加」（本接口只保存，不试连接）。`APIAccountForm` 只在内存保留输入，发送时清空密钥，成功后返回并刷新，失败保留其它字段，重新输入密钥重试；离开页也清空，不进 UserDefaults/日志，不显示服务器的任意错误原文。请求 `{kind:"api",agent,baseUrl,smallModel,key,label?}` 使用原签名 API；pending/revoked/账号锁照旧挡；密钥只在 Mac 的 0600 文件中保存、不回显。
 
-- 数据层：`Core/API/TeamSettings.swift` 和 `TeamSettingsModel` 的快照、串行写入、失败保留旧数据及版本保护不变；`AIAccounts.swift` / `AIAccountsModel` 管来源操作，新增 API 请求构造器。`SettingsPresentation` 只负责剩余摘要/标签/设备图标，`AccountRemovalPrompt` 管点后删除提示。测试 `TeamSettingsTests`、`AISettingsTests`、`SettingsPresentationTests`、`APIAccountFormTests`；演示 `-PalDesignDemo team|dispatch|devices|ai-source|ai-model|ai-add-api`（`DesignDemoSettings.swift`，虚构来源和设备）。
+- 数据层：`Core/API/TeamSettings.swift` 和 `TeamSettingsModel` 的快照、串行写入、失败保留旧数据及版本保护不变；`AIAccounts.swift` / `AIAccountsModel` 管来源操作，新增 API 请求构造器。`SettingsPresentation` 只负责剩余摘要/标签/设备图标，`AccountRemovalPrompt` 管点后删除提示。测试 `TeamSettingsTests`、`AISettingsTests`、`SettingsPresentationTests`、`APIAccountFormTests`；演示 `-HeyaDesignDemo team|dispatch|devices|ai-source|ai-model|ai-add-api`（`DesignDemoSettings.swift`，虚构来源和设备）。
 
 ## 本机称呼和习惯
 

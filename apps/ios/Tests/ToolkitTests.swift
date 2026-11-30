@@ -1,9 +1,9 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The Toolkit page: the tool family on each Mac side by side, from `GET /api/toolkit`.
 final class ToolkitTests: XCTestCase {
-    /// Trimmed from what pal kept after checking example-mac-a and example-mac-b on 2026-11-04.
+    /// Trimmed from what heya kept after checking example-mac-a and example-mac-b on 2026-11-04.
     static let sample = #"""
     {"checkedAt":1793800000000,
      "machines":[{"name":"example-mac-a","checkedAt":1793800000000,"manager":"0.15.5"},
@@ -93,7 +93,7 @@ final class ToolkitTests: XCTestCase {
         }
     }
 
-    /// Reads on load; a pal without the page says so; an empty record decodes.
+    /// Reads on load; a heya without the page says so; an empty record decodes.
     @MainActor func testLoad() async throws {
         let server = StubServer { request in
             request.target == "/api/toolkit" ? .json(Self.sample) : .json(#"{"error":"not-found"}"#, status: 404)

@@ -15,7 +15,7 @@ import (
 // XhzPool is where the 小浣熊 seat's account pool runs:
 // normally on one Mac, the other reaching it through an SSH tunnel and keeping
 // a daily copy of its accounts to start a pool of its own when that Mac is down.
-// Like Standby it reads a local script, not pal.
+// Like Standby it reads a local script, not heya.
 type XhzPool struct {
 	// Mode is remote (through the tunnel), local (this Mac's stand-in pool),
 	// home (the Mac the pool lives on) or none.

@@ -25,7 +25,7 @@ export function bundledPlugins(engineDir: string | undefined, configured: Plugin
   return plugins;
 }
 // Where the App's features listen: the configured ones first, then the engine's own, with
-// the same names winning. Read-only, for `pal plugins` (a session asks which port a feature
+// the same names winning. Read-only, for `heya plugins` (a session asks which port a feature
 // is on instead of guessing it).
 export function pluginAddresses(engineDir: string | undefined, configured: PluginConfig[] = []): PluginConfig[] {
   return [...configured, ...bundledPlugins(engineDir, configured).map(plugin => ({ name: plugin.name, title: plugin.title, url: `http://127.0.0.1:${plugin.port}` }))];
@@ -78,7 +78,7 @@ export class PluginRuntime {
         cwd: p.dir, stdio: 'ignore',
         // Do not hand the daemon's credentials or NODE_OPTIONS to plugins.
         env: { HOME: process.env.HOME, USER: process.env.USER, LANG: process.env.LANG, PATH: process.env.PATH,
-          PAL_APP_SOCKET: this.options.appSocket, PLUGIN_PORT: String(p.port), PLUGIN_DATA: data, PAL_AI_URL: `http://127.0.0.1:${port}/internal/ai/once`, PAL_COURSES_URL: `http://127.0.0.1:${port}/internal/courses/`, PAL_PLUGIN_TOKEN: token.toString('hex') },
+          HEYA_APP_SOCKET: this.options.appSocket, PLUGIN_PORT: String(p.port), PLUGIN_DATA: data, HEYA_AI_URL: `http://127.0.0.1:${port}/internal/ai/once`, HEYA_COURSES_URL: `http://127.0.0.1:${port}/internal/courses/`, HEYA_PLUGIN_TOKEN: token.toString('hex') },
       });
       state.child = child;
       const started = Date.now();
@@ -91,7 +91,7 @@ export class PluginRuntime {
         const lived = Date.now() - started;
         if (lived >= 60_000) state.failures = 0;
         // Numbers only: a plugin that keeps dying within seconds (its port taken,
-        // say) shows up in pal's log rather than only as a page that never loads.
+        // say) shows up in heya's log rather than only as a page that never loads.
         if (!this.stopped) console.error(`Plugin ${p.name} exited (${child.exitCode ?? child.signalCode ?? 'error'}) after ${Math.round(lived / 1000)}s; restarting in ${restartDelay(state.failures) / 1000}s`);
         retry();
       };

@@ -11,14 +11,14 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // notificationPrefix marks the notifications this App shows, so a click
 // finds the card again.
-const notificationPrefix = "pal-card:"
+const notificationPrefix = "heya-card:"
 
 // createTray puts Heya in the menu bar: the icon, the count of things
 // waiting, and the three things the menu does.
@@ -115,12 +115,12 @@ func (a *App) notify(notice appstate.Notice) {
 func cardNotificationOptions(notice appstate.Notice) mygo.NotificationOptions {
 	title, body := notificationText(notice.Card)
 	return mygo.NotificationOptions{ID: notificationPrefix + notice.Card.Key(), Title: title, Body: body,
-		Group: "pal-cards", Silent: true}
+		Group: "heya-cards", Silent: true}
 }
 
 // sessionNotificationPrefix marks a session's "done" notification:
-// pal-session:<id>:<since>, one per turn.
-const sessionNotificationPrefix = "pal-session:"
+// heya-session:<id>:<since>, one per turn.
+const sessionNotificationPrefix = "heya-session:"
 
 func notifiedSession(id string) (string, bool) {
 	rest, ok := strings.CutPrefix(id, sessionNotificationPrefix)
@@ -136,7 +136,7 @@ func notifiedSession(id string) (string, bool) {
 // notifyDone tells the owner a session finished a turn (// 「完成后通知，然后点击可以进入对应的会话」), unless Heya is in front with
 // that very session open. It names the directory and the session's title
 // (the owner's own words), never the reply.
-func (a *App) notifyDone(session palapi.OwnerSession) {
+func (a *App) notifyDone(session heyaapi.OwnerSession) {
 	if !a.desktop || !mygo.NotificationsSupported() || a.signedOut.Load() {
 		return
 	}
@@ -150,15 +150,15 @@ func (a *App) notifyDone(session palapi.OwnerSession) {
 }
 
 // doneNotificationOptions is a finished turn's notification, silent: nothing waits on the owner.
-func doneNotificationOptions(session palapi.OwnerSession) mygo.NotificationOptions {
+func doneNotificationOptions(session heyaapi.OwnerSession) mygo.NotificationOptions {
 	title, body := doneNotificationText(session)
 	return mygo.NotificationOptions{ID: fmt.Sprintf("%s%s:%d", sessionNotificationPrefix, session.ID, session.Since),
-		Title: title, Body: body, Group: "pal-sessions", Silent: true}
+		Title: title, Body: body, Group: "heya-sessions", Silent: true}
 }
 
-const alertNotificationPrefix = "pal-alert:"
-const chatNotificationPrefix = "pal-chat:"
-const taskNotificationPrefix = "pal-task:"
+const alertNotificationPrefix = "heya-alert:"
+const chatNotificationPrefix = "heya-chat:"
+const taskNotificationPrefix = "heya-task:"
 
 func notifiedTask(id string) (int64, bool) {
 	rest, ok := strings.CutPrefix(id, taskNotificationPrefix)
@@ -175,36 +175,36 @@ func notificationVisible(active bool, selected, target string) bool {
 }
 
 func chatNotificationOptions(id int64) mygo.NotificationOptions {
-	return mygo.NotificationOptions{ID: fmt.Sprintf("%s%d", chatNotificationPrefix, id), Title: locales.TrayReply(), Body: locales.TrayOpen(), Group: "pal-chat", Silent: true}
+	return mygo.NotificationOptions{ID: fmt.Sprintf("%s%d", chatNotificationPrefix, id), Title: locales.TrayReply(), Body: locales.TrayOpen(), Group: "heya-chat", Silent: true}
 }
 
-func (a *App) notifyChat(event palapi.Event) {
+func (a *App) notifyChat(event heyaapi.Event) {
 	a.notifyPage(selChat, "chat reply", chatNotificationOptions(event.ID))
 }
 
-func (a *App) notifyAlert(event palapi.Event) {
+func (a *App) notifyAlert(event heyaapi.Event) {
 	title, body, _ := strings.Cut(event.Text, "\n")
 	target, id := alertNotificationTarget(event)
 	a.notifyPage(target, "alert", mygo.NotificationOptions{
-		ID: id, Title: title, Body: strings.TrimSpace(body), Group: "pal-alerts", Silent: true,
+		ID: id, Title: title, Body: strings.TrimSpace(body), Group: "heya-alerts", Silent: true,
 	})
 }
 
-func alertNotificationTarget(event palapi.Event) (string, string) {
+func alertNotificationTarget(event heyaapi.Event) (string, string) {
 	if event.Task > 0 {
 		return taskSel(event.Task), fmt.Sprintf("%s%d:alert:%d", taskNotificationPrefix, event.Task, event.ID)
 	}
 	return selHighlights, fmt.Sprintf("%s%d", alertNotificationPrefix, event.ID)
 }
 
-func (a *App) notifyClaude(alert palapi.Alert) {
+func (a *App) notifyClaude(alert heyaapi.Alert) {
 	a.notifyPage(selHighlights, "alert", mygo.NotificationOptions{
 		ID:    fmt.Sprintf("%s%s:%d", alertNotificationPrefix, alert.Key, alert.Since),
-		Title: alert.Title, Body: alert.Fix, Group: "pal-alerts", Silent: true,
+		Title: alert.Title, Body: alert.Fix, Group: "heya-alerts", Silent: true,
 	})
 }
 
-func taskNotificationText(task palapi.Task) (string, string) {
+func taskNotificationText(task heyaapi.Task) (string, string) {
 	if task.Locked != nil {
 		if taskChimes(task) {
 			return locales.TrayTaskNeedsYou(int(task.ID)), locales.TrayOpen()
@@ -231,18 +231,18 @@ func truncateNotificationTitle(title string) string {
 // notifyTask chimes only for a report the owner has to act on: one that asks, or a turn that errored (// 「不需要我处理的时候不要出声」, which narrows 「mac 任务做完给个声音通知」);
 // a report only to read shows its notification without a sound. The notification itself is always silent,
 // so the chime is not heard twice nor hangs on the system's sound setting.
-func (a *App) notifyTask(task palapi.Task) {
+func (a *App) notifyTask(task heyaapi.Task) {
 	if a.desktop && taskChimes(task) && a.state.FirstChime(task.ID) {
 		go playTaskSound(task.DisplayState == "error" || task.ColumnReason == "error")
 	}
 	title, body := taskNotificationText(task)
 	a.notifyPage(taskSel(task.ID), "task "+task.DisplayState, mygo.NotificationOptions{
 		ID:    fmt.Sprintf("%s%d:%s:%s", taskNotificationPrefix, task.ID, task.DisplayState, task.LatestReport),
-		Title: title, Body: body, Group: "pal-tasks", Silent: true})
+		Title: title, Body: body, Group: "heya-tasks", Silent: true})
 }
 
 // taskChimes is whether a task's report is one for Needs you.
-func taskChimes(task palapi.Task) bool {
+func taskChimes(task heyaapi.Task) bool {
 	if task.Column != "" {
 		return task.Column == "you" // only 等你 rings
 	}
@@ -276,16 +276,16 @@ func (a *App) notifyPage(target, kind string, options mygo.NotificationOptions) 
 
 // testNotificationPrefix marks the menu's test notification; a click on it
 // opens Heya.
-const testNotificationPrefix = "pal-test:"
+const testNotificationPrefix = "heya-test:"
 
 func testNotificationOptions(id int64) mygo.NotificationOptions {
 	return mygo.NotificationOptions{ID: fmt.Sprintf("%s%d", testNotificationPrefix, id),
-		Title: locales.TrayTest(), Body: locales.TrayTestBody(), Group: "pal-test"}
+		Title: locales.TrayTest(), Body: locales.TrayTestBody(), Group: "heya-test"}
 }
 
 // sendTestNotification is the menu's "Send Test Notification": one shown at
 // once, in front or not, so the owner can check notifications without
-// waiting for pal. Off the main thread: the first one waits for the
+// waiting for heya. Off the main thread: the first one waits for the
 // owner's answer to the permission prompt.
 func (a *App) sendTestNotification() {
 	if !a.desktop || !mygo.NotificationsSupported() {
@@ -333,7 +333,7 @@ func (a *App) notificationError(kind string, err error) {
 	a.log.Error(message, "kind", kind, "err", err)
 }
 
-func doneNotificationText(session palapi.OwnerSession) (string, string) {
+func doneNotificationText(session heyaapi.OwnerSession) (string, string) {
 	title := locales.TrayDone(agentName(session.Agent))
 	if session.Repo != "" {
 		title = locales.TrayDoneRepo(agentName(session.Agent), session.Repo)

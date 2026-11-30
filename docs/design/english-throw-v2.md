@@ -21,24 +21,24 @@
 
 ## 接口（三处同一份，老版本不能坏）
 
-道具表三处各一张，都加 `coffee`：云端 `ThrowItems`、pal `THROW_ITEMS`、Mac `ThrowItems`（iPhone 这一期不动）。
-老 pal 的 `inbox()` 会丢掉不认识的道具，老 Heya 的 `validItem` 也会丢：老版本收不到咖啡，不报错，接受。
+道具表三处各一张，都加 `coffee`：云端 `ThrowItems`、heya `THROW_ITEMS`、Mac `ThrowItems`（iPhone 这一期不动）。
+老 heya 的 `inbox()` 会丢掉不认识的道具，老 Heya 的 `validItem` 也会丢：老版本收不到咖啡，不报错，接受。
 
 ### 云端 heya-relay `cloud/circle_throw.go`
 
 ```go
 type Throw struct {
     ID, From, To, App, Item, At  // 原样
-    N    int   `json:"n,omitempty"`    // 1..10 整数；0 当 1（老 pal 不带）
+    N    int   `json:"n,omitempty"`    // 1..10 整数；0 当 1（老 heya 不带）
     Seen int64 `json:"seen,omitempty"` // 收件人真的播了的服务端毫秒；0 没播
 }
-// POST /v1/circle/throw {app,to,item,id,n?}   合同目标为 n=0..10 整数（0 兼容旧版），同 id 幂等、不限制三秒；云端独立仓库实际支持与部署状态未核实，本单仅改 pal/Heya
+// POST /v1/circle/throw {app,to,item,id,n?}   合同目标为 n=0..10 整数（0 兼容旧版），同 id 幂等、不限制三秒；云端独立仓库实际支持与部署状态未核实，本单仅改 heya/Heya
 // POST /v1/circle/seen  {app,ids:[…≤50]} → 204
 //      只标自己 inbox 里的、还没标过的；标了不删（留到 24 小时过期，去重照旧）；不认识的 id 忽略
 //      circleUpdate 加 Seen *struct{To AccountID; IDs []string; At int64}，forward 给另一节点；
 //      merge / snapshot 合并时：同 id 已有而对面带 Seen、本地没有 → 取对面的 Seen
 // GET  /v1/circle/inbox?app= → {items:[{id,from:{key,name},item,n,at}], sent:[{id,to:{key,name},item,n,at,seen}]}
-//      items 照旧（多一个 n，n 恒 ≥1）；已 Seen 的照样回（pal 按 id 去重）
+//      items 照旧（多一个 n，n 恒 ≥1）；已 Seen 的照样回（heya 按 id 去重）
 //      sent = 最近 24 小时我扔给别人的（扫所有 inbox 里 From==我 的），at 升序；对方已隐身/关接收的不回
 // GET  /v1/circle?app=  peers[] 和 me 各加 gifts:{flower:2,coffee:1}
 //      = 该账号 inbox 里最近 24 小时、Item 是送的（flower/coffee）的 N 之和；没有就不带这个字段
@@ -46,7 +46,7 @@ type Throw struct {
 
 隐私不变：上行只多 `n`；`seen` 只告诉发件人「播了」和时间。
 
-### pal
+### heya
 
 ```ts
 // src/cloud/circle.ts
@@ -67,7 +67,7 @@ Ammo.refund(app, n)                 // 云端没收下时退回（现在用 earn
 //   每次轮询：没 delivered 的照旧广播 circle-throw；
 //   有新的 Heya 连上时（hub 客户端数从 0 变多，或新连接）把 delivered 但没 acked 的再广播一次（late=true），
 //   Heya 自己按 id 去重。这样 Heya 存着没播就被关掉也不丢。
-// 记录：$PAL_HOME/circle-log.json，最近 50 条 {id, dir:'in'|'out', peer:{key,name}, item, n, at, seen?}
+// 记录：$HEYA_HOME/circle-log.json，最近 50 条 {id, dir:'in'|'out', peer:{key,name}, item, n, at, seen?}
 //   in 在首次广播时记；out 在 throw 成功时记；sent 里带回 seen 时补上并广播
 // 广播帧：
 //   circle-throw {app, items:[{id,from,item,n,at}], late}        // 多一个 n
@@ -75,11 +75,11 @@ Ammo.refund(app, n)                 // 云端没收下时退回（现在用 earn
 
 // circle-routes.ts
 // POST /api/circle/throw {app,to,item,n?}  n 为 1..10 整数，默认 1；扣 n 个；失败退 n 个；回 {ammo}
-// POST /api/circle/seen  {app,ids:[…]}     Heya 真的播了才调；pal 记 acked、补记录、转云端（云端失败不报错，下次轮询重试）
+// POST /api/circle/seen  {app,ids:[…]}     Heya 真的播了才调；heya 记 acked、补记录、转云端（云端失败不报错，下次轮询重试）
 // GET  /api/circle?app=  多回 log:[最近 20 条]，me/peers 带 gifts
 ```
 
-新版 Heya 的 `GET /api/events` 握手带 `X-Pal-Circle-Version: 2`（沿用 X-Pal-Client 的附加请求头方式，旧 pal 忽略），pal 在接纳连接的同步步骤里按已验签设备 ID 为所有已装插件登记 v2 能力，早于首次轮询。`GET /api/circle?app=english&v=2` 仍能按设备 + app 登记；能力保留在本次 daemon 生命周期。每条该设备的 SSE 连接各补发一次 delivered 未 acked 的件，只向新版连接发。没有任何新版连接时，按老办法广播即 acked，并落盘 pending seen、向云上报；后续 ack 不重复上报。`v` 以外的未知 circle 查询参数仍然 400。
+新版 Heya 的 `GET /api/events` 握手带 `X-Heya-Circle-Version: 2`（沿用 X-Heya-Client 的附加请求头方式，旧 heya 忽略），heya 在接纳连接的同步步骤里按已验签设备 ID 为所有已装插件登记 v2 能力，早于首次轮询。`GET /api/circle?app=english&v=2` 仍能按设备 + app 登记；能力保留在本次 daemon 生命周期。每条该设备的 SSE 连接各补发一次 delivered 未 acked 的件，只向新版连接发。没有任何新版连接时，按老办法广播即 acked，并落盘 pending seen、向云上报；后续 ack 不重复上报。`v` 以外的未知 circle 查询参数仍然 400。
 
 云端拒绝 throw 时退回整批弹药；本机不保留发送间隔 gate。相同 sent 轮询不重写 circle-inbox.json。
 
@@ -97,15 +97,15 @@ Ammo.refund(app, n)                 // 云端没收下时退回（现在用 earn
 ## 验收（都要能看到）
 
 1. 云端 `go test./cloud/ -run 'Throw|Circle'`：目标行为（云端独立验收，未核实）：连续发送可成功，n=1..10 接受、n=11 拒绝；seen 后发件人的 sent 带 seen；seen 跨节点合并；gifts 数对；老请求（不带 n）照旧 204。
-2. pal `node --test test/circle-throw.test.ts test/circle-routes.test.ts test/circle.test.ts`：扣 n 个、不够不扣、失败退 n 个；delivered 没 acked 的在新版 Heya 连上时重发、老版不重发；记录进出各一条；circle-seen 每个 id 一次。类型检查 `node node_modules/typescript/bin/tsc --noEmit -p.` 过，`scripts/line-limit.ts`、`scripts/feature-boundary.ts` 过。
+2. heya `node --test test/circle-throw.test.ts test/circle-routes.test.ts test/circle.test.ts`：扣 n 个、不够不扣、失败退 n 个；delivered 没 acked 的在新版 Heya 连上时重发、老版不重发；记录进出各一条；circle-seen 每个 id 一次。类型检查 `node node_modules/typescript/bin/tsc --noEmit -p.` 过，`scripts/line-limit.ts`、`scripts/feature-boundary.ts` 过。
 3. Mac `cd apps/mac && go vet./... && go test./internal/features/english/`：五种道具各一次砸中不 panic；人不在时不播、回来才播、超过一件出汇总；播了才调 seen；圆标数字对、点了清零；按住 0.9 秒出 min(弹药,3) 个；弹药 ≥1 可扔一筐，发送 min(弹药,10) 个。
 4. 离线截图（办法见 `apps/mac/docs/` 里离线截图的说明，无窗口渲染）：鸡蛋、番茄、菜叶、花、咖啡各一张砸中中段；扔一筐一张；人不在时的卡片状态一张；圆标一张；一起练卡（两组道具、弹药、小卡、今天收到、记录）亮暗各一张。放 `apps/mac/docs/shots/throw-v2/`（不提交也行，回报里给路径）。
-5. 老版本兼容：不带 n、不调 seen 的老 pal + 新云端，行为和现在一样（用测试证明）。
+5. 老版本兼容：不带 n、不调 seen 的老 heya + 新云端，行为和现在一样（用测试证明）。
 
-（上面 pal 一节里「v=2」那条兼容做法，实现时有更简单、同样不让老 Heya 重播的办法可以换，改完把这一节改成实际做法。）
+（上面 heya 一节里「v=2」那条兼容做法，实现时有更简单、同样不让老 Heya 重播的办法可以换，改完把这一节改成实际做法。）
 
 ## 已知限制
 
 - 播完、seen 还没发出去时退出 Heya，下次启动会再播一遍（窗口不到 1 秒，接受）。这指正常送达时的间隙；网络失败时待发窗口可能更长。
 - Mac 对 seen 的 4xx 丢弃待发 ID，本次连接不再请求，connected 后重新探测；网络错误和 5xx 按 3 秒起翻倍、60 秒封顶重试，成功或重连清退避。空 Overlay 不因回执持续重画。
-- v2 GET 因 400 回退旧查询且成功时记为老 pal：隐藏咖啡和一筐、按住仍一次一个；保存的咖啡选择暂用鸡蛋。系统空闲时长最多每秒查询一次。
+- v2 GET 因 400 回退旧查询且成功时记为老 heya：隐藏咖啡和一筐、按住仍一次一个；保存的咖啡选择暂用鸡蛋。系统空闲时长最多每秒查询一次。

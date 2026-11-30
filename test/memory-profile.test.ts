@@ -10,13 +10,13 @@ import { generateAgentToken, hashAgentToken } from '../src/agent/token.ts';
 import { writeFileSync } from 'node:fs';
 import { contextText, sessionContext } from '../src/agent/persona.ts';
 
-const bin = join(import.meta.dirname, '..', 'bin', 'pal');
-// Tests may run inside a pal session: never hand its token on.
-const { PAL_AGENT_TOKEN: _, ...baseEnv } = process.env;
+const bin = join(import.meta.dirname, '..', 'bin', 'heya');
+// Tests may run inside a heya session: never hand its token on.
+const { HEYA_AGENT_TOKEN: _, ...baseEnv } = process.env;
 const day = 86_400_000;
 function temp(t: { after(fn: () => void): void }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-profile-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-profile-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   return { home, store };
 }
@@ -96,7 +96,7 @@ test('context: a private task gets the working set with cards related to its tit
 
 test('CLI: add with area and origin, tag, list and search show them, profile prints; a bad area writes nothing', t => {
   const { home, store } = temp(t);
-  const run = (...args: string[]) => spawnSync(bin, args, { env: { ...baseEnv, PAL_HOME: home }, encoding: 'utf8' });
+  const run = (...args: string[]) => spawnSync(bin, args, { env: { ...baseEnv, HEYA_HOME: home }, encoding: 'utf8' });
   const added = run('memory', 'add', 'fact', '家人', '女儿在上小学', '问到家人时', 'people', 'said');
   assert.equal(added.status, 0, added.stderr);
   const id = JSON.parse(added.stdout).id as number;
@@ -131,7 +131,7 @@ test('profile: a reused card id does not inherit the deleted card\'s tag', t => 
 
 test('CLI: an inferred card is tagged in the same commit; only the owner or a private seat may tag', t => {
   const { home, store } = temp(t);
-  const env = (token?: string) => ({ ...baseEnv, PAL_HOME: home, ...(token ? { PAL_AGENT_TOKEN: token } : {}) });
+  const env = (token?: string) => ({ ...baseEnv, HEYA_HOME: home, ...(token ? { HEYA_AGENT_TOKEN: token } : {}) });
   const run = (token: string | undefined, ...args: string[]) => spawnSync(bin, args, { env: env(token), encoding: 'utf8' });
   const guess = run(undefined, 'memory', 'add', 'fact', '可能爱爬山', '提过两次', '', 'learning', 'inferred');
   assert.equal(guess.status, 0, guess.stderr);

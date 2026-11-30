@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cut example.invalid's 18 mechanical key packs (Mechvibes format) into the English
-page's key sounds, for the iPhone and the Mac both (pal #541,.
+page's key sounds, for the iPhone and the Mac both (heya #541,.
 
 Each pack becomes one WAV (16-bit mono PCM, 44 byte header) of its key clips
 laid end to end, each cut to the click and trimmed of the silence around it,

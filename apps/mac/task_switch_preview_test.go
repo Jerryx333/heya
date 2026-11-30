@@ -9,20 +9,20 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // previewResume is what a test's daemon says a switch would do, by test API; a test API not in it is a
 // daemon from before, which refuses the field.
 var previewResume sync.Map
 
-func (f *testAPI) PreviewTaskSeat(_ context.Context, id int64, seat, _, _ string) (palapi.TaskSeatSwitched, error) {
+func (f *testAPI) PreviewTaskSeat(_ context.Context, id int64, seat, _, _ string) (heyaapi.TaskSeatSwitched, error) {
 	resume, ok := previewResume.Load(f)
 	if !ok {
-		return palapi.TaskSeatSwitched{}, errors.New("invalid")
+		return heyaapi.TaskSeatSwitched{}, errors.New("invalid")
 	}
-	return palapi.TaskSeatSwitched{Seat: seat, Changed: true, Resume: resume.(bool)}, nil
+	return heyaapi.TaskSeatSwitched{Seat: seat, Changed: true, Resume: resume.(bool)}, nil
 }
 
 // TestTaskSwitchPreviewAndSameProvider ( ⑦, 需求屏 10): a switch that starts a new conversation is
@@ -30,9 +30,9 @@ func (f *testAPI) PreviewTaskSeat(_ context.Context, id int64, seat, _, _ string
 // sign-in of the same provider, with the reason, and picking it does nothing.
 func TestTaskSwitchPreviewAndSameProvider(t *testing.T) {
 	seat, effort := "codex-one", "high"
-	task := palapi.Task{ID: 9, Title: "修登录页", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/app", Seat: &seat, Effort: &effort,
+	task := heyaapi.Task{ID: 9, Title: "修登录页", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/app", Seat: &seat, Effort: &effort,
 		StopBlocked: []string{"codex-two"}}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}, seats: palapi.SeatsResponse{Seats: []palapi.Seat{
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}, seats: heyaapi.SeatsResponse{Seats: []heyaapi.Seat{
 		{Name: "codex-one", Label: "ChatGPT 一号", Adapter: "codex", CanLead: true, Billing: "subscription"},
 		{Name: "codex-two", Label: "ChatGPT 二号", Adapter: "codex", CanLead: true, Billing: "subscription"},
 		{Name: "claude-work", Label: "Claude 干活", Adapter: "claude", CanLead: true, Billing: "subscription"},

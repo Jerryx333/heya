@@ -15,8 +15,8 @@ import (
 // the friend reads them all on the card.
 const AILogLines = 40
 
-// AIFeedback is the report of feedback pal's AI drafted on Heya for friends
-// (decided): pal's words, already scrubbed there and scrubbed
+// AIFeedback is the report of feedback heya's AI drafted on Heya for friends
+// (decided): heya's words, already scrubbed there and scrubbed
 // again here, with which Heya, system and Mac, and the last AILogLines of
 // heya.log, cleaned as feedback's diagnostics are (cleanLogLine). The card
 // shows all of it; Send sends it as it is, nothing added.
@@ -40,8 +40,8 @@ func lastLines(text string, n int) string {
 	return strings.Join(lines, "")
 }
 
-// LoadOwed reads what Heya owes pal of drafts: a draft the friend sent
-// or dropped whose word pal has not taken yet, by id, "sent" or "dismissed".
+// LoadOwed reads what Heya owes heya of drafts: a draft the friend sent
+// or dropped whose word heya has not taken yet, by id, "sent" or "dismissed".
 // Kept so a restart neither shows the card again nor sends it twice
 // (codex-sol's review); nothing there, or a line not so, is nothing owed.
 func LoadOwed(path string) map[int64]string {

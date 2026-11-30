@@ -34,7 +34,7 @@ const WORDS = /[A-Za-z]{2,}/;
 const SHOWS_GO = /(?:ui\.(?:Text|Button|Checkbox|Link)\(c,\s*|\.(?:Label|Tooltip|Placeholder)\(|\b(?:Title|Label|ButtonLabel|ToolTip|Message|Detail):\s*)$/;
 const SHOWS_SWIFT = /(?:\b(?:Text|Button|Label|Toggle|Section|TextField|SecureField|Picker|Menu|NavigationLink|ProgressView)\(|\.(?:navigationTitle|accessibilityLabel|accessibilityHint|alert|confirmationDialog|help)\()$/;
 // Names, not words: the same in every language.
-const NAMES = new Set(['Heya', 'AI', 'English', 'GitHub', 'Google', 'Claude', 'Codex', 'ChatGPT', 'Ghostty', 'macOS', 'iPhone', 'Mac', 'pal', 'OK']);
+const NAMES = new Set(['Heya', 'AI', 'English', 'GitHub', 'Google', 'Claude', 'Codex', 'ChatGPT', 'Ghostty', 'macOS', 'iPhone', 'Mac', 'heya', 'OK']);
 
 /** The lines of `text` (1-based) that spell out interface words. */
 export function literals(path: string, text: string): number[] {

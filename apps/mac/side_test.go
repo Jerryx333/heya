@@ -12,7 +12,7 @@ import (
 	"github.com/egoist/mygo/audio"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 // English sits under New task and 要事 and opens
@@ -61,15 +61,15 @@ func TestSidePaneOpensBesideTheTask(t *testing.T) {
 	}
 }
 
-// A column open for a feature pal doesn't serve (yet) shows nothing.
-func TestSidePaneWaitsForPal(t *testing.T) {
+// A column open for a feature heya doesn't serve (yet) shows nothing.
+func TestSidePaneWaitsForHeya(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
 	h.a.apps.side = "english"
 	tt := h.main(t)
 	tt.Frame()
 	if hasLabel(tt, "关闭") {
-		t.Fatal("a column for a feature pal doesn't serve")
+		t.Fatal("a column for a feature heya doesn't serve")
 	}
 }
 

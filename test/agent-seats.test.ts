@@ -23,19 +23,19 @@ const seats: SeatTable = {
   aiw: { adapter: 'aiw', label: '派单座', private: false, cost: 'free', canMain: false, canLead: false },
 };
 function fixture(t: TestContext, endpointDeps?: Partial<EndpointDeps>) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-seats-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  t.after(() => { store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; rmSync(home, { recursive: true, force: true }); });
+  const home = mkdtempSync(join(tmpdir(), 'heya-seats-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  t.after(() => { store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; rmSync(home, { recursive: true, force: true }); });
   writeFileSync(join(home, 'user-settings.json'), '{}');
   const starts: (StartClaudeOptions | StartCodexOptions)[] = [], prompts: string[] = [];
   const tokens = new Map<string, string>();
   let serial = 0, router!: AgentRouter;
-  const config: AgentConfig = { kind: 'claude', seat: 'main', herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
+  const config: AgentConfig = { kind: 'claude', seat: 'main', herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
     rotate: { contextRatio: 0.6, windowTokens: 200000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
   const herdr = {
-    async createWorkspace(o: { label: string; env: Record<string, string> }) { tokens.set(o.label, o.env.PAL_AGENT_TOKEN!); return { workspaceId: `w${++serial}`, paneId: `p${serial}`, terminalId: `t${serial}` }; },
+    async createWorkspace(o: { label: string; env: Record<string, string> }) { tokens.set(o.label, o.env.HEYA_AGENT_TOKEN!); return { workspaceId: `w${++serial}`, paneId: `p${serial}`, terminalId: `t${serial}` }; },
     async closeWorkspace(_id: string) {}, async paneTerminal() { return undefined; }, async readAgent() { return ''; },
     async getAgent(): Promise<HerdrAgent | undefined> { return { pane_id: 'pane', agent_status: 'idle' }; },
     async startClaude(o: StartClaudeOptions) { starts.push(o); return { status: 'ready' as const, agent: { pane_id: o.paneId, agent_status: 'idle' as const } }; },
@@ -141,11 +141,11 @@ test('private=false main seat omits memory without reading it, while retaining h
 });
 
 test('seat migration leaves existing rows and legacy options NULL', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-seats-migration-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-seats-migration-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const path = join(home, 'pal.db');
+  const path = join(home, 'heya.db');
   const old = new Store(path);
-  const row = old.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-old', cwd: home, tokenHash: 'a'.repeat(64) });
+  const row = old.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-old', cwd: home, tokenHash: 'a'.repeat(64) });
   // As older code left it: no seat columns, and no trigger reading them (store/seat-faults.ts, #160).
   old.db.exec('DROP TRIGGER agent_requests_turn_seat; ALTER TABLE agent_sessions DROP COLUMN seat; ALTER TABLE agent_sessions DROP COLUMN pendingSeat');
   old.close();

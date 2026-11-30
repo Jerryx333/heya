@@ -59,9 +59,9 @@ export function taskOrderCommand(store: Store, session: AgentSession, payload: R
 export function orderPreflightVersion(store: Store, order: TaskOrder, labels: string[], now: number): TaskOrder {
   // Approval binds the exact version/body, including a pending risk downgrade.
   if (effectiveOrderRisk(order) === 'high') return order;
-  const note = labels.length ? `<!-- pal:preflight:begin -->\n## 派单前环境预检\n以下验收项执行方做不到，由主导补做：${labels.join('；')}。\n<!-- pal:preflight:end -->\n\n` : '';
-  if (!note && !order.body.includes('<!-- pal:preflight:begin -->')) return order;
-  const oldNote = /<!-- pal:preflight:begin -->\n[\s\S]*?<!-- pal:preflight:end -->\n\n/g;
+  const note = labels.length ? `<!-- heya:preflight:begin -->\n## 派单前环境预检\n以下验收项执行方做不到，由主导补做：${labels.join('；')}。\n<!-- heya:preflight:end -->\n\n` : '';
+  if (!note && !order.body.includes('<!-- heya:preflight:begin -->')) return order;
+  const oldNote = /<!-- heya:preflight:begin -->\n[\s\S]*?<!-- heya:preflight:end -->\n\n/g;
   const clean = order.body.replace(oldNote, ''), end = clean.lastIndexOf('最后一行单独写「结果：成功」');
   if (end < 0) throw new Error('order-preflight-body');
   const nextBody = clean.slice(0, end) + note + clean.slice(end);
@@ -95,13 +95,13 @@ export function dispatchOrders(store: Store, taskId: number, command: string, cw
     const parsed = classifyAiw(call.argv);
     if (parsed?.kind !== 'dispatch') continue;
     const path = parsed.positional[3];
-    if (!path) { if (required) return { orders: [], error: '先 pal task order 写工作单，再用输出路径派单。' }; continue; }
+    if (!path) { if (required) return { orders: [], error: '先 heya task order 写工作单，再用输出路径派单。' }; continue; }
     const full = resolve(cwd, path);
     const named = /\/task-(\d+)-order-(\d+)-v\d+-[a-f0-9]+\.md$/.exec(full);
-    if (named && Number(named[1]) !== taskId) return { orders: [], error: '不能派发其他任务的工作单；请为本任务运行 pal task order。' };
+    if (named && Number(named[1]) !== taskId) return { orders: [], error: '不能派发其他任务的工作单；请为本任务运行 heya task order。' };
     const order = orders.find(row => row.path === full || named && Number(named[1]) === taskId && Number(named[2]) === row.id);
-    if (!order) { if (required && !parsed.flags.has('--ro') && !parsed.flags.has('--text')) return { orders: [], error: '先 pal task order 写工作单，再用输出路径派单。' }; continue; }
-    if (order.path !== full || !matchesFile(full, order.body)) return { orders: [], error: '工作单已修改或说明文件不一致，请重新 pal task order 并使用当前路径派单；这条没有执行。' };
+    if (!order) { if (required && !parsed.flags.has('--ro') && !parsed.flags.has('--text')) return { orders: [], error: '先 heya task order 写工作单，再用输出路径派单。' }; continue; }
+    if (order.path !== full || !matchesFile(full, order.body)) return { orders: [], error: '工作单已修改或说明文件不一致，请重新 heya task order 并使用当前路径派单；这条没有执行。' };
     const dispatchPath = resolve(cwd, parsed.positional[1] ?? '.');
     try { selected.push({ ...order, dispatchPath, dispatchCwd: realpathSync(dispatchPath) }); }
     catch { return { orders: [], error: '工作单派单目录不可读，这条没有执行。' }; }

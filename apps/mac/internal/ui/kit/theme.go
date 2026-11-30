@@ -1,7 +1,7 @@
 package kit
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )

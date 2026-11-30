@@ -60,7 +60,7 @@ export function listening(items: readonly BackgroundItem[], rows: readonly Proce
 }
 
 // The list with each command marked as told (`serves`: true, false, or undefined when its shell was not found), or
-// undefined when nothing changes. One not found keeps what it had — except a mark an older pal guessed from its words
+// undefined when nothing changes. One not found keeps what it had — except a mark an older heya guessed from its words
 // (no key), which goes: unsure is work under way. The Artifact watcher stays a service by name.
 export function markServices(items: readonly BackgroundItem[], serves: (item: BackgroundItem) => boolean | undefined): BackgroundItem[] | undefined {
   let changed = false;

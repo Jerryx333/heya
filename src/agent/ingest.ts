@@ -77,9 +77,9 @@ function owns(store: Store, batch: readonly AgentRequest[], promptId: string, st
   if (strict) return promptId !== '' && recorded !== null && recorded === promptId;
   const batchId = batch[0].batchId;
   if (batchId === null) return false;
-  // A batch pal typed into the terminal names itself by its marker.
+  // A batch heya typed into the terminal names itself by its marker.
   if (store.agentDeliveryMarkers(batchId).length > 0) return promptId !== '' && recorded !== null && recorded === promptId;
-  // A hook's hand-over into the session's own turn  was never typed by pal.
+  // A hook's hand-over into the session's own turn  was never typed by heya.
   // With an ID it is named by that very turn; without one it may close only the
   // newest in-flight batch, never an older turn a later one ended.
   if (store.hookDeliveredBatch(batchId))
@@ -123,18 +123,18 @@ function handoffStarted(store: Store, sessionRow: number): boolean {
   return request !== undefined && request.status !== 'queued';
 }
 
-// A turn's end (or idle prompt) that names the prompt ID of the batch pal handed over
+// A turn's end (or idle prompt) that names the prompt ID of the batch heya handed over
 // and is waiting on: only the conversation that submitted it knows that ID.
-// So is the prompt submission of the batch pal is typing into the session's own
+// So is the prompt submission of the batch heya is typing into the session's own
 // terminal: no other process gets that text (: after a stray --resume took
 // the binding while the task was idle, the next turn would never be confirmed).
-// Since  a submission names its batch by the delivery marker pal typed into
+// Since  a submission names its batch by the delivery marker heya typed into
 // it: the marker is checked for this session row and start generation, and a
 // prompt carrying markers is never matched by its words.
 function ownTurn(store: Store, session: AgentSession, event: string, payload: RecordObject): boolean {
   if (event === 'UserPromptSubmit') {
     if (typeof payload.prompt !== 'string') return false;
-    // Only a submission carrying the batch's own marker is pal's.
+    // Only a submission carrying the batch's own marker is heya's.
     return hasDeliveryMarkers(payload.prompt) && deliveryMarkersForSession(store, session, payload.prompt).length > 0;
   }
   if (event !== 'Stop' && event !== 'StopFailure' && !(event === 'Notification' && payload.notification_type === 'idle_prompt')) return false;
@@ -227,7 +227,7 @@ export function ingestSpool(home: string, store: Store, deps: IngestDeps): void 
           if (isTaskLogical(logical) && invalidatedSafeguardedSession(store, session.id)) rejected = 'safeguarded-session';
           else if (invalid) rejected = 'invalid-payload';
           else if (windowsClaude && (record.gen ?? 0) !== session.startGen) result = 'stale-start';
-          // The turn pal is typing or waiting for is this session's own whatever ID it
+          // The turn heya is typing or waiting for is this session's own whatever ID it
           // carries: it is taken, and the session is bound back to its ID (a stray
           // start had taken the binding and 's reply was lost).
           else if (mismatch && ownTurn(store, session, event, payload)) {
@@ -239,13 +239,13 @@ export function ingestSpool(home: string, store: Store, deps: IngestDeps): void 
           // generation predate generations and only match a never-counted session.
           else if ((event === 'SessionStart' || session.kind === 'agy' || taskClaude && record.gen !== undefined) && (record.gen ?? 0) !== session.startGen) result = 'stale-start';
           // A new Claude process with this start's token and generation, while the start
-          // already counted its own (pal's starts always go through 'starting'): another
+          // already counted its own (heya's starts always go through 'starting'): another
           // Claude started from inside the session with its environment and settings.
           // It never takes the session's binding; /clear and /resume in the session still do.
           else if (event === 'SessionStart' && !oversized && session.kind !== 'codex' && session.status === 'active'
             && session.sessionId !== null && session.sessionId !== sessionId && (payload.source === 'startup' || payload.source === undefined))
             result = 'foreign-start';
-          // A session pal ended stays ended: a late start of its old process, the generation still
+          // A session heya ended stays ended: a late start of its old process, the generation still
           // its last, made the row current again beside the one that replaced it. The hook socket refuses it too.
           else if (event === 'SessionStart' && session.status === 'ended') result = 'ended-start';
           let safeguard: ReturnType<typeof ingestSafeguard>;
@@ -303,7 +303,7 @@ export function ingestSpool(home: string, store: Store, deps: IngestDeps): void 
               } else if (promptId && store.interruptedAgentPrompt(logical, promptId)) {
                 // The reply of a turn that already ended interrupted: only recorded. The
                 // owner has moved on to the new message; the text stays in the session's
-                // context, where pal's next turn sees it.
+                // context, where heya's next turn sees it.
                 store.endInterruptedTurn([], source, deps.now());
                 result = 'late-interrupted';
               } else if (belongs && (store.agentInterrupt(batch[0].batchId!) || (session.kind === 'agy' && payload.is_interrupt === true))) {
@@ -356,7 +356,7 @@ export function ingestSpool(home: string, store: Store, deps: IngestDeps): void 
                 const kind = typeof payload.error === 'string' && /^[a-z_]{1,40}$/.test(payload.error) ? payload.error : 'unknown';
                 const detail = typeof payload.last_assistant_message === 'string' ? redact(withoutDeliveryMarkers(payload.last_assistant_message)).trim().slice(0, 500) : '';
                 // A lost login or a used-up quota stops every Claude session: the red bar
-                // goes up, the owner hears once, and pal's turn goes to the fallback seat.
+                // goes up, the owner hears once, and heya's turn goes to the fallback seat.
                 const fault = safeguard !== 'unstored' && deps.claude?.account(session) ? claudeFault(kind, detail) : undefined;
                 if (fault) recordTurnFault(store, belongs ? batch.map(request => request.requestId) : [], fault, deps.now()); // the 号's 「上次使用时发现」
                 // Asked once per failure (it logs each backup it skips); the red-bar notice names the same one.
@@ -445,7 +445,7 @@ export function ingestSpool(home: string, store: Store, deps: IngestDeps): void 
               const promptAt = windowsClaude ? Math.max(Number(record.receivedAt), (session.lastTurnAt ?? 0) + 1) : now;
               const taskNotification = taskClaude && !hasDeliveryMarkers(prompt) && prompt.trimStart().startsWith('<task-notification>');
               store.noteAgentPrompt(session.id, promptAt, windowsClaude || taskNotification ? promptId : undefined);
-              // A batch is claimed only by the marker pal typed into it;
+              // A batch is claimed only by the marker heya typed into it;
               // a prompt without one names no batch.
               const claim = oversized ? undefined : claimSubmittedDeliveries(store, session, prompt, promptId, now);
               if (claim) {

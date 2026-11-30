@@ -4,8 +4,8 @@ package demo
 
 import (
 	"fmt"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 )
@@ -20,7 +20,7 @@ func (s *Server) agentsRoute(q req) (int, any, bool) {
 	if q.Method == "GET" {
 		return 200, page, false
 	}
-	var change palapi.AgentsChange
+	var change heyaapi.AgentsChange
 	if !q.decode(&change) {
 		return 400, map[string]string{"error": "invalid"}, false
 	}
@@ -52,7 +52,7 @@ func (s *Server) agentsRoute(q req) (int, any, bool) {
 	page.Team.Rev = page.Rev
 	return 200, page, true
 }
-func demoPause(page *palapi.AgentsPage, pause palapi.AgentPause) {
+func demoPause(page *heyaapi.AgentsPage, pause heyaapi.AgentPause) {
 	switch {
 	case strings.HasPrefix(pause.Target, "agent:"):
 		id := strings.TrimPrefix(pause.Target, "agent:")
@@ -83,7 +83,7 @@ func demoPause(page *palapi.AgentsPage, pause palapi.AgentPause) {
 			for j := range page.Agents[i].Accounts {
 				for k := range page.Agents[i].Accounts[j].Models {
 					model := &page.Agents[i].Accounts[j].Models[k]
-					pick := palapi.AgentPick{Agent: page.Agents[i].ID, Account: page.Agents[i].Accounts[j].ID, Model: model.ID}
+					pick := heyaapi.AgentPick{Agent: page.Agents[i].ID, Account: page.Agents[i].Accounts[j].ID, Model: model.ID}
 					if pick.Key() != base {
 						continue
 					}
@@ -100,17 +100,17 @@ func demoPause(page *palapi.AgentsPage, pause palapi.AgentPause) {
 		}
 	}
 }
-func demoAgents() palapi.AgentsPage {
-	page := palapi.AgentsPage{Rev: "demo", Labels: map[string]string{}, Team: palapi.AgentTeam{Rev: "demo", Hand: map[string]palapi.AgentLane{}}}
+func demoAgents() heyaapi.AgentsPage {
+	page := heyaapi.AgentsPage{Rev: "demo", Labels: map[string]string{}, Team: heyaapi.AgentTeam{Rev: "demo", Hand: map[string]heyaapi.AgentLane{}}}
 	for i, seat := range demoSeats().Seats {
 		effort := ""
 		if seat.Effort != nil {
 			effort = *seat.Effort
 		}
-		pick := palapi.AgentPick{Agent: seat.Name, Account: "subscription", Model: *seat.Model, Effort: effort}
-		model := palapi.AgentModel{ID: pick.Model, Label: pick.Model, DefaultEffort: effort, On: true}
-		account := palapi.AgentAccount{ID: pick.Account, Credential: seat.Name, Label: locales.AisSubscription(), Cost: "subscription", Private: true, Trusted: true, On: true, Default: pick.ModelKey(), Models: []palapi.AgentModel{model}}
-		page.Agents = append(page.Agents, palapi.AgentRow{ID: seat.Name, Label: seat.Label, On: true, Accounts: []palapi.AgentAccount{account}})
+		pick := heyaapi.AgentPick{Agent: seat.Name, Account: "subscription", Model: *seat.Model, Effort: effort}
+		model := heyaapi.AgentModel{ID: pick.Model, Label: pick.Model, DefaultEffort: effort, On: true}
+		account := heyaapi.AgentAccount{ID: pick.Account, Credential: seat.Name, Label: locales.AisSubscription(), Cost: "subscription", Private: true, Trusted: true, On: true, Default: pick.ModelKey(), Models: []heyaapi.AgentModel{model}}
+		page.Agents = append(page.Agents, heyaapi.AgentRow{ID: seat.Name, Label: seat.Label, On: true, Accounts: []heyaapi.AgentAccount{account}})
 		base := pick
 		base.Effort = ""
 		page.Labels[base.Key()] = seat.Label + " · " + account.Label + " · " + model.Label
@@ -119,7 +119,7 @@ func demoAgents() palapi.AgentsPage {
 		}
 	}
 	for _, lane := range []string{"change", "check", "research"} {
-		page.Team.Hand[lane] = palapi.AgentLane{Primary: palapi.AgentAssignment{Kind: "self"}, Backups: []palapi.AgentPick{}}
+		page.Team.Hand[lane] = heyaapi.AgentLane{Primary: heyaapi.AgentAssignment{Kind: "self"}, Backups: []heyaapi.AgentPick{}}
 	}
 	return page
 }

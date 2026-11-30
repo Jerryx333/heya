@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestVoiceGuideStates(t *testing.T) {
@@ -22,7 +22,7 @@ func TestVoiceGuideStates(t *testing.T) {
 		{"installed", `{"voice":"Ava (Premium)","premium":true}`, nil, false},
 		{"other-premium", `{"voice":"Zoe (Premium)","premium":false}`, nil, true},
 		{"enhanced", `{"voice":"Ava (Enhanced)","premium":false}`, nil, true},
-		{"old-service", ``, &palapi.Error{Status: 404}, false},
+		{"old-service", ``, &heyaapi.Error{Status: 404}, false},
 		{"offline", ``, errors.New("offline"), false},
 		{"malformed", `{`, nil, false},
 		{"missing-field", `{"voice":"Samantha"}`, nil, false},
@@ -145,7 +145,7 @@ func TestVoiceGuideLateResponseAndError(t *testing.T) {
 	if m.voiceStatus == nil || !m.voiceStatus.Premium {
 		t.Fatal("follow-up did not pick up latest voice")
 	}
-	m.fc.Get = func(context.Context, string) ([]byte, error) { return nil, &palapi.Error{Status: 404} }
+	m.fc.Get = func(context.Context, string) ([]byte, error) { return nil, &heyaapi.Error{Status: 404} }
 	m.RefreshVoice()
 	jobs[2]()
 	updates[2]()

@@ -2,9 +2,9 @@ package main
 
 import (
 	"errors"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -206,7 +206,7 @@ func (a *App) guidePersonal(c *ui.Context) {
 }
 
 func personalError(err error, fallback string) string {
-	var api *palapi.Error
+	var api *heyaapi.Error
 	if errors.As(err, &api) {
 		return api.Code
 	}

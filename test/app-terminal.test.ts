@@ -114,9 +114,9 @@ test('terminal: timeout/error fixed logs, retry, cancellation and paused snapsho
 });
 
 test('terminal route: signed active devices, 400/404, separate SSE slots and revocation', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-terminal-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')); store.setEventOutlets({ ownerUserId: 'owner' });
+  const home = mkdtempSync(join(tmpdir(), 'heya-terminal-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')); store.setEventOutlets({ ownerUserId: 'owner' });
   const key = deviceKey(), id = 'f'.repeat(22), now = Date.now();
   store.createAppPairing(appCodeHash('fake-pair-code'), now + 60000, now);
   store.claimAppPairing(appCodeHash('fake-pair-code'), { id, name: 'test', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
@@ -126,7 +126,7 @@ test('terminal route: signed active devices, 400/404, separate SSE slots and rev
   // Exercise the same handler without a listening socket.
   const internals = channel as unknown as { verifier: RequestVerifier; hub: SseHub; handle: AppHandler; checkDevices(): void };
   internals.verifier = new RequestVerifier({ startedAt: now - 120000, now: Date.now }); internals.hub = new SseHub();
-  t.after(async () => { await channel.close(); store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(async () => { await channel.close(); store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const call = async (path: string, signed = true) => {
     const res = new Response(), mark = path.indexOf('?');
     const request: AppRequest = { via: 'proxy', method: 'GET', path, pathname: mark < 0 ? path : path.slice(0, mark), query: new URLSearchParams(mark < 0 ? '' : path.slice(mark + 1)),
@@ -180,25 +180,25 @@ test('terminal: same heartbeat and stalled connection deadline as chat SSE', asy
 });
 
 test('task terminal route: one read per request with place, none without a live terminal, 400/404/503', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-terminal-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')); store.setEventOutlets({ ownerUserId: 'owner' });
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-terminal-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')); store.setEventOutlets({ ownerUserId: 'owner' });
   const key = deviceKey(), id = 'f'.repeat(22), now = Date.now();
   store.createAppPairing(appCodeHash('fake-pair-code'), now + 60000, now);
   store.claimAppPairing(appCodeHash('fake-pair-code'), { id, name: 'test', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
   const task = store.createAgentTask({ title: '终端任务', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'task prompt');
-  let agent: string | undefined = 'pal-task-1-abc', fail = false;
+  let agent: string | undefined = 'heya-task-1-abc', fail = false;
   const reads: { agent: string; lines: number | undefined }[] = [], resolved: string[] = [];
   const provider: TerminalProvider = {
     resolve: async session => { resolved.push(session); return agent; },
     read: async (name, _signal, lines) => { reads.push({ agent: name, lines }); if (fail) throw new Error('sk-fake-read-error'); return Array.from({ length: 300 }, (_, i) => `line ${i}`).join('\n') + '\nsk-fake-task-terminal'; },
-    place: () => ({ hcSession: 'pal', bin: '/Users/owner/.local/bin/herdr-core', machine: null, ssh: null }),
+    place: () => ({ hcSession: 'heya', bin: '/Users/owner/.local/bin/herdr-core', machine: null, ssh: null }),
   };
   const logs: string[] = [];
   const channel = new AppChannel({ store, config: { port: 0 }, terminal: provider, log: line => logs.push(line) });
   const internals = channel as unknown as { verifier: RequestVerifier; hub: SseHub; handle: AppHandler };
   internals.verifier = new RequestVerifier({ startedAt: now - 120000, now: Date.now }); internals.hub = new SseHub();
-  t.after(async () => { await channel.close(); store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(async () => { await channel.close(); store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const call = async (path: string, signed = true, method = 'GET') => {
     const res = new Response(), mark = path.indexOf('?');
     const request: AppRequest = { via: 'proxy', method, path, pathname: mark < 0 ? path : path.slice(0, mark), query: new URLSearchParams(mark < 0 ? '' : path.slice(mark + 1)),
@@ -214,9 +214,9 @@ test('task terminal route: one read per request with place, none without a live 
   const live = await call(path);
   assert.equal(live.status, 200);
   assert.deepEqual(resolved, [`task:${task.id}`]);
-  assert.deepEqual(reads, [{ agent: 'pal-task-1-abc', lines: 120 }]);
-  assert.equal(live.body!.state, 'live'); assert.equal(live.body!.terminal, 'pal-task-1-abc');
-  assert.equal(live.body!.machine, null); assert.deepEqual(live.body!.attach, { session: 'pal', bin: '/Users/owner/.local/bin/herdr-core', ssh: null });
+  assert.deepEqual(reads, [{ agent: 'heya-task-1-abc', lines: 120 }]);
+  assert.equal(live.body!.state, 'live'); assert.equal(live.body!.terminal, 'heya-task-1-abc');
+  assert.equal(live.body!.machine, null); assert.deepEqual(live.body!.attach, { session: 'heya', bin: '/Users/owner/.local/bin/herdr-core', ssh: null });
   assert.equal(typeof live.body!.host, 'string'); assert.equal(typeof live.body!.at, 'number');
   const text = live.body!.text as string;
   assert.equal(text.split('\n').length, 120); assert.ok(text.startsWith('line 181\n')); assert.ok(!text.includes('sk-fake-task-terminal'));
@@ -227,7 +227,7 @@ test('task terminal route: one read per request with place, none without a live 
   assert.equal((await call('/api/tasks/999/terminal')).status, 404);
   agent = undefined;
   assert.deepEqual((await call(path)).body, { state: 'none', status: 'running' });
-  agent = 'pal-task-1-abc'; fail = true;
+  agent = 'heya-task-1-abc'; fail = true;
   assert.deepEqual(await call(path), { status: 503, body: { error: 'busy' } });
   assert.ok(logs.includes('app terminal: read failed')); assert.ok(!logs.join().includes('sk-fake-read-error'));
   // No viewer is kept: requests stop, reads stop.

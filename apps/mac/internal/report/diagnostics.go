@@ -43,7 +43,7 @@ func CleanDiagnostics(data []byte, home string) (string, error) {
 		return "", errors.New("report: diagnostics carry more than one value")
 	}
 	out := map[string]any{}
-	// pal writes at as an ISO 8601 time; anything else is not kept.
+	// heya writes at as an ISO 8601 time; anything else is not kept.
 	if at, ok := doc["at"].(string); ok {
 		if _, err := time.Parse(time.RFC3339Nano, at); err == nil {
 			out["at"] = at
@@ -53,7 +53,7 @@ func CleanDiagnostics(data []byte, home string) (string, error) {
 		out["version"] = version
 	}
 	// The App's own version, which is what the friend sees in the check-up;
-	// version keeps the engine pal's.
+	// version keeps the engine heya's.
 	if version, ok := doc["appVersion"].(string); ok && versionShape.MatchString(version) {
 		out["appVersion"] = version
 	}
@@ -211,7 +211,7 @@ func diagnosticsPaths(value any, home string) any {
 var (
 	ansiEscape       = regexp.MustCompile(`\x1b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-_])`)
 	diagnosticsEmail = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
-	// The secret shapes pal's own security code masks, and key=value ones.
+	// The secret shapes heya's own security code masks, and key=value ones.
 	diagnosticsSecrets = []*regexp.Regexp{
 		regexp.MustCompile(`\bsk-[A-Za-z0-9_-]{8,}`),
 		regexp.MustCompile(`\bgh[pousr]_[A-Za-z0-9]{8,}`),

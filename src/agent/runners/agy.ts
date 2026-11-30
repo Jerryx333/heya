@@ -26,13 +26,13 @@ export function agyStartArgv({ cwd, model, effort, resumeId, firstPrompt }: Star
 
 export const agy: RunnerProfile = {
   kind: 'agy', bin: 'agy', sessionStartOnFirstPrompt: true, maker: agyMaker,
-  async prepare({ home, palHome, palHookBin = join(palHome, 'bin', 'pal-hook'), ttlSec }) {
+  async prepare({ home, heyaHome, heyaHookBin = join(heyaHome, 'bin', 'heya-hook'), ttlSec }) {
     ensureHeyaHooks(home, ttlSec);
-    const problems = verifyHeyaHooks(home, palHookBin, ttlSec);
+    const problems = verifyHeyaHooks(home, heyaHookBin, ttlSec);
     if (problems.length) throw new HerdrError('agent start', 'agy_hooks', problems.join('，'));
   },
   startArgv: agyStartArgv,
-  hookEnv: ({ gen, ttlSec, rowId }) => ({ PAL_HOOK_GEN: String(gen), PAL_HOOK_TTL: String(ttlSec), PAL_SESSION_ROW: String(rowId) }),
+  hookEnv: ({ gen, ttlSec, rowId }) => ({ HEYA_HOOK_GEN: String(gen), HEYA_HOOK_TTL: String(ttlSec), HEYA_SESSION_ROW: String(rowId) }),
   outcome: agyOutcome, contextTokens: agyContextTokens, actualModel: agyActualModel,
   classifyScreen(screen) {
     const fault = agyFault(screen);

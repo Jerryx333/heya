@@ -9,11 +9,11 @@ import { redact } from '../src/security/redact.ts';
 
 const primaryToken = 'fake-primary-token-8493', fallbackToken = 'fake-fallback-token-4827';
 function fixture(t: { after(fn: () => void): void }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-token-'));
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-token-'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   t.after(() => {
-    if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome;
     rmSync(home, { recursive: true, force: true });
   });
   const script = (name: string, body: string) => {
@@ -32,7 +32,7 @@ function noSecrets(text: string) {
 
 test('token fallback config accepts argv with either environment or command source', t => {
   const { home } = fixture(t);
-  for (const source of [{ tokenEnv: 'PAL_TEST_TOKEN' }, { tokenCommand: ['/fake/primary'] }]) {
+  for (const source of [{ tokenEnv: 'HEYA_TEST_TOKEN' }, { tokenCommand: ['/fake/primary'] }]) {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] },
       discord: { transport: 'discord', ownerUserId: '111', ...source, tokenFallbackCommand: ['/fake/fallback', 'arg'] } }));
     const discord = readConfig(home).discord;
@@ -44,7 +44,7 @@ test('token fallback config accepts argv with either environment or command sour
 for (const invalid of [[], ['ok', 1], ['ok', '\0']]) test(`token fallback config rejects invalid argv ${JSON.stringify(invalid)}`, t => {
   const { home } = fixture(t);
   writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] },
-    discord: { transport: 'discord', ownerUserId: '111', tokenEnv: 'PAL_TEST_TOKEN', tokenFallbackCommand: invalid } }));
+    discord: { transport: 'discord', ownerUserId: '111', tokenEnv: 'HEYA_TEST_TOKEN', tokenFallbackCommand: invalid } }));
   assert.throws(() => readConfig(home), { message: 'Invalid config: discord.tokenFallbackCommand must be a nonempty argv array' });
 });
 
@@ -75,7 +75,7 @@ test('token failures report exact command or environment sources without token o
   };
   await check(config, 'Discord token unavailable: command primary; fallback fallback-failed');
   await check({ ...config, tokenFallbackCommand: undefined }, 'Discord token unavailable: command primary');
-  const env = 'PAL_TEST_FALLBACK_TOKEN';
+  const env = 'HEYA_TEST_FALLBACK_TOKEN';
   const previous = process.env[env]; process.env[env] = '  ';
   t.after(() => { if (previous === undefined) delete process.env[env]; else process.env[env] = previous; });
   const fromEnv = { ...config, tokenCommand: undefined, tokenEnv: env };

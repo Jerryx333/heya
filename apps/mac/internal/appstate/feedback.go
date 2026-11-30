@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"slices"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// AI-drafted feedback on Heya for friends (decided): pal's
+// AI-drafted feedback on Heya for friends (decided): heya's
 // `feedback` frame lists the drafts waiting on the friend, whose card says
-// sent or dismissed. Only a pal run from Heya's engine sends the frame; the
+// sent or dismissed. Only a heya run from Heya's engine sends the frame; the
 // card is the friends' build's alone (ui_feedback_card.go).
 
 // feedbackAPI is what the card calls; an API without it (a test's) settles
@@ -20,7 +20,7 @@ type feedbackAPI interface {
 }
 
 func (s *State) feedbackFrame(data []byte) {
-	var frame palapi.FeedbackFrame
+	var frame heyaapi.FeedbackFrame
 	if json.Unmarshal(data, &frame) != nil {
 		return
 	}
@@ -31,14 +31,14 @@ func (s *State) feedbackFrame(data []byte) {
 }
 
 // FeedbackDrafts are the drafts waiting on the friend, oldest first.
-func (s *State) FeedbackDrafts() []palapi.FeedbackDraft {
+func (s *State) FeedbackDrafts() []heyaapi.FeedbackDraft {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.feedback)
 }
 
-// SettleFeedback tells pal a draft went ("sent") or not ("dismissed"); once
-// pal took it, the draft leaves at once, not at the next frame.
+// SettleFeedback tells heya a draft went ("sent") or not ("dismissed"); once
+// heya took it, the draft leaves at once, not at the next frame.
 func (s *State) SettleFeedback(ctx context.Context, id int64, status string) error {
 	api, ok := s.currentAPI().(feedbackAPI)
 	if !ok {
@@ -48,7 +48,7 @@ func (s *State) SettleFeedback(ctx context.Context, id int64, status string) err
 		return err
 	}
 	s.mu.Lock()
-	s.feedback = slices.DeleteFunc(slices.Clone(s.feedback), func(d palapi.FeedbackDraft) bool { return d.ID == id })
+	s.feedback = slices.DeleteFunc(slices.Clone(s.feedback), func(d heyaapi.FeedbackDraft) bool { return d.ID == id })
 	s.mu.Unlock()
 	s.changed()
 	return nil

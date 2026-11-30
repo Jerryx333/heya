@@ -5,7 +5,7 @@ import { rawPublic } from '../src/channels/app/relay.ts';
 import { NonceBook, PeerError, PeerSession, signedHeaders, verifyPeer } from '../src/computers/peer.ts';
 import { device, fakeRelay } from './computers-fixtures.ts';
 
-test('a pal opens a peer session, runs the handshake and gets an answer through it', async () => {
+test('a heya opens a peer session, runs the handshake and gets an answer through it', async () => {
   const me = device();
   const relay = fakeRelay();
   const target = 'd_' + 'b'.repeat(22);
@@ -30,7 +30,7 @@ test('a pinned key that the relay lists differently, or a wrong host key, ends t
   const relay = fakeRelay(undefined, undefined, rawPublic(other));
   await assert.rejects(PeerSession.open({ url: 'wss://r', device: 'd_x', hostKey: rawPublic(generateKeyPairSync('x25519').privateKey) }, me.signer, { dial: relay.dial }),
     (e: PeerError) => e.code === 'key-changed');
-  // The relay lists a key the other pal does not hold: the handshake does not confirm.
+  // The relay lists a key the other heya does not hold: the handshake does not confirm.
   const lying = fakeRelay(undefined, undefined, rawPublic(other));
   await assert.rejects(PeerSession.open({ url: 'wss://r', device: 'd_x' }, me.signer, { dial: lying.dial }), (e: PeerError) => e.code === 'handshake');
 });

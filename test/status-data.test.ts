@@ -14,9 +14,9 @@ const time = (ms: number) => new Date(ms).toLocaleString('zh-CN', {
 });
 const idle = '- 这一轮：空闲；排队 0 条；待批审批 0 个；待答提问 0 个';
 function fixture(t: TestContext, options: Partial<AgentRouterDeps> = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-status-data-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-status-data-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   const unexpected = async (): Promise<never> => { throw new Error('Unexpected agent call'); };
   const router = new AgentRouter({ home, store, ownerUserId: 'owner', now: () => NOW, log() {},
     herdr: { prompt: unexpected, getAgent: unexpected }, sessions: { ensure: unexpected }, ...options });
@@ -26,7 +26,7 @@ function fixture(t: TestContext, options: Partial<AgentRouterDeps> = {}) {
     assert.equal(router.answer({ id, requestId: `discord:${id}`, authorId: 'owner', dm: true, content: command }), 'command');
     return store.db.prepare('SELECT content FROM outbox WHERE sourceReplyId=?').get(`agent-notice:command:${id}`)!.content;
   };
-  const session = (kind = 'claude') => store.createAgentSession({ logical: 'main', kind, agentName: 'pal-main',
+  const session = (kind = 'claude') => store.createAgentSession({ logical: 'main', kind, agentName: 'heya-main',
     cwd: home, tokenHash: '0'.repeat(64) }, NOW - 1000);
   const task = (title = '任务', cwd = '/work/project/', kind = 'claude', createdAt = NOW) =>
     store.createAgentTask({ title, cwd, kind, model: null, effort: null, outlet: 'owner' }, () => 'task prompt', createdAt);
@@ -41,14 +41,14 @@ function fixture(t: TestContext, options: Partial<AgentRouterDeps> = {}) {
   };
   t.after(() => {
     store.close();
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   });
   return { store, router, render, session, task, read };
 }
 
 const sessionLines = (kind: string, model: string, effort: string, active = false, context = '还没统计', last = '—', ratio = 60) => [
-  '**pal 状态**', '- 座位：隐式座位', `- 模型：${model}（${kind}）；思考档位：${effort}`,
+  '**heya 状态**', '- 座位：隐式座位', `- 模型：${model}（${kind}）；思考档位：${effort}`,
   `- 上下文：${context}，超过 ${ratio}% 会在下一条消息前换新会话`,
   `- 会话：${active ? '运行中' : '启动中'}，开始于 ${time(NOW - 1000)}，上一轮结束于 ${last}`,
 ];
@@ -57,7 +57,7 @@ test('statusData: no session and empty taskData preserve the empty command outpu
   const f = fixture(t);
   assert.deepEqual(f.read(), { session: null, turn: { inFlight: 0, queued: 0, approvals: 0, questions: 0 },
     tasks: { running: 0, idle: 0, total: 0 } });
-  assert.equal(f.render(), ['**pal 状态**', '- 会话：还没有，发一条消息就会开一个', idle].join('\n'));
+  assert.equal(f.render(), ['**heya 状态**', '- 会话：还没有，发一条消息就会开一个', idle].join('\n'));
   assert.deepEqual(taskData([]), []);
   assert.equal(f.render('/tasks'), '现在没有任务会话（最近 24 小时也没有）。');
 });
@@ -88,7 +88,7 @@ for (const action of ['new', 'restart', 'fallback'] as const) test(`statusData: 
     effortIsDefault: false, contextTokens: 12_500, windowTokens: 100_000, contextRatio: 0.75, status: 'active',
     createdAt: NOW - 1000, lastTurnAt: NOW, pendingAction: action });
   assert.equal(f.render(), [...sessionLines('claude', 'session-model', 'max', true, '约 13k / 100k（13%）', time(NOW), 75),
-    `- 等着执行：${action === 'new' ? '换新会话' : action === 'fallback' ? '换到备用座位' : '重启 pal（换模型或档位）'}`, idle].join('\n'));
+    `- 等着执行：${action === 'new' ? '换新会话' : action === 'fallback' ? '换到备用座位' : '重启 heya（换模型或档位）'}`, idle].join('\n'));
 });
 
 test('statusData: counts main messages and decisions, excludes handoffs, expired and task decisions', t => {
@@ -99,7 +99,7 @@ test('statusData: counts main messages and decisions, excludes handoffs, expired
   const running = f.task(), waiting = f.task(), closing = f.task();
   f.store.setAgentTaskStatus(waiting.id, 'idle', NOW);
   f.store.setAgentTaskStatus(closing.id, 'closing', NOW);
-  const taskSession = f.store.createAgentSession({ logical: `task:${running.id}`, kind: 'claude', agentName: 'pal-task',
+  const taskSession = f.store.createAgentSession({ logical: `task:${running.id}`, kind: 'claude', agentName: 'heya-task',
     cwd: '/', tokenHash: '1'.repeat(64) }, NOW);
   for (const [row, logical, ttl] of [[session.id, 'main', 1000], [session.id, 'main', 0], [taskSession.id, `task:${running.id}`, 1000]] as const) {
     f.store.createApproval(`agent:${row}:${ttl}`, 'Bash', {}, 'owner', ttl, NOW);
@@ -116,7 +116,7 @@ test('statusData: counts main messages and decisions, excludes handoffs, expired
 test('statusData: tasks in transition still display the task count line', t => {
   const f = fixture(t), task = f.task(); f.store.setAgentTaskStatus(task.id, 'stopping', NOW);
   assert.deepEqual(f.read().tasks, { running: 0, idle: 0, total: 1 });
-  assert.equal(f.render(), ['**pal 状态**', '- 会话：还没有，发一条消息就会开一个', idle,
+  assert.equal(f.render(), ['**heya 状态**', '- 会话：还没有，发一条消息就会开一个', idle,
     '- 任务会话：0 个在做，0 个待命；/tasks 看列表'].join('\n'));
 });
 

@@ -13,7 +13,7 @@ struct FindSheet: View {
     @State private var query = ""
     @State private var scope: Find.Scope = .here
     @State private var searching = false
-    /// pal's answer  and the words it answers; `asked` is the words on their way.
+    /// heya's answer  and the words it answers; `asked` is the words on their way.
     @State private var remote: SearchResult?
     @State private var answered = ""
     @State private var asked = ""
@@ -69,7 +69,7 @@ struct FindSheet: View {
             }
         }
         .accessibilityAction(.escape) { dismiss() }
-        // pal is asked once the typing stops a moment; an older pal without the route leaves what is loaded.
+        // heya is asked once the typing stops a moment; an older heya without the route leaves what is loaded.
         .task(id: trimmed) {
             let words = trimmed
             guard !words.isEmpty, words.count <= 200 else { return }

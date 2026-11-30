@@ -1,4 +1,4 @@
-# pal 设计：Antigravity CLI（agy）当主 Agent
+# heya 设计：Antigravity CLI（agy）当主 Agent
 
 > 。**后台部分已实现，待评审。** 风险：高（新 runner 要挂审批守卫、写老板全局的 `~/.gemini/config/hooks.json`）。实现完成后换家模型评审，合入上线前交用户确认。
 
@@ -10,10 +10,10 @@
 
 ## 怎么比出来的（design-twice）
 
-- 设计 A（Claude，本单执行方）：新建 `src/agent/runners/` 的「runner 档案」接口，agy 完整实现，claude/codex 先薄包装、改到哪迁到哪；agy 的钩子负载在 hook-cli 入口一次性翻译成 pal 内部已有的 Claude 形状事件，guard、approval-card、delivery 不动。
-- 设计 B（DeepSeek V4.1 Flash，只按说明出稿、没再读仓库）：同样是 hc 交互终端 + 全局 hooks.json 具名组 + 环境变量路由；但第 0 步把 claude/codex 全部搬进 runner 层做行为等价，守卫入参改成「工具类别」（shell/read/write/edit/delete/browse/unknown），审批分「pal 卡 / 交给 agy 自己问 / 自动」三种。
+- 设计 A（Claude，本单执行方）：新建 `src/agent/runners/` 的「runner 档案」接口，agy 完整实现，claude/codex 先薄包装、改到哪迁到哪；agy 的钩子负载在 hook-cli 入口一次性翻译成 heya 内部已有的 Claude 形状事件，guard、approval-card、delivery 不动。
+- 设计 B（DeepSeek V4.1 Flash，只按说明出稿、没再读仓库）：同样是 hc 交互终端 + 全局 hooks.json 具名组 + 环境变量路由；但第 0 步把 claude/codex 全部搬进 runner 层做行为等价，守卫入参改成「工具类别」（shell/read/write/edit/delete/browse/unknown），审批分「heya 卡 / 交给 agy 自己问 / 自动」三种。
 - 评分标准六条：①守卫等价、没登记的工具不静默放行；②全局 hooks.json 和 herdr、Orca 共存，崩溃重跑幂等，老板自己开的 agy 不受影响；③送达和一轮收尾不弱于 Codex（记号、打断、出错）；④掉登录/额度不误判；⑤改动面和分步上线；⑥再加第四种 runner 的成本。A 26 / B 21（30 分制）：B 在⑥上更好，但①要改 guard 全部入参、⑤第 0 步大搬家风险高，且工具名、跳过权限的判断是猜的（实测与它相反）。两份差距明显，没请评委。选 A 做底子。
-- 从 B 补进来：①起会话前校验钩子组在、钩子程序在，不在就拒绝起（宁可不跑，不裸奔）；②全局 hooks.json 只写一个固定的小启动脚本（shim）路径，真正的 `pal-hook` 路径走环境变量 `PAL_HOOK_BIN`，换机器、换安装位置不用重写 hooks.json；③PreToolUse 的 agy 侧 timeout = 内部审批期限 + 60 秒，钩子自己先收口，超时和任何异常都回 deny；④额度刷新单飞（同账号复用在途请求）。
+- 从 B 补进来：①起会话前校验钩子组在、钩子程序在，不在就拒绝起（宁可不跑，不裸奔）；②全局 hooks.json 只写一个固定的小启动脚本（shim）路径，真正的 `heya-hook` 路径走环境变量 `HEYA_HOOK_BIN`，换机器、换安装位置不用重写 hooks.json；③PreToolUse 的 agy 侧 timeout = 内部审批期限 + 60 秒，钩子自己先收口，超时和任何异常都回 deny；④额度刷新单飞（同账号复用在途请求）。
 - 否掉 B 的：守卫改按类别（动 guard/approval-card 全部入参，安全底线换写法风险大，翻译成 Bash/Edit/Write 已能复用全部规则）；第 0 步整体搬迁（claude/codex 分支散在 80 多个文件，录制回放要全换）；审批交给 agy 自己的确认框（老板多在手机上，绕开审批卡等于绕开守卫）；`hook_install` 表（文件内容可直接比对，不用另记）；人设塞首句（改走 SessionStart 注入，见下）；不带 `--dangerously-skip-permissions`（已实测带上后钩子照跑）。
 
 ## 实测结果（2026-11-26，example-mac-a，agy 1.5.1、herdr-core，交互 TUI 和 `-p` 各测）
@@ -60,14 +60,14 @@ PreToolUse
 ```ts
 // session.ts 起会话：原来 if (kind==='codex') startCodex else startClaude
 const profile = profileOf(session.kind);                 // 'claude' | 'codex' | 'agy'
-await profile.prepare?.({ palHome, home });             // agy：确保 hooks.json 有 heya 组、shim 在；校验不过就抛，不起会话
+await profile.prepare?.({ heyaHome, home });             // agy：确保 hooks.json 有 heya 组、shim 在；校验不过就抛，不起会话
 const argv = profile.startArgv({ cwd, model, effort, resumeId, firstPrompt });
 await herdr.startAgent({ name, cwd, env: { ...workspaceEnv, ...profile.hookEnv({ gen, ttlSec, rowId }) }, argv });
 if (profile.sessionStartOnFirstPrompt && !firstPrompt) markActive(session);   // codex、agy 一样
 ```
 
 ```ts
-// ~/.gemini/config/heya-hook.sh agy PreToolUse  →  exec "$PAL_HOOK_BIN" agy PreToolUse
+// ~/.gemini/config/heya-hook.sh agy PreToolUse  →  exec "$HEYA_HOOK_BIN" agy PreToolUse
 const raw = await readInput();
 const { events, nextState } = translate(raw, readTurnState(raw.conversationId), Date.now());
 // PreToolUse → { event:'PreToolUse', session_id, tool_name:'Bash', tool_input:{ command:'npm test' }, … }
@@ -101,7 +101,7 @@ export interface RunnerProfile {
   bin: string;
   sessionStartOnFirstPrompt: boolean;
   maker(model: string): Maker | null;                          // agy：gemini→google、claude→anthropic、gpt-oss→openai
-  prepare?(ctx: { palHome: string; home: string }): Promise<void>;
+  prepare?(ctx: { heyaHome: string; home: string }): Promise<void>;
   startArgv(i: StartInput): string[];
   hookEnv(i: { gen: number; ttlSec: number; rowId: number }): Record<string, string>;
   outcome(transcriptPath: string, promptId: string): TurnOutcome;
@@ -133,11 +133,11 @@ export function ensureHeyaHooks(home: string): 'unchanged' | 'written';
 //   锁 hooks.json.heya.lock（O_EXCL，10 秒算陈旧）→ 读 → 解析失败：不写，抛 HooksUnreadable（引导和 doctor 报「hooks.json 坏了」）
 //   → 只替换 heya 键，其余组原样 → 内容相同不写 → 临时文件 + rename；第一次写前备份 hooks.json.heya-bak（只一次）
 //   → 写后再读一次，别的组被同时改动就重来一次（herdr、Orca 写文件不加锁）
-//   shim 内容固定：没有 PAL_HOOK_BIN 就输出 {} 退出（老板、朋友自己开的 agy 零开销）；有就 exec "$PAL_HOOK_BIN" agy "$1"
-export function verifyHeyaHooks(home: string, palHookBin: string): string[];   // 问题清单，空 = 可以起
+//   shim 内容固定：没有 HEYA_HOOK_BIN 就输出 {} 退出（老板、朋友自己开的 agy 零开销）；有就 exec "$HEYA_HOOK_BIN" agy "$1"
+export function verifyHeyaHooks(home: string, heyaHookBin: string): string[];   // 问题清单，空 = 可以起
 export function removeHeyaHooks(home: string): void;             // 卸载或不再用 agy
 
-// src/agent/runners/agy-dialect.ts —— agy 负载 → pal 内部事件
+// src/agent/runners/agy-dialect.ts —— agy 负载 → heya 内部事件
 export type AgyRaw = {
   hookEventName: string; conversationId: string; transcriptPath?: string; cwd?: string; modelName?: string;
   lastUserInput?: string; invocationNum?: number; initialNumSteps?: number;
@@ -145,9 +145,9 @@ export type AgyRaw = {
   terminationReason?: string; error?: string; fullyIdle?: boolean;
 };
 export type AgyTurnState = { conversationId: string; promptId: string; startedAt: number };
-// 存 <PAL_HOME>/agent/agy-turn/<conversationId>.json（钩子进程写，临时文件 + rename）
+// 存 <HEYA_HOME>/agent/agy-turn/<conversationId>.json（钩子进程写，临时文件 + rename）
 export function translate(raw: AgyRaw, st: AgyTurnState | null, now: number): { events: InternalHookEvent[]; nextState: AgyTurnState | null };
-//   SessionStart          → SessionStart{source:'startup'}；输出 injectSteps systemMessage = 人设（读 <PAL_HOME>/agent/persona-<row>.md）
+//   SessionStart          → SessionStart{source:'startup'}；输出 injectSteps systemMessage = 人设（读 <HEYA_HOME>/agent/persona-<row>.md）
 //   PreInvocation n==0    → UserPromptSubmit{prompt:lastUserInput, prompt_id:`${conversationId}:${initialNumSteps}`}，记状态
 //   PreInvocation n>0、PostInvocation、PostToolUse → 不产生事件
 //   Stop NO_TOOL_CALL     → Stop{prompt_id, last_assistant_message: 记录文件里 step_index ≥ initialNumSteps 的最后一个 PLANNER_RESPONSE}
@@ -200,7 +200,7 @@ export function bucketsFor(model: string): string[];              // gemini-* �
 
 - `agent_sessions.kind` 新值 `agy`；`sessionId` = conversationId；`transcriptPath` 取钩子给的路径。不加列。
 - 新表 `agy_quota(account TEXT, bucket TEXT, window TEXT, remaining REAL, reset_at INTEGER, fetched_at INTEGER, PRIMARY KEY(account, bucket))`，覆盖写。读的时机：agy 会话一轮出额度故障后立刻读；App 打开 Agent 页时最多 10 分钟一次。同时刷新只会覆盖成较新的一份。
-- 轮次状态文件 `<PAL_HOME>/agent/agy-turn/<conversationId>.json`：丢了 Stop 退化成「无 ID 的 Stop」，走现有看守的 uncertain 逻辑；30 天未动的清理。
+- 轮次状态文件 `<HEYA_HOME>/agent/agy-turn/<conversationId>.json`：丢了 Stop 退化成「无 ID 的 Stop」，走现有看守的 uncertain 逻辑；30 天未动的清理。
 - 全局 `~/.gemini/config/hooks.json` 只写 `heya` 组，`~/.gemini/config/heya-hook.sh` 是 shim。
 
 ## 配置和部署
@@ -222,7 +222,7 @@ export function bucketsFor(model: string): string[];              // gemini-* �
 
 - 不走 ACP、不走 `-p` stream-json：所有主会话都在 hc 终端里，老板能 attach 看、Esc 打断、hc 有状态识别；换协议等于再造会话、送达、打断、审批一套，和 native-api 一样大。交互 TUI + 钩子已实测全链路可用。ACP 留给以后「朋友版无终端」。
 - 钩子翻译成 Claude 方言：守卫、审批卡、送达只认一种形状，安全底线只在一处；没登记的工具名带 `agy:` 前缀落到「未登记工具」规则，不会被当成 Bash 漏掉，也不静默放行写操作。
-- 全局 hooks.json 而不是工作区 `.agents/hooks.json`：工作区文件会出现在 git status、每个 worktree 都要写、同目录两个会话互相覆盖；全局一次写好，没有 `PAL_HOOK_BIN` 时 shim 直接回 `{}`（同 herdr 做法）。
+- 全局 hooks.json 而不是工作区 `.agents/hooks.json`：工作区文件会出现在 git status、每个 worktree 都要写、同目录两个会话互相覆盖；全局一次写好，没有 `HEYA_HOOK_BIN` 时 shim 直接回 `{}`（同 herdr 做法）。
 - 同时写：只有 Heya 写 heya 组，锁 + rename + 写后复核；两个 daemon（不会同时有）或 daemon 与 doctor 同时写，第二个发现内容一致就不写。
 - 崩溃：`ensureHeyaHooks` 幂等；会话行有 sessionId 就 `--conversation` 续；正在等审批时 daemon 崩了，钩子超时回 deny，模型看到理由，重启后不重放。
 - 人设走 SessionStart 的 `injectSteps.systemMessage`：留在会话里、续会话不丢、不混进老板的原话；agy 读不读工作区 AGENTS.md/GEMINI.md 待核实，照写作兜底。
@@ -231,8 +231,8 @@ export function bucketsFor(model: string): string[];              // gemini-* �
 
 ## 后台实现记录
 
-- `prepare` 接受可选 `palHookBin` 与 `ttlSec`。发行包的程序位置与 PAL_HOME 分开，PreToolUse 配置须覆盖 daemon 的审批期限。启动环境另传 `PAL_HOOK_FLAGS`，沿用锁定、托管和分流守卫。
+- `prepare` 接受可选 `heyaHookBin` 与 `ttlSec`。发行包的程序位置与 HEYA_HOME 分开，PreToolUse 配置须覆盖 daemon 的审批期限。启动环境另传 `HEYA_HOOK_FLAGS`，沿用锁定、托管和分流守卫。
 - 续接没有 SessionStart，首条 PreInvocation 的内部 UserPromptSubmit 也确认本次启动。USER_CANCELED 沿用 ingest 的打断结算，ERROR 和 MAX_* 沿用 StopFailure。
 - 未登记工具的 App 卡片详情亦需原始工具名，复用现有脱敏和参数摘要。
-- 现有 SSH 托管的 Python shim 只转发旧事件，远端钩子安装、转录镜像和审批回传尚待接线。托管启动拒绝 agy。本机以及另一台独立运行 pal daemon 的机器共用本地启动路径。
+- 现有 SSH 托管的 Python shim 只转发旧事件，远端钩子安装、转录镜像和审批回传尚待接线。托管启动拒绝 agy。本机以及另一台独立运行 heya daemon 的机器共用本地启动路径。
 - 官方安装方式未核实。doctor 用普通交互启动验证 CLI，保留原生权限模式。

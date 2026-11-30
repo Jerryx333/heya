@@ -4,7 +4,7 @@ import { windowsNodeArgv } from '../platform/windows.ts';
 import { PROVIDER_ID } from './file-keys.ts';
 
 // 钥匙串命令纯函数；配置与旧 key 入口不加载 setup 或数据库。
-export const serviceName = () => process.env.PAL_KEYCHAIN_SERVICE || 'Heya API key';
+export const serviceName = () => process.env.HEYA_KEYCHAIN_SERVICE || 'Heya API key';
 export function validate(value: string): void {
   if (!value || /["\\\r\n\0]/.test(value)) throw new Error('钥匙串参数不合法');
 }

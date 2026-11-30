@@ -13,7 +13,7 @@ import { maskKey } from '../src/providers/http.ts';
 const key = `sk-fake-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
 
 function configWith(t: { after: (fn: () => void) => void }, providers: unknown): string {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-providers-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-providers-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(join(dir, 'providers.json'), JSON.stringify({ providers }));
   return dir;
@@ -47,18 +47,18 @@ test('providers: keys are masked, agents are inferred, no clear key is returned'
 });
 
 test('providers: a missing file is an empty list and no key', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-providers-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-providers-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.deepEqual(readProviders(dir), []);
   assert.equal(providerKey(dir, 'anything'), undefined);
 });
 
 test('providers: unreadable JSON or a missing providers array is a data error', t => {
-  const bad = mkdtempSync(join(tmpdir(), 'pal-providers-'));
+  const bad = mkdtempSync(join(tmpdir(), 'heya-providers-'));
   t.after(() => rmSync(bad, { recursive: true, force: true }));
   writeFileSync(join(bad, 'providers.json'), '{not json');
   assert.throws(() => readProviders(bad), MagpieDataError);
-  const noList = mkdtempSync(join(tmpdir(), 'pal-providers-'));
+  const noList = mkdtempSync(join(tmpdir(), 'heya-providers-'));
   t.after(() => rmSync(noList, { recursive: true, force: true }));
   writeFileSync(join(noList, 'providers.json'), '{"other":[]}');
   assert.throws(() => readProviders(noList), MagpieDataError);

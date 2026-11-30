@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 // entry is English's start: free practice at a level — carry on

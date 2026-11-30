@@ -9,9 +9,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestComposerBarShot saves a task page's composer bar, light and dark, for
@@ -38,12 +38,12 @@ func TestComposerBarShot(t *testing.T) {
 func composerBarView(t *testing.T, undo bool) func(*ui.Context) {
 	t.Helper()
 	seat, model, effort := "claude-work", "claude-opus-5-5", "medium"
-	task := palapi.Task{ID: 1328, Title: "检查UI是否已完成", Status: "idle", DisplayState: "done", Dir: "tasks", Cwd: "/Users/demo/.pal/agent/tasks", Seat: &seat, Model: &model, Effort: &effort, CreatedAt: at(-30), ReportedAt: at(-2)}
+	task := heyaapi.Task{ID: 1328, Title: "检查UI是否已完成", Status: "idle", DisplayState: "done", Dir: "tasks", Cwd: "/Users/demo/.heya/agent/tasks", Seat: &seat, Model: &model, Effort: &effort, CreatedAt: at(-30), ReportedAt: at(-2)}
 	listTask := task
 	listTask.Dir = ""
-	api := &testAPI{tasks: []palapi.Task{listTask}, task: palapi.TaskDetail{Task: task, Undo: palapi.TaskUndo{Supported: undo, Reason: "not-claude"},
-		Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-2), Text: "Mac 这边的界面基本做完了。"}}},
-		seats: palapi.SeatsResponse{Seats: []palapi.Seat{{Name: seat, Label: "干活", Adapter: "claude", CanLead: true}}}}
+	api := &testAPI{tasks: []heyaapi.Task{listTask}, task: heyaapi.TaskDetail{Task: task, Undo: heyaapi.TaskUndo{Supported: undo, Reason: "not-claude"},
+		Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-2), Text: "Mac 这边的界面基本做完了。"}}},
+		seats: heyaapi.SeatsResponse{Seats: []heyaapi.Seat{{Name: seat, Label: "干活", Adapter: "claude", CanLead: true}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSeats(h.a.context())
@@ -88,7 +88,7 @@ func TestTaskComposerBarFitsNarrowWindow(t *testing.T) {
 		t.Errorf("disabled Undo should explain why: %+v", undo)
 	}
 	dir, ok := tt.AccessByRole(ui.RoleButton, "tasks")
-	if !ok || !strings.Contains(dir.Description, "/Users/demo/.pal/agent/tasks") {
+	if !ok || !strings.Contains(dir.Description, "/Users/demo/.heya/agent/tasks") {
 		t.Errorf("directory tooltip should include its full path: %+v", dir)
 	}
 	for _, label := range []string{"撤销", "tasks", "Opus 5.5 · 中", "继续", "中文回答", "怎么样了", "按建议做"} {

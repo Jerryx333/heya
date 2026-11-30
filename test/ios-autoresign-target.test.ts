@@ -7,9 +7,9 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
 test('新目标触发安装，新连上的手机下一轮自动补装', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-ios-target-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-ios-target-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const bin = join(dir, 'bin'), repo = join(dir, 'pal-ios-main'), app = join(repo, 'apps/ios'), state = join(dir, 'state');
+  const bin = join(dir, 'bin'), repo = join(dir, 'heya-ios-main'), app = join(repo, 'apps/ios'), state = join(dir, 'state');
   for (const path of [bin, app, state]) mkdirSync(path, { recursive: true });
   const old = 'a'.repeat(40), next = 'b'.repeat(40);
   const key = (device: string) => createHash('sha256').update(device).digest('hex').slice(0, 16);
@@ -20,21 +20,21 @@ test('新目标触发安装，新连上的手机下一轮自动补装', t => {
       'rev-parse --show-toplevel') echo "$FIXTURE_REPO";;
       'rev-parse --absolute-git-dir') echo "$FIXTURE_REPO/.git";;
       'rev-parse HEAD') cat "$FIXTURE_REPO/HEAD";;
-      'status --porcelain --untracked-files=normal') if [ -f "$PAL_IOS_STATE/dirty" ]; then echo ' M Content.swift'; fi;;
-      'fetch -q origin') test ! -f "$PAL_IOS_STATE/fetch-error";;
+      'status --porcelain --untracked-files=normal') if [ -f "$HEYA_IOS_STATE/dirty" ]; then echo ' M Content.swift'; fi;;
+      'fetch -q origin') test ! -f "$HEYA_IOS_STATE/fetch-error";;
       'checkout -q --detach '*) printf '%s\\n' "$4" > "$FIXTURE_REPO/HEAD";;
       *) exit 99;;
     esac
   `);
   fake('xcrun', `case "$*" in
-    *'lockState --device offline'*) [ -e "$PAL_IOS_STATE/online" ];;
-    *'device install app --device '*) printf '%s\\n' "$6" >> "$PAL_IOS_STATE/calls";;
+    *'lockState --device offline'*) [ -e "$HEYA_IOS_STATE/online" ];;
+    *'device install app --device '*) printf '%s\\n' "$6" >> "$HEYA_IOS_STATE/calls";;
     *) :;;
   esac`);
-  fake('osascript', 'printf "%s\n" "$2" >> "$PAL_IOS_STATE/notifications"\n');
+  fake('osascript', 'printf "%s\n" "$2" >> "$HEYA_IOS_STATE/notifications"\n');
   fake('xcodegen', 'exit 0\n');
   fake('xcodebuild', `while [ "$1" != -derivedDataPath ]; do shift; done
-    path="$2/Build/Products/Debug-iphoneos/Pal.app"; mkdir -p "$path"; : > "$path/embedded.mobileprovision"
+    path="$2/Build/Products/Debug-iphoneos/Heya.app"; mkdir -p "$path"; : > "$path/embedded.mobileprovision"
   `);
   fake('security', `cat <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -50,9 +50,9 @@ PLIST
   writeFileSync(join(state, 'target'), next + '\n');
   const alias = join(dir, 'alias');
   symlinkSync(repo, alias, 'dir');
-  const env = { ...process.env, HOME: dir, PATH: `${bin}:${process.env.PATH}`, FIXTURE_REPO: realpathSync(repo), PAL_IOS_STATE: state,
-    PAL_IOS_APP_DIR: join(alias, 'apps/ios'), PAL_IOS_CONFIG: join(dir, 'missing'), PAL_IOS_DEVICES: 'online offline',
-    PAL_IOS_TEAM_ID: 'TESTTEAM', PAL_IOS_BUNDLE_PREFIX: 'invalid.example', PAL_IOS_NOTIFY_BELOW_HOURS: '0' };
+  const env = { ...process.env, HOME: dir, PATH: `${bin}:${process.env.PATH}`, FIXTURE_REPO: realpathSync(repo), HEYA_IOS_STATE: state,
+    HEYA_IOS_APP_DIR: join(alias, 'apps/ios'), HEYA_IOS_CONFIG: join(dir, 'missing'), HEYA_IOS_DEVICES: 'online offline',
+    HEYA_IOS_TEAM_ID: 'TESTTEAM', HEYA_IOS_BUNDLE_PREFIX: 'invalid.example', HEYA_IOS_NOTIFY_BELOW_HOURS: '0' };
   const run = () => {
     const result = spawnSync('/bin/bash', [resolve('apps/ios/scripts/autoresign.sh')], { env, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr + (existsSync(join(state, 'autoresign.log')) ? readFileSync(join(state, 'autoresign.log'), 'utf8') : ''));
@@ -105,7 +105,7 @@ PLIST
 });
 
 test('签名失败、构建失败和安装失败分别记进每台手机的结果', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-ios-result-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-ios-result-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, 'bin'), app = join(dir, 'app'), state = join(dir, 'state');
   for (const path of [bin, app, state]) mkdirSync(path, { recursive: true });
@@ -114,23 +114,23 @@ test('签名失败、构建失败和安装失败分别记进每台手机的结�
   fake('git', 'exit 1\n');
   fake('osascript', 'exit 0\n');
   fake('xcodegen', 'exit 0\n');
-  fake('xcrun', 'case "$*" in --find*) test ! -f "$PAL_IOS_STATE/no-xcode";; *"device install app"*) test ! -f "$PAL_IOS_STATE/locked";; esac\n');
-  fake('xcodebuild', `case "$(cat "$PAL_IOS_STATE/mode")" in
+  fake('xcrun', 'case "$*" in --find*) test ! -f "$HEYA_IOS_STATE/no-xcode";; *"device install app"*) test ! -f "$HEYA_IOS_STATE/locked";; esac\n');
+  fake('xcodebuild', `case "$(cat "$HEYA_IOS_STATE/mode")" in
     signing) echo "error: errSecInternalComponent"; exit 65;;
-    build) echo "CodeSign /tmp/PalShare.appex"; echo "error: cannot find type 'Certificate' in scope"; exit 65;;
+    build) echo "CodeSign /tmp/HeyaShare.appex"; echo "error: cannot find type 'Certificate' in scope"; exit 65;;
     swift) echo "error: cannot find 'codesign' in scope"; exit 65;;
     profiles) echo "error: No profiles for 'invalid.example.app' were found: Xcode couldn't find any iOS App Development provisioning profiles"; exit 65;;
   esac
   while [ "$1" != -derivedDataPath ]; do shift; done
-  path="$2/Build/Products/Debug-iphoneos/Pal.app"; mkdir -p "$path"; : > "$path/embedded.mobileprovision"
+  path="$2/Build/Products/Debug-iphoneos/Heya.app"; mkdir -p "$path"; : > "$path/embedded.mobileprovision"
   `);
   fake('security', `cat <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>ExpirationDate</key><date>2099-01-01T00:00:00Z</date></dict></plist>
 PLIST
   `);
-  const env = { ...process.env, HOME: dir, PATH: `${bin}:${process.env.PATH}`, PAL_IOS_STATE: state, PAL_IOS_APP_DIR: app,
-    PAL_IOS_CONFIG: join(dir, 'missing'), PAL_IOS_DEVICES: 'phone', PAL_IOS_TEAM_ID: 'TESTTEAM', PAL_IOS_BUNDLE_PREFIX: 'invalid.example' };
+  const env = { ...process.env, HOME: dir, PATH: `${bin}:${process.env.PATH}`, HEYA_IOS_STATE: state, HEYA_IOS_APP_DIR: app,
+    HEYA_IOS_CONFIG: join(dir, 'missing'), HEYA_IOS_DEVICES: 'phone', HEYA_IOS_TEAM_ID: 'TESTTEAM', HEYA_IOS_BUNDLE_PREFIX: 'invalid.example' };
   const outcome = (mode: string) => {
     writeFileSync(join(state, 'mode'), mode);
     spawnSync('/bin/bash', [resolve('apps/ios/scripts/autoresign.sh'), '--force'], { env, encoding: 'utf8' });
@@ -151,10 +151,10 @@ PLIST
 });
 
 test('版本续签从可写副本构建并传入提交和构建号', { skip: process.platform !== 'darwin' }, t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-ios-release-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-ios-release-'));
   const commit = 'a'.repeat(40), root = join(home, 'releases', commit), state = join(home, 'state'), bin = join(home, 'bin');
   const app = join(root, 'apps/ios'), sounds = join(root, 'apps/mac/internal/features/english/sounds/keys');
-  const live = join(home, 'pal-live'), link = join(home, 'pal-ios-main');
+  const live = join(home, 'heya-live'), link = join(home, 'heya-ios-main');
   t.after(() => {
     execFileSync('chflags', ['-R', 'nouchg', home]);
     execFileSync('chmod', ['-R', 'u+w', home]);
@@ -162,7 +162,7 @@ test('版本续签从可写副本构建并传入提交和构建号', { skip: pro
   });
   for (const dir of [app, sounds, bin, state]) mkdirSync(dir, { recursive: true });
   symlinkSync(root, link);
-  writeFileSync(join(root, '.pal-release.json'), JSON.stringify({
+  writeFileSync(join(root, '.heya-release.json'), JSON.stringify({
     version: 1, commit, createdAt: new Date().toISOString(), node: process.version, files: 0,
     digest: 'sha256:' + 'a'.repeat(64), liveLink: live,
   }));
@@ -177,20 +177,20 @@ test('版本续签从可写副本构建并传入提交和构建号', { skip: pro
   fake('xcodegen', 'pwd > "$HOME/build-cwd"; touch generated');
   fake('xcodebuild', `printf '%s\\n' "$@" > "$HOME/build-args"
     while [ "$1" != -derivedDataPath ]; do shift; done
-    path="$2/Build/Products/Debug-iphoneos/Pal.app"; mkdir -p "$path"; : > "$path/embedded.mobileprovision"`);
+    path="$2/Build/Products/Debug-iphoneos/Heya.app"; mkdir -p "$path"; : > "$path/embedded.mobileprovision"`);
   fake('security', `cat <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>ExpirationDate</key><date>2099-01-01T00:00:00Z</date></dict></plist>
 PLIST`);
   fake('osascript', ':');
   const result = spawnSync('/bin/bash', [resolve('apps/ios/scripts/autoresign.sh'), '--force'], { encoding: 'utf8',
-    env: { ...process.env, HOME: home, PAL_HOME: join(home, '.pal'), PATH: `${bin}:${process.env.PATH}`,
-      PAL_RELEASES_ROOT: join(home, 'releases'), PAL_LIVE: live, PAL_IOS_LINK: link,
-      PAL_IOS_STATE: state, PAL_IOS_APP_DIR: join(link, 'apps/ios'), PAL_IOS_CONFIG: join(home, 'missing'),
-      PAL_IOS_TEAM_ID: 'TESTTEAM', PAL_IOS_DEVICES: 'fixture', PAL_IOS_BUNDLE_PREFIX: 'invalid.example' } });
+    env: { ...process.env, HOME: home, HEYA_HOME: join(home, '.heya'), PATH: `${bin}:${process.env.PATH}`,
+      HEYA_RELEASES_ROOT: join(home, 'releases'), HEYA_LIVE: live, HEYA_IOS_LINK: link,
+      HEYA_IOS_STATE: state, HEYA_IOS_APP_DIR: join(link, 'apps/ios'), HEYA_IOS_CONFIG: join(home, 'missing'),
+      HEYA_IOS_TEAM_ID: 'TESTTEAM', HEYA_IOS_DEVICES: 'fixture', HEYA_IOS_BUNDLE_PREFIX: 'invalid.example' } });
   assert.equal(result.status, 0, result.stderr + readFileSync(join(state, 'autoresign.log'), 'utf8'));
   assert.equal(realpathSync(readFileSync(join(home, 'build-cwd'), 'utf8').trim()), join(realpathSync(home), 'state/build', commit, 'apps/ios'));
-  assert.match(readFileSync(join(home, 'build-args'), 'utf8'), new RegExp('CURRENT_PROJECT_VERSION=42\\nPAL_BUILD_COMMIT=' + commit));
+  assert.match(readFileSync(join(home, 'build-args'), 'utf8'), new RegExp('CURRENT_PROJECT_VERSION=42\\nHEYA_BUILD_COMMIT=' + commit));
   assert.equal(existsSync(join(app, 'generated')), false);
   assert.equal(existsSync(join(home, 'git-called')), false);
 });

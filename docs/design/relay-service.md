@@ -1,10 +1,10 @@
-# 常驻中转进程（ai.pal.relay， 大改，、）
+# 常驻中转进程（ai.heya.relay， 大改，、）
 
 **状态：已实现，待评审、实测、用户确认后上线。**和骨架的出入：daemon 一侧的名单收件放在 `src/cloud/roster-inbox.ts`（要加载数据库，不能和常驻进程共用的 `relay/roster-file.ts` 放一起）；常驻进程不另记 `sessions`；已连上但没回响应头的上限取 200 秒（核实过：`/api/ai/once` 最长等模型 180 秒）；朋友版引擎是字节码，没有源码可算指纹，打包时写 `relay-code.json`。这是两份设计比完后合成的结果：设计方 A 是 Claude，设计方 B 是 Codex，评委是 DeepSeek。以 A 为底子，补进 B 的五处做法。用户确认后才照着写。
 
 ## 目标与验收
 
-pal daemon 重启时，Heya 手机经中转的连接不断。验收照：
+heya daemon 重启时，Heya 手机经中转的连接不断。验收照：
 
 1. 重启时中转不记这台主机掉线，手机会话不断，详情 1.5 秒内读回，页面不出提示。
 2. 后台起不来时，请求有期限地报错；后台起来后自动恢复。
@@ -14,30 +14,30 @@ pal daemon 重启时，Heya 手机经中转的连接不断。验收照：
 
 ## 一句话
 
-连中转这件事（WebSocket、手机会话、端到端密钥、隧道转发）整个搬进常驻进程 `pal relay`。这个进程不碰数据库，验签和吊销照旧在 daemon 的 HTTP 里做。
+连中转这件事（WebSocket、手机会话、端到端密钥、隧道转发）整个搬进常驻进程 `heya relay`。这个进程不碰数据库，验签和吊销照旧在 daemon 的 HTTP 里做。
 
 谁连中转只看一把锁 `relay.lock`：
 
 - 常驻进程在跑，就由它连。
-- 常驻进程没装或没在跑，daemon 拿到锁自己连。这是退路，代码和现在一样，测试和手动跑 `pal daemon` 都靠它。
+- 常驻进程没装或没在跑，daemon 拿到锁自己连。这是退路，代码和现在一样，测试和手动跑 `heya daemon` 都靠它。
 
 名单的交接方式：持锁的一方把每个节点的全量名单写进 `cloud-roster.json`，daemon 读这个文件、用现有的 `applyRoster` 写进库。
 
 ## 用法
 
 ```ts
-// launchd：ai.pal.relay → node <checkout>/src/cli.ts relay（KeepAlive SuccessfulExit=false）
+// launchd：ai.heya.relay → node <checkout>/src/cli.ts relay（KeepAlive SuccessfulExit=false）
 } else if (args.length === 1 && args[0] === 'relay') {
-  await (await import('./relay/service.ts')).runRelayService(palHome());   // 让位给备用机时返回 → 退出 0
+  await (await import('./relay/service.ts')).runRelayService(heyaHome());   // 让位给备用机时返回 → 退出 0
 }
 
 // daemon 启动（cli daemon 分支 → daemon()）
 const owner = takeRelay(home);                    // 拿到 = 常驻进程不在，daemon 自己连（退路）；拿不到 = 什么都不连
 const inbox = new RosterInbox({ home, store, log }); inbox.start();  // 两种情况都读名单文件写库；监听前先读一次
-ensureRelayService(home, launchd, now);           // 只在 daemon 是 launchd 的 ai.pal.daemon 时：plist 不在就装；代码指纹变了就 kickstart -k ai.pal.relay
+ensureRelayService(home, launchd, now);           // 只在 daemon 是 launchd 的 ai.heya.daemon 时：plist 不在就装；代码指纹变了就 kickstart -k ai.heya.relay
 ```
 
-`pal daemon restart --if-idle` 只重启 ai.pal.daemon。在那一两秒里：
+`heya daemon restart --if-idle` 只重启 ai.heya.daemon。在那一两秒里：
 
 - 常驻进程照旧在线，手机会话和密钥都在。
 - 隧道来的请求遇到 ECONNREFUSED，每 100ms 重发一次，最多重发 15 秒，新 daemon 一监听就接上。
@@ -56,7 +56,7 @@ export function takeRelay(home: string): RelayOwner | undefined { throw new Erro
 /** 常驻进程用：拿不到就每 500ms 再试（daemon 在走退路时，等它下次重启让出来）。 */
 export function waitForRelay(home: string, signal: AbortSignal): Promise<RelayOwner> { throw new Error('not implemented'); }
 
-// $PAL_HOME/relay-service.json：常驻进程写（0600，原子写），daemon 和 pal status 读；只做诊断，不当锁用
+// $HEYA_HOME/relay-service.json：常驻进程写（0600，原子写），daemon 和 heya status 读；只做诊断，不当锁用
 export type RelayServiceState = {
   pid: number; startedAt: number; code: string;
   links: { node: string; state: 'connecting' | 'ready' | 'down' | 'yielded'; notBefore: number }[];
@@ -82,7 +82,7 @@ export class RelayLinks {
 }
 
 // src/relay/roster-file.ts —— 名单交接
-// $PAL_HOME/cloud-roster.json：{ v: 1, device: string, nodes: { [node]: { seq: number; at: number; devices: RosterEntry[] } } }
+// $HEYA_HOME/cloud-roster.json：{ v: 1, device: string, nodes: { [node]: { seq: number; at: number; devices: RosterEntry[] } } }
 /** 先写临时文件再 rename。只有持锁的一方写；device 换了（重新入网）就整份重写。 */
 export function writeRoster(home: string, device: string, node: string, devices: RosterEntry[], now: number): void { throw new Error('not implemented'); }
 /** daemon 里运行：看到某节点的 seq 变新，并且 device 等于当前 cloud.json 的设备，就调 applyRoster。
@@ -108,7 +108,7 @@ export function markRevokedIfSame(path: string, device: string): boolean { throw
 /** 不变量：
  *  - 启动时把全部模块一次加载完，之后不再 dynamic import。朋友版更新会整包替换 App，
  *    运行中途再加载会拿到新文件。
- *  - 不打开 pal.db，不读模型配置；config 只取 app 那一段，其余配置写错也不影响连中转。 */
+ *  - 不打开 heya.db，不读模型配置；config 只取 app 那一段，其余配置写错也不影响连中转。 */
 export async function runRelayService(home: string, deps?: { webSocket?: WebSocketFactory; now?: () => number; ssh?: Spawn }): Promise<void> {
   // 1. yieldToStandby(home) 为真 → return（退出 0，launchd 不再拉起）
   // 2. owner = await waitForRelay(home)
@@ -130,7 +130,7 @@ export function ensureRelayService(home: string, launchd: Launchd, now: number):
 
 | 模块 | 管什么 | 谁调 |
 | --- | --- | --- |
-| `src/relay/service.ts` | 常驻进程：让位、拿锁、起连接、写状态、被顶掉时复查 | `pal relay` |
+| `src/relay/service.ts` | 常驻进程：让位、拿锁、起连接、写状态、被顶掉时复查 | `heya relay` |
 | `src/relay/links.ts` | v1 和云账号各节点的连接，cloud.json 变了就重连，整组让位 | service；daemon 的退路 |
 | `src/relay/owner.ts` | relay.lock、状态文件、代码指纹和闭包 | service、daemon、status、边界检查 |
 | `src/relay/roster-file.ts` | 名单文件的写（持锁一方）和读后写库（daemon） | links 的回调；daemon |
@@ -167,8 +167,8 @@ export function ensureRelayService(home: string, launchd: Launchd, now: number):
 ## 部署
 
 - **launchd**：
-  - 常驻进程的 Label 是 ai.pal.relay，参数为 `node <checkout>/src/cli.ts relay`；
-  - 日志写到 `$PAL_HOME/logs/relay.{out,err}.log`，只记事件、节点、耗时和计数，不记请求头、正文、签名和密钥。
+  - 常驻进程的 Label 是 ai.heya.relay，参数为 `node <checkout>/src/cli.ts relay`；
+  - 日志写到 `$HEYA_HOME/logs/relay.{out,err}.log`，只记事件、节点、耗时和计数，不记请求头、正文、签名和密钥。
 - **升级**：
   - daemon 每次启动都比一次 `relayCode().code` 和状态文件里的 code，不一样就 kickstart 常驻进程，那一次手机会断一下。
   - 只改了 daemon 的代码时，指纹不变，常驻进程不动。
@@ -178,11 +178,11 @@ export function ensureRelayService(home: string, launchd: Launchd, now: number):
 - **冷备**：
   - 常驻进程启动前照 standby.json 先查一次。
   - 私有仓库的 standby.sh（实现后核对过：命令只有 sync、secrets、takeover、handback、handover，主机这边的接回是 takeover 里的 reclaim）：
-    - 主机交出（handover）时连 ai.pal.relay 一起停；
-    - 交出失败退回、接回（reclaim）、交还（handback）都是重新起 ai.pal.daemon，daemon 起来后发现常驻进程没在跑就启动它；
-    - 同步和 `pal migrate export` 都不带 relay.lock、relay-service.json、daemon-stopped-at。
-  - 主机的 standby.json 的 stop 列表加上 ai.pal.relay，daemon 让位时它跟着停。
-  - 备用机上跑的是 ai.pal.standby-daemon，不装常驻进程，由 daemon 自己连中转，所以没有 ai.pal.standby-relay。
+    - 主机交出（handover）时连 ai.heya.relay 一起停；
+    - 交出失败退回、接回（reclaim）、交还（handback）都是重新起 ai.heya.daemon，daemon 起来后发现常驻进程没在跑就启动它；
+    - 同步和 `heya migrate export` 都不带 relay.lock、relay-service.json、daemon-stopped-at。
+  - 主机的 standby.json 的 stop 列表加上 ai.heya.relay，daemon 让位时它跟着停。
+  - 备用机上跑的是 ai.heya.standby-daemon，不装常驻进程，由 daemon 自己连中转，所以没有 ai.heya.standby-relay。
   - 常驻进程自己让位时不卸载自己（卸载自己会卡住，直到被 launchd 强制杀掉），直接退出 0，launchd 就不会再拉起它。
 - **上线**：第一次上线时手机会断一次（连接从 daemon 交给常驻进程），这是计划内的，不算回归。
 
@@ -210,6 +210,6 @@ export function ensureRelayService(home: string, launchd: Launchd, now: number):
 
 ## daemon 的中转专用口
 
-macOS/Linux 上，relay 服务和云账号连接器优先用 `$PAL_HOME/run/app-relay.sock`，两条转发路径都发 `x-forwarded-for: heya-relay`。daemon 持有实例锁后才清理残留套接字并开启专用口。新建 `run` 目录权限为 0700；已存在且归当前用户的目录收紧为 0700，不归当前用户的不开口。开口前清掉崩溃残留的 `.r*` 暂存目录。套接字权限为 0600，关停只清理仍与创建时同一 inode 的套接字。TCP 主口和专用口共用连接上限、HTTP 处理和关停流程。
+macOS/Linux 上，relay 服务和云账号连接器优先用 `$HEYA_HOME/run/app-relay.sock`，两条转发路径都发 `x-forwarded-for: heya-relay`。daemon 持有实例锁后才清理残留套接字并开启专用口。新建 `run` 目录权限为 0700；已存在且归当前用户的目录收紧为 0700，不归当前用户的不开口。开口前清掉崩溃残留的 `.r*` 暂存目录。套接字权限为 0600，关停只清理仍与创建时同一 inode 的套接字。TCP 主口和专用口共用连接上限、HTTP 处理和关停流程。
 
 只在专用口还未建连时回退 TCP（任何建连错误都算，如 `ENOENT`、`ECONNREFUSED`、`EACCES`：没连上就说明请求没送出）；之前某次尝试迟到的错误不再触发重发。TCP 拒绝建连时按原 100 毫秒节奏重试，下一次重新尝试专用口，整个过程沿用从请求到达起算的单调时钟预算。建连后的错误、超时和 HTTP 响应均按原语义处理。目录检查失败、路径过长或无法开专用口时 daemon 继续服务 TCP，日志记录原因。Windows 继续走 TCP。

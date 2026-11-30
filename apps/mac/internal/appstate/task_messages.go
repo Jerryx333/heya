@@ -6,23 +6,23 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // BeginTaskReply checks the owner's words to a running or idle task, answering
 // one report by its Ref, or only quote, the part of it the owner
 // selected; an empty reply answers none. It keeps them as on their way
 // at once, under a clientId kept for a retry so the task takes them at most
-// once, and lets the box let go of them before pal answers (「先发送
+// once, and lets the box let go of them before heya answers (「先发送
 // 成功，然后 loading」); DeliverTaskMessage sends them.
 func (s *State) BeginTaskReply(taskID int64, text, reply, quote, source string, attachments ...string) (string, error) {
 	if err := s.CheckMessage(text, attachments); err != nil {
 		return "", err
 	}
-	clientID, err := palapi.NewClientID()
+	clientID, err := heyaapi.NewClientID()
 	if err != nil {
 		return "", err
 	}
@@ -123,7 +123,7 @@ func (m taskMessage) view() TaskMessage {
 }
 
 // TaskMessage is the owner's words to a task between its box and its page:
-// on their way, taken by pal, or failed with why.
+// on their way, taken by heya, or failed with why.
 type TaskMessage struct {
 	ClientID    string
 	Text        string

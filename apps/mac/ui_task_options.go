@@ -2,10 +2,10 @@ package main
 
 import (
 	"net/url"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,9 +50,9 @@ func (a *App) refreshTaskOptions(c *ui.Context) {
 	c.After(15 * time.Second)
 }
 
-// No models (no model directory: palapi turns its 404 into that) brings back the old seat menu.
+// No models (no model directory: heyaapi turns its 404 into that) brings back the old seat menu.
 // Any other failure is passing (offline, a timeout): the last table stays, so the menus do not flip back and forth.
-func (a *App) applyTaskOptions(options palapi.TaskOptions, err error) {
+func (a *App) applyTaskOptions(options heyaapi.TaskOptions, err error) {
 	switch {
 	case err != nil:
 	case len(options.Models) > 0:
@@ -100,7 +100,7 @@ func (a *App) exactPick(snapshot appstate.Snapshot) (string, string) {
 	}
 	return "", ""
 }
-func taskCellNote(cell palapi.TaskCell) string {
+func taskCellNote(cell heyaapi.TaskCell) string {
 	if cell.State == "metered-consent" {
 		return locales.AisMetered()
 	}
@@ -117,9 +117,9 @@ func taskCellNote(cell palapi.TaskCell) string {
 }
 
 // autoMetered: on Auto, a cell no computer runs but some runs metered.
-func (a *App) autoMetered(choice, effort string) (palapi.TaskOptionComputer, bool) {
+func (a *App) autoMetered(choice, effort string) (heyaapi.TaskOptionComputer, bool) {
 	if a.taskComputer() != "" || a.taskOptions.Cell(choice, effort, "").State == "ready" {
-		return palapi.TaskOptionComputer{}, false
+		return heyaapi.TaskOptionComputer{}, false
 	}
 	return a.taskOptions.MeteredHost(choice, effort)
 }
@@ -132,7 +132,7 @@ func (a *App) autoMetered(choice, effort string) (palapi.TaskOptionComputer, boo
 func (a *App) exactChoices() []pickChoice {
 	var choices []pickChoice
 	for _, m := range a.taskOptions.Models {
-		var first palapi.TaskCell
+		var first heyaapi.TaskCell
 		any := false
 		for _, e := range m.Efforts {
 			cell := a.taskOptions.Cell(m.Choice, deref(e), a.taskComputer())
@@ -175,9 +175,9 @@ func (a *App) exactChoices() []pickChoice {
 
 // exactVia is the line under a New task model row: the Agent · 供应商 it runs on here, each with how
 // it bills, in the order Auto takes them, the first said 先用 when there are more (docs/app-api.md); past two,
-// how many more. Another computer, or a pal without sources:
+// how many more. Another computer, or a heya without sources:
 // how it bills (exactBilling).
-func (a *App) exactVia(m palapi.TaskOptionModel) string {
+func (a *App) exactVia(m heyaapi.TaskOptionModel) string {
 	if len(m.Sources) == 0 || (a.taskComputer() != "" && a.taskComputer() != "local") {
 		return a.exactBilling(m)
 	}
@@ -200,8 +200,8 @@ func (a *App) exactVia(m palapi.TaskOptionModel) string {
 }
 
 // modelReads says how much a model reads at once (需求屏 10): tokens × 0.75 as 汉字, in 万; 未知 where the
-// table says null  or an older pal leaves the field out.
-func modelReads(m palapi.TaskOptionModel) string {
+// table says null  or an older heya leaves the field out.
+func modelReads(m heyaapi.TaskOptionModel) string {
 	if m.ContextWindow == nil || *m.ContextWindow <= 0 {
 		return locales.ModelPickerReadsUnknown()
 	}
@@ -210,7 +210,7 @@ func modelReads(m palapi.TaskOptionModel) string {
 }
 
 // sourceLabels are every Agent · 供应商 a model runs on here, for the menu's search.
-func sourceLabels(m palapi.TaskOptionModel) string {
+func sourceLabels(m heyaapi.TaskOptionModel) string {
 	var labels []string
 	for _, s := range m.Sources {
 		labels = append(labels, s.Label, accountName(s.Label)) // found as said and as shown
@@ -235,7 +235,7 @@ func (a *App) tableReads(id string) string {
 // exactBilling is how a New task model row bills on the computer picked,
 // each way once ("订阅、按量"); the table has no provider names yet (:
 // one model is one row since, its providers come with).
-func (a *App) exactBilling(m palapi.TaskOptionModel) string {
+func (a *App) exactBilling(m heyaapi.TaskOptionModel) string {
 	var ways []string
 	for _, e := range m.Efforts {
 		cell, way := a.taskOptions.Cell(m.Choice, deref(e), a.taskComputer()), ""
@@ -259,7 +259,7 @@ func (a *App) exactBilling(m palapi.TaskOptionModel) string {
 // taskSelectionTable is New task's model table asked without its draft: a task another computer
 // runs has no attachments or folder here, and its menu must not follow what New task has typed so far.
 type taskSelectionTable struct {
-	options *palapi.TaskOptions
+	options *heyaapi.TaskOptions
 	at      time.Time
 	loading bool
 }
@@ -292,13 +292,13 @@ func (a *App) refreshTaskSelectionOptions(c *ui.Context) {
 
 // selectionChoice is the table's key for a task's model: the server's choiceKey, which says one model however a
 // computer spells it (「GPT-6-Astra」 and 「gpt-6-astra」 are one row).
-func selectionChoice(selection palapi.Selection) string {
+func selectionChoice(selection heyaapi.Selection) string {
 	return selection.Model.NS + "/" + strings.ToLower(selection.Model.ID)
 }
 
 // selectionName says a task's model as people say it: New task's label when the table is here, else the
 // model's own name, and its tier after it. A cross-computer exact task has no seat here.
-func selectionName(selection palapi.Selection, options *palapi.TaskOptions) string {
+func selectionName(selection heyaapi.Selection, options *heyaapi.TaskOptions) string {
 	name := modelName(&selection.Model.ID, selection.Model.ID)
 	if options != nil {
 		for _, model := range options.Models {
@@ -322,7 +322,7 @@ func (a *App) selectionChoices(computer string) []pickChoice {
 	}
 	var choices []pickChoice
 	for _, model := range a.taskSelection.options.Models {
-		var first palapi.TaskCell
+		var first heyaapi.TaskCell
 		any, ready := false, false
 		for _, effort := range model.Efforts {
 			cell := a.taskSelection.options.Cell(model.Choice, deref(effort), computer)
@@ -383,7 +383,7 @@ func (a *App) handedOnlyChoices(c *ui.Context, have []pickChoice) []pickChoice {
 		if seen[strings.ToLower(model.Selection.ID)] || seen[strings.ToLower(model.Label)] {
 			continue
 		}
-		var cell palapi.TaskCell
+		var cell heyaapi.TaskCell
 		for _, c := range options.Cells {
 			if c.Choice == model.Choice && c.Computer == "local" {
 				cell = c
@@ -401,14 +401,14 @@ func (a *App) handedOnlyChoices(c *ui.Context, have []pickChoice) []pickChoice {
 }
 
 // switchable is a cell a running task may move to: ready, or billed by use once the owner says yes.
-func switchable(cell palapi.TaskCell) bool {
+func switchable(cell heyaapi.TaskCell) bool {
 	return cell.State == "ready" || cell.State == "metered-consent"
 }
 
 // taskSelectionChip is a task on another computer that was started exact: the model and tier the
 // owner picked in New task, its menu the same maker → model → tier one, sent with PUT /api/tasks/<id>/seat
 // as a selection. A task of this Mac's keeps the seat menu (taskModelChip).
-func (a *App) taskSelectionChip(c *ui.Context, task palapi.Task) {
+func (a *App) taskSelectionChip(c *ui.Context, task heyaapi.Task) {
 	a.refreshTaskSelectionOptions(c)
 	options := a.taskSelection.options
 	name := selectionName(*task.Selection, options)
@@ -446,7 +446,7 @@ func (a *App) taskSelectionChip(c *ui.Context, task palapi.Task) {
 			if at.account == choice && strings.EqualFold(at.model, model) && at.tier == effort {
 				return
 			}
-			var picked *palapi.TaskOptionModel
+			var picked *heyaapi.TaskOptionModel
 			for i := range options.Models {
 				if options.Models[i].Choice == at.account {
 					picked = &options.Models[i]
@@ -459,7 +459,7 @@ func (a *App) taskSelectionChip(c *ui.Context, task palapi.Task) {
 			if at.tier != "" {
 				tier = &at.tier
 			}
-			selection := palapi.Selection{Model: picked.Selection, Effort: tier}
+			selection := heyaapi.Selection{Model: picked.Selection, Effort: tier}
 			// Only a metered account runs it there: asked first, the yes for this task and this switch only.
 			metered := options.Cell(at.account, at.tier, computer).State == "metered-consent"
 			if !switchable(options.Cell(at.account, at.tier, computer)) {
@@ -579,7 +579,7 @@ func (a *App) exactComputerChip(c *ui.Context, snapshot appstate.Snapshot) {
 }
 
 // Exact payloads contain the model identity, never a locally generated account name.
-func (a *App) exactRequest(snapshot appstate.Snapshot, r *palapi.CreateTaskRequest) palapi.TaskCell {
+func (a *App) exactRequest(snapshot appstate.Snapshot, r *heyaapi.CreateTaskRequest) heyaapi.TaskCell {
 	choice, effort := a.exactPick(snapshot)
 	for _, m := range a.taskOptions.Models {
 		if m.Choice == choice {
@@ -587,7 +587,7 @@ func (a *App) exactRequest(snapshot appstate.Snapshot, r *palapi.CreateTaskReque
 			if effort != "" {
 				tier = &effort
 			}
-			r.Selection = &palapi.Selection{Model: m.Selection, Effort: tier}
+			r.Selection = &heyaapi.Selection{Model: m.Selection, Effort: tier}
 			r.Seat = ""
 			r.Model = ""
 			r.Effort = ""
@@ -617,15 +617,15 @@ func (a *App) submitTask(snapshot appstate.Snapshot, text string, attachments []
 	if (prompt == "" && len(attachments) == 0) || a.taskCreating {
 		return
 	}
-	// No title: pal stands the first line (or attachment) in until the task names itself.
+	// No title: heya stands the first line (or attachment) in until the task names itself.
 	seat := a.taskSeat(snapshot)
-	request := palapi.CreateTaskRequest{Autopilot: a.newAutopilot && !a.lock.on && (a.newComputer == "" || a.newComputer == "local"), Prompt: prompt, Cwd: a.newDir, Seat: seat, Allow: a.taskAllow(snapshot), Attachments: attachments, Computer: a.taskComputer()}
+	request := heyaapi.CreateTaskRequest{Autopilot: a.newAutopilot && !a.lock.on && (a.newComputer == "" || a.newComputer == "local"), Prompt: prompt, Cwd: a.newDir, Seat: seat, Allow: a.taskAllow(snapshot), Attachments: attachments, Computer: a.taskComputer()}
 	// A locked task is locked to its seat's maker; its own model stays that maker's.
 	pick := a.withTaskModel(snapshot, &request)
 	if !a.lockRequest(&request, snapshot) {
 		return
 	}
-	var exactCell palapi.TaskCell
+	var exactCell heyaapi.TaskCell
 	if a.taskOptions != nil {
 		exactCell = a.exactRequest(snapshot, &request)
 		if exactCell.State == "blocked" || request.Computer == "" && exactCell.State != "ready" {

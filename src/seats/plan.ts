@@ -72,7 +72,7 @@ export function planSeats(raw: Record<string, unknown>): SeatPlan | undefined {
 }
 
 // The raw config with its planned seats, for readConfig, once dispatch can run here: then
-// `dispatch` names aiw's seat table and state pal keeps for it (src/seats/runtime.ts). The
+// `dispatch` names aiw's seat table and state heya keeps for it (src/seats/runtime.ts). The
 // main agent moves onto its seat: its model and effort go with it.
 // aiwCommand: runtime/bin/aiw, by its full path: a login shell's profile may rebuild PATH
 // (codex-sol); the guard reads a dispatch by the program's basename.

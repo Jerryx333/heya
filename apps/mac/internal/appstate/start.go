@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // Start reads local credentials before connecting or starting automatic pairing.
@@ -16,7 +16,7 @@ func (s *State) Start(ctx context.Context) {
 
 	credentials, err := s.deps.Store.Load()
 	if err != nil {
-		if errors.Is(err, palapi.ErrNoCredentials) {
+		if errors.Is(err, heyaapi.ErrNoCredentials) {
 			s.setConnection(Unpaired, "")
 			go func() { _ = s.AutoPair(ctx, s.deps.DeviceName()) }()
 		} else {
@@ -47,7 +47,7 @@ func (s *State) Start(ctx context.Context) {
 }
 
 // clientFor builds the API for stored credentials.
-func (s *State) clientFor(credentials palapi.Credentials) (API, error) {
+func (s *State) clientFor(credentials heyaapi.Credentials) (API, error) {
 	signer, err := credentials.Signer()
 	if err != nil {
 		return nil, err
@@ -57,14 +57,14 @@ func (s *State) clientFor(credentials palapi.Credentials) (API, error) {
 		return nil, err
 	}
 	// Through the Heya relay when chosen: the same requests, signed alike.
-	if credentials.Route == palapi.RouteRelay {
-		if client, ok := api.(*palapi.Client); ok {
+	if credentials.Route == heyaapi.RouteRelay {
+		if client, ok := api.(*heyaapi.Client); ok {
 			if credentials.Relay == nil || !credentials.Relay.Valid() {
 				return nil, errors.New(locales.StateRelayMissing())
 			}
 			client.UseTransport(credentials.Relay.Transport())
 		}
-	} else if palapi.LocalSocketSupported() && credentials.Socket != "" {
+	} else if heyaapi.LocalSocketSupported() && credentials.Socket != "" {
 		if err := useLocalSocket(api, credentials.Socket, credentials.Instance); err != nil {
 			return nil, err
 		}
@@ -73,10 +73,10 @@ func (s *State) clientFor(credentials palapi.Credentials) (API, error) {
 }
 
 type relayReader interface {
-	Relay(context.Context) (*palapi.RelayInfo, error)
+	Relay(context.Context) (*heyaapi.RelayInfo, error)
 }
 
-// learnRelay keeps pal's relay details once connected, so a device paired
+// learnRelay keeps heya's relay details once connected, so a device paired
 // before the relay can switch to it without pairing again.
 func (s *State) learnRelay(ctx context.Context, api API) {
 	reader, ok := api.(relayReader)
@@ -106,10 +106,10 @@ func (s *State) learnRelay(ctx context.Context, api API) {
 }
 
 // noteRoute copies what the snapshot shows of the stored route.
-func (s *State) noteRoute(credentials palapi.Credentials) {
+func (s *State) noteRoute(credentials heyaapi.Credentials) {
 	known := credentials.Relay != nil && credentials.Relay.Valid()
 	s.mu.Lock()
-	s.relayKnown, s.viaRelay = known, known && credentials.Route == palapi.RouteRelay
+	s.relayKnown, s.viaRelay = known, known && credentials.Route == heyaapi.RouteRelay
 	s.mu.Unlock()
 	s.changed()
 }
@@ -122,7 +122,7 @@ func (s *State) SetRoute(route string) error {
 		s.mu.Unlock()
 		return err
 	}
-	if route == palapi.RouteRelay && (credentials.Relay == nil || !credentials.Relay.Valid()) {
+	if route == heyaapi.RouteRelay && (credentials.Relay == nil || !credentials.Relay.Valid()) {
 		s.mu.Unlock()
 		return errors.New(locales.StateRelayMissing())
 	}
@@ -143,7 +143,7 @@ func (s *State) SetRoute(route string) error {
 	s.api = api
 	s.connection = Connecting
 	s.mu.Unlock()
-	s.deps.Log.Info("route", "relay", route == palapi.RouteRelay)
+	s.deps.Log.Info("route", "relay", route == heyaapi.RouteRelay)
 	s.noteRoute(credentials)
 	s.connect()
 	return nil

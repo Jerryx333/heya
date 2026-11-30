@@ -25,11 +25,11 @@ const OWNER = '480012345678901234', HOME = '480098765432109876', HOME_OUTLET = `
 const T0 = Date.parse('2026-10-23T05:00:00Z'), TODAY = '2026-10-23';
 const SECRET = 'fake-quiet-SECRET-words';
 const VOIDED = '没回答，这条命令没有执行';
-const ENDED = '这轮已经结束，现在回答会作为新消息发给 pal';
+const ENDED = '这轮已经结束，现在回答会作为新消息发给 heya';
 const ASK = [{ question: '这条记成偏好吗？', options: [{ label: '记' }, { label: '不记' }], multiSelect: false }];
 const REVIEW: ReviewConfig = { at: '04:30', sources: [{ name: 'local', kind: 'local' }], staleDays: 3, backfillDays: 30 };
 const WORK_REVIEW: ScheduleConfig = { id: 'work_review', at: '05:00', days: 'daily', quiet: true,
-  prompt: '运行 pal review pending --json，复盘每一天；没有变化就只回 [静默]。' };
+  prompt: '运行 heya review pending --json，复盘每一天；没有变化就只回 [静默]。' };
 const MEMORY_TIDY: ScheduleConfig = { id: 'memory_tidy', at: '05:00', days: 'daily', quiet: true, prompt: '整理记忆；没有变化就只回 [静默]。' };
 const WORK_TODO: ScheduleConfig = { id: 'work_todo', at: '05:00', days: 'daily', prompt: '列出还没收尾的事。' };
 const runId = (job: ScheduleConfig) => `cron:${job.id}:${TODAY}`;
@@ -55,14 +55,14 @@ const escaped = (promptId: string, ms: number) =>
   ({ type: 'user', promptId, timestamp: at(ms), message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user]' }] } });
 
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-quiet-interrupt-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-quiet-interrupt-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: OWNER, homeChannelId: HOME });
   let clock = T0;
   const token = generateAgentToken();
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-q', cwd: home, tokenHash: hashAgentToken(token) }, clock);
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-q', cwd: home, tokenHash: hashAgentToken(token) }, clock);
   store.updateAgentSessionIds(session.id, { sessionId: 'sess-1', paneId: 'pane-1' });
   store.setAgentSessionStatus(session.id, 'active', clock);
   const logs: string[] = [], prompts: string[] = [], keys: string[] = [];
@@ -88,7 +88,7 @@ function setup(t: TestContext) {
       for (const line of logs) assert.ok(!line.includes('SECRET') && !line.includes(token), 'logs omit message bodies and tokens');
     } finally {
       store.close();
-      if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+      if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
       rmSync(home, { recursive: true, force: true });
     }
   });
@@ -128,7 +128,7 @@ function setup(t: TestContext) {
     question: () => store.createAgentQuestion({ callId: `${own}:q:${++calls}`, logical: 'main', destination: router.outlet('main'), kind: 'ask', questions: ASK }, 600_000, clock),
     watermark: () => store.eventBounds().watermark,
     events: (after: number) => store.eventsAfter(after, 100).map(item => ({ kind: item.kind, outlet: item.outlet, requestId: item.requestId, text: item.text, data: item.data })),
-    // What pal said besides its approval and question messages: replies and notices.
+    // What heya said besides its approval and question messages: replies and notices.
     replies: () => store.db.prepare("SELECT toUser, content FROM outbox WHERE approvalId IS NULL AND sourceReplyId NOT LIKE 'question:%' ORDER BY id").all()
       .map(row => [String(row.toUser), String(row.content)]),
     tombstones: () => store.db.prepare('SELECT sourceReplyId FROM reply_tombstones ORDER BY rowid').all().map(row => String(row.sourceReplyId)),
@@ -145,7 +145,7 @@ test('quiet and interrupt: a new message interrupts the work review waiting on a
   await f.schedule(WORK_REVIEW);
   await f.router.pump();
   const batchId = await f.confirm('p1');
-  // The review finishes one day (`pal review done`), then waits on the owner.
+  // The review finishes one day (`heya review done`), then waits on the owner.
   assert.equal(f.store.markReviewed('local', '2026-10-21', f.now()), true);
   const approval = f.approval();
   // The owner writes in the DM: the quiet turn is interrupted like any other.
@@ -153,7 +153,7 @@ test('quiet and interrupt: a new message interrupts the work review waiting on a
   assert.equal(f.store.agentInterrupt(batchId)?.requestId, 'discord:m1');
   assert.equal(f.store.approval(approval.id)!.status, 'expired');
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-main-q:esc']);
+  assert.deepEqual(f.keys, ['heya-main-q:esc']);
   // The agent takes the deny and ends its turn; the owner's message goes in, alone.
   f.hook('Stop', { prompt_id: 'p1', last_assistant_message: QUIET_REPLY });
   f.advance(1_000);
@@ -161,7 +161,7 @@ test('quiet and interrupt: a new message interrupts the work review waiting on a
   assert.deepEqual(f.results('Stop'), ['interrupted']);
   assert.equal(f.store.agentRequest(runId(WORK_REVIEW))!.status, 'interrupted');
   assert.deepEqual(f.prompts.map(withoutMarker), [content(WORK_REVIEW), `先别弄了，${SECRET}`]);
-  // review_days only changes by `pal review done`: the finished day stays reviewed, the other waits.
+  // review_days only changes by `heya review done`: the finished day stays reviewed, the other waits.
   assert.deepEqual(f.store.reviewDays().map(day => [day.date, day.reviewedAt !== null]), [['2026-10-21', true], ['2026-10-22', false]]);
   assert.deepEqual(f.store.pendingReview(TODAY).map(day => day.date), ['2026-10-22']);
   // Not due again today: the run was claimed when it was submitted, whatever became of the turn.
@@ -190,7 +190,7 @@ test('quiet and interrupt: an interrupted quiet turn\'s [静默], from its Stop 
     await f.tick();
     await f.accept(dm('m1', '在吗'));
     await f.router.pump();
-    assert.deepEqual(f.keys, ['pal-main-q:esc'], path);
+    assert.deepEqual(f.keys, ['heya-main-q:esc'], path);
     await f.tick();
     const source = stopSource('sess-1', 'p1', QUIET_REPLY);
     const stop = () => { f.hook('Stop', { prompt_id: 'p1', last_assistant_message: QUIET_REPLY }); f.router.ingest(); };

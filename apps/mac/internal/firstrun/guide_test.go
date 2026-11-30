@@ -15,11 +15,11 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/heyacli"
 )
 
-// A Mac new to pal, offline: a curl that hands out stand-in installers, an
-// agent whose sign-in finishes when the test says, and an engine whose pal
+// A Mac new to heya, offline: a curl that hands out stand-in installers, an
+// agent whose sign-in finishes when the test says, and an engine whose heya
 // writes a config and "starts" (a listener stands for the daemon).
 type mac struct {
 	t      *testing.T
@@ -94,23 +94,23 @@ shift
 case "$1" in
 init)
   [ "$2" = --agent ] || exit 1
-  mkdir -p "$HOME/.pal"
+  mkdir -p "$HOME/.heya"
   printf '%s\n' "$@" > "$HOME/.init-args"
   kind=subscription free=
   case " $* " in *" --api-key-stdin "*) cat > "$HOME/.init-key"; kind=api ;; esac
   case " $* " in *" --free xhz "*) kind=api free=',"free":"xhz"' ;; esac
-  printf '{"accounts":{"main":{"kind":"%s"%s}},"agent":{"kind":"%s","runtime":"hc","account":"main"},"app":{"port":%s}}\n' "$kind" "$free" "$3" "$FAKE_PORT" > "$HOME/.pal/config.json"
-  echo "$HOME/.pal/config.json" ;;
+  printf '{"accounts":{"main":{"kind":"%s"%s}},"agent":{"kind":"%s","runtime":"hc","account":"main"},"app":{"port":%s}}\n' "$kind" "$free" "$3" "$FAKE_PORT" > "$HOME/.heya/config.json"
+  echo "$HOME/.heya/config.json" ;;
 free)
   echo "probing…"
   if [ -f "$FAKES/probe.fail" ]; then echo '{"ok":false,"why":"小浣熊的登录失效了：打开小浣熊重新登录。"}'; exit 1; fi
-  : > "$HOME/.probed"; mkdir -p "$HOME/.pal/free"; : > "$HOME/.pal/free/probe-ok"; echo '{"ok":true,"dir":"/x"}' ;;
+  : > "$HOME/.probed"; mkdir -p "$HOME/.heya/free"; : > "$HOME/.heya/free/probe-ok"; echo '{"ok":true,"dir":"/x"}' ;;
 setup)
-  echo "→ 写入 ~/Library/LaunchAgents/ai.pal.daemon.plist"
+  echo "→ 写入 ~/Library/LaunchAgents/ai.heya.daemon.plist"
   mkdir -p "$HOME/Library/LaunchAgents"
-  : > "$HOME/Library/LaunchAgents/ai.pal.daemon.plist"
-  echo "→ 启动 ai.pal.daemon"
-  echo "✗ 状态库 pal.db：全新安装会在第一次启动时建"
+  : > "$HOME/Library/LaunchAgents/ai.heya.daemon.plist"
+  echo "→ 启动 ai.heya.daemon"
+  echo "✗ 状态库 heya.db：全新安装会在第一次启动时建"
   exit 1 ;;
 *) exit 64 ;;
 esac
@@ -141,7 +141,7 @@ func newMac(t *testing.T, place string) *mac {
 	write(t, filepath.Join(m.app, "Contents", "MacOS", "Heya"), "#!/bin/sh\n", 0o755)
 	engine := filepath.Join(m.app, "Contents", "Resources", "engine")
 	write(t, filepath.Join(engine, "node"), fakeNode, 0o755)
-	write(t, filepath.Join(engine, "pal", "src", "cli.ts"), "", 0o644)
+	write(t, filepath.Join(engine, "heya", "src", "cli.ts"), "", 0o644)
 	write(t, filepath.Join(m.fakes, "bin", "curl"), fakeCurl, 0o755)
 	write(t, filepath.Join(m.fakes, "bin", "codesign"), fakeCodesign, 0o755)
 	for _, tool := range []string{"herdr-core", "claude", "codex"} {
@@ -162,7 +162,7 @@ func newMac(t *testing.T, place string) *mac {
 	t.Cleanup(func() { _ = listener.Close() })
 	t.Setenv("FAKES", m.fakes)
 	t.Setenv("FAKE_PORT", strconv.Itoa(listener.Addr().(*net.TCPAddr).Port))
-	where := palcli.Where{Home: m.home, Executable: filepath.Join(m.app, "Contents", "MacOS", "Heya"), Getenv: func(string) string { return "" }}
+	where := heyacli.Where{Home: m.home, Executable: filepath.Join(m.app, "Contents", "MacOS", "Heya"), Getenv: func(string) string { return "" }}
 	path := strings.Join([]string{filepath.Join(m.home, ".local", "bin"), filepath.Join(m.fakes, "bin"), "/usr/bin", "/bin"}, ":")
 	// No mirror unless a test starts one: the address refuses.
 	m.guide = New(Options{Where: where, Path: path, Poll: 20 * time.Millisecond, Again: 10 * time.Millisecond, Wait: 3 * time.Second,
@@ -200,12 +200,12 @@ func (m *mac) until(what string, ok func(Snapshot) bool) Snapshot {
 	}
 }
 
-func TestGuideInstallsSignsInAndStartsPal(t *testing.T) {
+func TestGuideInstallsSignsInAndStartsHeya(t *testing.T) {
 	m := newMac(t, "Applications")
 	// A ~/.claude.json from an earlier Claude Code keeps everything but the mark.
 	write(t, filepath.Join(m.home, ".claude.json"), `{"numStartups": 3, "theme": "light"}`, 0o644)
 	if !Needed(m.guide.o.Where) {
-		t.Fatal("a Mac without pal needs the guide")
+		t.Fatal("a Mac without heya needs the guide")
 	}
 	ctx := context.Background()
 	m.guide.Begin(ctx)
@@ -224,14 +224,14 @@ func TestGuideInstallsSignsInAndStartsPal(t *testing.T) {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	s = m.guide.Snapshot()
 	if s.Step != Done || s.Error != "" || !s.Signed[Claude] {
 		t.Fatalf("done: %+v", s)
 	}
 	if configAgent(m.home) != Claude {
-		t.Fatal("pal's config names Claude")
+		t.Fatal("heya's config names Claude")
 	}
 	var claude map[string]any
 	data, _ := os.ReadFile(filepath.Join(m.home, ".claude.json"))
@@ -263,7 +263,7 @@ func TestGuideStopsOnAFailedInstallAndResumes(t *testing.T) {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 }
 
@@ -319,7 +319,7 @@ func TestGuideFromDiskImageAsksToMove(t *testing.T) {
 // agent the config names.
 func TestGuideResumesWithTheConfiguredAgent(t *testing.T) {
 	m := newMac(t, "Applications")
-	write(t, filepath.Join(m.home, ".pal", "config.json"), `{"agent":{"kind":"codex"},"app":{"port":`+os.Getenv("FAKE_PORT")+`}}`, 0o600)
+	write(t, filepath.Join(m.home, ".heya", "config.json"), `{"agent":{"kind":"codex"},"app":{"port":`+os.Getenv("FAKE_PORT")+`}}`, 0o600)
 	write(t, filepath.Join(m.home, ".signed-in"), "", 0o644)
 	if !Needed(m.guide.o.Where) {
 		t.Fatal("no LaunchAgent yet: still needed")
@@ -328,7 +328,7 @@ func TestGuideResumesWithTheConfiguredAgent(t *testing.T) {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	if s := m.guide.Snapshot(); s.Agent != Codex || !s.Have["codex"] {
 		t.Fatalf("codex: %+v", s)
@@ -339,7 +339,7 @@ func TestNeededOnlyWithAnEngine(t *testing.T) {
 	root := t.TempDir()
 	exe := filepath.Join(root, "Applications", "Heya.app", "Contents", "MacOS", "Heya")
 	write(t, exe, "", 0o755)
-	if Needed(palcli.Where{Home: filepath.Join(root, "home"), Executable: exe}) {
+	if Needed(heyacli.Where{Home: filepath.Join(root, "home"), Executable: exe}) {
 		t.Fatal("a build without an engine never shows the guide")
 	}
 }
@@ -378,10 +378,10 @@ const left = `(trap "" TERM; exec >/dev/null 2>&1; i=0; while :; do i=$((i+1)); 
 
 // stoppedForGood checks that what the shell left wrote nothing once run had
 // returned, and is gone soon after (only the reaping was left).
-// Once pal's config names an agent, the guide keeps to it: pal runs that one
+// Once heya's config names an agent, the guide keeps to it: heya runs that one
 // whatever is chosen (codex-sol). A config that names another by the
-// time pal starts is left alone and said so.
-func TestGuideKeepsToTheAgentPalIsSetUpFor(t *testing.T) {
+// time heya starts is left alone and said so.
+func TestGuideKeepsToTheAgentHeyaIsSetUpFor(t *testing.T) {
 	m := newMac(t, "Applications")
 	closed, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -389,7 +389,7 @@ func TestGuideKeepsToTheAgentPalIsSetUpFor(t *testing.T) {
 	}
 	port := strconv.Itoa(closed.Addr().(*net.TCPAddr).Port)
 	_ = closed.Close()
-	config := filepath.Join(m.home, ".pal", "config.json")
+	config := filepath.Join(m.home, ".heya", "config.json")
 	write(t, config, `{"agent":{"kind":"claude"},"app":{"port":`+port+`}}`, 0o600)
 	write(t, filepath.Join(m.home, ".signed-in"), "", 0o644)
 	ctx := context.Background()
@@ -401,7 +401,7 @@ func TestGuideKeepsToTheAgentPalIsSetUpFor(t *testing.T) {
 	m.guide.Back()
 	m.guide.Choose(ctx, Codex)
 	if s := m.guide.Snapshot(); s.Running || s.Agent != Claude || s.Step != Choose || s.Have["codex"] {
-		t.Fatalf("Codex chosen though pal is set up for Claude: %+v", s)
+		t.Fatalf("Codex chosen though heya is set up for Claude: %+v", s)
 	}
 	// The config changed meanwhile: left as it is, and the guide keeps to it.
 	write(t, config, `{"agent":{"kind":"codex"},"app":{"port":`+port+`}}`, 0o600)
@@ -415,28 +415,28 @@ func TestGuideKeepsToTheAgentPalIsSetUpFor(t *testing.T) {
 	}
 }
 
-// What the guide runs is told the language Heya shows: pal init and
-// pal setup have no settings to read it from yet.
+// What the guide runs is told the language Heya shows: heya init and
+// heya setup have no settings to read it from yet.
 func TestCommandsAreToldTheLanguage(t *testing.T) {
-	t.Setenv("PAL_LANG", "fr")
+	t.Setenv("HEYA_LANG", "fr")
 	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "" }) })
 	g := &Guide{home: t.TempDir()}
 	for tag, want := range map[string]string{"": "zh-Hans", "zh-Hans": "zh-Hans", "en": "en", "en-US": "en"} {
 		i18n.SetLocaleFunc(func() string { return tag })
 		var got []string
 		for _, entry := range g.env() {
-			if strings.HasPrefix(entry, "PAL_LANG=") {
+			if strings.HasPrefix(entry, "HEYA_LANG=") {
 				got = append(got, entry)
 			}
 		}
-		if len(got) != 1 || got[0] != "PAL_LANG="+want {
-			t.Fatalf("%q: %q, want PAL_LANG=%s", tag, got, want)
+		if len(got) != 1 || got[0] != "HEYA_LANG="+want {
+			t.Fatalf("%q: %q, want HEYA_LANG=%s", tag, got, want)
 		}
 	}
 }
 
 // Heya opened from somewhere that carries someone's Claude or Codex sign-in
-// (a pal task's terminal has its owner's token) does not show the friend's
+// (a heya task's terminal has its owner's token) does not show the friend's
 // own Claude Code or Codex as signed in: the check asks about what
 // this Mac's user signed in, not what came in with Heya's environment.
 func TestSignedInIsNotTakenFromHeyasEnvironment(t *testing.T) {
@@ -481,8 +481,8 @@ echo '{"loggedIn": false, "authMethod": "none"}'; exit 1
 }
 
 //: a friend signed in Claude Code with `claude setup-token`, its token
-// exported in ~/.zshrc. pal's sessions start Claude from that login shell and
-// have it; the guide shows the card signed in and starts pal without the
+// exported in ~/.zshrc. heya's sessions start Claude from that login shell and
+// have it; the guide shows the card signed in and starts heya without the
 // browser's sign-in, asking the shell once.
 func TestGuideGoesOnWithTheLoginShellsClaudeToken(t *testing.T) {
 	m := newMac(t, "Applications")
@@ -495,7 +495,7 @@ func TestGuideGoesOnWithTheLoginShellsClaudeToken(t *testing.T) {
 	select {
 	case <-m.done:
 	case <-time.After(10 * time.Second):
-		t.Fatalf("pal never started: %+v", m.guide.Snapshot())
+		t.Fatalf("heya never started: %+v", m.guide.Snapshot())
 	}
 	s := m.guide.Snapshot()
 	if s.Step != Done || s.Error != "" || s.LoginURL != "" || s.AsksCode {
@@ -583,7 +583,7 @@ exit 2
 }
 
 // Review: what the token check's shell starts from carries no ZDOTDIR
-// of Heya's own (a pal task's terminal's startup files are not the user's).
+// of Heya's own (a heya task's terminal's startup files are not the user's).
 func TestShellTokenEnvLeavesOutHeyasZdotdir(t *testing.T) {
 	m := newMac(t, "Applications")
 	t.Setenv("ZDOTDIR", "/other-task/startup")

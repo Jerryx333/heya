@@ -91,7 +91,7 @@ enum QuotaFormat {
         }
     }
 
-    /// pal shows a reading up to a week old when the source is rate-limited; one over 30 minutes says when.
+    /// heya shows a reading up to a week old when the source is rate-limited; one over 30 minutes says when.
     private static func age(_ at: Int64, now: Date, calendar: Calendar) -> String {
         guard at > 0 else { return "" }
         let read = Date(timeIntervalSince1970: Double(at) / 1000)

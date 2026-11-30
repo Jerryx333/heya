@@ -2,13 +2,13 @@ package main
 
 import (
 	"os"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 	"path/filepath"
 	"strings"
 
 	"github.com/egoist/mygo/i18n"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 // The languages Heya is written in, as Settings lists them; "" follows

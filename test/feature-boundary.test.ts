@@ -11,7 +11,7 @@ test('the real app keeps the boundary', () => {
 });
 
 test('a feature using the core, or the shell using a feature, is an error', t => {
-  const base = mkdtempSync(join(tmpdir(), 'pal-boundary-'));
+  const base = mkdtempSync(join(tmpdir(), 'heya-boundary-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const put = (path: string, text: string) => { mkdirSync(dirname(join(base, path)), { recursive: true }); writeFileSync(join(base, path), text); };
   put('Core/Features/FeatureContext.swift', 'struct FeatureContext {}\n');

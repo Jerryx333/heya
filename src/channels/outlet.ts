@@ -1,6 +1,6 @@
 // Where a message comes from and where a reply goes. Stored values never
 // change: the owner's Discord user ID is the owner DM, `channel:<id>` is a
-// Discord channel. `app` is the pal App (its channel arrives in phase 1).
+// Discord channel. `app` is the heya App (its channel arrives in phase 1).
 export const APP_OUTLET = 'app';
 export type ChannelKind = 'discord' | 'app';
 export type OutletContext = { ownerUserId: string; homeChannelId?: string };
@@ -13,13 +13,13 @@ export function outletOf(message: OutletSource, context: OutletContext): string 
   return message.dm ? context.ownerUserId : `channel:${message.channelId}`;
 }
 
-// Where pal speaks on its own (scheduled jobs, the main session's default):
+// Where heya speaks on its own (scheduled jobs, the main session's default):
 // the home channel when configured, otherwise the owner DM.
 export function defaultOutlet(context: OutletContext): string {
   return context.homeChannelId ? `channel:${context.homeChannelId}` : context.ownerUserId;
 }
 
-// Only the owner reads it: the owner DM, the home channel or the pal App.
+// Only the owner reads it: the owner DM, the home channel or the heya App.
 export function isOwnerPrivate(outlet: string, context: OutletContext): boolean {
   return outlet === APP_OUTLET || (!!context.ownerUserId && outlet === context.ownerUserId)
     || (!!context.homeChannelId && outlet === `channel:${context.homeChannelId}`);

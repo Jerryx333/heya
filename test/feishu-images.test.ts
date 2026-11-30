@@ -37,7 +37,7 @@ function png(width = 120, height = 100, shade = 255) {
 }
 
 function directory(t: { after(fn: () => void): void }) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'pal-feishu-image-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'heya-feishu-image-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -55,19 +55,19 @@ test('Feishu judge parses paths and boxes and limits the number of images', () =
   assert.deepEqual(parseRevision('{"text":"x","images":[]}')?.images, []);
 });
 
-test('H5 judge and walkthrough prompts exactly match the #1408 baseline', () => {
+test('H5 judge and walkthrough prompts preserve the #1408 prompts with the Heya name', () => {
   const project = { ...config.projects[0]!, loop: 'H5 走查流程', autoSend: true, instructions: 'H5 的 PRD' };
   const message = { id: 'om_x', position: 11, at: '1800000000000', sender: 'ou_peer', name: 'Peer',
     senderType: 'user', type: 'text', content: '新版原型？' };
   const prompts = [judgePrompt(config, project, [], [message]), loopPrompt(config, project, [message],
     { to: message.id, text: '核对新版', basis: 'PRD 1', kind: 'fix', project: true, covers: [message.id], why: '' })];
   assert.deepEqual(prompts.map(prompt => createHash('sha256').update(prompt).digest('hex')), [
-    '320ffc535360b698349b1c33f906e0f9141511a52d4ca5d72d3150b65eeab4a8',
-    'a2f23073056d32a043026b9e84f83f3ff9998d083cd237b15286c6f9d7d119cd',
+    'dd3116b23b94f794e3ed8dc877d6fde28a4c0d918b2e52142a5220dd38d0001f',
+    'fba0ce2dbc17487ede92ee14cec6afd71104d0a995fd605587006d2b32cd7976',
   ]);
   const ask = { ...message, id: 'om_a', sender: config.ownerOpenId, content: '改一下' };
   assert.doesNotMatch(askPrompt(config, ask, '改一下', [message], project), /--image|feishu crop/);
-  assert.match(askPrompt(config, ask, '改一下', [message], { ...project, protoDir: '/tmp/proto' }), /--image "<文件名>"[\s\S]*pal feishu crop/);
+  assert.match(askPrompt(config, ask, '改一下', [message], { ...project, protoDir: '/tmp/proto' }), /--image "<文件名>"[\s\S]*heya feishu crop/);
 });
 
 test('Feishu lark sends the basename from the image directory', async t => {

@@ -102,16 +102,16 @@ test('GET /app/agents still lists the agents when the catalog model refresh fail
   const f = catalogFixture(t, { catalog, main, aliases: { main } });
   // The live Claude list adds Sonnet, Fable and Haiku, so the refresh rewrites the runtime table,
   // which needs the tool templates: gone, it throws (with a path that must not reach the log).
-  rmSync(join(f.palHome, 'agent-tools.json'));
+  rmSync(join(f.heyaHome, 'agent-tools.json'));
   const now = 1000000, logs: string[] = [];
-  const app = new AppChannel({ store: f.store, config: { port: 0 }, toolkitHome: f.palHome, now: () => now, log: line => logs.push(line) });
+  const app = new AppChannel({ store: f.store, config: { port: 0 }, toolkitHome: f.heyaHome, now: () => now, log: line => logs.push(line) });
   const internals = app as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
   const key = deviceKey(), device = 'd'.repeat(22);
   f.store.createAppPairing(appCodeHash('refresh'), now + 1000, now);
   f.store.claimAppPairing(appCodeHash('refresh'), { id: device, name: 'refresh', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
   f.store.setAppDeviceStatus(device, 'active');
-  const file = readFileSync(join(f.palHome, 'config.json'), 'utf8');
+  const file = readFileSync(join(f.heyaHome, 'config.json'), 'utf8');
   let result: { status: number; body: any } | undefined;
   const response = { json(status: number, body: unknown) { result = { status, body }; }, error(status: number, error: string) { result = { status, body: { error } }; } } as AppResponse;
   const path = '/app/agents';
@@ -119,13 +119,13 @@ test('GET /app/agents still lists the agents when the catalog model refresh fail
     headers: signedHeaders(key, 'GET', path, { device, timestamp: now, body: '' }) }, response, new AbortController().signal);
   assert.equal(result!.status, 200);
   assert.deepEqual(result!.body.agents[0].accounts[0].models.map((m: { id: string }) => m.id), ['claude-opus-5-5']);
-  assert.equal(readFileSync(join(f.palHome, 'config.json'), 'utf8'), file, 'the failed refresh wrote nothing');
+  assert.equal(readFileSync(join(f.heyaHome, 'config.json'), 'utf8'), file, 'the failed refresh wrote nothing');
   assert.ok(logs.some(line => /^app agents: model refresh failed cause=Error at src\/agents\/runtime\.ts:\d+$/.test(line)), logs.join('\n'));
-  assert.ok(!logs.join('\n').includes('agent-tools') && !logs.join('\n').includes(f.palHome));
+  assert.ok(!logs.join('\n').includes('agent-tools') && !logs.join('\n').includes(f.heyaHome));
   await app.stop();
 });
 
-test('CLI dry-run supports JSON/local overrides and leaves PAL_HOME byte-for-byte unchanged', t => {
+test('CLI dry-run supports JSON/local overrides and leaves HEYA_HOME byte-for-byte unchanged', t => {
   const f = fixture(t), before = snapshot(f.store), file = readFileSync(f.inputs.configPath, 'utf8');
   const output: string[] = [];
   assert.equal(agentsCli(f.home, ['migrate', '--dry-run', '--json'], s => output.push(s)), 0);
@@ -136,7 +136,7 @@ test('CLI dry-run supports JSON/local overrides and leaves PAL_HOME byte-for-byt
   agentsCli(f.home, ['migrate', '--dry-run', '--aiw-local', local], s => output.push(s));
   assert.match(output[1], /改后分工/); assert.match(output[1], /gpt-example-cli/); assert.match(output[1], /备用/); assert.match(output[1], /unresolved/); assert.match(output[1], /differences/);
   assert.throws(() => agentsCli(f.home, ['migrate'], () => {}), /Usage/);
-  const copied = previewStore(join(f.home, 'pal.db')); t.after(() => copied.close());
+  const copied = previewStore(join(f.home, 'heya.db')); t.after(() => copied.close());
   assert.deepEqual(legacySeatModels(copied), legacySeatModels(f.store));
   assert.equal(snapshot(f.store), before);
 });

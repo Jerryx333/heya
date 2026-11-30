@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 	"path/filepath"
 	"strings"
 	"time"
@@ -15,10 +15,10 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/report"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/report"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // Crash reports and feedback, Heya for friends' only (decided,
@@ -56,21 +56,21 @@ type reportState struct {
 	crashOffer      []string
 	crashOfferOpen  bool
 	// The check-up: the page's last run and the 「试答一句」 run;
-	// doctorCall answers instead of pal in tests. The feedback dialog keeps
+	// doctorCall answers instead of heya in tests. The feedback dialog keeps
 	// its own run, the cleaned JSON it shows and sends, and the checks it
 	// shows beside it.
-	doctorCall       func(context.Context, bool) (palapi.DoctorReport, error)
+	doctorCall       func(context.Context, bool) (heyaapi.DoctorReport, error)
 	doctorBusy       bool
 	doctorErr        string
 	doctorAnswerBusy bool
 	doctorAnswerErr  string
 	doctorRan        bool
 	doctorAt         string
-	doctorChecks     []palapi.DoctorCheck
+	doctorChecks     []heyaapi.DoctorCheck
 	// The card of feedback the AI drafted (ui_feedback_card.go): the draft on
 	// it with the report it sends, sending, why it did not go, sent; drafts
-	// this run sent or dropped, kept off the card until pal's frame drops them;
-	// of those, the ones pal has not taken the word of yet, also kept in
+	// this run sent or dropped, kept off the card until heya's frame drops them;
+	// of those, the ones heya has not taken the word of yet, also kept in
 	// feedback-owed beside crashChoiceFile (aiOwedRead: read it this run).
 	aiCard     *aiCard
 	aiBusy     bool

@@ -1,6 +1,6 @@
 import Network
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class NetworkHintTests: XCTestCase {
     override func tearDown() { NetworkHint.current = NetworkHint.read }
@@ -16,12 +16,12 @@ final class NetworkHintTests: XCTestCase {
         NetworkHint.current = { "wifi 10.1.1.57/24" }
         _ = try await server.client().sendMessage(clientId: "c1", text: "hi")
         let request = try XCTUnwrap(server.requests.last)
-        XCTAssertEqual(request.header("X-Pal-Network"), "wifi 10.1.1.57/24")
+        XCTAssertEqual(request.header("X-Heya-Network"), "wifi 10.1.1.57/24")
         XCTAssertTrue(request.signatureValid(publicKey: Fixture.key().publicKeyX963))
 
         NetworkHint.current = { nil }
         _ = try await server.client().sendMessage(clientId: "c2", text: "hi")
-        XCTAssertNil(server.requests.last?.header("X-Pal-Network"), "no network known, no header")
+        XCTAssertNil(server.requests.last?.header("X-Heya-Network"), "no network known, no header")
     }
 
     private func me(_ probes: String) -> StubResponse {

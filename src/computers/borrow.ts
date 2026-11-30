@@ -1,6 +1,6 @@
 // Borrowing what only the computer a task came from has (docs/design/computers.md「借用本机独有的东西」):
 // its phone, browser sign-ins, texts, password vault, clipboard, a file of it. The task, running
-// here for that computer, runs `pal borrow <能力> -- <命令…>`; the command runs there, judged by
+// here for that computer, runs `heya borrow <能力> -- <命令…>`; the command runs there, judged by
 // that computer's own guard (a card in the owner's Heya when it asks), and only its output comes
 // back. Secrets always asks; files also asks for sensitive requested/real paths or a matching/missing guard,
 // within readable()'s path and size limits. A fixed list: each capability is a few named tools, never a shell.
@@ -26,7 +26,7 @@ export const OUTPUT_MAX = 512 * 1024;
 const RUN_MS = 5 * 60_000;
 export const WAIT_MS = 10 * 60_000;
 // Places never read for another computer, whatever the owner allows.
-export const PRIVATE = ['.ssh', '.pal', '.gnupg', 'Library/Keychains', '.config/op', 'Library/Application Support/1Password'];
+export const PRIVATE = ['.ssh', '.heya', '.gnupg', 'Library/Keychains', '.config/op', 'Library/Application Support/1Password'];
 // Readable only with the owner's approval, matched against requested and real paths relative to home.
 export const SENSITIVE = ['.aws', '.azure', '.config/gcloud', '.config/gh', '.docker/config.json', '.kube',
   '.netrc', '.npmrc', '.pypirc', '.git-credentials', '.zsh_history', '.bash_history', '.claude', '.codex', '.config/claude',
@@ -119,7 +119,7 @@ export class BorrowDesk {
       return { status: 200, body: { code: 0, stdout: readFileSync(file).toString('base64'), stderr: '', encoding: 'base64' } satisfies BorrowResult };
     }
     // In an empty directory of its own: a relative path it writes lands there and goes with it.
-    const cwd = mkdtempSync(join(tmpdir(), 'pal-borrow-'));
+    const cwd = mkdtempSync(join(tmpdir(), 'heya-borrow-'));
     try { return { status: 200, body: await (this.deps.run ?? run)(argv[0]!, argv.slice(1), RUN_MS, cwd) }; }
     finally { rmSync(cwd, { recursive: true, force: true }); }
   }

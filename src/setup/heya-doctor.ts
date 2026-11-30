@@ -27,7 +27,7 @@ import { launchMode } from './launch-mode.ts';
 import { PERMISSIONS, readPrivacy, type PrivacyRecord } from './privacy.ts';
 
 // Heya's checkup (decisions /): the same ten checks behind Heya's
-// Checkup area and `pal doctor --heya`, so a friend can find what is wrong on their
+// Checkup area and `heya doctor --heya`, so a friend can find what is wrong on their
 // Mac, and we can see the same list in a feedback report. Every check is a small
 // function over injected facts; the App route and the CLI share this file.
 //
@@ -55,7 +55,7 @@ export type DoctorHc = {
 };
 
 export type DoctorDeps = {
-  home: string; palHome: string; uid: number; user: string;
+  home: string; heyaHome: string; uid: number; user: string;
   // The machine's own names (hostname and Mac computer name), for the screen.
   hosts?: string[];
   // The daemon's own node (`process.execPath`), whose privacy record the Permissions check reads.
@@ -94,7 +94,7 @@ const EXIT_WINDOW_MS = 3_600_000;
 const START_TIMEOUT_MS = 15_000;
 
 // The checkup's own facts from this Mac. `db` is the daemon's open store in the App
-// route, or a read-only pal.db opened by the CLI.
+// route, or a read-only heya.db opened by the CLI.
 export type DoctorDepsOptions = {
   store?: Pick<Store, 'db' | 'prepare'>;
   db?: DatabaseSync;
@@ -111,7 +111,7 @@ export type DoctorDepsOptions = {
   answer?: DoctorDeps['answer'];
 };
 
-export function palVersion(): string {
+export function heyaVersion(): string {
   try { return (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version; }
   catch { return '0.0.0'; }
 }
@@ -146,7 +146,7 @@ function hostNames(): string[] {
   return [...new Set(names.flatMap(name => [name, name.replace(/\.local$/, '')]).filter(Boolean))];
 }
 
-export function doctorDeps(palHome: string, options: DoctorDepsOptions = {}): DoctorDeps {
+export function doctorDeps(heyaHome: string, options: DoctorDepsOptions = {}): DoctorDeps {
   const now = options.now ?? Date.now;
   const env = options.env ?? process.env;
   const home = homedir();
@@ -156,7 +156,7 @@ export function doctorDeps(palHome: string, options: DoctorDepsOptions = {}): Do
   let config: Config | undefined;
   let configRead = false;
   const read = (): Config | undefined => {
-    if (!configRead) { configRead = true; try { config = readConfig(palHome); } catch { config = undefined; } }
+    if (!configRead) { configRead = true; try { config = readConfig(heyaHome); } catch { config = undefined; } }
     return config;
   };
   const kind = (): DoctorAgent => {
@@ -164,12 +164,12 @@ export function doctorDeps(palHome: string, options: DoctorDepsOptions = {}): Do
     return value === 'claude' || value === 'codex' || value === 'agy' || value === 'native-api' || value === 'aiw' ? value : undefined;
   };
   const hc: DoctorHc = options.hc ?? (() => {
-    const { session, address } = hcRuntimeEndpoint(read()?.agent?.herdrSession ?? 'pal', home, palHome);
+    const { session, address } = hcRuntimeEndpoint(read()?.agent?.herdrSession ?? 'heya', home, heyaHome);
     return new Hc({ socketPath: address, session, shell: loginShell(env) });
   })();
   const shell: DoctorDeps['shell'] = options.shell ?? ((script, timeoutMs) => new Promise(resolve => {
     const sh = loginShell(env);
-    execFile(sh, ['-l', '-i', '-c', script, 'pal-heya-doctor'], {
+    execFile(sh, ['-l', '-i', '-c', script, 'heya-heya-doctor'], {
       cwd: home, timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024, encoding: 'utf8',
       env: { HOME: env.HOME ?? home, USER: env.USER ?? user, LANG: env.LANG ?? 'en_US.UTF-8', PATH: env.PATH ?? '', SHELL: sh, DISABLE_AUTO_UPDATE: 'true' },
     }, (error, stdout, stderr) => resolve({ code: error ? (typeof error.code === 'number' ? error.code : 1) : 0, stdout: stdout ?? '', stderr: stderr ?? '' }));
@@ -178,11 +178,11 @@ export function doctorDeps(palHome: string, options: DoctorDepsOptions = {}): Do
   // The nodes cloud.json dials: the network check asks the Heya account's own
   // servers, not only a relay a friend's build may never have configured.
   let cloudUrls: string[] = [];
-  try { cloudUrls = readCloudIdentity(join(palHome, 'cloud.json'))?.nodes.map(node => node.api) ?? []; } catch { /* The account check reports a broken file. */ }
+  try { cloudUrls = readCloudIdentity(join(heyaHome, 'cloud.json'))?.nodes.map(node => node.api) ?? []; } catch { /* The account check reports a broken file. */ }
   const loginFn: DoctorDeps['login'] = options.login ?? ((command, args, cwd, timeoutMs, extra) => login(command, args, cwd, timeoutMs, extra));
   return {
-    home, palHome, uid, user, hosts: hostNames(), execPath: process.execPath, engine: runsFromEngine(),
-    now, version: options.version ?? palVersion(), config: read, agentKind: kind,
+    home, heyaHome, uid, user, hosts: hostNames(), execPath: process.execPath, engine: runsFromEngine(),
+    now, version: options.version ?? heyaVersion(), config: read, agentKind: kind,
     run: (argv, runOptions = {}) => {
       const result = spawnSync(argv[0]!, argv.slice(1), { cwd: runOptions.cwd ?? home, encoding: 'utf8', timeout: runOptions.timeoutMs ?? 15_000, killSignal: 'SIGKILL' });
       return { status: result.status, stdout: result.stdout ?? '' };
@@ -190,10 +190,10 @@ export function doctorDeps(palHome: string, options: DoctorDepsOptions = {}): Do
     shell,
     login: loginFn,
     hc,
-    launchAgent: () => launchAgentState(palHome),
-    daemonRunning: () => lockHeld(join(palHome, 'daemon.lock')),
-    account: () => accountState(palHome, now()),
-    cliVersions: () => readCliVersions(palHome),
+    launchAgent: () => launchAgentState(heyaHome),
+    daemonRunning: () => lockHeld(join(heyaHome, 'daemon.lock')),
+    account: () => accountState(heyaHome, now()),
+    cliVersions: () => readCliVersions(heyaHome),
     recentExits: options.recentExits ?? (since => db === undefined ? [] : recentStartExits(db, since)),
     stuck: () => db === undefined ? { queued: 0, stuck: 0, errored: 0 } : stuckFromDb(db, now()),
     head: options.head ?? (async url => {
@@ -203,14 +203,14 @@ export function doctorDeps(palHome: string, options: DoctorDepsOptions = {}): Do
     updateUrls: updateAddresses(env),
     ...(relayUrl === undefined ? {} : { relayUrl }),
     ...(cloudUrls.length === 0 ? {} : { cloudUrls }),
-    privacy: options.privacy ?? (() => readPrivacy(palHome)),
-    localClis: options.localClis ?? (() => localCliDetector(loginFn, now)(palHome)),
-    prepareStart: agent => prepareDoctorStart(agent, palHome, join(home, '.claude')),
+    privacy: options.privacy ?? (() => readPrivacy(heyaHome)),
+    localClis: options.localClis ?? (() => localCliDetector(loginFn, now)(heyaHome)),
+    prepareStart: agent => prepareDoctorStart(agent, heyaHome, join(home, '.claude')),
     answer: options.answer ?? (async (prompt, timeoutMs, signal) => {
       const agent = read()?.agent;
       if (!agent || (agent.kind !== 'claude' && agent.kind !== 'codex')) throw new AiOnceError('ai-unavailable');
       const once: OnceAgent = { kind: agent.kind, ...(agent.model === undefined ? {} : { model: agent.model }), ...(agent.api === undefined ? {} : { api: agent.api }) };
-      return aiOnce({ agent: once, cwd: join(palHome, 'agent', 'probe'), prompt, timeoutMs, signal });
+      return aiOnce({ agent: once, cwd: join(heyaHome, 'agent', 'probe'), prompt, timeoutMs, signal });
     }),
   };
 }
@@ -218,23 +218,23 @@ export function doctorDeps(palHome: string, options: DoctorDepsOptions = {}): Do
 // The startup item is installed when its plist is there, loaded when launchd knows it.
 // Heya's App writes its own copy on a friend's Mac, so comparing against a freshly
 // rendered plist would report a healthy startup item as broken.
-// A peer or standby PAL_HOME is run by its own job (launch-mode.ts).
-export function launchAgentState(palHome: string, m: Machine = machine(palHome)): LaunchState {
+// A peer or standby HEYA_HOME is run by its own job (launch-mode.ts).
+export function launchAgentState(heyaHome: string, m: Machine = machine(heyaHome)): LaunchState {
   try {
-    const { daemon: label, dir } = launchMode(palHome, m.launchAgents ?? join(m.home, 'Library', 'LaunchAgents'), m.home);
+    const { daemon: label, dir } = launchMode(heyaHome, m.launchAgents ?? join(m.home, 'Library', 'LaunchAgents'), m.home);
     if (!existsSync(join(dir, `${label}.plist`))) return 'missing';
     return m.run(['launchctl', 'print', `gui/${m.uid}/${label}`]).status === 0 ? 'loaded' : 'installed';
   } catch { return 'unknown'; }
 }
 
-export function accountState(palHome: string, now: number): AccountState {
-  const path = join(palHome, 'cloud.json');
+export function accountState(heyaHome: string, now: number): AccountState {
+  const path = join(heyaHome, 'cloud.json');
   let identity;
   try { identity = readCloudIdentity(path); } catch { return { state: 'invalid' }; }
   if (!identity) return { state: 'unjoined' };
   if (identity.revoked) return { state: 'revoked' };
   let seen = 0;
-  try { const at = (JSON.parse(readFileSync(join(palHome, 'cloud-seen.json'), 'utf8')) as { at?: unknown }).at; if (typeof at === 'number' && Number.isFinite(at)) seen = at; } catch {}
+  try { const at = (JSON.parse(readFileSync(join(heyaHome, 'cloud-seen.json'), 'utf8')) as { at?: unknown }).at; if (typeof at === 'number' && Number.isFinite(at)) seen = at; } catch {}
   let joined = 0;
   try { joined = statSync(path).mtimeMs; } catch {}
   const last = Math.max(seen, joined);
@@ -244,7 +244,7 @@ export function accountState(palHome: string, now: number): AccountState {
 }
 
 // The last hour of starts that exited at once, and open Tasks the Task page
-// shows as stuck or failed, read from pal.db (store/start-exits.ts and the
+// shows as stuck or failed, read from heya.db (store/start-exits.ts and the
 // task tables), never from the log. Stuck and failed are the App's own column
 // reasons (channels/app/task-columns.ts), so the checkup and the list agree.
 export function stuckFromDb(db: DatabaseSync, now: number): StuckData {
@@ -386,7 +386,7 @@ export async function checkAgentStart(deps: DoctorDeps): Promise<DoctorCheck> {
   const startedAt = Date.now();
   // A new folder under agent/doctor-start, on a Task's path: its settings keys and its popup answers.
   // The command shown for 「打开终端看」 runs in the parent, which stays.
-  const root = doctorStartRoot(deps.palHome);
+  const root = doctorStartRoot(deps.heyaHome);
   let prep: DoctorStart | undefined;
   let prepFailed = false;
   // Started in root below, without settings: whatever it meets is reported, and data says why (DeepSeek review).
@@ -564,14 +564,14 @@ export function checkPermissions(deps: DoctorDeps): DoctorCheck {
 }
 
 // ── The ten checks in the spec's order, with dependencies skipped ──────────
-// One checkup at a time per pal home: the App has three ways in (the
+// One checkup at a time per heya home: the App has three ways in (the
 // page, the feedback dialog, Help) and a phone may ask too, and each used to
 // start its own real Agent. A request that arrives while one runs shares its
 // result instead of starting another. A 「试答一句」 request never takes a result
 // without the answer: it waits for the running one to end, then runs its own.
 const running = new Map<string, { work: Promise<DoctorReport>; answer: boolean }>();
 export function runHeyaDoctor(deps: DoctorDeps, options: { answer?: boolean; signal?: AbortSignal } = {}): Promise<DoctorReport> {
-  const key = deps.palHome;
+  const key = deps.heyaHome;
   const answer = options.answer === true;
   const going = running.get(key);
   if (going !== undefined) {
@@ -625,17 +625,17 @@ export function formatDoctor(report: DoctorReport): string {
   return lines.join('\n');
 }
 
-export function failedPrivateStateReport(palHome: string): DoctorReport | undefined {
-  const failures = privateStateIssues(palHome);
+export function failedPrivateStateReport(heyaHome: string): DoctorReport | undefined {
+  const failures = privateStateIssues(heyaHome);
   if (!failures.length) return undefined;
-  return { at: new Date().toISOString(), version: palVersion(), checks: failures.map((path, index) => ({
+  return { at: new Date().toISOString(), version: heyaVersion(), checks: failures.map((path, index) => ({
     id: `windows-private-state-${index}`, status: 'fail', title: 'Windows 私有权限',
     detail: JSON.stringify(path), fix: '请修复此路径的私有权限',
   })) };
 }
 
-// `pal doctor --heya [--json]`: the same checks, for asking a friend to run one line.
-export async function heyaDoctorCli(palHome: string, args: string[], out = console.log, err = console.error): Promise<number> {
+// `heya doctor --heya [--json]`: the same checks, for asking a friend to run one line.
+export async function heyaDoctorCli(heyaHome: string, args: string[], out = console.log, err = console.error): Promise<number> {
   const json = args.includes('--json');
   const answer = args.includes('--answer') || args.includes('--try-answer');
   if (args.some(arg => arg !== '--heya' && arg !== '--json' && arg !== '--answer' && arg !== '--try-answer')) {
@@ -644,11 +644,11 @@ export async function heyaDoctorCli(palHome: string, args: string[], out = conso
   }
   let db: DatabaseSync | undefined;
   try {
-    const failed = failedPrivateStateReport(palHome);
+    const failed = failedPrivateStateReport(heyaHome);
     if (failed) { out(json ? JSON.stringify(failed) : formatDoctor(failed)); return 1; }
-    const path = join(palHome, 'pal.db');
+    const path = join(heyaHome, 'heya.db');
     if (existsSync(path)) db = new DatabaseSync(path, { readOnly: true });
-    const report = await runHeyaDoctor(doctorDeps(palHome, { ...(db === undefined ? {} : { db }), now: Date.now }), { answer });
+    const report = await runHeyaDoctor(doctorDeps(heyaHome, { ...(db === undefined ? {} : { db }), now: Date.now }), { answer });
     out(json ? JSON.stringify(report) : formatDoctor(report));
     return report.checks.some(check => check.status === 'fail') ? 1 : 0;
   } catch (error) {

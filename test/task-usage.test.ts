@@ -15,14 +15,14 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 function fixture(t: { after: (fn: () => void) => void }) {
   resetUsageCache(); resetTaskUsageSaves();
-  const home = mkdtempSync(join(tmpdir(), 'pal-usage-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-usage-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const task = store.createAgentTask({ title: '统计', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'channel:test' }, id => `任务 #${id}`);
   let n = 0;
   const session = (sid: string | null, transcript: string | null, seat = 'claude-opus', model: string | null = 'claude-opus-5-5', kind = 'claude') => {
     n++;
-    const row = store.createAgentSession({ logical: `task:${task.id}`, kind, seat, model, agentName: `pal-u${n}`, cwd: home, tokenHash: String(n).repeat(64) }, T0);
+    const row = store.createAgentSession({ logical: `task:${task.id}`, kind, seat, model, agentName: `heya-u${n}`, cwd: home, tokenHash: String(n).repeat(64) }, T0);
     if (sid) store.updateAgentSessionIds(row.id, { sessionId: sid });
     if (transcript) store.setAgentTranscript(row.id, transcript);
     return row;

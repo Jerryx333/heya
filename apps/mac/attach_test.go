@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func tempFiles(t *testing.T, names ...string) []string {
@@ -126,7 +126,7 @@ func TestAttachmentsLimitAndFailureSayWhy(t *testing.T) {
 		t.Fatal("note outlived the removal")
 	}
 	api.mu.Lock()
-	api.uploadErr = palapi.ErrBadRequest
+	api.uploadErr = heyaapi.ErrBadRequest
 	api.mu.Unlock()
 	dropOnBox(t, tt, tempFiles(t, "broken.bin")...)
 	h.waitUntil(t, "failure shown", func(appstate.Snapshot) bool {
@@ -178,7 +178,7 @@ func TestEmptyFileIsNotAttached(t *testing.T) {
 func TestQueueEditBringsAttachmentsBack(t *testing.T) {
 	api := queueTaskAPI()
 	id := "0123456789abcdef0123456789abcdef"
-	api.withdrawn = palapi.Withdrawn{Text: "看这个日志", Files: []palapi.FileInfo{{ID: id, Name: "log.txt", Size: 2048}}}
+	api.withdrawn = heyaapi.Withdrawn{Text: "看这个日志", Files: []heyaapi.FileInfo{{ID: id, Name: "log.txt", Size: 2048}}}
 	h, tt := openQueuedTask(t, api, false)
 	mustClick(t, tt, "编辑")
 	h.waitUntil(t, "back in the box", func(appstate.Snapshot) bool { return *h.a.taskDrafts[7] == "看这个日志" })
@@ -196,7 +196,7 @@ func TestQueueEditBringsAttachmentsBack(t *testing.T) {
 }
 
 func TestWithAttachmentsSummary(t *testing.T) {
-	got := withAttachments("看看", 2, []palapi.FileInfo{{Name: "a.pdf", Size: 3 << 20}})
+	got := withAttachments("看看", 2, []heyaapi.FileInfo{{Name: "a.pdf", Size: 3 << 20}})
 	if got != "看看\n📎 a.pdf · 3.0 MB\n🖼 2 张图片" {
 		t.Fatal(got)
 	}

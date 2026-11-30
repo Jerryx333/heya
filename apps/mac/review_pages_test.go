@@ -4,13 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 )
 
-// The Review group has the pages beside the core's own only when pal says it
-// has them: none on a pal Heya set up for a friend, all of them from a
-// pal before, which says nothing.
-func TestReviewPagesPalHas(t *testing.T) {
+// The Review group has the pages beside the core's own only when heya says it
+// has them: none on a heya Heya set up for a friend, all of them from a
+// heya before, which says nothing.
+func TestReviewPagesHeyaHas(t *testing.T) {
 	// 要事 · 成果's tabs ( 第 1 批; 待办 is 要处理's, 工具箱 Settings';
 	// the work records are searched from ⌘K).
 	core := []string{"项目"}
@@ -56,7 +56,7 @@ func TestReviewPagesPalHas(t *testing.T) {
 	}
 }
 
-// Macs is the owner's scripts: with neither pal-standby nor the xhz pool on
+// Macs is the owner's scripts: with neither heya-standby nor the xhz pool on
 // this Mac, as on a friend's, Settings has no Macs tab. AI 账号
 // is always first.
 func TestSettingsTabsWithoutOwnerScripts(t *testing.T) {

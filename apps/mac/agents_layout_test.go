@@ -7,21 +7,21 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 func TestAgentsEffortOrderAndSave(t *testing.T) {
-	model := palapi.AgentModel{Efforts: []string{"max", "high", "low", "xhigh", "medium"}}
+	model := heyaapi.AgentModel{Efforts: []string{"max", "high", "low", "xhigh", "medium"}}
 	if got := agentEfforts(model); !reflect.DeepEqual(got, []string{"low", "medium", "high", "xhigh", "max"}) {
 		t.Fatal(got)
 	}
 	api := agentsShotFixture()
 	// Fable is not the account default; only its matching seat may change.
 	modelID, effort := "claude-fable-5-2", "high"
-	api.seats.Seats = append(api.seats.Seats, palapi.Seat{Name: "fable", Model: &modelID, Effort: &effort})
-	api.teamData().ais.Sources[0].Models = append(api.teamData().ais.Sources[0].Models, palapi.AIModel{Seat: "fable"})
+	api.seats.Seats = append(api.seats.Seats, heyaapi.Seat{Name: "fable", Model: &modelID, Effort: &effort})
+	api.teamData().ais.Sources[0].Models = append(api.teamData().ais.Sources[0].Models, heyaapi.AIModel{Seat: "fable"})
 	h, tt := readyAgents(t, api)
 	openAgentTool(t, h.a, tt, "Claude Code")
 	mustClick(t, tt, "Fable 5.2 的默认强度")
@@ -41,7 +41,7 @@ func TestAgentsEffortOrderAndSave(t *testing.T) {
 
 func TestAgentsInactiveToolsExpandAndKeepOrder(t *testing.T) {
 	no := false
-	agents := []palapi.AgentRow{{ID: "off", Label: "Off", On: false}, {ID: "unknown", Label: "Unknown", On: true}, {ID: "missing", On: true, Installed: &no}, {ID: "live", On: true}}
+	agents := []heyaapi.AgentRow{{ID: "off", Label: "Off", On: false}, {ID: "unknown", Label: "Unknown", On: true}, {ID: "missing", On: true, Installed: &no}, {ID: "live", On: true}}
 	active, inactive := agentToolGroups(appstate.Snapshot{}, agents, time.UnixMilli(0))
 	if len(active) != 2 || active[0].ID != "unknown" || active[1].ID != "live" || len(inactive) != 2 || inactive[0].ID != "off" {
 		t.Fatal(active, inactive)
@@ -59,11 +59,11 @@ func TestAgentsInactiveToolsExpandAndKeepOrder(t *testing.T) {
 }
 
 func TestAgentsUsageIsAccountAndModelSpecific(t *testing.T) {
-	p := palapi.AgentPick{Agent: "tool", Account: "one", Model: "m"}
-	page := palapi.AgentsPage{Team: palapi.AgentTeam{Main: p, Hand: map[string]palapi.AgentLane{"check": {Primary: palapi.AgentAssignment{Pick: func() *palapi.AgentPick { copy := p; return &copy }()}}}}}
+	p := heyaapi.AgentPick{Agent: "tool", Account: "one", Model: "m"}
+	page := heyaapi.AgentsPage{Team: heyaapi.AgentTeam{Main: p, Hand: map[string]heyaapi.AgentLane{"check": {Primary: heyaapi.AgentAssignment{Pick: func() *heyaapi.AgentPick { copy := p; return &copy }()}}}}}
 	model := "m"
-	snap := appstate.Snapshot{Seats: []palapi.Seat{{Name: "own", Model: &model}, {Name: "other", Model: &model}}, SeatStatus: &palapi.SeatStatusResponse{Seats: []palapi.SeatStatus{{Name: "own", Working: 2}, {Name: "other", Working: 99}}}}
-	source := palapi.AISource{Models: []palapi.AIModel{{Seat: "own"}, {Seat: "own"}}}
+	snap := appstate.Snapshot{Seats: []heyaapi.Seat{{Name: "own", Model: &model}, {Name: "other", Model: &model}}, SeatStatus: &heyaapi.SeatStatusResponse{Seats: []heyaapi.SeatStatus{{Name: "own", Working: 2}, {Name: "other", Working: 99}}}}
+	source := heyaapi.AISource{Models: []heyaapi.AIModel{{Seat: "own"}, {Seat: "own"}}}
 	got := agentUsage(&page, snap, p, &source)
 	for _, part := range []string{"主聊天", "派单·查", "跑着 2 单"} {
 		if !strings.Contains(got, part) {
@@ -80,7 +80,7 @@ func TestAgentsLoginHintOnlyWhenSignedOut(t *testing.T) {
 	h, _ := readyAgents(t, agentsFixture())
 	yes, no := true, false
 	for _, signed := range []*bool{nil, &yes, &no} {
-		tt := ui.NewTester(func(c *ui.Context) { h.a.aiAccountNotes(c, palapi.Account{Kind: "claude", SignedIn: signed}) }, 600, 200)
+		tt := ui.NewTester(func(c *ui.Context) { h.a.aiAccountNotes(c, heyaapi.Account{Kind: "claude", SignedIn: signed}) }, 600, 200)
 		tt.Frame()
 		if tt.HasText("在终端里登录") != (signed == &no) {
 			t.Fatal(tt.Texts())
@@ -89,7 +89,7 @@ func TestAgentsLoginHintOnlyWhenSignedOut(t *testing.T) {
 }
 
 func TestAgentsResolvedAliasesOnlyMergeWithPresentTarget(t *testing.T) {
-	models := []palapi.AgentModel{
+	models := []heyaapi.AgentModel{
 		{ID: "opus", AliasOf: "concrete"}, {ID: "concrete"},
 		{ID: "haiku"}, {ID: "missing", AliasOf: "absent"}, {ID: "self", AliasOf: "self"},
 	}
@@ -97,10 +97,10 @@ func TestAgentsResolvedAliasesOnlyMergeWithPresentTarget(t *testing.T) {
 	if len(got) != 4 || got[0].ID != "concrete" || got[1].ID != "haiku" || got[2].ID != "missing" || got[3].ID != "self" {
 		t.Fatal(got)
 	}
-	p := palapi.AgentPick{Agent: "claude", Account: "sub", Model: "concrete"}
+	p := heyaapi.AgentPick{Agent: "claude", Account: "sub", Model: "concrete"}
 	alias := p
 	alias.Model = "opus"
-	page := palapi.AgentsPage{Agents: []palapi.AgentRow{{ID: "claude", Accounts: []palapi.AgentAccount{{ID: "sub", Models: models}}}}, Team: palapi.AgentTeam{Main: alias}}
+	page := heyaapi.AgentsPage{Agents: []heyaapi.AgentRow{{ID: "claude", Accounts: []heyaapi.AgentAccount{{ID: "sub", Models: models}}}}, Team: heyaapi.AgentTeam{Main: alias}}
 	if got := agentUsage(&page, appstate.Snapshot{}, p, nil); got != "主聊天" {
 		t.Fatal(got)
 	}
@@ -153,12 +153,12 @@ func TestAgentsQuotaRequiresEveryEnabledAccount(t *testing.T) {
 		{"one exhausted", 20, nil, true, false}, {"all exhausted", 100, nil, true, true}, {"expired", 100, &past, true, false}, {"future", 100, &future, true, true}, {"reset now", 100, &exact, true, false}, {"paused excluded", 20, nil, false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			agent := palapi.AgentRow{ID: "tool", On: true, Accounts: []palapi.AgentAccount{{ID: "one", On: true}, {ID: "two", On: tc.secondOn}}}
-			snap := appstate.Snapshot{Team: appstate.TeamView{AIs: &palapi.AIs{Sources: []palapi.AISource{
-				{ID: "tool/one", Quota: []palapi.QuotaWindow{{Used: 100, ResetsAt: tc.reset}}},
-				{ID: "tool/two", Quota: []palapi.QuotaWindow{{Used: tc.second, ResetsAt: tc.reset}}},
+			agent := heyaapi.AgentRow{ID: "tool", On: true, Accounts: []heyaapi.AgentAccount{{ID: "one", On: true}, {ID: "two", On: tc.secondOn}}}
+			snap := appstate.Snapshot{Team: appstate.TeamView{AIs: &heyaapi.AIs{Sources: []heyaapi.AISource{
+				{ID: "tool/one", Quota: []heyaapi.QuotaWindow{{Used: 100, ResetsAt: tc.reset}}},
+				{ID: "tool/two", Quota: []heyaapi.QuotaWindow{{Used: tc.second, ResetsAt: tc.reset}}},
 			}}}}
-			active, inactive := agentToolGroups(snap, []palapi.AgentRow{agent}, now)
+			active, inactive := agentToolGroups(snap, []heyaapi.AgentRow{agent}, now)
 			if (len(inactive) == 1) != tc.done || (len(active) == 1) == tc.done {
 				t.Fatal(active, inactive)
 			}
@@ -190,7 +190,7 @@ func TestAgentsAliasSwitchesUsageAndSeats(t *testing.T) {
 		d.mu.Lock()
 		got := d.bodies[len(d.bodies)-1].Pauses
 		d.mu.Unlock()
-		want := []palapi.AgentPause{{Target: "model:claude-code/sub:claude-opus-5-5", Paused: !on}, {Target: "model:claude-code/sub:opus", Paused: !on}}
+		want := []heyaapi.AgentPause{{Target: "model:claude-code/sub:claude-opus-5-5", Paused: !on}, {Target: "model:claude-code/sub:opus", Paused: !on}}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatal(got, want)
 		}
@@ -201,8 +201,8 @@ func TestAgentsAliasSwitchesUsageAndSeats(t *testing.T) {
 		t.Fatal(got)
 	}
 	page := *view.Page
-	page.Agents = []palapi.AgentRow{{ID: "claude-code", Accounts: []palapi.AgentAccount{account}}}
-	base := palapi.AgentPick{Agent: "claude-code", Account: "sub", Model: "claude-opus-5-5"}
+	page.Agents = []heyaapi.AgentRow{{ID: "claude-code", Accounts: []heyaapi.AgentAccount{account}}}
+	base := heyaapi.AgentPick{Agent: "claude-code", Account: "sub", Model: "claude-opus-5-5"}
 	if got := agentUsage(&page, snap, base, agentSourceFor(snap.Team.AIs, view.Page.Agents[0], account)); got != "" {
 		t.Fatal(got)
 	}
@@ -216,10 +216,10 @@ func TestAgentsEffortDisabledWithoutSeatAndDuringSwitch(t *testing.T) {
 	model := account.Models[2]
 	for _, switching := range []bool{false, true} {
 		snapshot := snap
-		var seat *palapi.Seat
+		var seat *heyaapi.Seat
 		if switching {
 			snapshot.SeatSwitching = "other"
-			seat = &palapi.Seat{Name: "fable"}
+			seat = &heyaapi.Seat{Name: "fable"}
 		}
 		tt := ui.NewTester(func(c *ui.Context) { h.a.agentEffortMenu(c, view, snapshot, agent, account, model, seat, true) }, 300, 100)
 		tt.Frame()
@@ -266,15 +266,15 @@ func TestAgentsAccountLoginBadgeOnlyWhenKnown(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		tool *bool
-		old  *palapi.Account
+		old  *heyaapi.Account
 		want string
 	}{
 		{name: "unknown"},
-		{name: "account unknown", tool: &yes, old: &palapi.Account{}},
+		{name: "account unknown", tool: &yes, old: &heyaapi.Account{}},
 		{name: "tool signed in", tool: &yes, want: "已登录"},
 		{name: "tool signed out", tool: &no, want: "未登录"},
-		{name: "account signed in", old: &palapi.Account{SignedIn: &yes}, want: "已登录"},
-		{name: "account signed out overrides tool", tool: &yes, old: &palapi.Account{SignedIn: &no}, want: "未登录"},
+		{name: "account signed in", old: &heyaapi.Account{SignedIn: &yes}, want: "已登录"},
+		{name: "account signed out overrides tool", tool: &yes, old: &heyaapi.Account{SignedIn: &no}, want: "未登录"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h, _ := readyAgents(t, agentsFixture())
@@ -301,7 +301,7 @@ func TestAgentsDefaultAliasSummary(t *testing.T) {
 		{"ordinary model", "", "opus"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			agent := palapi.AgentRow{ID: "claude-code", Accounts: []palapi.AgentAccount{{ID: "sub", Label: "订阅", Default: "opus@low", Models: []palapi.AgentModel{
+			agent := heyaapi.AgentRow{ID: "claude-code", Accounts: []heyaapi.AgentAccount{{ID: "sub", Label: "订阅", Default: "opus@low", Models: []heyaapi.AgentModel{
 				{ID: "opus", Label: "opus", AliasOf: tc.target}, {ID: "concrete", Label: "Opus 5.5"},
 			}}}}
 			if got := agentDefaultModel(agent); got != tc.want {
@@ -314,13 +314,13 @@ func TestAgentsDefaultAliasSummary(t *testing.T) {
 	}
 }
 
-// A pick pal sent no label for is said by the page's names, not its IDs
+// A pick heya sent no label for is said by the page's names, not its IDs
 // ( 细节普查: 「claude-code · sub · opus」).
 func TestAgentPickNamesWithoutLabel(t *testing.T) {
-	page := palapi.AgentsPage{Agents: []palapi.AgentRow{{ID: "claude-code", Label: "Claude Code", Accounts: []palapi.AgentAccount{
-		{ID: "sub", Label: "Claude 订阅", Models: []palapi.AgentModel{{ID: "opus", Label: "opus"}, {ID: "claude-sonnet-5-5"}}},
+	page := heyaapi.AgentsPage{Agents: []heyaapi.AgentRow{{ID: "claude-code", Label: "Claude Code", Accounts: []heyaapi.AgentAccount{
+		{ID: "sub", Label: "Claude 订阅", Models: []heyaapi.AgentModel{{ID: "opus", Label: "opus"}, {ID: "claude-sonnet-5-5"}}},
 	}}}}
-	for pick, want := range map[palapi.AgentPick]string{
+	for pick, want := range map[heyaapi.AgentPick]string{
 		{Agent: "claude-code", Account: "sub", Model: "opus", Effort: "low"}: "Claude Code · Claude 订阅 · Opus · 低",
 		{Agent: "claude-code", Account: "sub", Model: "claude-sonnet-5-5"}:   "Claude Code · Claude 订阅 · Sonnet 5.5",
 		{Agent: "gone", Account: "x", Model: "mystery-1"}:                    "gone · x · mystery-1",
@@ -332,7 +332,7 @@ func TestAgentPickNamesWithoutLabel(t *testing.T) {
 }
 
 // agentUsage is the model row's usage as one line, as the row shows it.
-func agentUsage(page *palapi.AgentsPage, snapshot appstate.Snapshot, base palapi.AgentPick, source *palapi.AISource) string {
+func agentUsage(page *heyaapi.AgentsPage, snapshot appstate.Snapshot, base heyaapi.AgentPick, source *heyaapi.AISource) string {
 	parts, count := agentUsageParts(page, snapshot, base, source)
 	if count > 0 {
 		parts = append(parts, locales.AgentsRunningCount(count))

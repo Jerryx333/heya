@@ -69,11 +69,11 @@ func storeActivation(root string, state activation) error {
 
 func launchSupervisor(found installation, trial string) (*exec.Cmd, func(), <-chan error, error) {
 	cmd := exec.Command(found.Node, found.Bootstrap, "service", "run",
-		base64.RawURLEncoding.EncodeToString([]byte(found.PalHome)))
+		base64.RawURLEncoding.EncodeToString([]byte(found.HeyaHome)))
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: createNoWindow}
-	cmd.Dir = filepath.Dir(found.PalHome)
+	cmd.Dir = filepath.Dir(found.HeyaHome)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	cmd.Env = append(os.Environ(), "NODE_COMPILE_CACHE=", "PAL_HEYA_HOST=1", "PAL_HEYA_TRIAL="+trial, "PAL_HEYA_TRIAL_VERSION="+filepath.Base(found.Directory))
+	cmd.Env = append(os.Environ(), "NODE_COMPILE_CACHE=", "HEYA_HEYA_HOST=1", "HEYA_HEYA_TRIAL="+trial, "HEYA_HEYA_TRIAL_VERSION="+filepath.Base(found.Directory))
 	control, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, nil, nil, err
@@ -139,7 +139,7 @@ func selectSupervisor(root, key string) (<-chan error, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := validateService(found.PalHome, key); err != nil {
+	if err := validateService(found.HeyaHome, key); err != nil {
 		return nil, nil, err
 	}
 	if id := pendingID(found.Activation); id != "" && (found.Testing || found.RetryAfter <= time.Now().Unix()) {
@@ -184,7 +184,7 @@ func tryPending(root string, stable installation, id string) (<-chan error, func
 		cmd, closeControl, done, err := launchSupervisor(candidate, trial)
 		fault = err
 		if err == nil {
-			healthy, exited := waitForTrial(candidate.PalHome, cmd.Process.Pid, trial, done)
+			healthy, exited := waitForTrial(candidate.HeyaHome, cmd.Process.Pid, trial, done)
 			if healthy {
 				next, err := finishTrial(state, true)
 				if err == nil {
@@ -317,9 +317,9 @@ func pruneVersions(root string, state activation) {
 }
 
 // These are the installation settings and the per-session Claude settings
-// written by pal. A retired release can still own a hook or key reader path.
+// written by heya. A retired release can still own a hook or key reader path.
 func versionReferenced(root, id string) (bool, error) {
-	home := filepath.Join(root, "pal")
+	home := filepath.Join(root, "heya")
 	agent := filepath.Join(home, "agent")
 	files := []string{filepath.Join(home, "config.json")}
 	if err := checkPath(agent, true); err == nil {

@@ -53,7 +53,7 @@ for (const [version, listFails, error, readOnly] of [
     'qwen-code': { label: 'Qwen Code', runner: 'aiw', template: 'qwen-code-cli', accounts: { local: qwen } },
   } });
   const bin = join(f.home, 'opencode'), consumer = join(f.home, 'component/bin/aiw');
-  for (const [name, value] of Object.entries({ HOME: f.home, OPENCODE_BIN: bin, PAL_AIW_BIN: consumer, QWEN_BIN: join(f.home, 'missing-qwen') })) {
+  for (const [name, value] of Object.entries({ HOME: f.home, OPENCODE_BIN: bin, HEYA_AIW_BIN: consumer, QWEN_BIN: join(f.home, 'missing-qwen') })) {
     const prev = process.env[name];
     process.env[name] = value;
     t.after(() => { if (prev === undefined) delete process.env[name]; else process.env[name] = prev; });
@@ -76,7 +76,7 @@ else if (verb === 'models' && provider === 'opencode') {
   assert.ok(!JSON.stringify(cli).includes(secret));
 
   let changed = 0;
-  const api = new AccountsApi({ palHome: f.home, repoRoot: f.home, changed: () => { changed++; },
+  const api = new AccountsApi({ heyaHome: f.home, repoRoot: f.home, changed: () => { changed++; },
     log: message => assert.ok(!message.includes(secret)), now: Date.now, restarting: () => false });
   async function add() {
     let result!: { status: number; body: unknown };

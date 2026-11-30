@@ -31,7 +31,7 @@ struct TodoItem: Decodable, Equatable, Identifiable {
     }
 }
 
-/// `pages`: the Review pages beyond the to-dos this pal has (`research`, `toolkit`, …). A pal too old to say
+/// `pages`: the Review pages beyond the to-dos this heya has (`research`, `toolkit`, …). A heya too old to say
 /// leaves it out: then it has them all, as on the Mac.
 struct TodoList: Decodable {
     let items: [TodoItem]
@@ -75,7 +75,7 @@ struct ResearchStarted: Decodable { let id: Int }
 struct ResearchSaved: Decodable { let report: ResearchReport; let changed: Bool; let deployed: Bool }
 struct ResearchPublished: Decodable { let live: Bool }
 
-/// What taking a report off the site left there, as pal's check after the deploy found it: `gone`, `cached` (with
+/// What taking a report off the site left there, as heya's check after the deploy found it: `gone`, `cached` (with
 /// `expires`, RFC 3339), `unknown` or `still-up`; no `site` when nothing was deployed.
 struct ResearchTakedown: Decodable, Equatable {
     let deployed: Bool

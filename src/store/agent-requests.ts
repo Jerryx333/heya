@@ -21,16 +21,16 @@ export type AgentRequestStatus = 'queued' | 'sending' | 'sent' | 'answered' | 'u
 export type AgentUncertainReason = 'delivery' | 'execution' | 'answer' | 'stopped' | 'interrupted' | 'abandoned' | 'other';
 export type AgentRequest = {
   requestId: string; logical: string; destination: string; replyTo: string; content: string;
-  origin?: 'pal' | 'owner'; originalText?: string | null; provenance?: string | null;
+  origin?: 'heya' | 'owner'; originalText?: string | null; provenance?: string | null;
   status: AgentRequestStatus; batchId: string | null; sessionRow: number | null; promptId: string | null;
   uncertainReason?: AgentUncertainReason | null; uncertainSource?: string | null;
   createdAt: number; updatedAt: number;
 };
 // Without `provenance` the request's ID says where it came from (legacyProvenance);
 // a stored row queued again carries its column's JSON.
-// `quoted`: pal's lines on what the owner's Discord reply quotes (provenance.ts
+// `quoted`: heya's lines on what the owner's Discord reply quotes (provenance.ts
 // quoteLines), after the owner's words in the prompt, never in the chat's bubble.
-export type NewAgentRequest = Pick<AgentRequest, 'requestId' | 'logical' | 'destination' | 'replyTo' | 'content'> & { quiet?: boolean; inbound?: InboundData; origin?: 'pal' | 'owner'; originalText?: string | null; provenance?: Provenance | string | null; quoted?: string };
+export type NewAgentRequest = Pick<AgentRequest, 'requestId' | 'logical' | 'destination' | 'replyTo' | 'content'> & { quiet?: boolean; inbound?: InboundData; origin?: 'heya' | 'owner'; originalText?: string | null; provenance?: Provenance | string | null; quoted?: string };
 // Where a stored request came from: recorded with it, or for older rows what its ID says.
 export const requestProvenance = (request: Pick<AgentRequest, 'requestId' | 'logical' | 'replyTo' | 'origin' | 'provenance'>): Provenance | undefined =>
   parseProvenance(request.provenance) ?? legacyProvenance(request);
@@ -64,8 +64,8 @@ export function enqueueAgentRequest(store: Store, input: NewAgentRequest, now = 
     // Other requests arrive already stamped (src/agent/provenance.ts).
     const body = provenance?.kind !== 'owner' ? input.content
       : input.logical.startsWith('task:') ? `${OWNER_TO_TASK}\n${neutralize(input.content)}` : neutralize(input.content);
-    // The owner's words, or a task the owner started (its first prompt keeps pal's header): which Heya
-    // device sent them is recorded for `pal where`, never written into the prompt.
+    // The owner's words, or a task the owner started (its first prompt keeps heya's header): which Heya
+    // device sent them is recorded for `heya where`, never written into the prompt.
     const ownerWords = provenance?.kind === 'owner' || (provenance?.kind === 'dispatch' && provenance.event === 'start' && input.originalText != null);
     const device = ownerWords && input.inbound?.deviceId ? store.appDevice(input.inbound.deviceId) : undefined;
     if (device) store.noteOwnerDevice(device.id, device.name, store.devicePlace(device.id, now), now);
@@ -75,7 +75,7 @@ export function enqueueAgentRequest(store: Store, input: NewAgentRequest, now = 
     const status = input.logical === 'main' && /^task:[1-9]\d*$/.test(input.replyTo) ? 'answered' : 'queued';
     const inserted = store.prepare(`INSERT INTO agent_requests(requestId,logical,destination,replyTo,content,status,createdAt,updatedAt,origin,originalText,provenance)
       VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(requestId) DO NOTHING`)
-      .run(input.requestId, input.logical, input.destination, input.replyTo, content, status, now, now, input.origin ?? 'pal', input.originalText ?? null,
+      .run(input.requestId, input.logical, input.destination, input.replyTo, content, status, now, now, input.origin ?? 'heya', input.originalText ?? null,
         provenance === undefined ? null : JSON.stringify(provenance)).changes === 1;
     // The owner's words and scheduled jobs entering the main session; not task
     // reports or handoffs. acceptMessage keeps an in event of its own only for
@@ -177,13 +177,13 @@ export function interruptedAgentPrompt(store: Store, logical: string, promptId: 
 export function agentRequest(store: Store, requestId: string): AgentRequest | undefined {
   return restoreRequest(store.db, store.prepare('SELECT * FROM agent_requests WHERE requestId=?').get(requestId) as AgentRequest | undefined);
 }
-// pal's replies to this task's reports (enqueueAgentReply's `about`), oldest first, at most 50.
+// heya's replies to this task's reports (enqueueAgentReply's `about`), oldest first, at most 50.
 export function taskReplyEvents(store: Store, id: number): ConversationEvent[] {
   return (store.prepare(`SELECT * FROM conversation_events WHERE kind='out' AND json_valid(data)
     AND EXISTS (SELECT 1 FROM json_each(data,'$.tasks') WHERE value=?) ORDER BY id DESC LIMIT 50`).all(id) as Record<string, unknown>[])
     .reverse().map(row => ({ ...row, data: JSON.parse(String(row.data)) }) as ConversationEvent);
 }
-// pal's replies to one scheduled job (`cron:<job>:<date>`), newest day first,
+// heya's replies to one scheduled job (`cron:<job>:<date>`), newest day first,
 // the last one of each day: the App's GitHub page. A
 // reply answers its whole batch and replies to the batch's last request, which
 // may be another job's, so the job's request finds it through its batch.
@@ -246,7 +246,7 @@ export function dispatchableAgentRequests(store: Store, logical: string): AgentR
   return logical.startsWith('task:') ? [] : queued.filter(request => requestProvenance(request)?.kind !== 'owner');
 }
 // A request's rowid: the App's handle on a queued request, which never shows
-// its ID (a Discord message ID stays inside pal).
+// its ID (a Discord message ID stays inside heya).
 export function agentRequestRowid(store: Store, requestId: string): number | undefined {
   const row = store.prepare('SELECT rowid AS row FROM agent_requests WHERE requestId=?').get(requestId);
   return row ? Number(row.row) : undefined;
@@ -303,7 +303,7 @@ export function inFlightAgentRequests(store: Store, logical: string): AgentReque
     SELECT batchId FROM agent_requests WHERE logical=? AND status IN ('sending','sent') ORDER BY rowid LIMIT 1)
     ORDER BY rowid`).all(logical, logical) as AgentRequest[];
 }
-// A batch handed to a busy session's own turn through a hook: pal typed no
+// A batch handed to a busy session's own turn through a hook: heya typed no
 // text and appended no delivery marker, so its requests name no marker of their
 // own; the hook delivery is what identifies the batch. A turn end of that session
 // settles it even when one side carries no prompt/turn ID, as it always has.
@@ -328,7 +328,7 @@ export function newestInFlightAgentRequests(store: Store, logical: string): Agen
   return row ? inFlightBatch(store, row.batchId) : [];
 }
 // What a busy task session is handed through a hook: its queue, less what a hook
-// already had once, sent in the turn the hook reports. A turn pal sent takes them into
+// already had once, sent in the turn the hook reports. A turn heya sent takes them into
 // its batch; a turn of the agent's own gets a batch of them. A Stop hands over only
 // once it ended the batch in flight. Nothing while the batch in flight is unconfirmed
 // (sending), belongs to another start or turn, or ends interrupted.

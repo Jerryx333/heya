@@ -12,11 +12,11 @@ const seat = (adapter: Seat['adapter'], model: string, extra: Partial<Seat> = {}
 const cli = (provider: string, model: string, extra: AiwDefinition = {}): AiwDefinition => ({ kind: 'cli', provider, model,
   argv_ro: ['example', '--read-only'], argv_rw: ['example'], ...extra });
 export function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-agents-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-agents-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const seats: SeatTable = {
     'example-codex': seat('codex', 'gpt-example-main', { account: 'example-chatgpt', effort: 'high' }),
     'example-sol': seat('codex', 'gpt-example-sol', { account: 'example-chatgpt', effort: 'low' }),

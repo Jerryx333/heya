@@ -4,31 +4,31 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DiscordChannel } from '../src/channels/discord/index.ts';
-import { palHome } from '../src/config/index.ts';
+import { heyaHome } from '../src/config/index.ts';
 import { Store } from '../src/store/index.ts';
 import { FakeDiscord } from './prelaunch-helpers.ts';
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-approval-shutdown-'));
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const path = join(palHome(), 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-approval-shutdown-'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const path = join(heyaHome(), 'heya.db');
   const store = new Store(path), client = new FakeDiscord();
   const logs: string[] = [];
   const channel = new DiscordChannel(
-    { transport: 'discord', ownerUserId: '111', tokenEnv: 'PAL_TEST_DISCORD_TOKEN' },
+    { transport: 'discord', ownerUserId: '111', tokenEnv: 'HEYA_TEST_DISCORD_TOKEN' },
     client, line => logs.push(line), store,
   );
   let closed = false;
   const closeStore = () => { if (!closed) { store.close(); closed = true; } };
   t.after(async () => {
     await channel.close(); closeStore();
-    if (previousHome === undefined) delete process.env.PAL_HOME;
-    else process.env.PAL_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.HEYA_HOME;
+    else process.env.HEYA_HOME = previousHome;
     rmSync(home, { recursive: true, force: true });
   });
   const approval = store.createApproval('shutdown', 'danger', {}, '111', 60_000);
-  const button = client.interaction(`pal:approve:${approval.id}`);
+  const button = client.interaction(`heya:approve:${approval.id}`);
   return { store, path, client, channel, logs, closeStore, approval, button };
 }
 

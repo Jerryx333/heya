@@ -152,7 +152,7 @@ func TestWindowsTrialTimeoutBackoffAndBudget(t *testing.T) {
 func TestWindowsUpdateRequiresChannelEngineShape(t *testing.T) {
 	root := t.TempDir()
 	engine := filepath.Join(root, "engine")
-	dist := filepath.Join(engine, "pal", "dist")
+	dist := filepath.Join(engine, "heya", "dist")
 	if err := os.MkdirAll(dist, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestWindowsChannelEngineBuildShape(t *testing.T) {
 	}
 	root := t.TempDir()
 	engine := filepath.Join(root, "engine")
-	dist := filepath.Join(engine, "pal", "dist")
+	dist := filepath.Join(engine, "heya", "dist")
 	for _, bytecode := range []bool{false, true} {
 		if err := os.RemoveAll(dist); err != nil {
 			t.Fatal(err)

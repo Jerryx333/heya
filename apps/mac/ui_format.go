@@ -8,10 +8,10 @@ import (
 
 	"github.com/egoist/mygo/i18n"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // clockOf is t's time of day: 24-hour in both languages (the owner's call,
@@ -224,7 +224,7 @@ func cardSummary(card appstate.Card) string {
 }
 
 // cardLine is what an approval or question event shows in the chat.
-func cardLine(event palapi.Event) string {
+func cardLine(event heyaapi.Event) string {
 	switch {
 	case event.Type == "approval":
 		return locales.FormatWaitingApproval()
@@ -238,9 +238,9 @@ func cardLine(event palapi.Event) string {
 }
 
 // settledLine is what a settled card was about: the approval's summary, with
-// its task, or the question. 「pal 等你批准 · 过期没批」 alone did not say what
+// its task, or the question. 「heya 等你批准 · 过期没批」 alone did not say what
 // was not done.
-func settledLine(event palapi.Event) string {
+func settledLine(event heyaapi.Event) string {
 	switch {
 	case event.Type == "approval" && event.Approval != nil && event.Approval.Summary != "":
 		line := oneLine(event.Approval.Summary)
@@ -256,7 +256,7 @@ func settledLine(event palapi.Event) string {
 }
 
 // sessionLine is the divider a new session writes.
-func sessionLine(event palapi.Event) string {
+func sessionLine(event heyaapi.Event) string {
 	switch event.Reason {
 	case "new":
 		return locales.FormatNewSession()
@@ -270,7 +270,7 @@ func sessionLine(event palapi.Event) string {
 }
 
 // commandText is the gray line a command leaves.
-func commandText(event palapi.Event) string {
+func commandText(event heyaapi.Event) string {
 	return locales.FormatCommand(event.Text)
 }
 
@@ -279,7 +279,7 @@ func timelineLabel(kind string) string {
 	switch kind {
 	case "report":
 		return assistantNameText()
-	case "pal":
+	case "heya":
 		return assistantNameText()
 	case "review":
 		return locales.FormatReportReview()
@@ -337,7 +337,7 @@ func accountName(label string) string {
 			}
 		}
 	}
-	// pal says a default name with the one of the language it was added in
+	// heya says a default name with the one of the language it was added in
 	// after it (「ChatGPT 订阅 · ChatGPT Subscription」); once both are said
 	// alike, once is enough.
 	parts := strings.Split(label, " · ")

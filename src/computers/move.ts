@@ -14,7 +14,7 @@ import { callName } from '../agent/personal.ts';
 //
 //   (No move of its own at a turn any more,: of the ten moves after 11-12, seven took a task
 //   away mid-work and left its session and changes behind. Load is weighed once, when it starts.)
-//   move(id, to)   the owner (via the main session, `pal task move`): to here or another computer.
+//   move(id, to)   the owner (via the main session, `heya task move`): to here or another computer.
 //                  From a computer that answers, only once it closed its copy; from one that
 //                  does not, only when the owner accepts it may still be running (`--confirm`).
 //   watch()        stand-ins whose computer went quiet: the main session hears once, at 5 min.
@@ -30,7 +30,7 @@ import { taskLock } from '../store/task-locks.ts';
 import { canSend, compatibility } from './compatibility.ts';
 import { dropOwed, enqueue, fits } from './outbox.ts';
 import { isPeerMachine, peerMachine, peerOf } from './machine.ts';
-import { palBin, repoSyncBin } from '../agent/tasks.ts';
+import { heyaBin, repoSyncBin } from '../agent/tasks.ts';
 import type { ComputerStatus, Reading } from './types.ts';
 import type { ComputerRow } from './directory.ts';
 import type { GuardFile } from '../agent/guard.ts';
@@ -55,7 +55,7 @@ export type MoverDeps = {
   dirty?: (cwd: string) => boolean;
   // Nothing of the task runs here (router asleepHere): no process, or one put to sleep after its work ended.
   asleep?: (task: number) => boolean;
-  // This pal's guard file, sent along (handoff policyField).
+  // This heya's guard file, sent along (handoff policyField).
   policy?: () => GuardFile | undefined;
   kick: () => void; poke: () => void;
 };
@@ -83,11 +83,11 @@ export function resumePrompt(store: Store, task: AgentTask, from: string, since?
     AND requestId NOT IN (SELECT ref FROM computer_done WHERE task=?) AND requestId NOT LIKE 'task-report:%' ORDER BY createdAt, requestId`)
     .all(taskLogical(task.id), `${taskLogical(task.id)}:1`, since, task.id) as { content: string }[];
   const unreported = open.slice(-UNREPORTED);
-  return [`[pal 任务 #${task.id}] 这个任务原来在 ${from} 上跑，现在换到这台电脑接着做（标题「${task.title}」）。`,
+  return [`[heya 任务 #${task.id}] 这个任务原来在 ${from} 上跑，现在换到这台电脑接着做（标题「${task.title}」）。`,
     `原来那台的会话记录和没提交的改动不在这里：先看清现状再继续，别假设上一步已经做完。`,
     '', '原来的任务说明：', clip(first, FIRST_CLIP),
     ...(plan.length ? ['', `进度清单（${plan.filter(step => step.done).length}/${plan.filter(step => !step.dropped).length}）：`, ...plan.map((step, i) => `${i + 1}. ${step.done ? '✓' : step.dropped ? '✗（已叫停）' : '□'} ${step.text}`),
-      `接着用 \`${palBin} task plan --done <n>\` 标完成。`] : []),
+      `接着用 \`${heyaBin} task plan --done <n>\` 标完成。`] : []),
     ...(reports.length ? ['', '最近的回报（旧→新）：', ...reports.map(row => clip(row.content, CLIP))] : []),
     ...(continuing.length ? ['', '网络中断时还在做的后续消息，已经做了一部分；先核对现状再继续：', ...continuing.map(row => row.content)] : []),
     ...(unreported.length ? ['', `原来那台没报做完的消息${open.length > unreported.length ? `（共 ${open.length} 条，这里是最后 ${unreported.length} 条）` : ''}，有的可能已经做了一部分：`, ...unreported.map(row => clip(row.content, CLIP))] : []),
@@ -149,7 +149,7 @@ export class Mover {
       const prompt = opening?.prompt ?? resumePrompt(store, task, from, since, continuing.filter(r => r.requestId !== first?.requestId));
       const start = { task: task.id, epoch, kind: task.selection ? 'start-exact' : 'start', ...(task.selection ? { selection: JSON.parse(task.selection), meteredOk: false } : {}), title: task.title, kindOf: task.kind, model: task.model, effort: task.effort,
         seat: seat, allow: task.allow, ownerDispatch: taskOwnerDispatch(store, task.id), prompt,
-        ...(opening ? { inbox: opening.inbox, files: opening.files } : {}), palBin, repoSync: repoSyncBin,
+        ...(opening ? { inbox: opening.inbox, files: opening.files } : {}), heyaBin, repoSync: repoSyncBin,
         ...repoSyncFields(first?.content ?? '', dirname(store.attachmentsDir), to, name), ...policyField(this.deps.policy, store, task.id), titlePending: !!task.titlePending };
       enqueue(store.db, to, fits(start) ? start : { ...start, files: [] }, now());
       if (opening) store.prepare("UPDATE agent_requests SET status='answered', updatedAt=? WHERE requestId=? AND status='queued'").run(now(), first!.requestId);
@@ -283,8 +283,8 @@ export class Mover {
       this.told.add(key);
       const name = row?.name ?? peer.slice(0, 8);
       store.reportAgentTask(`computer-lost:${task.id}:${since}`, [], task.id,
-        `[pal 任务 #${task.id}] 这个任务在 ${name} 上跑，${name} 已经 ${Math.round((now() - since) / 60_000)} 分钟连不上了（可能断网、合盖或关机）。`
-        + `\n先问${callName()}要不要换台：换回这台用 \`${palBin} task move ${task.id} local --confirm\`；${name} 可能还在跑，换过来后两边可能都动了同一份东西。${callName()}没同意前不要换。`,
+        `[heya 任务 #${task.id}] 这个任务在 ${name} 上跑，${name} 已经 ${Math.round((now() - since) / 60_000)} 分钟连不上了（可能断网、合盖或关机）。`
+        + `\n先问${callName()}要不要换台：换回这台用 \`${heyaBin} task move ${task.id} local --confirm\`；${name} 可能还在跑，换过来后两边可能都动了同一份东西。${callName()}没同意前不要换。`,
         'uncertain', now(), 'error');
     }
   }

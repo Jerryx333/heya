@@ -1,6 +1,6 @@
 package main
 
-import "pal/apps/mac/locales"
+import "heya/apps/mac/locales"
 
 // inviteMessage: the node says invite-required both when no code came and when
 // the code is wrong, used or expired; the field tells the two apart.

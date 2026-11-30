@@ -13,7 +13,7 @@ import { initializeAgentChoices } from '../src/agents/initialize.ts';
 import { due } from '../src/computers/outbox.ts';
 
 function hostWithApiMain(t: { after: (fn: () => void) => void }, defaults: Record<string, string> = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-peer-agent-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-peer-agent-'));
   const raw = starterConfig({ agent: 'claude', home }, undefined, home) as Record<string, any>;
   raw.accounts = { ...raw.accounts, api: { kind: 'api', agent: 'claude', label: 'Claude 官方 API', baseUrl: 'https://api.example.com', apiKeyCommand: ['/usr/bin/true'] } };
   raw.agents['claude-code'].accounts.sub = { label: 'Claude 订阅', credential: 'main', cost: 'subscription', private: false,
@@ -22,14 +22,14 @@ function hostWithApiMain(t: { after: (fn: () => void) => void }, defaults: Recor
     models: [{ id: 'claude-opus-5-5', label: 'Opus 5.5' }] };
   writeFileSync(join(home, 'config.json'), JSON.stringify(raw));
   initializeAgentChoices(home, raw);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   store.prepare("UPDATE agent_choice SET value='claude-code/api:claude-opus-5-5' WHERE key='main'").run();
   for (const [key, value] of Object.entries(defaults)) store.prepare('INSERT OR REPLACE INTO agent_choice(key,value,rev) VALUES (?,?,0)').run(key, value);
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const logs: string[] = [];
   const host = new Handoff({ now: () => 1_000, kinds: ['claude', 'codex'], log: line => logs.push(line), outlet: () => 'app', policy: () => buildGuard({}, [], 60_000),
-    store, palHome: home, taskDir: () => join(home, 'tasks'), poke: () => {}, taskAction: async () => {}, send: async () => [] });
+    store, heyaHome: home, taskDir: () => join(home, 'tasks'), poke: () => {}, taskAction: async () => {}, send: async () => [] });
   return { logs, host, store };
 }
 

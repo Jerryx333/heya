@@ -8,9 +8,9 @@ import { loginShell, shellQuote } from '../security/shell.ts';
 import type { Probe } from './claude-auth.ts';
 
 // Claude Code / codex upgrades: the version each CLI had when last seen is
-// kept in $PAL_HOME/cli-versions.json. When it changes, one short headless turn
+// kept in $HEYA_HOME/cli-versions.json. When it changes, one short headless turn
 // shows whether the new CLI still starts and answers; when it does not, the owner
-// gets a Bark. The daemon checks every CLI_CHECK_MS; `pal doctor` shows the record.
+// gets a Bark. The daemon checks every CLI_CHECK_MS; `heya doctor` shows the record.
 export const CLI_KINDS = ['claude', 'codex', 'agy'] as const;
 export type CliKind = typeof CLI_KINDS[number];
 export const CLI_CHECK_MS = 6 * 3_600_000;
@@ -78,7 +78,7 @@ export function login(command: string, args: string[], cwd: string, timeoutMs: n
   const path = command === 'agy' && extra.BROWSER ? `export PATH=${shellQuote(extra.PATH ?? '')}; ` : '';
   const script = `${path}exec ${[command, ...args].map(shellQuote).join(' ')}`;
   return new Promise(resolve => {
-    const child = execFile(shell, isWindows ? args : ['-l', '-i', '-c', script, 'pal-cli-watch'],
+    const child = execFile(shell, isWindows ? args : ['-l', '-i', '-c', script, 'heya-cli-watch'],
       { cwd, env, encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 },
       (error, stdout, stderr) => resolve({ code: error ? (typeof error.code === 'number' ? error.code : 1) : 0, stdout: stdout ?? '', stderr: stderr ?? '' }));
     // `codex exec` waits for more of the prompt on an open stdin.
@@ -112,7 +112,7 @@ export function cliProbe(cwd: string, claude: Probe, token: () => Promise<string
 export function cliAlertMessage(kind: CliKind, from: string, to: string, recipients: readonly string[]): string {
   const name = kind === 'claude' ? 'Claude Code' : kind === 'agy' ? 'Antigravity' : 'Codex';
   return JSON.stringify({ title: `${name} 升级后试跑没通过`,
-    body: `${name} 从 ${from} 升到 ${to}，pal 试着起一轮没成功，用它的会话可能会出问题。在终端跑 pal doctor 看看，或先退回旧版本。`,
+    body: `${name} 从 ${from} 升到 ${to}，heya 试着起一轮没成功，用它的会话可能会出问题。在终端跑 heya doctor 看看，或先退回旧版本。`,
     target_type: 'recipients', recipient_keys: recipients, channels: ['bark'] });
 }
 export function sendCliAlert(command: readonly string[], message: string, log: (line: string) => void): void {

@@ -5,10 +5,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // Host supplies the shell operations used by the skills page.
@@ -28,7 +28,7 @@ type Host interface {
 	// ChooseFolder is called during UI rendering and calls then on the UI thread.
 	ChooseFolder(then func(string))
 	// OpenTask is called on the UI thread. It calls done on the UI thread before showing the task.
-	OpenTask(req palapi.CreateTaskRequest, done func(error))
+	OpenTask(req heyaapi.CreateTaskRequest, done func(error))
 	// StartStarter is called during UI rendering to show a new-task draft with the given prompt.
 	StartStarter(prompt string)
 }
@@ -49,7 +49,7 @@ func (p *Page) Modals(c *ui.Context) {
 func (p *Page) Left() { p.form.detail = "" }
 
 // Segment is the page header's 在用/精选.
-func (page *Page) Segment(c *ui.Context, list *palapi.SkillsResponse) {
+func (page *Page) Segment(c *ui.Context, list *heyaapi.SkillsResponse) {
 	chosen := 1
 	if page.form.showsInstalled(list) {
 		chosen = 0

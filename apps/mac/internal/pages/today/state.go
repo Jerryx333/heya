@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 const todayInterval = 60 * time.Second
@@ -15,7 +15,7 @@ const todayPendingLimit = 3
 // the page and a newer activation request from a late response.
 type Page struct {
 	host                   Host
-	data                   palapi.TodayView
+	data                   heyaapi.TodayView
 	ready, failed, visible bool
 	pendingRetries         int
 	pendingDue             time.Time
@@ -95,7 +95,7 @@ type Host interface {
 	Context() context.Context                            // UI thread.
 	Run(work func())                                     // UI thread, runs work in the background.
 	Update(apply func())                                 // Background thread, calls apply on UI.
-	ReadToday(context.Context) (palapi.TodayView, error) // Background thread.
+	ReadToday(context.Context) (heyaapi.TodayView, error) // Background thread.
 }
 
 func New(host Host) *Page { return &Page{host: host} }

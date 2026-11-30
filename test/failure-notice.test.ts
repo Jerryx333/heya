@@ -24,8 +24,8 @@ const node = (script: string, level: ToolConfig['level'], timeoutMs = 5000): Too
 // Run one owner DM through Core, approve every danger call, then deliver the reply to a fake Discord.
 async function run(responses: Extract<Config['model'], { provider: 'faux' }>['responses'], tools: Record<string, ToolConfig>,
   decide: 'approve' | 'reject' | 'abort' = 'approve') {
-  const home = mkdtempSync(join(tmpdir(), 'pal-failure-notice-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-failure-notice-'));
+  const store = new Store(join(home, 'heya.db'));
   const core = await Core.open(join(home, 'state.db'), { provider: 'faux', responses, tokensPerSecond: 0 }, undefined, store,
     tools, { owner: '111', ttlMs: 60_000 });
   const client = new FakeDiscord();
@@ -58,7 +58,7 @@ async function run(responses: Extract<Config['model'], { provider: 'faux' }>['re
 
 test('failure notice names approved danger and write tools that ran, never their arguments', async () => {
   const marker = (name: string) => `require('node:fs').appendFileSync(process.argv[1] + ${JSON.stringify(name)}, 'x')`;
-  const home = mkdtempSync(join(tmpdir(), 'pal-failure-marker-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-failure-marker-'));
   try {
     const prefix = join(home, 'ran-');
     const tools = {
@@ -106,7 +106,7 @@ test('unanswered model timeout keeps its reason and names write tools that ran',
     t.mock.method(provider, 'streamSimple', streams.streamSimple);
     return open(...args);
   });
-  const home = mkdtempSync(join(tmpdir(), 'pal-failure-timeout-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-failure-timeout-'));
   try {
     const marker = join(home, 'ran');
     const tools = { phone_tap: node("require('node:fs').writeFileSync(process.argv[1], 'x')", 'write') };
@@ -138,7 +138,7 @@ test('failure notice marks a tool killed by an outside signal as result unknown'
 });
 
 test('an aborted call that never started is not reported', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-failure-abort-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-failure-abort-'));
   try {
     const marker = join(home, 'ran');
     const tools = { mail_send: node("require('node:fs').writeFileSync(process.argv[1], 'x')", 'danger') };

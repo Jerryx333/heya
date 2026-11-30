@@ -333,7 +333,7 @@ final class EnglishModel {
     }
 
     /// Tells the service someone is typing, at most once a minute: a read of one sentence, which the service answers with
-    /// 正在练 in its signal header for pal to pass on. The
+    /// 正在练 in its signal header for heya to pass on. The
     /// circle forgets 正在练 three minutes after the last word from here.
     private func ping() {
         let at = now()

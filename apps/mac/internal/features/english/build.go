@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 const buildPath = "/api/packs/build"

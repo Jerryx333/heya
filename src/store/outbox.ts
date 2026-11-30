@@ -68,7 +68,7 @@ export function enqueueAgentReply(store: Store, source: string, msg: OutboundMes
     // How long the turn took, from when the batch went in as the progress
     // line counts it: the App shows it over the reply.
     const took = status === 'answered' && Number.isFinite(startedAt) && now > startedAt ? { took: now - startedAt } : {};
-    // A turn that ended without a reply closes with pal's own notice.
+    // A turn that ended without a reply closes with heya's own notice.
     store.writeOutbox(source, msg, now, status === 'answered' ? 'reply' : 'notice',
       { ...(about?.tasks?.length ? { tasks: about.tasks } : about?.scheduled ? { scheduled: true } : {}), ...took },
       channelOf(msg.to) === 'discord' ? about?.delivered : undefined);

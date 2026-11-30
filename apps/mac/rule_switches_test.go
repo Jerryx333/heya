@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // mustSwitch finds a switch by its name and fails when there is none.
@@ -29,7 +29,7 @@ func clickSwitch(tt *ui.Tester, sw ui.AccessInfo) {
 // writes POST /api/settings/switches.
 func TestRuleSwitchesOnDivision(t *testing.T) {
 	api := divisionFixture()
-	api.switchesValue = palapi.SettingsSwitches{Machine: "Test Mac"}
+	api.switchesValue = heyaapi.SettingsSwitches{Machine: "Test Mac"}
 	h := readyTeam(t, api)
 	h.a.switches = switchesForm{} // only 分工 reads them here, not 通用
 	tt := teamTester(h)
@@ -74,7 +74,7 @@ func TestRuleSwitchesOnDivision(t *testing.T) {
 // are grey, the card says so and 重试 reads them again.
 func TestRuleSwitchesFailedRead(t *testing.T) {
 	api := divisionFixture()
-	api.switchesValue = palapi.SettingsSwitches{Machine: "Test Mac", Handsoff: true}
+	api.switchesValue = heyaapi.SettingsSwitches{Machine: "Test Mac", Handsoff: true}
 	api.switchesFail = true
 	h := readyTeam(t, api)
 	h.a.switches = switchesForm{}

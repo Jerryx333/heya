@@ -9,8 +9,8 @@ import { Store } from '../src/store/index.ts';
 
 const NOW = 1_792_713_600_000, PID = 4242;
 function fixture(t: TestContext, running = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-daemon-restart-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-daemon-restart-'));
+  const store = new Store(join(home, 'heya.db'));
   const meta = store.db.prepare('INSERT OR REPLACE INTO metadata(key,value) VALUES (?,?)');
   meta.run('startedAt', JSON.stringify('old'));
   meta.run('pid', JSON.stringify(PID));
@@ -69,14 +69,14 @@ test('finished, expired and just-expired work does not block', async t => {
   assert.equal(f.kicked(), 1);
 });
 
-test('refuses when launchd runs a different daemon than this PAL_HOME', async t => {
+test('refuses when launchd runs a different daemon than this HEYA_HOME', async t => {
   for (const pid of [PID + 1, null]) {
     await t.test(String(pid), async t => {
       const f = fixture(t);
       f.setLaunchdPid(pid);
       assert.equal(await restartIfIdle(f.home, f.deps), 1);
       assert.equal(f.kicked(), 0);
-      assert.match(f.lines.join('\n'), /不是 launchd 的 ai\.pal\.daemon/);
+      assert.match(f.lines.join('\n'), /不是 launchd 的 ai\.heya\.daemon/);
     });
   }
 });

@@ -9,16 +9,16 @@ import { prepareReleaseRepo } from '../src/deploy/hosts.ts';
 
 const hostScript = new URL('../bin/deploy-host', import.meta.url).pathname;
 test('主机版本目录只读、可重跑、自愈、清理和迁移回滚', { skip: process.platform !== 'darwin' }, t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-deploy-release-'));
-  const releases = join(home, 'releases'), live = join(home, 'code/ai/pal-live'), source = join(home, 'code/ai/pal');
+  const home = mkdtempSync(join(tmpdir(), 'heya-deploy-release-'));
+  const releases = join(home, 'releases'), live = join(home, 'code/ai/heya-live'), source = join(home, 'code/ai/heya');
   t.after(() => {
     execFileSync('chflags', ['-RP', 'nouchg', home]);
     execFileSync('chmod', ['-R', 'u+w', home]);
     rmSync(home, { recursive: true, force: true });
   });
   mkdirSync(join(source, 'src'), { recursive: true });
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, PAL_HOME: join(home, '.pal'), PAL_RELEASES_ROOT: releases,
-    PAL_LIVE: live, npm_config_offline: 'true', GIT_CONFIG_GLOBAL: '/dev/null' };
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, HEYA_HOME: join(home, '.heya'), HEYA_RELEASES_ROOT: releases,
+    HEYA_LIVE: live, npm_config_offline: 'true', GIT_CONFIG_GLOBAL: '/dev/null' };
   const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
   git(source, 'init', '-q', '-b', 'main');
   git(source, 'config', 'user.name', 'Fixture');
@@ -36,15 +36,15 @@ test('主机版本目录只读、可重跑、自愈、清理和迁移回滚', { 
   writeFileSync(join(source, 'src/release.ts'), 'export {};');
   const versions = Array.from({ length: 7 }, (_, i) => commit(String(i)));
   const [a, b] = versions as [string, string, ...string[]];
-  mkdirSync(join(home, '.pal/deploy-host'), { recursive: true });
-  writeFileSync(join(home, '.pal/watchdog.pause'), '9999999999\n');
-  writeFileSync(join(home, '.pal/deploy-host/pause-19'), '9999999999\n');
+  mkdirSync(join(home, '.heya/deploy-host'), { recursive: true });
+  writeFileSync(join(home, '.heya/watchdog.pause'), '9999999999\n');
+  writeFileSync(join(home, '.heya/deploy-host/pause-19'), '9999999999\n');
   const fake = join(home, 'bin');
   mkdirSync(fake);
   writeFileSync(join(fake, 'launchctl'), '#!/bin/sh\nprintf "    pid = 12345\\n"\n', { mode: 0o755 });
   env.PATH = fake + ':' + process.env.PATH;
   const run = (...args: string[]) => {
-    const result = spawnSync('/bin/sh', [hostScript, '.pal', 'ai.pal.daemon', ...args], { env, cwd: home, encoding: 'utf8' });
+    const result = spawnSync('/bin/sh', [hostScript, '.heya', 'ai.heya.daemon', ...args], { env, cwd: home, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stdout + result.stderr);
     return result.stdout;
   };
@@ -53,18 +53,18 @@ test('主机版本目录只读、可重跑、自愈、清理和迁移回滚', { 
   run('stage', '1', a);
   assert.equal(existsSync(join(releases, '.staging.old')), false);
   for (const [i, sha] of versions.entries()) run('stage', String(i + 2), sha);
-  writeFileSync(join(home, '.pal/deploy-host/pause-9'), '9999999999\n');
+  writeFileSync(join(home, '.heya/deploy-host/pause-9'), '9999999999\n');
   run('switch', '9', legacy, a);
   run('switch', '9', legacy, a);
   assert.match(readlinkSync(live), new RegExp(a + '$'));
-  assert.equal(git(join(releases, 'repo.git'), 'rev-parse', 'refs/legacy/ai.pal.daemon'), legacy);
+  assert.equal(git(join(releases, 'repo.git'), 'rev-parse', 'refs/legacy/ai.heya.daemon'), legacy);
   assert.equal(statSync(join(live, 'src/file.ts')).mode & 0o222, 0);
   assert.equal(execFileSync('stat', ['-f', '%Sf', join(live, 'src/file.ts')], { encoding: 'utf8' }).trim(), 'uchg');
   for (const [program, args] of [
     ['sh', ['-c', 'echo x > src/file.ts']], ['cp', [join(source, 'src/file.ts'), 'src/file.ts']],
     ['sed', ['-i', '', 's/0/x/', 'src/file.ts']], ['git', ['checkout', '--detach', legacy]], ['git', ['merge', legacy]],
   ] as const) assert.notEqual(spawnSync(program, args, { env, cwd: live }).status, 0);
-  writeFileSync(join(home, '.pal/deploy-host/pause-10'), '9999999999\n');
+  writeFileSync(join(home, '.heya/deploy-host/pause-10'), '9999999999\n');
   run('switch', '10', a, b);
   assert.match(readlinkSync(live), new RegExp(b + '$'));
   run('rollback', '19', b, a, '0', '12345');
@@ -78,19 +78,19 @@ test('主机版本目录只读、可重跑、自愈、清理和迁移回滚', { 
   assert.ok(existsSync(join(releases, '.quarantine')));
   assert.match(run('status', 'release'), /intact=1/);
   const inUse = versions[2]!;
-  writeFileSync(join(fake, 'lsof'), '#!/bin/sh\nprintf "n%s/src/file.ts\\n" "$PAL_RELEASES_ROOT/' + inUse + '"\n', { mode: 0o755 });
+  writeFileSync(join(fake, 'lsof'), '#!/bin/sh\nprintf "n%s/src/file.ts\\n" "$HEYA_RELEASES_ROOT/' + inUse + '"\n', { mode: 0o755 });
   run('prune', '13', b);
   assert.ok(existsSync(join(releases, inUse)));
   assert.ok(existsSync(join(releases, a)) && existsSync(join(releases, b)));
   assert.equal(versions.filter(sha => existsSync(join(releases, sha))).length, 6, '链接目标外留 5 个旧版本');
   assert.deepEqual(readdirSync(releases).filter(name => name.startsWith('.trash.')), []);
-  writeFileSync(join(home, '.pal/deploy-host/pause-20'), '9999999999\n');
+  writeFileSync(join(home, '.heya/deploy-host/pause-20'), '9999999999\n');
   run('rollback', '20', a, legacy, '0', '12345');
   assert.equal(git(live, 'rev-parse', 'HEAD'), legacy);
   assert.equal(existsSync(join(live, '.git')), true);
 
   // A worktree Mac (not --migrate'd) stays a worktree on rollback, even with a leftover release dir for the target.
-  for (const n of ['21', '22']) writeFileSync(join(home, `.pal/deploy-host/pause-${n}`), '9999999999\n');
+  for (const n of ['21', '22']) writeFileSync(join(home, `.heya/deploy-host/pause-${n}`), '9999999999\n');
   run('checkout', '21', legacy, b, '0');
   assert.ok(existsSync(join(releases, a)));
   run('rollback', '22', b, a, '0', '12345');
@@ -98,7 +98,7 @@ test('主机版本目录只读、可重跑、自愈、清理和迁移回滚', { 
   assert.equal(git(live, 'rev-parse', 'HEAD'), a);
 
   // A deploy that turned the release link back into the worktree, then failed: its rollback restores the link.
-  for (const n of ['23', '24']) writeFileSync(join(home, `.pal/deploy-host/pause-${n}`), '9999999999\n');
+  for (const n of ['23', '24']) writeFileSync(join(home, `.heya/deploy-host/pause-${n}`), '9999999999\n');
   run('switch', '23', a, b);
   assert.match(readlinkSync(live), new RegExp(b + '$'));
   run('switch', '24', b, legacy);
@@ -140,7 +140,7 @@ test('回滚到旧编排器后仍能按 9 列写主机记录，版本字段在�
 });
 
 test('编排机建裸仓库先从本机仓库克隆，再把 origin 指回远端并补拉', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-release-repo-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-release-repo-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' };
   const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
@@ -155,9 +155,9 @@ test('编排机建裸仓库先从本机仓库克隆，再把 origin 指回远端
   const local = git(live, 'rev-parse', 'HEAD');
   git(upstream, 'commit', '-q', '--allow-empty', '-m', 'two');
   const remote = git(upstream, 'rev-parse', 'HEAD');
-  const saved = process.env.PAL_LIVE;
-  process.env.PAL_LIVE = live;
-  t.after(() => { if (saved === undefined) delete process.env.PAL_LIVE; else process.env.PAL_LIVE = saved; });
+  const saved = process.env.HEYA_LIVE;
+  process.env.HEYA_LIVE = live;
+  t.after(() => { if (saved === undefined) delete process.env.HEYA_LIVE; else process.env.HEYA_LIVE = saved; });
   await prepareReleaseRepo(repo);
   assert.equal(git(repo, 'remote', 'get-url', 'origin'), upstream);
   git(repo, 'cat-file', '-e', `${local}^{commit}`);

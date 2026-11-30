@@ -1,8 +1,8 @@
-// The skills of this Mac: <PAL_HOME>/skills. The folder is the truth: a skill is
+// The skills of this Mac: <HEYA_HOME>/skills. The folder is the truth: a skill is
 // there or it is not, and what the page knows of one (where it came from, what was
 // installed) is a file inside it, gone with it. There is no table to drift from what an
 // agent wrote or deleted by hand. Every write to that directory is in this file, under one
-// lock; the daemon (the App's routes) and `pal skills` call the same functions.
+// lock; the daemon (the App's routes) and `heya skills` call the same functions.
 //
 //   <skills>/<name>/SKILL.md …            the skill
 //   <skills>/<name>/.heya.json            Mark; none: the person's own
@@ -69,7 +69,7 @@ export type Installed = {
   withdrawn: { reason: string; blocked: boolean } | null;
 };
 export type SkillsView = {
-  managed: boolean;                               // false on the owner's pal: read-only, see ownerView
+  managed: boolean;                               // false on the owner's heya: read-only, see ownerView
   installed: Installed[];
   available: CatalogEntry[];                      // in the catalog, not installed from the store, not withdrawn
   elsewhere: ElsewhereSkill[];                    // in another program's folder, not given to Heya
@@ -133,7 +133,7 @@ function readMark(dir: string): Mark | null {
 
 function writeOff(skills: string, off: Set<string>): void { writeAtomic(join(skills, '.off'), JSON.stringify([...off].sort())); }
 
-// One writer at a time, across the daemon and `pal skills`: a write transaction on a
+// One writer at a time, across the daemon and `heya skills`: a write transaction on a
 // database that holds nothing. The operating system's lock on that file is the lock, so a
 // holder that dies lets go of it and nobody ever takes it from one that lives.
 function locked<T>(skills: string, run: () => T): T {
@@ -209,7 +209,7 @@ function installedOf(skill: Found, off: Set<string>, catalog: Catalog | null, bo
 }
 
 //.borrowed: name → the program whose folder the link points into. A name that is no skill
-// name, or a program this pal does not know, is left out of `record` rather than guessed at;
+// name, or a program this heya does not know, is left out of `record` rather than guessed at;
 // `raw` keeps every entry, so a write puts the ones we do not understand back as they were.
 // readable is false for a record that is there and cannot be read (bad JSON, not an object,
 // a dead link): writing over that would silently drop the person's links.
@@ -273,7 +273,7 @@ function elsewhereOf(h: Home): ElsewhereSkill[] {
 }
 
 // Heya's own skills, when a session here gets them: only from the engine's folder,
-// never from <PAL_HOME>/skills, and never removable or switchable.
+// never from <HEYA_HOME>/skills, and never removable or switchable.
 function builtinOf(h: Home): Installed[] {
   if (!h.builtin) return [];
   const list: Installed[] = [];
@@ -294,7 +294,7 @@ function builtinOf(h: Home): Installed[] {
 export function view(h: Home): SkillsView {
   unmanaged(h);
   const skills = skillsDir(h.home), off = switchedOff(skills), state = readCatalog(catalogFile(h), h.keys);
-  // Heya's own names are never taken from <PAL_HOME>/skills (src/agent/skills.ts): the
+  // Heya's own names are never taken from <HEYA_HOME>/skills (src/agent/skills.ts): the
   // engine's own stand for them, or nothing does.
   const builtin = builtinOf(h), borrowed = readBorrowed(skills).record;
   const installed = [...found(skills).filter(skill => !BUILTIN_SKILLS.some(name => fold(name) === fold(skill.name)))
@@ -310,8 +310,8 @@ export function view(h: Home): SkillsView {
   };
 }
 
-// The owner's pal: the whitelisted skills (agent.skills, name → directory) read-only and
-// the store's shelf to look at. Nothing under <PAL_HOME>/skills is read or made there.
+// The owner's heya: the whitelisted skills (agent.skills, name → directory) read-only and
+// the store's shelf to look at. Nothing under <HEYA_HOME>/skills is read or made there.
 export function ownerView(h: Home, whitelist: Map<string, string>): SkillsView {
   const state = readCatalog(null, h.keys);
   const installed = [...whitelist].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([name, dir]): Installed => {
@@ -504,7 +504,7 @@ function existing(skills: string, name: string): Found {
 }
 
 // Heya's own: there is such a skill in the engine's folder, so no folder under
-// <PAL_HOME>/skills of that name is switchable or removable.
+// <HEYA_HOME>/skills of that name is switchable or removable.
 function isBuiltin(h: Home, name: string): boolean {
   const known = BUILTIN_SKILLS.find(own => fold(own) === fold(name));
   if (!h.builtin || !known) return false;
@@ -545,7 +545,7 @@ export function remove(h: Home, name: SkillName): void {
   });
 }
 
-// 给 Heya 用: a link under <PAL_HOME>/skills to the folder another program keeps
+// 给 Heya 用: a link under <HEYA_HOME>/skills to the folder another program keeps
 // its skill in, recorded in.borrowed with that program. The folder itself is never moved,
 // copied or written to. The same name here (any case) and the hundred a session takes are
 // the rules every other way in follows.

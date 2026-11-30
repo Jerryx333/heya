@@ -1,7 +1,7 @@
 import CoreLocation
 import SwiftUI
 
-/// Settings → Places: set home and the office to where the phone is now. pal then hears when the
+/// Settings → Places: set home and the office to where the phone is now. heya then hears when the
 /// phone comes or goes, even with the app closed; only "entered" or "left" is sent, never the position.
 struct PlacesView: View {
     @State private var fence = PlaceFence.shared

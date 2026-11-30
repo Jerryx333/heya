@@ -15,7 +15,7 @@ mock.module('../../src/platform/os.ts', { namedExports: { ...platform, isWindows
 mock.module('../../src/platform/windows.ts', { namedExports: {
   ...windows,
   windowsNodeArgv: (entry: string, args: readonly string[]) =>
-    windows.windowsNodeArgv(entry.endsWith('hook-cli.ts') ? 'C:/中文 目录/pal/src/agent/hook-cli.ts' : 'C:/中文 目录/pal/src/cli.ts',
+    windows.windowsNodeArgv(entry.endsWith('hook-cli.ts') ? 'C:/中文 目录/heya/src/agent/hook-cli.ts' : 'C:/中文 目录/heya/src/cli.ts',
       args, 'C:/中文 目录/node.exe'),
 } });
 let cliOutput = '';
@@ -63,7 +63,7 @@ const { attachHint, hookCommand } = await import('../../src/agent/entry-commands
 const { startStuckNotice } = await import('../../src/agent/popup.ts');
 const { Store } = await import('../../src/store/index.ts');
 
-const root = mkdtempSync(join(tmpdir(), 'pal Windows 中文 '));
+const root = mkdtempSync(join(tmpdir(), 'heya Windows 中文 '));
 const home = 'C:/Users/测试 User';
 const install = 'C:\\Users\\测试 User\\AppData\\Local';
 const hc = 'D:\\Programs\\hc.exe', herdr = 'D:\\Programs\\herdr-core.exe';
@@ -88,39 +88,39 @@ try {
     assert.equal(parseConfig({ ...raw, launchd: { path: 'C:\\Tools;D:\\More Tools' } }).launchd, undefined);
   }
 
-  delete process.env.PAL_AGENT_TOKEN;
+  delete process.env.HEYA_AGENT_TOKEN;
   const fakeKey = 'sk-init-fixture';
-  const runReader = (palHome: string, ...args: string[]) =>
+  const runReader = (heyaHome: string, ...args: string[]) =>
     spawnSync(process.execPath, ['src/cli.ts', ...args], {
-      encoding: 'utf8', env: { ...process.env, PAL_HOME: palHome },
+      encoding: 'utf8', env: { ...process.env, HEYA_HOME: heyaHome },
     });
 
   for (const [mode, args] of [
     ['api', ['--api-base', 'https://relay.example.com/v1', '--api-key-stdin']],
     ['bridge', ['--free', 'xhz']],
   ] as const) {
-    const palHome = join(root, mode), out: string[] = [], err: string[] = [];
-    assert.equal(setupCli(palHome, ['init', '--agent', 'claude', ...args], line => out.push(line),
+    const heyaHome = join(root, mode), out: string[] = [], err: string[] = [];
+    assert.equal(setupCli(heyaHome, ['init', '--agent', 'claude', ...args], line => out.push(line),
       line => err.push(line), () => `${fakeKey}\n`), 0, err.join('\n'));
-    const installPath = join(palHome, 'runtime', 'windows-install.json');
+    const installPath = join(heyaHome, 'runtime', 'windows-install.json');
     const installRecord = readFileSync(installPath, 'utf8');
     const record = JSON.parse(installRecord);
-    assert.deepEqual(Object.keys(record).sort(), ['hcExecutable', 'hcSession', 'palHome', 'pipeSuffix', 'sid', 'version']);
+    assert.deepEqual(Object.keys(record).sort(), ['hcExecutable', 'hcSession', 'heyaHome', 'pipeSuffix', 'sid', 'version']);
     assert.match(record.pipeSuffix, /^[0-9a-f]{32}$/);
     assert.ok(!installRecord.includes(fakeKey));
-    assert.equal(setupCli(palHome, ['init', '--agent', 'claude', ...args], () => {}, () => {}, () => fakeKey), 1);
+    assert.equal(setupCli(heyaHome, ['init', '--agent', 'claude', ...args], () => {}, () => {}, () => fakeKey), 1);
     assert.equal(readFileSync(installPath, 'utf8'), installRecord);
-    const argv = readConfig(palHome).agent?.api?.apiKeyCommand;
+    const argv = readConfig(heyaHome).agent?.api?.apiKeyCommand;
     assert.ok(argv);
-    assert.deepEqual(argv.slice(0, 3), ['C:/中文 目录/node.exe', 'C:/中文 目录/pal/src/cli.ts', 'read-key-file']);
+    assert.deepEqual(argv.slice(0, 3), ['C:/中文 目录/node.exe', 'C:/中文 目录/heya/src/cli.ts', 'read-key-file']);
     const file = argv[3]!;
-    const expected = mode === 'api' ? fakeKey : readFileSync(join(palHome, 'free', 'bridge-key'), 'utf8').trim();
+    const expected = mode === 'api' ? fakeKey : readFileSync(join(heyaHome, 'free', 'bridge-key'), 'utf8').trim();
     assert.ok(expected.length > 0);
-    const result = runReader(palHome, ...argv.slice(2));
+    const result = runReader(heyaHome, ...argv.slice(2));
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout === expected, 'reader returns the key without a newline');
-    assert.ok(![...out, ...err, readFileSync(join(palHome, 'config.json'), 'utf8')].some(value => value.includes(expected)));
-    const raw = JSON.parse(readFileSync(join(palHome, 'config.json'), 'utf8'));
+    assert.ok(![...out, ...err, readFileSync(join(heyaHome, 'config.json'), 'utf8')].some(value => value.includes(expected)));
+    const raw = JSON.parse(readFileSync(join(heyaHome, 'config.json'), 'utf8'));
     raw.accounts.main.apiKeyCommand[0] = 'D:/旧 Node/node.exe';
     raw.accounts.main.apiKeyCommand[1] = 'E:/旧引擎/src/cli.ts';
     assert.doesNotThrow(() => parseConfig(raw));
@@ -129,37 +129,37 @@ try {
 
     const outside = join(root, 'init-api-key-0123456789ab');
     writeFileSync(outside, `${fakeKey}\n`);
-    const linked = join(palHome, 'init-api-key-abcdef012345');
+    const linked = join(heyaHome, 'init-api-key-abcdef012345');
     linkSync(outside, linked);
-    const accountKey = join(palHome, 'agent-api-key-0123456789ab');
+    const accountKey = join(heyaHome, 'agent-api-key-0123456789ab');
     writeFileSync(accountKey, `${fakeKey}\n`);
-    const rejected = [outside, linked, accountKey, join(palHome, 'config.json'), 'init-api-key-0123456789ab'];
+    const rejected = [outside, linked, accountKey, join(heyaHome, 'config.json'), 'init-api-key-0123456789ab'];
     for (const path of rejected) {
-      const failure = runReader(palHome, argv[2]!, path);
+      const failure = runReader(heyaHome, argv[2]!, path);
       assert.equal(failure.status, 1);
       assert.equal(failure.stdout, '');
       assert.ok(!failure.stderr.includes(fakeKey));
     }
-    assert.ok(file.startsWith(palHome));
+    assert.ok(file.startsWith(heyaHome));
   }
-  const palHome = join(root, 'api'), out: string[] = [], err: string[] = [];
+  const heyaHome = join(root, 'api'), out: string[] = [], err: string[] = [];
   const io = { stdin: () => fakeKey, run: () => 1, out: (line: string) => out.push(line), err: (line: string) => err.push(line) };
-  assert.equal(accountCli(palHome, ['add', 'relay', 'api', '--agent', 'codex', '--base-url',
+  assert.equal(accountCli(heyaHome, ['add', 'relay', 'api', '--agent', 'codex', '--base-url',
     'https://relay.example.com/v1', '--small-model', 'gpt-test', '--key-stdin'], io), 0, err.join('\n'));
-  const relay = readConfig(palHome).accounts?.relay;
+  const relay = readConfig(heyaHome).accounts?.relay;
   assert.equal(relay?.kind, 'api');
   const argv = relay.apiKeyCommand;
-  assert.deepEqual(argv.slice(0, 3), ['C:/中文 目录/node.exe', 'C:/中文 目录/pal/src/cli.ts', 'read-key-file']);
+  assert.deepEqual(argv.slice(0, 3), ['C:/中文 目录/node.exe', 'C:/中文 目录/heya/src/cli.ts', 'read-key-file']);
   assert.match(argv[3]!, /init-api-key-[0-9a-f]{12}$/);
-  const keyResult = runReader(palHome, ...argv.slice(2));
+  const keyResult = runReader(heyaHome, ...argv.slice(2));
   assert.equal(keyResult.status, 0, keyResult.stderr);
   assert.ok(keyResult.stdout === fakeKey);
-  const configText = readFileSync(join(palHome, 'config.json'), 'utf8');
+  const configText = readFileSync(join(heyaHome, 'config.json'), 'utf8');
   assert.ok(![configText, ...out, ...err].some(value => value.includes(fakeKey)));
   const corrupt = JSON.parse(configText);
   corrupt.accounts.relay.apiKeyCommand[3] = 'C:/Users/测试 User/config.json';
   assert.throws(() => parseConfig(corrupt), /must be the Windows read-key-file command/);
-  assert.equal(accountCli(palHome, ['remove', 'relay'], io), 0, err.join('\n'));
+  assert.equal(accountCli(heyaHome, ['remove', 'relay'], io), 0, err.join('\n'));
   assert.equal(existsSync(argv[3]!), false);
 
   const terminalCalls: Record<string, unknown>[] = [];
@@ -182,13 +182,13 @@ try {
     writeFileSync(join(doctorHome, 'config.json'), JSON.stringify(raw));
     initializeAgentChoices(doctorHome, raw);
     assert.equal(readConfig(doctorHome).agent?.kind, kind);
-    const check = setupDoctor({ palHome: doctorHome, home, manifest: EMPTY_MANIFEST, uid: 1,
+    const check = setupDoctor({ heyaHome: doctorHome, home, manifest: EMPTY_MANIFEST, uid: 1,
       user: 'test-owner', run: () => ({ status: 1, stdout: '' }) })
       .find(row => row.name.includes(oldPath));
     assert.equal(check?.ok, false);
     assert.match(check.fix!, /PATH/);
 
-    const name = `pal-${kind}`, config = { name, paneId: name };
+    const name = `heya-${kind}`, config = { name, paneId: name };
     const start = () => kind === 'codex' ? runtime.startCodex({ ...config, config: [] }) : runtime.startClaude({ ...config, settingsPath: 'fake.json' });
     const reserve = () => runtime.createWorkspace({ cwd: root, label: name, env: {} });
     await reserve();
@@ -209,8 +209,8 @@ try {
   const shim = String.raw`C:\Program Files\nodejs\codex.cmd`;
   assert.deepEqual(windows.windowsVersionInvocation(shim).argv.slice(1), ['/d', '/v:off', '/s', '/c', `""${shim}" --version"`]);
 
-  const repoRoot = 'C:/中文 目录/pal';
-  assert.equal(hookCommand(repoRoot), '"C:/中文 目录/node.exe" "C:/中文 目录/pal/src/agent/hook-cli.ts"');
+  const repoRoot = 'C:/中文 目录/heya';
+  assert.equal(hookCommand(repoRoot), '"C:/中文 目录/node.exe" "C:/中文 目录/heya/src/agent/hook-cli.ts"');
   assert.equal(windows.powerShellCommand(["C:/It's/node.exe", '$literal']), "& 'C:/It''s/node.exe' '$literal'");
   const manager = new AgentSessionManager({ repoRoot, approvalTtlMs: 600_000, config: {} } as ConstructorParameters<typeof AgentSessionManager>[0]);
   const overrides = (manager as unknown as {
@@ -219,18 +219,18 @@ try {
   const hooks = (event: string) => (parse(overrides.find(line => line.startsWith(`hooks.${event}=`))!) as {
     hooks: Record<string, { hooks: { command: string; timeout: number }[] }[]>;
   }).hooks[event]![0]!.hooks[0]!;
-  assert.deepEqual(hooks('SessionStart'), { command: "& 'C:/中文 目录/node.exe' 'C:/中文 目录/pal/src/agent/hook-cli.ts' SessionStart 7", timeout: 60, type: 'command' });
+  assert.deepEqual(hooks('SessionStart'), { command: "& 'C:/中文 目录/node.exe' 'C:/中文 目录/heya/src/agent/hook-cli.ts' SessionStart 7", timeout: 60, type: 'command' });
   assert.equal(hooks('PreToolUse').timeout, 695);
   assert.match(hooks('PreToolUse').command, / PreToolUse 7 605000 codex$/);
 
   const exe = String.raw`C:\Users\测试 User\herdr-core.EXE`;
-  const record = JSON.parse(readFileSync(join(palHome, 'runtime', 'windows-install.json'), 'utf8'));
-  assert.equal(record.hcSession, 'pal-' + record.pipeSuffix.slice(0, 12));
+  const record = JSON.parse(readFileSync(join(heyaHome, 'runtime', 'windows-install.json'), 'utf8'));
+  assert.equal(record.hcSession, 'heya-' + record.pipeSuffix.slice(0, 12));
   const pipe = String.raw`\\.\pipe\herdr-core-h${record.pipeSuffix}-${record.hcSession}.sock`;
   process.env.HC_SOCKET = String.raw`\\.\pipe\wrong`;
   process.env.HC_SESSION = 'wrong';
-  const line = `set "HC_SOCKET=${pipe}"& set HC_SESSION=${record.hcSession}& "${exe}" attach pal-main`;
-  const notice = startStuckNotice('', [], 'pal ', attachHint('pal', exe, 'pal-main', true, palHome));
+  const line = `set "HC_SOCKET=${pipe}"& set HC_SESSION=${record.hcSession}& "${exe}" attach heya-main`;
+  const notice = startStuckNotice('', [], 'heya ', attachHint('heya', exe, 'heya-main', true, heyaHome));
   assert.ok(notice.includes(['```cmd', line, '```'].join('\n')));
   const store = new Store(':memory:');
   try {

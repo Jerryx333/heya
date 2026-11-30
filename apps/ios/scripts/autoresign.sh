@@ -1,17 +1,17 @@
 #!/bin/bash
-# Purpose: re-sign and reinstall the pal iOS app before the free 7-day provisioning profile expires.
+# Purpose: re-sign and reinstall the heya iOS app before the free 7-day provisioning profile expires.
 # Run: LaunchAgent every 30 min (scripts/install-autoresign.sh); manual: autoresign.sh [--force] [--dry-run]
 # Dependencies: Xcode signed in to the Apple ID, xcodegen, python3, devicectl; phone on the Mac's LAN or USB.
-# Config: ~/.config/pal/ios.env (KEY=VALUE, read not executed; template: scripts/ios.env.example):
-#   PAL_IOS_TEAM_ID, PAL_IOS_DEVICES (space-separated devicectl identifiers), PAL_IOS_BUNDLE_PREFIX
-#   (the app is <prefix>.app), optional PAL_IOS_APP_DIR (build this checkout, e.g. a dedicated worktree).
+# Config: ~/.config/heya/ios.env (KEY=VALUE, read not executed; template: scripts/ios.env.example):
+#   HEYA_IOS_TEAM_ID, HEYA_IOS_DEVICES (space-separated devicectl identifiers), HEYA_IOS_BUNDLE_PREFIX
+#   (the app is <prefix>.app), optional HEYA_IOS_APP_DIR (build this checkout, e.g. a dedicated worktree).
 # Private values (team, devices, bundle prefix) live only in that file, never in the repository.
 set -uo pipefail
 
-CONFIG="${PAL_IOS_CONFIG:-$HOME/.config/pal/ios.env}"
+CONFIG="${HEYA_IOS_CONFIG:-$HOME/.config/heya/ios.env}"
 if [ -f "$CONFIG" ]; then
   while IFS= read -r line || [ -n "$line" ]; do
-    [[ "$line" =~ ^[[:space:]]*(PAL_IOS_[A-Z_]+)=(.*)$ ]] || continue
+    [[ "$line" =~ ^[[:space:]]*(HEYA_IOS_[A-Z_]+)=(.*)$ ]] || continue
     key="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
     if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"; fi
     [ -n "${!key+x}" ] || printf -v "$key" '%s' "$value"
@@ -19,22 +19,22 @@ if [ -f "$CONFIG" ]; then
 fi
 
 SCRIPT_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)
-APP_DIR="${PAL_IOS_APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-TEAM_ID="${PAL_IOS_TEAM_ID:-}"
-DEVICES="${PAL_IOS_DEVICES:-}"
-BUNDLE_PREFIX="${PAL_IOS_BUNDLE_PREFIX:-}"
-STATE="${PAL_IOS_STATE:-$HOME/.local/state/pal/ios-autoresign}"
+APP_DIR="${HEYA_IOS_APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+TEAM_ID="${HEYA_IOS_TEAM_ID:-}"
+DEVICES="${HEYA_IOS_DEVICES:-}"
+BUNDLE_PREFIX="${HEYA_IOS_BUNDLE_PREFIX:-}"
+STATE="${HEYA_IOS_STATE:-$HOME/.local/state/heya/ios-autoresign}"
 LOG="$STATE/autoresign.log"
-RELEASES="${PAL_RELEASES_ROOT:-$HOME/code/ai/pal-releases}"
+RELEASES="${HEYA_RELEASES_ROOT:-$HOME/code/ai/heya-releases}"
 release_mode=0
-# Release mode follows pal-ios-main, which only ios-target turns into a link: a live script that already runs from a
+# Release mode follows heya-ios-main, which only ios-target turns into a link: a live script that already runs from a
 # release keeps renewing from the old worktree until the first deploy has moved the phone build over.
-if [ -L "${PAL_IOS_LINK:-$HOME/code/ai/pal-ios-main}" ]; then release_mode=1; fi
+if [ -L "${HEYA_IOS_LINK:-$HOME/code/ai/heya-ios-main}" ]; then release_mode=1; fi
 BUILD="$APP_DIR/build/device"
 if (( release_mode )); then BUILD="$STATE/device"; fi
-APP="$BUILD/Build/Products/Debug-iphoneos/Pal.app"
-RENEW_BELOW_HOURS="${PAL_IOS_RENEW_BELOW_HOURS:-48}"
-NOTIFY_BELOW_HOURS="${PAL_IOS_NOTIFY_BELOW_HOURS:-12}"
+APP="$BUILD/Build/Products/Debug-iphoneos/Heya.app"
+RENEW_BELOW_HOURS="${HEYA_IOS_RENEW_BELOW_HOURS:-48}"
+NOTIFY_BELOW_HOURS="${HEYA_IOS_NOTIFY_BELOW_HOURS:-12}"
 NOTIFY_EVERY_SECS=21600
 TARGET_SKIP_NOTIFY_AFTER=3
 export PATH="${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -48,10 +48,10 @@ for arg in "$@"; do
   esac
 done
 if [ -z "$TEAM_ID" ] || [ -z "$DEVICES" ] || [ -z "$BUNDLE_PREFIX" ]; then
-  printf 'PAL_IOS_TEAM_ID, PAL_IOS_DEVICES and PAL_IOS_BUNDLE_PREFIX are required (config: %s)\n' "$CONFIG" >&2; exit 2
+  printf 'HEYA_IOS_TEAM_ID, HEYA_IOS_DEVICES and HEYA_IOS_BUNDLE_PREFIX are required (config: %s)\n' "$CONFIG" >&2; exit 2
 fi
 if ! [[ "$BUNDLE_PREFIX" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]]; then
-  printf 'PAL_IOS_BUNDLE_PREFIX must look like com.example.heya\n' >&2; exit 2
+  printf 'HEYA_IOS_BUNDLE_PREFIX must look like com.example.heya\n' >&2; exit 2
 fi
 # The app, its share extension and its widget; each has its own 7-day profile.
 BUNDLES=("$BUNDLE_PREFIX.app" "$BUNDLE_PREFIX.app.share" "$BUNDLE_PREFIX.app.widget")
@@ -130,7 +130,7 @@ bundle_expiry() {
 
 # Device identifiers stay out of the log: it names each phone by a short hash.
 key_for() { printf '%s' "$1" | shasum -a 256 | cut -c1-16; }
-# One line per phone for `pal deploy status`: <epoch>|<outcome>|<target this run worked towards>.
+# One line per phone for `heya deploy status`: <epoch>|<outcome>|<target this run worked towards>.
 # Outcomes: offline, tools (Xcode's devicectl missing), signing (keychain, certificate or profile), build,
 # install, installed.
 record_result() {
@@ -223,7 +223,7 @@ switch_legacy_target() {
   local repo changes git_dir
   repo=$(git -C "$APP_DIR" rev-parse --show-toplevel) &&
     repo=$(cd "$repo" && pwd -P) &&
-    [ "${repo##*/}" = pal-ios-main ] &&
+    [ "${repo##*/}" = heya-ios-main ] &&
     [ "$(cd "$APP_DIR" && pwd -P)" = "$repo/apps/ios" ] ||
     { skip_target location; return 1; }
   changes=$(git -C "$repo" status --porcelain --untracked-files=normal) &&
@@ -242,8 +242,8 @@ switch_legacy_target() {
 prepare_release_build() (
   local candidate="$1" build_number="$2"
   local dst="$STATE/build/$candidate" temp
-  local releases="$RELEASES" live="${PAL_LIVE:-$HOME/code/ai/pal-live}"
-  local PAL_NODE=/opt/homebrew/bin/node
+  local releases="$RELEASES" live="${HEYA_LIVE:-$HOME/code/ai/heya-live}"
+  local HEYA_NODE=/opt/homebrew/bin/node
   . "$SCRIPT_ROOT/bin/deploy-release" || return 1
   fail() { return 1; }
   [[ "$build_number" =~ ^[0-9]+$ ]] || return 1
@@ -259,7 +259,7 @@ prepare_release_build() (
       release_flags nouchg "$temp" && chmod -R u+w "$temp" || return 1
     local config="$APP_DIR/Config/Local.xcconfig"
     if [ ! -f "$config" ]; then
-      config="${PAL_IOS_LINK:-$HOME/code/ai/pal-ios-main}.legacy/apps/ios/Config/Local.xcconfig"
+      config="${HEYA_IOS_LINK:-$HOME/code/ai/heya-ios-main}.legacy/apps/ios/Config/Local.xcconfig"
     fi
     if [ -f "$config" ]; then cp "$config" "$temp/apps/ios/Config/Local.xcconfig" || return 1; fi
     printf '%s\n' "$build_number" > "$temp/.build-number" &&
@@ -356,14 +356,14 @@ for d in "${reachable[@]}"; do destinations+=(-destination "id=$d"); done
 RUN_LOG="$STATE/build-run.log"
 version_args=()
 if (( release_mode )); then
-  export PAL_BUILD_COMMIT="$built_commit"
-  version_args+=("CURRENT_PROJECT_VERSION=$build_number" "PAL_BUILD_COMMIT=$built_commit")
+  export HEYA_BUILD_COMMIT="$built_commit"
+  version_args+=("CURRENT_PROJECT_VERSION=$build_number" "HEYA_BUILD_COMMIT=$built_commit")
 fi
 (
   cd "$APP_DIR" && xcodegen generate -q &&
-  xcodebuild -project Pal.xcodeproj -scheme Pal -sdk iphoneos -configuration Debug \
+  xcodebuild -project Heya.xcodeproj -scheme Heya -sdk iphoneos -configuration Debug \
     "${destinations[@]}" -derivedDataPath "$BUILD" "DEVELOPMENT_TEAM=$TEAM_ID" \
-    "PAL_BUNDLE_ID_PREFIX=$BUNDLE_PREFIX" ${version_args[@]+"${version_args[@]}"} \
+    "HEYA_BUNDLE_ID_PREFIX=$BUNDLE_PREFIX" ${version_args[@]+"${version_args[@]}"} \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
 ) </dev/null > "$RUN_LOG" 2>&1
 rc=$?; new=$(bundle_expiry "$APP")

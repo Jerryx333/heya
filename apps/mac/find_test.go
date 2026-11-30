@@ -11,22 +11,22 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 func findTaskAPI() *testAPI {
-	task := palapi.Task{ID: 12, Title: "改登录页", Status: "idle", CreatedAt: at(-90)}
+	task := heyaapi.Task{ID: 12, Title: "改登录页", Status: "idle", CreatedAt: at(-90)}
 	return &testAPI{
-		tasks: []palapi.Task{task, {ID: 13, Title: "整理周报", Status: "idle", CreatedAt: at(-80), Dir: "/Users/example/code/react-h5-app"}},
-		task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{
+		tasks: []heyaapi.Task{task, {ID: 13, Title: "整理周报", Status: "idle", CreatedAt: at(-80), Dir: "/Users/example/code/react-h5-app"}},
+		task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{
 			{Kind: "owner", At: at(-90), Text: "登录页的按钮颜色改成主题色"},
 			{Kind: "report", At: at(-60), Text: "改好了，按钮现在跟着 Theme 走。"},
 			{Kind: "owner", At: at(-30), Text: "再看看暗色"},
 			{Kind: "report", At: at(-10), Text: "暗色下按钮也对了。"},
 		}},
-		history: palapi.HistoryPage{Oldest: 20, Watermark: 21, Events: []palapi.Event{
+		history: heyaapi.HistoryPage{Oldest: 20, Watermark: 21, Events: []heyaapi.Event{
 			{ID: 21, Kind: "out", Type: "reply", Text: "日报发好了，附上 Theme 的说明。", CreatedAt: at(-2)},
 			{ID: 20, Kind: "in", Outlet: "app", Via: "app", Text: "发一下日报", CreatedAt: at(-3)},
 		}},
@@ -113,8 +113,8 @@ func TestFindEscapeKeepsTheConversation(t *testing.T) {
 	}
 }
 
-// TestFindInChatRingsPalsReply: a hit in pal's words opens the chat at it.
-func TestFindInChatRingsPalsReply(t *testing.T) {
+// TestFindInChatRingsHeyasReply: a hit in heya's words opens the chat at it.
+func TestFindInChatRingsHeyasReply(t *testing.T) {
 	h := newTestApp(t, findTaskAPI(), true)
 	h.waitReady(t)
 	tt := h.chat(t)
@@ -128,7 +128,7 @@ func TestFindInChatRingsPalsReply(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if h.a.focusEventID != 21 || h.a.sel != selChat {
-		t.Fatalf("没跳到 pal 那条回复：%d %q", h.a.focusEventID, h.a.sel)
+		t.Fatalf("没跳到 heya 那条回复：%d %q", h.a.focusEventID, h.a.sel)
 	}
 }
 
@@ -178,9 +178,9 @@ func TestFindFromTheBox(t *testing.T) {
 // TestFindInSessionRingsTheBlock: a hit inside folded commands rings their
 // block; the thinking stays out of the search.
 func TestFindInSessionRingsTheBlock(t *testing.T) {
-	messages := append(sampleConversation(), palapi.SessionMessage{Seq: 11, At: at(0), Role: "thinking", Text: "update-local 想一想"})
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: ownerSessions()},
-		messages: map[string]palapi.SessionMessages{"2222222222222222": {Messages: messages}}}
+	messages := append(sampleConversation(), heyaapi.SessionMessage{Seq: 11, At: at(0), Role: "thinking", Text: "update-local 想一想"})
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: ownerSessions()},
+		messages: map[string]heyaapi.SessionMessages{"2222222222222222": {Messages: messages}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -256,21 +256,21 @@ func TestFindATaskByFolder(t *testing.T) {
 	}
 }
 
-// askPal lets the box ask pal at once, as when the typing has stopped.
-func askPal(h *testApp, tt *ui.Tester) {
+// askHeya lets the box ask heya at once, as when the typing has stopped.
+func askHeya(h *testApp, tt *ui.Tester) {
 	h.a.findTypedAt = time.Time{}
 	tt.Frame()
 	tt.Frame()
 }
 
-// TestFindAllAsksPalForOtherTasks: words only in a task not open come from
-// pal; Return opens that task from the entry on and rings it.
-func TestFindAllAsksPalForOtherTasks(t *testing.T) {
+// TestFindAllAsksHeyaForOtherTasks: words only in a task not open come from
+// heya; Return opens that task from the entry on and rings it.
+func TestFindAllAsksHeyaForOtherTasks(t *testing.T) {
 	api := findTaskAPI()
-	api.search = func(query string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 2, Hits: []palapi.SearchHit{
+	api.search = func(query string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 2, Hits: []heyaapi.SearchHit{
 			{Kind: "task", Task: 13, Title: "整理周报", At: at(-500), Who: "report", Text: "周报里写了 Bark 的事"},
-			{Kind: "chat", ID: 21, At: at(-2), Who: "pal", Text: "日报发好了，附上 Theme 的说明。"},
+			{Kind: "chat", ID: 21, At: at(-2), Who: "heya", Text: "日报发好了，附上 Theme 的说明。"},
 		}}
 	}
 	h := newTestApp(t, api, true)
@@ -278,9 +278,9 @@ func TestFindAllAsksPalForOtherTasks(t *testing.T) {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("bark")
-	askPal(h, tt)
+	askHeya(h, tt)
 	if got := api.searchAsked; len(got) != 1 || got[0] != "bark" {
-		t.Fatalf("没问 pal：%q", got)
+		t.Fatalf("没问 heya：%q", got)
 	}
 	if !tt.HasText("#13 整理周报") || !tt.HasText("回报: 周报里写了 Bark 的事") {
 		t.Fatalf("别的任务里的话没列出来：%q", tt.Texts())
@@ -296,21 +296,21 @@ func TestFindAllAsksPalForOtherTasks(t *testing.T) {
 	}
 }
 
-// TestFindMergesPalWithWhatIsLoaded: the same words from the App and pal
-// show once; an older pal without the route leaves the App's own.
-func TestFindMergesPalWithWhatIsLoaded(t *testing.T) {
+// TestFindMergesHeyaWithWhatIsLoaded: the same words from the App and heya
+// show once; an older heya without the route leaves the App's own.
+func TestFindMergesHeyaWithWhatIsLoaded(t *testing.T) {
 	api := findTaskAPI()
-	api.search = func(string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 1, Hits: []palapi.SearchHit{{Kind: "chat", ID: 21, At: at(-2), Who: "pal", Text: "日报发好了，附上 Theme 的说明。"}}}
+	api.search = func(string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 1, Hits: []heyaapi.SearchHit{{Kind: "chat", ID: 21, At: at(-2), Who: "heya", Text: "日报发好了，附上 Theme 的说明。"}}}
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Type("日报")
-	askPal(h, tt)
+	askHeya(h, tt)
 	if hits := h.a.findResults(h.a.state.Snapshot()); len(hits) != 2 {
-		t.Fatalf("老板的一条加 pal 的一条，不该重复：%+v", hits)
+		t.Fatalf("老板的一条加 heya 的一条，不该重复：%+v", hits)
 	}
 	api.mu.Lock()
 	api.search = nil
@@ -318,32 +318,32 @@ func TestFindMergesPalWithWhatIsLoaded(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Frame()
-	askPal(h, tt)
+	askHeya(h, tt)
 	if hits := h.a.findResults(h.a.state.Snapshot()); len(hits) != 2 {
-		t.Fatalf("旧 pal 没有接口时照样搜已加载的：%+v", hits)
+		t.Fatalf("旧 heya 没有接口时照样搜已加载的：%+v", hits)
 	}
 }
 
-// TestFindOpensAnOlderChatMessage: a message pal found before the pages
+// TestFindOpensAnOlderChatMessage: a message heya found before the pages
 // loaded opens once they are read.
 func TestFindOpensAnOlderChatMessage(t *testing.T) {
 	api := findTaskAPI()
 	api.history.Oldest = 3
-	api.historyOlder = palapi.HistoryPage{Oldest: 3, Watermark: 21, Events: []palapi.Event{
+	api.historyOlder = heyaapi.HistoryPage{Oldest: 3, Watermark: 21, Events: []heyaapi.Event{
 		{ID: 4, Kind: "out", Type: "reply", Text: "很早以前的 Bark 说明", CreatedAt: at(-3000)},
 		{ID: 3, Kind: "in", Outlet: "app", Via: "app", Text: "早", CreatedAt: at(-3001)},
 	}}
-	api.search = func(string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 1, Hits: []palapi.SearchHit{{Kind: "chat", ID: 4, At: at(-3000), Who: "pal", Text: "很早以前的 Bark 说明"}}}
+	api.search = func(string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 1, Hits: []heyaapi.SearchHit{{Kind: "chat", ID: 4, At: at(-3000), Who: "heya", Text: "很早以前的 Bark 说明"}}}
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("bark")
-	askPal(h, tt)
+	askHeya(h, tt)
 	if tt.HasText("Older main chat messages are not loaded yet") {
-		t.Fatal("pal 搜过全部，就不该再提示没加载")
+		t.Fatal("heya 搜过全部，就不该再提示没加载")
 	}
 	// The main chat stays out of All until 主会话 is on.
 	if !tt.HasText("只有主会话命中（1 条）：点「主会话」列出来。") || !tt.HasText("主会话 · 1") {
@@ -369,14 +369,14 @@ func TestFindOpensAnOlderChatMessage(t *testing.T) {
 }
 
 // TestFindLeavesClosedTasksOut: All lists the open tasks; closed ones, by
-// title or by pal's words in them, wait behind Closed tasks, then come after.
+// title or by heya's words in them, wait behind Closed tasks, then come after.
 func TestFindLeavesClosedTasksOut(t *testing.T) {
 	api := findTaskAPI()
 	api.tasks = append(api.tasks,
-		palapi.Task{ID: 14, Title: "周报模板", Status: "closed", CreatedAt: at(-5), Dir: "/Users/example/code/react-h5-app"},
-		palapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4)})
-	api.search = func(query string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 1, Hits: []palapi.SearchHit{
+		heyaapi.Task{ID: 14, Title: "周报模板", Status: "closed", CreatedAt: at(-5), Dir: "/Users/example/code/react-h5-app"},
+		heyaapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4)})
+	api.search = func(query string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 1, Hits: []heyaapi.SearchHit{
 			{Kind: "task", Task: 15, Title: "旧需求", At: at(-1), Who: "report", Text: "周报的旧写法"},
 		}}
 	}
@@ -385,7 +385,7 @@ func TestFindLeavesClosedTasksOut(t *testing.T) {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("周报")
-	askPal(h, tt)
+	askHeya(h, tt)
 	if !tt.HasText("#13") || tt.HasText("周报模板") || tt.HasText("旧需求") {
 		t.Fatalf("关着的任务默认不该列出来：%q", tt.Texts())
 	}
@@ -416,22 +416,22 @@ func TestFindLeavesClosedTasksOut(t *testing.T) {
 func TestFindFolderChips(t *testing.T) {
 	api := findTaskAPI()
 	api.tasks = append(api.tasks,
-		palapi.Task{ID: 14, Title: "活动页跳转", Status: "idle", CreatedAt: at(-5), Dir: "/Users/example/code/react-h5-app"},
-		palapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4), Dir: "/Users/example/code/react-h5-app"},
-		palapi.Task{ID: 16, Title: "pal 修 bug", Status: "idle", CreatedAt: at(-3), Dir: "/Users/example/code/ai/pal"})
+		heyaapi.Task{ID: 14, Title: "活动页跳转", Status: "idle", CreatedAt: at(-5), Dir: "/Users/example/code/react-h5-app"},
+		heyaapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4), Dir: "/Users/example/code/react-h5-app"},
+		heyaapi.Task{ID: 16, Title: "heya 修 bug", Status: "idle", CreatedAt: at(-3), Dir: "/Users/example/code/ai/heya"})
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Frame()
-	if !tt.HasText("react-h5-app · 2") || !tt.HasText("pal · 1") {
+	if !tt.HasText("react-h5-app · 2") || !tt.HasText("heya · 1") {
 		t.Fatalf("没打字也该列出开着的目录：%q", tt.Texts())
 	}
 	if err := tt.Click("react-h5-app · 2"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("任务: 整理周报") || !tt.HasText("任务: 活动页跳转") || tt.HasText("任务: 旧需求") || tt.HasText("任务: pal 修 bug") {
+	if !tt.HasText("任务: 整理周报") || !tt.HasText("任务: 活动页跳转") || tt.HasText("任务: 旧需求") || tt.HasText("任务: heya 修 bug") {
 		t.Fatalf("点目录该列它下面开着的任务：%q", tt.Texts())
 	}
 	tt.Type("跳转")
@@ -472,9 +472,9 @@ func TestFindOneRowPerTask(t *testing.T) {
 	}
 }
 
-// TestFindSaysSearchingWhilePalLooks: with only the main chat's loaded words
-// hidden, the box waits for pal instead of saying only the chat matched.
-func TestFindSaysSearchingWhilePalLooks(t *testing.T) {
+// TestFindSaysSearchingWhileHeyaLooks: with only the main chat's loaded words
+// hidden, the box waits for heya instead of saying only the chat matched.
+func TestFindSaysSearchingWhileHeyaLooks(t *testing.T) {
 	h := newTestApp(t, findTaskAPI(), true)
 	h.waitReady(t)
 	h.a.findText, h.a.findAsked = "xcode", "xcode"
@@ -482,11 +482,11 @@ func TestFindSaysSearchingWhilePalLooks(t *testing.T) {
 	h.a.findMainHidden = 2
 	s.Find.Busy = true
 	if got := h.a.findNote(s, 0); got != "正在搜索…" {
-		t.Fatalf("pal 还没答就该写 Searching…：%q", got)
+		t.Fatalf("heya 还没答就该写 Searching…：%q", got)
 	}
 	s.Find.Busy, s.Find.Query, s.Find.Err = false, "xcode", "timeout"
 	if got := h.a.findNote(s, 0); got != "Heya 没有回应：timeout。再输入一次重试。" {
-		t.Fatalf("pal 没答上该说原因：%q", got)
+		t.Fatalf("heya 没答上该说原因：%q", got)
 	}
 	s.Find.Err = ""
 	if got := h.a.findNote(s, 0); got != "只有主会话命中（2 条）：点「主会话」列出来。" {
@@ -531,9 +531,9 @@ func TestFindReopensWithTheWordsSelected(t *testing.T) {
 // chooses; a closed task's row says so.
 func TestFindListsATasksHits(t *testing.T) {
 	api := findTaskAPI()
-	api.tasks = append(api.tasks, palapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4)})
-	api.search = func(query string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 3, Hits: []palapi.SearchHit{
+	api.tasks = append(api.tasks, heyaapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4)})
+	api.search = func(query string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 3, Hits: []heyaapi.SearchHit{
 			{Kind: "task", Task: 12, Title: "改登录页", At: at(-10), Who: "report", Text: "暗色下按钮也对了。"},
 			{Kind: "task", Task: 12, Title: "改登录页", At: at(-60), Who: "report", Text: "改好了，按钮现在跟着 Theme 走。"},
 			{Kind: "task", Task: 15, Title: "旧需求", At: at(-1), Who: "report", Text: "按钮的旧写法"},
@@ -544,7 +544,7 @@ func TestFindListsATasksHits(t *testing.T) {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("按钮")
-	askPal(h, tt)
+	askHeya(h, tt)
 	mustClick(t, tt, "含已关闭 · 1")
 	tt.Frame()
 	if !tt.HasText("已关闭") || !tt.HasText("2 处命中") {
@@ -580,8 +580,8 @@ func TestFindListsATasksHits(t *testing.T) {
 // end (codex-sol).
 func TestFindSideSkipsTheTitle(t *testing.T) {
 	api := findTaskAPI()
-	api.search = func(query string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 2, Hits: []palapi.SearchHit{
+	api.search = func(query string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 2, Hits: []heyaapi.SearchHit{
 			{Kind: "task", Task: 12, Title: "改登录页", At: at(-30), Who: "owner", Text: "登录页再看看暗色"},
 			{Kind: "task", Task: 12, Title: "改登录页", At: at(-90), Who: "owner", Text: "登录页的按钮颜色改成主题色"},
 		}}
@@ -591,7 +591,7 @@ func TestFindSideSkipsTheTitle(t *testing.T) {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("登录页")
-	askPal(h, tt)
+	askHeya(h, tt)
 	if !tt.HasText("2 处命中") {
 		t.Fatalf("右边该只数正文的两处：%q", tt.Texts())
 	}
@@ -632,9 +632,9 @@ func TestFindClosedTaskShownSaysSo(t *testing.T) {
 // (codex-sol).
 func TestFindFitsANarrowWindow(t *testing.T) {
 	api := findTaskAPI()
-	api.tasks = append(api.tasks, palapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4)})
-	api.search = func(query string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 1, Hits: []palapi.SearchHit{{Kind: "task", Task: 15, Title: "旧需求", At: at(-1), Who: "report", Text: "按钮的旧写法"}}}
+	api.tasks = append(api.tasks, heyaapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4)})
+	api.search = func(query string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 1, Hits: []heyaapi.SearchHit{{Kind: "task", Task: 15, Title: "旧需求", At: at(-1), Who: "report", Text: "按钮的旧写法"}}}
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -642,7 +642,7 @@ func TestFindFitsANarrowWindow(t *testing.T) {
 	tt := ui.NewTester(h.a.mainView, 900, 760)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("按钮")
-	askPal(h, tt)
+	askHeya(h, tt)
 	mustClick(t, tt, "含已关闭 · 1") // fails when it is outside the window
 	tt.Frame()
 	mustClick(t, tt, "去会话")
@@ -653,18 +653,18 @@ func TestFindFitsANarrowWindow(t *testing.T) {
 func TestFindLongPreviewStaysInside(t *testing.T) {
 	api := findTaskAPI()
 	long := strings.Repeat("搜索弹窗的整体样式改好了，大家提得最多的几处都改了。", 30)
-	var hits []palapi.SearchHit
+	var hits []heyaapi.SearchHit
 	for k := 0; k < 6; k++ {
-		hits = append(hits, palapi.SearchHit{Kind: "task", Task: 12, Title: "改登录页", At: at(-k*5 - 1), Who: "report", Text: long})
+		hits = append(hits, heyaapi.SearchHit{Kind: "task", Task: 12, Title: "改登录页", At: at(-k*5 - 1), Who: "report", Text: long})
 	}
-	api.search = func(query string) palapi.AppSearch { return palapi.AppSearch{Total: len(hits), Hits: hits} }
+	api.search = func(query string) heyaapi.AppSearch { return heyaapi.AppSearch{Total: len(hits), Hits: hits} }
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.sel = selChat
 	tt := ui.NewTester(h.a.mainView, 1280, 760)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("弹窗")
-	askPal(h, tt)
+	askHeya(h, tt)
 	mustClick(t, tt, "点左边一条在右边预览") // the foot: outside the window, the click fails
 }
 
@@ -672,10 +672,10 @@ func TestFindLongPreviewStaysInside(t *testing.T) {
 // with no match says so, not that the main chat matched.
 func TestFindOnlyClosed(t *testing.T) {
 	api := findTaskAPI()
-	api.tasks = append(api.tasks, palapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4)})
-	api.search = func(query string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 3, Hits: []palapi.SearchHit{
-			{Kind: "chat", ID: 21, At: at(-2), Who: "pal", Text: "周报的 Theme"},
+	api.tasks = append(api.tasks, heyaapi.Task{ID: 15, Title: "旧需求", Status: "closed", CreatedAt: at(-4)})
+	api.search = func(query string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 3, Hits: []heyaapi.SearchHit{
+			{Kind: "chat", ID: 21, At: at(-2), Who: "heya", Text: "周报的 Theme"},
 			{Kind: "task", Task: 12, Title: "改登录页", At: at(-10), Who: "report", Text: "暗色下按钮也对了。"},
 			{Kind: "task", Task: 15, Title: "旧需求", At: at(-1), Who: "report", Text: "按钮的旧写法"},
 		}}
@@ -685,7 +685,7 @@ func TestFindOnlyClosed(t *testing.T) {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("按钮")
-	askPal(h, tt)
+	askHeya(h, tt)
 	mustClick(t, tt, "只看已关闭")
 	tt.Frame()
 	hits := h.a.findResults(h.a.state.Snapshot())
@@ -737,10 +737,10 @@ func TestFindFoldersFollowTheWords(t *testing.T) {
 	api := findTaskAPI()
 	h5 := "/Users/example/code/react-h5-app"
 	api.tasks = append(api.tasks,
-		palapi.Task{ID: 14, Title: "活动页", Status: "closed", CreatedAt: at(-5), Dir: h5},
-		palapi.Task{ID: 16, Title: "pal 修 bug", Status: "idle", CreatedAt: at(-3), Dir: "/Users/example/code/ai/pal"})
-	api.search = func(query string) palapi.AppSearch {
-		return palapi.AppSearch{Total: 2, Hits: []palapi.SearchHit{
+		heyaapi.Task{ID: 14, Title: "活动页", Status: "closed", CreatedAt: at(-5), Dir: h5},
+		heyaapi.Task{ID: 16, Title: "heya 修 bug", Status: "idle", CreatedAt: at(-3), Dir: "/Users/example/code/ai/heya"})
+	api.search = func(query string) heyaapi.AppSearch {
+		return heyaapi.AppSearch{Total: 2, Hits: []heyaapi.SearchHit{
 			{Kind: "task", Task: 13, Title: "整理周报", At: at(-2), Who: "report", Text: "周报的按钮"},
 			{Kind: "task", Task: 14, Title: "活动页", At: at(-1), Who: "report", Text: "活动页的按钮"},
 		}}
@@ -750,12 +750,12 @@ func TestFindFoldersFollowTheWords(t *testing.T) {
 	tt := h.chat(t)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Frame()
-	if !tt.HasText("pal · 1") {
+	if !tt.HasText("heya · 1") {
 		t.Fatalf("没打字时照旧列开着的目录：%q", tt.Texts())
 	}
 	tt.Type("按钮")
-	askPal(h, tt)
-	if !tt.HasText("react-h5-app · 1") || tt.HasText("pal · 1") {
+	askHeya(h, tt)
+	if !tt.HasText("react-h5-app · 1") || tt.HasText("heya · 1") {
 		t.Fatalf("打字后只列有命中的目录、数开着的：%q", tt.Texts())
 	}
 	mustClick(t, tt, "含已关闭 · 1")

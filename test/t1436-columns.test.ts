@@ -21,8 +21,8 @@ test('executing turn, quiet 3h, with a stale background command', () => {
 });
 
 test('owner message just queued on an idle task', () => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-columns-'));
-  const store = new Store(join(root, 'pal.db'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-columns-'));
+  const store = new Store(join(root, 'heya.db'));
   try {
     const { id } = store.createAgentTask({ title: 't', cwd: root, kind: 'claude', model: null, effort: null, outlet: 'app' }, id => `做任务 #${id}`);
     store.setAgentTaskStatus(id, 'idle', Date.now());

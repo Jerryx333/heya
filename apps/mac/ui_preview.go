@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 	"math"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )

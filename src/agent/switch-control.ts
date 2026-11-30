@@ -36,7 +36,7 @@ export function switchCommand(payload: Record<string, unknown>): SwitchChange | 
   const input = payload.tool_input as Record<string, unknown> | undefined;
   const command = input?.command ?? input?.cmd;
   if (typeof command !== 'string') return;
-  const match = /^(?:[\w./-]+\/)?pal +(handsoff|privacy-mask) +(on|off)$/.exec(command.trim());
+  const match = /^(?:[\w./-]+\/)?heya +(handsoff|privacy-mask) +(on|off)$/.exec(command.trim());
   return match ? { name: match[1] as SwitchChange['name'], on: match[2] === 'on' } : undefined;
 }
 

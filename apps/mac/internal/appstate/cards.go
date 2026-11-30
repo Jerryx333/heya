@@ -3,11 +3,11 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // Approve approves an approval card.
@@ -34,7 +34,7 @@ func (s *State) answerApproval(ctx context.Context, id string, approve bool, rea
 		return errors.New(message)
 	}
 	s.markCard(id, -1, nil)
-	var result palapi.CardResult
+	var result heyaapi.CardResult
 	var err error
 	if approve {
 		result, err = api.Approve(ctx, id)
@@ -59,7 +59,7 @@ func (s *State) answerApproval(ctx context.Context, id string, approve bool, rea
 
 // AnswerQuestion answers one sub-question. The answer is a selection, text
 // of the owner's own, or a plan's approve / changes.
-func (s *State) AnswerQuestion(ctx context.Context, id string, index int, answer palapi.QuestionAnswer) error {
+func (s *State) AnswerQuestion(ctx context.Context, id string, index int, answer heyaapi.QuestionAnswer) error {
 	if utf8.RuneCountInString(answer.Text) > maxAnswer {
 		return errors.New(locales.CardsAnswerLimit(maxAnswer))
 	}

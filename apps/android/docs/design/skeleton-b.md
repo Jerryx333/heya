@@ -72,13 +72,13 @@ class LoginViewModel(
 连接层发送一个签名请求：
 
 ```kotlin
-class PalApi(
+class HeyaApi(
     private val signer: RequestSigner,
     private val tunnel: HostTransport
 ) {
     fun task(scope: HostScope, taskId: Long): Call<TaskDetail> = TODO()
     // 固定原始 path="/api/tasks/$taskId"，构造空请求体。
-    // signer.pal(...) 生成新 timestamp、nonce 和 DER 签名。
+    // signer.heya(...) 生成新 timestamp、nonce 和 DER 签名。
     // tunnel.open(scope, signedRequest, sink)：
     //   0x10 请求头 → 0x12 请求结束；
     //   0x20 响应头 → 多个 0x21 → 0x22。
@@ -228,12 +228,12 @@ interface Connection {
 登录和选 Mac 的规则：
 
 - 先读登录方式与 `via` 路由；Google 等方式按服务器指定节点发起。邮箱、OAuth、设备码的后续步骤始终绑定原节点；节点丢失 flow 时重新发起，不把旧 flow 送给另一节点。
-- 普通云请求失败时换节点，重新计算包含节点 ID 的签名。实现还对 `unauthorized` 尝试另一节点，以覆盖设备名单刚同步时的窗口；不把它直接当全局吊销。[CloudClient.swift:253](/Users/example/code/ai/pal/apps/ios/Core/Cloud/CloudClient.swift:253)
+- 普通云请求失败时换节点，重新计算包含节点 ID 的签名。实现还对 `unauthorized` 尝试另一节点，以覆盖设备名单刚同步时的窗口；不把它直接当全局吊销。[CloudClient.swift:253](/Users/example/code/ai/heya/apps/ios/Core/Cloud/CloudClient.swift:253)
 - 上次成功使用的 Mac 优先，其次已 pin 且在线的 Mac，再其次其他在线 Mac。对选定 Mac 进行 cn、intl 赛跑；不会同时把业务写请求发给两台 Mac。
 - 首次使用的公钥在验证握手后持久 pin；已有 pin 不允许自动替换。发现变化停止本次连接，不能通过换节点或清缓存绕过。
 - 名单确认全离线才显示“你的 Mac 没开着或 Heya 未运行”；两节点都不可达显示网络错误，不能据此断言 Mac 已关机。
-- 云端 `revoked`／`key-revoked`、中转撤销事件使手机回登录页并销毁身份。单台 Mac 的 `403 revoked` 先核对云账号，云账号仍有效则离开这台 Mac；这是现有 iPhone 的区别处理。[CloudModel.swift:429](/Users/example/code/ai/pal/apps/ios/Core/Session/CloudModel.swift:429)
-- `account-removed/offline/unjoined` 表示 Mac 引擎锁定，展示对应停用原因与重新登录入口，不把 `account-offline` 误报为手机已被删除。普通 `401 unauthorized` 也不自动删除钥匙。[app-api.md:15](/Users/example/code/ai/pal/docs/app-api.md:15)
+- 云端 `revoked`／`key-revoked`、中转撤销事件使手机回登录页并销毁身份。单台 Mac 的 `403 revoked` 先核对云账号，云账号仍有效则离开这台 Mac；这是现有 iPhone 的区别处理。[CloudModel.swift:429](/Users/example/code/ai/heya/apps/ios/Core/Session/CloudModel.swift:429)
+- `account-removed/offline/unjoined` 表示 Mac 引擎锁定，展示对应停用原因与重新登录入口，不把 `account-offline` 误报为手机已被删除。普通 `401 unauthorized` 也不自动删除钥匙。[app-api.md:15](/Users/example/code/ai/heya/docs/app-api.md:15)
 
 **任务和首页。** DTO 与展示模型分开；未知字段可忽略，未知状态保留原码。生命周期 `status` 与首页 `column` 是不同字段。
 
@@ -334,17 +334,17 @@ interface Tasks {
 }
 ```
 
-`HomeProjection` 按 [HomeLogic.swift:390](/Users/example/code/ai/pal/apps/ios/Core/Chat/HomeLogic.swift:390) 移植并做固定夹具对照：
+`HomeProjection` 按 [HomeLogic.swift:390](/Users/example/code/ai/heya/apps/ios/Core/Chat/HomeLogic.swift:390) 移植并做固定夹具对照：
 
 - 未答 pending 优先，一个任务一行；无任务卡片汇总一行，安卓点开本地卡片面板，不增加要事页。
 - `column=you` 进入“等你的”；新回报是未读且 `column` 为 `done/waiting`，并排除已在“等你的”的任务。
 - `running` 的未读回报仍留在进行中。`later`、置顶状态保留显示语义，首版不增加编辑这些状态的入口。
 - Tasks 内按置顶、既有排序规则排列；Needs you 不因置顶改变顺序。缺失 `column` 时沿用 iPhone 的旧字段回退规则。
-- 打开并取得详情后，提交具体 `latestReport` 到 `/seen`；不能把“现在最新的任意回报”一并标已读。[app-api.md:817](/Users/example/code/ai/pal/docs/app-api.md:817)
+- 打开并取得详情后，提交具体 `latestReport` 到 `/seen`；不能把“现在最新的任意回报”一并标已读。[app-api.md:817](/Users/example/code/ai/heya/docs/app-api.md:817)
 
 时间线保留服务器数组顺序，不按时间戳重排。没有统一事件 ID 的条目使用响应内稳定键；刷新整页时替换服务器投影，不凭文本猜测合并。
 
-新任务只提交 `prompt`、附件 ID；目录、座位和分工使用服务器默认值。图片先用系统选择器取入，受限解码、重新编码去除元数据，单张不超过合同的 8 MiB，上传原始文件字节，携带准确长度与摘要；不是 multipart。[app-api.md:377](/Users/example/code/ai/pal/docs/app-api.md:377)
+新任务只提交 `prompt`、附件 ID；目录、座位和分工使用服务器默认值。图片先用系统选择器取入，受限解码、重新编码去除元数据，单张不超过合同的 8 MiB，上传原始文件字节，携带准确长度与摘要；不是 multipart。[app-api.md:377](/Users/example/code/ai/heya/docs/app-api.md:377)
 
 **卡片。** 用类型表达互斥答案，禁止把聊天框文字转换成审批。
 
@@ -390,7 +390,7 @@ interface Cards {
 }
 ```
 
-收到 `decision` 后立即移除相应操作按钮，保留历史结果。小问题按 `(id,index)` 更新；整题结束只终结尚未作答项，已答项仍为 answered。`409 decided` 同样归并服务器终态。未知终态一律视作已处理、不可操作。pending 快照里已回答的小问题可能保留到整题结束，不能误计为“还等你答”。[app-api.md:164](/Users/example/code/ai/pal/docs/app-api.md:164)、[app-api.md:264](/Users/example/code/ai/pal/docs/app-api.md:264)
+收到 `decision` 后立即移除相应操作按钮，保留历史结果。小问题按 `(id,index)` 更新；整题结束只终结尚未作答项，已答项仍为 answered。`409 decided` 同样归并服务器终态。未知终态一律视作已处理、不可操作。pending 快照里已回答的小问题可能保留到整题结束，不能误计为“还等你答”。[app-api.md:164](/Users/example/code/ai/heya/docs/app-api.md:164)、[app-api.md:264](/Users/example/code/ai/heya/docs/app-api.md:264)
 
 3. **模块、传输和依赖方向**
 
@@ -464,7 +464,7 @@ interface SocketListener {
 }
 
 interface RequestSigner {
-    fun pal(identity: CloudIdentity, request: HttpHead, body: BodySource): SignedRequest = TODO()
+    fun heya(identity: CloudIdentity, request: HttpHead, body: BodySource): SignedRequest = TODO()
     fun cloud(
         identity: CloudIdentity,
         node: CloudNodeId,
@@ -512,7 +512,7 @@ WSS 必须包括这些协议责任：
 
 | 用途 | 签名域 |
 |---|---|
-| pal 请求 | `pal-app-v1\nMETHOD\nrawPathAndQuery\ntimestamp\nnonce\nbodySha256` |
+| heya 请求 | `heya-app-v1\nMETHOD\nrawPathAndQuery\ntimestamp\nnonce\nbodySha256` |
 | 云请求 | `heya-cloud-v1\nnode\nMETHOD\npath\ntimestamp\nnonce\nbodySha256` |
 | 中转挑战 | `heya-relay-v2\nnode\nchallenge\nclient` |
 
@@ -608,7 +608,7 @@ Keystore 不要求每次签名弹生物识别；不强制要求 StrongBox，也�
 
 6. **并发、恢复与方案取舍**
 
-**一条会话，多条流。** 稳态只保留一个获胜的中转会话。连接赛跑采用 iPhone 的 250ms 错开策略，以完成端到端握手为胜利条件，不以 TCP 建连为准。[RelayDialer.swift:19](/Users/example/code/ai/pal/apps/ios/Core/Relay/RelayDialer.swift:19)
+**一条会话，多条流。** 稳态只保留一个获胜的中转会话。连接赛跑采用 iPhone 的 250ms 错开策略，以完成端到端握手为胜利条件，不以 TCP 建连为准。[RelayDialer.swift:19](/Users/example/code/ai/heya/apps/ios/Core/Relay/RelayDialer.swift:19)
 
 流 ID 从 1 单调递增、不复用；耗尽前建立新会话。每个会话一个读取者、一个写入者；发送方向的加密计数分配、加密、入 socket 顺序由同一个写入者拥有。业务状态由单一串行归并器修改，页面只能观察不可变快照。
 
@@ -628,7 +628,7 @@ Keystore 不要求每次签名弹生物识别；不强制要求 StrongBox，也�
 | stop/close/reopen | 连接不确定时先读状态，避免旧动作在新一轮任务上迟到执行 |
 | 附件上传 | 记录不确定阶段，避免无界重复上传；明确附件失效才受控重传 |
 
-新建任务没有 `clientId`，本地 attemptId 不能改变服务器语义。[app-api.md:738](/Users/example/code/ai/pal/docs/app-api.md:738) `503 starting` 按 `Retry-After` 等待并重新签名；不能把所有 503 都归为已安全拒绝。
+新建任务没有 `clientId`，本地 attemptId 不能改变服务器语义。[app-api.md:738](/Users/example/code/ai/heya/docs/app-api.md:738) `503 starting` 按 `Retry-After` 等待并重新签名；不能把所有 503 都归为已安全拒绝。
 
 重连使用一个统一调度器，按 1、2、4、8、16、30 秒并加入抖动；网络恢复和前台事件立即唤醒。任务页、SSE、首页不得各自启动重连循环。
 

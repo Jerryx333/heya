@@ -17,7 +17,7 @@ import { parseFrames, until } from './app-helpers.ts';
 // A fake herdr-core socket speaking the framed protocol (herdr-core schema/README.md).
 type Seen = { attach?: Record<string, unknown>; data: Buffer[]; credit: number; resize: [number, number][]; closed: boolean };
 function fakeCore(t: { after(fn: () => void): void }, options: { refuse?: string; early?: boolean } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-live-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-live-'));
   const path = join(dir, 'hc.sock');
   const seen: Seen = { data: [], credit: 0, resize: [], closed: false };
   let peer: Socket | undefined;
@@ -62,7 +62,7 @@ test('hc attach: framed hello, observe attach, live bytes, credit, resize, close
   const core = fakeCore(t);
   await until(() => true);
   const got: Buffer[] = [], sizes: [number, number][] = [], closes: string[] = [];
-  const { attach, info } = await HcAttach.open(localStream(core.path), { terminal: 'pal-task-1-ab', cols: 60, rows: 20, observe: true },
+  const { attach, info } = await HcAttach.open(localStream(core.path), { terminal: 'heya-task-1-ab', cols: 60, rows: 20, observe: true },
     { data: bytes => got.push(bytes), resize: (c, r) => sizes.push([c, r]), closed: reason => closes.push(reason) });
   assert.deepEqual(info, { cols: 100, rows: 30 });
   assert.equal(core.seen.attach?.observe, true); assert.equal(core.seen.attach?.resize_notifications, true);
@@ -108,7 +108,7 @@ function fakeProvider(overrides: Partial<LiveProvider> = {}) {
   const attaches: FakeAttach[] = [], keys: string[][] = [], takeovers: { task: number; device: string; ended: boolean }[] = [];
   let live = true;
   const provider: LiveProvider = {
-    resolve: async task => live && task === 5 ? 'pal-task-5-ab' : undefined,
+    resolve: async task => live && task === 5 ? 'heya-task-5-ab' : undefined,
     info: async () => live ? { cols: 110, rows: 33, status: 'working' } : undefined,
     opener: () => () => { throw new Error('unused'); },
     attach: async (_opener, options, events) => {
@@ -291,12 +291,12 @@ test('live: a device revoked while its stream opens never gets it; closing abort
 });
 
 test('live: when the task moves to another session the old stream ends and cannot be typed into', async t => {
-  let agent = 'pal-task-5-ab';
+  let agent = 'heya-task-5-ab';
   const fake = fakeProvider({ resolve: async () => agent });
   const live = new LiveTerminal({ provider: fake.provider, statusMs: 5 });
   t.after(() => live.close());
   const res = await open(live, '/api/tasks/5/live?cols=40&rows=20');
-  agent = 'pal-task-5-new';
+  agent = 'heya-task-5-new';
   assert.equal((await post(live, 'live-keys', { keys: ['esc'] })).status, 409);
   assert.deepEqual(fake.keys, []);
   await until(() => ended(res).length === 1);
@@ -304,13 +304,13 @@ test('live: when the task moves to another session the old stream ends and canno
 });
 
 test('live: raw input and resize on a stream whose task moved to another session are refused', async t => {
-  let agent = 'pal-task-5-ab';
+  let agent = 'heya-task-5-ab';
   const fake = fakeProvider({ resolve: async () => agent });
   const live = new LiveTerminal({ provider: fake.provider, statusMs: 60_000 });
   t.after(() => live.close());
   const res = await open(live, '/api/tasks/5/live?cols=40&rows=20&mode=control');
   const stream = (res.frames().find(f => f.event === 'hello')!.data as { stream: string }).stream;
-  agent = 'pal-task-5-new';
+  agent = 'heya-task-5-new';
   assert.equal((await post(live, 'live-input', { stream, seq: 1, b64: Buffer.from('rm').toString('base64') })).status, 409);
   assert.equal((await post(live, 'live-resize', { stream, cols: 50, rows: 20 })).status, 409);
   assert.deepEqual(fake.attaches[0]!.writes, []); assert.deepEqual(fake.attaches[0]!.sizes, []);
@@ -333,14 +333,14 @@ test('live: a paste waiting on hc when the device is revoked writes nothing', as
 });
 
 test('live: every raw write asks whether the task still has this session, also right after a good one', async t => {
-  let agent = 'pal-task-5-ab';
-  const fake = fakeProvider({ resolve: async () => 'pal-task-5-ab', bound: (_task, a) => a === agent });
+  let agent = 'heya-task-5-ab';
+  const fake = fakeProvider({ resolve: async () => 'heya-task-5-ab', bound: (_task, a) => a === agent });
   const live = new LiveTerminal({ provider: fake.provider, statusMs: 60_000 });
   t.after(() => live.close());
   const res = await open(live, '/api/tasks/5/live?cols=40&rows=20&mode=control');
   const stream = hello(res).stream;
   assert.equal((await post(live, 'live-input', { stream, seq: 1, b64: Buffer.from('ls').toString('base64') })).status, 204);
-  agent = 'pal-task-5-new';
+  agent = 'heya-task-5-new';
   assert.equal((await post(live, 'live-input', { stream, seq: 2, b64: Buffer.from('\r').toString('base64') })).status, 409);
   assert.deepEqual(fake.attaches[0]!.writes.map(String), ['ls']);
   assert.deepEqual(ended(res), [{ reason: 'gone' }]);
@@ -362,7 +362,7 @@ test('live: a paste waiting on the short attach when the device is revoked write
 });
 
 test('live: keys naming a replaced stream are refused; a paste whose task changed session meanwhile writes nothing', async t => {
-  let agent = 'pal-task-5-ab', release!: () => void, slowNext = false;
+  let agent = 'heya-task-5-ab', release!: () => void, slowNext = false;
   const fake = fakeProvider({ bound: (_task, a) => a === agent });
   const attach = fake.provider.attach;
   const slow: LiveProvider = { ...fake.provider, attach: async (...args) => { if (slowNext) await new Promise<void>(r => { release = r; }); return attach(...args); } };
@@ -378,13 +378,13 @@ test('live: keys naming a replaced stream are refused; a paste whose task change
   slowNext = true;
   const pasting = post(live, 'live-paste', { stream: hello(watching).stream, text: 'yes' });
   await until(() => release !== undefined);
-  agent = 'pal-task-5-new'; release();
+  agent = 'heya-task-5-new'; release();
   assert.notEqual((await pasting).status, 204);
   assert.deepEqual(fake.attaches.at(-1)!.writes, []);
 });
 
 test('live: a task that changes session while its stream opens gets no stream and no takeover', async t => {
-  let agent = 'pal-task-5-ab', release!: () => void;
+  let agent = 'heya-task-5-ab', release!: () => void;
   const fake = fakeProvider({ bound: (_task, a) => a === agent });
   const attach = fake.provider.attach;
   const slow: LiveProvider = { ...fake.provider, attach: async (...args) => { await new Promise<void>(r => { release = r; }); return attach(...args); } };
@@ -393,7 +393,7 @@ test('live: a task that changes session while its stream opens gets no stream an
   const res = new Response();
   const opening = live.handle('live', 5, req('GET', '/api/tasks/5/live?cols=40&rows=20&mode=control'), res.app(), 'phone', new AbortController().signal);
   await until(() => release !== undefined);
-  agent = 'pal-task-5-new'; release();
+  agent = 'heya-task-5-new'; release();
   await opening;
   assert.equal(res.status, 404);
   assert.equal(fake.attaches[0]!.closed, true);
@@ -402,7 +402,7 @@ test('live: a task that changes session while its stream opens gets no stream an
 });
 
 test('live: the status poll ends a stream whose task changed session while hc answered, publishing nothing', async t => {
-  let agent = 'pal-task-5-ab', polls = 0, release: (() => void) | undefined;
+  let agent = 'heya-task-5-ab', polls = 0, release: (() => void) | undefined;
   const fake = fakeProvider({ bound: (_task, a) => a === agent });
   const info = fake.provider.info;
   const slow: LiveProvider = { ...fake.provider, info: async (a, s) => { if (++polls > 1) await new Promise<void>(r => { release = r; }); return { ...(await info(a, s))!, status: 'blocked' }; } };
@@ -410,7 +410,7 @@ test('live: the status poll ends a stream whose task changed session while hc an
   t.after(() => { release?.(); live.close(); });
   const res = await open(live, '/api/tasks/5/live?cols=40&rows=20');
   await until(() => release !== undefined);
-  agent = 'pal-task-5-new'; release!();
+  agent = 'heya-task-5-new'; release!();
   await until(() => ended(res).length === 1);
   assert.deepEqual(ended(res), [{ reason: 'gone' }]);
   assert.ok(!res.frames().some(f => f.event === 'status'));

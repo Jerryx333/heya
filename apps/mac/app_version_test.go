@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"pal/apps/mac/internal/credfile"
-	"pal/apps/mac/internal/keychain"
+	"heya/apps/mac/internal/credfile"
+	"heya/apps/mac/internal/keychain"
 )
 
 // The logs name the version (applog.Build): it is the one the App is built

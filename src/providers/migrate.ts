@@ -17,7 +17,7 @@ import { maskKeyEverywhere } from './http.ts';
 export type MigrationFailure = { id: string; name: string; reason: string; reasonCode?: string; at: string };
 export type MigrationState = { failed: MigrationFailure[] };
 export type MigrationResult = MigrationState & { migrated: string[]; message: string };
-export type MigrationDeps = { palHome: string; home?: string; applications?: string; keychain?: Keychain;
+export type MigrationDeps = { heyaHome: string; home?: string; applications?: string; keychain?: Keychain;
   timeoutMs?: number; write?: typeof writeRaw; notify?(failure: MigrationFailure): void };
 const running = new Set<string>();
 const stateFile = (home: string) => join(home, 'provider-migration.json');
@@ -50,7 +50,7 @@ export function migrationState(home: string, strict = false): MigrationState {
   }
 }
 
-// 和 pal alert 一样进后台通知；稳定 source 经 Store.hasReply 去重，失败恢复后也不重复提醒。
+// 和 heya alert 一样进后台通知；稳定 source 经 Store.hasReply 去重，失败恢复后也不重复提醒。
 export function notifyMigration(store: Store, outlet: string, failure: MigrationFailure): void {
   const digest = createHash('sha256').update(JSON.stringify([failure.id, failure.reason])).digest('hex');
   const source = `local-alert:provider-migration:${digest}`;
@@ -59,8 +59,8 @@ export function notifyMigration(store: Store, outlet: string, failure: Migration
 }
 
 export async function migrateProviders(deps: MigrationDeps): Promise<MigrationResult> {
-  if (running.has(deps.palHome)) throw new Error('供应商正在迁移');
-  running.add(deps.palHome);
+  if (running.has(deps.heyaHome)) throw new Error('供应商正在迁移');
+  running.add(deps.heyaHome);
   let release: (() => void) | undefined;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.min(10_000, deps.timeoutMs ?? 10_000));
@@ -77,13 +77,13 @@ export async function migrateProviders(deps: MigrationDeps): Promise<MigrationRe
     } finally { controller.signal.removeEventListener('abort', abort); }
   };
   try {
-    release = acquireLock(join(deps.palHome, 'provider-migration.lock'));
-    const keys = deps.keychain ?? (isWindows ? fileKeychain(deps.palHome, privateFiles) : new SecurityKeychain({ signal: controller.signal }));
-    const configFile = join(deps.palHome, 'config.json');
+    release = acquireLock(join(deps.heyaHome, 'provider-migration.lock'));
+    const keys = deps.keychain ?? (isWindows ? fileKeychain(deps.heyaHome, privateFiles) : new SecurityKeychain({ signal: controller.signal }));
+    const configFile = join(deps.heyaHome, 'config.json');
     const before = readFileSync(configFile, 'utf8'), raw = JSON.parse(before) as Raw;
     const bindings = Object.entries(raw.accounts ?? {}).filter(([, account]) => typeof account.magpie === 'string');
-    const previous = migrationState(deps.palHome, true);
-    const dir = legacyConfigDir(deps.home ?? homedir(), deps.palHome, deps.applications);
+    const previous = migrationState(deps.heyaHome, true);
+    const dir = legacyConfigDir(deps.home ?? homedir(), deps.heyaHome, deps.applications);
     let providers: ProviderSummary[] = [], dataFailure = '';
     let legacy: ReturnType<typeof readProvidersRaw> = [];
     try { legacy = readProvidersRaw(dir); providers = legacy.map(summarizeProvider); } catch { dataFailure = '数据读不懂'; }
@@ -106,7 +106,7 @@ export async function migrateProviders(deps: MigrationDeps): Promise<MigrationRe
       result.failed.push(old ?? { id, name, reason, at: new Date().toISOString() });
     };
     if (bindings.length) {
-      try { backupConfig(deps.palHome, before); } catch { throw new Error('迁移前备份失败'); }
+      try { backupConfig(deps.heyaHome, before); } catch { throw new Error('迁移前备份失败'); }
     }
     const next: Raw = { ...raw, accounts: { ...raw.accounts }, providers: { ...validateProviders(raw.providers) } };
     for (const [id, group] of groups) {
@@ -146,7 +146,7 @@ export async function migrateProviders(deps: MigrationDeps): Promise<MigrationRe
         // 读钥匙串期间其他配置入口可能写入；拒绝覆盖，重跑再取最新配置。
         if (readFileSync(configFile, 'utf8') !== before) throw new Error();
         attempted = true;
-        (deps.write ?? writeRaw)(deps.palHome, next);
+        (deps.write ?? writeRaw)(deps.heyaHome, next);
       } catch {
         if (attempted && readFileSync(configFile, 'utf8') !== before) atomicWritePrivate(configFile, before);
         // 已写的 key 保留给重跑；不撤回，避免断电窗口把可用 key 删掉。
@@ -154,16 +154,16 @@ export async function migrateProviders(deps: MigrationDeps): Promise<MigrationRe
         result.migrated = [];
       }
     }
-    if (bindings.length || previous.failed.length) atomicWritePrivate(stateFile(deps.palHome), JSON.stringify({ failed: result.failed }, null, 2) + '\n');
+    if (bindings.length || previous.failed.length) atomicWritePrivate(stateFile(deps.heyaHome), JSON.stringify({ failed: result.failed }, null, 2) + '\n');
     for (const failure of result.failed) deps.notify?.(failure);
     return result;
-  } finally { clearTimeout(timer); controller.abort(); release?.(); running.delete(deps.palHome); }
+  } finally { clearTimeout(timer); controller.abort(); release?.(); running.delete(deps.heyaHome); }
 }
 
 
 // 无旧绑定的启动不访问 magpie；清掉配置已提交、记录尚未提交的断电遗留。
-export async function migrateConfiguredProviders(home: string, deps: Omit<MigrationDeps, 'palHome' | 'notify'> = {}): Promise<MigrationState & { migrated: string[] }> {
-  if (Object.values(readRaw(home).accounts ?? {}).some(account => typeof account.magpie === 'string')) return migrateProviders({ ...deps, palHome: home });
+export async function migrateConfiguredProviders(home: string, deps: Omit<MigrationDeps, 'heyaHome' | 'notify'> = {}): Promise<MigrationState & { migrated: string[] }> {
+  if (Object.values(readRaw(home).accounts ?? {}).some(account => typeof account.magpie === 'string')) return migrateProviders({ ...deps, heyaHome: home });
   if (migrationState(home, true).failed.length) atomicWritePrivate(stateFile(home), JSON.stringify({ failed: [] }) + '\n');
   return { failed: [], migrated: [] };
 }

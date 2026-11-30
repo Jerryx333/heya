@@ -32,7 +32,7 @@ enum RelayFrame {
         return (frame[0], stream, frame.subdata(in: 5..<frame.count))
     }
 
-    /// `{"method":"GET","path":"/api/me","headers":[["X-Pal-Device","…"],…]}`
+    /// `{"method":"GET","path":"/api/me","headers":[["X-Heya-Device","…"],…]}`
     static func requestHead(method: String, path: String, headers: [(String, String)]) -> Data {
         struct Head: Encodable {
             let method: String

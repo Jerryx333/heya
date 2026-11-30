@@ -1,7 +1,7 @@
 import { callName } from '../agent/personal.ts';
 // Which Heya device the owner's latest words came from, and where the phone said it was
 //: not written into any prompt; a session asks with
-// `pal where` when it needs to know (before touching the screen, installing to the phone).
+// `heya where` when it needs to know (before touching the screen, installing to the phone).
 // Like OpenClaw's presence tool: a hint of where the owner is, kept apart from the messages.
 import type { Store } from './index.ts';
 export type OwnerPresence = { deviceId: string; name: string; place: string | null; at: number };
@@ -13,7 +13,7 @@ export function ensureOwnerPresence(store: Store): void {
 
 // The phone's geofences: iOS wakes the App when it crosses the circle the owner set at home or
 // at the office, and the App says so with `POST /api/presence` {kind, event, at} — never coordinates. The latest
-// crossing of each circle is kept, so `pal where` can say where the phone is while the App sleeps.
+// crossing of each circle is kept, so `heya where` can say where the phone is while the App sleeps.
 export type FenceKind = 'home' | 'office';
 export type PhoneFence = { kind: FenceKind; event: 'enter' | 'exit'; at: number };
 export const FENCE_NAME: Record<FenceKind, string> = { home: '家', office: '公司' };
@@ -45,7 +45,7 @@ export function ownerPresence(store: Store): OwnerPresence | undefined {
 const ago = (ms: number) => ms < 60_000 ? '刚刚' : ms < 3_600_000 ? `${Math.floor(ms / 60_000)} 分钟前` : ms < 86_400_000 ? `${Math.floor(ms / 3_600_000)} 小时前` : `${Math.floor(ms / 86_400_000)} 天前`;
 // The name is the device's own: on one line, without control or direction characters (no terminal escapes).
 const oneLine = (text: string) => Array.from(text.replace(/\s+/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trim()).slice(0, 80).join('');
-// What `pal where` prints. `idle`: seconds since this computer's last keyboard or mouse input, if known.
+// What `heya where` prints. `idle`: seconds since this computer's last keyboard or mouse input, if known.
 export function presenceText(row: OwnerPresence | undefined, host: string, idle: number | undefined, now: number, fences: (PhoneFence & { name: string })[] = []): string {
   const lines = [row
     ? `${callName()}最近一条消息：${ago(Math.max(0, now - row.at))}从「${oneLine(row.name)}」发的${row.place ? `（${row.place}）` : ''}`

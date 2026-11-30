@@ -9,7 +9,7 @@ const record = (responsible: string, fullDiskAccess = 'granted') =>
   ({ responsible, checkedAt: 1_792_713_600_000, permissions: { fullDiskAccess, screenRecording: 'granted', accessibility: 'granted' } });
 
 test('reads each process record and skips broken or temporary files', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-privacy-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-privacy-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   assert.deepEqual(readPrivacy(home), []);
   assert.match(formatPrivacy([]), /还没有记录/);
@@ -24,7 +24,7 @@ test('reads each process record and skips broken or temporary files', t => {
 });
 
 test('uses the developer tools python3, and skips without them rather than prompt', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-privacy-dev-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-privacy-dev-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.equal(python(() => dir + '\n'), undefined);
   mkdirSync(join(dir, 'usr', 'bin'), { recursive: true });
@@ -34,7 +34,7 @@ test('uses the developer tools python3, and skips without them rather than promp
 });
 
 test('a touch of the request file probes again, at most once every few seconds', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-privacy-watch-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-privacy-watch-'));
   let probes = 0, clock = 10_000;
   const stop = watchPrivacyRequests(home, () => { probes++; }, () => clock);
   t.after(() => { stop(); rmSync(home, { recursive: true, force: true }); });
@@ -65,10 +65,10 @@ test('task sessions are probed through herdr-core exec, so it is the responsible
   assert.equal(here.file, '/dev/python3');
   assert.deepEqual([here.args[0], here.args[1], here.args.at(-1)], ['-I', '-c', '/h/privacy']);
   assert.equal(here.env, undefined);
-  const there = probeCommand('/dev/python3', '/h/privacy', { hcBin: '/b/herdr-core', hcSession: 'palp', hcSocket: '/s/palp.sock' });
+  const there = probeCommand('/dev/python3', '/h/privacy', { hcBin: '/b/herdr-core', hcSession: 'heyap', hcSocket: '/s/heyap.sock' });
   assert.equal(there.file, '/b/herdr-core');
   assert.deepEqual([there.args[0], there.args[1], there.args[2], there.args.at(-1)], ['exec', '/dev/python3', '-I', '/h/privacy']);
-  assert.equal(there.env?.HC_SESSION, 'palp');
-  assert.equal(there.env?.HC_SOCKET, '/s/palp.sock');
+  assert.equal(there.env?.HC_SESSION, 'heyap');
+  assert.equal(there.env?.HC_SOCKET, '/s/heyap.sock');
   assert.equal(there.env?.HC_OTHER, undefined);
 });

@@ -14,9 +14,9 @@ const SECRET = 'sk-ant-api03-FAKEfakeFAKEfakeFAKEfakeFAKEfake0123456789abcdef';
 const NOW = 10 * 86_400_000;
 
 function fixture(t: TestContext) {
-  const root = mkdtempSync('/tmp/pal-rework-'), home = join(root, 'home');
+  const root = mkdtempSync('/tmp/heya-rework-'), home = join(root, 'home');
   mkdirSync(join(home, 'agent'), { recursive: true });
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   let n = 0;
   const request = (logical: string, at: number, content: string, extra: Record<string, unknown> = {}) => {
@@ -129,7 +129,7 @@ test('任务会话能跑返工统计，频道会话不能；参数不对给用�
   const f = fixture(t);
   const session = (logical: string) => {
     const token = generateAgentToken();
-    f.store.createAgentSession({ logical, kind: 'claude', agentName: `pal-${logical.replace(/\W/g, '')}-x`, cwd: f.home, tokenHash: hashAgentToken(token) });
+    f.store.createAgentSession({ logical, kind: 'claude', agentName: `heya-${logical.replace(/\W/g, '')}-x`, cwd: f.home, tokenHash: hashAgentToken(token) });
     return token;
   };
   assert.match(await shadowReworkCli([], f.home, session('task:9'), { now: NOW, classify: async () => '[]' }), /合计：0 件/);
@@ -141,7 +141,7 @@ test('模型的答复：只收编号在范围内、类别认得的', () => {
   assert.deepEqual([...parseLabels('好的 [{"id":0,"c":"fix"},{"id":5,"c":"fix"},{"id":1,"c":"maybe"},{"id":2,"c":"polish"}]', 3)], [[0, 'fix'], [2, 'polish']]);
   assert.equal(parseLabels('不是 JSON', 3).size, 0);
   // 转交标头和传输记号不算老板的话。
-  assert.equal(ownerWords('[老板直接发来]\n按你的建议做\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:abc]'), '按你的建议做');
+  assert.equal(ownerWords('[老板直接发来]\n按你的建议做\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:abc]'), '按你的建议做');
   assert.match(reworkText({ days: 7, since: 0, host: 'h', judged: 0, unjudged: 0,
     groups: { self: { changes: 0, spoke: 0, fix: 0, polish: 0 }, selfReviewed: { changes: 0, spoke: 0, fix: 0, polish: 0 },
       executor: { changes: 0, spoke: 0, fix: 0, polish: 0 }, executorReviewed: { changes: 0, spoke: 0, fix: 0, polish: 0 } } }), /主导自己做：0 件[^\n]*（—）/);

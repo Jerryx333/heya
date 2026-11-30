@@ -1,7 +1,7 @@
 import { privateFiles } from '../platform/index.ts';
 // The owner's seat switch (docs/design.md「座位开关」): a seat is off when aiw's
 // local override (`aiwConfig`, normally ~/.config/aiw/seats.local.json) says
-// `seats.<name>.disabled: true`. aiw then skips it, and pal leaves it out of its
+// `seats.<name>.disabled: true`. aiw then skips it, and heya leaves it out of its
 // dispatch lists. Only that one key is read or written; everything else in the
 // file, its layout included, stays as it was.
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { atomicWritePrivate } from '../store/atomic.ts';
 import type { SeatTable } from '../config/index.ts';
 
-// code: 'seat' (not in pal's table), 'seat-switch' (aiw does not list it), 'aiw-config' (file unreadable or unwritable).
+// code: 'seat' (not in heya's table), 'seat-switch' (aiw does not list it), 'aiw-config' (file unreadable or unwritable).
 export class AiwSeatsError extends Error {
   readonly code: 'seat' | 'seat-switch' | 'aiw-config';
   constructor(code: AiwSeatsError['code'], message: string) { super(message); this.code = code; }
@@ -50,7 +50,7 @@ export function aiwDisabled(path: string | undefined): Set<string> {
   try { return readAiwSeats(path).disabled; } catch { return new Set(); }
 }
 
-// Only seats in pal's table that aiw's local override already lists can be
+// Only seats in heya's table that aiw's local override already lists can be
 // switched: a new entry there would be a seat aiw cannot run.
 export function seatSwitchRows(seats: SeatTable, aiw: AiwSeats): SeatSwitchRow[] {
   return Object.entries(seats).map(([name, seat]) => ({ name, label: seat.label, disabled: aiw.disabled.has(name), switchable: aiw.listed.has(name) }));

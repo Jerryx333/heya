@@ -1,5 +1,5 @@
 // Claude Code and Codex subscription quota for the App's seats (docs/app-api.md「额度」).
-// pal keeps no quota of its own and never holds the credentials: it reads the
+// heya keeps no quota of its own and never holds the credentials: it reads the
 // caches other tools already keep (ccstatusline for Claude, a relay quota
 // script for Codex, configured in app.quota) and, when one is old, runs that
 // tool's own command so it fetches again. Only percentages and reset times
@@ -70,7 +70,7 @@ export function claudeCacheWindows(file: string, now: number): UsageRead | undef
   return windows.length ? { at: read.at, windows } : undefined;
 }
 
-// What bin/pal-statusline keeps from the rate_limits Claude Code gives pal's own sessions'
+// What bin/heya-statusline keeps from the rate_limits Claude Code gives heya's own sessions'
 // status line: {week, fiveHour}, each {used, resetsAt (s)} or null; before  ⑤a
 // the week alone, as {used, resetsAt}. Fetched at the file's time.
 export function claudeLimitsWindows(file: string, now: number): UsageRead | undefined {
@@ -144,7 +144,7 @@ export class Quota {
   private readonly config: QuotaConfig;
   private readonly run: QuotaRun;
   private readonly limits: string | undefined;
-  // limits: bin/pal-statusline's file, read beside ccstatusline's; the newer one is shown.
+  // limits: bin/heya-statusline's file, read beside ccstatusline's; the newer one is shown.
   constructor(config: QuotaConfig, run: QuotaRun = runRefresh, limits?: string) {
     this.config = config;
     this.run = run;
@@ -156,7 +156,7 @@ export class Quota {
       const source = this.config[name];
       if (!source) continue;
       let quota = read(source.file, now);
-      // Fresh limits from pal's own sessions need no ccstatusline request, which Anthropic rate-limits.
+      // Fresh limits from heya's own sessions need no ccstatusline request, which Anthropic rate-limits.
       const limits = name === 'claude' && this.limits ? claudeLimits(this.limits, now) : undefined;
       if (limits && (!quota || limits.at > quota.at)) quota = limits;
       this.refresh(name, source, quota?.at, now);
@@ -165,7 +165,7 @@ export class Quota {
     return out;
   }
   // The Usage page's Claude row ( ⑤a): every window. ccstatusline is refreshed by its own
-  // cache's age, not the newer of the two: pal's sessions keep the limits file
+  // cache's age, not the newer of the two: heya's sessions keep the limits file
   // fresh, but the per-model weekly shares come from ccstatusline alone.
   claudeUsage(now: number): UsageRead | undefined {
     const source = this.config.claude, usage = claudeUsage(source?.file, this.limits, now);

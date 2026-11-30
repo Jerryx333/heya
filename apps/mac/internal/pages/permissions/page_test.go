@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 )
 
-// TestPrivacyGroups: both of pal's processes are listed even unread, two
+// TestPrivacyGroups: both of heya's processes are listed even unread, two
 // nodes each keep their group, and other programs' records are left out.
 func TestPrivacyGroups(t *testing.T) {
 	got := privacyGroups([]appstate.Privacy{

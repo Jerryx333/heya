@@ -11,15 +11,15 @@ import { Store, appCodeHash } from '../src/store/index.ts';
 import { deviceKey, signedHeaders } from './app-helpers.ts';
 
 function fixture(t: TestContext, cloudLock?: () => 'removed' | 'offline' | 'unjoined' | undefined) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-mobile-accounts-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-mobile-accounts-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const previousCodex = process.env.CODEX_HOME; process.env.CODEX_HOME = join(home, 'local-codex');
   writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['ok'] }, app: { port: 18790 },
     seats: { cc: { adapter: 'claude', label: 'Main', private: true, cost: 'paid' } },
     agent: { seat: 'cc', runtime: 'hc', hcBin: '/fake/herdr-core' }, seatRoles: { write: [], review: [], draft: [] }, accounts: {} }));
-  const store = new Store(join(home, 'pal.db')), now = 1000000, logs: string[] = [];
+  const store = new Store(join(home, 'heya.db')), now = 1000000, logs: string[] = [];
   let logins = 0;
-  const accounts = new AccountsApi({ palHome: home, repoRoot: join(home, 'no-engine'), changed() {}, restarting: () => false,
+  const accounts = new AccountsApi({ heyaHome: home, repoRoot: join(home, 'no-engine'), changed() {}, restarting: () => false,
     now: () => now, log: line => logs.push(line), login: async () => { logins++; return 1; },
     detect: async () => ['claude', 'chatgpt'].map(kind => ({ kind: kind as 'claude' | 'chatgpt', cli: kind === 'claude' ? 'Claude Code' : 'Codex',
       found: true, version: '99.0.0', minVersion: '1.0.0', tooOld: false, signedIn: true, added: false })) });
@@ -31,7 +31,7 @@ function fixture(t: TestContext, cloudLock?: () => 'removed' | 'offline' | 'unjo
   const internals = app as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
   t.after(() => { accounts.stop(); app.stop(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     if (previousCodex === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = previousCodex; });
   async function call(method: string, pathname: string, body: unknown = {}, transport = 'lan', signed = true) {
     const text = JSON.stringify(body); let result!: { status: number; body: any };

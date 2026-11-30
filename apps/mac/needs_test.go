@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestNeedsReportsAndTray(t *testing.T) {
@@ -20,10 +20,10 @@ func TestNeedsReportsAndTray(t *testing.T) {
 	h.waitReady(t)
 	s := h.a.state.Snapshot()
 	s.Tasks = append(s.Tasks,
-		palapi.Task{ID: 9, Title: "待看回报", Status: "idle", DisplayState: "done", Dir: "/tmp/project", CreatedAt: at(-1)},
-		palapi.Task{ID: 8, Title: "失败回报", Status: "closed", DisplayState: "error"})
+		heyaapi.Task{ID: 9, Title: "待看回报", Status: "idle", DisplayState: "done", Dir: "/tmp/project", CreatedAt: at(-1)},
+		heyaapi.Task{ID: 8, Title: "失败回报", Status: "closed", DisplayState: "error"})
 	s.TaskUnread = map[int64]bool{7: true, 8: true, 9: true}
-	s.OwnerSessions = []palapi.OwnerSession{{ID: "waiting", State: "waiting"}}
+	s.OwnerSessions = []heyaapi.OwnerSession{{ID: "waiting", State: "waiting"}}
 	order := h.a.needsOrder(s)
 	want := []string{cardSel(openCards(s)[0]), waitingSessionSel("waiting"), reportSel(9), reportSel(8)}
 	if !reflect.DeepEqual(order, want) {
@@ -56,8 +56,8 @@ func TestNeedsReportsAndTray(t *testing.T) {
 }
 
 func TestNeedsTaskStaysUntilLeaving(t *testing.T) {
-	task := palapi.Task{ID: 9, Title: "打开回报", Status: "idle", DisplayState: "done", LatestReport: "r9", Unseen: true, Dir: "/tmp/project"}
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+	task := heyaapi.Task{ID: 9, Title: "打开回报", Status: "idle", DisplayState: "done", LatestReport: "r9", Unseen: true, Dir: "/tmp/project"}
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 	h.waitReady(t)
 	tt := h.main(t)
 	mustLabel(t, tt, "新回报")
@@ -85,8 +85,8 @@ func TestNeedsTaskStaysUntilLeaving(t *testing.T) {
 // A read report kept in Needs you leaves it once its task is closed, while
 // it is still selected.
 func TestNeedsKeptReportLeavesWhenClosed(t *testing.T) {
-	task := palapi.Task{ID: 9, Title: "打开回报", Status: "idle", DisplayState: "done", LatestReport: "r9", Unseen: true, Dir: "/tmp/project"}
-	h := newTestApp(t, &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}, true)
+	task := heyaapi.Task{ID: 9, Title: "打开回报", Status: "idle", DisplayState: "done", LatestReport: "r9", Unseen: true, Dir: "/tmp/project"}
+	h := newTestApp(t, &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}, true)
 	h.waitReady(t)
 	tt := h.main(t)
 	mustClick(t, tt, task.Title)
@@ -107,7 +107,7 @@ func TestNeedsKeptReportLeavesWhenClosed(t *testing.T) {
 // running, not a stale New report on the accent.
 func TestNeedsReportRowAfterReply(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
-	running := palapi.Task{ID: 9, Title: "回复后又在跑", Status: "running", Dir: "/tmp/project"}
+	running := heyaapi.Task{ID: 9, Title: "回复后又在跑", Status: "running", Dir: "/tmp/project"}
 	tt := ui.NewTester(func(c *ui.Context) { h.a.taskNavRow(c, running, false, false, true) }, 320, 80)
 	tt.Frame()
 	mustLabel(t, tt, "进行中")
@@ -122,10 +122,10 @@ func TestNeedsReportRowAfterReply(t *testing.T) {
 func TestNeedsKeyboardCycleAndFold(t *testing.T) {
 	api := keyboardTaskAPI()
 	// Reports that ask to decide: Needs you's own rows, so four of them fold (a report only to read is New reports's).
-	report := palapi.Task{ID: 9, Title: "第一份回报", Status: "idle", DisplayState: "done", Decide: true, LatestReport: "r9", Unseen: true}
-	extra := palapi.Task{ID: 8, Title: "折起的回报", Status: "idle", DisplayState: "done", Decide: true, LatestReport: "r8", Unseen: true}
+	report := heyaapi.Task{ID: 9, Title: "第一份回报", Status: "idle", DisplayState: "done", Decide: true, LatestReport: "r9", Unseen: true}
+	extra := heyaapi.Task{ID: 8, Title: "折起的回报", Status: "idle", DisplayState: "done", Decide: true, LatestReport: "r8", Unseen: true}
 	api.tasks = append(api.tasks, report, extra)
-	api.sessions = palapi.SessionsResponse{Sessions: []palapi.OwnerSession{{ID: "waiting", State: "waiting", Repo: "project", Title: "等老板"}}}
+	api.sessions = heyaapi.SessionsResponse{Sessions: []heyaapi.OwnerSession{{ID: "waiting", State: "waiting", Repo: "project", Title: "等老板"}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -189,12 +189,12 @@ func TestNeedsTaskAskingToDecide(t *testing.T) {
 	h.waitReady(t)
 	s := h.a.state.Snapshot()
 	old := h.a.now().Add(-48 * time.Hour).UnixMilli()
-	s.Tasks = append(s.Tasks, palapi.Task{ID: 9, Title: "要不要绑域名", Status: "idle", DisplayState: "done", Decide: true, Dir: "/tmp/project", CreatedAt: old, ReportedAt: old})
+	s.Tasks = append(s.Tasks, heyaapi.Task{ID: 9, Title: "要不要绑域名", Status: "idle", DisplayState: "done", Decide: true, Dir: "/tmp/project", CreatedAt: old, ReportedAt: old})
 	s.TaskUnread = map[int64]bool{}
 	if order := h.a.needsOrder(s); !slices.Contains(order, reportSel(9)) {
 		t.Fatalf("Needs you = %q, want the task asking to decide", order)
 	}
-	if _, earlier := h.a.splitEarlierTasks(s, s.Tasks); slices.ContainsFunc(earlier, func(task palapi.Task) bool { return task.ID == 9 }) {
+	if _, earlier := h.a.splitEarlierTasks(s, s.Tasks); slices.ContainsFunc(earlier, func(task heyaapi.Task) bool { return task.ID == 9 }) {
 		t.Fatal("task asking to decide folded away with the old done ones")
 	}
 	h.a.needsOpen = true
@@ -207,7 +207,7 @@ func TestNeedsTaskAskingToDecide(t *testing.T) {
 
 // A report in Needs you is not listed again under Tasks or Closed (// 「这种是重复了吧」); the others stay.
 func TestNeedsReportNotRepeatedInTasks(t *testing.T) {
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 9, Title: "要你看的回报", Status: "idle", DisplayState: "done", LatestReport: "r9", Unseen: true, CreatedAt: at(-1)},
 		{ID: 8, Title: "要你定的回报", Status: "idle", DisplayState: "done", Decide: true, CreatedAt: at(-2)},
 		{ID: 7, Title: "关了的回报", Status: "closed", DisplayState: "error", LatestReport: "r7", Unseen: true, CreatedAt: at(-3)},
@@ -236,7 +236,7 @@ func TestNeedsReportNotRepeatedInTasks(t *testing.T) {
 // and not in Done; a closed one stays under Closed, and a new turn moves
 // it back to Running.
 func TestNeedsFailedTask(t *testing.T) {
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 9, Title: "出错的任务", Status: "idle", DisplayState: "error", Stuck: "会话没起来，多半卡在确认框上，发一句话会重开", CreatedAt: at(-1)},
 		{ID: 8, Title: "做完的任务", Status: "idle", DisplayState: "done", CreatedAt: at(-2)},
 		{ID: 7, Title: "关了的出错任务", Status: "closed", DisplayState: "error", CreatedAt: at(-3)},
@@ -267,9 +267,9 @@ func TestNeedsFailedTask(t *testing.T) {
 // has an agent running stays in Running, not New reports, and only a report
 // the owner has to act on chimes.
 func TestInterimReportStaysInRunning(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 7, Title: "还在查的任务", Status: "idle", DisplayState: "done", LatestReport: "r7", Unseen: true, CreatedAt: at(-5),
-			Background: []palapi.TaskBackground{{Kind: "agent", Label: "查代码"}}},
+			Background: []heyaapi.TaskBackground{{Kind: "agent", Label: "查代码"}}},
 	}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -278,7 +278,7 @@ func TestInterimReportStaysInRunning(t *testing.T) {
 	if tt.HasText("新回报") || tt.HasText("新回报") {
 		t.Fatal("an interim report went to New reports")
 	}
-	for task, want := range map[*palapi.Task]bool{
+	for task, want := range map[*heyaapi.Task]bool{
 		{DisplayState: "done", Unseen: true}:               false,
 		{DisplayState: "done", Unseen: true, Decide: true}: true,
 		{DisplayState: "error"}:                            true,
@@ -294,10 +294,10 @@ func TestInterimReportStaysInRunning(t *testing.T) {
 func TestNeedsScrollsWithTheList(t *testing.T) {
 	api := &testAPI{}
 	for i := int64(1); i <= 6; i++ {
-		api.tasks = append(api.tasks, palapi.Task{ID: 100 + i, Title: fmt.Sprintf("要你定 %d", i), Status: "idle", Column: "you", Decide: true, CreatedAt: at(-60)})
+		api.tasks = append(api.tasks, heyaapi.Task{ID: 100 + i, Title: fmt.Sprintf("要你定 %d", i), Status: "idle", Column: "you", Decide: true, CreatedAt: at(-60)})
 	}
 	for i := int64(1); i <= 30; i++ {
-		api.tasks = append(api.tasks, palapi.Task{ID: i, Title: fmt.Sprintf("在跑任务 %d", i), Status: "running", Column: "running", CreatedAt: at(-30)})
+		api.tasks = append(api.tasks, heyaapi.Task{ID: i, Title: fmt.Sprintf("在跑任务 %d", i), Status: "running", Column: "running", CreatedAt: at(-30)})
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)

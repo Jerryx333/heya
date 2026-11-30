@@ -26,23 +26,23 @@ test('tools: argv replaces whole elements and preserves shell characters literal
   assert.throws(() => toolArgv(tool, {}));
 });
 
-test('tools: environment contains only PATH HOME LANG PAL_HOME and no daemon secrets', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-tools-env-'));
-  const priorHome = process.env.PAL_HOME, priorKey = process.env.PAL_TOOL_TEST_SECRET;
+test('tools: environment contains only PATH HOME LANG HEYA_HOME and no daemon secrets', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'heya-tools-env-'));
+  const priorHome = process.env.HEYA_HOME, priorKey = process.env.HEYA_TOOL_TEST_SECRET;
   const secret = 'fake-tool-env-secret-741';
   try {
-    process.env.PAL_HOME = home; process.env.PAL_TOOL_TEST_SECRET = secret;
-    assert.deepEqual(Object.keys(toolEnvironment()).sort(), ['PATH', 'HOME', 'LANG', 'PAL_HOME'].filter(k => process.env[k] !== undefined).sort());
+    process.env.HEYA_HOME = home; process.env.HEYA_TOOL_TEST_SECRET = secret;
+    assert.deepEqual(Object.keys(toolEnvironment()).sort(), ['PATH', 'HOME', 'LANG', 'HEYA_HOME'].filter(k => process.env[k] !== undefined).sort());
     const result = await executeTool(command('console.log(JSON.stringify(process.env))'), {});
     const env = JSON.parse(result.stdout);
-    assert.equal(env.PAL_HOME, home);
+    assert.equal(env.HEYA_HOME, home);
     // macOS injects this variable independently of the env passed to spawn.
     if (process.platform === 'darwin') delete env.__CF_USER_TEXT_ENCODING;
-    assert.ok(Object.keys(env).every(k => ['PATH', 'HOME', 'LANG', 'PAL_HOME'].includes(k)));
+    assert.ok(Object.keys(env).every(k => ['PATH', 'HOME', 'LANG', 'HEYA_HOME'].includes(k)));
     assert.ok(!JSON.stringify(result).includes(secret));
   } finally {
-    if (priorHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = priorHome;
-    if (priorKey === undefined) delete process.env.PAL_TOOL_TEST_SECRET; else process.env.PAL_TOOL_TEST_SECRET = priorKey;
+    if (priorHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = priorHome;
+    if (priorKey === undefined) delete process.env.HEYA_TOOL_TEST_SECRET; else process.env.HEYA_TOOL_TEST_SECRET = priorKey;
     rmSync(home, { recursive: true, force: true });
   }
 });
@@ -64,8 +64,8 @@ test('tools: timeout, abort, spawn failure and danger denial are error results',
   const controller = new AbortController();
   const pending = executeTool({ ...slow, timeoutMs: 5000 }, {}, controller.signal);
   controller.abort(); assert.match((await pending).error!, /中止/);
-  assert.equal((await executeTool(command('', { argv: ['/pal-nonexistent-command'] }), {})).isError, true);
-  const home = mkdtempSync(join(tmpdir(), 'pal-tools-danger-'));
+  assert.equal((await executeTool(command('', { argv: ['/heya-nonexistent-command'] }), {})).isError, true);
+  const home = mkdtempSync(join(tmpdir(), 'heya-tools-danger-'));
   try {
     const marker = join(home, 'executed');
     const denied = await executeTool(command(`require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'x')`, { level: 'danger' }), {});
@@ -120,7 +120,7 @@ test('tools: config rejects invalid declarations without echoing secret values',
   }
   assert.throws(() => validateTools({ 'bad name': valid }));
   assert.throws(() => validateTools([]));
-  const home = mkdtempSync(join(tmpdir(), 'pal-tools-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-tools-config-'));
   try {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['ok'] },
       discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') }, tools: { echo: { ...valid, level: secret } } }));
@@ -150,16 +150,16 @@ test('tools: every whole argv placeholder must be declared and required', () => 
 });
 
 test('tools: the example config passes readConfig', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-tools-deploy-config-'));
-  const prior = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-tools-deploy-config-'));
+  const prior = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   try {
     writeFileSync(join(home, 'config.json'), readFileSync(new URL('../deploy/config.example.json', import.meta.url)));
     const config = readConfig(home);
     assert.ok(Object.keys(config.tools!).length > 0);
     assert.ok(!config.agent && !config.seats);
   } finally {
-    if (prior === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = prior;
+    if (prior === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = prior;
     rmSync(home, { recursive: true, force: true });
   }
 });
@@ -178,7 +178,7 @@ test('I1 argv[0] rejects whole and embedded placeholders without echoing values'
 });
 
 test('I1 leading dash is denied before spawn unless allowDash is explicitly true', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-dash-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-dash-'));
   try {
     const marker = join(home, 'ran');
     const tool = command('', { argv: [process.execPath, '-e',
@@ -201,7 +201,7 @@ test('I1 leading dash is denied before spawn unless allowDash is explicitly true
 
 for (const mode of ['timeout', 'abort', 'shutdown'] as const) {
   test(`I2 ${mode} kills descendants with inherited pipes and prevents delayed side effects`, { timeout: 7000 }, async () => {
-    const home = mkdtempSync(join(tmpdir(), 'pal-process-group-'));
+    const home = mkdtempSync(join(tmpdir(), 'heya-process-group-'));
     try {
       const marker = join(home, 'side-effect'), ready = join(home, 'ready');
       // Shell processes start within milliseconds; two Node startups can exceed the 400 ms window under load.
@@ -227,7 +227,7 @@ for (const mode of ['timeout', 'abort', 'shutdown'] as const) {
 
 
 test('I2 finalization has a deadline when an escaped descendant keeps pipes open and the group is gone', { timeout: 5000 }, async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-pipe-deadline-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-pipe-deadline-'));
   const pidFile = join(home, 'pid');
   try {
     // Perl forks without a second interpreter startup, so the descendant escapes well inside the 500 ms timeout.
@@ -249,7 +249,7 @@ test('I2 finalization has a deadline when an escaped descendant keeps pipes open
 });
 
 test('I2 a group left with only unreaped zombies counts as terminated (macOS kill reports EPERM)', { timeout: 10_000 }, async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-zombie-group-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-zombie-group-'));
   try {
     const pidFile = join(home, 'pid');
     const pending = executeTool(command('', { argv: ['/bin/sh', '-c', 'echo $$ > "$1"', 'sh', pidFile] }), {});

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 type Attachment = { digest: string; orderId: number | null; runId: number | null };
-// Integrity ledger, not authentication against sessions that can write pal.db.
+// Integrity ledger, not authentication against sessions that can write heya.db.
 export function recordOrderAttachment(db: DatabaseSync, taskId: number, path: string, digest: string, orderId: number, runId: number): void {
   db.exec(`CREATE TABLE IF NOT EXISTS task_order_attachments (
     taskId INTEGER NOT NULL, path TEXT NOT NULL, digest TEXT NOT NULL, orderId INTEGER, runId INTEGER, PRIMARY KEY(taskId,path))`);

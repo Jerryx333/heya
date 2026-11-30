@@ -40,8 +40,8 @@ async function service(t: TestContext) {
 }
 
 function setup(t: TestContext, plugins?: { name: string; url: string }[], onSignal?: (name: string, signal: unknown) => void) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-plugins-'));
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const home = mkdtempSync(join(tmpdir(), 'heya-plugins-'));
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.setEventOutlets({ ownerUserId: '111' });
   store.createAppPairing(appCodeHash('test-code'), now + day, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'iPhone', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
@@ -123,7 +123,7 @@ test('a service that is down or answers too much is a plain error', async t => {
 });
 
 test('config.app.plugins takes names and addresses on this Mac only', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-plugins-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-plugins-config-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const base = { model: { provider: 'faux', responses: [] }, discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') } };
   const read = (plugins: unknown) => {

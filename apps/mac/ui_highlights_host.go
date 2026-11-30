@@ -2,9 +2,9 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 	"time"
 )
 
@@ -20,7 +20,7 @@ func (h highlightsHost) RecheckClaude() {
 	ctx := h.a.context()
 	h.a.run(func() { h.a.state.RecheckClaudeAlert(ctx) })
 }
-func (h highlightsHost) Dismiss(item palapi.HighlightItem) {
+func (h highlightsHost) Dismiss(item heyaapi.HighlightItem) {
 	ctx := h.a.context()
 	h.a.run(func() { h.a.state.DismissHighlight(ctx, item) })
 }
@@ -35,7 +35,7 @@ func (h highlightsHost) FocusRemaining() time.Duration {
 }
 func (h highlightsHost) Markdown(c *ui.Context, text string) { h.a.markdownView(c, text, false) }
 func (highlightsHost) Clock(at int64) string                 { return clockText(at) }
-func (h highlightsHost) Reply(item palapi.HighlightItem, title string, tasks []palapi.Task) {
+func (h highlightsHost) Reply(item heyaapi.HighlightItem, title string, tasks []heyaapi.Task) {
 	h.a.replyHighlight(item, title, tasks)
 }
 func (h highlightsHost) NewTask(text string) { h.a.githubNewTask(text) }

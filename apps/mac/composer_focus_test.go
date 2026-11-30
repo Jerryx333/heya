@@ -5,14 +5,14 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestClickConversationFocusesComposer(t *testing.T) {
 	api := keyboardTaskAPI()
 	api.pending = nil
-	api.sessions = palapi.SessionsResponse{Sessions: ownerSessions()[2:]}
+	api.sessions = heyaapi.SessionsResponse{Sessions: ownerSessions()[2:]}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -65,7 +65,7 @@ func TestSendingKeepsComposerFocus(t *testing.T) {
 				api := keyboardTaskAPI()
 				api.pending = nil
 				api.task.Task.Status, api.tasks[0].Status = "idle", "idle"
-				api.sessions = palapi.SessionsResponse{Sessions: ownerSessions()[2:]}
+				api.sessions = heyaapi.SessionsResponse{Sessions: ownerSessions()[2:]}
 				h := newTestApp(t, api, true)
 				h.waitReady(t)
 				h.a.state.RefreshSessions(context.Background())

@@ -1,6 +1,6 @@
 // Records one cassette (test/replay/cassette.ts) from a real Claude Code or codex
 // session: the real daemon runs here against a herdr-core of its own (session
-// `palrec`, never the live `pal` one), with pal's hc calls and every pal-hook run
+// `heyarec`, never the live `heya` one), with heya's hc calls and every heya-hook run
 // written down. Spends a few model tokens; run by hand when the CLI changed:
 //   PATH=/opt/homebrew/bin:$PATH node scripts/replay-record.ts <scenario>
 // Scenarios: claude-plain, claude-approval, claude-interrupt, codex-plain.
@@ -26,7 +26,7 @@ const out = join(repo, 'test', 'cassettes', `${scenario}.json`);
 // The owner's home stays for the agent (its login, herdr-core); the daemon here
 // gets an empty one, as on replay, so the owner's Claude settings stay out.
 const ownerHome = homedir();
-const home = mkdtempSync(join(tmpdir(), 'palrec-'));
+const home = mkdtempSync(join(tmpdir(), 'heyarec-'));
 const fakeHome = join(home, 'home');
 mkdirSync(fakeHome);
 const rec = join(home, 'rec');
@@ -36,8 +36,8 @@ writeFileSync(join(home, 'inbox'), '');
 const agent = { kind, runtime: 'hc' };
 writeFileSync(join(home, 'config.json'), JSON.stringify(replayConfig(home, agent)));
 
-// A herdr-core of its own, started as launchd starts pal's.
-const HC_SESSION = 'palrec';
+// A herdr-core of its own, started as launchd starts heya's.
+const HC_SESSION = 'heyarec';
 const socketPath = hcSocketPath(HC_SESSION, ownerHome);
 const core = spawn('/usr/bin/env', ['-i', `HOME=${ownerHome}`, `USER=${process.env.USER}`, `LOGNAME=${process.env.USER}`, 'SHELL=/bin/zsh',
   'LANG=en_US.UTF-8', 'TERM=xterm-256color', `PATH=${join(ownerHome, '.local/bin')}:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
@@ -48,7 +48,7 @@ const until = async (check: () => unknown, ms = 120_000, what = 'condition') => 
 };
 await until(() => existsSync(socketPath), 10_000, 'herdr-core socket');
 
-// Every pal-hook run goes through this shim: what the agent sent in, what pal answered.
+// Every heya-hook run goes through this shim: what the agent sent in, what heya answered.
 const clock = () => performance.timeOrigin + performance.now();
 writeFileSync(join(rec, 'tee.mjs'), `
 import { spawn } from 'node:child_process';
@@ -62,7 +62,7 @@ const n = clock() + ':' + process.pid;
 let size;
 try { const path = JSON.parse(stdin).transcript_path; if (typeof path === 'string') size = { path, size: statSync(path).size }; } catch {}
 appendFileSync(log, JSON.stringify({ t: 'hook', n, at: clock(), argv: process.argv.slice(2), stdin, transcript: size }) + '\\n');
-const child = spawn(${JSON.stringify(join(repo, 'bin', 'pal-hook'))}, process.argv.slice(2), { stdio: ['pipe', 'pipe', 'inherit'] });
+const child = spawn(${JSON.stringify(join(repo, 'bin', 'heya-hook'))}, process.argv.slice(2), { stdio: ['pipe', 'pipe', 'inherit'] });
 let stdout = '';
 child.stdout.on('data', chunk => { stdout += chunk; });
 child.stdin.end(stdin);
@@ -72,17 +72,17 @@ child.on('close', code => {
   process.exit(code ?? 1);
 });
 `);
-writeFileSync(join(rec, 'pal-hook'), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(rec, 'tee.mjs'))} "$@"\n`);
-chmodSync(join(rec, 'pal-hook'), 0o755);
-const realHook = join(repo, 'bin', 'pal-hook');
-const shimHook = join(rec, 'pal-hook');
+writeFileSync(join(rec, 'heya-hook'), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(rec, 'tee.mjs'))} "$@"\n`);
+chmodSync(join(rec, 'heya-hook'), 0o755);
+const realHook = join(repo, 'bin', 'heya-hook');
+const shimHook = join(rec, 'heya-hook');
 
 const hookLines = () => existsSync(join(rec, 'hooks.jsonl'))
   ? readFileSync(join(rec, 'hooks.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line) as Record<string, unknown>) : [];
 type Raw = { at: number; frame: Frame };
 const raw: Raw[] = [];
 const live = socketCall(socketPath);
-// How long each transcript was at each call: pal may read it at any of them.
+// How long each transcript was at each call: heya may read it at any of them.
 const sizes: { at: number; path: string; size: number }[] = [];
 const known = new Set<string>();
 const measure = (at: number) => {
@@ -95,7 +95,7 @@ const measure = (at: number) => {
 const recording: HcCall = async (method, params, timeoutMs, signal) => {
   const at = clock();
   measure(at - 0.002);
-  // What pal asked for is recorded; the agent is started with the shim in place of pal-hook.
+  // What heya asked for is recorded; the agent is started with the shim in place of heya-hook.
   let forward = params;
   let recorded: Record<string, unknown> = params;
   if (method === 'terminal.run') {
@@ -130,8 +130,8 @@ const owner = (content: string) => {
   inbox({ id, authorId: OWNER, dm: true, content });
 };
 const rows = (sql: string) => {
-  if (!existsSync(join(home, 'pal.db'))) return [];
-  const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+  if (!existsSync(join(home, 'heya.db'))) return [];
+  const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
   try { return db.prepare(sql).all() as Record<string, unknown>[]; } finally { db.close(); }
 };
 const outbox = () => existsSync(join(home, 'outbox'))
@@ -140,7 +140,7 @@ const replies = () => outbox().filter(row => !row.approvalId && row.replyTo !== 
 const answered = (n: number) => rows("SELECT count(*) AS n FROM agent_requests WHERE status IN ('answered','interrupted','uncertain')")[0]?.n === n;
 
 process.env.HOME = fakeHome;
-process.env.PAL_AIW_BIN = offlineDispatch(home);
+process.env.HEYA_AIW_BIN = offlineDispatch(home);
 const running = daemon(home, { herdr: () => runtime, claudeProbe: async () => 'ok' });
 await until(() => existsSync(join(home, 'agent', 'hook.sock')), 30_000, 'hook socket');
 try {
@@ -148,7 +148,7 @@ try {
     owner('录制回放测试：只回复「好的」两个字，不要用任何工具。');
     await until(() => answered(1) && replies().length >= 1, 180_000, 'reply');
   } else if (scenario === 'claude-approval') {
-    owner('录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。');
+    owner('录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。');
     await until(() => outbox().some(row => row.approvalId), 180_000, 'approval card');
     raw.push({ at: clock(), frame: { t: 'approve', decision: 'approve' } });
     const card = outbox().find(row => row.approvalId)!;
@@ -156,7 +156,7 @@ try {
     await until(() => answered(1) && replies().length >= 1, 180_000, 'reply');
   } else {
     // A new message interrupts a turn only while it waits on the owner (router.ts admit).
-    owner('录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。');
+    owner('录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。');
     await until(() => outbox().some(row => row.approvalId), 180_000, 'approval card');
     owner('录制回放测试：不用跑了，只回复「已停下」三个字，不要用任何工具。');
     await until(() => replies().some(row => row.replyTo === 'm2') &&
@@ -174,10 +174,10 @@ try {
   core.kill('SIGTERM');
 }
 
-// Lines pal never reads (Claude's attachments with its system prompt, skill list,
+// Lines heya never reads (Claude's attachments with its system prompt, skill list,
 // the account's email and organization; the API request it sent) keep only their
-// outline. pal reads a queued message (history.ts), so that one is kept whole.
-// The line types pal reads (transcript.ts, history.ts, session-model.ts): Claude's, then codex's.
+// outline. heya reads a queued message (history.ts), so that one is kept whole.
+// The line types heya reads (transcript.ts, history.ts, session-model.ts): Claude's, then codex's.
 const READ = new Set(['assistant', 'system', 'response_item', 'event_msg', 'turn_context']);
 // Claude's own context blocks inside a user turn go the same way.
 const REMINDER = /^\s*<system-reminder>[\s\S]*<\/system-reminder>\s*$/;
@@ -263,7 +263,7 @@ for (const { frame } of raw) {
   frames.push(frame);
 }
 
-// pal names each agent afresh (pal-main-<random>): by order of appearance instead.
+// heya names each agent afresh (heya-main-<random>): by order of appearance instead.
 const agents = new Map<string, string>();
 for (const frame of frames) {
   if (frame.t !== 'call' && frame.t !== 'state') continue;
@@ -275,9 +275,9 @@ for (const frame of frames) {
 const places: Places = [
   ...agents,
   ...[...transcripts].map(([path, mark]) => [path, mark] as [string, string]),
-  [realpathSync(fakeHome), '<HOME>'], [fakeHome, '<HOME>'], [realpathSync(home), '<PAL_HOME>'], [home, '<PAL_HOME>'], [resolve(repo).replace(/\/$/, ''), '<REPO>'],
+  [realpathSync(fakeHome), '<HOME>'], [fakeHome, '<HOME>'], [realpathSync(home), '<HEYA_HOME>'], [home, '<HEYA_HOME>'], [resolve(repo).replace(/\/$/, ''), '<REPO>'],
   [process.execPath, '<NODE>'], ['/opt/homebrew/bin/node', '<NODE>'],
-  [slug(realpathSync(home)), '<PAL_HOME_SLUG>'], [slug(home), '<PAL_HOME_SLUG>'], [ownerHome, '<HOME>'],
+  [slug(realpathSync(home)), '<HEYA_HOME_SLUG>'], [slug(home), '<HEYA_HOME_SLUG>'], [ownerHome, '<HOME>'],
 ];
 // The way hc starts the agent (hc.ts): an interactive login shell.
 const version = execFileSync('/bin/zsh', ['-l', '-i', '-c', `${kind} --version`], { encoding: 'utf8', env: { ...process.env, HOME: ownerHome } })

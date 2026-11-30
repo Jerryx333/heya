@@ -195,7 +195,7 @@ figcaption { font-size: 13px; opacity: .7; margin-top: 8px; max-width: 390px; }
 <body>
 <header class="top">
   <h1>Heya 手机版</h1>
-  <p>按五个座位评审改过的版本：首页先放 Needs you 和 New reports，界面文字照 Mac 用英文（任务名、pal 的话这些内容还是中文），字和按钮按看得清的要求加深加大，补了断线、排队、空、加载、出错这些状态。第一台手机能点，返回键写上一页的名字。改了这个文件，页面会自动刷新。</p>
+  <p>按五个座位评审改过的版本：首页先放 Needs you 和 New reports，界面文字照 Mac 用英文（任务名、heya 的话这些内容还是中文），字和按钮按看得清的要求加深加大，补了断线、排队、空、加载、出错这些状态。第一台手机能点，返回键写上一页的名字。改了这个文件，页面会自动刷新。</p>
   <div class="toggle" id="mode"><button data-m="light" class="on">浅色</button><button data-m="dark">夜间</button></div>
 </header>
 <div class="wall" id="wall"></div>
@@ -236,9 +236,9 @@ const tasks = [
   { id: 31, t: '查 12 月 18 日雅加达飞广深', s: 'Done', dir: 'tasks', at: '3h ago' },
   { id: 148, t: '查广深 1 月 3 日飞雅加达', s: 'Done', dir: 'tasks', at: '4h ago' },
   { id: 29, t: '合约纸账户只留高胜率信号', s: 'Running', dir: '模拟交易', at: '3m ago', run: 1 },
-  { id: 50, t: '调研抖音直播送礼打赏机制', s: 'Done', dir: 'pal', at: '1h ago' },
+  { id: 50, t: '调研抖音直播送礼打赏机制', s: 'Done', dir: 'heya', at: '1h ago' },
 ];
-const need = { id: 17, t: 'daemon 重启不丢派单', s: 'Needs you', dir: 'pal', at: '6m ago', ask: 'Run: npm test -- test/outbox.test.ts' };
+const need = { id: 17, t: 'daemon 重启不丢派单', s: 'Needs you', dir: 'heya', at: '6m ago', ask: 'Run: npm test -- test/outbox.test.ts' };
 const fresh = { id: 97, t: '仿做 1in8b.life 并部署到 Pages', s: 'New report', dir: 'tasks', at: '2h ago', say: '已部署，链接在任务里' };
 
 // 页面名，用来写返回键
@@ -269,11 +269,11 @@ function homeScreen(nav, mode = '') {
   const banner = offline ? `<div class="banner"><span class="dot amber" style="margin-top:6px;flex:none"></span><div>Can't reach example-mac-a — it may be asleep. Reconnecting…<small>Showing what synced at 13:20. Anything you send now waits and goes out when it's back.</small></div></div>` : '';
   const top = empty || loading ? '' : `
     <div class="heading" style="padding-top:4px">${I.inbox}<b>Needs you</b><span class="n">2</span></div>
-    <div class="group">${taskRow(need, nav)}<div class="row needs" ${nav ? 'data-go="chat"' : ''}><div class="ico">${I.chat}</div><div class="rbody"><div class="rtop"><div class="rtitle"><b>Main chat</b></div><span class="time">9m ago</span></div><div class="rsub">pal asks: 12 月 18 日的机票要不要先锁春秋 ¥1357？</div><div><span class="pill hot">Needs you</span></div></div></div></div>
+    <div class="group">${taskRow(need, nav)}<div class="row needs" ${nav ? 'data-go="chat"' : ''}><div class="ico">${I.chat}</div><div class="rbody"><div class="rtop"><div class="rtitle"><b>Main chat</b></div><span class="time">9m ago</span></div><div class="rsub">heya asks: 12 月 18 日的机票要不要先锁春秋 ¥1357？</div><div><span class="pill hot">Needs you</span></div></div></div></div>
     <div class="heading">${I.book}<b>New reports</b><span class="n">1</span></div>
     <div class="group">${taskRow(fresh, nav)}</div>`;
   const list = loading ? `<div class="group">${[1, 2, 3].map(() => `<div class="row"><div class="ico"></div><div class="rbody"><div class="skel" style="width:70%"></div><div class="skel" style="width:40%"></div></div></div>`).join('')}</div>`
-    : empty ? `<div class="group"><div class="empty">No tasks yet.<br>Tap New task above to give pal something to do.</div></div>`
+    : empty ? `<div class="group"><div class="empty">No tasks yet.<br>Tap New task above to give heya something to do.</div></div>`
     : `<div class="group">${groups}<div class="fold" ${nav ? 'data-go="earlier"' : ''}>Earlier · 2<span class="sp"></span>${I.chev}</div></div>`;
   return `${status()}
   <div class="big"><h2>Heya</h2><span style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2)">${offline ? '<span class="dot amber"></span>Reconnecting' : '<span class="dot"></span>Online · example-mac-a'}</span></div>
@@ -282,7 +282,7 @@ function homeScreen(nav, mode = '') {
       ${navRow('chat', nav, I.chat, 'Main chat', empty ? 'No messages yet' : '会丢一部分：重启时还在排队的单只在内存里…', empty ? '' : '2h ago')}
     </div>
     ${empty || loading ? '' : `<div class="heading">${I.term}<b>Sessions</b><span class="n">1</span></div>
-    <div class="group">${navRow('session', nav, I.term, '<b>修 SSE 断线续传</b>', 'pal · Claude Code · Working', '8m ago')}</div>`}
+    <div class="group">${navRow('session', nav, I.term, '<b>修 SSE 断线续传</b>', 'heya · Claude Code · Working', '8m ago')}</div>`}
     <div class="heading">${I.list}<b>Tasks</b>${loading ? '<span class="n">Loading…</span>' : `<span class="n">${empty ? 0 : tasks.length}</span>`}</div>
     ${list}
     <div class="group" style="margin-top:14px">${navRow('closed', nav, I.check, 'Closed', '32')}${navRow('more', nav, I.dots, 'More', 'To-do, Search, Projects, Research')}</div>
@@ -296,7 +296,7 @@ function bar(title, right = '') {
 const more = `<button class="act" data-go="menu" aria-label="Task actions">${I.dots}</button>`;
 
 
-// 输入框：在跑且没打字时是停止；打了字是「排队发送」；空闲且 pal 有建议时多一个「按建议做」（同 Mac）
+// 输入框：在跑且没打字时是停止；打了字是「排队发送」；空闲且 heya 有建议时多一个「按建议做」（同 Mac）
 function composer(state, place = 'Message this task…', chips = true) {
   const tools = chips ? `<span class="chip mono">${I.folder}tasks</span><span class="chip">Opus 5.5 · medium</span>` : '';
   if (state === 'typed') return `<div class="composer"><div class="typed">Also take a dark-mode shot</div>
@@ -312,9 +312,9 @@ function composer(state, place = 'Message this task…', chips = true) {
 }
 const card = (k, q, ctx, cmd, no, yes) => `<div class="card"><div class="k">${I.warn}${k}</div><div class="q">${q}</div>${ctx ? `<div class="ctx">${ctx}</div>` : ''}${cmd ? `<pre>${cmd}</pre>` : ''}<div class="btns"><button class="btn">${no}</button><button class="btn primary">${yes}</button></div></div>`;
 
-// pal 往任务里补的话：灰色提示行，不当成一条消息（同 Mac 的 palNoteLine）；有来源时点了跳到主聊天那句并亮框
-function palNote(note, text, at, cause) {
-  const lead = note === 'allow' ? 'pal 改了派单名单：' : 'pal 补充：';
+// heya 往任务里补的话：灰色提示行，不当成一条消息（同 Mac 的 heyaNoteLine）；有来源时点了跳到主聊天那句并亮框
+function heyaNote(note, text, at, cause) {
+  const lead = note === 'allow' ? 'heya 改了派单名单：' : 'heya 补充：';
   const link = cause ? ` · <span class="cause" data-go="chat:hl">你在聊天 ${cause} 说的</span>` : '';
   return `<div class="pnote"><div class="t">${lead}${text}${link}</div><span class="at">${at}</span></div>`;
 }
@@ -359,10 +359,10 @@ function taskScreen(o = {}) {
     ${owner('13:32', '我们 iOS app 我觉得体验还是不太好。按照我们现在 mac app 做一版 ios app 可以吗？只是设计成手机版的就行了。')}
     ${said('Report', '56 秒', '13:33', '<p>可以做。手机版照 Mac 的左栏来做，点一行进详情。</p>')}
     ${owner('13:34', '你先设计页面，html 热更新，给我看看效果。')}
-    ${palNote('relay', '用户要所有座位一起评审挑刺，集中找出方案的问题并给改进建议。', '14:16', '14:16')}
-    ${palNote('allow', '写代码 不用；评审 codex-sol、qoder；起草 sample-assistant、opencode、qoder、sample-assistant-b。', '14:18')}
+    ${heyaNote('relay', '用户要所有座位一起评审挑刺，集中找出方案的问题并给改进建议。', '14:16', '14:16')}
+    ${heyaNote('allow', '写代码 不用；评审 codex-sol、qoder；起草 sample-assistant、opencode、qoder、sample-assistant-b。', '14:18')}
     ${owner('14:40', '会话详情内容要跟 mac 一致', o.editing ? 'Interrupted' : 'Working on this', true)}`;
-  const card = o.card ? `<div style="padding:0 14px">${cardHtml('Approve command', 'Run the outbox tests', 'In pal · asked by codex · read-only, changes no files', 'npm test -- test/outbox.test.ts', 'Deny', 'Approve')}</div>` : '';
+  const card = o.card ? `<div style="padding:0 14px">${cardHtml('Approve command', 'Run the outbox tests', 'In heya · asked by codex · read-only, changes no files', 'npm test -- test/outbox.test.ts', 'Deny', 'Approve')}</div>` : '';
   const step = working && !o.editing ? `<div class="now">${I.spin}<span>还在做（已 1 分 12 秒）· 最近：改任务详情的设计稿</span></div>
     <div class="now" style="padding-top:0;display:block"><div>● 后台在跑 2 个</div>
       <div style="display:flex;gap:8px;padding-left:14px;font-size:13px"><span style="width:40px;color:var(--ink3);font-size:12px">子代理</span><span style="flex:1">座位评审设计稿</span><span style="color:var(--ink3);font-size:12px">3 分</span></div>
@@ -378,21 +378,21 @@ function chatScreen(hl) {
   <div class="scroll ground" style="border-top:1px solid var(--line)"><div class="feed">
     <div class="stamp">11:20</div>
     <div class="bubble">daemon 重启后派出去的单会不会丢？</div>
-    <div class="label">pal<span>11:21</span></div>
+    <div class="label">heya<span>11:21</span></div>
     <div class="prose"><p>会丢一部分：重启时还在排队、没交给座位的单只在内存里。我开了 #17 去改成落盘，做完回你。</p></div>
     <div class="tasklines">
       <div class="tl" data-go="task:17"><span class="num">#17</span><span class="t">daemon 重启不丢派单 · 测试都过了，等你批</span><span class="time">11:58</span></div>
       <div class="tl" data-go="task:97"><span class="num">#97</span><span class="t">仿做 1in8b.life · 已部署，链接在任务里</span><span class="time">11:40</span></div>
     </div>
-    <div class="label">pal<span>13:25</span></div>
-    ${card('pal asks', '12 月 18 日的机票要不要先锁春秋 ¥1357？', 'Price checked at 13:10 — it may have changed', '', '再等等', '锁这张')}
+    <div class="label">heya<span>13:25</span></div>
+    ${card('heya asks', '12 月 18 日的机票要不要先锁春秋 ¥1357？', 'Price checked at 13:10 — it may have changed', '', '再等等', '锁这张')}
     <div class="note">#31 approval · Approved</div>
     <div class="stamp">14:16</div>
     <div class="bubble${hl ? ' ring' : ''}" id="cause-msg">你让所有座位参与评审挑刺，集中找出方案中的问题，并给出改进建议。</div>
-    <div class="label">pal<span>14:16</span></div>
+    <div class="label">heya<span>14:16</span></div>
     <div class="prose"><p>好，我转给 #23，让它派给能评审的座位。</p></div>
   </div></div>
-  <div class="ground" style="flex:none;padding-top:6px">${composer('idle', 'Message pal…', false)}</div>`;
+  <div class="ground" style="flex:none;padding-top:6px">${composer('idle', 'Message heya…', false)}</div>`;
 }
 
 function tabs(on) {
@@ -403,7 +403,7 @@ function tabs(on) {
 function newScreen() {
   return `${status()}<div class="big"><h2>New task</h2></div>
   <div class="scroll ground" style="border-top:1px solid var(--line)"><div class="nt">
-    <div class="box">What should pal do?</div>
+    <div class="box">What should heya do?</div>
     <div class="group" style="margin-top:14px">
       <div data-go="pick:dir">${line(I.folder + '&nbsp;Folder', 'Default', 1)}</div>
       ${line(I.seat + '&nbsp;Lead seat', 'Opus 5.5 · medium', 1)}
@@ -435,7 +435,7 @@ function pairScreen() {
   return `${status()}<div class="scroll ground" style="display:flex;flex-direction:column;justify-content:center;padding:0 28px">
     <div style="width:64px;height:64px;border-radius:18px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:600 32px Geist">p</div>
     <h2 style="font-size:28px;margin:22px 0 8px;color:var(--strong);font-weight:600">Connect your Mac</h2>
-    <p style="color:var(--ink2);font-size:16px;margin:0 0 6px">Scan the QR code from Settings → Add phone in Heya on your Mac, or from <code style="font-family:Geist Mono">pal app pair</code> in Terminal.</p>
+    <p style="color:var(--ink2);font-size:16px;margin:0 0 6px">Scan the QR code from Settings → Add phone in Heya on your Mac, or from <code style="font-family:Geist Mono">heya app pair</code> in Terminal.</p>
     <button class="wide" style="display:flex;align-items:center;justify-content:center;gap:8px">${I.qr}Scan QR code</button>
     <button class="btn" style="width:100%;margin-top:10px;flex:none">Paste pairing code</button>
     <p style="color:var(--ink2);font-size:14px;margin-top:22px">Then confirm this phone on your Mac. If the code expired, the fingerprint doesn't match or the Mac said no, the reason shows here — scan again. Without camera access, this says where to turn it on in Settings.</p>
@@ -443,12 +443,12 @@ function pairScreen() {
 }
 function sessionScreen() {
   return `${status()}${bar('', `<button class="act" data-go="terminal" aria-label="Terminal">${I.term}</button>`)}
-  <div class="dhead ground"><h3>修 SSE 断线续传</h3><div class="meta"><span class="dot" style="display:inline-block;margin-right:6px"></span>pal · Claude Code · Working · 8m ago</div></div>
+  <div class="dhead ground"><h3>修 SSE 断线续传</h3><div class="meta"><span class="dot" style="display:inline-block;margin-right:6px"></span>heya · Claude Code · Working · 8m ago</div></div>
   <div class="scroll ground"><div class="feed">
     <div class="stamp">13:21</div><div class="bubble">SSE 断线后 Last-Event-ID 没带上，帮我查一下</div>
     <div class="label">Claude Code<span>13:24</span></div>
     <div class="prose"><p>找到了：重连时用的是新建的 EventSource，没把上次的事件号传过去。我改成在 URL 上带 <code>lastEventId</code>，正在跑测试。</p></div>
-    ${card('Approve command', 'Run the SSE tests', 'In pal · your own Claude Code session', 'npm test -- test/sse.test.ts', 'Deny', 'Approve')}
+    ${card('Approve command', 'Run the SSE tests', 'In heya · your own Claude Code session', 'npm test -- test/sse.test.ts', 'Deny', 'Approve')}
   </div></div>
   <div class="ground" style="flex:none;padding-top:6px">${composer('idle', 'Reply in this session…', false)}</div>`;
 }
@@ -457,13 +457,13 @@ function moreScreen() {
 }
 function todosScreen() {
   return pg('To-do', `<div class="heading" style="padding-top:10px"><b>example-mac-a</b><span class="n">2</span></div>
-    <div class="group">${sub2('给 Research 站加 RSS', 'From example-mac-a · Claude Code · pal', '1d ago', 'todo')}${sub2('Heya iOS 字号第二档再查一遍截断', 'From example-mac-a · Codex · pal', '2d ago', 'todo')}</div>
+    <div class="group">${sub2('给 Research 站加 RSS', 'From example-mac-a · Claude Code · heya', '1d ago', 'todo')}${sub2('Heya iOS 字号第二档再查一遍截断', 'From example-mac-a · Codex · heya', '2d ago', 'todo')}</div>
     <div class="heading"><b>Other</b><span class="n">1</span></div>
     <div class="group">${sub2('续订 Cloudflare 域名', 'From Main chat', '5d ago', 'todo')}</div>
     <div class="group" style="margin-top:14px">${line('Done', '14', 1)}</div>`);
 }
 function todoScreen() {
-  return pg('', `<h3 style="font-size:21px;margin:6px 2px 4px;color:var(--strong)">给 Research 站加 RSS</h3><div class="hint" style="padding-top:0">From example-mac-a · Claude Code · pal · 1d ago</div>
+  return pg('', `<h3 style="font-size:21px;margin:6px 2px 4px;color:var(--strong)">给 Research 站加 RSS</h3><div class="hint" style="padding-top:0">From example-mac-a · Claude Code · heya · 1d ago</div>
     <div class="group" style="margin-top:14px;padding:12px 14px;font-size:15px;line-height:1.6">站点现在只有首页列表，订阅不了。想让新报告发布后能在阅读器里收到。</div>
     <div class="heading"><b>How do you know it is done?</b></div>
     <div class="box" style="min-height:90px;border:1px solid var(--btnline);border-radius:14px;background:var(--card);padding:12px;color:var(--ink2)">e.g. subscribing to /rss.xml in a reader shows the latest post</div>
@@ -474,19 +474,19 @@ function searchScreen(none) {
     <div class="hint">Searches what you asked Claude Code and Codex on example-mac-a. Today's records become searchable after 04:30 tomorrow.</div>
     ${none ? `<div class="group" style="margin-top:14px"><div class="empty">No matches in 30 days.<br>Try fewer or other words, or more days.</div></div>`
     : `<div class="heading"><b>3 results</b></div>
-    <div class="group">${sub2('SSE 断线后怎么续传', 'Claude Code · 10-28 · pal/src/channels/app', '')}${sub2('EventSource 重连会不会带 Last-Event-ID', 'Codex · 10-21 · heya-ios', '')}${sub2('iOS 后台 SSE 被杀怎么办', 'Claude Code · 10-12 · pal', '')}</div>`}`);
+    <div class="group">${sub2('SSE 断线后怎么续传', 'Claude Code · 10-28 · heya/src/channels/app', '')}${sub2('EventSource 重连会不会带 Last-Event-ID', 'Codex · 10-21 · heya-ios', '')}${sub2('iOS 后台 SSE 被杀怎么办', 'Claude Code · 10-12 · heya', '')}</div>`}`);
 }
 function projectsScreen() {
-  return pg('Projects', `<div class="group">${sub2('pal', '~/code/ai/pal · 助手本体、daemon、Heya 两端', '', 'project')}${sub2('模拟交易', '~/code/trading · 问财、母池、模拟盘', '', 'project')}${sub2('aiw', '~/code/ai/aiw · 派单和座位', '', 'project')}</div>
+  return pg('Projects', `<div class="group">${sub2('heya', '~/code/ai/heya · 助手本体、daemon、Heya 两端', '', 'project')}${sub2('模拟交易', '~/code/trading · 问财、母池、模拟盘', '', 'project')}${sub2('aiw', '~/code/ai/aiw · 派单和座位', '', 'project')}</div>
     <button class="btn" data-go="pick:project" style="width:100%;margin-top:14px">＋ Add project</button>
-    <div class="hint">Pick a repo on your Mac that has no profile yet; pal reads it and writes what it is and where its things live.</div>`);
+    <div class="hint">Pick a repo on your Mac that has no profile yet; heya reads it and writes what it is and where its things live.</div>`);
 }
 function projectScreen() {
-  return pg('', `<h3 style="font-size:21px;margin:6px 2px 4px;color:var(--strong)">pal</h3><div class="hint" style="padding-top:0;font-family:'Geist Mono',monospace">~/code/ai/pal</div>
+  return pg('', `<h3 style="font-size:21px;margin:6px 2px 4px;color:var(--strong)">heya</h3><div class="hint" style="padding-top:0;font-family:'Geist Mono',monospace">~/code/ai/heya</div>
     <div class="group" style="margin-top:14px;padding:12px 14px;font-size:15px;line-height:1.6">助手本体：daemon、Discord 通道、App 接口，Heya 的 Mac 和 iPhone 两端也在这个仓库。</div>
     <div class="heading"><b>Where things live</b></div>
     <div class="group" style="padding:12px 14px;font-size:14px;line-height:1.7;font-family:'Geist Mono',monospace">src/ 本体<br>apps/mac/ Heya Mac<br>apps/ios/ Heya iPhone<br>docs/design.md 已定决策</div>
-    <div class="group" style="margin-top:14px">${line('Have pal rewrite it', '', 1)}${line('<span style="color:var(--danger)">Delete this profile</span>', '')}</div>`);
+    <div class="group" style="margin-top:14px">${line('Have heya rewrite it', '', 1)}${line('<span style="color:var(--danger)">Delete this profile</span>', '')}</div>`);
 }
 function researchScreen() {
   return pg('Research', `<div class="newtask" style="margin-bottom:6px">${I.plus}<span style="flex:1">New research</span>${I.chev}</div>
@@ -522,8 +522,8 @@ function imageScreen() {
   <div style="color:#bbb;text-align:center;font-size:14px;padding:0 0 40px">Pinch to zoom · swipe down to close</div></div>`;
 }
 function closedScreen(title = 'Closed') {
-  const r = [{ id: 158, t: '查 12 月去广州的酒店', s: 'Closed', dir: 'tasks', at: '1d ago' }, { id: 151, t: '整理推特关注名单', s: 'Closed', dir: 'tasks', at: '2d ago' }, { id: 149, t: 'Discord 引用任务行直送', s: 'Closed', dir: 'pal', at: '2d ago' }];
-  return pg(title, `<div class="group"><div class="dirhead">${I.folder}tasks</div>${taskRow(r[0], 1)}${taskRow(r[1], 1)}<div class="dirhead">${I.folder}pal</div>${taskRow(r[2], 1)}</div><div class="hint">Opens read-only: the thread and reports, no more messages.</div>`);
+  const r = [{ id: 158, t: '查 12 月去广州的酒店', s: 'Closed', dir: 'tasks', at: '1d ago' }, { id: 151, t: '整理推特关注名单', s: 'Closed', dir: 'tasks', at: '2d ago' }, { id: 149, t: 'Discord 引用任务行直送', s: 'Closed', dir: 'heya', at: '2d ago' }];
+  return pg(title, `<div class="group"><div class="dirhead">${I.folder}tasks</div>${taskRow(r[0], 1)}${taskRow(r[1], 1)}<div class="dirhead">${I.folder}heya</div>${taskRow(r[2], 1)}</div><div class="hint">Opens read-only: the thread and reports, no more messages.</div>`);
 }
 
 const fold = (name, path, tags, go, dim) => `<div class="row" style="min-height:56px;align-items:center${dim ? ';opacity:.55' : ''}" ${go ? `data-go="${go}"` : ''}><div class="ico">${I.folder}</div><div class="rbody"><div class="rtitle">${name}${tags || ''}</div>${path ? `<div class="rsub" style="font-family:'Geist Mono',monospace;font-size:13px">${path}</div>` : ''}</div>${go ? `<span class="chev">${I.chev}</span>` : ''}</div>`;
@@ -533,22 +533,22 @@ function pickScreen(mode) {
   const dir = mode === 'dir';
   const search = `<div class="opt" style="border:1px solid var(--btnline);border-radius:12px;background:var(--card);gap:8px;color:var(--ink2)">${I.search}Search folder names, e.g. trading</div>`;
   return pg(dir ? 'Choose folder' : 'Add project', dir ? `${search}
-    <div class="group" style="margin-top:14px">${fold('Default task folder', '~/.pal/agent/tasks', '<span class="check" style="margin-left:8px">✓</span>')}</div>
+    <div class="group" style="margin-top:14px">${fold('Default task folder', '~/.heya/agent/tasks', '<span class="check" style="margin-left:8px">✓</span>')}</div>
     <div class="heading"><b>Used by recent tasks</b></div>
-    <div class="group">${fold('pal', '~/code/ai/pal', gtag('git'))}${fold('模拟交易', '~/code/trading', gtag('git'))}${fold('blog', '~/code/blog', gtag('git'))}</div>
+    <div class="group">${fold('heya', '~/code/ai/heya', gtag('git'))}${fold('模拟交易', '~/code/trading', gtag('git'))}${fold('blog', '~/code/blog', gtag('git'))}</div>
     <div class="group" style="margin-top:14px">${fold('Browse from home folder', '', '', 'browse')}</div>
     <div class="hint">Tap one to use it and go back to New task.</div>`
   : `${search}
     <div class="heading" style="padding-top:16px"><b>Repos without a profile</b><span class="n">3 in ~/code</span></div>
     <div class="group">${fold('heya-web', '~/code/ai/heya-web', gtag('git'))}${fold('tomoro-admin', '~/code/tomoro/admin', gtag('git'))}${fold('ikaga', '~/code/ai/ikaga', gtag('git'))}</div>
     <div class="group" style="margin-top:14px">${fold('Browse from home folder', '', '', 'browse')}</div>
-    <div class="hint">Tap one and confirm; pal reads the folder and writes what it is and where its things live. Repos with a profile aren't listed — rewrite those from the project page.</div>`);
+    <div class="hint">Tap one and confirm; heya reads the folder and writes what it is and where its things live. Repos with a profile aren't listed — rewrite those from the project page.</div>`);
 }
 function browseScreen() {
   const crumb = `<div style="display:flex;gap:4px;align-items:center;font:14px 'Geist Mono',monospace;color:var(--ink2);padding:6px 2px 10px;flex-wrap:wrap"><span>~</span>${I.chev}<span>code</span>${I.chev}<b style="color:var(--strong);font-weight:500">ai</b></div>`;
   return `${status()}${bar('~/code/ai')}<div class="scroll ground" style="border-top:1px solid var(--line)"><div class="nt">${crumb}
-    <div class="group">${fold('aiw', 'Has profile', gtag('git'), 'browse')}${fold('heya-web', '', gtag('git'), 'browse')}${fold('ikaga', '', gtag('git'), 'browse')}${fold('pal', 'Has profile', gtag('git'), 'browse')}${fold('scratch', '', '', 'browse')}</div>
-    <div class="hint">Folders only; no dot folders or Library. pal's private folders are greyed out when adding a project.</div></div></div>
+    <div class="group">${fold('aiw', 'Has profile', gtag('git'), 'browse')}${fold('heya-web', '', gtag('git'), 'browse')}${fold('ikaga', '', gtag('git'), 'browse')}${fold('heya', 'Has profile', gtag('git'), 'browse')}${fold('scratch', '', '', 'browse')}</div>
+    <div class="hint">Folders only; no dot folders or Library. heya's private folders are greyed out when adding a project.</div></div></div>
     <div class="ground" style="flex:none;padding:8px 16px 30px;border-top:1px solid var(--line)"><button class="wide" style="margin:0">Use this folder · ~/code/ai</button></div>`;
 }
 
@@ -557,16 +557,16 @@ function settingsScreen() {
   const th = (c, n, on) => `<div class="opt"><span class="swatch" style="background:${c}"></span>${n}${on ? '<span class="check">✓</span>' : ''}</div>`;
   return `${status()}<div class="big"><h2>Settings</h2></div>
   <div class="scroll ground" style="border-top:1px solid var(--line)"><div class="nt">
-    <div class="heading" style="padding-top:12px"><b>pal</b></div>
+    <div class="heading" style="padding-top:12px"><b>heya</b></div>
     <div class="group"><div data-go="status">${r('<span class="dot"></span>&nbsp;Status', 'Online', 1)}</div><div data-go="seats">${r('Seats', 'Dispatch off', 1)}</div><div data-go="terminal">${r('Main chat terminal', {t: 'main', mono: 1}, 1)}</div><div data-go="memory">${r('Memory', '', 1)}</div></div>
-    <div class="group" style="margin-top:12px">${r('Start pal fresh', '', 0, 'accent-ink')}</div>
-    <div class="hint">pal notes what it's doing now and carries on in a clean session.</div>
+    <div class="group" style="margin-top:12px">${r('Start heya fresh', '', 0, 'accent-ink')}</div>
+    <div class="hint">heya notes what it's doing now and carries on in a clean session.</div>
     <div class="heading" style="padding-top:18px"><b>Theme</b></div>
     <div class="group">${th('#BA4A2A', 'Warm', 1)}${th('#4B55D6', 'Indigo')}${th('#6E8C99', 'Mist')}${th('#56606E', 'Slate')}${th('#3A3A3A', 'Mono')}${r('Appearance', 'System', 1)}</div>
     <div class="heading" style="padding-top:18px"><b>This iPhone</b></div>
-    <div class="group">${r('Device', 'iPhone 17 Pro')}${r('Fingerprint', {t: '3F9A·C21E·77B0', mono: 1})}${r('Address', {t: 'pal.example.dev', mono: 1})}${r('Version', '2.0 (214)')}</div>
+    <div class="group">${r('Device', 'iPhone 17 Pro')}${r('Fingerprint', {t: '3F9A·C21E·77B0', mono: 1})}${r('Address', {t: 'heya.example.dev', mono: 1})}${r('Version', '2.0 (214)')}</div>
     <div class="group" style="margin-top:12px"><div data-go="pair">${r('Pair again', '', 1)}</div>${r('Unpair', '', 0, 'danger')}</div>
-    <div class="hint">Unpair only deletes this phone's keys. To revoke it on pal's side, run pal app revoke in Terminal on your Mac.</div>
+    <div class="hint">Unpair only deletes this phone's keys. To revoke it on heya's side, run heya app revoke in Terminal on your Mac.</div>
   </div></div>${tabs('settings')}`;
 }
 
@@ -589,7 +589,7 @@ function errorScreen() {
   return `${status()}${bar('', closeBtn)}
   <div class="dhead ground"><h3>合约纸账户只留高胜率信号</h3><div class="meta" style="color:var(--danger)">Failed · #29 · 1m ago</div></div>
   <div class="scroll ground"><div class="feed">
-    <div class="card" style="border-color:var(--danger)"><div class="k" style="color:var(--danger)">${I.warn}Task stopped</div><div class="q">问财登录过期，拉不到行情</div><div class="ctx">pal was last: fetching today's signal list</div><div class="btns"><button class="btn">Terminal</button><button class="btn primary">Have pal retry</button></div></div>
+    <div class="card" style="border-color:var(--danger)"><div class="k" style="color:var(--danger)">${I.warn}Task stopped</div><div class="q">问财登录过期，拉不到行情</div><div class="ctx">heya was last: fetching today's signal list</div><div class="btns"><button class="btn">Terminal</button><button class="btn primary">Have heya retry</button></div></div>
     <div class="card"><div class="k" style="color:var(--ink2)">${I.check}Already handled</div><div class="q" style="color:var(--ink2)">Run: python sim.py --dry-run</div><div class="ctx">You approved this on your Mac at 13:28; nothing to do here</div></div>
     <div class="card"><div class="k" style="color:var(--danger)">${I.warn}Couldn't send</div><div class="q">「明天开盘前提醒我」</div><div class="btns"><button class="btn">Delete</button><button class="btn primary">Send again</button></div></div>
   </div></div>
@@ -635,14 +635,14 @@ const wall = document.getElementById('wall');
 const frames = [
   ['live', '首页（能点）。底部三个标签：Home、New task、Settings，点了直接切换；点进详情页时标签栏收起，返回后再出现。首页最上面是 Needs you 和 New reports，没有就不占地方；下面是 Main chat、Sessions、Tasks（按目录）、Closed 和 More。连接状态挪到标题右边。'],
   [() => homeScreen(false), '首页往下翻：会话、按目录分组的任务、更早；最底下是 Closed 和 More（To-do、Search、Projects、Research）。', '', '', 560],
-  [() => taskScreen({ queued: true }), '任务详情，照 Mac：标题下是 Running · #23 · 时间，右上 Close。往来记录里你的话在右边（正在处理的带 Working on this），Report 带用时，pal 的补充是灰色提示行。底下依次是还在做、后台在跑、排队栏（Queued · 1，可 Edit / Delete）、输入框（目录、模型，Working 和停止），最下一行座位和派单开关。', '', 'Home'],
+  [() => taskScreen({ queued: true }), '任务详情，照 Mac：标题下是 Running · #23 · 时间，右上 Close。往来记录里你的话在右边（正在处理的带 Working on this），Report 带用时，heya 的补充是灰色提示行。底下依次是还在做、后台在跑、排队栏（Queued · 1，可 Edit / Delete）、输入框（目录、模型，Working 和停止），最下一行座位和派单开关。', '', 'Home'],
   [() => taskScreen({ typed: '顺便把夜间也截一张' }), '任务在跑时打了字：停止键换成 Queue，这一轮做完接着送进去（同 Mac）。', '', 'Home'],
   [() => taskScreen({ state: 'decide' }), '任务交回来要你定：回报里写的「回「…」」变成按钮（跑真机、直接合），点了就当你回了这句；下面一个「按建议做」。输入框空闲时有 Continue、How\'s it going?、Do as suggested 和 Send（同 Mac）。', '', 'Home'],
   [() => taskScreen({ editing: true }), '停下重新编辑：点你最后那句下面的笔，这一轮停下（那句标 Interrupted），原话放回输入框，可 Cancel。改完点 Send，作为一条新消息发出去；原来那句不删、不改，照旧留在记录里。', '', 'Home'],
   [() => taskScreen({ card: true }), '任务等你批准：卡片在输入框上方，和 Mac 一样不在往来记录里，不会被翻走。', '', 'Home'],
-  [() => taskScreen(), 'pal 往任务里补的话（时间线 note）：灰色提示行「pal 补充：…」「pal 改了派单名单：…」，和 Mac 同字；有来源时后面带「你在聊天 14:16 说的」，点了跳到主聊天那句。', '', 'Home'],
+  [() => taskScreen(), 'heya 往任务里补的话（时间线 note）：灰色提示行「heya 补充：…」「heya 改了派单名单：…」，和 Mac 同字；有来源时后面带「你在聊天 14:16 说的」，点了跳到主聊天那句。', '', 'Home'],
   [() => chatScreen(true), '点「你在聊天 14:16 说的」跳过来：停在那句话，框亮一下（约 1.8 秒淡掉）。', '', 'Task'],
-  [() => chatScreen(), '主聊天。任务回报每个一行，点了进那个任务；pal 自己问你的卡片在这里答。', '', 'Home'],
+  [() => chatScreen(), '主聊天。任务回报每个一行，点了进那个任务；heya 自己问你的卡片在这里答。', '', 'Home'],
   [newScreen, 'New task 标签：目录默认是默认任务目录，点进去换。发出后跳到这个任务的详情。', '', ''],
   [() => pickScreen('dir'), '新任务选目录：点一个就选上回去，不会去建档。默认任务目录在这里能选。', '', 'New task'],
   [() => pickScreen('project'), '加项目：只列 ~/code 下还没建档的仓库，点了确认再建档。', '', 'Projects'],

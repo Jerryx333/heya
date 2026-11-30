@@ -28,12 +28,12 @@ import type { ProgressStep } from '../src/agent/progress.ts';
 const NOW = Date.now();
 const input = { action: 'order', doing: '修复排序', notDoing: '不改界面；只改 src/sort.ts', context: 'src/sort.ts 边界错误', acceptance: 'npm test -- test/sort.test.ts', risk: 'low' };
 function fixture(t: TestContext, on = true, root = tmpdir()) {
-  const home = mkdtempSync(join(root, 'pal-orders-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), token = 'd'.repeat(64);
+  const home = mkdtempSync(join(root, 'heya-orders-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), token = 'd'.repeat(64);
   store.setEventOutlets({ ownerUserId: 'owner' });
   setHandsoff(home, on);
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const task = store.createAgentTask({ title: '排序', cwd: home, kind: 'claude', model: 'opus', effort: null, outlet: 'owner', allow: JSON.stringify({ write: 'worker', review: 'worker', draft: null }) }, () => '说明', NOW);
   const row = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', cwd: home, agentName: 'test', tokenHash: hashAgentToken(token) }, NOW);
   store.updateAgentSessionIds(row.id, { sessionId: 'session' });
@@ -68,7 +68,7 @@ test('工作单首次用才建表、多张、修改版本和路径、重新打�
   const update = f.order({ id: first.id, doing: '调整边界', risk: 'high' });
   assert.equal(update.version, 2); assert.notEqual(update.path, first.path);
   assert.equal(taskOrders(f.store.db, f.task.id).length, 2);
-  const again = new Store(join(f.home, 'pal.db'));
+  const again = new Store(join(f.home, 'heya.db'));
   try { assert.equal(taskOrders(again.db, f.task.id)[0]?.doing, '调整边界'); } finally { again.close(); }
   assert.ok(dispatchOrders(f.store, f.task.id, `aiw worker ${f.home} 30 ${first.path}`, f.home, true).error, '旧路径不能降低新版风险');
 });
@@ -128,7 +128,7 @@ test('登记的 Git 评审绑定来源提交；合入、推送和上线只提醒
   const f = fixture(t, false, '/private/tmp'), dir = join(f.home, 'work tree');
   mkdirSync(dir);
   const git = (...args: string[]) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null',
-    '-c', 'user.name=Pal Test', '-c', 'user.email=pal@example.invalid', ...args], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    '-c', 'user.name=Heya Test', '-c', 'user.email=heya@example.invalid', ...args], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const commit = (file: string, content: string, title: string) => {
     writeFileSync(join(dir, file), content); git('add', file); git('commit', '-m', title);
     return git('rev-parse', 'HEAD');
@@ -145,7 +145,7 @@ test('登记的 Git 评审绑定来源提交；合入、推送和上线只提醒
     payload: { session_id: 'session', artifactCheck: true, round_call: { ...session, ...extra, tool_input: { command } } } }, AbortSignal.timeout(3000));
   const merge = (ref: string) => `git -C "${dir}" merge --ff-only ${ref}`;
   assert.equal((await task(register)).ok, true);
-  const secret = 'pal-artifact-test-private-value';
+  const secret = 'heya-artifact-test-private-value';
   rememberSecret(secret);
   const current = commit('artifact.txt', artifact('2', 'Z'), `new artifact ${secret}`);
   assert.equal((await task(register)).ok, true);
@@ -165,7 +165,7 @@ test('登记的 Git 评审绑定来源提交；合入、推送和上线只提醒
   try {
     const hook = async (command: string) => new Promise<string>((resolve, reject) => {
       const child = execFile(process.execPath, ['src/agent/hook-cli.ts', 'PreToolUse'], {
-        env: { ...process.env, PAL_HOME: f.home, PAL_AGENT_TOKEN: f.token },
+        env: { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: f.token },
       }, (error, stdout) => error ? reject(new Error('hook process failed')) : resolve(stdout));
       child.stdin!.end(JSON.stringify({ ...session, tool_input: { command } }));
     });
@@ -215,7 +215,7 @@ test('非 Git 目录登记摘要；忽略派单文件，缺目录仍登记原因
   const dir = join(f.home, 'artifacts'); mkdirSync(dir);
   writeFileSync(join(dir, 'result.txt'), 'result');
   assert.equal((await register('first', dir)).ok, true);
-  writeFileSync(join(dir, '.pal-order-123'), 'ignored');
+  writeFileSync(join(dir, '.heya-order-123'), 'ignored');
   mkdirSync(join(dir, 'node_modules')); writeFileSync(join(dir, 'node_modules', 'ignored'), 'ignored');
   assert.equal((await register('second', dir)).ok, true);
   writeFileSync(join(dir, 'result.txt'), 'different result');
@@ -479,7 +479,7 @@ test('只读派单不消耗也不产生工作单批准，写派单仍可沿用',
 test('批准落库后新 Store 和 hook 实例仍能沿用', async t => {
   const f = fixture(t), high = f.order({ risk: 'high' });
   await approve(f, String(high.path));
-  const reopened = new Store(join(f.home, 'pal.db'));
+  const reopened = new Store(join(f.home, 'heya.db'));
   try {
     registerRoster(reopened, { seats: f.deps.seats!, aiwConfig: f.deps.aiwConfig });
     const server = new AgentHookServer({ ...f.deps, store: reopened });
@@ -658,7 +658,7 @@ test('开启后任务时间线剥离内部说明，再剥规格和派单尾部',
 
 test('派单包装同样要求工作单', t => {
   const f = fixture(t);
-  for (const command of ['bin/pal-aiw worker /repo "说明正文"', 'aiw slot -- aiw worker /repo 30 /repo/missing.md'])
+  for (const command of ['bin/heya-aiw worker /repo "说明正文"', 'aiw slot -- aiw worker /repo 30 /repo/missing.md'])
     assert.ok(dispatchOrders(f.store, f.task.id, command, f.home, true).error, command);
 });
 

@@ -1,14 +1,14 @@
 #!/bin/bash
-# Builds Heya for friends: the App with pal inside — Node and pal's
+# Builds Heya for friends: the App with heya inside — Node and heya's
 # source, built by scripts/engine.ts into Contents/Resources/engine — as a
-# disk image to hand out. On a Mac new to pal its first-run guide installs
-# herdr-core and Claude Code or Codex, has the friend sign in and starts pal
+# disk image to hand out. On a Mac new to heya its first-run guide installs
+# herdr-core and Claude Code or Codex, has the friend sign in and starts heya
 # from that engine. The owner's own build (update-local.sh) carries no
 # engine and no updates, and is unchanged.
 #
 #   apps/mac/scripts/build-dist.sh [<ref>]     # default: HEAD
 #
-# Built in a clean detached worktree of the commit; the engine's pal is that
+# Built in a clean detached worktree of the commit; the engine's heya is that
 # commit too, and the version is that commit's mygo.json. HEYA_DIST_SIGN names
 # the signing identity, by default the "Developer ID Application" one in the
 # login keychain: the App, every program in it (the engine's Node) and

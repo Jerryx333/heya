@@ -1,9 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-// Restart requests: `pal daemon restart --if-idle` no longer restarts at once; it
+// Restart requests: `heya daemon restart --if-idle` no longer restarts at once; it
 // leaves a row here and the daemon restarts once for all of them (src/daemon/restart-queue.ts).
 // doneAt: set by the daemon that started after the request, so the request's code is running.
-// who: which task asked (the session of PAL_AGENT_TOKEN), for the log line that says what a restart took in.
+// who: which task asked (the session of HEYA_AGENT_TOKEN), for the log line that says what a restart took in.
 export interface RestartRequest { id: number; at: number; who: string | null; doneAt: number | null }
 
 export function ensureRestartRequests(db: DatabaseSync): void {

@@ -8,8 +8,8 @@ import { paragraphRenderer } from './paragraphs.ts';
 import { callName } from './personal.ts';
 import { allowSeats, type TaskAllow } from './tasks.ts';
 
-export const palBin = join(stableRoot(), 'bin', 'pal');
-export const repoSyncBin = join(dirname(palBin), 'repo-sync');
+export const heyaBin = join(stableRoot(), 'bin', 'heya');
+export const repoSyncBin = join(dirname(heyaBin), 'repo-sync');
 // Friends have no repo-sync tool (OWNER_ONLY): the default says the same in plain git. A locked task's opening has no room for it.
 const REPO_SYNC = '改 git 仓库前 fetch：只落后就快进，有未提交改动或分叉先问{{callName}}。';
 export const repoSyncLine = (bin: string, peers: readonly string[], locked = false): string => paragraphRenderer('task', { repoSyncBin: bin, peers: peers.map(peer => ' --peer ' + peer).join('') }).paragraph('repo-sync', locked ? '' : REPO_SYNC);
@@ -22,7 +22,7 @@ export function taskOutputs(): string[] {
   const task = paragraphRenderer('task');
   return [
     `看到「[${callName()}发来的文件] <原名> <绝对路径>」或图片标记时，按路径读取。`,
-    task.paragraph('images', '发图用 PNG、JPEG、GIF 或 WebP（≤ 8 MiB），回报写绝对路径，Heya 会显示；不用 pal send-image 或交给 pal。'),
+    task.paragraph('images', '发图用 PNG、JPEG、GIF 或 WebP（≤ 8 MiB），回报写绝对路径，Heya 会显示；不用 heya send-image 或交给 heya。'),
     task.paragraph('outputs', '成品文件或文件夹（仓库代码除外）在回报末尾各写一行「成果：<绝对路径>」，Heya 收进成果页。'),
   ];
 }
@@ -30,7 +30,7 @@ export function taskOutputs(): string[] {
 // The four destinations and the report markers describe the same decision.
 export function taskReportEnding(locked = false): string {
   const external = locked ? '' : '没后台活（如等接手或回话）先排复查定时，或自己做完就报 done；Codex 报 external 前要排定时。';
-  return `每轮最终回复前单独跑 \`${palBin} task end done|ask|do|external "<一句说明>"\`；新一轮重报。ask/do 必须带 --item "<要做或要定的那件事>"。只报须${callName()}本人处理的阻塞事项；建议另开用「要你定：」。可选复查、普通建议写正文，做完报 done。回报结尾按去向写：
+  return `每轮最终回复前单独跑 \`${heyaBin} task end done|ask|do|external "<一句说明>"\`；新一轮重报。ask/do 必须带 --item "<要做或要定的那件事>"。只报须${callName()}本人处理的阻塞事项；建议另开用「要你定：」。可选复查、普通建议写正文，做完报 done。回报结尾按去向写：
 - done：做完且只告知（无需拍板、看报告、试页面或核对截图，也非答问、无后台活或后续定时）时，末尾独行「收工」，由${callName()}自己关单。拿不准就不写。
 - ask：要选方案写「要你定：」附推荐和理由；要回一句用首行「问你：」，一次只问一件。短答案写成「回「甲」或「乙」」，推荐在前，最多四个，Heya 会放按钮。
 - do：只有${callName()}本人能办才写「要你做：」，写清在哪做、每步写清做完会看到什么，没看到就停下、截图回报；几样东西长得像时，点名是哪一个。审批卡自己出现，无需等候或再写。
@@ -40,7 +40,7 @@ export function taskReportEnding(locked = false): string {
 
 export const taskLanguage = (): string => paragraphRenderer('task').paragraph('language', '用界面语言写回复和工具说明（中文界面用简体中文）。');
 export function taskTierIntro(): string {
-  return `开工先运行 \`${palBin} task tier small|simple|complex "<一句理由>"\`，按输出做；${callName()}发新话后重报：
+  return `开工先运行 \`${heyaBin} task tier small|simple|complex "<一句理由>"\`，按输出做；${callName()}发新话后重报：
 - small 小改动：文案、配置值、界面小改、文档或明确小修，不碰数据、流程、派单、鉴权或同步。
 - simple 简单：普通功能、有明确做法或涉及多个文件的修复。
 - complex 复杂：新子系统、新应用、跨机或要定接口，以及派单、鉴权/登录、同步与备份、跨机接管、删除或覆盖数据、出过事故的模块。
@@ -79,9 +79,9 @@ export function taskReportStyle(kind: 'owner' | 'locked' | 'dispatched'): string
 }
 
 export const decisionRule = (id: number | string): string =>
-  `写「要你定：」前先用 \`${palBin} decision search <关键词>\` 查；定了要做的，核实适用范围后沿用；涉及具体执行权限仍按授权规则。定了不做的不再问。${callName()}拍板后用 \`${palBin} decision add do|dont <主题> <原话及做法> "#${id} <任务标题>"\` 当场记，单内细节不记。`;
+  `写「要你定：」前先用 \`${heyaBin} decision search <关键词>\` 查；定了要做的，核实适用范围后沿用；涉及具体执行权限仍按授权规则。定了不做的不再问。${callName()}拍板后用 \`${heyaBin} decision add do|dont <主题> <原话及做法> "#${id} <任务标题>"\` 当场记，单内细节不记。`;
 export const correctionRule = (): string =>
-  `${callName()}说「又错了」或「我之前说过」时，用 \`${palBin} memory search <关键词>\` 查；没有就 \`${palBin} memory add <preference|fact> <标题> <原话和做法> <何时想起> <方面> corrected\`，有却漏用就 \`${palBin} memory tag <编号> <方面> corrected\`（方面填 style、life、people、work、learning、invest、routine、tools 之一）。只记纠正。`;
+  `${callName()}说「又错了」或「我之前说过」时，用 \`${heyaBin} memory search <关键词>\` 查；没有就 \`${heyaBin} memory add <preference|fact> <标题> <原话和做法> <何时想起> <方面> corrected\`，有却漏用就 \`${heyaBin} memory tag <编号> <方面> corrected\`（方面填 style、life、people、work、learning、invest、routine、tools 之一）。只记纠正。`;
 
 export const ownerSeats = (): string => `${callName()}亲开或在普通任务发过话后，已登记且未停用的座位都能点名派，无需因名单外再请求批准；锁定、暂停、隐私和其他审批照旧。`;
 
@@ -92,7 +92,7 @@ const FIRST_RED_LINE = '合入、上线、发布、对外发送、付款或清�
 export const taskRulesAt = (text: string): number => text.lastIndexOf(TASK_RULE_DIVIDER + FIRST_RED_LINE);
 export const taskSpecLine = (spec: string) => `这个仓库的规格在 \`${spec}\`：先读它的总纲，再读要改领域的分册；改了架构或约定，同步更新；派 aiw 时把这个路径写进说明。`;
 export const ownerTaskHead = (id: number): string[] => [
-  `[pal 任务 #${id}] 这是${callName()}在 Heya 里直接开的任务，最终回复原样给${callName()}看。`,
+  `[heya 任务 #${id}] 这是${callName()}在 Heya 里直接开的任务，最终回复原样给${callName()}看。`,
 ];
 
 export function taskAllowLine(allow: TaskAllow, byOwner = false): string {
@@ -113,18 +113,18 @@ export function taskRedLines(locked = false, owner = false): string[] {
     '密钥和私人信息不进代码、日志或回报。',
     `${callName()}说「先别改」「先分析」「先看看」时只读，回报改法和疑问，点头再动。`,
     '未核实不承诺；写「已上线」前核实重启或部署记录；回报区分核实、推断和猜测。',
-    locked ? `只做本单，范围外用「要你定：」建议，由${callName()}另开。` : paragraphRenderer('task-owner').paragraph('related-work', '有因果关系的问题在授权和档位内接着修并回报；大的用「要你定：」建议另开，不写「交给 pal：」。'),
-    `开工先跑 \`${palBin} task tier small|simple|complex "<一句理由>"\`，按输出做；${callName()}发话后重报。`,
-    `每轮最终回复前跑 \`${palBin} task end done|ask|do|external "<一句说明>"\`，回报细则见 ${locked ? 'locked-report' : owner ? 'owner-report' : 'report'}。`,
-    `${taskLanguage()}助手和后台都叫 Heya，不说 pal、主会话、分身。`,
-    locked ? '回报不写命令原文，协议标记照写。' : '回报不写命令原文，例外只有「交给 pal：」下那个代码块和协议标记。',
+    locked ? `只做本单，范围外用「要你定：」建议，由${callName()}另开。` : paragraphRenderer('task-owner').paragraph('related-work', '有因果关系的问题在授权和档位内接着修并回报；大的用「要你定：」建议另开，不写「交给 heya：」。'),
+    `开工先跑 \`${heyaBin} task tier small|simple|complex "<一句理由>"\`，按输出做；${callName()}发话后重报。`,
+    `每轮最终回复前跑 \`${heyaBin} task end done|ask|do|external "<一句说明>"\`，回报细则见 ${locked ? 'locked-report' : owner ? 'owner-report' : 'report'}。`,
+    `${taskLanguage()}统称 Heya，不说主会话、分身。`,
+    locked ? '回报不写命令原文，协议标记照写。' : '回报不写命令原文，例外只有「交给 heya：」下那个代码块和协议标记。',
   ];
 }
 
 export function taskRuleIndex(locked = false): string {
   const shared = `${locked ? 'locked-report 回报、locked-work 做事' : 'report 回报、owner-report 亲开、work 做事'}、authorize 授权、where 设备、redesign 改版、research 调研、creative 创作、plan 验收`;
   const ordinary = 'decision 决定与纠正、history 记录、web 网页、start 开单、schedule 定时、send 补话、handoff 转交';
-  return `其余按需取：\`${palBin} task rules <主题>\`：${shared}${locked ? '' : '、' + ordinary}。`;
+  return `其余按需取：\`${heyaBin} task rules <主题>\`：${shared}${locked ? '' : '、' + ordinary}。`;
 }
 
 export function composeTaskPrompt(head: string, body: string, spec: string | undefined, list: string | undefined, rules: string[]): string {
@@ -135,15 +135,15 @@ export function composeTaskPrompt(head: string, body: string, spec: string | und
 export function taskPrompt(id: number, prompt: string, allow?: TaskAllow, spec?: string, nameIt = false, byOwner = false, peers: readonly string[] = [], canRememberHabits = true, parent?: number, handsOff = false): string {
   const task = paragraphRenderer('task');
   const head = byOwner ? ownerTaskHead(id)[0]! : parent
-    ? `[pal 任务 #${id}] 这是任务 #${parent} 开给你的后台任务，不是${callName()}亲口开的；回报「收工」时它会收到通知。`
-    : `[pal 任务 #${id}] 这是 pal（${callName()}的个人助手）的主会话派给你的后台任务。`;
+    ? `[heya 任务 #${id}] 这是任务 #${parent} 开给你的后台任务，不是${callName()}亲口开的；回报「收工」时它会收到通知。`
+    : `[heya 任务 #${id}] 这是 heya（${callName()}的个人助手）的主会话派给你的后台任务。`;
   return composeTaskPrompt(head, prompt, spec, allow && taskAllowLine(allow, byOwner), [
     ...taskRedLines(false, byOwner), taskRuleIndex(),
     handsOff ? HANDSOFF_WORK_LINE : '',
-    ...(feedbackDrafts() ? [feedbackTaskLine(palBin, id)] : []),
+    ...(feedbackDrafts() ? [feedbackTaskLine(heyaBin, id)] : []),
     ...(heyaSkillsOn() ? [skillsTaskLine()] : []),
     repoSyncLine(repoSyncBin, peers),
-    ...(nameIt ? [`开工前跑一次 \`${palBin} task title "<标题>"\`，一句话，不超过 20 字。`] : []),
+    ...(nameIt ? [`开工前跑一次 \`${heyaBin} task title "<标题>"\`，一句话，不超过 20 字。`] : []),
     task.extra('任务流程以刚报的档位为准。').trim().replace(/\n\n+/g, '\n'),
     paragraphRenderer('task-owner').extra().trim().replace(/\n\n+/g, '\n'),
     canRememberHabits ? task.paragraph('remember-habits', habitsInstruction()) : '',

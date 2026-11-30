@@ -19,13 +19,13 @@ page.rev                // 写回时带上；别人先改过就 409
 // 老板把「做完把关」首选换成 Codex · sol（备用不动）
 await api.put('/app/team/hand/check', { rev: page.rev, primary: { kind:'pick', pick:{ agent:'codex', account:'chatgpt', model:'gpt-6.1-sol', effort:'low' } } });
 
-// 主 Agent 派一个查资料的活（pal 内部）。调用方不传只读：用法决定
+// 主 Agent 派一个查资料的活（heya 内部）。调用方不传只读：用法决定
 const result = await handOff(store, catalog, { task: 901, use: 'research', promptFile, cwd });
 
 // 旧名字点名，shell 里照旧
 //   aiw codex-sol /work 600 brief.md        → Codex · ChatGPT · gpt-6.1-sol · low，只读上限保留
 resolveName(store, 'codex-sol', 'check')   // → { pick, ceiling:'ro' }
-resolveName(store, 'codex', 'main')        // → GPT-6-Astra · high（pal 主导用的那份）
+resolveName(store, 'codex', 'main')        // → GPT-6-Astra · high（heya 主导用的那份）
 resolveName(store, 'codex', 'change')      // → 迁移时 aiw 实际在跑的那份；两份不同就各记各的
 
 // 开任务选 Claude Code · DeepSeek 当主导：能不能主导看工具，不看账号
@@ -33,7 +33,7 @@ startTask({ lead: { agent:'claude-code', account:'deepseek', model:'deepseek-v4-
 
 // 朋友新装（ChatGPT 订阅那条路）之后
 // config.json  "agents": { "codex": { "label":"Codex", "runner":"codex", "accounts": { "chatgpt": { "credential":"chatgpt", "cost":"subscription", "private":true, "models":[…] } } } }
-// pal.db       main = codex/chatgpt/默认模型；三种活都是 {kind:'self'}
+// heya.db       main = codex/chatgpt/默认模型；三种活都是 {kind:'self'}
 ```
 
 ## 2. 类型和签名
@@ -48,7 +48,7 @@ export type Mode = 'rw' | 'ro' | 'text';                                // 严�
 
 export type AgentDef = {
   label: string;
-  runner: 'claude' | 'codex' | 'aiw';   // claude/codex 由 pal 起会话，才能当主 Agent、主导任务
+  runner: 'claude' | 'codex' | 'aiw';   // claude/codex 由 heya 起会话，才能当主 Agent、主导任务
   template?: string;                    // aiw/tools.json 里的工具模板名；runner 'aiw' 必填
   accounts: Record<string, AccountDef>;
 };
@@ -105,7 +105,7 @@ export function defaultTeam(cat: Catalog): Team;                            // �
 // src/agents/handoff.ts —— 派活的唯一入口
 export function handOff(store: Store, cat: Catalog, req: { task: number; use: Lane; named?: string; promptFile: string; cwd: string }): Promise<HandOffResult>;
 //   候选 = named ? [resolveName]: [primary,...backups]；逐个 planRun + admit，过了才调 aiw，并带 --no-fallback：
-//   顶替由 pal 展开、每个都过 admit，aiw 自己不再顶替（B 指出 aiw 先转发后解析、内部顶替不经 pal 守卫）。
+//   顶替由 heya 展开、每个都过 admit，aiw 自己不再顶替（B 指出 aiw 先转发后解析、内部顶替不经 heya 守卫）。
 //   全不行：primary 是 self → 主 Agent 自己做（只读的活另起受限会话）；否则报原因，不放宽。
 //   aiw 回报实际执行方（ledger 已有）；和请求的 transport 不一致 → 记异常并当失败。
 
@@ -117,7 +117,7 @@ export function migrate(store: Store, paths: MigrateInputs): MigrationReport;   
 export function aiwRows(cat: Catalog, store: Store): Record<string, AiwRow>;
 //   每个 (agent, account, model) 一行，名 = transport ID；每个 seat_alias 再一行，名 = 旧座位名，内容 = 目标行 + force_mode
 //   工具模板（bin、argv_rw、argv_ro、model_args）来自 aiw/tools.json，账号私有字段 run 覆盖在上面
-export function writeAiwTable(path: string, rows: Record<string, AiwRow>, version: string): void;   // 临时文件 + rename；带 version，pal 派活前核对
+export function writeAiwTable(path: string, rows: Record<string, AiwRow>, version: string): void;   // 临时文件 + rename；带 version，heya 派活前核对
 
 // src/agents/page.ts —— App 读模型
 export type AgentsPage = { team: Team; agents: AgentRow[]; connectable: Connectable[]; labels: Record<string, string> };
@@ -128,20 +128,20 @@ export function legacyTeamJson(store: Store, cat: Catalog): unknown;       // �
 ```python
 # aiw/ai_worker.py（公开仓库，只改通用逻辑，不进老板的账号和名字）
 def load_tools() -> dict:...                         # 新 aiw/tools.json：每个工具一条模板（codex、claude、opencode、pi、qoder、qwen、workbuddy、agent_use…）
-def load_seats() -> dict:...                         # 现有合并 + 读 pal 生成的 runtime 表；行可写 template= 引用 tools.json
+def load_seats() -> dict:...                         # 现有合并 + 读 heya 生成的 runtime 表；行可写 template= 引用 tools.json
 def effective_mode(role, seat_cfg, cli_flags) -> str:...   # role 推出的、行上 force_mode、--ro/--text 三者取最严
 def role_candidate_reason(role, seat):...            # 改：review/draft 不再要求行上 ro_only，只要求模板有核实过的 argv_ro（或是 agent_use）
-# --no-fallback：已有路径保持；pal 管的派活一律带它
+# --no-fallback：已有路径保持；heya 管的派活一律带它
 ```
 
 ### 2.1 实现时修正：关口放在会话钩子和 aiw 转发，不另起 handOff（第 2 步前核实）
 
-核实派活实际路径（hook-server.ts:538 pretool、ai_worker.py:2988 转发、:3121 顶替）后修正：pal 后台没有统一的派活入口，派活是任务会话自己在 shell 里跑 `aiw <座位> …`，pal 只在 PreToolUse 钩子拦一次，且只看点名的第一个座位；aiw 内部顶替、转发到另一台后的顶替都不经 pal。所以 `handOff` 不做成后台函数（覆盖不到会话自己跑的命令），改成两处：
+核实派活实际路径（hook-server.ts:538 pretool、ai_worker.py:2988 转发、:3121 顶替）后修正：heya 后台没有统一的派活入口，派活是任务会话自己在 shell 里跑 `aiw <座位> …`，heya 只在 PreToolUse 钩子拦一次，且只看点名的第一个座位；aiw 内部顶替、转发到另一台后的顶替都不经 heya。所以 `handOff` 不做成后台函数（覆盖不到会话自己跑的命令），改成两处：
 
 1. **钩子查整条链**：`pretool` 对点名座位，若命令没带 `--no-fallback`，按本机 aiw 有效表展开 `[座位] + fallback[座位]`，每一个都过同一套准入（暂停、锁定、隐私、allow 名单、说明文件隐私扫描）；有一个不过就拒，提示加 `--no-fallback` 或换人。准入判断照旧用现有 `seatAdmission`，到第 4 步再换成 `mode.admit`。
 2. **aiw 转发带上链**：转发前在本机解析出顶替链，随请求带到对方（`--chain a,b,c`）；对方只在这条链里顶替，不按自己的表另选。
 3. 跨厂商把关：仍在开任务挑人时查（pick.ts）；派活时只对带 `--ro` 且点名座位在「做完把关」名单里的调用复查，避免把只读查资料误拦。
-4. `pal-outer` 直接起 aiw（outer/index.ts:29）不经钩子：加 `--no-fallback`，它点的座位由 pal 自己定，不靠 aiw 顶替。
+4. `heya-outer` 直接起 aiw（outer/index.ts:29）不经钩子：加 `--no-fallback`，它点的座位由 heya 自己定，不靠 aiw 顶替。
 
 ### 2.2 实现时修正：过渡期旧表是正本，新接口换算读写（第 4 步前定； 已删除过渡实现）
 
@@ -169,9 +169,9 @@ def role_candidate_reason(role, seat):...            # 改：review/draft 不再
 
 ## 4. 存储
 
-config.json 新增 `agents`（形状见第 2 节 `Catalog`），旧的 `seats` 在迁移那一刻原样拷到 `$PAL_HOME/backup/config.pre-agents.json` 后从活配置里删掉，代码不再读它。
+config.json 新增 `agents`（形状见第 2 节 `Catalog`），旧的 `seats` 在迁移那一刻原样拷到 `$HEYA_HOME/backup/config.pre-agents.json` 后从活配置里删掉，代码不再读它。
 
-pal.db：
+heya.db：
 - `agent_choice(key TEXT PRIMARY KEY, value TEXT NOT NULL, rev INTEGER NOT NULL)`：`main` → pickKey；`lane:change|check|research` → LanePlan JSON；`default:<agent>/<account>` → `model@effort`。取代 `seat_roles`、`team_policy.fallback`、`seat_models`。切换完成（`agent-catalog-cutover-v1` 为 `done`）后，`store/agents.ts` 的幂等清理删除 `seat_roles`、`seat_models` 整表和 `team_policy.fallback/fallbackOwned/migrated` 三列；`guards`、`updatedAt` 保留（`preference` 在  删除）。未切换的库不删，升级链仍读得到。整个 Team 共用一个 rev（`key='rev'` 那行），写入 `BEGIN IMMEDIATE` 里比对加一。
 - `seat_alias(name TEXT, use TEXT, pick TEXT NOT NULL, ceiling TEXT, PRIMARY KEY(name, use))`：迁移写入，之后应用层只读。use 为 `*` 表示不分用途。例子：
   - claude-opus,* → claude-code/claude:claude-opus-5-5@medium
@@ -193,39 +193,39 @@ pal.db：
 4. 写 config（备份旧的 → 临时文件 rename），再写 `migration_state='done'`。
 5. 崩溃重跑：db-done 没 done 时只补第 4 步；config 已有 `agents`、db 还没写时，用备份里的旧 seats 重算，结果一样，第 3 步全是 IGNORE。不靠「看到新字段」判断做没做完。
 
-aiw：公开仓库加 `aiw/tools.json`（工具模板）；老板的 Mac 也改读 pal 生成的 `runtime/aiw-seats.json`；seats.local.json 只在升级链（旧配置带着 seats、没设 `aiwConfig`）和显式预演路径读，运行期不再读，切换后可以删。
+aiw：公开仓库加 `aiw/tools.json`（工具模板）；老板的 Mac 也改读 heya 生成的 `runtime/aiw-seats.json`；seats.local.json 只在升级链（旧配置带着 seats、没设 `aiwConfig`）和显式预演路径读，运行期不再读，切换后可以删。
 
 ## 5. 配置和部署
 
-1. **pal 第一步**：加 `src/agents/`、迁移、`/app/agents`；旧 `/app/team`、`/app/ais` 由 legacyTeamJson 照旧形状给，旧 App 不坏。这一步派活仍调旧座位名（transport = 别名反查出的旧名），带 --no-fallback。
+1. **heya 第一步**：加 `src/agents/`、迁移、`/app/agents`；旧 `/app/team`、`/app/ais` 由 legacyTeamJson 照旧形状给，旧 App 不坏。这一步派活仍调旧座位名（transport = 别名反查出的旧名），带 --no-fallback。
 2. **aiw**：加 tools.json、`template=`、effective_mode、放开 role_candidate_reason。旧表照样能跑。公开仓库只进通用逻辑，推送前问老板。
-3. **pal 第二步**：生成 runtime 表、aiw 改读它；transport 换成生成行名；派活前核对表的 version。example-mac-b 由 standby 同步 config 和 db 后自己生成表，没生成好就拒新派活。
+3. **heya 第二步**：生成 runtime 表、aiw 改读它；transport 换成生成行名；派活前核对表的 version。example-mac-b 由 standby 同步 config 和 db 后自己生成表，没生成好就拒新派活。
 4. **App**：Mac、iPhone 新 Agent 页改读 `/app/agents`；新 App 连到旧后台时提示升级，不在客户端自己猜。**升级顺序**：这一轮后台删掉了 `GET /app/team` 的 `preference`，旧 iPhone 把它当必填字段，连新后台会解码失败；所以后台和 iPhone 必须同一轮换，不能只升后台。新 iPhone 连旧后台只是多一个不认识的字段，照常可用。旧 Mac App 连新后台能读（它不要求这个字段），但它的「省钱/均衡/效果」和「只用免费/可以用积分」按钮会请求已删的接口得到 404，所以 Mac 也同一轮换。
-5. **朋友版**：`pal setup` 和首次引导的四条路直接写 `agents`。
-6. 一周后删旧表、旧接口、seats.local.json。实际由  完成：旧表在 `migration_state` 为 `done` 时幂等删除（未切换的库不删，全新库不建）；`seats.local.json` 只有升级链按 `config.aiwConfig`/显式预演路径读，pal 运行期不再从 shell 的 `AIW_CONFIG` 或用户目录默认路径读它。`/app/team`、`/app/ais` 的路径保留，背后改读 `agent_choice`； 起少了 `preference`、`creditsMode` 两个字段和三个写接口（见上面第 4 条）。
+5. **朋友版**：`heya setup` 和首次引导的四条路直接写 `agents`。
+6. 一周后删旧表、旧接口、seats.local.json。实际由  完成：旧表在 `migration_state` 为 `done` 时幂等删除（未切换的库不删，全新库不建）；`seats.local.json` 只有升级链按 `config.aiwConfig`/显式预演路径读，heya 运行期不再从 shell 的 `AIW_CONFIG` 或用户目录默认路径读它。`/app/team`、`/app/ais` 的路径保留，背后改读 `agent_choice`； 起少了 `preference`、`creditsMode` 两个字段和三个写接口（见上面第 4 条）。
 回滚（ 按实际代码改写）：
 - App 回滚不用动后台。
 - 切换（`cutover`）不只加新行，还原地改写了 `team_rules.seats`、`team_swaps`、`team_offer_dismissed`、`team_task_offers.seat`、`agent_tasks.allow`、`agent_tasks.pick`（`src/agents/cutover-records.ts`），所以**只恢复旧配置回不去**：旧配置读不了已经换成新名字的记录。
-- **旧表已删，「彻底回到切换前」的回滚路不再存在。** `seat_roles`、`seat_models` 和 `team_policy.fallback/fallbackOwned/migrated` 在切换完成后的第一次启动/切换收尾时幂等删除，`backup/pal.pre-agents.db` 里即使还有它们，代码也不会再读。过了切换就只在新格式上修，不回滚。
-- **两台 Mac 都换到这版之后才能互相同步数据库。** 新代码第一次打开已切换的库就把旧三列和两张表删掉；旧代码再读同一份库会坏（`team/policy.ts` 的 `JSON.parse(row.fallback)` 读不到列，派单全停，写 `fallback` 还会报 no such column）。`backup/pal.pre-agents.db` 是切换前的备份，不含切换后的数据。同步顺序：example-mac-a 和 example-mac-b 都先升到含  的版本并各自成功启动过一次，再按冷备脚本互相同步；新版开过的库不再给旧版用（部署步骤见 `docs/deploy.md`「备用机」）。
+- **旧表已删，「彻底回到切换前」的回滚路不再存在。** `seat_roles`、`seat_models` 和 `team_policy.fallback/fallbackOwned/migrated` 在切换完成后的第一次启动/切换收尾时幂等删除，`backup/heya.pre-agents.db` 里即使还有它们，代码也不会再读。过了切换就只在新格式上修，不回滚。
+- **两台 Mac 都换到这版之后才能互相同步数据库。** 新代码第一次打开已切换的库就把旧三列和两张表删掉；旧代码再读同一份库会坏（`team/policy.ts` 的 `JSON.parse(row.fallback)` 读不到列，派单全停，写 `fallback` 还会报 no such column）。`backup/heya.pre-agents.db` 是切换前的备份，不含切换后的数据。同步顺序：example-mac-a 和 example-mac-b 都先升到含  的版本并各自成功启动过一次，再按冷备脚本互相同步；新版开过的库不再给旧版用（部署步骤见 `docs/deploy.md`「备用机」）。
 - 只恢复了旧 `config.json` 的情形仍按  处理：启动把它另存、放回上次启动成功的配置（`backup/config.agents-last-good.json`），没有就补进切换时准备的名录并提醒老板；不会把旧配置接回新分工数据库。
 - 旧格式配置落到已切换的库上时（只恢复了 `config.json` 的备份、装了一份旧的配置正本）：daemon 不再停下循环重启，而是把装上的那份另存为 `config.json.before-agents-restore-<时间>`，放回上次整个启动成功时记下的配置（`backup/config.agents-last-good.json`），并提醒老板；没有记下过，就把切换时准备好的名录补进装上的那份（和切换中断后续做是同一步）；两样都不能用才停下。sample-private-project 的 `scripts/install.sh --config` 装之前用 `catalogConfigMismatch` 查，这种配置直接拒装。
 
 ## 6. 设计理由
 
-- **不选「aiw 当正本」**：aiw 公开，老板的账号进不去；朋友 Mac 本来就由 pal 生成表。
+- **不选「aiw 当正本」**：aiw 公开，老板的账号进不去；朋友 Mac 本来就由 heya 生成表。
 - **不选「保留座位，页面按工具分组显示」**：只换皮。同一工具两份、两处默认模型漂移、只读靠座位属性，这几个真问题都还在。
 - **不选「aiw 接收 --agent --account --model」**：改动面大，ledger、转发、顶替全按行名走；生成行名让 aiw 几乎不用改。代价是生成表多二十来行。
 - **不选 B 的版本化绑定和执行快照十一张表**：能证明的东西更多，但对一个人用的工具太重，后来的人改起来容易漏。保留了 B 最关键的两点：别名按用途分、每次实际执行都过守卫。
 - **同时写**：App 改分工和派活同时发生 → 派活读到旧的或新的 Team 都合法；两个 App 同时改 → rev 冲突 409。迁移只在 daemon 启动时跑，持 db 锁。两台 Mac 不同时写：沿用 standby 的停写和接管；standby 不是分布式锁，网络断开时两台都起的情况不在本单解决，接管前人工确认旧主已停（同现在）。
-- **只读两处取严**：pal 的 planRun 和 aiw 的 effective_mode。即使 pal 是旧版本没传 mode，aiw 行上的 force_mode 也不会放宽。
+- **只读两处取严**：heya 的 planRun 和 aiw 的 effective_mode。即使 heya 是旧版本没传 mode，aiw 行上的 force_mode 也不会放宽。
 
 ## 来历
 
 - A（Claude）：config 一份名录 + db 存选择 + aiw 只留工具模板 + 一次生成的别名表。
 - B（GPT，codex-sol）：Agent/账号/来源/执行快照分开，版本化旧绑定，执行端逐次授权，十一张新表。
 - 评委（WorkBuddy 国内版，匿名评分）：A 在一个正本、接口小、改坏难度上占优，B 在安全上占优；选 A 做底子。
-- 从 B 补进：①每次实际执行都过守卫，pal 展开顶替、aiw 带 --no-fallback；②别名按 (名字, 用途) 存，保住 codex 主导和派单两份不同的配置；③工具要有核实过的只读跑法才能接把关和查资料。
+- 从 B 补进：①每次实际执行都过守卫，heya 展开顶替、aiw 带 --no-fallback；②别名按 (名字, 用途) 存，保住 codex 主导和派单两份不同的配置；③工具要有核实过的只读跑法才能接把关和查资料。
 - 从 A 去掉：活配置里留整份旧 seats（改成备份文件）、截断加哈希给人看的行名（改成只做传输 ID）、私有字段整包照搬（改成白名单换算）。
 
 ## 切换前发现的执行模板差异（2026-11-13， 已批准）
@@ -256,7 +256,7 @@ aiw：公开仓库加 `aiw/tools.json`（工具模板）；老板的 Mac 也改�
 
 ## 外接工具接法表
 
-Pal 以 `src/agents/connectors.ts` 的接法表探测工具、添加本机账号、注入 aiw 内置模板并核对只读准入。连接用账号的 `run.template` 选配方，可以和同 Agent 下的旧账号并存。若 aiw 已提供同名模板，startup 保留该模板，只有通过配方核对的运行行才具备只读能力。
+Heya 以 `src/agents/connectors.ts` 的接法表探测工具、添加本机账号、注入 aiw 内置模板并核对只读准入。连接用账号的 `run.template` 选配方，可以和同 Agent 下的旧账号并存。若 aiw 已提供同名模板，startup 保留该模板，只有通过配方核对的运行行才具备只读能力。
 
 | 工具 | 接法模板 | 派活正式版 | 通过只读实测的版本 | 模型来源 |
 | --- | --- | --- | --- | --- |

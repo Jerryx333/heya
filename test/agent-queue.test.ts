@@ -17,8 +17,8 @@ const dm = (id: string, content: string): InboundMessage =>
   ({ id, requestId: `discord:${id}`, authorId: OWNER, dm: true, content });
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-queue-'));
-  const store = new Store(join(home, 'pal.db')), now = 1_000_000;
+  const home = mkdtempSync(join(tmpdir(), 'heya-queue-'));
+  const store = new Store(join(home, 'heya.db')), now = 1_000_000;
   store.setEventOutlets({ ownerUserId: OWNER });
   const prompts: string[] = [], keys: string[] = [];
   const router = new AgentRouter({ home, store, ownerUserId: OWNER, now: () => now, log: () => {},
@@ -77,7 +77,7 @@ test('queue: /stop holds the owner\'s queue; task reports go on; the owner writi
   assert.equal(f.status('discord:m2'), 'queued', 'held, not sent');
   assert.equal(f.prompts.length, 1);
   // A task's report is only recorded: it never goes in, and does not release the hold.
-  f.store.enqueueAgentRequest({ requestId: 'task-report:x', logical: 'main', destination: OWNER, replyTo: 'task:1', content: '[pal 任务 #1 回报] 好了',
+  f.store.enqueueAgentRequest({ requestId: 'task-report:x', logical: 'main', destination: OWNER, replyTo: 'task:1', content: '[heya 任务 #1 回报] 好了',
     provenance: { kind: 'task', task: 1, event: 'report' } }, f.now);
   await f.router.pump();
   assert.equal(f.prompts.length, 1);
@@ -104,7 +104,7 @@ test('queue: Send now interrupts the turn and the queue goes in on the same pass
   assert.equal(await f.router.queueNow('discord:nope'), undefined);
 });
 
-test('queue: a task\'s ■ keeps it open and idle; pal\'s follow-up waits; the owner\'s words release it; close clears the hold', async t => {
+test('queue: a task\'s ■ keeps it open and idle; heya\'s follow-up waits; the owner\'s words release it; close clears the hold', async t => {
   const f = fixture(t);
   const task = f.store.createAgentTask({ title: '任务', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: OWNER }, id => taskPrompt(id, '整理文件'), f.now);
   const logical = taskLogical(task.id);
@@ -116,7 +116,7 @@ test('queue: a task\'s ■ keeps it open and idle; pal\'s follow-up waits; the o
   assert.equal(f.store.agentTask(task.id)!.status, 'idle');
   assert.ok(f.store.currentAgentSession(logical), 'the session stays');
   assert.equal(f.store.db.prepare('SELECT COUNT(*) AS n FROM outbox').get()!.n, 0, 'no notice: the App shows the result');
-  // pal's follow-up waits behind the hold, the task still idle.
+  // heya's follow-up waits behind the hold, the task still idle.
   assert.equal(f.store.sendAgentTask(task.id, '补充：先看日志', f.now), true);
   assert.equal(f.store.agentTask(task.id)!.status, 'idle');
   await f.router.pump();

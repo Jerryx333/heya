@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func TestCircleV2FailureDoesNotFallBack(t *testing.T) {
@@ -13,7 +13,7 @@ func TestCircleV2FailureDoesNotFallBack(t *testing.T) {
 	var paths []string
 	f.answer = func(_, path string, _ []byte) ([]byte, error) {
 		paths = append(paths, path)
-		return nil, &palapi.Error{Status: 400}
+		return nil, &heyaapi.Error{Status: 400}
 	}
 	m := quiet(f, nil)
 	m.RefreshCircle()
@@ -26,7 +26,7 @@ func Test807Seen404StopsUntilConnected(t *testing.T) {
 	f := serve("{}")
 	f.answer = func(_, path string, _ []byte) ([]byte, error) {
 		if path == "/api/circle/seen" {
-			return nil, &palapi.Error{Status: 404}
+			return nil, &heyaapi.Error{Status: 404}
 		}
 		return []byte(throwCircle), nil
 	}
@@ -72,7 +72,7 @@ func Test807SeenBackoffCapsAndResets(t *testing.T) {
 	fail := true
 	f.answer = func(_, _ string, _ []byte) ([]byte, error) {
 		if fail {
-			return nil, &palapi.Error{Status: 503}
+			return nil, &heyaapi.Error{Status: 503}
 		}
 		return []byte("{}"), nil
 	}

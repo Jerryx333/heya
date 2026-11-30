@@ -1,18 +1,18 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // The row edits its matching seat, preserving the seat's model and account defaults.
-func (a *App) agentEffortMenu(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, agent palapi.AgentRow, account palapi.AgentAccount, model palapi.AgentModel, seat *palapi.Seat, enabled bool) {
+func (a *App) agentEffortMenu(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, agent heyaapi.AgentRow, account heyaapi.AgentAccount, model heyaapi.AgentModel, seat *heyaapi.Seat, enabled bool) {
 	p := kit.Colors(c.Theme().Dark)
-	pick := palapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID, Effort: model.DefaultEffort}
+	pick := heyaapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID, Effort: model.DefaultEffort}
 	if seat != nil {
 		pick.Effort = deref(seat.Effort)
 	}
@@ -45,7 +45,7 @@ func (a *App) agentEffortMenu(c *ui.Context, view appstate.AgentsView, snapshot 
 			if effort == "" {
 				label = locales.TaskModelDefault()
 			}
-			if kit.AgentMenuItem(c, label, label, agentTierPaused(model, palapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID}, effort)) {
+			if kit.AgentMenuItem(c, label, label, agentTierPaused(model, heyaapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID}, effort)) {
 				*open = false
 				if seat == nil || snapshot.SeatSwitching != "" || effort == deref(seat.Effort) {
 					return
@@ -60,9 +60,9 @@ func (a *App) agentEffortMenu(c *ui.Context, view appstate.AgentsView, snapshot 
 // agentUsageParts: usage comes from exact catalog picks and all matching seats
 // of this account. Idle is deliberately empty. Counts use the backend's working
 // value, once per seat.
-func agentUsageParts(page *palapi.AgentsPage, snapshot appstate.Snapshot, base palapi.AgentPick, source *palapi.AISource) ([]string, int) {
+func agentUsageParts(page *heyaapi.AgentsPage, snapshot appstate.Snapshot, base heyaapi.AgentPick, source *heyaapi.AISource) ([]string, int) {
 	var parts []string
-	matches := func(p palapi.AgentPick) bool {
+	matches := func(p heyaapi.AgentPick) bool {
 		model := p.Model
 		if page != nil {
 			for _, tool := range page.Agents {
@@ -97,7 +97,7 @@ func agentUsageParts(page *palapi.AgentsPage, snapshot appstate.Snapshot, base p
 		seen := map[string]bool{}
 		for _, listed := range source.Models {
 			for _, seat := range snapshot.Seats {
-				if seat.Name != listed.Seat || !matches(palapi.AgentPick{Agent: base.Agent, Account: base.Account, Model: deref(seat.Model)}) || seen[seat.Name] {
+				if seat.Name != listed.Seat || !matches(heyaapi.AgentPick{Agent: base.Agent, Account: base.Account, Model: deref(seat.Model)}) || seen[seat.Name] {
 					continue
 				}
 				seen[seat.Name] = true
@@ -119,6 +119,6 @@ func agentBilling(cost string) string {
 	case "metered":
 		return locales.AgentsBillingMetered()
 	default:
-		return aiCost(palapi.AIModel{Cost: &cost})
+		return aiCost(heyaapi.AIModel{Cost: &cost})
 	}
 }

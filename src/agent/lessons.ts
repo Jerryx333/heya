@@ -8,7 +8,7 @@ import { callName } from './personal.ts';
 //. A hit is denied on the spot with the fix,
 // before any guard rule or owner card. Unlike guard.json these live in code, so a
 // change here never makes the live guard file unreadable. A Bash lesson can be
-// waived by putting `PAL_LESSON_OK=<id>` on the command; parse errors waive all.
+// waived by putting `HEYA_LESSON_OK=<id>` on the command; parse errors waive all.
 export type Lesson = { id: string; hint: string; advisory?: true };
 // `commands`: every simple command, nested ones too, normalized as the guard does.
 // `steps`: the top-level ones in order, raw and as first parsed, with the directory
@@ -22,7 +22,7 @@ type Context = { raw: string; raws: string[][]; steps: Step[]; code?: string; en
 type BashLesson = Lesson & { hit: (commands: Normalized[], context: Context) => boolean };
 
 const firstWord = (argv: string[]) => argv.slice(1).find(arg => !arg.startsWith('-'));
-const PAL_REPO = /\/code\/ai\/pal(?:-wt-[^/]+)?$/;
+const HEYA_REPO = /\/code\/ai\/heya(?:-wt-[^/]+)?$/;
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const SUDO_VALUE = new Set(['-u', '-g', '-h', '-p', '-C', '-D', '-r', '-t', '-U']);
 const SUDO_PROBE_LONG = new Set(['--non-interactive', '--validate', '--list', '--reset-timestamp', '--remove-timestamp', '--stdin']);
@@ -44,7 +44,7 @@ function sudoProbe(raw: string[]): boolean {
   return rest.length ? rest.length === 1 && (rest[0] === 'true' || rest[0] === ':') : options.length > 0;
 }
 
-// The pal checkout a full test run would start in, or undefined when it names test files or asks for help.
+// The heya checkout a full test run would start in, or undefined when it names test files or asks for help.
 function fullTestRoot({ raw, argv, dir }: Step): string | undefined {
   if (!dir || argv.some(arg => arg === '-h' || arg === '--help')) return;
   if (argv[0] === 'npm') {
@@ -62,7 +62,7 @@ function fullTestRoot({ raw, argv, dir }: Step): string | undefined {
 
 // rm targets Claude's own check cannot resolve before running, so it stops on a
 // "Dangerous rm operation" popup even with permissions skipped ( sat on
-// one until pal gave up on it): a variable in the path, or a relative glob after a
+// one until heya gave up on it): a variable in the path, or a relative glob after a
 // `cd`. Quotes are already gone here, so a quoted `*` counts too; the fix is the same.
 // A `cd` inside parentheses may not carry over, so then only variables count.
 const RM_PREFIX = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', 'time', 'command', 'builtin', 'exec', 'env', 'nice', 'nohup']);
@@ -92,11 +92,11 @@ function rmUnresolvable(raws: string[][], code: string | undefined): boolean {
   return false;
 }
 
-// Checkouts whose working tree holds other sessions' unfinished work: pal's main
-// checkout (memory pal-dirty-main-commit:「stash 或 commit -a 会动到别人的活」) and the
+// Checkouts whose working tree holds other sessions' unfinished work: heya's main
+// checkout (memory heya-dirty-main-commit:「stash 或 commit -a 会动到别人的活」) and the
 // skills repo (skills-sync:「绝对不要 git add -A」), the same rule written twice.
-// Worktrees (pal-wt-*) have one owner each and are left alone.
-const SHARED_TREES = [/\/code\/ai\/pal(?:\/|$)/, /\/code\/[^\/]+\/skills(?:\/|$)/];
+// Worktrees (heya-wt-*) have one owner each and are left alone.
+const SHARED_TREES = [/\/code\/ai\/heya(?:\/|$)/, /\/code\/[^\/]+\/skills(?:\/|$)/];
 const GIT_VALUE = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace']);
 // Options of `git commit` / `git stash push` that take the next word as their value.
 const COMMIT_VALUE = new Set(['-m', '-F', '-C', '-c', '-t', '--message', '--file', '--author', '--date', '--template', '--reuse-message', '--reedit-message', '--fixup', '--squash', '--trailer', '--cleanup', '--pathspec-from-file']);
@@ -132,7 +132,7 @@ const commitTakesValue = (arg: string) => COMMIT_VALUE.has(arg) || (shortCluster
 // commit -a or., stash without pathspecs, checkout or restore of `.`. Named files are fine.
 function sweepsSharedTree({ argv, dir }: Pick<Step, 'argv' | 'dir'>): boolean {
   if (argv[0] !== 'git') return false;
-  // Normalized (: `-C /x/pal/../other` is not pal). Git has no attached `-C<dir>`.
+  // Normalized (: `-C /x/heya/../other` is not heya). Git has no attached `-C<dir>`.
   let k = 1, at = dir === undefined ? undefined : resolve(dir);
   for (; k < argv.length && argv[k].startsWith('-'); k++) {
     if (!GIT_VALUE.has(argv[k])) continue;
@@ -165,12 +165,12 @@ function sweepsSharedTree({ argv, dir }: Pick<Step, 'argv' | 'dir'>): boolean {
   }
 }
 
-// Hard red lines deliberately cannot be waived with PAL_LESSON_OK.
+// Hard red lines deliberately cannot be waived with HEYA_LESSON_OK.
 const DELETE_REDLINE: Lesson = { id: 'delete-redline', hint: '不要换写法绕过，确实要删请用文字问老板确认' };
 function deletionRedline(command: string, cwd: string | undefined, env: NodeJS.ProcessEnv): Lesson | undefined {
   const home = env.HOME ?? process.env.HOME ?? '/Users/unknown';
   const pathOf = (word: string) => realPath(resolve(cwd ?? '/', word.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, home)));
-  const temporary = (p: string) => ['/tmp', '/private/tmp', '/private/var/folders', env.TMPDIR, join(env.PAL_HOME ?? join(home, '.pal'), 'trash')]
+  const temporary = (p: string) => ['/tmp', '/private/tmp', '/private/var/folders', env.TMPDIR, join(env.HEYA_HOME ?? join(home, '.heya'), 'trash')]
     .filter((root): root is string => !!root).some(root => p.startsWith(realPath(root) + '/'));
   const protectedPath = (p: string) => p === '/' || dirname(p) === '/' || dirname(p) === '/Volumes'
     || p === home || [home, join(home, 'code'), join(home, 'Library')].includes(dirname(p))
@@ -209,9 +209,9 @@ function deletionRedline(command: string, cwd: string | undefined, env: NodeJS.P
   } catch { /* The existing unparseable guard handles unsupported shell syntax. */ }
 }
 
-//: bin/launchd-safe is the one place pal's LaunchAgents are booted out and loaded again.
-const LAUNCHD_HINT = '不要直接 launchctl bootout/bootstrap/load/unload pal 的服务（ai.pal.*）：卸下后马上装会报「5: Input/output error」，服务就没了，KeepAlive 也拉不回来。用 pal 源码里的 bin/launchd-safe：换 plist 用 reload <标签> <plist> <新plist>（装不上自动换回原配置），装上用 ensure <标签> <plist>，有意停用 stop / start。写脚本时也调它';
-//: a bootout naming only a domain (gui/<uid>, user/<uid>, login/<asid>, pid/<pid>, system) unloads every job in it, pal's too.
+//: bin/launchd-safe is the one place heya's LaunchAgents are booted out and loaded again.
+const LAUNCHD_HINT = '不要直接 launchctl bootout/bootstrap/load/unload heya 的服务（ai.heya.*）：卸下后马上装会报「5: Input/output error」，服务就没了，KeepAlive 也拉不回来。用 heya 源码里的 bin/launchd-safe：换 plist 用 reload <标签> <plist> <新plist>（装不上自动换回原配置），装上用 ensure <标签> <plist>，有意停用 stop / start。写脚本时也调它';
+//: a bootout naming only a domain (gui/<uid>, user/<uid>, login/<asid>, pid/<pid>, system) unloads every job in it, heya's too.
 // Quotes are read off first, so `gui/"$(id -u)"` and `"gui/$UID"` are the same word.
 const WHOLE_DOMAIN = /^(?:(?:gui|user|login|pid)\/[^/\s]+\/?|system\/?)$/;
 // Words of launchctl's arguments: `$(…)` and backquotes as one word, spaces inside quotes kept in the word,
@@ -229,11 +229,11 @@ export const wholeDomainBootout = (words: string[], value: (name: string) => str
   const name = rest[0].match(/^\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))$/);
   return WHOLE_DOMAIN.test(name ? (value(name[1] ?? name[2]) ?? '').replace(/["']/g, '') : rest[0]);
 };
-export function palLaunchdText(text: string | undefined): boolean {
+export function heyaLaunchdText(text: string | undefined): boolean {
   if (!text) return false;
   const script = text.replace(/\\\r?\n/g, '');
   //: only a call whose first argument is shaped like launchctl's target (a domain, a path, a plist, a variable or substitution);
-  // prose that just names the verbs next to pal's paths (a heredoc of notes, a task brief) is not one.
+  // prose that just names the verbs next to heya's paths (a heredoc of notes, a task brief) is not one.
   const target = /^["']?(?:(?:gui|user|system|login|pid)(?:\/|["']?$)|~?\/|\.\.?\/|[^\s"']*\.plist\b|\$|`)/;
   // Options, quoted or not; -S and -D take a value (man launchctl).
   const firstTarget = (args: string): string => {
@@ -251,13 +251,13 @@ export function palLaunchdText(text: string | undefined): boolean {
   if (!launches.length) return false;
   //: on the side of stopping. Comments are not told apart here (quotes across lines and escapes make a guess leak,
   // review), and a `$name` counts as a domain when any assignment in the text gives it one, quoted, sent over ssh
-  // or not. A note that writes such a call out in full is stopped too, as  does; PAL_LESSON_OK waives it.
+  // or not. A note that writes such a call out in full is stopped too, as  does; HEYA_LESSON_OK waives it.
   const domainNames = new Set(Array.from(script.matchAll(/(?:^|[\s;&|("'])([A-Za-z_]\w*)=((?:"[^"\n]*"|'[^'\n]*'|[^\s;&|"'])+)/g))
     .filter(([, , value]) => WHOLE_DOMAIN.test(value.replace(/["']/g, ''))).map(([, name]) => name));
   if (launches.some(match => /^launchctl\s+bootout\b/.test(match[0])
     && wholeDomainBootout(launchWords(match[1]), name => domainNames.has(name) ? 'gui/0' : undefined))) return true;
-  //: a call through bin/launchd-safe names pal's labels as it should, so its words are left out here; the word in
-  // a comment or in prose is not a call and passes nothing. A direct call next to a text that names ai.pal.* still counts.
+  //: a call through bin/launchd-safe names heya's labels as it should, so its words are left out here; the word in
+  // a comment or in prose is not a call and passes nothing. A direct call next to a text that names ai.heya.* still counts.
   const direct = script.split('\n').map(line => {
     if (/^[ \t]*#/.test(line)) return line;
     const hash = line.search(/(?:^|\s)#/);
@@ -266,8 +266,8 @@ export function palLaunchdText(text: string | undefined): boolean {
     // a separator or a command substitution, whose command is judged on its own.
     return code.replace(/(^\s*|[;&|(]\s*|\b(?:then|do|else|nohup|exec|time|sudo|command|env)\s+)((?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|[^\s;&|"'])*\s+)*)(?:(?:sh|bash|zsh)\s+)?["']?[^\s;&|()"']*\blaunchd-safe["']?(?=\s)(?:[^;&|#\n$`]|\$(?!\())*/g, '$1$2') + comment;
   }).join('\n');
-  if (direct.includes('ai.pal.')) return true;
-  if (!/pal-live|\.pal-peer|PAL_HOME|code\/ai\/pal\b/.test(text)) return false;
+  if (direct.includes('ai.heya.')) return true;
+  if (!/heya-live|\.heya-peer|HEYA_HOME|code\/ai\/heya\b/.test(text)) return false;
   // Only treat reverse-domain names in label assignments or launchctl arguments as service labels.
   const otherLabel = /(?:^|[\s/"'])(?:com|org|net|io|dev|homebrew)\.[\w-]+(?:\.[\w-]+)+(?=$|[\s"';&|<>])/;
   const code = script.replace(/^[ \t]*#[^\n]*/gm, '');
@@ -293,7 +293,7 @@ function scriptRun(step: Step, cwd: string | undefined): string | undefined {
   if (!name) return;
   try {
     const file = resolve(step.dir ?? cwd ?? '/', name.replace(/^~(?=\/)/, process.env.HOME ?? '~'));
-    // bin/launchd-safe of a pal checkout is the sanctioned caller (: its text names the verbs, and the word no longer
+    // bin/launchd-safe of a heya checkout is the sanctioned caller (: its text names the verbs, and the word no longer
     // passes a text); one of the same name elsewhere is read like any script.
     const real = realPath(file);
     if (basename(real) === 'launchd-safe' && basename(dirname(real)) === 'bin' && (() => { try { return statSync(join(dirname(dirname(real)), 'src', 'agent', 'lessons.ts')).isFile(); } catch { return false; } })()) return;
@@ -303,23 +303,23 @@ function scriptRun(step: Step, cwd: string | undefined): string | undefined {
 
 function liveCheckout(_commands: Normalized[], context: Context): boolean {
   return context.steps.some(({ argv, dir, raw }) => {
-    if (raw.includes('PAL_DEPLOY=1')) return false;
+    if (raw.includes('HEYA_DEPLOY=1')) return false;
     const at = argv.indexOf('-C'), prefix = argv.indexOf('--prefix');
     const root = at >= 0 ? argv[at + 1] : prefix >= 0 ? argv[prefix + 1] : argv.find(word => word.startsWith('--prefix='))?.slice(9);
     const path = root?.replace(/^~(?=\/)/, context.env.HOME ?? '~');
     const where = path ? resolve(dir ?? context.cwd ?? '/', path) : dir;
-    if (!where || !/(?:^|\/)pal-(?:live|ios-main)(?:\/|$)/.test(where)) return false;
+    if (!where || !/(?:^|\/)heya-(?:live|ios-main)(?:\/|$)/.test(where)) return false;
     const words = argv.slice(1).filter((word, index) => !word.startsWith('-') && index !== at && index !== prefix);
     return (argv[0] === 'git' && ['checkout', 'reset', 'pull'].includes(words[0] ?? '')) || (argv[0] === 'npm' && words[0] === 'ci');
   });
 }
 
 const BASH: BashLesson[] = [
-  { id: 'live-checkout', hint: '线上目录只读，由 pal deploy 更新', advisory: true, hit: liveCheckout },
+  { id: 'live-checkout', hint: '线上目录只读，由 heya deploy 更新', advisory: true, hit: liveCheckout },
   { id: 'sudo-probe', hint: '不要跑 sudo 探测有没有权限：命中守卫要老板批准。要 root 的事写进报告交给老板',
     hit: (_, { raws }) => raws.some(sudoProbe) },
   // rtk's Bash hook rewrites `npx tsc` and a bare `tsc` to `rtk tsc`, which runs the global
-  // TypeScript 4.x: 3210 false errors on pal (rtk 0.42.3). `npm run typecheck` goes through
+  // TypeScript 4.x: 3210 false errors on heya (rtk 0.42.3). `npm run typecheck` goes through
   // `rtk npm` and reports right (checked  with a planted error); it also runs the line limit.
   { id: 'typecheck-wrapped', hint: 'npx tsc 和不带路径的 tsc 会被 rtk 改写成 rtk tsc，用的是全局旧版 TypeScript，报几千个假错误。用 npm run typecheck（含行数上限检查），或仓库自带的 node node_modules/typescript/bin/tsc --noEmit -p .; echo exit=$?',
     // A bare `tsc` is the global one too; `node node_modules/typescript/bin/tsc` normalizes
@@ -330,22 +330,22 @@ const BASH: BashLesson[] = [
       const [program, ...rest] = programWords(raw);
       return program === 'tsc' || (/^(?:npx|pnpm)$/.test(program ?? '') && rest.slice(0, 2).includes('tsc'));
     }) },
-  { id: 'full-test', hint: 'pal 仓库不带文件跑测试就是全量（约 1600 个、近 3 分钟），日常只跑核心和相关测试：node scripts/test.mjs test/<相关>.test.ts；上线前范围看 docs/agent-notes.md。明确要求全量时加 PAL_LESSON_OK=full-test',
-    hit: (_, { steps }) => steps.some(step => PAL_REPO.test(fullTestRoot(step) ?? '')) },
-  // Previously, the restart was `launchctl kickstart -k gui/$(id -u)/ai.pal.daemon` by hand,
+  { id: 'full-test', hint: 'heya 仓库不带文件跑测试就是全量（约 1600 个、近 3 分钟），日常只跑核心和相关测试：node scripts/test.mjs test/<相关>.test.ts；上线前范围看 docs/agent-notes.md。明确要求全量时加 HEYA_LESSON_OK=full-test',
+    hit: (_, { steps }) => steps.some(step => HEYA_REPO.test(fullTestRoot(step) ?? '')) },
+  // Previously, the restart was `launchctl kickstart -k gui/$(id -u)/ai.heya.daemon` by hand,
   // some 190 times, sometimes with a pending approval (it is refused on restart).
-  { id: 'daemon-restart', hint: '重启 pal daemon 用 pal daemon restart --if-idle：它只记下请求，daemon 离上次启动满 15 分钟、又没有在发的消息和挂着的审批、提问时统一重启一次，回报写「已合入，下次统一重启时生效」，要等重启做完加 --wait；不要直接 launchctl kickstart ai.pal.daemon（会把挂着的审批和提问一起拒掉）。它报「没在运行」时才直接 kickstart',
-    hit: commands => commands.some(({ argv }) => (argv[0] === 'pal' && argv[1] === 'daemon' && argv[2] === 'restart' && !argv.includes('--if-idle') && !argv.includes('--now'))
-      || (argv[0] === 'launchctl' && argv[1] === 'kickstart' && argv.some(arg => /\/ai\.pal\.daemon$/.test(arg)))) },
+  { id: 'daemon-restart', hint: '重启 heya daemon 用 heya daemon restart --if-idle：它只记下请求，daemon 离上次启动满 15 分钟、又没有在发的消息和挂着的审批、提问时统一重启一次，回报写「已合入，下次统一重启时生效」，要等重启做完加 --wait；不要直接 launchctl kickstart ai.heya.daemon（会把挂着的审批和提问一起拒掉）。它报「没在运行」时才直接 kickstart',
+    hit: commands => commands.some(({ argv }) => (argv[0] === 'heya' && argv[1] === 'daemon' && argv[2] === 'restart' && !argv.includes('--if-idle') && !argv.includes('--now'))
+      || (argv[0] === 'launchctl' && argv[1] === 'kickstart' && argv.some(arg => /\/ai\.heya\.daemon$/.test(arg)))) },
   //: parallel tasks each restarting made the Mac App lose the daemon every few minutes.
-  { id: 'daemon-restart-now', hint: 'pal daemon restart --now 是出事故时用的马上重启，会打断电脑版 Heya；平常用 pal daemon restart --if-idle 等统一重启（要等它做完加 --wait）。事故需要马上生效时加 PAL_LESSON_OK=daemon-restart-now',
-    hit: commands => commands.some(({ argv }) => argv[0] === 'pal' && argv[1] === 'daemon' && argv[2] === 'restart' && argv.includes('--now')) },
-  //: a hand-written bootout then bootstrap of ai.pal.peer-daemon got "5: Input/output error" and left that Mac's pal off.
+  { id: 'daemon-restart-now', hint: 'heya daemon restart --now 是出事故时用的马上重启，会打断电脑版 Heya；平常用 heya daemon restart --if-idle 等统一重启（要等它做完加 --wait）。事故需要马上生效时加 HEYA_LESSON_OK=daemon-restart-now',
+    hit: commands => commands.some(({ argv }) => argv[0] === 'heya' && argv[1] === 'daemon' && argv[2] === 'restart' && argv.includes('--now')) },
+  //: a hand-written bootout then bootstrap of ai.heya.peer-daemon got "5: Input/output error" and left that Mac's heya off.
   // That one was a script the task wrote and ran: its text counts too, as written, as a heredoc, sent over ssh or run.
   { id: 'launchd-reload', hint: LAUNCHD_HINT,
     hit: (commands, { raw, steps, cwd }) => commands.some(({ argv }) => argv[0] === 'launchctl' && ['bootout', 'bootstrap', 'load', 'unload'].includes(argv[1] ?? '')
-      && (argv.slice(2).some(arg => /(?:^|\/)ai\.pal\.[\w.-]+(?:\.plist)?$/.test(arg)) || argv[1] === 'bootout' && wholeDomainBootout(argv.slice(2))))
-      || palLaunchdText(raw) || steps.some(step => palLaunchdText(scriptRun(step, cwd))) },
+      && (argv.slice(2).some(arg => /(?:^|\/)ai\.heya\.[\w.-]+(?:\.plist)?$/.test(arg)) || argv[1] === 'bootout' && wholeDomainBootout(argv.slice(2))))
+      || heyaLaunchdText(raw) || steps.some(step => heyaLaunchdText(scriptRun(step, cwd))) },
   { id: 'iphone-use-upgrade', hint: '本机 iphone-use 是老板的 fork，upgrade 会拉上游覆盖掉。换新版按 fork 流程：heavy-cargo build --release → make-app.sh → install.sh',
     hit: commands => commands.some(({ argv }) => argv[0] === 'iphone-use' && firstWord(argv) === 'upgrade') },
   { id: 'cft-mock-keychain', hint: 'Chrome for Testing 启动必须带 --use-mock-keychain，否则会在老板屏幕上弹钥匙串框；current 先解析成真实路径',
@@ -366,7 +366,7 @@ const BASH: BashLesson[] = [
     hit: (_, { code }) => code !== undefined && /merge\s+--ff-only\b[^\n]*?;\s*(?:git\s+(?:-C\s+\S+\s+)?(?:worktree\s+remove|branch\s+-[dD])\b)/.test(code) },
   { id: 'rm-unresolvable', hint: 'rm 的目标里有变量（$S/*、${D}/x），或先 cd 再删相对路径的通配，Claude 自己的安全检查算不出要删哪里，会弹「Dangerous rm operation」确认框，免确认模式也挡不住，任务就卡住等老板点。把要删的路径写成完整的绝对路径（如 rm -f /private/tmp/.../shots/*.png），不经变量、不靠 cd',
     hit: (_, { raws, code }) => rmUnresolvable(raws, code) },
-  { id: 'shared-tree-sweep', hint: 'pal 主工作区和 skills 仓库里常有别的会话没提交的半成品，git add -A、add .、commit -a、stash、checkout . 会把别人的活一起提交、藏走或冲掉。只点名自己改的文件：git add <文件> 再 git commit；pal 的改动在独立工作树里做（git worktree add -b <分支> ~/code/ai/pal-wt-<名> main），落 main 用 git merge --ff-only',
+  { id: 'shared-tree-sweep', hint: 'heya 主工作区和 skills 仓库里常有别的会话没提交的半成品，git add -A、add .、commit -a、stash、checkout . 会把别人的活一起提交、藏走或冲掉。只点名自己改的文件：git add <文件> 再 git commit；heya 的改动在独立工作树里做（git worktree add -b <分支> ~/code/ai/heya-wt-<名> main），落 main 用 git merge --ff-only',
     // Nested (`sh -c …`) and parenthesized commands have no step of their own; with no cd
     // anywhere they still run where the command starts. A cd in one keeps it unknown.
     hit: (commands, { steps, raws, cwd }) => steps.some(sweepsSharedTree)
@@ -375,7 +375,7 @@ const BASH: BashLesson[] = [
 ];
 
 // Every lesson's id: the weekly reflection lists the ones never hit (reflect.ts).
-export const LESSON_IDS: readonly string[] = ['pal-main-edit', 'delete-redline', ...BASH.map(lesson => lesson.id)];
+export const LESSON_IDS: readonly string[] = ['heya-main-edit', 'delete-redline', ...BASH.map(lesson => lesson.id)];
 
 // A cd, pushd or popd that runs, not `command -v pushd` asking whether one exists.
 const moves = (raw: string[]): boolean => MOVES.has(basename(commandWords(raw)[0] ?? ''))
@@ -442,7 +442,7 @@ const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
 // The lessons a command waives, as the hook reads it: anywhere in the text, quoted or not.
 // The weekly reflection counts waivers with this same function.
-export const waivers = (command: string): string[] => [...command.matchAll(/\bPAL_LESSON_OK=([\w-]+)/g)].map(m => m[1]);
+export const waivers = (command: string): string[] => [...command.matchAll(/\bHEYA_LESSON_OK=([\w-]+)/g)].map(m => m[1]);
 
 // `liveRoot` is the checkout this hook runs from: the daemon and every session's
 // hook load its src/ and bin/ directly, so a half-done edit there is live at once.
@@ -452,13 +452,13 @@ export function lessonFor(toolName: string, toolInput: unknown, liveRoot: string
     const path = input?.file_path ?? input?.notebook_path;
     const paths = toolName === 'apply_patch' ? patchPaths(toolInput) : typeof path === 'string' && path ? [path] : [];
     const root = realPath(resolve(liveRoot));
-    // A script that boots out or loads pal's jobs by hand, caught as it is written; pal's own code and notes name them too.
+    // A script that boots out or loads heya's jobs by hand, caught as it is written; heya's own code and notes name them too.
     const text = [input?.content, input?.new_string].filter((v): v is string => typeof v === 'string').join('\n');
-    if (paths.some(path => !/\.(?:ts|mjs|js|md|json)$/.test(path) && !/\/(?:test|docs)\//.test(resolve(cwd ?? '/', path))) && palLaunchdText(text)
+    if (paths.some(path => !/\.(?:ts|mjs|js|md|json)$/.test(path) && !/\/(?:test|docs)\//.test(resolve(cwd ?? '/', path))) && heyaLaunchdText(text)
       && !new Set(waivers(text)).has('launchd-reload')) return { id: 'launchd-reload', hint: LAUNCHD_HINT };
     const file = paths.map(path => realPath(resolve(cwd ?? '/', path))).find(file => ['src', 'bin'].some(dir => file.startsWith(join(root, dir) + sep)));
     if (file)
-      return { id: 'pal-main-edit', hint: `${file} 在 pal 主工作区，daemon 和所有会话的守卫钩子直接跑这里的源码，存盘就上线（10-30 改 guard.ts 一保存，所有会话的工具全被拒）。用 git worktree add -b <分支> ~/code/ai/pal-wt-<名> main 开独立工作树改和测，再落 main` };
+      return { id: 'heya-main-edit', hint: `${file} 在 heya 主工作区，daemon 和所有会话的守卫钩子直接跑这里的源码，存盘就上线（10-30 改 guard.ts 一保存，所有会话的工具全被拒）。用 git worktree add -b <分支> ~/code/ai/heya-wt-<名> main 开独立工作树改和测，再落 main` };
     return;
   }
   if (toolName !== 'Bash' || typeof input?.command !== 'string') return;
@@ -472,6 +472,6 @@ export function lessonFor(toolName: string, toolInput: unknown, liveRoot: string
   return lesson && { id: lesson.id, hint: lesson.hint, ...(lesson.advisory ? { advisory: true } : {}) };
 }
 
-export const lessonReason = (lesson: Lesson) => lesson.id === 'delete-redline' ? `没有执行：${lesson.hint}。` : lesson.id === 'pal-main-edit'
+export const lessonReason = (lesson: Lesson) => lesson.id === 'delete-redline' ? `没有执行：${lesson.hint}。` : lesson.id === 'heya-main-edit'
   ? `没有执行：${lesson.hint}。`
-  : `没有执行，这条命令踩了以前踩过的坑（${lesson.id}）：${lesson.hint.replaceAll('老板', callName())}。确实要这样做（比如${callName()}点名要求），在命令前加 PAL_LESSON_OK=${lesson.id} 再跑。`;
+  : `没有执行，这条命令踩了以前踩过的坑（${lesson.id}）：${lesson.hint.replaceAll('老板', callName())}。确实要这样做（比如${callName()}点名要求），在命令前加 HEYA_LESSON_OK=${lesson.id} 再跑。`;

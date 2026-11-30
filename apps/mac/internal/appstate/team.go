@@ -3,19 +3,19 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 type teamAPI interface {
-	Team(context.Context) (palapi.Team, error)
-	AIs(context.Context) (palapi.AIs, error)
+	Team(context.Context) (heyaapi.Team, error)
+	AIs(context.Context) (heyaapi.AIs, error)
 	ChangeTeam(context.Context, string, string, map[string]any) error
-	DraftTeamRule(context.Context, string) (palapi.RuleDraft, error)
+	DraftTeamRule(context.Context, string) (heyaapi.RuleDraft, error)
 }
 type TeamView struct {
-	Policy *palapi.Team
-	AIs    *palapi.AIs
+	Policy *heyaapi.Team
+	AIs    *heyaapi.AIs
 	Busy   bool
 	Error  string
 	// seatFrame: the last seat-status frame; the team is read again only on a change.
@@ -56,7 +56,7 @@ func (s *State) RefreshTeam(ctx context.Context) {
 	s.changed()
 }
 func teamError(err error) string {
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if errors.As(err, &failure) && failure.Status == 409 {
 		if failure.Code == "source-paused" {
 			return locales.TeamSourcePaused()
@@ -97,10 +97,10 @@ func (s *State) ChangeTeam(ctx context.Context, method, path string, body map[st
 	s.changed()
 	return err == nil
 }
-func (s *State) DraftTeamRule(ctx context.Context, text string) (palapi.RuleDraft, error) {
+func (s *State) DraftTeamRule(ctx context.Context, text string) (heyaapi.RuleDraft, error) {
 	api, ok := s.currentAPI().(teamAPI)
 	if !ok {
-		return palapi.RuleDraft{}, errors.New(locales.TeamAIUnavailable())
+		return heyaapi.RuleDraft{}, errors.New(locales.TeamAIUnavailable())
 	}
 	return api.DraftTeamRule(ctx, text)
 }

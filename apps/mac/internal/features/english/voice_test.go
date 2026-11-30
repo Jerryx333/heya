@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // A reading stopped before its audio came is not the Mac failing: after
@@ -57,7 +57,7 @@ func TestVoiceRealErrorIsAFailure(t *testing.T) {
 	}
 	// The next reading meets a real error: the page says so.
 	v.get = func(context.Context, string) ([]byte, error) {
-		return nil, &palapi.Error{Status: 502, Code: "plugin-down"}
+		return nil, &heyaapi.Error{Status: 502, Code: "plugin-down"}
 	}
 	if v.Say("Hi there", "1", 1) || !v.Failed() {
 		t.Fatal("a failed fetch reads")
@@ -73,9 +73,9 @@ func TestVoiceLateFailureOfAnOldReading(t *testing.T) {
 		case strings.Contains(path, "Slow"):
 			close(started)
 			<-release
-			return nil, &palapi.Error{Status: 502, Code: "plugin-down"}
+			return nil, &heyaapi.Error{Status: 502, Code: "plugin-down"}
 		case strings.Contains(path, "Boom"):
-			return nil, &palapi.Error{Status: 502, Code: "plugin-down"}
+			return nil, &heyaapi.Error{Status: 502, Code: "plugin-down"}
 		}
 		return []byte("m4a"), nil
 	})

@@ -16,17 +16,17 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestIntegrationDevServer drives the whole state against a real daemon-free
-// pal server: it pairs the way the pairing page does, then works through the
+// heya server: it pairs the way the pairing page does, then works through the
 // dev server's demos over the live event stream — an approval that arrives by
 // itself and clears once answered, and a task that starts. It is the only
-// test here that uses a port and a Node process; PAL_MAC_IT=1 turns it on.
+// test here that uses a port and a Node process; HEYA_MAC_IT=1 turns it on.
 func TestIntegrationDevServer(t *testing.T) {
-	if os.Getenv("PAL_MAC_IT") != "1" {
-		t.Skip("set PAL_MAC_IT=1 to run against scripts/app-dev-server.ts")
+	if os.Getenv("HEYA_MAC_IT") != "1" {
+		t.Skip("set HEYA_MAC_IT=1 to run against scripts/app-dev-server.ts")
 	}
 	const node = "/opt/homebrew/bin/node"
 	if _, err := os.Stat(node); err != nil {
@@ -49,12 +49,12 @@ func TestIntegrationDevServer(t *testing.T) {
 	}
 
 	// The dev server prints only a QR code, so this helper runs the same
-	// pairing flow against the same pal home and waits for the owner's y.
+	// pairing flow against the same heya home and waits for the owner's y.
 	helperOutput := newITOutput()
 	helper := itStart(t, ctx, root, node, helperOutput, true,
-		filepath.Join(root, "apps", "mac", "internal", "palapi", "testdata", "pair-helper.ts"), home, url)
+		filepath.Join(root, "apps", "mac", "internal", "heyaapi", "testdata", "pair-helper.ts"), home, url)
 	defer helper.stop()
-	if err := helperOutput.waitFor(ctx, palapi.PairingPrefix+palapi.PairingVersion+":"); err != nil {
+	if err := helperOutput.waitFor(ctx, heyaapi.PairingPrefix+heyaapi.PairingVersion+":"); err != nil {
 		t.Fatal(err)
 	}
 	pairingText, ok := itFindPairing(helperOutput.String())
@@ -62,8 +62,8 @@ func TestIntegrationDevServer(t *testing.T) {
 		t.Fatal("the helper printed no pairing string")
 	}
 
-	state := New(Deps{Store: palapi.NewMemoryStore(), PollInterval: 500 * time.Millisecond, RetryWait: 500 * time.Millisecond})
-	if err := state.Pair(ctx, pairingText, "pal-mac-it"); err != nil {
+	state := New(Deps{Store: heyaapi.NewMemoryStore(), PollInterval: 500 * time.Millisecond, RetryWait: 500 * time.Millisecond})
+	if err := state.Pair(ctx, pairingText, "heya-mac-it"); err != nil {
 		t.Fatalf("pair: %v", err)
 	}
 	if got := state.Snapshot(); got.Connection != WaitingForOwner || got.Fingerprint == "" {
@@ -77,13 +77,13 @@ func TestIntegrationDevServer(t *testing.T) {
 	}
 	_ = helper.stdin.Close()
 
-	waitFor(t, ctx, state, "连上 pal", func(s Snapshot) bool { return s.Connection == Connected })
+	waitFor(t, ctx, state, "连上 heya", func(s Snapshot) bool { return s.Connection == Connected })
 
 	t.Run("审批自己出现，答完自己消失", func(t *testing.T) {
 		if _, err := state.Send(ctx, "演示审批"); err != nil {
 			t.Fatalf("发消息：%v", err)
 		}
-		// pal echoes the message back with the same clientId, so the queued
+		// heya echoes the message back with the same clientId, so the queued
 		// row is replaced by the event.
 		waitFor(t, ctx, state, "自己发的话回显", func(s Snapshot) bool {
 			return len(s.Outgoing) == 0 && len(s.Events) > 0 && strings.Contains(itEventText(s.Events), "演示审批")
@@ -122,7 +122,7 @@ func TestIntegrationDevServer(t *testing.T) {
 			}
 			return false
 		})
-		var running palapi.Task
+		var running heyaapi.Task
 		for _, task := range snapshot.Tasks {
 			if task.Status == "running" {
 				running = task
@@ -157,7 +157,7 @@ func waitFor(t *testing.T, ctx context.Context, state *State, what string, ok fu
 	}
 }
 
-func itEventText(events []palapi.Event) string {
+func itEventText(events []heyaapi.Event) string {
 	var text strings.Builder
 	for _, event := range events {
 		text.WriteString(event.Kind)
@@ -286,7 +286,7 @@ func (o *itOutput) waitFor(ctx context.Context, needle string) error {
 }
 
 func itFindPairing(text string) (string, bool) {
-	prefix := palapi.PairingPrefix + palapi.PairingVersion + ":"
+	prefix := heyaapi.PairingPrefix + heyaapi.PairingVersion + ":"
 	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, prefix) {

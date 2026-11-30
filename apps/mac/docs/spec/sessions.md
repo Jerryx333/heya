@@ -4,8 +4,8 @@
 
 - Sessions uses the signed owner-session HTTP contract in docs/app-api.md.
   appstate polls every 15 seconds while connected, cancelling polling on SSE
-  disconnect; the palapi connection callback covers its internal reconnects.
-  A pal that pushes the list (the `sessions` frame,) is polled no more:
+  disconnect; the heyaapi connection callback covers its internal reconnects.
+  A heya that pushes the list (the `sessions` frame,) is polled no more:
   once a stream sent one, pollSessions skips GET /api/sessions on that
   stream (GET /api/seats/status likewise after a `seat-status` frame); each
   new stream requests the lists until its own frame comes: the current daemon
@@ -22,7 +22,7 @@
   repos in the order of their names: a 32-point square with a thin
   border (a check when done, a spinner while working, Lucide's raised hand
   while waiting; the border and icon take the accent while it waits or is
-  done and unseen), then three lines: the session's title (pal's `title`,
+  done and unseen), then three lines: the session's title (heya's `title`,
   the owner's first words, or else the agent and `#` with the first four
   characters of the session ID) and the time; the summary (the last words,
   or the command in monospace while it waits on Bash); and a chip saying the
@@ -35,7 +35,7 @@
   opened while the App runs (App.openedHere), or open now, never folds, even
   when a turn ends while it is open (a new since, seen at once: keyed by since
   it folded and came back with every turn); within a repo rows sort waiting,
-  working, done, newest first, so seen or not never moves a row (pal's own
+  working, done, newest first, so seen or not never moves a row (heya's own
   order puts unseen first and would move it on the next refresh).
   A turn that ends between two lists (done and unseen, not done at that
   since before; one not listed before only if it ended after that list was
@@ -52,7 +52,7 @@
   Terminal writes a self-deleting `.command` file and `open -a Terminal` runs
   it (`HC_SESSION=<s> <bin> attach <name>`, over `ssh -t` for a task on another
   Mac); with Ghostty installed an osascript tells Ghostty to open the window
-  instead (Apple Events, Heya's Automation grant; Settings → 权限 shows it,). When no terminal runs, pal's `host` is not this Mac
+  instead (Apple Events, Heya's Automation grant; Settings → 权限 shows it,). When no terminal runs, heya's `host` is not this Mac
   (Heya over a tunnel) or the task's Mac is no longer set up, the header says
   why under the task's line.
 - 会话页只读：`ShowTerminal` 现在仅启动会话记录读取，每秒请求
@@ -106,18 +106,18 @@
   (no names of threads or queues, no paths, no reasons in words; one that
   is not JSON goes not at all), of heya.log the fields Heya logs that hold
   no text and of an error only how one of Heya's own starts, its HTTP
-  status, pal's code when Heya knows it and the kind of network trouble. Then the home folder's name, what follows ? in an
+  status, heya's code when Heya knows it and the kind of network trouble. Then the home folder's name, what follows ? in an
   address and other machines' IP addresses come out of that.
 - Feedback the AI drafted (decided, ui_feedback_card.go,
-  internal/report/ai.go): pal's `feedback` frame lists the drafts its AI
-  made (`pal feedback draft`, sent only by a pal run from Heya's engine).
-  With a reportURL Heya shows the oldest on a card over any page: pal's
+  internal/report/ai.go): heya's `feedback` frame lists the drafts its AI
+  made (`heya feedback draft`, sent only by a heya run from Heya's engine).
+  With a reportURL Heya shows the oldest on a card over any page: heya's
   words scrubbed again (report.Scrub), which Heya, system and Mac, and the
   last 40 lines of heya.log cleaned as Send Feedback's are; the report is
   built once when the card shows, and 发给开发者 sends exactly it as a
   `feedback` report, then POSTs `sent` to /api/feedback/<id>. 不发, Escape
   or a click outside POST `dismissed` and send nothing. A failed send keeps
-  the card with the reason. Until pal takes the word it is kept in
+  the card with the reason. Until heya takes the word it is kept in
   ~/.config/heya/feedback-owed and told again at the next start, so a sent
   draft never shows or goes twice. The owner's builds show no card.
 
@@ -178,13 +178,13 @@
   时间（今天只写钟点），下面是命中处前后的一两行，命中的词加粗、底色高亮。
 - 本地先搜 App 已有的：任务是加载的时间线，Session 是读到的对话（不含 Thinking），主聊天是
   已加载的页；All 还搜任务标题（含 #编号、目录）、Session 标题／仓库／最后的话。停手
-  0.3 秒后问 pal（`GET /api/search`，appstate.Find，只认最后一次的答复）：主聊天保留的全部
+  0.3 秒后问 heya（`GET /api/search`，appstate.Find，只认最后一次的答复）：主聊天保留的全部
   和所有任务的标题及完整时间线。两边按 key（`chat:<事件>`、`task:<编号>:<at>:<kind>`）去重、留
-  App 自己那条，标题在前、其余新的在前。All 时每个任务只列一条（「每个任务只要一条就可以了」，`onePerTask`）：标题命中就是标题那条，否则是最新的那句，卡片右上写「N 处命中」；主聊天和 Session 的命中照旧一条条列，Closed tasks 的数字也按任务算。This conversation 只取 pal 结果里属于当前主聊天或
-  当前任务的。pal 答不了（旧 pal 没有这个路由、断线）时只有本地的，主聊天有更早的页时提示
+  App 自己那条，标题在前、其余新的在前。All 时每个任务只列一条（「每个任务只要一条就可以了」，`onePerTask`）：标题命中就是标题那条，否则是最新的那句，卡片右上写「N 处命中」；主聊天和 Session 的命中照旧一条条列，Closed tasks 的数字也按任务算。This conversation 只取 heya 结果里属于当前主聊天或
+  当前任务的。heya 答不了（旧 heya 没有这个路由、断线）时只有本地的，主聊天有更早的页时提示
   Load earlier。主聊天（ 起在设置里的「完整记录」）的条目地点名写「主会话」，打开的也是它。All 默认不搜主会话：范围那行 Closed tasks 旁边有「主会话」开关，关着时写「主会话 · N」藏了几条、只有它命中时提示 Only the main chat matches，点一下才列出；每次重新打开搜索都回到不搜（「把主会话也做为可选项吧」「默认不搜，勾选了才搜」）。在主聊天里用 This conversation 照常搜它。
-- 工作记录（「⌘K 搜工作记录」：原「成果 · 搜索」分页并进来，分页拿掉）：pal 本机的 Mac 上（`reviewShown`），All 的「包含」里「主会话」后面多一个「工作记录」开关，和主会话一样默认关、每次重开回到关，关着写「工作记录 · N」，只有它命中时提示「只有工作记录命中（N 条）」，开关的提示写搜的是哪几台 Mac、今天的记录几点后能搜到（`searchHint`，打开搜索时读 `GET /api/review`，那时还没读到的话打字问的时候补读）。打字时待办还没读到（还不知道是不是 pal 本机）的，读到后不用再打字，同样的词自动补问工作记录（`findRecordsAsked`）。问 pal 的同时问 `GET /api/review/search`（appstate.SearchReview，365 天，只认最后一次），没答完时「只有工作记录命中」先写「正在找」。每条工作记录一张卡：标题「工作记录 · 目录」，谁写那台 Mac 的名字，时间只写日期（`hitWhen`，今年的写月-日），和别的命中一起按新到旧，但工作记录只有日期没有钟点，按当天 0 点算，所以排在同一天的任务、主会话命中后面，同一天的几条照后台的相关度。它不是任务：选了目录、或任务选「只看已关闭」时不列，也不计数，这时不画「工作记录」开关（灰掉的开关在排版库里不显示提示，说不出原因）。主会话和工作记录都藏着又没别的命中时，一句话说两样各几条。工作记录没有会话可打开：右栏不画「去会话」「跳到这条」，写一句「只能在这里看」，文字可选中复制；回车不关搜索框。工作记录搜失败且开关开着时，在全部范围（或本会话没命中、改列全部）里，不管有没有别的命中，最上面都写「工作记录没搜成：原因」；本会话范围本来不列工作记录，不写。每次问都在打字的线程上先占好先后（`ReviewSearcher`），晚跑的旧搜索不会盖掉新的。不在 pal 本机（经隧道、朋友版）时没有这个开关，也不去问。
-- All（含当前会话没命中、改列 All 时）默认不列已关任务：标题和 pal 找到的已关任务里的话都先
+- 工作记录（「⌘K 搜工作记录」：原「成果 · 搜索」分页并进来，分页拿掉）：heya 本机的 Mac 上（`reviewShown`），All 的「包含」里「主会话」后面多一个「工作记录」开关，和主会话一样默认关、每次重开回到关，关着写「工作记录 · N」，只有它命中时提示「只有工作记录命中（N 条）」，开关的提示写搜的是哪几台 Mac、今天的记录几点后能搜到（`searchHint`，打开搜索时读 `GET /api/review`，那时还没读到的话打字问的时候补读）。打字时待办还没读到（还不知道是不是 heya 本机）的，读到后不用再打字，同样的词自动补问工作记录（`findRecordsAsked`）。问 heya 的同时问 `GET /api/review/search`（appstate.SearchReview，365 天，只认最后一次），没答完时「只有工作记录命中」先写「正在找」。每条工作记录一张卡：标题「工作记录 · 目录」，谁写那台 Mac 的名字，时间只写日期（`hitWhen`，今年的写月-日），和别的命中一起按新到旧，但工作记录只有日期没有钟点，按当天 0 点算，所以排在同一天的任务、主会话命中后面，同一天的几条照后台的相关度。它不是任务：选了目录、或任务选「只看已关闭」时不列，也不计数，这时不画「工作记录」开关（灰掉的开关在排版库里不显示提示，说不出原因）。主会话和工作记录都藏着又没别的命中时，一句话说两样各几条。工作记录没有会话可打开：右栏不画「去会话」「跳到这条」，写一句「只能在这里看」，文字可选中复制；回车不关搜索框。工作记录搜失败且开关开着时，在全部范围（或本会话没命中、改列全部）里，不管有没有别的命中，最上面都写「工作记录没搜成：原因」；本会话范围本来不列工作记录，不写。每次问都在打字的线程上先占好先后（`ReviewSearcher`），晚跑的旧搜索不会盖掉新的。不在 heya 本机（经隧道、朋友版）时没有这个开关，也不去问。
+- All（含当前会话没命中、改列 All 时）默认不列已关任务：标题和 heya 找到的已关任务里的话都先
   藏起来，范围那行右边的「Closed tasks · N」写着藏了几条，点一下才列出，排在开着的后面
   （「开着的优先，关着的做一个选项，最好默认不列出来」）。每次重新打开
   搜索都回到不列；只有已关的命中时提示 Only closed tasks match。当前任务即使已关也照常搜。
@@ -193,11 +193,11 @@
   目录下的任务，再打字就在里面筛（只留这个目录下任务的标题和话），再点一下取消；每次重新打开
   搜索都不选（「默认展开的目录选项…我点击就行了，就不用在搜索目录」）。打了字以后目录行跟着结果走：只列搜到的任务所在的目录，数字是按「开着的／含已关闭／只看已关闭」筛过后这个目录里搜到几个任务，多的在前；选中的目录即使没命中也留着（「似乎目录是没有跟着筛选走？」）。
 - 弹窗固定 1040 宽（窄窗口按窗口收），左栏结果、右栏「命中预览」：左栏一个结果一张卡，第一行编号（等宽、浅）＋标题（加粗）＋「已关闭」＋「N 处命中」＋时间，第二行「谁 ＋ 摘要」；选中的卡左边一条主色竖条、主色描边。点左边只选中、在右边预览，不跳走。右栏列这个任务所有正文命中（不含标题，新的在前，多给些前后文、最多 10 行），右上「去会话」打开到最新那处，每条「跳到这条 ›」打开到那条。范围是「本会话／全部」分段开关，后面「任务」三档「开着的／含已关闭／只看已关闭」（「可以直接过滤出已关闭的吗」；默认开着的，「含已关闭 · N」写藏了几个；只看已关闭按任务真实状态筛，当前打开的已关闭任务也算；这时目录行只列有已关闭任务的目录，数字是已关闭的个数），再后面「包含 主会话」勾选开关；选了目录或只看已关闭却没命中时照直写「<目录> 下的已关闭任务里没有命中」这类话；弹窗里的文字统一中文，小字用 ink2 不用 ink3（暗色对比度）。
-- ↑↓ 选、Return 打开、Esc 或点外面关，关掉不动右栏。pal 找到的主聊天老消息先
+- ↑↓ 选、Return 打开、Esc 或点外面关，关掉不动右栏。heya 找到的主聊天老消息先
   LoadThrough 往前翻页到它；任务的条目先 ShowTaskFrom，这个任务之后的读取都带
   `?from=<at>`，换别的任务才忘掉。打开主聊天的一条走
-  showChatEvent（pal 的回复也亮，折起的长回复先展开）；任务条目和 Session 消息记在
+  showChatEvent（heya 的回复也亮，折起的长回复先展开）；任务条目和 Session 消息记在
   findSpot，列表滚到它居中一次，并亮 2 秒浅主色底；Session 命中在折起的命令里时
   自动展开。All 里的任务、Session 标题直接打开那一项。
 
-Claude 自动续接提示沿用 palNoteLine 小字行，note=auto-continue 时 palNoteText 原样显示后台 l10n 的一句话，不追加「Heya 补充」前缀；每个请求批次至多一条，确认送达才显示。
+Claude 自动续接提示沿用 heyaNoteLine 小字行，note=auto-continue 时 heyaNoteText 原样显示后台 l10n 的一句话，不追加「Heya 补充」前缀；每个请求批次至多一条，确认送达才显示。

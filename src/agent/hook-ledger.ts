@@ -30,7 +30,7 @@ export const ledgerResponse = (answer: LedgerAnswer): HookResponse => answer.ok 
 // 「--after <N>」 names a task of the ledger's: a hosted task's is checked there.
 export const openTaskOf = (store: Store, hosted: number | undefined) => hosted !== undefined ? () => true : openTasks(store);
 
-// `pal schedule …` from a session.
+// `heya schedule …` from a session.
 export async function scheduleOp(ctx: ScheduleCtx, session: AgentSession, payload: Record<string, unknown>): Promise<HookResponse> {
   const { store, now, hosted } = ctx, timezone = ctx.timezone ?? defaultTimezone();
   const toLedger = async (call: LedgerOp) => ledgerResponse(await ctx.ledger!(hosted!, call));
@@ -47,7 +47,7 @@ export async function scheduleOp(ctx: ScheduleCtx, session: AgentSession, payloa
   }
   // A task the owner asked in this turn may list and add (老板 「以后这个不要我自己
   // 复制粘贴，改成我点击按钮就发过去」): adding still takes the owner's card. A task may cancel
-  // the ones it set, in any turn; the rest stay pal's.
+  // the ones it set, in any turn; the rest stay heya's.
   const own = payload.action === 'cancel' && isTaskLogical(session.logical) ? Number(session.logical.slice(5)) : undefined;
   const refused = own === undefined ? ctx.refusal(session, payload.action !== 'cancel') : undefined;
   if (refused && (refused !== 'not-asked' || payload.action !== 'add')) return { ok: false, error: refused };
@@ -73,7 +73,7 @@ export async function scheduleOp(ctx: ScheduleCtx, session: AgentSession, payloa
   return id === undefined ? { ok: false, error: 'too-many' } : { ok: true, id };
 }
 
-// A hosted task's `pal task start|send`, as its ledger takes it. A directory of this computer means nothing
+// A hosted task's `heya task start|send`, as its ledger takes it. A directory of this computer means nothing
 // there: its place under home goes, that computer looks for its own copy. `--machine local` here means this
 // computer, not that one: left out, the new task goes where this one runs unless it must not.
 export function hostedTaskCall(action: 'start' | 'send', payload: Record<string, unknown>): LedgerOp | undefined {

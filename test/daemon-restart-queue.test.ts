@@ -19,8 +19,8 @@ import { homeWithConfig, start, waitFor } from './prelaunch-helpers.ts';
 const T0 = 1_792_713_600_000, MIN = 60_000, PID = 4242;
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-restart-queue-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-restart-queue-'));
+  const store = new Store(join(home, 'heya.db'));
   const meta = store.db.prepare('INSERT OR REPLACE INTO metadata(key,value) VALUES (?,?)');
   meta.run('startedAt', JSON.stringify(new Date(T0).toISOString()));
   meta.run('pid', JSON.stringify(PID));
@@ -126,8 +126,8 @@ test('the request names the task whose token asked', async t => {
 test('refuses a daemon that is not running or not launchd\'s, recording nothing', async t => {
   const f = fixture(t);
   assert.equal(await requestRestart(f.home, { ...f.deps, launchdPid: () => PID + 1 }, false), 1);
-  assert.match(f.said.join('\n'), /不是 launchd 的 ai\.pal\.daemon/);
-  const other = mkdtempSync(join(tmpdir(), 'pal-restart-queue-none-'));
+  assert.match(f.said.join('\n'), /不是 launchd 的 ai\.heya\.daemon/);
+  const other = mkdtempSync(join(tmpdir(), 'heya-restart-queue-none-'));
   t.after(() => rmSync(other, { recursive: true, force: true }));
   assert.equal(await requestRestart(other, f.deps, false), 1);
   assert.match(f.said.at(-1)!, /没在运行/);
@@ -155,7 +155,7 @@ test('daemon: five requests, one restart, and the next start takes all five in',
   const driver = join(home, 'driver.ts');
   writeFileSync(driver, `import { readFileSync } from 'node:fs';
 import { daemon } from ${JSON.stringify(join(process.cwd(), 'src/daemon/index.ts'))};
-await daemon(process.env.PAL_HOME!, { restartCheckMs: 50, now: () => new Date(Date.now() + Number(readFileSync(${JSON.stringify(offset)}, 'utf8'))) });
+await daemon(process.env.HEYA_HOME!, { restartCheckMs: 50, now: () => new Date(Date.now() + Number(readFileSync(${JSON.stringify(offset)}, 'utf8'))) });
 `);
   const run = async () => {
     const child = start(home, driver);
@@ -184,6 +184,6 @@ await daemon(process.env.PAL_HOME!, { restartCheckMs: 50, now: () => new Date(Da
   assert.equal(second.child.exitCode, null, `restarted again with nothing asked: ${second.stderr()}`);
   second.child.kill('SIGTERM');
   assert.equal((await second.exited).code, 0);
-  const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+  const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
   try { assert.equal(Number((db.prepare('SELECT count(*) AS n FROM restart_requests WHERE doneAt IS NOT NULL').get() as { n: number }).n), 5); } finally { db.close(); }
 });

@@ -12,17 +12,17 @@ import { acceptMessage } from '../src/channels/guard.ts';
 import type { InboundMessage } from '../src/channels/types.ts';
 import { Store } from '../src/store/index.ts';
 
-const cli = fileURLToPath(new URL('../bin/pal-hook', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/heya-hook', import.meta.url));
 const OWNER = '111';
 const HOME_CHANNEL = 'channel:222';
 
 function fixture(t: TestContext, ttlMs = 60_000) {
-  const root = mkdtempSync('/tmp/pal-ask-');
+  const root = mkdtempSync('/tmp/heya-ask-');
   const home = join(root, 'home');
-  const store = new Store(join(root, 'pal.db'));
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   const token = generateAgentToken();
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-x', cwd: home, tokenHash: hashAgentToken(token) });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-x', cwd: home, tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(session.id, { sessionId: 'sess-1' });
   const guard = buildGuard({}, [], ttlMs);
   writeGuard(home, guard);
@@ -33,7 +33,7 @@ function fixture(t: TestContext, ttlMs = 60_000) {
   t.after(() => listener?.close().catch(() => {}));
   function ask(tool: string, toolInput: Record<string, unknown>, env: Record<string, string | undefined> = {}) {
     const child = spawn(cli, ['PermissionRequest'], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root,
-      PAL_HOME: home, PAL_AGENT_TOKEN: token, ...env } as NodeJS.ProcessEnv });
+      HEYA_HOME: home, HEYA_AGENT_TOKEN: token, ...env } as NodeJS.ProcessEnv });
     let stdout = '';
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.stdin.end(JSON.stringify({ session_id: 'sess-1', hook_event_name: 'PermissionRequest', tool_name: tool, tool_input: toolInput }));
@@ -76,7 +76,7 @@ test('question: each question is one message with buttons; buttons and quoted te
   const rows = f.rows(id);
   assert.equal(rows.length, 3);
   assert.ok(rows.every(row => row.toUser === HOME_CHANNEL));
-  assert.match(rows[0].content, /^pal 提问 1\/3（方案）：用哪个方案？\n1\. A — 快\n2\. B\n/);
+  assert.match(rows[0].content, /^heya 提问 1\/3（方案）：用哪个方案？\n1\. A — 快\n2\. B\n/);
   assert.deepEqual(JSON.parse(rows[0].actions!).map((action: { id: string }) => action.id), [`q:${id}:0:0`, `q:${id}:0:1`]);
   assert.deepEqual(JSON.parse(rows[1].actions!).map((action: { label: string }) => action.label), ['甲', '乙', '丙', '完成']);
   assert.equal(rows[2].actions, null);
@@ -139,7 +139,7 @@ test('plan: approve allows the plan; a quoted note keeps planning', async t => {
   const approved = f.ask('ExitPlanMode', { plan });
   const id = await f.pending();
   const [row] = f.rows(id);
-  assert.match(row.content, /^pal 拟好了计划，等你批准/);
+  assert.match(row.content, /^heya 拟好了计划，等你批准/);
   assert.ok(row.content.endsWith(plan));
   assert.deepEqual(JSON.parse(row.actions!).map((action: { label: string }) => action.label), ['批准', '继续规划']);
   assert.match(f.store.questionAction(`q:${id}:0:approve`, OWNER, OWNER)!.content, /\n\n✅ 已回答：批准$/);
@@ -165,7 +165,7 @@ test('question: timeout, unreachable daemon, disconnect and invalid input deny; 
   assert.equal(await f.ask('Bash', { command: 'ls' }).done, undefined);
   assert.deepEqual(await f.ask('AskUserQuestion', { questions: [QUESTIONS[0]] }).done,
     { hookEventName: 'PermissionRequest', decision: { behavior: 'deny', message: OWNER_UNREACHABLE } });
-  assert.deepEqual(await f.ask('ExitPlanMode', { plan: 'x' }, { PAL_AGENT_TOKEN: undefined }).done,
+  assert.deepEqual(await f.ask('ExitPlanMode', { plan: 'x' }, { HEYA_AGENT_TOKEN: undefined }).done,
     { hookEventName: 'PermissionRequest', decision: { behavior: 'deny', message: OWNER_UNREACHABLE } });
   await f.listen();
   const silent = f.ask('AskUserQuestion', { questions: [QUESTIONS[0]] });

@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// slowTodos holds every read of the open items until gate closes, as a pal
+// slowTodos holds every read of the open items until gate closes, as a heya
 // reached through a slow tunnel does.
 type slowTodos struct {
 	*fakeAPI
@@ -17,14 +17,14 @@ type slowTodos struct {
 	entered chan struct{} // one for each read that began
 }
 
-func (f *slowTodos) Todos(ctx context.Context) (palapi.TodoList, error) {
+func (f *slowTodos) Todos(ctx context.Context) (heyaapi.TodoList, error) {
 	f.entered <- struct{}{}
 	<-f.gate
 	return f.fakeAPI.Todos(ctx)
 }
 
 // A slow read a frame asks for no longer holds the next frames: the list says
-// what pal says now, and the reads asked meanwhile are one more, not one each.
+// what heya says now, and the reads asked meanwhile are one more, not one each.
 func TestSlowReadsDoNotHoldTheTasksFrames(t *testing.T) {
 	api := &slowTodos{fakeAPI: &fakeAPI{}, gate: make(chan struct{}), entered: make(chan struct{}, 8)}
 	s := New(Deps{FrameGap: time.Millisecond})
@@ -68,7 +68,7 @@ type gatedPending struct {
 	gates chan chan struct{}
 }
 
-func (f *gatedPending) Pending(ctx context.Context) (palapi.PendingList, error) {
+func (f *gatedPending) Pending(ctx context.Context) (heyaapi.PendingList, error) {
 	list, err := f.fakeAPI.Pending(ctx)
 	gate := make(chan struct{})
 	f.gates <- gate
@@ -79,9 +79,9 @@ func (f *gatedPending) Pending(ctx context.Context) (palapi.PendingList, error) 
 // An older read of the pending list that comes back last does not bring back
 // a card a newer read has gone without (codex-sol 评审).
 func TestOlderPendingReadDoesNotWin(t *testing.T) {
-	card := palapi.PendingItem{Target: "approval", ID: "0123456789abcdef0123456789abcdef", CreatedAt: 1000, EventID: 7,
-		Approval: &palapi.Approval{ID: "0123456789abcdef0123456789abcdef", Tool: "Bash", Summary: "运行测试"}}
-	api := &gatedPending{fakeAPI: &fakeAPI{pending: []palapi.PendingItem{card}}, gates: make(chan chan struct{})}
+	card := heyaapi.PendingItem{Target: "approval", ID: "0123456789abcdef0123456789abcdef", CreatedAt: 1000, EventID: 7,
+		Approval: &heyaapi.Approval{ID: "0123456789abcdef0123456789abcdef", Tool: "Bash", Summary: "运行测试"}}
+	api := &gatedPending{fakeAPI: &fakeAPI{pending: []heyaapi.PendingItem{card}}, gates: make(chan chan struct{})}
 	s := New(Deps{})
 	s.api = api
 	ctx := context.Background()
@@ -109,12 +109,12 @@ type gatedTask struct {
 	gates chan chan struct{}
 }
 
-func (f *gatedTask) Task(ctx context.Context, id int64) (palapi.TaskDetail, error) {
+func (f *gatedTask) Task(ctx context.Context, id int64) (heyaapi.TaskDetail, error) {
 	gate := make(chan struct{})
 	f.gates <- gate
 	<-gate
 	if ctx.Err() != nil {
-		return palapi.TaskDetail{}, ctx.Err()
+		return heyaapi.TaskDetail{}, ctx.Err()
 	}
 	return f.fakeAPI.Task(ctx, id)
 }
@@ -148,8 +148,8 @@ func TestNewConnectionsReadOutlivesTheOld(t *testing.T) {
 	}
 }
 
-// Frames that keep coming while pal answers at once ask one read each gap,
-// not one each: a pal that sent hundreds of pending frames a second had this
+// Frames that keep coming while heya answers at once ask one read each gap,
+// not one each: a heya that sent hundreds of pending frames a second had this
 // Mac read the list as often, which used up the request numbers every device
 // shares.
 func TestFramesInAStormReadOncePerGap(t *testing.T) {
@@ -171,11 +171,11 @@ func TestFramesInAStormReadOncePerGap(t *testing.T) {
 	}
 }
 
-// A read pal refuses as busy is asked again by itself, each time after a
+// A read heya refuses as busy is asked again by itself, each time after a
 // longer wait, and no more than busyReads times: asking at once is what
-// keeps pal busy.
+// keeps heya busy.
 func TestBusyReadWaitsLongerAndGivesUp(t *testing.T) {
-	api := &fakeAPI{pendingErr: &palapi.Error{Status: 503, Code: "busy"}}
+	api := &fakeAPI{pendingErr: &heyaapi.Error{Status: 503, Code: "busy"}}
 	s := New(Deps{FrameGap: 5 * time.Millisecond})
 	s.api = api
 	started := time.Now()
@@ -187,7 +187,7 @@ func TestBusyReadWaitsLongerAndGivesUp(t *testing.T) {
 	api.pendingErr = nil
 	api.mu.Unlock()
 	if reads != 1+busyReads {
-		t.Fatalf("a busy pal was read %d times, want %d", reads, 1+busyReads)
+		t.Fatalf("a busy heya was read %d times, want %d", reads, 1+busyReads)
 	}
 	// Waits of 2, 4, 8 and 8 gaps come before the reads asked again.
 	if took < 22*5*time.Millisecond {
@@ -206,7 +206,7 @@ func TestBusyReadWaitsLongerAndGivesUp(t *testing.T) {
 // A connection that ended while its busy read waited leaves no count behind:
 // the next connection's refused read is asked again as often as any (codex 评审).
 func TestBusyCountEndsWithItsConnection(t *testing.T) {
-	api := &fakeAPI{pendingErr: &palapi.Error{Status: 503, Code: "busy"}}
+	api := &fakeAPI{pendingErr: &heyaapi.Error{Status: 503, Code: "busy"}}
 	s := New(Deps{FrameGap: 5 * time.Millisecond})
 	s.api = api
 	old, cancel := context.WithCancel(context.Background())

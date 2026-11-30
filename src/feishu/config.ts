@@ -2,15 +2,15 @@ import { isAbsolute } from 'node:path';
 
 export type FeishuConfig = {
   projects: FeishuProject[];
-  // The owner's open_id: what the owner says there ends pal's part in that topic.
+  // The owner's open_id: what the owner says there ends heya's part in that topic.
   ownerOpenId: string;
-  // The bot's own open_id: the owner's message that mentions it is work for pal, not the owner taking the topic.
+  // The bot's own open_id: the owner's message that mentions it is work for heya, not the owner taking the topic.
   botOpenId?: string;
   // lark-cli, by absolute path: the LaunchAgent's PATH does not have it.
   lark: string;
   model: string;
   judgeTimeoutMs: number;
-  // How long the group stays quiet before pal reads what came in (a colleague's
+  // How long the group stays quiet before heya reads what came in (a colleague's
   // few messages in a row are one question).
   quietMs: number;
   // After the owner speaks outside a reply thread, how long the loose conversation is the owner's.

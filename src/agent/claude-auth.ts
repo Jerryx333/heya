@@ -1,8 +1,8 @@
 import { windowsBoundTool } from '../platform/windows-tool-bindings.ts';
-import { commands, isWindows, palStateHome } from '../platform/index.ts';
+import { commands, isWindows, heyaStateHome } from '../platform/index.ts';
 import { say } from '../l10n/index.ts';
 // Claude out of order (decision「Claude 掉登录/订阅到期的防护」): a lost login
-// or a used-up quota stops every Claude session at once. pal starts Claude with the
+// or a used-up quota stops every Claude session at once. heya starts Claude with the
 // owner's long-lived token (claude setup-token, kept in the login keychain), moves
 // a turn that failed this way to the fallback seat, shows a red bar in Heya until
 // Claude answers again, and reminds the owner before the token runs out.
@@ -24,7 +24,7 @@ export function claudeFault(kind: string, detail: string): ClaudeFault | undefin
   return undefined;
 }
 
-// When the token from `pal claude-token set` runs out: no secret, only the date.
+// When the token from `heya claude-token set` runs out: no secret, only the date.
 export type TokenRecord = { expires: string; setAt: number };
 export const TOKEN_FILE = 'claude-token.json';
 export const TOKEN_WARN_DAYS = 14;
@@ -96,7 +96,7 @@ export type Probe = (token: string | undefined) => Promise<ProbeResult>;
 export function claudeProbe(cwd: string, env: NodeJS.ProcessEnv = process.env, settings?: string): Probe {
   return token => new Promise(resolve => {
     try { mkdirSync(cwd, { recursive: true, mode: 0o700 }); } catch { resolve('unknown'); return; }
-    const shell = isWindows ? windowsBoundTool(palStateHome(), 'claude') ?? commands.findExecutable('claude') : loginShell(env);
+    const shell = isWindows ? windowsBoundTool(heyaStateHome(), 'claude') ?? commands.findExecutable('claude') : loginShell(env);
     if (!shell) { resolve('unknown'); return; }
     const tokenEnv = token ? { CLAUDE_CODE_OAUTH_TOKEN: token } : {};
     const childEnv: NodeJS.ProcessEnv = isWindows ? { ...env, DISABLE_AUTO_UPDATE: 'true', ...tokenEnv } : { HOME: env.HOME, USER: env.USER, LANG: env.LANG ?? 'en_US.UTF-8', PATH: env.PATH, SHELL: shell, DISABLE_AUTO_UPDATE: 'true',
@@ -105,7 +105,7 @@ export function claudeProbe(cwd: string, env: NodeJS.ProcessEnv = process.env, s
     // clears the positional parameters (`set --`) must not leave exec with nothing.
     const probeArgs = ['claude', '-p', 'Reply with the single word OK.', '--model', 'haiku',
       '--output-format', 'json', '--setting-sources', '', ...settings ? ['--settings', settings] : [], '--no-session-persistence', '--strict-mcp-config'];
-    execFile(shell, isWindows ? probeArgs.slice(1) : ['-l', '-c', `exec ${probeArgs.map(shellQuote).join(' ')}`, 'pal-probe'],
+    execFile(shell, isWindows ? probeArgs.slice(1) : ['-l', '-c', `exec ${probeArgs.map(shellQuote).join(' ')}`, 'heya-probe'],
     { cwd, env: childEnv, encoding: 'utf8', timeout: 120_000, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 }, (_error, stdout) => resolve(probeOutcome(stdout)));
   });
 }

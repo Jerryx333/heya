@@ -23,7 +23,7 @@ export function catalogAccounts(raw: Raw, names: string[]): Array<{ agentId: str
 }
 export function captureLocal(home: string, sync: ProviderSync, changedKey?: string, changedId?: string, force: Array<keyof ProviderValues> = [], sharedStore?: Store, fingerprints?: ReadonlyMap<string, string | undefined>): void {
   const raw = readRaw(home), providers = validateProviders(raw.providers) ?? {};
-  const store = sharedStore ?? new Store(join(home, 'pal.db'));
+  const store = sharedStore ?? new Store(join(home, 'heya.db'));
   try {
     const pauses = new Set(store.prepare('SELECT target FROM pauses').all().map(r => r.target));
     for (const [id, row] of Object.entries(providers)) {
@@ -78,16 +78,16 @@ export function captureLocal(home: string, sync: ProviderSync, changedKey?: stri
 }
 // 不走人工停用的「主聊天正在用」拒绝分支。pauses 是派新活的即时门禁，已在跑的会话不动。
 export function pauseBindings(home: string, raw: Raw, names: string[], disabled: boolean): void {
-  const entries = catalogAccounts(raw, names), store = new Store(join(home, 'pal.db'));
+  const entries = catalogAccounts(raw, names), store = new Store(join(home, 'heya.db'));
   try { store.transaction(() => { for (const e of entries) setPause(store, `account:${e.agentId}/${e.id}`, disabled, Date.now()); }); }
   finally { store.close(); }
 }
 export function pauseCheckpoint(home: string, raw: Raw, names: string[]): () => void {
-  const entries = catalogAccounts(raw, names), store = new Store(join(home, 'pal.db'));
+  const entries = catalogAccounts(raw, names), store = new Store(join(home, 'heya.db'));
   const before = new Set(store.prepare('SELECT target FROM pauses').all().map(r => r.target));
   store.close();
   return () => {
-    const store = new Store(join(home, 'pal.db'));
+    const store = new Store(join(home, 'heya.db'));
     try { store.transaction(() => {
       for (const e of entries) {
         const target = `account:${e.agentId}/${e.id}`;
@@ -97,13 +97,13 @@ export function pauseCheckpoint(home: string, raw: Raw, names: string[]): () => 
   };
 }
 export function syncBusy(home: string): boolean {
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try { const b = busy(store.db, Date.now()); return b.sending + b.approvals + b.questions > 0; }
   finally { store.close(); }
 }
 export function mainReferences(home: string, raw: Raw, names: string[]): boolean {
   if (raw.agentCatalogVersion !== 1) return names.includes(String(raw.agent?.account));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try { return names.some(name => accountReferences(store, raw.agents as Catalog, name).includes('main')); }
   finally { store.close(); }
 }

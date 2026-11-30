@@ -1,5 +1,5 @@
 {
- "schema": "pal.cassette.v1",
+ "schema": "heya.cassette.v1",
  "name": "claude-approval",
  "kind": "claude",
  "cli": "2.1.326 (Claude Code)",
@@ -12,7 +12,7 @@
   {
    "t": "owner",
    "id": "m1",
-   "content": "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。",
+   "content": "录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。",
    "seen": 0
   },
   {
@@ -35,25 +35,25 @@
    "method": "terminal.run",
    "params": {
     "name": "<AGENT0>",
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "env": {
-     "PAL_HOME": "<PAL_HOME>",
-     "PAL_AGENT_TOKEN": "<HEX64>",
-     "PAL_NODE": "<NODE>",
+     "HEYA_HOME": "<HEYA_HOME>",
+     "HEYA_AGENT_TOKEN": "<HEX64>",
+     "HEYA_NODE": "<NODE>",
      "DISABLE_AUTO_UPDATE": "true",
-     "AIW_CONFIG": "<PAL_HOME>/runtime/aiw-seats.json"
+     "AIW_CONFIG": "<HEYA_HOME>/runtime/aiw-seats.json"
     },
     "no_parent": true,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "argv": [
      "/bin/zsh",
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:<HEX32>]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:<HEX32>]'",
+     "heya-agent"
     ],
     "settings": {
      "env": {
@@ -67,7 +67,7 @@
      },
      "statusLine": {
       "type": "command",
-      "command": "'<REPO>/bin/pal-statusline'",
+      "command": "'<REPO>/bin/heya-statusline'",
       "padding": 0
      },
      "skipDangerousModePermissionPrompt": true,
@@ -81,7 +81,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' SessionStart 1",
+          "command": "'<REPO>/bin/heya-hook' SessionStart 1",
           "timeout": 30
          }
         ]
@@ -92,7 +92,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' UserPromptSubmit 1",
+          "command": "'<REPO>/bin/heya-hook' UserPromptSubmit 1",
           "timeout": 30
          }
         ]
@@ -103,7 +103,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' Stop 1",
+          "command": "'<REPO>/bin/heya-hook' Stop 1",
           "timeout": 30
          }
         ]
@@ -114,7 +114,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' StopFailure 1",
+          "command": "'<REPO>/bin/heya-hook' StopFailure 1",
           "timeout": 30
          }
         ]
@@ -125,7 +125,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' Notification 1",
+          "command": "'<REPO>/bin/heya-hook' Notification 1",
           "timeout": 30
          }
         ]
@@ -136,7 +136,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' SessionEnd 1",
+          "command": "'<REPO>/bin/heya-hook' SessionEnd 1",
           "timeout": 30
          }
         ]
@@ -157,7 +157,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' PreToolUse 1 3605000",
+          "command": "'<REPO>/bin/heya-hook' PreToolUse 1 3605000",
           "timeout": 3665
          }
         ]
@@ -169,7 +169,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' PermissionRequest 1 3605000",
+          "command": "'<REPO>/bin/heya-hook' PermissionRequest 1 3605000",
           "timeout": 3665
          }
         ]
@@ -185,19 +185,19 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898892342,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -230,19 +230,19 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898892342,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -275,12 +275,12 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898892342,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
@@ -290,17 +290,17 @@
       "-l",
       "-i",
       "-c",
-      "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]'",
-      "pal-agent"
+      "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]'",
+      "heya-agent"
      ],
-     "cwd": "<PAL_HOME>/agent/home",
+     "cwd": "<HEYA_HOME>/agent/home",
      "name": "zsh",
      "pid": 7211
     },
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -333,12 +333,12 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898892342,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
@@ -349,20 +349,20 @@
       "--setting-sources",
       "project,local",
       "--settings",
-      "<PAL_HOME>/agent/claude-settings-1.json",
+      "<HEYA_HOME>/agent/claude-settings-1.json",
       "--plugin-dir",
-      "<PAL_HOME>/agent/plugin",
+      "<HEYA_HOME>/agent/plugin",
       "--",
-      "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]"
+      "录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]"
      ],
-     "cwd": "<PAL_HOME>/agent/home",
+     "cwd": "<HEYA_HOME>/agent/home",
      "name": "2.1.326",
      "pid": 7211
     },
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -395,12 +395,12 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898892342,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
@@ -411,20 +411,20 @@
       "--setting-sources",
       "project,local",
       "--settings",
-      "<PAL_HOME>/agent/claude-settings-1.json",
+      "<HEYA_HOME>/agent/claude-settings-1.json",
       "--plugin-dir",
-      "<PAL_HOME>/agent/plugin",
+      "<HEYA_HOME>/agent/plugin",
       "--",
-      "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]"
+      "录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]"
      ],
-     "cwd": "<PAL_HOME>/agent/home",
+     "cwd": "<HEYA_HOME>/agent/home",
      "name": "2.1.326",
      "pid": 7211
     },
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -457,12 +457,12 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898892342,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
@@ -473,20 +473,20 @@
       "--setting-sources",
       "project,local",
       "--settings",
-      "<PAL_HOME>/agent/claude-settings-1.json",
+      "<HEYA_HOME>/agent/claude-settings-1.json",
       "--plugin-dir",
-      "<PAL_HOME>/agent/plugin",
+      "<HEYA_HOME>/agent/plugin",
       "--",
-      "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:6921397645152c154327b47775c5e164]"
+      "录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:6921397645152c154327b47775c5e164]"
      ],
-     "cwd": "<PAL_HOME>/agent/home",
+     "cwd": "<HEYA_HOME>/agent/home",
      "name": "2.1.326",
      "pid": 7211
     },
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -519,8 +519,8 @@
    "payload": {
     "session_id": "685e1b9a-9f16-4569-9506-f8d2a7a21638",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
     "hook_event_name": "SessionStart",
     "source": "startup",
     "model": "claude-fable-5-2"
@@ -542,12 +542,12 @@
    "payload": {
     "session_id": "685e1b9a-9f16-4569-9506-f8d2a7a21638",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
     "prompt_id": "a8ac2517-ba0c-479a-8982-14388bd85129",
     "permission_mode": "bypassPermissions",
     "hook_event_name": "UserPromptSubmit",
-    "prompt": "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:<HEX32>]"
+    "prompt": "录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:<HEX32>]"
    }
   },
   {
@@ -559,7 +559,7 @@
   {
    "t": "transcript",
    "file": "<TRANSCRIPTS>/t0.jsonl",
-   "append": "{\"type\":\"mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"session-owner\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"file-history-snapshot\"}\n{\"type\":\"file-history-snapshot\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"promptId\":\"a8ac2517-ba0c-479a-8982-14388bd85129\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。\\n（下一行是传输记号，不用回应，也不要复述）\\n[pal-delivery:v1:<HEX32>]\"},\"uuid\":\"3bde56db-5979-4e84-9745-d9f62ecf0ecd\",\"timestamp\":\"2026-11-17T07:01:34.079Z\",\"permissionMode\":\"bypassPermissions\",\"origin\":{\"kind\":\"human\"},\"promptSource\":\"typed\",\"turnOrigin\":\"human\",\"turnPosition\":{\"promptIndex\":1,\"turnIndex\":1},\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"fd8e7825-457d-4dad-8e7e-06ea1181eda3\",\"parentUuid\":\"3bde56db-5979-4e84-9745-d9f62ecf0ecd\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"environment\"}}\n{\"type\":\"attachment\",\"uuid\":\"63605bc0-86ed-4d2d-9479-f7e860d39326\",\"parentUuid\":\"fd8e7825-457d-4dad-8e7e-06ea1181eda3\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"model\"}}\n{\"type\":\"attachment\",\"uuid\":\"a882b7d5-df9f-41d6-b84f-125274c44f4a\",\"parentUuid\":\"63605bc0-86ed-4d2d-9479-f7e860d39326\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"deferred_tools_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"b02f80e6-31a3-4330-bb5f-f04d9f4d24b2\",\"parentUuid\":\"a882b7d5-df9f-41d6-b84f-125274c44f4a\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"agent_listing_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"308a3a77-a8f5-488c-9a1c-f1bb73ffbbce\",\"parentUuid\":\"b02f80e6-31a3-4330-bb5f-f04d9f4d24b2\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"mcp_instructions_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"d697cfb6-a082-44ea-9248-f62afaffb6fd\",\"parentUuid\":\"308a3a77-a8f5-488c-9a1c-f1bb73ffbbce\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"skill_listing\"}}\n{\"type\":\"attachment\",\"uuid\":\"2d5c9fa3-527d-47bc-8dd6-1b1e74190500\",\"parentUuid\":\"d697cfb6-a082-44ea-9248-f62afaffb6fd\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.312Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"instructions\"}}\n{\"type\":\"attachment\",\"uuid\":\"a4178ee6-71d0-48cc-a069-0f01c0250c6d\",\"parentUuid\":\"2d5c9fa3-527d-47bc-8dd6-1b1e74190500\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.312Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"session_context\"}}\n{\"type\":\"attachment\",\"uuid\":\"e9db6865-7722-4850-8f56-ec27c1bb4d32\",\"parentUuid\":\"a4178ee6-71d0-48cc-a069-0f01c0250c6d\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.313Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"date\"}}\n{\"type\":\"attachment\",\"uuid\":\"a541fbb9-97c7-4e3a-aba7-769e0d86189d\",\"parentUuid\":\"e9db6865-7722-4850-8f56-ec27c1bb4d32\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.314Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"credential_org\"}}\n{\"type\":\"attachment\",\"uuid\":\"709ba364-ea6a-4123-98e4-f9dd4a2038ba\",\"parentUuid\":\"a541fbb9-97c7-4e3a-aba7-769e0d86189d\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.314Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"remote_session_change\"}}\n{\"type\":\"attachment\",\"uuid\":\"53dc2035-c70d-411d-85f9-cc6a45598034\",\"parentUuid\":\"709ba364-ea6a-4123-98e4-f9dd4a2038ba\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.316Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"api-request-shape\",\"timestamp\":\"2026-11-17T07:01:34.327Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request\",\"timestamp\":\"2026-11-17T07:01:34.327Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"session-owner\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n"
+   "append": "{\"type\":\"mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"session-owner\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"file-history-snapshot\"}\n{\"type\":\"file-history-snapshot\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"promptId\":\"a8ac2517-ba0c-479a-8982-14388bd85129\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。\\n（下一行是传输记号，不用回应，也不要复述）\\n[heya-delivery:v1:<HEX32>]\"},\"uuid\":\"3bde56db-5979-4e84-9745-d9f62ecf0ecd\",\"timestamp\":\"2026-11-17T07:01:34.079Z\",\"permissionMode\":\"bypassPermissions\",\"origin\":{\"kind\":\"human\"},\"promptSource\":\"typed\",\"turnOrigin\":\"human\",\"turnPosition\":{\"promptIndex\":1,\"turnIndex\":1},\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"fd8e7825-457d-4dad-8e7e-06ea1181eda3\",\"parentUuid\":\"3bde56db-5979-4e84-9745-d9f62ecf0ecd\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"environment\"}}\n{\"type\":\"attachment\",\"uuid\":\"63605bc0-86ed-4d2d-9479-f7e860d39326\",\"parentUuid\":\"fd8e7825-457d-4dad-8e7e-06ea1181eda3\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"model\"}}\n{\"type\":\"attachment\",\"uuid\":\"a882b7d5-df9f-41d6-b84f-125274c44f4a\",\"parentUuid\":\"63605bc0-86ed-4d2d-9479-f7e860d39326\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"deferred_tools_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"b02f80e6-31a3-4330-bb5f-f04d9f4d24b2\",\"parentUuid\":\"a882b7d5-df9f-41d6-b84f-125274c44f4a\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"agent_listing_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"308a3a77-a8f5-488c-9a1c-f1bb73ffbbce\",\"parentUuid\":\"b02f80e6-31a3-4330-bb5f-f04d9f4d24b2\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"mcp_instructions_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"d697cfb6-a082-44ea-9248-f62afaffb6fd\",\"parentUuid\":\"308a3a77-a8f5-488c-9a1c-f1bb73ffbbce\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.078Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"skill_listing\"}}\n{\"type\":\"attachment\",\"uuid\":\"2d5c9fa3-527d-47bc-8dd6-1b1e74190500\",\"parentUuid\":\"d697cfb6-a082-44ea-9248-f62afaffb6fd\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.312Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"instructions\"}}\n{\"type\":\"attachment\",\"uuid\":\"a4178ee6-71d0-48cc-a069-0f01c0250c6d\",\"parentUuid\":\"2d5c9fa3-527d-47bc-8dd6-1b1e74190500\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.312Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"session_context\"}}\n{\"type\":\"attachment\",\"uuid\":\"e9db6865-7722-4850-8f56-ec27c1bb4d32\",\"parentUuid\":\"a4178ee6-71d0-48cc-a069-0f01c0250c6d\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.313Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"date\"}}\n{\"type\":\"attachment\",\"uuid\":\"a541fbb9-97c7-4e3a-aba7-769e0d86189d\",\"parentUuid\":\"e9db6865-7722-4850-8f56-ec27c1bb4d32\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.314Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"credential_org\"}}\n{\"type\":\"attachment\",\"uuid\":\"709ba364-ea6a-4123-98e4-f9dd4a2038ba\",\"parentUuid\":\"a541fbb9-97c7-4e3a-aba7-769e0d86189d\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.314Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"remote_session_change\"}}\n{\"type\":\"attachment\",\"uuid\":\"53dc2035-c70d-411d-85f9-cc6a45598034\",\"parentUuid\":\"709ba364-ea6a-4123-98e4-f9dd4a2038ba\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:34.316Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"api-request-shape\",\"timestamp\":\"2026-11-17T07:01:34.327Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request\",\"timestamp\":\"2026-11-17T07:01:34.327Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"session-owner\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n"
   },
   {
    "t": "hook",
@@ -572,8 +572,8 @@
    "payload": {
     "session_id": "685e1b9a-9f16-4569-9506-f8d2a7a21638",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
     "prompt_id": "a8ac2517-ba0c-479a-8982-14388bd85129",
     "permission_mode": "bypassPermissions",
     "effort": {
@@ -582,7 +582,7 @@
     "hook_event_name": "PreToolUse",
     "tool_name": "Bash",
     "tool_input": {
-     "command": "echo pal-replay-guarded",
+     "command": "echo heya-replay-guarded",
      "description": "Print the replay test string"
     },
     "tool_use_id": "toolu_01318rdWF4ukovtBvkuGy1x3"
@@ -601,7 +601,7 @@
   {
    "t": "transcript",
    "file": "<TRANSCRIPTS>/t0.jsonl",
-   "append": "{\"type\":\"tools-used\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"parentUuid\":\"53dc2035-c70d-411d-85f9-cc6a45598034\",\"isSidechain\":false,\"message\":{\"model\":\"claude-fable-5-2\",\"id\":\"msg_011Ch853jzjv8zWyWVHAPjG8\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01318rdWF4ukovtBvkuGy1x3\",\"name\":\"Bash\",\"input\":{\"command\":\"echo pal-replay-guarded\",\"description\":\"Print the replay test string\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":19166,\"cache_read_input_tokens\":27277,\"output_tokens\":84,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":19166,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[{\"input_tokens\":2,\"output_tokens\":84,\"cache_read_input_tokens\":27277,\"cache_creation_input_tokens\":19166,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":19166},\"type\":\"message\"}],\"speed\":\"standard\",\"fallback_credit\":null},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"toolInputStreamMs\":667,\"wireToolInputs\":{\"toolu_01318rdWF4ukovtBvkuGy1x3\":{\"command\":\"echo pal-replay-guarded\",\"description\":\"Print the replay test string\"}},\"apiBlockIndex\":0,\"requestId\":\"req_011Ch853jppgW4xY938CJsyb\",\"requestRef\":\"3903a3d3-cacc-4a86-9422-cddf2039f439\",\"requestedModel\":\"claude-fable-5-2\",\"promptCacheRequested\":\"1h\",\"type\":\"assistant\",\"uuid\":\"6578757e-ff76-429a-be5e-7a1d1b32bb74\",\"timestamp\":\"2026-11-17T07:01:35.624Z\",\"advisorModel\":\"claude-fable-5-2\",\"effort\":\"medium\",\"perTurnEffort\":\"medium\",\"madeBy\":\"model\",\"session_id\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"ai-title\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request\",\"timestamp\":\"2026-11-17T07:01:36.865Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"attachment\",\"uuid\":\"cf60f536-d144-43bc-9539-5ec1af267465\",\"parentUuid\":\"6578757e-ff76-429a-be5e-7a1d1b32bb74\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.115Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"hook_success\"}}\n{\"type\":\"attachment\",\"uuid\":\"7d6cdf7d-1926-4e85-aebd-004acf2623a0\",\"parentUuid\":\"cf60f536-d144-43bc-9539-5ec1af267465\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.117Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"hook_additional_context\"}}\n{\"parentUuid\":\"6578757e-ff76-429a-be5e-7a1d1b32bb74\",\"isSidechain\":false,\"promptId\":\"a8ac2517-ba0c-479a-8982-14388bd85129\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01318rdWF4ukovtBvkuGy1x3\",\"type\":\"tool_result\",\"content\":\"pal-replay-guarded\",\"is_error\":false}]},\"uuid\":\"fe3eabb9-b719-4056-888e-e1fd00b1cd1b\",\"timestamp\":\"2026-11-17T07:01:36.852Z\",\"toolUseResult\":{\"stdout\":\"pal-replay-guarded\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"noOutputExpected\":false},\"sandboxed\":false,\"sourceToolAssistantUUID\":\"6578757e-ff76-429a-be5e-7a1d1b32bb74\",\"permissionDecision\":{\"decision\":\"accept\",\"source\":\"hook\",\"reasonType\":\"hook\"},\"session_id\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"1d160595-cce9-4c13-8d51-e3304b578070\",\"parentUuid\":\"fe3eabb9-b719-4056-888e-e1fd00b1cd1b\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.854Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"attachment\",\"uuid\":\"8a656406-e735-4c03-a102-e0d7e23acff6\",\"parentUuid\":\"1d160595-cce9-4c13-8d51-e3304b578070\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.857Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"deferred_tools_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"02c0f068-1a5f-4691-941c-01a6d845dff4\",\"parentUuid\":\"8a656406-e735-4c03-a102-e0d7e23acff6\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.858Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"mcp_instructions_delta\"}}\n{\"type\":\"last-prompt\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"ai-title\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"session-owner\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n"
+   "append": "{\"type\":\"tools-used\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"parentUuid\":\"53dc2035-c70d-411d-85f9-cc6a45598034\",\"isSidechain\":false,\"message\":{\"model\":\"claude-fable-5-2\",\"id\":\"msg_011Ch853jzjv8zWyWVHAPjG8\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01318rdWF4ukovtBvkuGy1x3\",\"name\":\"Bash\",\"input\":{\"command\":\"echo heya-replay-guarded\",\"description\":\"Print the replay test string\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":19166,\"cache_read_input_tokens\":27277,\"output_tokens\":84,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":19166,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[{\"input_tokens\":2,\"output_tokens\":84,\"cache_read_input_tokens\":27277,\"cache_creation_input_tokens\":19166,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":19166},\"type\":\"message\"}],\"speed\":\"standard\",\"fallback_credit\":null},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"toolInputStreamMs\":667,\"wireToolInputs\":{\"toolu_01318rdWF4ukovtBvkuGy1x3\":{\"command\":\"echo heya-replay-guarded\",\"description\":\"Print the replay test string\"}},\"apiBlockIndex\":0,\"requestId\":\"req_011Ch853jppgW4xY938CJsyb\",\"requestRef\":\"3903a3d3-cacc-4a86-9422-cddf2039f439\",\"requestedModel\":\"claude-fable-5-2\",\"promptCacheRequested\":\"1h\",\"type\":\"assistant\",\"uuid\":\"6578757e-ff76-429a-be5e-7a1d1b32bb74\",\"timestamp\":\"2026-11-17T07:01:35.624Z\",\"advisorModel\":\"claude-fable-5-2\",\"effort\":\"medium\",\"perTurnEffort\":\"medium\",\"madeBy\":\"model\",\"session_id\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"ai-title\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"api-request\",\"timestamp\":\"2026-11-17T07:01:36.865Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"attachment\",\"uuid\":\"cf60f536-d144-43bc-9539-5ec1af267465\",\"parentUuid\":\"6578757e-ff76-429a-be5e-7a1d1b32bb74\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.115Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"hook_success\"}}\n{\"type\":\"attachment\",\"uuid\":\"7d6cdf7d-1926-4e85-aebd-004acf2623a0\",\"parentUuid\":\"cf60f536-d144-43bc-9539-5ec1af267465\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.117Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"hook_additional_context\"}}\n{\"parentUuid\":\"6578757e-ff76-429a-be5e-7a1d1b32bb74\",\"isSidechain\":false,\"promptId\":\"a8ac2517-ba0c-479a-8982-14388bd85129\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01318rdWF4ukovtBvkuGy1x3\",\"type\":\"tool_result\",\"content\":\"heya-replay-guarded\",\"is_error\":false}]},\"uuid\":\"fe3eabb9-b719-4056-888e-e1fd00b1cd1b\",\"timestamp\":\"2026-11-17T07:01:36.852Z\",\"toolUseResult\":{\"stdout\":\"heya-replay-guarded\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"noOutputExpected\":false},\"sandboxed\":false,\"sourceToolAssistantUUID\":\"6578757e-ff76-429a-be5e-7a1d1b32bb74\",\"permissionDecision\":{\"decision\":\"accept\",\"source\":\"hook\",\"reasonType\":\"hook\"},\"session_id\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"1d160595-cce9-4c13-8d51-e3304b578070\",\"parentUuid\":\"fe3eabb9-b719-4056-888e-e1fd00b1cd1b\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.854Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"attachment\",\"uuid\":\"8a656406-e735-4c03-a102-e0d7e23acff6\",\"parentUuid\":\"1d160595-cce9-4c13-8d51-e3304b578070\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.857Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"deferred_tools_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"02c0f068-1a5f-4691-941c-01a6d845dff4\",\"parentUuid\":\"8a656406-e735-4c03-a102-e0d7e23acff6\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:36.858Z\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"attachment\":{\"type\":\"mcp_instructions_delta\"}}\n{\"type\":\"last-prompt\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"ai-title\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"session-owner\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n"
   },
   {
    "t": "hook",
@@ -613,8 +613,8 @@
    "payload": {
     "session_id": "685e1b9a-9f16-4569-9506-f8d2a7a21638",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
     "prompt_id": "a8ac2517-ba0c-479a-8982-14388bd85129",
     "permission_mode": "bypassPermissions",
     "effort": {
@@ -622,7 +622,7 @@
     },
     "hook_event_name": "Stop",
     "stop_hook_active": false,
-    "last_assistant_message": "pal-replay-guarded",
+    "last_assistant_message": "heya-replay-guarded",
     "background_tasks": [],
     "session_crons": []
    }
@@ -636,7 +636,7 @@
   {
    "t": "transcript",
    "file": "<TRANSCRIPTS>/t0.jsonl",
-   "append": "{\"parentUuid\":\"02c0f068-1a5f-4691-941c-01a6d845dff4\",\"isSidechain\":false,\"message\":{\"model\":\"claude-fable-5-2\",\"id\":\"msg_011Ch853vaEzPKSfmwtLLi1E\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"pal-replay-guarded\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":1927,\"cache_read_input_tokens\":46443,\"output_tokens\":11,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":1927,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[{\"input_tokens\":2,\"output_tokens\":11,\"cache_read_input_tokens\":46443,\"cache_creation_input_tokens\":1927,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":1927},\"type\":\"message\"}],\"speed\":\"standard\",\"fallback_credit\":null},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"apiBlockIndex\":0,\"requestId\":\"req_011Ch853vQ5CmpPSP49xhFJR\",\"requestRef\":\"2cc7ae98-b99f-49c5-bd1a-766fce14c610\",\"requestedModel\":\"claude-fable-5-2\",\"promptCacheRequested\":\"1h\",\"type\":\"assistant\",\"uuid\":\"ae555a9a-e6bf-46f4-a633-31d5d86e0423\",\"timestamp\":\"2026-11-17T07:01:37.601Z\",\"advisorModel\":\"claude-fable-5-2\",\"effort\":\"medium\",\"perTurnEffort\":\"medium\",\"madeBy\":\"model\",\"session_id\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"parentUuid\":\"ae555a9a-e6bf-46f4-a633-31d5d86e0423\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"hookCount\":1,\"hookInfos\":[{\"command\":\"'<PAL_HOME>/rec/pal-hook' Stop 1\",\"durationMs\":230}],\"hookErrors\":[],\"hookAdditionalContext\":[],\"preventedContinuation\":false,\"stopReason\":\"\",\"hasOutput\":false,\"level\":\"suggestion\",\"timestamp\":\"2026-11-17T07:01:37.843Z\",\"uuid\":\"586baf32-90bd-4b92-993c-a398121c0200\",\"toolUseID\":\"38388b61-0f78-4c59-a04c-dc853d4d878b\",\"session_id\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"parentUuid\":\"586baf32-90bd-4b92-993c-a398121c0200\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"turn_duration\",\"durationMs\":4480,\"messageCount\":22,\"timestamp\":\"2026-11-17T07:01:37.846Z\",\"uuid\":\"d330abd1-29d3-460f-a2a3-cf6a143cf2bd\",\"isMeta\":false,\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"cost-state\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n"
+   "append": "{\"parentUuid\":\"02c0f068-1a5f-4691-941c-01a6d845dff4\",\"isSidechain\":false,\"message\":{\"model\":\"claude-fable-5-2\",\"id\":\"msg_011Ch853vaEzPKSfmwtLLi1E\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"heya-replay-guarded\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":1927,\"cache_read_input_tokens\":46443,\"output_tokens\":11,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":1927,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[{\"input_tokens\":2,\"output_tokens\":11,\"cache_read_input_tokens\":46443,\"cache_creation_input_tokens\":1927,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":1927},\"type\":\"message\"}],\"speed\":\"standard\",\"fallback_credit\":null},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"apiBlockIndex\":0,\"requestId\":\"req_011Ch853vQ5CmpPSP49xhFJR\",\"requestRef\":\"2cc7ae98-b99f-49c5-bd1a-766fce14c610\",\"requestedModel\":\"claude-fable-5-2\",\"promptCacheRequested\":\"1h\",\"type\":\"assistant\",\"uuid\":\"ae555a9a-e6bf-46f4-a633-31d5d86e0423\",\"timestamp\":\"2026-11-17T07:01:37.601Z\",\"advisorModel\":\"claude-fable-5-2\",\"effort\":\"medium\",\"perTurnEffort\":\"medium\",\"madeBy\":\"model\",\"session_id\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"parentUuid\":\"ae555a9a-e6bf-46f4-a633-31d5d86e0423\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"hookCount\":1,\"hookInfos\":[{\"command\":\"'<HEYA_HOME>/rec/heya-hook' Stop 1\",\"durationMs\":230}],\"hookErrors\":[],\"hookAdditionalContext\":[],\"preventedContinuation\":false,\"stopReason\":\"\",\"hasOutput\":false,\"level\":\"suggestion\",\"timestamp\":\"2026-11-17T07:01:37.843Z\",\"uuid\":\"586baf32-90bd-4b92-993c-a398121c0200\",\"toolUseID\":\"38388b61-0f78-4c59-a04c-dc853d4d878b\",\"session_id\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"parentUuid\":\"586baf32-90bd-4b92-993c-a398121c0200\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"turn_duration\",\"durationMs\":4480,\"messageCount\":22,\"timestamp\":\"2026-11-17T07:01:37.846Z\",\"uuid\":\"d330abd1-29d3-460f-a2a3-cf6a143cf2bd\",\"isMeta\":false,\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n{\"type\":\"cost-state\",\"sessionId\":\"685e1b9a-9f16-4569-9506-f8d2a7a21638\"}\n"
   },
   {
    "t": "hook",
@@ -648,8 +648,8 @@
    "payload": {
     "session_id": "685e1b9a-9f16-4569-9506-f8d2a7a21638",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/685e1b9a-9f16-4569-9506-f8d2a7a21638/scratchpad",
     "prompt_id": "a8ac2517-ba0c-479a-8982-14388bd85129",
     "hook_event_name": "SessionEnd",
     "reason": "other"
@@ -670,14 +670,14 @@
     "destination": "111",
     "replyTo": "m1",
     "status": "answered",
-    "origin": "pal"
+    "origin": "heya"
    }
   ],
   "outbox": [
    {
     "toUser": "111",
     "replyTo": "approval:<HEX32>",
-    "content": "pal：Print the replay test string\n为什么要批：命中「回放探针」，录制回放用的审批，只回显一行字\n```bash\necho pal-replay-guarded\n```\n60 分钟内有效，过期自动拒绝。点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。",
+    "content": "heya：Print the replay test string\n为什么要批：命中「回放探针」，录制回放用的审批，只回显一行字\n```bash\necho heya-replay-guarded\n```\n60 分钟内有效，过期自动拒绝。点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。",
     "chunk": 0,
     "chunks": 1,
     "status": "sent",
@@ -686,7 +686,7 @@
    {
     "toUser": "111",
     "replyTo": "m1",
-    "content": "pal-replay-guarded",
+    "content": "heya-replay-guarded",
     "chunk": 0,
     "chunks": 1,
     "status": "sent",
@@ -708,7 +708,7 @@
   "approvals": [
    {
     "tool": "Bash",
-    "preview": "echo pal-replay-guarded",
+    "preview": "echo heya-replay-guarded",
     "status": "used",
     "decidedBy": "111"
    }
@@ -720,7 +720,7 @@
     "kind": "in",
     "outlet": "111",
     "requestId": "discord:m1",
-    "text": "录制回放测试：用 Bash 工具运行这条命令 `echo pal-replay-guarded`，然后只回复它的输出。"
+    "text": "录制回放测试：用 Bash 工具运行这条命令 `echo heya-replay-guarded`，然后只回复它的输出。"
    },
    {
     "kind": "session",
@@ -732,7 +732,7 @@
     "kind": "out",
     "outlet": "111",
     "requestId": null,
-    "text": "pal：Print the replay test string\n为什么要批：命中「回放探针」，录制回放用的审批，只回显一行字\n```bash\necho pal-replay-guarded\n```\n60 分钟内有效，过期自动拒绝。点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。"
+    "text": "heya：Print the replay test string\n为什么要批：命中「回放探针」，录制回放用的审批，只回显一行字\n```bash\necho heya-replay-guarded\n```\n60 分钟内有效，过期自动拒绝。点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。"
    },
    {
     "kind": "decision",
@@ -744,9 +744,9 @@
     "kind": "out",
     "outlet": "111",
     "requestId": null,
-    "text": "pal-replay-guarded"
+    "text": "heya-replay-guarded"
    }
   ]
  },
- "sha256": "55a204d2c764ad8453b223b73327c83b84c83c095c7a7dc54fe7aa0e160af529"
+ "sha256": "bfd101fc37132fa467a6652746ad1b13f4627f6e0c7c47ec97601217b7b13c03"
 }

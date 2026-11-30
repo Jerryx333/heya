@@ -5,10 +5,12 @@ import { windowsPowerShell, windowsQuotedPath } from './windows-powershell.ts';
 
 // Task Scheduler XML uses unsignedByte for RestartOnFailure/Count.
 export const TASK_RESTART_COUNT = 255;
-export function windowsTaskName(home: string, sid: string): string {
+export function windowsTaskKey(home: string, sid: string): string {
   const key = win32.normalize(home).replace(/[\\/]+$/, '').toLowerCase();
-  return 'HeyaPal-' + createHash('sha256').update(sid + '\0' + key).digest('hex').slice(0, 32);
+  return createHash('sha256').update(sid + '\0' + key).digest('hex').slice(0, 32);
 }
+
+export const windowsTaskName = (home: string, sid: string) => 'ai.heya.' + windowsTaskKey(home, sid);
 
 type Autostart = 's4u' | 'logon';
 
@@ -16,8 +18,8 @@ export function windowsHostLayout(bootstrap: string, localAppData?: string) {
   if (!localAppData || !win32.isAbsolute(localAppData)) return null;
   const root = win32.join(localAppData, 'Heya');
   const relative = win32.relative(win32.join(root, 'versions'), bootstrap);
-  if (!/^[a-z0-9][a-z0-9._-]{0,127}\\engine\\pal\\bin\\pal-bootstrap\.mjs$/i.test(relative)) return null;
-  return { root, executable: win32.join(root, 'HeyaHost.exe'), home: win32.join(root, 'pal'),
+  if (!/^[a-z0-9][a-z0-9._-]{0,127}\\engine\\heya\\bin\\heya-bootstrap\.mjs$/i.test(relative)) return null;
+  return { root, executable: win32.join(root, 'HeyaHost.exe'), home: win32.join(root, 'heya'),
     node: win32.join(win32.dirname(bootstrap), '..', '..', 'node.exe') };
 }
 
@@ -25,7 +27,7 @@ export function windowsTaskDefinition(home: string, sid: string, executable: str
   const host = windowsHostLayout(bootstrap, localAppData);
   if (host && (win32.normalize(home).toLowerCase() !== host.home.toLowerCase() ||
       win32.normalize(executable).toLowerCase() !== host.node.toLowerCase()))
-    throw new Error('Heya 每用户安装需要使用固定 PAL_HOME 和版本目录内的 Node');
+    throw new Error('Heya 每用户安装需要使用固定 HEYA_HOME 和版本目录内的 Node');
   const cwd = host?.root ?? win32.dirname(win32.dirname(bootstrap));
   const image = host?.executable ?? executable;
   const args = host ? 'service ' + createHash('sha256').update(sid).digest('hex').slice(0, 32)
@@ -94,7 +96,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 
-public static class PalLsaRights {
+public static class HeyaLsaRights {
     [StructLayout(LayoutKind.Sequential)]
     private struct ObjectAttributes {
         public int Length;
@@ -156,7 +158,7 @@ public static class PalLsaRights {
     }
 }
 '@ -ErrorAction Stop
-$rights = [PalLsaRights]::ReadBatchRights()
+$rights = [HeyaLsaRights]::ReadBatchRights()
 WriteAccess ((HasSid $rights[0]) -and -not (HasSid $rights[1]))
 `;
 
@@ -216,7 +218,7 @@ finally {
 WriteAccess $batchLogon
 `;
 
-const ordinaryUserHint = '普通用户可在登录后手动启动 pal daemon';
+const ordinaryUserHint = '普通用户可在登录后手动启动 heya daemon';
 export const logonAutostartHint = '这台电脑上 Heya 要登录后才运行（普通账号）';
 
 // INTERACTIVE also covers remote interactive logons. A batch or service token

@@ -87,7 +87,7 @@ export function allowTaskOutbound(store: Store, logical: string, batch: AgentReq
       && (!roster.sources.find(s => s.id === model.source)?.hostedFree || freeSourceConsent(store, model.source, batch[0].destination, now)));
     // Use the existing fallback rotation: never ask a rejected source to write a handoff.
     if (candidate && session) store.setAgentSessionOptions(session.id, { pendingSeat: candidate.seat, pendingAction: 'fallback' });
-    const content = (rejected ? `你未同意这个免费来源接收内容。可用 pal privacy-mask consent reset ${source.id} 重新说明。` : '等你同意免费来源说明。')
+    const content = (rejected ? `你未同意这个免费来源接收内容。可用 heya privacy-mask consent reset ${source.id} 重新说明。` : '等你同意免费来源说明。')
       + (candidate ? '正在换到其他可用来源。' : '目前没有其他可用来源，请换来源。');
     store.enqueueAgentReply(`privacy:${batch[0].requestId}:${content}`, { to: batch[0].destination, content, replyTo: batch[0].requestId, chunk: 0, chunks: 1 }, [], now, 'answered');
     return false;
@@ -121,8 +121,8 @@ export function allowTaskOutbound(store: Store, logical: string, batch: AgentReq
     if (!('error' in switchTaskSeat(store, id, { seat: candidate.seat }, seats, disabled))) return false;
   }
   if (pendingConsent) return notice('等你同意免费来源说明；目前没有其他可用来源。');
-  if (rejectedConsent) return notice('你未同意这个免费来源接收内容，目前没有其他可用来源。请换来源，或用 pal privacy-mask consent reset <来源> 重新说明。');
-  return notice('没有符合这单隐私设置的 AI，请调整 pal ai private-on <来源> 或接入可用的本地模型。');
+  if (rejectedConsent) return notice('你未同意这个免费来源接收内容，目前没有其他可用来源。请换来源，或用 heya privacy-mask consent reset <来源> 重新说明。');
+  return notice('没有符合这单隐私设置的 AI，请调整 heya ai private-on <来源> 或接入可用的本地模型。');
 
 }
 

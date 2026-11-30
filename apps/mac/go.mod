@@ -1,4 +1,4 @@
-module pal/apps/mac
+module heya/apps/mac
 
 go 1.27.3
 

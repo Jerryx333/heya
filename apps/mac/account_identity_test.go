@@ -3,8 +3,8 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 	"os"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 	"testing"
 )
 
@@ -50,9 +50,9 @@ func TestPickStepsAccountIdentityShot(t *testing.T) {
 
 func TestAccountIdentityMainSettingsKeepsBothTools(t *testing.T) {
 	a := &App{}
-	page := palapi.AgentsPage{Agents: []palapi.AgentRow{
-		{ID: "claude-code", On: true, Accounts: []palapi.AgentAccount{{ID: "key", Identity: "api", On: true, Models: []palapi.AgentModel{{ID: "opus", Label: "Opus", On: true}}}}},
-		{ID: "claude-api", On: true, LeadOnly: true, Accounts: []palapi.AgentAccount{{ID: "direct", Identity: "api", On: true, Models: []palapi.AgentModel{{ID: "opus", Label: "Opus", On: true}}}}},
+	page := heyaapi.AgentsPage{Agents: []heyaapi.AgentRow{
+		{ID: "claude-code", On: true, Accounts: []heyaapi.AgentAccount{{ID: "key", Identity: "api", On: true, Models: []heyaapi.AgentModel{{ID: "opus", Label: "Opus", On: true}}}}},
+		{ID: "claude-api", On: true, LeadOnly: true, Accounts: []heyaapi.AgentAccount{{ID: "direct", Identity: "api", On: true, Models: []heyaapi.AgentModel{{ID: "opus", Label: "Opus", On: true}}}}},
 	}}
 	choices := a.agentPickChoices(page, "main", appstate.Snapshot{})
 	if len(choices) != 2 || choices[0].identity != "" || choices[1].identity != "" {

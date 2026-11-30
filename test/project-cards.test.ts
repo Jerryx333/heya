@@ -11,10 +11,10 @@ import { sessionContext, contextText } from '../src/agent/persona.ts';
 const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 const SECRET = 'sk-fakeProjectSecret123';
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-project-')); t.after(() => rmSync(home, { recursive: true, force: true }));
-  const store = new Store(join(home, 'pal.db')); t.after(() => store.close());
+  const home = mkdtempSync(join(tmpdir(), 'heya-project-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const store = new Store(join(home, 'heya.db')); t.after(() => store.close());
   const run = (...args: string[]) => {
-    const r = spawnSync(process.execPath, [cli, 'project', ...args], { encoding: 'utf8', env: { ...process.env, HOME: home, PAL_HOME: home, NODE_NO_WARNINGS: '1' }, timeout: 10000 });
+    const r = spawnSync(process.execPath, [cli, 'project', ...args], { encoding: 'utf8', env: { ...process.env, HOME: home, HEYA_HOME: home, NODE_NO_WARNINGS: '1' }, timeout: 10000 });
     for (const output of [r.stdout, r.stderr]) assert.ok(!output.includes(SECRET));
     return { code: r.status, out: r.stdout.trim(), err: r.stderr.trim() };
   };
@@ -56,16 +56,16 @@ test('project cards: set replaces the whole card but keeps createdAt; validation
   assert.deepEqual(store.projects().map(c => c.name), ['tk-trends', 'rereel']);
 });
 
-test('project cards: an existing pal.db gets the table on open, and reopening keeps the rows', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-project-old-')); t.after(() => rmSync(home, { recursive: true, force: true }));
-  const old = new Store(join(home, 'pal.db'));
+test('project cards: an existing heya.db gets the table on open, and reopening keeps the rows', t => {
+  const home = mkdtempSync(join(tmpdir(), 'heya-project-old-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const old = new Store(join(home, 'heya.db'));
   old.db.exec('DROP TABLE project_cards');
   old.close();
-  const reopened = new Store(join(home, 'pal.db'));
+  const reopened = new Store(join(home, 'heya.db'));
   try {
     reopened.setProject('~/a', 'a', '甲', '', 1);
   } finally { reopened.close(); }
-  const again = new Store(join(home, 'pal.db'));
+  const again = new Store(join(home, 'heya.db'));
   try { assert.equal(again.projects().length, 1); } finally { again.close(); }
 });
 
@@ -79,7 +79,7 @@ test('project digest: none means no section; at most 30 lines, newest first, fir
   assert.equal(lines.length, 2 + 30 + 1);
   assert.equal(lines[2], `- p31（~/p31）：${'长'.repeat(80)}…`);
   assert.equal(lines[31], '- p2（~/p2）：项目 2');
-  assert.equal(lines.at(-1), '另有 1 个，用 `pal project list` 看。');
+  assert.equal(lines.at(-1), '另有 1 个，用 `heya project list` 看。');
 });
 
 test('context: only the private main session gets the project list', t => {
@@ -101,7 +101,7 @@ test('project CLI: positional set with ~ folding, list, show, search, rm, redact
   assert.match(r.out, /^## -rereel\n路径：~\/code\/rereel\n说明：-模板采集\n资源：数据库口令 \*\*\*\n更新：\d{4}-\d{2}-\d{2}$/);
   assert.equal(run('list').out, '- -rereel（~/code/rereel）：-模板采集');
   assert.match(run('show', '-REREEL').out, /^## -rereel/);
-  assert.equal(run('show', 'nope').out, '没有这个项目，用 pal project search <关键词> 找');
+  assert.equal(run('show', 'nope').out, '没有这个项目，用 heya project search <关键词> 找');
   assert.match(run('search', '模板', '采集').out, /路径：~\/code\/rereel/);
   assert.equal(run('search', '天气').out, '没有找到');
   r = run('set', '~/x', '', 's', '');
@@ -113,7 +113,7 @@ test('project CLI: positional set with ~ folding, list, show, search, rm, redact
   assert.equal(r.err, 'Project not found');
   assert.equal(run('list').out, '没有项目档案');
   assert.equal(run('set', '~/x', 'n', 's').code, 1, 'usage');
-  assert.match(run('show').err, /^Usage: pal /);
+  assert.match(run('show').err, /^Usage: heya /);
 });
 
 test('project CLI: 更新 is the date in config.timezone, so a card written in the small hours is not shown a day early', t => {

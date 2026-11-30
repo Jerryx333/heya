@@ -3,7 +3,7 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 // taskPinner and taskLaterer are the API's PinTask and LaterTask, apart from

@@ -5,9 +5,9 @@ import (
 	"math"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -17,8 +17,8 @@ func agentBadge(c *ui.Context, text string, ink, ground ui.Color) {
 }
 
 // Merge only direct, server-resolved aliases whose target is present.
-func agentVisibleModels(models []palapi.AgentModel) []palapi.AgentModel {
-	var out []palapi.AgentModel
+func agentVisibleModels(models []heyaapi.AgentModel) []heyaapi.AgentModel {
+	var out []heyaapi.AgentModel
 	for _, model := range models {
 		resolved := false
 		if model.AliasOf != "" {
@@ -36,7 +36,7 @@ func agentVisibleModels(models []palapi.AgentModel) []palapi.AgentModel {
 	return out
 }
 
-func (a *App) agentQuota(c *ui.Context, quota palapi.QuotaWindow, readAt int64) {
+func (a *App) agentQuota(c *ui.Context, quota heyaapi.QuotaWindow, readAt int64) {
 	p := kit.Colors(c.Theme().Dark)
 	used, reset := a.quotaText(quota)
 	if quota.ResetsAt != nil && time.UnixMilli(*quota.ResetsAt).After(a.now()) {
@@ -68,7 +68,7 @@ func (a *App) agentQuota(c *ui.Context, quota palapi.QuotaWindow, readAt int64) 
 }
 
 // Only aliases hidden under this row share its switch, usage and seat lookup.
-func agentRowModelID(models []palapi.AgentModel, id string) string {
+func agentRowModelID(models []heyaapi.AgentModel, id string) string {
 	for _, model := range models {
 		if model.ID == id && model.AliasOf != "" {
 			for _, target := range models {
@@ -81,7 +81,7 @@ func agentRowModelID(models []palapi.AgentModel, id string) string {
 	return id
 }
 
-func agentRowPauses(account palapi.AgentAccount, model palapi.AgentModel, base palapi.AgentPick, on bool) []palapi.AgentPause {
+func agentRowPauses(account heyaapi.AgentAccount, model heyaapi.AgentModel, base heyaapi.AgentPick, on bool) []heyaapi.AgentPause {
 	pauses := agentModelPauses(model, base, on)
 	for _, alias := range account.Models {
 		if alias.ID != model.ID && agentRowModelID(account.Models, alias.ID) == model.ID {

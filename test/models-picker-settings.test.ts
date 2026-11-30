@@ -39,12 +39,12 @@ const agents: Catalog = {
 } as Catalog;
 
 function home(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-picker-settings-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-picker-settings-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [], tokensPerSecond: 0 },
     discord: { transport: 'file', ownerUserId: 'owner', inbox: join(dir, 'in'), outbox: join(dir, 'out'), failSends: 0 },
     outbox: { retryBaseMs: 1000 }, agents }));
-  const store = new Store(join(dir, 'pal.db'));
+  const store = new Store(join(dir, 'heya.db'));
   t.after(() => store.close());
   return { dir, store };
 }
@@ -142,7 +142,7 @@ test('contextWindow：Codex 自己的模型表说了才给，别的给 null，�
   const { dir, store } = home(t);
   assert.equal(table(store, dir).models.find(m => m.choice === 'openai/gpt-6-astra')!.contextWindow, null);
   // A fake Codex directory, never the owner's: its models_cache.json as Codex writes it.
-  const codex = mkdtempSync(join(tmpdir(), 'pal-codex-'));
+  const codex = mkdtempSync(join(tmpdir(), 'heya-codex-'));
   t.after(() => { useCodexContextSource(undefined); rmSync(codex, { recursive: true, force: true }); });
   writeFileSync(join(codex, 'models_cache.json'), JSON.stringify({ models: [{ slug: 'gpt-6-astra', context_window: 272000 }, { slug: 'gpt-6.1-sol', context_window: 'big' }] }));
   const seen: string[] = [];
@@ -182,7 +182,7 @@ test('同一模型第一条账号读不到上下文大小，后面的账号说�
 
 test('contextWindow：每个 Codex 登录读自己 CODEX_HOME 里的表', t => {
   const { dir, store } = home(t);
-  const one = mkdtempSync(join(tmpdir(), 'pal-codex-one-')), two = mkdtempSync(join(tmpdir(), 'pal-codex-two-'));
+  const one = mkdtempSync(join(tmpdir(), 'heya-codex-one-')), two = mkdtempSync(join(tmpdir(), 'heya-codex-two-'));
   t.after(() => { useCodexContextSource(undefined); rmSync(one, { recursive: true, force: true }); rmSync(two, { recursive: true, force: true }); });
   writeFileSync(join(one, 'models_cache.json'), JSON.stringify({ models: [{ slug: 'gpt-6-astra', context_window: 111000 }] }));
   writeFileSync(join(two, 'models_cache.json'), JSON.stringify({ models: [{ slug: 'gpt-6.1-sol', context_window: 222000 }] }));

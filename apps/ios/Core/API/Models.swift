@@ -8,7 +8,7 @@ struct ChatEvent: Identifiable, Equatable, Decodable {
     enum Kind: Equatable {
         /// A message into the main session: the owner's (Discord or App) or a scheduled job.
         case incoming
-        /// A message pal wrote to its outbox: reply, notice, approval, question, image.
+        /// A message heya wrote to its outbox: reply, notice, approval, question, image.
         case outgoing
         /// The agent started a new session.
         case session
@@ -79,7 +79,7 @@ struct ChatEvent: Identifiable, Equatable, Decodable {
     /// `out` only, reserved for phase 2 (which request this answers); phase 1 servers do not send it.
     let replyTo: String?
     /// `in` only: the message was taken as a command (`"command"`) or as an answer typed in Discord
-    /// (`"approval"`, `"question"`) instead of going to pal.
+    /// (`"approval"`, `"question"`) instead of going to heya.
     let handled: String?
     /// `session` only: why the session was replaced (`new`, `context`, `idle`).
     let reason: String?
@@ -91,7 +91,7 @@ struct ChatEvent: Identifiable, Equatable, Decodable {
     let decision: Decision?
     /// `in` only, if the server echoes it: the card a late answer was sent for.
     let quote: MessageQuote?
-    /// Images: the owner's (`in`) or pal's (`out`, type `image`), fetched by ID.
+    /// Images: the owner's (`in`) or heya's (`out`, type `image`), fetched by ID.
     let attachments: [EventAttachment]
     /// `out` with type `reply`: the tasks whose reports it answers. The chat shows one line, the tasks the whole reply.
     let tasks: [Int]
@@ -210,7 +210,7 @@ struct TaskSentence: Decodable {
     }
 }
 
-/// An image on an event: `{ id, mime, size }`, plus `name` on pal's.
+/// An image on an event: `{ id, mime, size }`, plus `name` on heya's.
 struct EventAttachment: Equatable, Decodable {
     let id: String
     let mime: String?
@@ -336,7 +336,7 @@ struct MeResponse: Equatable, Decodable {
     let name: String
     let fingerprint: String
     let status: String
-    /// `host:port` of the computers that say where the phone is (NetworkHint); absent from an older pal.
+    /// `host:port` of the computers that say where the phone is (NetworkHint); absent from an older heya.
     var probes: [String]? = nil
 }
 

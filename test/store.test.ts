@@ -8,8 +8,8 @@ import { Store, counts, readPragmas } from '../src/store/index.ts';
 const reply = { to: '111', content: 'reply', replyTo: 'm1', chunk: 0, chunks: 1 };
 
 test('store: outbox transitions, retry timing and idempotent writes survive reopen', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-'));
-  let store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-'));
+  let store = new Store(join(home, 'heya.db'));
   try {
     assert.deepEqual(readPragmas(store.db), { synchronous: 'FULL', journalMode: 'wal' });
     store.enqueue('assistant:1', reply);
@@ -26,7 +26,7 @@ test('store: outbox transitions, retry timing and idempotent writes survive reop
     store.enqueue('assistant:3', { ...reply, to: '222', replyTo: 'm3' });
     store.update(store.due(100)[0].id, 'failed', 8);
     store.close();
-    store = new Store(join(home, 'pal.db'));
+    store = new Store(join(home, 'heya.db'));
     store.enqueue('assistant:1', reply);
     assert.deepEqual(counts(store.db), { pending: 0, sent: 1, unknown: 1, failed: 1 });
     assert.deepEqual(store.due(1000), []);
@@ -35,15 +35,15 @@ test('store: outbox transitions, retry timing and idempotent writes survive reop
 });
 
 test('store: accepted request IDs persist independently of inbox offsets', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-'));
-  let store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-'));
+  let store = new Store(join(home, 'heya.db'));
   try {
     assert.equal(store.hasRequest('discord:m1'), false);
     store.recordRequest('discord:m1');
     store.recordRequest('discord:m1');
     store.setOffset('inbox', 42);
     store.close();
-    store = new Store(join(home, 'pal.db'));
+    store = new Store(join(home, 'heya.db'));
     assert.equal(store.hasRequest('discord:m1'), true);
     assert.equal(store.hasRequest('discord:m2'), false);
     assert.equal(store.offset('inbox'), 42);
@@ -52,8 +52,8 @@ test('store: accepted request IDs persist independently of inbox offsets', () =>
 });
 
 test('G6 database insertion failure rolls back all chunks and retry preserves original content', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const content = 'original'.repeat(600);
   store.db.exec("CREATE TRIGGER reject_chunk BEFORE INSERT ON outbox WHEN NEW.chunk=1 BEGIN SELECT RAISE(ABORT, 'temporary storage failure'); END");
@@ -68,8 +68,8 @@ test('G6 database insertion failure rolls back all chunks and retry preserves or
 });
 
 test('G6 content failure retains sanitized original and sends a separate durable notification once', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const { deliver } = await import('../src/outbox/index.ts');
   const { rememberSecret } = await import('../src/security/redact.ts');
@@ -87,7 +87,7 @@ test('G6 content failure retains sanitized original and sends a separate durable
   assert.equal(rows[0].content, 'x'.repeat(2100) + '***');
   assert.match(rows[0].lastError!, /invalid content/);
   assert.equal(rows[1].status, 'pending');
-  const reopened = new Store(join(home, 'pal.db'));
+  const reopened = new Store(join(home, 'heya.db'));
   const sent: string[] = [];
   try {
     const channel = { async send(msg: typeof reply) { sent.push(msg.content); }, async receive() {}, stop() {} };
@@ -99,8 +99,8 @@ test('G6 content failure retains sanitized original and sends a separate durable
 });
 
 test('store: default statements reuse SQL, bound dynamic variants, and clear before close', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-cache-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-cache-'));
+  const store = new Store(join(home, 'heya.db'));
   // Inspect the internal cache without exposing statements as a Store API.
   const cache = store as unknown as {
     prepare(sql: string): import('node:sqlite').StatementSync;
@@ -127,13 +127,13 @@ test('store: default statements reuse SQL, bound dynamic variants, and clear bef
   assert.throws(() => store.offset('inbox'), /closed|not open/i);
   assert.throws(() => statement.get('inbox'), /finalized|closed|not open/i);
   assert.equal(cache.statements.size, 0);
-  const reopened = new Store(join(home, 'pal.db'));
+  const reopened = new Store(join(home, 'heya.db'));
   try { assert.equal(reopened.offset('inbox'), 42); } finally { reopened.close(); }
 });
 
 test('store: cached streaming statements reset after early return and nested task lookup', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-iterate-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-iterate-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const task = store.createAgentTask({ title: 'task', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => 'start', 1);
   store.enqueueAgentRequest({ requestId: 'report', logical: 'main', destination: 'app', replyTo: `task:${task.id}`, content: 'done', provenance: { kind: 'task', task: task.id, event: 'report' } }, 2);
@@ -144,8 +144,8 @@ test('store: cached streaming statements reset after early return and nested tas
 });
 
 test('store: an older database gains the agent_requests indexes the 500ms task push reads through', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-index-'));
-  const path = join(home, 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-index-'));
+  const path = join(home, 'heya.db');
   try {
     let store = new Store(path);
     store.db.exec('DROP INDEX agent_requests_reply; DROP INDEX agent_requests_status');
@@ -160,8 +160,8 @@ test('store: an older database gains the agent_requests indexes the 500ms task p
 });
 
 test('store: due outbox rows and edits are found through their pending-only indexes, not by walking every sent row', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-due-'));
-  const path = join(home, 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-due-'));
+  const path = join(home, 'heya.db');
   try {
     let store = new Store(path);
     store.db.exec('DROP INDEX outbox_due; DROP INDEX outbox_edits_due');
@@ -181,8 +181,8 @@ test('store: due outbox rows and edits are found through their pending-only inde
 });
 
 test('store: the change token moves with this connection\'s writes and another connection\'s commits only', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-store-token-'));
-  const path = join(home, 'pal.db');
+  const home = mkdtempSync(join(tmpdir(), 'heya-store-token-'));
+  const path = join(home, 'heya.db');
   const store = new Store(path), other = new Store(path);
   try {
     const first = store.changeToken();

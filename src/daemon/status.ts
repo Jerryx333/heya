@@ -12,7 +12,7 @@ export function status(home: string) {
   const running = lockHeld(join(home, 'daemon.lock'));
   let pid: number | null = null, startedAt: string | null = null, engine: string | null = null, commit: string | null = null;
   let deployBoot: DeployBoot | null = null;
-  let storage: unknown = { stateDb: null, palDb: null };
+  let storage: unknown = { stateDb: null, heyaDb: null };
   let outbox = { pending: 0, sent: 0, unknown: 0, failed: 0 };
   let lastError: unknown = null;
   let discord: unknown = null;
@@ -21,11 +21,11 @@ export function status(home: string) {
   let restart: { waiting: number; dueAt: string | null } = { waiting: 0, dueAt: null };
   const dates = backupDates(home);
   const backup = { last: dates.length ? join(home, 'backups', dates.at(-1)!) : null, at: '04:00' };
-  if (existsSync(join(home, 'pal.db'))) {
+  if (existsSync(join(home, 'heya.db'))) {
     // Normal read-only WAL opens can create sidecars. Existing WAL + SHM must
     // still be read (e.g. after SIGKILL or while a management Store is open).
     // Otherwise immutable avoids creating them for an idle database.
-    const path = join(home, 'pal.db');
+    const path = join(home, 'heya.db');
     const hasWal = existsSync(path + '-wal') && existsSync(path + '-shm');
     const db = new DatabaseSync(running || hasWal ? path : `${pathToFileURL(path).href}?immutable=1`, { readOnly: true });
     try {

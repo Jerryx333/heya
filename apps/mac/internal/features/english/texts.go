@@ -3,7 +3,7 @@ package english
 import (
 	"fmt"
 	"github.com/egoist/mygo/i18n"
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 type texts struct {

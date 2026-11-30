@@ -22,7 +22,7 @@ test('all discard rules and recursive slimming, redaction, original image bytes'
   }
 });
 test('streaming zstd level 19 roundtrip and byte count', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-review-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-review-'));
   try {
     const src = join(dir, 'input'), dst = join(dir, 'output');
     const lines = ['{"f":"fake","o":{"text":"你好😀"}}', '', '{"n":2}'];

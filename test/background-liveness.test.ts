@@ -120,7 +120,7 @@ import { outputMtimes } from '../src/agent/background-liveness.ts';
 import type { AgentSession } from '../src/store/index.ts';
 
 test('background output discovery uses arbitrary work directory and cached path, missing means no signal', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pal-output-'));
+  const root = await mkdtemp(join(tmpdir(), 'heya-output-'));
   try {
     const tasks = join(root, '-arbitrary-work-dir', 'session-1', 'tasks');
     await mkdir(tasks, { recursive: true });

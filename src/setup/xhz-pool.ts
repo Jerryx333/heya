@@ -14,7 +14,7 @@ export { POOL_BASE, POOL_MAKER, POOL_SMALL_MODEL, poolBaseOk, poolCommandOk, isP
 // 这种账号在 Heya 上的叫法。
 export const POOL_LABEL = '小浣熊账号池';
 
-// 账号池的钥匙：它自己写在 0600 文件里，pal 只记「用 /bin/cat 读这个文件」这条命令。
+// 账号池的钥匙：它自己写在 0600 文件里，heya 只记「用 /bin/cat 读这个文件」这条命令。
 export function poolKeyPath(dshHome = process.env.HEYA_DSH_HOME?.trim() || join(homedir(), '.config/heya/xhz-pool')): string {
   return join(resolve(dshHome), 'cpa', 'client-key');
 }

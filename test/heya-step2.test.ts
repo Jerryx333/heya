@@ -18,10 +18,10 @@ import { columnOf } from '../src/channels/app/task-family-view.ts';
 // Heya step 2: what Running counts, 「问你：」, the plan, and schedules after a task.
 const ZONE = 'Asia/Jakarta', NOW = Date.parse('2026-11-08T06:00:00Z');
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-step2-'));
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  t.after(() => { store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; rmSync(home, { recursive: true, force: true }); });
+  const home = mkdtempSync(join(tmpdir(), 'heya-step2-'));
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  t.after(() => { store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; rmSync(home, { recursive: true, force: true }); });
   const task = (title = '任务') => store.createAgentTask({ title, cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, id => taskPrompt(id, '说明'), NOW);
   let serial = 0;
   const report = (id: number, body: string, at: number, event: 'report' | 'error' = 'report') => {
@@ -47,7 +47,7 @@ test('问你 : a line opening with 「问你：」 asks the owner, Markdown arou
   // A mention mid-sentence is not an ask, and an empty one asks nothing.
   for (const words of ['我想问你：用哪个？', '我猜是之前那条「问你」下面的按钮没消失。', '问你：'])
     assert.equal(asksQuestion(words), false, words);
-  assert.match(taskRules('report', 'pal')!, /首行「问你：」，一次只问一件/);
+  assert.match(taskRules('report', 'heya')!, /首行「问你：」，一次只问一件/);
   const f = fixture(t), task = f.task();
   f.report(task.id, '问你：登录用主邮箱还是备用邮箱？\n\n念：用哪个邮箱？', NOW + 1000);
   assert.ok(reportAsksOwner(task.id, f.store.agentRequest(f.store.latestAppTaskReport(task.id)!)!.content));
@@ -126,7 +126,7 @@ test('after : 「--after <N>」 takes an open task only, reads 「任务 #N 做�
   assert.equal(afterDone(f.store, first.id, NOW, NOW + 6000), undefined);
   f.store.sendAgentTask(first.id, '用 A', NOW + 6500);
   f.report(first.id, '做好了。', NOW + 7000);
-  const session = f.store.createAgentSession({ logical: `task:${first.id}`, kind: 'claude', agentName: 'pal-task-first', cwd: f.home, tokenHash: 'c'.repeat(64) }, NOW);
+  const session = f.store.createAgentSession({ logical: `task:${first.id}`, kind: 'claude', agentName: 'heya-task-first', cwd: f.home, tokenHash: 'c'.repeat(64) }, NOW);
   f.store.setAgentBackground(session.id, JSON.stringify([{ id: 'b1', kind: 'command', label: '跑基准', startedAt: NOW + 6000 }]));
   assert.equal(afterDone(f.store, first.id, NOW, NOW + 8000), undefined, 'left something running');
   f.store.setAgentBackground(session.id, '[]');
@@ -154,14 +154,14 @@ test('after : a task closed counts as done; the schedule goes to the main sessio
   assert.match(run.content, /「先做的」已关闭。/);
 });
 
-test('plan : `pal task plan` reaches the daemon from the task\'s own session only, and says how far it is', async t => {
+test('plan : `heya task plan` reaches the daemon from the task\'s own session only, and says how far it is', async t => {
   const f = fixture(t), task = f.task();
   const { AgentHookServer } = await import('../src/agent/hook-server.ts');
   const { buildGuard } = await import('../src/agent/guard.ts');
   const { generateAgentToken, hashAgentToken } = await import('../src/agent/token.ts');
   const token = (logical: string) => {
     const value = generateAgentToken();
-    const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: `pal-${logical.replace(':', '-')}`, cwd: f.home, tokenHash: hashAgentToken(value) }, NOW);
+    const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: `heya-${logical.replace(':', '-')}`, cwd: f.home, tokenHash: hashAgentToken(value) }, NOW);
     f.store.setAgentSessionStatus(row.id, 'active', NOW);
     return value;
   };

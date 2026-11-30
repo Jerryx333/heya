@@ -17,7 +17,7 @@ import { auditWindowsState, windowsStateSddl } from '../src/platform/windows-sta
 import { cmdAttachCommand, windowsCommands } from '../src/platform/windows.ts';
 
 function home(t: TestContext): string {
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'pal-win-phase3-')));
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'heya-win-phase3-')));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   return directory;
 }
@@ -104,19 +104,19 @@ test('Windows installation persists a 128-bit suffix and overrides inherited hc 
   const files = { protect() {}, write: posixPrivateFiles.write };
   const sid = 'S-1-5-21-1234';
   const env = { USERNAME: 'Name', APPDATA: other, HC_SOCKET: 'inherited', HC_SESSION: 'wrong' };
-  assert.equal(windowsHcEndpoint('pal', other, state, env).address, String.raw`\\.\pipe\herdr-core-Name-pal.sock`);
+  assert.equal(windowsHcEndpoint('heya', other, state, env).address, String.raw`\\.\pipe\herdr-core-Name-heya.sock`);
   const record = initWindowsInstall(state, false, files, sid);
   assert.match(record.pipeSuffix, /^[a-f0-9]{32}$/);
-  assert.deepEqual(record, { version: 1, sid, palHome: state, hcSession: 'pal-' + record.pipeSuffix.slice(0, 12), pipeSuffix: record.pipeSuffix });
+  assert.deepEqual(record, { version: 1, sid, heyaHome: state, hcSession: 'heya-' + record.pipeSuffix.slice(0, 12), pipeSuffix: record.pipeSuffix });
   assert.deepEqual(initWindowsInstall(state, false, files, sid), record);
   assert.notEqual(initWindowsInstall(other, false, files, sid).pipeSuffix, record.pipeSuffix);
   const address = String.raw`\\.\pipe\herdr-core-h${record.pipeSuffix}-${record.hcSession}.sock`;
-  assert.equal(windowsHcEndpoint('pal', other, state, env).address, address);
-  assert.ok(cmdAttachCommand(record.hcSession, 'C:\\hc.exe', 'pal-main', address).startsWith(`set "HC_SOCKET=${address}"& set HC_SESSION=${record.hcSession}&`));
+  assert.equal(windowsHcEndpoint('heya', other, state, env).address, address);
+  assert.ok(cmdAttachCommand(record.hcSession, 'C:\\hc.exe', 'heya-main', address).startsWith(`set "HC_SOCKET=${address}"& set HC_SESSION=${record.hcSession}&`));
   assert.throws(() => initWindowsInstall(state, false, files, 'S-1-5-99'), /SID/);
-  assert.throws(() => windowsHcEndpoint('pal', other, state, env, () => 'S-1-5-99'), /SID/);
+  assert.throws(() => windowsHcEndpoint('heya', other, state, env, () => 'S-1-5-99'), /SID/);
   assert.equal(windowsHcEndpoint('other', other, state, env).address, address);
-  files.write(join(state, 'runtime', 'windows-install.json'), JSON.stringify({ ...record, palHome: state.toUpperCase() }));
+  files.write(join(state, 'runtime', 'windows-install.json'), JSON.stringify({ ...record, heyaHome: state.toUpperCase() }));
   assert.equal(windowsInstallEndpoint(state)?.address, address);
 });
 
@@ -126,11 +126,11 @@ test('Windows install migrates only the legacy default session and preserves the
   const sid = 'S-1-5-21-1234';
   const install = initWindowsInstall(state, false, files, sid);
   const file = join(state, 'runtime', 'windows-install.json');
-  const legacy = { ...install, hcSession: 'pal' };
+  const legacy = { ...install, hcSession: 'heya' };
   files.write(file, JSON.stringify(legacy));
   assert.deepEqual(initWindowsInstall(state, false, files, sid), legacy);
   const before = windowsInstallEndpoint(state)!;
-  assert.equal(before.session, 'pal');
+  assert.equal(before.session, 'heya');
   assert.deepEqual(initWindowsInstall(state, true, files, sid), install);
   const after = windowsInstallEndpoint(state)!;
   assert.equal(after.session, install.hcSession);
@@ -157,9 +157,9 @@ test('Windows install records the hc image for existing installations without ch
 test('Windows hc server start and terminal.run share the environment whitelist and override routing', async t => {
   const secret = randomBytes(18).toString('hex');
   const environment = { Path: 'C:\\bin', COMMONPROGRAMFILES: 'C:\\common', 'ProgramFiles(x86)': 'C:\\programs',
-    SystemRoot: 'C:\\Windows', LC_CTYPE: 'zh_CN.UTF-8', HC_SOCKET: 'wrong', HC_SESSION: 'wrong', PAL_HC_TEST_SECRET: secret };
-  process.env.PAL_HC_TEST_SECRET = secret;
-  t.after(() => { delete process.env.PAL_HC_TEST_SECRET; });
+    SystemRoot: 'C:\\Windows', LC_CTYPE: 'zh_CN.UTF-8', HC_SOCKET: 'wrong', HC_SESSION: 'wrong', HEYA_HC_TEST_SECRET: secret };
+  process.env.HEYA_HC_TEST_SECRET = secret;
+  t.after(() => { delete process.env.HEYA_HC_TEST_SECRET; });
   const address = String.raw`\\.\pipe\herdr-core-test.sock`;
   const launch = windowsHcStart('C:\\hc.exe', address, 'other', environment);
   assert.deepEqual(launch.env, { PATH: 'C:\\bin', COMMONPROGRAMFILES: 'C:\\common', 'PROGRAMFILES(X86)': 'C:\\programs',
@@ -167,21 +167,21 @@ test('Windows hc server start and terminal.run share the environment whitelist a
   let terminal: Record<string, unknown> | undefined;
   const hc = new Hc({ socketPath: address, session: 'other', windows: true, commands: windowsCommands }, async (method, params) => {
     if (method === 'terminal.run') terminal = params;
-    return { result: method === 'terminal.get' ? { name: 'pal-test', state: 'live', status: { state: 'idle', app: 'codex' } } : {} };
+    return { result: method === 'terminal.get' ? { name: 'heya-test', state: 'live', status: { state: 'idle', app: 'codex' } } : {} };
   });
-  await hc.createWorkspace({ label: 'pal-test', cwd: 'C:\\', env: { PAL_AGENT_TOKEN: 'session-token', HC_SOCKET: 'wrong' } });
-  await hc.startCodex({ name: 'pal-test', paneId: 'pal-test', config: [] });
+  await hc.createWorkspace({ label: 'heya-test', cwd: 'C:\\', env: { HEYA_AGENT_TOKEN: 'session-token', HC_SOCKET: 'wrong' } });
+  await hc.startCodex({ name: 'heya-test', paneId: 'heya-test', config: [] });
   const env = terminal!.env as Record<string, string>;
   assert.equal(env.HC_SOCKET, address);
   assert.equal(env.HC_SESSION, 'other');
-  assert.equal(env.PAL_AGENT_TOKEN, 'session-token');
+  assert.equal(env.HEYA_AGENT_TOKEN, 'session-token');
   assert.ok(!JSON.stringify(env).includes(secret));
 });
 
 test('Windows ACL audit checks individual files, repairs and rechecks, and reports only paths', t => {
   const state = home(t);
   const fileNames = ['provider-keys/key-test.secret', 'init-api-key-123456abcdef', 'free/bridge-key', 'agent/hook-endpoint.json',
-    'pal.db', 'pal.db-wal', 'pal.db-shm', 'state.db', 'runtime/windows-install.json', 'accounts/example/codex/auth.json'];
+    'heya.db', 'heya.db-wal', 'heya.db-shm', 'state.db', 'runtime/windows-install.json', 'accounts/example/codex/auth.json'];
   for (const directory of ['provider-keys', 'free', 'agent', 'runtime']) mkdirSync(join(state, directory));
   mkdirSync(join(state, 'accounts/example/codex'), { recursive: true });
   const secret = randomBytes(18).toString('hex');
@@ -225,11 +225,11 @@ test('Windows hc environment admits system and TLS variables while daemon inheri
     WINDIR: 'windows', SystemDrive: 'C:', PROCESSOR_ARCHITECTURE: 'AMD64', NUMBER_OF_PROCESSORS: '4',
     OS: 'Windows_NT', PSModulePath: 'modules', PUBLIC: 'public', ALLUSERSPROFILE: 'all',
     http_proxy: 'http://proxy', https_proxy: 'https://proxy', no_proxy: 'localhost', NODE_EXTRA_CA_CERTS: 'extra.pem',
-    SSL_CERT_FILE: 'cert.pem', CODEX_HOME: 'codex', APP_SETTING: 'custom', hc_socket: 'wrong', Pal_Agent_Token: 'redacted',
+    SSL_CERT_FILE: 'cert.pem', CODEX_HOME: 'codex', APP_SETTING: 'custom', hc_socket: 'wrong', Heya_Agent_Token: 'redacted',
   };
-  const { APP_SETTING, hc_socket, Pal_Agent_Token, ...allowed } = env;
+  const { APP_SETTING, hc_socket, Heya_Agent_Token, ...allowed } = env;
   assert.deepEqual(windowsHcEnv(env, {}), Object.fromEntries(Object.entries(allowed).map(([key, value]) => [key.toUpperCase(), value])));
-  assert.deepEqual(windowsDaemonEnv(env, 'state'), { ...allowed, APP_SETTING, PAL_HOME: 'state' });
+  assert.deepEqual(windowsDaemonEnv(env, 'state'), { ...allowed, APP_SETTING, HEYA_HOME: 'state' });
 });
 
 test('Windows ACL repair constructs a complete protected descriptor with file-specific inheritance', () => {

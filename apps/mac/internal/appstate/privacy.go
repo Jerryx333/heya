@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// Privacy is what macOS grants one of pal's long-running processes, as that
-// process last recorded it in ~/.pal/privacy (pal's src/setup/privacy.ts):
+// Privacy is what macOS grants one of heya's long-running processes, as that
+// process last recorded it in ~/.heya/privacy (heya's src/setup/privacy.ts):
 // task sessions run under herdr-core, the daemon under node. An app cannot read
 // another's permissions, so Heya only shows the records. Status is granted,
 // denied or unknown.
@@ -24,23 +24,23 @@ type Privacy struct {
 	Permissions map[string]string `json:"permissions"`
 }
 
-// privacyPlaces is where the pal daemons on this Mac keep their records, and
+// privacyPlaces is where the heya daemons on this Mac keep their records, and
 // whether one is set up here at all. The owner's main Mac runs
-// ai.pal.daemon on ~/.pal; a second Mac runs ai.pal.peer-daemon on its own
-// PAL_HOME (~/.pal-peer), and reading only ~/.pal showed it
+// ai.heya.daemon on ~/.heya; a second Mac runs ai.heya.peer-daemon on its own
+// HEYA_HOME (~/.heya-peer), and reading only ~/.heya showed it
 // 「还没读到」 while it did run tasks, with permissions missing. So the homes
-// come from the LaunchAgents that start a daemon. Without one, ~/.pal is still
+// come from the LaunchAgents that start a daemon. Without one, ~/.heya is still
 // read (a daemon started by hand), and the page says no tasks run here when
 // that has no records either.
 func privacyPlaces(deps Deps) (dirs []string, daemon bool) {
 	fallback := deps.PrivacyDir
 	if fallback == "" {
-		home := os.Getenv("PAL_HOME")
+		home := os.Getenv("HEYA_HOME")
 		if home != "" {
 			return []string{filepath.Join(home, "privacy")}, true
 		}
 		if user, err := os.UserHomeDir(); err == nil {
-			home = filepath.Join(user, ".pal")
+			home = filepath.Join(user, ".heya")
 		}
 		fallback = filepath.Join(home, "privacy")
 	} else if deps.LaunchAgents == "" {
@@ -54,13 +54,13 @@ func privacyPlaces(deps Deps) (dirs []string, daemon bool) {
 		}
 		agents = filepath.Join(user, "Library", "LaunchAgents")
 	}
-	for _, name := range []string{"ai.pal.daemon.plist", "ai.pal.peer-daemon.plist"} {
+	for _, name := range []string{"ai.heya.daemon.plist", "ai.heya.peer-daemon.plist"} {
 		data, err := os.ReadFile(filepath.Join(agents, name))
 		if err != nil {
 			continue
 		}
 		dir := fallback
-		if home := plistPalHome(data); filepath.IsAbs(home) {
+		if home := plistHeyaHome(data); filepath.IsAbs(home) {
 			dir = filepath.Join(home, "privacy")
 		}
 		if !slices.Contains(dirs, dir) {
@@ -73,10 +73,10 @@ func privacyPlaces(deps Deps) (dirs []string, daemon bool) {
 	return dirs, true
 }
 
-// plistPalHome reads EnvironmentVariables' PAL_HOME out of a LaunchAgent's
-// XML plist (what pal writes): the string after that key, in that dict only.
+// plistHeyaHome reads EnvironmentVariables' HEYA_HOME out of a LaunchAgent's
+// XML plist (what heya writes): the string after that key, in that dict only.
 // "" when it sets none.
-func plistPalHome(data []byte) string {
+func plistHeyaHome(data []byte) string {
 	d := xml.NewDecoder(bytes.NewReader(data))
 	var text strings.Builder
 	last := ""         // the key just read
@@ -103,7 +103,7 @@ func plistPalHome(data []byte) string {
 			case "key":
 				last = text.String()
 			case "string":
-				if env > 0 && depth == env+1 && last == "PAL_HOME" {
+				if env > 0 && depth == env+1 && last == "HEYA_HOME" {
 					return text.String()
 				}
 				last = ""
@@ -168,12 +168,12 @@ func (s *State) RefreshPrivacy() {
 	s.changed()
 }
 
-// CheckPrivacy asks each pal daemon here to check its permissions once more (it watches
-// for this file, pal's PRIVACY_REQUEST) and reads the records as the answer comes:
+// CheckPrivacy asks each heya daemon here to check its permissions once more (it watches
+// for this file, heya's PRIVACY_REQUEST) and reads the records as the answer comes:
 // at once, then twice more over the next few seconds. Only when Permissions opens
 //; nothing runs on a timer.
 func (s *State) CheckPrivacy(ctx context.Context) {
-	// A Mac without a daemon gets no ~/.pal made for it; a directory already
+	// A Mac without a daemon gets no ~/.heya made for it; a directory already
 	// there is a daemon's (one started by hand), and it is asked too.
 	dirs, daemon := privacyPlaces(s.deps)
 	for _, dir := range dirs {

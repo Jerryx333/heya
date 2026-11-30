@@ -102,12 +102,12 @@ export function changes(root: string, baseTree: string, tree: string, objectsDir
   } catch (error) { return failure(error); }
 }
 
-const safePath = (path: string) => Array.from(redact(redact(path).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')).replace(/\[pal/g, '［pal')).slice(0, 200).join('');
+const safePath = (path: string) => Array.from(redact(redact(path).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')).replace(/\[heya/g, '［heya')).slice(0, 200).join('');
 export function changesText(root: string, files: readonly Change[]): string {
   const name = safePath(basename(root));
-  if (!files.length) return `pal 核对：从任务开始到现在，${name} 里没有文件改动。`;
+  if (!files.length) return `heya 核对：从任务开始到现在，${name} 里没有文件改动。`;
   const added = files.reduce((n, f) => n + f.added, 0), deleted = files.reduce((n, f) => n + f.deleted, 0);
-  const lines = [`pal 核对的改动（${name}，从任务开始到现在；同期别的会话或${callName()}在这个仓库里的改动也会算进来）：${files.length} 个文件，+${added} −${deleted}`];
+  const lines = [`heya 核对的改动（${name}，从任务开始到现在；同期别的会话或${callName()}在这个仓库里的改动也会算进来）：${files.length} 个文件，+${added} −${deleted}`];
   let listed = 0, length = Array.from(lines[0]).length;
   for (const file of [...files].sort((a, b) => b.added + b.deleted - a.added - a.deleted).slice(0, 20)) {
     const line = `- ${safePath(file.path)}${file.oldPath === undefined ? '' : `（由 ${safePath(file.oldPath)} 改名）`}${file.binary ? '（二进制）' : ` +${file.added} −${file.deleted}`}`;
@@ -118,7 +118,7 @@ export function changesText(root: string, files: readonly Change[]): string {
   if (files.length > listed) lines.push(`…还有 ${files.length - listed} 个文件`);
   return lines.join('\n');
 }
-const unchecked = (why: string) => `pal 没能核对这个任务的改动（${why === 'timeout' ? '超时' : '出错'}）。`;
+const unchecked = (why: string) => `heya 没能核对这个任务的改动（${why === 'timeout' ? '超时' : '出错'}）。`;
 const snapshotsDir = (home: string) => join(home, 'agent', 'snapshots');
 export function cleanupSnapshots(store: Store, home: string, now: number): void {
   try {

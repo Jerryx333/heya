@@ -35,5 +35,5 @@ test('admin commands sign their requests, fall over to the next node and say wha
   assert.equal(await adminCommand(identity(), 'invite', ['--help'], fetcher), 1);
   assert.equal(await adminCommand(identity(), 'invite', ['小王', '-h'], fetcher), 1);
   assert.equal(calls.filter(c => c.method === 'POST' && c.url.endsWith('/v1/admin/invites')).length, made, '--help 不该发出邀请码');
-  assert.match(out.at(-1)!, /pal app cloud invite/);
+  assert.match(out.at(-1)!, /heya app cloud invite/);
 });

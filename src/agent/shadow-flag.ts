@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path';
 
 // 派单新流程第一步（docs/design/tasks.md「派单新流程：先只记不拦」）的开关。
-// 开关是一个标记文件，在就是开；`pal shadow on|off` 写它，不用重启。关着时这一层什么都不做。
+// 开关是一个标记文件，在就是开；`heya shadow on|off` 写它，不用重启。关着时这一层什么都不做。
 export const shadowFlag = (home: string): string => join(home, 'agent', 'shadow-on');
 export function shadowOn(home: string): boolean {
   try { return existsSync(shadowFlag(home)); } catch { return false; }

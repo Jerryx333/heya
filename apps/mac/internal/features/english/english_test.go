@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/features"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/features"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 const testCatalog = `{"version":2,"courses":[],"packs":[{"id":"test","title":"Test","count":3,"position":0,"studied":0}],"current":"test"}`
@@ -28,7 +28,7 @@ const batch = `{"version":1,"lang":"en","left":2,"today":{"date":"2026-11-04","t
   {"id":"c","text":"When you get there, call me first.","zh":"到了先给我打电话。","steps":[],
    "halves":[{"text":"When you get there,","zh":"前半句"},{"text":"call me first.","zh":"后半句"}]}]}`
 
-// fake is sample-language-plugin's service as the page reaches it through pal; Run and
+// fake is sample-language-plugin's service as the page reaches it through heya; Run and
 // Update run at once, as if the call came back before the next frame.
 type fake struct {
 	mu     sync.Mutex
@@ -366,7 +366,7 @@ func TestResume(t *testing.T) {
 		case path == "/api/practice?pack=test&from=0&limit=5":
 			return []byte(batch), nil
 		}
-		return nil, &palapi.Error{Status: 404, Code: "not-found"}
+		return nil, &heyaapi.Error{Status: 404, Code: "not-found"}
 	}}
 	m := quiet(f, nil)
 	m.LoadEntry()
@@ -515,7 +515,7 @@ func TestHintAndSettings(t *testing.T) {
 	}
 }
 
-// The voice fetches the audio through pal once, plays it, and a reading
+// The voice fetches the audio through heya once, plays it, and a reading
 // stopped before its audio came never starts.
 func TestVoice(t *testing.T) {
 	gets := 0
@@ -530,7 +530,7 @@ func TestVoice(t *testing.T) {
 		t.Fatal("fetched again")
 	}
 	failing := newVoice(func(context.Context, string) ([]byte, error) {
-		return nil, &palapi.Error{Status: 502, Code: "plugin-down"}
+		return nil, &heyaapi.Error{Status: 502, Code: "plugin-down"}
 	})
 	if failing.Say("Hi", "1", 1) || !failing.Failed() || failing.Reading() {
 		t.Fatal("a failed fetch reads")
@@ -541,7 +541,7 @@ func TestVoice(t *testing.T) {
 // fails say so; the practice goes on.
 func TestFailures(t *testing.T) {
 	down := &fake{answer: func(string, string, []byte) ([]byte, error) {
-		return nil, &palapi.Error{Status: 502, Code: "plugin-down"}
+		return nil, &heyaapi.Error{Status: 502, Code: "plugin-down"}
 	}}
 	m := quiet(down, nil)
 	m.Start(ModeWord)
@@ -569,7 +569,7 @@ func TestFailures(t *testing.T) {
 			return []byte(testCatalog), nil
 		}
 		if method == "POST" {
-			return nil, &palapi.TransportError{Err: context.DeadlineExceeded}
+			return nil, &heyaapi.TransportError{Err: context.DeadlineExceeded}
 		}
 		return []byte(batch), nil
 	}}

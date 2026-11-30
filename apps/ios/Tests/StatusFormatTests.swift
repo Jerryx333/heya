@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// "状态": `GET /api/status` is the router's `statusData()`, laid out like the Discord `/status`; anything else
 /// must still lay out without crashing.

@@ -3,13 +3,13 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"testing"
 )
 
 func TestTaskUnreadFollowsServerReportsAndSuccessfulReads(t *testing.T) {
-	idle := palapi.Task{ID: 7, Status: "idle", LatestReport: "first", Unseen: true}
-	api := &fakeAPI{tasks: []palapi.Task{idle}, task: palapi.TaskDetail{Task: idle}}
+	idle := heyaapi.Task{ID: 7, Status: "idle", LatestReport: "first", Unseen: true}
+	api := &fakeAPI{tasks: []heyaapi.Task{idle}, task: heyaapi.TaskDetail{Task: idle}}
 	s := &State{api: api}
 	ctx := context.Background()
 	s.setTasks(api.tasks)
@@ -41,8 +41,8 @@ func TestTaskUnreadFollowsServerReportsAndSuccessfulReads(t *testing.T) {
 	}
 	// Even when running was never observed (disconnected), the report ID changes.
 	idle.LatestReport = "second"
-	api.tasks = []palapi.Task{idle}
-	api.task = palapi.TaskDetail{Task: idle}
+	api.tasks = []heyaapi.Task{idle}
+	api.task = heyaapi.TaskDetail{Task: idle}
 	reopened.RefreshTasks(ctx)
 	if !reopened.Snapshot().TaskUnread[7] {
 		t.Fatal("new report between idle lists missed")
@@ -61,7 +61,7 @@ func TestTaskUnreadFollowsServerReportsAndSuccessfulReads(t *testing.T) {
 		t.Fatal("new report stayed unread after opening")
 	}
 	// A first idle without a report is never a new completion.
-	reopened.setTasks([]palapi.Task{{ID: 8, Status: "idle"}})
+	reopened.setTasks([]heyaapi.Task{{ID: 8, Status: "idle"}})
 	if len(reopened.Snapshot().TaskUnread) != 0 {
 		t.Fatal("idle without report marked new")
 	}

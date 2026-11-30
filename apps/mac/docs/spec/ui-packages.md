@@ -2,7 +2,7 @@
 
 - `internal/ui/kit` 放主题和生成的设计令牌、图标、动效、菜单、对话框样式、设置卡片等通用界面件。Kit 可依赖 mygo 和 `locales`。
 - `internal/pages/<页>` 放 Heya 内建页面。页面定义自己的窄 `Host`，用页面意图命名操作，例如 `OpenTask`，由外壳实现座位、模型和窗口切换。主包持有 `*Page` 并传入适配器。页面持有私有表单，`View` 接收该页的只读快照，其他窗口接点按需提供，例如 `Segment`、`Modals`、`Left`。需要后台工作时走 `Host.Run`。Host 每个方法注明在哪个线程调用，有回调的也注明在哪个线程执行回调。
-- 页面可用标准库、mygo、`internal/appstate`、`internal/palapi`、Kit 和 `locales`。只有主包外壳可引用页面，页面之间通过外壳协调。功能模块沿用 `internal/features` 原有边界。
+- 页面可用标准库、mygo、`internal/appstate`、`internal/heyaapi`、Kit 和 `locales`。只有主包外壳可引用页面，页面之间通过外壳协调。功能模块沿用 `internal/features` 原有边界。
 - 外壳集成测试留在主包，用已有 `testAPI` 和 `newTestApp`。纯函数、页面内部状态和可用假 Host 驱动的交互放在对应页面包。
 - `internal/pages/boundary_test.go` 查依赖方向。字号守卫扫主包、Kit 和页面。功能地图、提交钩子与设置页登记守卫识别这两层的非测试界面源文件。界面文字与文件行数检查覆盖整个 Mac 源码树。
 

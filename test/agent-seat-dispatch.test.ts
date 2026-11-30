@@ -56,12 +56,12 @@ const noticeTools = { version: 1 as const, capabilities: ['tool-templates-v1'], 
 } };
 function catalogStore(t: TestContext, lanes: CatalogFixtureSpec['lanes'] = { change: { primary: { kind: 'pick' as const, pick: pcCodex }, backups: [pcQoder] },
   check: { primary: { kind: 'pick' as const, pick: pcQoder }, backups: [] }, research: { primary: { kind: 'self' as const }, backups: [] } }) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-seat-notice-'))), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-seat-notice-'))), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const prepared = prepareCatalog(home, { catalog: noticeCatalog, main: pcCodex,
     aliases: { codex: pcCodex, qoder: pcQoder, doubao: pcDoubao, free: pcFree }, lanes, tools: noticeTools });
   t.after(() => { prepared.store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   return { home, store: prepared.store, aiwConfig: prepared.aiwConfig };
 }
 
@@ -81,7 +81,7 @@ function noticeFixture(t: TestContext) {
       async prompt(logical, text) {
         prompts.push({ logical, text });
         if (failure) throw new HerdrError('agent prompt', failure, token);
-        if (text.startsWith('[pal 设置]')) assert.equal(store.pendingSeatRolesNotice(session), undefined, 'notice and acknowledgement are stored before sending');
+        if (text.startsWith('[heya 设置]')) assert.equal(store.pendingSeatRolesNotice(session), undefined, 'notice and acknowledgement are stored before sending');
       } },
   });
   const hook = (event: 'UserPromptSubmit' | 'Stop', payload: Record<string, unknown>) => {
@@ -104,7 +104,7 @@ test('main notice precedes the complete batch, is acknowledged once, and reappea
   f.change();
   f.enqueue('one', '第一条\n保留换行'); f.enqueue('two', '第二条');
   await f.router.pump();
-  assert.equal(withoutMarker(f.prompts[0]!.text), `[pal 设置] 分工变了（派单顺序）：写代码 ${tr('codex', 'rw')} → ${tr('qoder', 'rw')}；评审 ${tr('qoder', 'ro')}；起草 不用。以后按这个顺序点名座位。\n\n第一条\n保留换行\n\n第二条`);
+  assert.equal(withoutMarker(f.prompts[0]!.text), `[heya 设置] 分工变了（派单顺序）：写代码 ${tr('codex', 'rw')} → ${tr('qoder', 'rw')}；评审 ${tr('qoder', 'ro')}；起草 不用。以后按这个顺序点名座位。\n\n第一条\n保留换行\n\n第二条`);
   assert.equal(f.store.pendingSeatRolesNotice(f.session), undefined);
   assert.equal(f.store.agentRequest('one')!.content + '\n\n' + f.store.agentRequest('two')!.content, withoutMarker(f.prompts[0]!.text));
   f.hook('UserPromptSubmit', { prompt: f.prompts[0].text, prompt_id: 'turn-one' });
@@ -117,7 +117,7 @@ test('main notice precedes the complete batch, is acknowledged once, and reappea
   f.hook('Stop', { prompt_id: 'turn-two', last_assistant_message: '完成' });
   f.change({ write: [], review: [], draft: ['doubao', 'qoder'] });
   f.enqueue('four', '再改一次'); await f.router.pump();
-  assert.equal(withoutMarker(f.prompts[2]!.text), `[pal 设置] 分工变了（派单顺序）：写代码 不用；评审 不用；起草 ${tr('doubao', 'text')} → ${tr('qoder', 'text')}。以后按这个顺序点名座位。\n\n再改一次`);
+  assert.equal(withoutMarker(f.prompts[2]!.text), `[heya 设置] 分工变了（派单顺序）：写代码 不用；评审 不用；起草 ${tr('doubao', 'text')} → ${tr('qoder', 'text')}。以后按这个顺序点名座位。\n\n再改一次`);
 });
 
 test('main sessions started at or after the setting change receive no notice', async t => {
@@ -155,7 +155,7 @@ for (const code of ['unavailable', 'timeout']) test(`notice stays in the request
   if (code === 'unavailable') {
     await f.router.pump();
     assert.equal(withoutMarker(f.prompts[1]!.text), withoutMarker(f.prompts[0]!.text));
-    assert.equal(f.prompts[1].text.split('[pal 设置]').length - 1, 1);
+    assert.equal(f.prompts[1].text.split('[heya 设置]').length - 1, 1);
     f.hook('UserPromptSubmit', { prompt: f.prompts[1].text, prompt_id: 'retry' });
     assert.equal(f.store.agentRequest('failed')!.status, 'sent');
     f.hook('Stop', { prompt_id: 'retry', last_assistant_message: '完成' });
@@ -167,8 +167,8 @@ for (const code of ['unavailable', 'timeout']) test(`notice stays in the request
   }
   f.change({ write: [], review: [], draft: ['doubao'] });
   f.enqueue('changed', '新顺序'); await f.router.pump();
-  assert.match(withoutMarker(f.prompts[2]!.text), new RegExp(`^\\[pal 设置\\].*起草 ${tr('doubao', 'text')}。`));
-  assert.equal(f.prompts[2].text.split('[pal 设置]').length - 1, 1);
+  assert.match(withoutMarker(f.prompts[2]!.text), new RegExp(`^\\[heya 设置\\].*起草 ${tr('doubao', 'text')}。`));
+  assert.equal(f.prompts[2].text.split('[heya 设置]').length - 1, 1);
 });
 
 test('task seat parsing and fixed errors; legacy input stays unchanged', () => {
@@ -190,10 +190,10 @@ test('task seat parsing and fixed errors; legacy input stays unchanged', () => {
   assert.ok(!('error' in fanned)); assert.equal(fanned.allow!.write, 'codex+qoder+doubao');
   assert.match(taskPrompt(1, 'P', fanned.allow), /这一单可以派给：写代码 codex、qoder、doubao；/);
   // 派单按风险分级定评审，新开任务的提示里看得到。
-  // A task pal started also starts one on the owner's words in it.
-  for (const prompt of [taskPrompt(1, 'P'), taskPrompt(1, 'P', undefined, undefined, false, true)]) assert.match(prompt, /pal task rules <主题>.*start 开单/);
-  assert.match(taskRules('start', 'pal')!, /用户在这个任务里明说要另开一个任务时[^\n]*task start --title/);
-  for (const prompt of [taskPrompt(1, 'P', fanned.allow), taskPrompt(1, 'P', fanned.allow, undefined, false, true)]) { assert.match(prompt, /task tier small\|simple\|complex/); assert.match(taskRules('work', 'pal')!, /高风险必须换家评审/); }
+  // A task heya started also starts one on the owner's words in it.
+  for (const prompt of [taskPrompt(1, 'P'), taskPrompt(1, 'P', undefined, undefined, false, true)]) assert.match(prompt, /heya task rules <主题>.*start 开单/);
+  assert.match(taskRules('start', 'heya')!, /用户在这个任务里明说要另开一个任务时[^\n]*task start --title/);
+  for (const prompt of [taskPrompt(1, 'P', fanned.allow), taskPrompt(1, 'P', fanned.allow, undefined, false, true)]) { assert.match(prompt, /task tier small\|simple\|complex/); assert.match(taskRules('work', 'heya')!, /高风险必须换家评审/); }
 });
 
 // with only a model, the model's family picks the agent instead of the
@@ -235,8 +235,8 @@ test('task start: a lone model picks its agent family; a conflicting kind or sea
 // and #138 started with no seat and ran on Claude Code's own settings,
 // low; the Seats page said Opus 5.5 · max.
 test('a task that names no seat, kind or model is led from the main seat, with its model and tier from the Seats page', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-seat-default-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-seat-default-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const table: SeatTable = { ...seats, 'claude-opus': { adapter: 'claude', label: 'Opus 5.5', model: 'claude-opus-5-5', effort: 'low', private: true, cost: 'paid', canMain: true, canLead: true } };
   // The owner's pick in the App, laid over the configured tier at start.
@@ -323,9 +323,9 @@ test('tasks with NULL allow use the current main seatRoles union', async t => {
 });
 
 test('old task database migrates idempotently, with nullable seat and allow', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-seat-migrate-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-seat-migrate-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const path = join(home, 'pal.db'), db = new DatabaseSync(path);
+  const path = join(home, 'heya.db'), db = new DatabaseSync(path);
   db.exec(`CREATE TABLE agent_tasks (id INTEGER PRIMARY KEY, title TEXT, cwd TEXT, kind TEXT, model TEXT, effort TEXT, outlet TEXT, status TEXT, turns INTEGER, createdAt INTEGER, updatedAt INTEGER, closedAt INTEGER);
     INSERT INTO agent_tasks VALUES (1,'old','/tmp','claude',NULL,NULL,'owner','idle',1,1,1,NULL)`);
   db.close();
@@ -361,10 +361,10 @@ test('seat roles notice attachment requires a queued request and commits with it
 });
 
 test('local task prepares selected model before start and failures report to main', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-local-seat-'));
-  const store = new Store(join(home, 'pal.db'));
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-local-seat-'));
+  const store = new Store(join(home, 'heya.db'));
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const localSeats: SeatTable = { local: { ...seats.free!, model: 'configured', endpoint: { sshHost: 'fake', localPort: 12345, remotePort: 12346 } } };
   const task = store.createAgentTask({ seat: 'local', allow: '{}', title: 'local', cwd: home, kind: 'claude', model: 'override', effort: 'low', outlet: 'owner' }, () => 'do it', 1000);
   writeFileSync(join(home, 'settings.json'), '{}');
@@ -405,11 +405,11 @@ test('Windows lead and task guidance dispatches with aiw in the foreground, with
     Object.defineProperty(process, 'platform', { value: 'win32' });
     const { personaText } = await import(${JSON.stringify(new URL('../src/agent/persona.ts', import.meta.url).href)});
     const { taskRules } = await import(${JSON.stringify(new URL('../src/agent/task-rules.ts', import.meta.url).href)});
-    console.log(JSON.stringify({ main: personaText('.', undefined, {}), work: taskRules('work', 'pal'), dispatch: taskRules('dispatch', 'pal') }));
+    console.log(JSON.stringify({ main: personaText('.', undefined, {}), work: taskRules('work', 'heya'), dispatch: taskRules('dispatch', 'heya') }));
   `], { encoding: 'utf8' });
   assert.equal(child.status, 0, child.stderr);
   const { main, work, dispatch } = JSON.parse(child.stdout) as Record<string, string>;
-  assert.match(main!, /pal task start/);
+  assert.match(main!, /heya task start/);
   for (const prompt of [main!, work!]) assert.match(prompt, /Windows 上 aiw 只在前台派单：不用 --background、--deliver、--verify/);
   assert.match(work!, /派单用 aiw <座位> <目录> <超时秒> <说明文件>/);
   assert.doesNotMatch(work!, /主导不动手/);
@@ -418,11 +418,11 @@ test('Windows lead and task guidance dispatches with aiw in the foreground, with
 });
 
 test('task send instruction hash and autonomous-send contract', () => {
-  const pal = new URL('../bin/pal', import.meta.url).pathname;
-  assert.match(taskPrompt(1, 'x'), /pal task rules <主题>.*send/);
-  const line = taskRules('send', pal)!;
-  assert.equal(createHash('sha256').update(line.replaceAll(pal, '/pal')).digest('hex'),
-    'e976c66c957a6db497fd4679d377588ca56d3e55a39228ebc8765f73284fea87');
+  const heya = new URL('../bin/heya', import.meta.url).pathname;
+  assert.match(taskPrompt(1, 'x'), /heya task rules <主题>.*send/);
+  const line = taskRules('send', heya)!;
+  assert.equal(createHash('sha256').update(line.replaceAll(heya, '/heya')).digest('hex'),
+    '30e43da0e279d2853a235a5acbe6e7cd8055b6e0d59fb96d0739efa63909fb01');
   assert.match(line, /写清来由、要那边做什么和怎么验收/);
   assert.match(line, /这条适用于任何轮次/);
   assert.match(line, /用户没发话也可以.*一小时最多 6 条/);

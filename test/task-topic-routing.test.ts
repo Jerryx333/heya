@@ -17,8 +17,8 @@ import { setTaskDestination } from '../src/store/task-destinations.ts';
 
 const opts = { available: true, enabled: true };
 function fixture(t: TestContext, available = true) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-topic-'));
-  const path = join(home, 'pal.db'), stop = new AbortController();
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-topic-'));
+  const path = join(home, 'heya.db'), stop = new AbortController();
   let store = new Store(path);
   t.after(() => { stop.abort(); store.close(); rmSync(home, { recursive: true, force: true }); });
   const make = () => {
@@ -32,7 +32,7 @@ function fixture(t: TestContext, available = true) {
   const now = Date.now;
   const worker = taskTopicRouting({ store, now, enabled: () => true, classifier: available ? classifier : undefined,
     stop: stop.signal, changed() {}, start: () => ({ store, now, defaultCwd: join(home, 'tasks'), kinds: ['claude'],
-      palHome: home, destination: () => 'app', poke() {} }) });
+      heyaHome: home, destination: () => 'app', poke() {} }) });
   let n = 0, lastTopic: string | undefined;
   const message = (patch: Partial<OwnerTaskMessage> = {}): OwnerTaskMessage =>
     ({ requestId: `app:${++n}`, taskId: id, deviceId: 'device', text: '准备一份独立的播客访谈提纲', source: 'composer', ...patch });
@@ -75,7 +75,7 @@ test('clear new topic is held outside the dispatch queue, then put only in a sin
   assert.doesNotMatch(child.allow ?? '', /parent-only/);
   assert.equal(s.agentRequest(m.requestId), undefined);
   assert.equal(s.agentRequest(`task:${child.id}:1`)?.originalText, m.text);
-  const notices = taskTimeline(s, f.id).filter(item => item.kind === 'pal' && item.id === undefined);
+  const notices = taskTimeline(s, f.id).filter(item => item.kind === 'heya' && item.id === undefined);
   assert.equal(notices.length, 1);
   assert.match(String(notices[0].text), new RegExp(`#${child.id}`));
   assert.deepEqual(settleTaskTopic(s, row, 'clear-new-topic', Date.now()), { kind: 'child', childId: child.id, firstRequestId: `task:${child.id}:1` });

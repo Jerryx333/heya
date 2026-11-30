@@ -18,7 +18,7 @@ import { TASK_DESTINATION_NOTE_MAX, TASK_DESTINATIONS, type TaskDestination } fr
 // Returns that turn's row; a self-wakeup continues the latest answered turn (0 if none).
 export function answerReportedRequests(store: Store, taskId: number, e: Envelope, now: number): number | undefined {
   let answered = (Array.isArray(e.done) ? e.done : []).filter((ref): ref is string => typeof ref === 'string');
-  // An older computer that names no ref (its start was pal's, not the owner's): the report still
+  // An older computer that names no ref (its start was heya's, not the owner's): the report still
   // concludes one turn, so the oldest forwarded request is answered, not left looking in flight.
   if (!answered.length) {
     // Only the start: a later message always carries its ref, and a turn the task there began on its own (a

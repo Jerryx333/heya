@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestMeteredModelNameNotClipped (工作单 228 v4): marking a model 按量 in the switch menu must not clip its
@@ -24,22 +24,22 @@ func TestMeteredModelNameNotClipped(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
 	medium := "medium"
-	opus := palapi.Selection{Model: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Effort: &medium}
-	options := palapi.TaskOptions{
-		Models: []palapi.TaskOptionModel{
-			{Choice: "anthropic/claude-opus-5-5", Selection: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: str("anthropic"), Efforts: []*string{str("medium")}},
-			{Choice: "deepseek/deepseek-v4-1-flash", Selection: palapi.ModelRef{NS: "deepseek", ID: "deepseek-v4-1-flash"}, Label: "DeepSeek V4.1 Flash", Maker: str("deepseek"), Efforts: []*string{str("low")}},
-			{Choice: "mistral/deepseek-v4-1-flash", Selection: palapi.ModelRef{NS: "mistral", ID: "deepseek-v4-1-flash"}, Label: name, Maker: str("deepseek"), Efforts: []*string{str("low")}},
+	opus := heyaapi.Selection{Model: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Effort: &medium}
+	options := heyaapi.TaskOptions{
+		Models: []heyaapi.TaskOptionModel{
+			{Choice: "anthropic/claude-opus-5-5", Selection: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: str("anthropic"), Efforts: []*string{str("medium")}},
+			{Choice: "deepseek/deepseek-v4-1-flash", Selection: heyaapi.ModelRef{NS: "deepseek", ID: "deepseek-v4-1-flash"}, Label: "DeepSeek V4.1 Flash", Maker: str("deepseek"), Efforts: []*string{str("low")}},
+			{Choice: "mistral/deepseek-v4-1-flash", Selection: heyaapi.ModelRef{NS: "mistral", ID: "deepseek-v4-1-flash"}, Label: name, Maker: str("deepseek"), Efforts: []*string{str("low")}},
 		},
-		Computers: []palapi.TaskOptionComputer{{ID: "B", Name: "Studio"}},
-		Cells: []palapi.TaskCell{
+		Computers: []heyaapi.TaskOptionComputer{{ID: "B", Name: "Studio"}},
+		Cells: []heyaapi.TaskCell{
 			{Choice: "anthropic/claude-opus-5-5", Effort: str("medium"), Computer: "B", State: "ready"},
 			{Choice: "deepseek/deepseek-v4-1-flash", Effort: str("low"), Computer: "B", State: "ready"},
 			{Choice: "mistral/deepseek-v4-1-flash", Effort: str("low"), Computer: "B", State: "metered-consent"},
 		},
 	}
 	h.a.taskSelection = taskSelectionTable{options: &options, at: h.a.now()}
-	task := palapi.Task{ID: 21, Status: "idle", Machine: "peer:B", Selection: &opus}
+	task := heyaapi.Task{ID: 21, Status: "idle", Machine: "peer:B", Selection: &opus}
 	h.a.taskModelMenu = true
 	tt := ui.NewTester(func(c *ui.Context) { h.a.taskModelChip(c, task, nil, h.a.state.Snapshot()) }, 900, 600)
 	tt.Frame()

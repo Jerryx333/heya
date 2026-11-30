@@ -1,6 +1,6 @@
 // agent.api (Heya for friends): a relay, or a model maker's own
 // Anthropic-compatible API (Kimi, GLM, DeepSeek, Qwen, MiniMax), that the agent uses
-// instead of its own sign-in. Only what pal starts gets it (sessions, probes): the
+// instead of its own sign-in. Only what heya starts gets it (sessions, probes): the
 // agent's own settings (~/.claude, ~/.codex) are never written.
 import type { AgentApi } from '../config/index.ts';
 
@@ -14,7 +14,7 @@ import { apiKeyHelperCommand, hostedWindowsCommand } from './entry-commands.ts';
 // wants DEL escaped too, which JSON leaves as it is (codex-sol).
 export const tomlString = (value: string) => JSON.stringify(value).replaceAll('\u007f', '\\u007F');
 
-// Claude Code, in the settings pal hands it (the session's file, a probe's --settings).
+// Claude Code, in the settings heya hands it (the session's file, a probe's --settings).
 // apiKeyHelper reads the key, so it is never copied into a file, and Claude Code sends
 // it both as Authorization: Bearer and as X-Api-Key (relays differ). A login shell may
 // export another relay's ANTHROPIC_* (the usual way to set one up), which would win
@@ -34,7 +34,7 @@ export function claudeApiSettings(api: AgentApi, model: string | undefined, repo
   return { env, apiKeyHelper: apiKeyHelperCommand(windows ? hostedKeyReader(api.apiKeyCommand, repoRoot) : api.apiKeyCommand, windows) };
 }
 
-// codex: a provider of pal's own as `-c` overrides, on the Responses API (what relays
+// codex: a provider of heya's own as `-c` overrides, on the Responses API (what relays
 // for codex serve). codex runs the key command itself, as Claude Code its helper: the
 // key is in no environment, which codex writes into its shell snapshots (readable by
 // others, kept after the session: ~/.codex/shell_snapshots, 0.167) and hands to every
@@ -43,14 +43,14 @@ function hostedKeyReader(argv: readonly string[], repoRoot?: string): readonly s
   const host = repoRoot ? hostedWindowsCommand(repoRoot, argv.slice(2)) : undefined;
   const reader = host && (isWindowsKeyReader(argv, 'read-key-file') || isWindowsKeyReader(argv, 'read-secret')) &&
     win32.resolve(argv[0]!).toLowerCase() === win32.resolve(win32.dirname(argv[1]!), '../../node.exe').toLowerCase() &&
-    /^[a-z0-9][a-z0-9._-]*\\engine\\pal\\src\\cli[.]ts$/i.test(win32.relative(win32.join(win32.dirname(host[0]!), 'versions'), argv[1]!));
+    /^[a-z0-9][a-z0-9._-]*\\engine\\heya\\src\\cli[.]ts$/i.test(win32.relative(win32.join(win32.dirname(host[0]!), 'versions'), argv[1]!));
   return reader ? host : argv;
 }
 
 export function codexApiConfig(api: AgentApi, repoRoot?: string, explicitModel?: string): string[] {
   const [command, ...args] = hostedKeyReader(api.apiKeyCommand, repoRoot);
   const model = explicitModel === undefined ? presetCodexModel(api.baseUrl) : undefined;
-  return [...(model ? [`model=${tomlString(model)}`] : []), 'model_provider="pal"', 'model_providers.pal.name="pal"', `model_providers.pal.base_url=${tomlString(api.baseUrl)}`,
-    'model_providers.pal.wire_api="responses"', `model_providers.pal.auth.command=${tomlString(command!)}`,
-    `model_providers.pal.auth.args=[${args.map(tomlString).join(',')}]`, ...(api.webSearch === false ? ['web_search="disabled"'] : [])];
+  return [...(model ? [`model=${tomlString(model)}`] : []), 'model_provider="heya"', 'model_providers.heya.name="heya"', `model_providers.heya.base_url=${tomlString(api.baseUrl)}`,
+    'model_providers.heya.wire_api="responses"', `model_providers.heya.auth.command=${tomlString(command!)}`,
+    `model_providers.heya.auth.args=[${args.map(tomlString).join(',')}]`, ...(api.webSearch === false ? ['web_search="disabled"'] : [])];
 }

@@ -33,12 +33,12 @@ const MIN_TIMEOUT_MS = 1_000;
 
 export type WatchdogMarker = { at: number; stalledMs: number; pid: number };
 
-// `PAL_WATCHDOG=off` (also 0/false/no) turns the watchdog off;
-// `PAL_WATCHDOG_TIMEOUT_MS` changes the limit. A value below 1 s is a typo and
+// `HEYA_WATCHDOG=off` (also 0/false/no) turns the watchdog off;
+// `HEYA_WATCHDOG_TIMEOUT_MS` changes the limit. A value below 1 s is a typo and
 // keeps the default rather than making every normal pause kill the daemon.
 export function watchdogSettings(env: NodeJS.ProcessEnv = process.env): { enabled: boolean; timeoutMs: number } {
-  const off = (env.PAL_WATCHDOG ?? '').trim().toLowerCase();
-  const raw = Number(env.PAL_WATCHDOG_TIMEOUT_MS);
+  const off = (env.HEYA_WATCHDOG ?? '').trim().toLowerCase();
+  const raw = Number(env.HEYA_WATCHDOG_TIMEOUT_MS);
   const timeoutMs = Number.isInteger(raw) && raw >= MIN_TIMEOUT_MS ? raw : DEFAULT_WATCHDOG_TIMEOUT_MS;
   return { enabled: !['off', '0', 'false', 'no'].includes(off), timeoutMs };
 }

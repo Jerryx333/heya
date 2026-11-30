@@ -11,11 +11,11 @@ const SECRET = 'fake-agent-config-secret-89ac';
 const ROTATE = { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 };
 
 test('agent config: defaults, optional fields, validation and sanitized errors', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-agent-config-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-agent-config-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   t.after(() => {
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   });
   const base = {
@@ -32,11 +32,11 @@ test('agent config: defaults, optional fields, validation and sanitized errors',
     assert.throws(() => read({ ...base, agent }), /^Error: Invalid config: agent\.runtime 必须写 "hc"：旧的 herdr 托管方式已移除.*"runtime": "hc"$/);
   assert.throws(() => read({ ...base, agent: { kind: 'claude', runtime: 'hc', herdrBin: '/opt/homebrew/bin/herdr' } }), /agent\.herdrBin 已不用.*删掉这一项/);
   assert.deepEqual(read({ ...base, agent: { kind: 'claude', runtime: 'hc' } }).agent,
-    { kind: 'claude', herdrSession: 'pal', ...RUNTIME, guard: { rules: [] }, rotate: ROTATE, transcripts: { keepDays: 365, maxMiB: 1024 } });
+    { kind: 'claude', herdrSession: 'heya', ...RUNTIME, guard: { rules: [] }, rotate: ROTATE, transcripts: { keepDays: 365, maxMiB: 1024 } });
   for (const effort of ['low', 'medium', 'high', 'xhigh', 'max']) {
     for (const model of ['opus', 'claude-opus-5-5', 'x'.repeat(100)]) {
       assert.deepEqual(read({ ...base, instructions: 'identity', agent: { kind: 'claude', runtime: 'hc', model, effort } }).agent,
-        { kind: 'claude', model, effort, herdrSession: 'pal', ...RUNTIME, guard: { rules: [] }, rotate: ROTATE, transcripts: { keepDays: 365, maxMiB: 1024 } });
+        { kind: 'claude', model, effort, herdrSession: 'heya', ...RUNTIME, guard: { rules: [] }, rotate: ROTATE, transcripts: { keepDays: 365, maxMiB: 1024 } });
     }
   }
   assert.equal(read({ ...base, instructions: 'identity', agent: { kind: 'claude', runtime: 'hc' } }).instructions, 'identity');
@@ -44,7 +44,7 @@ test('agent config: defaults, optional fields, validation and sanitized errors',
     ['kind', [undefined, null, '', SECRET, 'gemini', 1, {}]],
     ['model', [null, '', ' ', `${SECRET} x`, `${SECRET}\n`, `${SECRET}\0`, `${SECRET}\u007f`, `${SECRET}\u0085`, 'x'.repeat(101), 1, {}]],
     ['effort', [null, '', SECRET, 'HIGH', 1, {}]],
-    ['herdrSession', [null, '', SECRET.toUpperCase(), '1pal', 'pal/name', 'a'.repeat(33), `${SECRET}\n`, 1, {}]],
+    ['herdrSession', [null, '', SECRET.toUpperCase(), '1pal', 'heya/name', 'a'.repeat(33), `${SECRET}\n`, 1, {}]],
     ['herdrBin', [null, '', SECRET, `/${SECRET}\0`, 1, {}]],
     ['runtime', [null, '', SECRET, 'HC', 1, {}]],
     ['hcBin', [null, '', SECRET, `/${SECRET}\0`, 1, {}]],
@@ -59,14 +59,14 @@ test('agent config: defaults, optional fields, validation and sanitized errors',
   assert.equal(read({ ...base, agent: { kind: 'claude', runtime: 'hc', herdrSession: 'other' } }).agent?.herdrSession, 'other');
   // Skill whitelist and the rtk hook switch are kept only when given.
   assert.deepEqual(read({ ...base, agent: { kind: 'claude', runtime: 'hc', skills: ['chrome-use', 'memory_use', 'a.b'], rtkHook: false } }).agent,
-    { kind: 'claude', herdrSession: 'pal', ...RUNTIME, guard: { rules: [] }, rotate: ROTATE, transcripts: { keepDays: 365, maxMiB: 1024 },
+    { kind: 'claude', herdrSession: 'heya', ...RUNTIME, guard: { rules: [] }, rotate: ROTATE, transcripts: { keepDays: 365, maxMiB: 1024 },
       skills: ['chrome-use', 'memory_use', 'a.b'], rtkHook: false });
   assert.deepEqual(read({ ...base, agent: { kind: 'claude', runtime: 'hc', skills: [] } }).agent?.skills, []);
   for (const skills of [null, SECRET, {}, [1], [''], ['.hidden'], ['../x'], ['a/b'], [`${SECRET}\n`], ['x'.repeat(65)], ['a', 'a'], Array(101).fill(0).map((_, i) => `s${i}`)])
     rejects({ kind: 'claude', skills }, 'skills');
   for (const rtkHook of [null, 1, 'true', SECRET]) rejects({ kind: 'claude', rtkHook }, 'rtkHook');
   // Claude's long-lived token comes from a command; the fallback seat must be a private codex one.
-  const tokenCommand = ['/usr/bin/security', 'find-generic-password', '-s', 'pal-claude-oauth', '-w'];
+  const tokenCommand = ['/usr/bin/security', 'find-generic-password', '-s', 'heya-claude-oauth', '-w'];
   assert.deepEqual(read({ ...base, agent: { kind: 'claude', runtime: 'hc', claudeTokenCommand: tokenCommand } }).agent?.claudeTokenCommand, tokenCommand);
   for (const claudeTokenCommand of [null, [], SECRET, ['security', '-w'], [`/${SECRET}\0`], [1]]) rejects({ kind: 'claude', claudeTokenCommand }, 'claudeTokenCommand');
   const seats = { opus: { adapter: 'claude', label: 'Opus', model: 'opus', private: true, cost: 'paid' },
@@ -78,7 +78,7 @@ test('agent config: defaults, optional fields, validation and sanitized errors',
   for (const value of [null, [], SECRET, 1]) rejects(value, 'config');
   rejects({ kind: 'claude', [SECRET]: SECRET }, 'fields');
   assert.deepEqual(read({ ...base, agent: { kind: 'claude', runtime: 'hc', hcBin: '/opt/hc' } }).agent,
-    { kind: 'claude', herdrSession: 'pal', runtime: 'hc', hcBin: '/opt/hc', guard: { rules: [] }, rotate: ROTATE, transcripts: { keepDays: 365, maxMiB: 1024 } });
+    { kind: 'claude', herdrSession: 'heya', runtime: 'hc', hcBin: '/opt/hc', guard: { rules: [] }, rotate: ROTATE, transcripts: { keepDays: 365, maxMiB: 1024 } });
   const rule = { label: 'deploy', tool: '^Bash$', command: '^deploy\\b' };
   assert.deepEqual(read({ ...base, agent: { kind: 'claude', runtime: 'hc', guard: { rules: [rule, { label: 'mcp', tool: '^mcp__', input: 'send' }] } } }).agent?.guard,
     { rules: [rule, { label: 'mcp', tool: '^mcp__', input: 'send' }] });
@@ -86,7 +86,7 @@ test('agent config: defaults, optional fields, validation and sanitized errors',
     { rules: [{ ...rule, label: '' }] }, { rules: [{ ...rule, tool: `(${SECRET}` }] }, { rules: [{ ...rule, command: `(${SECRET}` }] },
     { rules: [{ label: 'x', tool: '^Bash$' }] }, { rules: [{ ...rule, input: 'x' }] }, { rules: Array(201).fill(rule) },
     { rules: [{ ...rule, why: '' }] }, { rules: [{ ...rule, why: `两行\n${SECRET}` }] }, { rules: [{ ...rule, why: 'x'.repeat(201) }] }, { rules: [{ ...rule, why: 1 }] },
-    // An id is a lowercase name that pal's own rules and other config rules do not use.
+    // An id is a lowercase name that heya's own rules and other config rules do not use.
     { rules: [{ ...rule, id: 'sudo' }] }, { rules: [{ ...rule, id: 'aiw-seat' }] }, { rules: [{ ...rule, id: 'Mail' }] }, { rules: [{ ...rule, id: 'config:0' }] },
     { rules: [{ ...rule, id: 'mail-send' }, { ...rule, id: 'mail-send' }] }])
     rejects({ kind: 'claude', guard }, 'guard');
@@ -101,7 +101,7 @@ test('agent config: defaults, optional fields, validation and sanitized errors',
 });
 
 test('agent.rotate and schedules.agentPrompt validate and default', () => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-rotate-config-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-rotate-config-'));
   try {
     const read = (extra: object) => {
       writeFileSync(join(root, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] },
@@ -131,10 +131,10 @@ test('agent.rotate and schedules.agentPrompt validate and default', () => {
 });
 
 test('seats: parsed capabilities, endpoints and strict validation; legacy config stays unchanged', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-seats-config-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  t.after(() => { if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; rmSync(home, { recursive: true, force: true }); });
+  const home = mkdtempSync(join(tmpdir(), 'heya-seats-config-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  t.after(() => { if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; rmSync(home, { recursive: true, force: true }); });
   const main = { adapter: 'claude', label: '主座位', private: true, cost: 'paid', model: 'opus', effort: 'high', contextWindow: 32000,
     endpoint: { sshHost: 'local-host', remotePort: 11434, localPort: 11435 } };
   const seats = { main, codex: { adapter: 'codex', label: 'Codex', private: true, cost: 'paid' },

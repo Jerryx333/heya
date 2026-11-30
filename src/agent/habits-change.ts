@@ -22,5 +22,5 @@ export function applyHabits(home: string, args: string[], io: { stdin(): string;
       lines.splice(index, 1); return lines.some(line => line.trim()) ? lines.join('\n') : '';
     }, base); return;
   }
-  throw new Error('Usage: pal habits show | add <sentence> | rm <number> | set -');
+  throw new Error('Usage: heya habits show | add <sentence> | rm <number> | set -');
 }

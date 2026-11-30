@@ -10,8 +10,8 @@ const OWNER = '111', HOME = 'channel:999';
 
 // sendFails: 'empty' when the platform returns no message ID, 'throw' when sending throws.
 function fixture(t: TestContext, options: { edit?: boolean; sendFails?: 'empty' | 'throw' } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-progress-'));
-  const store = new Store(join(root, 'pal.db'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-progress-'));
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   let clock = 1_000_000;
   const sends: { to: string; content: string }[] = [], edits: { to: string; id: string; content: string }[] = [], typing: string[] = [];
@@ -23,7 +23,7 @@ function fixture(t: TestContext, options: { edit?: boolean; sendFails?: 'empty' 
     },
     ...(options.edit === false ? {} : { edit: async (to: string, id: string, content: string) => { edits.push({ to, id, content }); } }),
     typing: async to => { typing.push(to); } });
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-x', cwd: root, tokenHash: 'a'.repeat(64) });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-x', cwd: root, tokenHash: 'a'.repeat(64) });
   const begin = (id = 'r1', destination = HOME, batchId = `b-${id}`) => {
     store.enqueueAgentRequest({ requestId: id, logical: 'main', destination, replyTo: id, content: 'do it' }, clock);
     store.transitionAgentRequests([id], 'sending', { batchId, sessionRow: session.id }, clock);

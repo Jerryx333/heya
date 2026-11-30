@@ -12,7 +12,7 @@ export function notifyProviderSync(store: Store, outlet: string, state: Paramete
   store.enqueueNotice(source, { to: outlet, content: `${state.name ?? '供应商'}：${state.reason}`,
     replyTo: source, chunk: 0, chunks: 1 }, Date.now());
 }
-export async function initializeProviders(service: ApiProviders, home: string, deps: Omit<MigrationDeps, 'palHome'> = {}, log: (line: string) => void = console.error, startup = false): Promise<void> {
+export async function initializeProviders(service: ApiProviders, home: string, deps: Omit<MigrationDeps, 'heyaHome'> = {}, log: (line: string) => void = console.error, startup = false): Promise<void> {
   const end = Date.now() + Math.min(10_000, deps.timeoutMs ?? 10_000);
   for (const stage of ['migration', 'legacy', 'identity'] as const) {
     try {
@@ -49,7 +49,7 @@ export async function upgradeProviderIdentity(service: ApiProviders, signal: Abo
   }
 }
 
-export async function finishCandidateProviders(service: ApiProviders, home: string, deps: Omit<MigrationDeps, 'palHome'>, changed: () => void): Promise<void> {
+export async function finishCandidateProviders(service: ApiProviders, home: string, deps: Omit<MigrationDeps, 'heyaHome'>, changed: () => void): Promise<void> {
   const before = JSON.stringify(readConfig(home));
   await initializeProviders(service, home, deps, console.error, true);
   if (before !== JSON.stringify(readConfig(home))) changed();

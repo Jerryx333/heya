@@ -6,8 +6,8 @@ struct EventDisplay: Equatable {
     enum Side: Equatable {
         /// The owner's message: a sand bubble on the right.
         case owner
-        /// pal's message: Markdown straight on the page, no bubble.
-        case pal
+        /// heya's message: Markdown straight on the page, no bubble.
+        case heya
         /// A thin rule across the page, e.g. a new session.
         case divider
     }
@@ -15,7 +15,7 @@ struct EventDisplay: Equatable {
     let side: Side
     /// Small muted labels: where it came from when that was not the App.
     let tags: [String]
-    /// A muted line above pal's text, for messages this version can only show as text.
+    /// A muted line above heya's text, for messages this version can only show as text.
     let note: String?
     let text: String
     /// Owner messages: a late answer's question, shown above the answer in `text`.
@@ -24,7 +24,7 @@ struct EventDisplay: Equatable {
     var status: String? = nil
     /// Pictures that came with it.
     var pictures: [ChatPicture] = []
-    /// pal's long reply to scheduled jobs: the start, shown until the owner opens the whole.
+    /// heya's long reply to scheduled jobs: the start, shown until the owner opens the whole.
     var excerpt: String? = nil
 
     static func of(_ event: ChatEvent) -> EventDisplay? {
@@ -47,7 +47,7 @@ struct EventDisplay: Equatable {
             }
             // Where it was sent is left out: nearly all of it goes to the owner's channel, and a tag on each was
             // noise.
-            return EventDisplay(side: .pal, tags: [], note: note, text: event.text, pictures: pictures,
+            return EventDisplay(side: .heya, tags: [], note: note, text: event.text, pictures: pictures,
                                 excerpt: event.type == .reply ? event.excerpt : nil)
         case .session:
             return EventDisplay(side: .divider, tags: [], note: nil, text: sessionText(event.reason))
@@ -57,7 +57,7 @@ struct EventDisplay: Equatable {
     }
 
     /// The rule for a new session, by why the old one was replaced (contract 2b). Without a reason it is not a
-    /// switch pal made: the first session, or one started again after a crash.
+    /// switch heya made: the first session, or one started again after a crash.
     static func sessionText(_ reason: String?) -> String {
         switch reason {
         case "new"?: return L.chat.sessionRestarted
@@ -145,7 +145,7 @@ enum ChatRow: Identifiable, Equatable {
     /// An approval, question or plan, where its `out` event is; settled, it is drawn as a quiet line.
     case card(CardItem)
     case command(id: String, CommandLine)
-    /// pal's replies about tasks in a row: a line per task saying what the reply said, each opening its task
+    /// heya's replies about tasks in a row: a line per task saying what the reply said, each opening its task
     ///.
     case taskBlock(id: String, lines: [TaskReplyLine])
     /// One muted centered line: a scheduled job's run, or a task's card that was settled.
@@ -177,7 +177,7 @@ enum ChatRow: Identifiable, Equatable {
     /// was newest when it was accepted, then the queue (sending or failed) at the bottom.
     ///
     /// A new-session rule sits where its event is: the server writes it the moment the old session ends. While
-    /// pal is switching, a busy rule stands in for it at the end of what has arrived, where it will appear.
+    /// heya is switching, a busy rule stands in for it at the end of what has arrived, where it will appear.
     static func build(timeline: Timeline, queue: [OutgoingMessage], delivered: [DeliveredMessage],
                       cards context: CardContext = CardContext(), rotation: RotationMark? = nil,
                       calendar: Calendar = .current, now: Date = Date()) -> [ChatRow] {
@@ -245,7 +245,7 @@ enum ChatRow: Identifiable, Equatable {
         return rows
     }
 
-    /// pal's reply to task reports only (contract `tasks`).
+    /// heya's reply to task reports only (contract `tasks`).
     static func isTaskReply(_ event: ChatEvent) -> Bool {
         event.kind == .outgoing && event.type == .reply && !event.tasks.isEmpty
     }
@@ -263,7 +263,7 @@ enum ChatRow: Identifiable, Equatable {
         switch display.side {
         case .divider:
             return .divider(id: "event-\(event.id)", text: display.text, busy: false)
-        case .pal:
+        case .heya:
             return .event(event, display)
         case .owner:
             if event.handled == "command" {
@@ -349,11 +349,11 @@ enum OutgoingStatus: Equatable {
     case sending
     case failed
     case delivered
-    /// Accepted while pal is switching sessions: "等 Heya 换好再处理".
+    /// Accepted while heya is switching sessions: "等 Heya 换好再处理".
     case held
 }
 
-/// A line of a block about tasks: what pal's reply said about them, which opens the first.
+/// A line of a block about tasks: what heya's reply said about them, which opens the first.
 struct TaskReplyLine: Equatable, Identifiable {
     /// "<event>/<task>": the reply and its first task here.
     let id: String
@@ -378,7 +378,7 @@ enum TaskLine {
         event.schedule.map { L.chat.schedule(String($0)) } ?? L.chat.scheduledTask
     }
 
-    /// The lines of pal's reply about these tasks: what it says about each, the tasks it says the same of on one line
+    /// The lines of heya's reply about these tasks: what it says about each, the tasks it says the same of on one line
     /// (「这批回报我核对完了：、 都已完成。」).
     static func replyLines(_ event: ChatEvent, tasks: [Int], titles: [Int: String]) -> [TaskReplyLine] {
         var lines: [TaskReplyLine] = []

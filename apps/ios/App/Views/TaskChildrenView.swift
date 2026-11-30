@@ -353,7 +353,7 @@ struct BoardPageDots: View {
 }
 
 /// A child's whole conversation over its parent's page, the task page itself in a sheet: the same timeline,
-/// and its own box, so the owner speaks to the child there (pal tells the parent what was
+/// and its own box, so the owner speaks to the child there (heya tells the parent what was
 /// said). Not a page of its own: nothing in the path, no way to close or search the child from here.
 struct ChildRecordSheet: View {
     let child: TaskChild

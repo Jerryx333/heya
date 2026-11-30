@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The open task page's buzz and sound: new words and the turn's end alert; opening, the kept record
 /// turning into the read one, older pages and the owner's own words do not.
@@ -15,15 +15,15 @@ final class TaskAlertTests: XCTestCase {
     }
 
     func testNewReportAlerts() {
-        let before = state([entry("pal", 1), entry("owner", 2)])
-        XCTAssertEqual(state([entry("pal", 1), entry("owner", 2), entry("report", 3)]).alert(after: before), .message)
-        XCTAssertEqual(state([entry("pal", 1), entry("review", 3)]).alert(after: before), .message)
+        let before = state([entry("heya", 1), entry("owner", 2)])
+        XCTAssertEqual(state([entry("heya", 1), entry("owner", 2), entry("report", 3)]).alert(after: before), .message)
+        XCTAssertEqual(state([entry("heya", 1), entry("review", 3)]).alert(after: before), .message)
     }
 
     func testOwnWordsAndAllowListDoNotAlert() {
         let before = state([entry("report", 5)])
         XCTAssertNil(state([entry("report", 5), entry("owner", 6)]).alert(after: before))
-        XCTAssertNil(state([entry("report", 5), entry("pal", 7, note: "allow")]).alert(after: before))
+        XCTAssertNil(state([entry("report", 5), entry("heya", 7, note: "allow")]).alert(after: before))
     }
 
     func testOlderPageDoesNotAlert() {
@@ -64,7 +64,7 @@ final class TaskAlertTests: XCTestCase {
         XCTAssertNil(state([entry("review", 20), entry("report", 10)], from: 1).alert(after: before))
     }
 
-    /// Stopping and closing are still at work: the turn ends when pal is done, and an error then still alerts.
+    /// Stopping and closing are still at work: the turn ends when heya is done, and an error then still alerts.
     func testStoppingIsNotTheEnd() {
         var watch = TaskAlertWatch()
         let t0 = Date(timeIntervalSince1970: 1000)
@@ -81,11 +81,11 @@ final class TaskAlertTests: XCTestCase {
         XCTAssertNil(watch.see(state([entry("report", 1)]), now: t0))
         watch.hush()
         XCTAssertNil(watch.see(state([entry("report", 1)], status: "closing", display: "working"), now: t0.addingTimeInterval(3)))
-        XCTAssertNil(watch.see(state([entry("report", 1), entry("pal", 2)], status: "closed", display: "done"), now: t0.addingTimeInterval(6)))
-        XCTAssertNil(watch.see(state([entry("report", 1), entry("pal", 2)], status: "closed", display: "error"), now: t0.addingTimeInterval(9)))
+        XCTAssertNil(watch.see(state([entry("report", 1), entry("heya", 2)], status: "closed", display: "done"), now: t0.addingTimeInterval(6)))
+        XCTAssertNil(watch.see(state([entry("report", 1), entry("heya", 2)], status: "closed", display: "error"), now: t0.addingTimeInterval(9)))
         watch.hush(false)
-        XCTAssertNil(watch.see(state([entry("report", 1), entry("pal", 2)]), now: t0.addingTimeInterval(20)))
-        XCTAssertEqual(watch.see(state([entry("report", 1), entry("pal", 2), entry("report", 3)]), now: t0.addingTimeInterval(30)), .message)
+        XCTAssertNil(watch.see(state([entry("report", 1), entry("heya", 2)]), now: t0.addingTimeInterval(20)))
+        XCTAssertEqual(watch.see(state([entry("report", 1), entry("heya", 2), entry("report", 3)]), now: t0.addingTimeInterval(30)), .message)
     }
 
     /// Back from the background: what came while away is the baseline; the next new one alerts.

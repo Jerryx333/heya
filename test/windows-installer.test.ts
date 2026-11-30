@@ -42,9 +42,9 @@ test('Windows installer template renders a Unicode PE with makensis', t => {
   assert.equal(compiler.status, 0, compiler.stderr);
   const dir = mkdtempSync(join(tmpdir(), 'heya-nsis-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  mkdirSync(join(dir, 'payload', 'engine', 'pal', 'bin'), { recursive: true });
+  mkdirSync(join(dir, 'payload', 'engine', 'heya', 'bin'), { recursive: true });
   for (const path of ['HeyaHost.exe', 'payload/Heya.exe', 'payload/release.json',
-    'payload/engine/node.exe', 'payload/engine/pal/bin/pal-bootstrap.mjs']) {
+    'payload/engine/node.exe', 'payload/engine/heya/bin/heya-bootstrap.mjs']) {
     writeFileSync(join(dir, path), path);
   }
   writeFileSync(join(dir, 'installer-windows.nsi'), template);

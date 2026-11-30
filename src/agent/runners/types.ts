@@ -21,7 +21,7 @@ export interface RunnerProfile {
   bin: string;
   sessionStartOnFirstPrompt: boolean;
   maker(model: string): string | null;
-  prepare?(ctx: { palHome: string; home: string; palHookBin?: string; ttlSec?: number }): Promise<void>;
+  prepare?(ctx: { heyaHome: string; home: string; heyaHookBin?: string; ttlSec?: number }): Promise<void>;
   startArgv(i: StartInput): string[];
   hookEnv(i: { gen: number; ttlSec: number; rowId: number }): Record<string, string>;
   outcome(transcriptPath: string, promptId: string): TurnOutcome;

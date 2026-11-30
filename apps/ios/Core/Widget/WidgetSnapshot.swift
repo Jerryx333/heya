@@ -8,7 +8,7 @@ struct WidgetSnapshot: Codable, Equatable {
         }
 
         let kind: Kind
-        /// The task a tap opens; nil for one of pal's own cards in the main chat.
+        /// The task a tap opens; nil for one of heya's own cards in the main chat.
         let task: Int?
         let rawTitle: String
         let content: String
@@ -68,7 +68,7 @@ struct WidgetSnapshot: Codable, Equatable {
     }
 }
 
-/// `pal://task/<id>`: what a widget row opens, the task's page over the home page.
+/// `heya://task/<id>`: what a widget row opens, the task's page over the home page.
 enum WidgetLink {
     static func url(task id: Int) -> URL { URL(string: "\(DeepLink.scheme)://task/\(id)")! }
 

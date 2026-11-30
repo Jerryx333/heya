@@ -8,7 +8,7 @@
       "status": "warn",
       "title": "后台",
       "detail": "后台在跑，但启动项不在运行；现在这一份可能是手动起的。",
-      "fix": "在终端运行 pal daemon，或运行 pal setup --start 装好启动项并启动。",
+      "fix": "在终端运行 heya daemon，或运行 heya setup --start 装好启动项并启动。",
       "action": "terminal",
       "data": {
         "launchAgent": "installed"
@@ -70,8 +70,8 @@
       "fix": "在终端里运行 codex 看看它报什么错；修好后再试。",
       "action": "terminal",
       "data": {
-        "launch": "exec 'codex' '--dangerously-bypass-hook-trust' '--ask-for-approval' 'never' '--sandbox' 'danger-full-access' '-c' 'projects.\"/tmp/pal-doctor/agent/doctor-start\".trust_level=\"trusted\"'",
-        "launchCwd": "/tmp/pal-doctor/agent/doctor-start",
+        "launch": "exec 'codex' '--dangerously-bypass-hook-trust' '--ask-for-approval' 'never' '--sandbox' 'danger-full-access' '-c' 'projects.\"/tmp/heya-doctor/agent/doctor-start\".trust_level=\"trusted\"'",
+        "launchCwd": "/tmp/heya-doctor/agent/doctor-start",
         "exit_code": 2,
         "reason": "process_exited",
         "screen": [

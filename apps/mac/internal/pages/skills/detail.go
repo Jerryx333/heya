@@ -5,15 +5,15 @@ import (
 	"strconv"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // skillItemOf finds the skill a card opened: installed, or the catalog's entry.
-func skillItemOf(list *palapi.SkillsResponse, key string) (skillItem, bool) {
+func skillItemOf(list *heyaapi.SkillsResponse, key string) (skillItem, bool) {
 	if list == nil {
 		return skillItem{}, false
 	}
@@ -42,7 +42,7 @@ func skillStat(c *ui.Context, value, label string) {
 
 // skillSourceShort is where a skill came from in a word or two, for the row of facts; the
 // whole of it (the repository and commit) is under 更多.
-func skillSourceShort(origin palapi.SkillOrigin) string {
+func skillSourceShort(origin heyaapi.SkillOrigin) string {
 	switch origin.Kind {
 	case "own":
 		return locales.SkillsSourceOwnShort()
@@ -101,11 +101,11 @@ func (page *Page) skillDetailModal(c *ui.Context) {
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
 						if skill == nil && managed && kit.PrimaryButton(c, locales.SkillsInstall()).Label(locales.SkillsInstallLabel(item.name)).Disabled(busy).Clicked() {
 							done = true
-							page.planSkill(palapi.SkillPlanRequest{From: &palapi.SkillSource{Store: item.name}})
+							page.planSkill(heyaapi.SkillPlanRequest{From: &heyaapi.SkillSource{Store: item.name}})
 						}
 						if skill != nil && skill.Update != nil && managed && kit.PrimaryButton(c, locales.SkillsUpdate()).Label(locales.SkillsUpdateLabel(item.name)).Disabled(busy).Clicked() {
 							done = true
-							page.planSkill(palapi.SkillPlanRequest{Update: item.name})
+							page.planSkill(heyaapi.SkillPlanRequest{Update: item.name})
 						}
 						// Into a conversation about it.
 						// Heya's own live in the engine: a task must not edit them.
@@ -171,7 +171,7 @@ func (page *Page) skillDetailModal(c *ui.Context) {
 						})
 					})
 					// The facts in one row. What a link's folder holds was not looked through (it is
-					// another tool's, or a repository), and an older pal's whitelist was never looked at.
+					// another tool's, or a repository), and an older heya's whitelist was never looked at.
 					uses, known := item.uses, skill == nil || (managed && !skill.Linked)
 					ui.Box(c).Height(1).FillWidth().Background(p.Line)
 					ui.Row(c).Gap(8).FillWidth().Children(func() {

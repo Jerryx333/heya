@@ -29,7 +29,7 @@ func TestScrubTakesOutWhoseMacItIs(t *testing.T) {
 		`"procPath":"\/Users\/jane\/Downloads\/Heya.app\/Contents\/MacOS\/Heya"`: `"procPath":"~\/Downloads\/Heya.app\/Contents\/MacOS\/Heya"`,
 		`"path":"\/Users\/other\/Library\/x.dylib"`:                              `"path":"~\/Library\/x.dylib"`,
 		"/Users/other/x and /Users/jane":                                         "~/x and ~",
-		`err="palapi: request failed: Post \"http://127.0.0.1:8790/api/attachments?name=%E6%8A%A4%E7%85%A7.jpg\": dial tcp 127.0.0.1:8790: connect: connection refused"`: `err="palapi: request failed: Post \"http://127.0.0.1:8790/api/attachments?…\": dial tcp 127.0.0.1:8790: connect: connection refused"`,
+		`err="heyaapi: request failed: Post \"http://127.0.0.1:8790/api/attachments?name=%E6%8A%A4%E7%85%A7.jpg\": dial tcp 127.0.0.1:8790: connect: connection refused"`: `err="heyaapi: request failed: Post \"http://127.0.0.1:8790/api/attachments?…\": dial tcp 127.0.0.1:8790: connect: connection refused"`,
 		"GET https://example.com/a?b=c#d ok":                                "GET https://example.com/a?…#d ok",
 		"dial tcp 192.168.1.23:8790 and 10.0.0.1, not 127.0.0.1 or 0.0.0.0": "dial tcp x.x.x.x:8790 and x.x.x.x, not 127.0.0.1 or 0.0.0.0",
 		"dial tcp [fe80::1c2b:3aff:fe4d:5e6f%en0]:8790, [::1]:8790":         "dial tcp [x::x]:8790, [::1]:8790",
@@ -119,9 +119,9 @@ goroutine 1 gp=0x14000002380 m=0 mp=0x1030a4f40 [running]:
 panic({0x102c3e1a0?, 0x14000010048?})
 	/opt/homebrew/Cellar/go/1.27.3/libexec/src/runtime/panic.go:787 +0x124
 main.(*App).checkCrashes(0x14000180000, 0x0)
-	/Users/example/code/ai/pal/apps/mac/ui_report.go:52 +0x1c fp=0x16fdfe8a0 sp=0x16fdfe880 pc=0x1029d4f2c
+	/Users/example/code/ai/heya/apps/mac/ui_report.go:52 +0x1c fp=0x16fdfe8a0 sp=0x16fdfe880 pc=0x1029d4f2c
 created by main.main in goroutine 1
-	pal/apps/mac/main.go:341 +0x2b8
+	heya/apps/mac/main.go:341 +0x2b8
 ...additional frames elided...
 SIGABRT: abort
 PC=0x18f0f2388 m=0 sigcode=0
@@ -135,8 +135,8 @@ lr      0x18f129c28
 		"panic: （内容去掉了） [recovered]\n",
 		"\tpanic: runtime error: index out of range [5] with length 3\n",
 		"（去掉 1 行）\n\ngoroutine 1 gp=0x14000002380",
-		"main.(*App).checkCrashes(0x14000180000, 0x0)\n\t/Users/example/code/ai/pal/apps/mac/ui_report.go:52 +0x1c fp=",
-		"created by main.main in goroutine 1\n\tpal/apps/mac/main.go:341 +0x2b8\n...additional frames elided...\n",
+		"main.(*App).checkCrashes(0x14000180000, 0x0)\n\t/Users/example/code/ai/heya/apps/mac/ui_report.go:52 +0x1c fp=",
+		"created by main.main in goroutine 1\n\theya/apps/mac/main.go:341 +0x2b8\n...additional frames elided...\n",
 		"SIGABRT: abort\nPC=0x18f0f2388 m=0 sigcode=0\nsignal arrived during cgo execution\nr0      0x0\nlr      0x18f129c28\n",
 	} {
 		if !strings.Contains(got, want) {
@@ -202,17 +202,17 @@ lr      0x18f129c28
 
 // TestLogLinesKeepWhatHoldsNoTextOfTheUsers: the fields Heya logs that hold
 // none, and of an error only how one of Heya's own starts, with an HTTP
-// status and pal's code, or the kind of network trouble.
+// status and heya's code, or the kind of network trouble.
 func TestLogLinesKeepWhatHoldsNoTextOfTheUsers(t *testing.T) {
 	for in, want := range map[string]string{
-		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="POST /api/attachments?…" took=3ms err="palapi: request failed: Post \"http://127.0.0.1:8790/api/attachments?name=a.png\": dial tcp 127.0.0.1:8790: connect: connection refused"`: `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="POST /api/attachments?…" took=3ms err="palapi: request failed (connection refused)"`,
-		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="palapi: server returned 404 not-found"`:                                                                                                         `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="palapi: server returned 404 not-found"`,
-		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="palapi: server returned 500 task customer contract failed"`:                                                                                     `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="palapi: server returned 500"`,
+		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="POST /api/attachments?…" took=3ms err="heyaapi: request failed: Post \"http://127.0.0.1:8790/api/attachments?name=a.png\": dial tcp 127.0.0.1:8790: connect: connection refused"`: `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="POST /api/attachments?…" took=3ms err="heyaapi: request failed (connection refused)"`,
+		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="heyaapi: server returned 404 not-found"`:                                                                                                         `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="heyaapi: server returned 404 not-found"`,
+		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="heyaapi: server returned 500 task customer contract failed"`:                                                                                     `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="heyaapi: server returned 500"`,
 		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="feedback not sent" err="report: the relay did not take it: 400 Bad Request customer-contract.pdf"`:                                                                                                        `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="feedback not sent" err="report: the relay did not take it: 400"`,
-		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="palapi: server returned 403 customer"`:                                                                                                          `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="palapi: server returned 403"`,
+		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="heyaapi: server returned 403 customer"`:                                                                                                          `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="request failed" request="GET /api/tasks/12" took=3ms err="heyaapi: server returned 403"`,
 		`time=2026-11-06T11:10:10.123+07:00 level=ERROR msg="updates off" err="updates: GET https://relay.example.com/dl/heya/update-darwin-arm64.json: 404 Not Found"`:                                                                                               `time=2026-11-06T11:10:10.123+07:00 level=ERROR msg="updates off" err="updates: GET: 404"`,
 		`time=2026-11-06T11:10:10.123+07:00 level=ERROR msg="updates off" err="updates: reading the manifest: invalid character 'c' looking for beginning of value"`:                                                                                                  `time=2026-11-06T11:10:10.123+07:00 level=ERROR msg="updates off" err="updates: reading the manifest"`,
-		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="crash report not sent" err="palapi: some new error: /Users/jane/x"`:                                                                                                                                       `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="crash report not sent" err=（去掉了）`,
+		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="crash report not sent" err="heyaapi: some new error: /Users/jane/x"`:                                                                                                                                       `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="crash report not sent" err=（去掉了）`,
 		`time=2026-11-06T11:10:10.123+07:00 level=WARN msg="copy image" err="open /Users/jane/Desktop/护照.png: permission denied"`:                                                                                                                                     `time=2026-11-06T11:10:10.123+07:00 level=WARN msg="copy image" err=（去掉了）`,
 		`time=2026-11-06T11:10:10.123+07:00 level=INFO msg=connection state=Online note="" title="我的任务" pid=12`:                                                                                                                                                       `time=2026-11-06T11:10:10.123+07:00 level=INFO msg=connection state=Online note="" pid=12`,
 		`time=2026-11-06T11:10:10.123+07:00 level=INFO msg="say \"hi\"" kind=chat`:                                                                                                                                                                                    `time=2026-11-06T11:10:10.123+07:00 level=INFO msg="say \"hi\"" kind=chat`,
@@ -466,10 +466,10 @@ func TestSendFirstGoesOnOnlyPastARelayThatIsNotThere(t *testing.T) {
 
 func want0() Report { return Report{Kind: "feedback", App: "Heya", Message: "hi"} }
 
-// TestPalCodesAreTheOnesHeyaTellsApart: every code of pal's that Heya's
+// TestHeyaCodesAreTheOnesHeyaTellsApart: every code of heya's that Heya's
 // code compares (x.Code == "…", code(err) == "…", or a switch on either)
-// is in palCodes, so a report keeps it after the status.
-func TestPalCodesAreTheOnesHeyaTellsApart(t *testing.T) {
+// is in heyaCodes, so a report keeps it after the status.
+func TestHeyaCodesAreTheOnesHeyaTellsApart(t *testing.T) {
 	compared := map[string]bool{}
 	isCode := func(e ast.Expr) bool {
 		switch e := e.(type) {
@@ -540,8 +540,8 @@ func TestPalCodesAreTheOnesHeyaTellsApart(t *testing.T) {
 		t.Fatalf("found only %v", compared)
 	}
 	for code := range compared {
-		if !palCodes[code] {
-			t.Errorf("%q, which Heya tells apart, is not in palCodes", code)
+		if !heyaCodes[code] {
+			t.Errorf("%q, which Heya tells apart, is not in heyaCodes", code)
 		}
 	}
 }

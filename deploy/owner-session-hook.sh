@@ -3,14 +3,14 @@
 # dump wire format: repeated NUL-terminated triples: state\0session_id\0<state bytes>\0;
 # with a since argument, then done\0\0<done.log lines newer than since>\0.
 # Milliseconds use seconds * 1000: macOS date has no %N; no Perl dependency.
-# PAL_OWNER_HOOK_TTY is the sole test seam (tty override, not a ps override).
+# HEYA_OWNER_HOOK_TTY is the sole test seam (tty override, not a ps override).
 # stdin is staged under owner-sessions until session_id is known, then moved
 # into that session. Invalid/truncated JSON is silently ignored after draining.
 LC_ALL=C
 export LC_ALL
 umask 077
 exec 2>/dev/null
-root="$HOME/.pal/owner-sessions"
+root="$HOME/.heya/owner-sessions"
 mode=${1-}
 now=$(( $(date +%s) * 1000 ))
 alive() {
@@ -33,7 +33,7 @@ install_config() {
 ObjC.import('Foundation');
 function run(args) {
     const fm = $.NSFileManager.defaultManager;
-    const marker = ': pal-owner-session-hook=1;';
+    const marker = ': heya-owner-session-hook=1;';
     const common = ['SessionStart','UserPromptSubmit','PermissionRequest','PostToolUse','Stop','SessionEnd'];
     function read(p) {
         const data = fm.contentsAtPath(p);
@@ -68,18 +68,18 @@ function run(args) {
         }
         if (args[0] === 'install') {
             for (const event of common.concat(kind === 'claude' ? ['PostToolUseFailure','StopFailure'] : [])) {
-                const command = marker + ' PAL_HOOK_AGENT_PID="$PPID" /bin/sh "$HOME/.pal/owner-sessions/hook.sh" ' + kind + ' >/dev/null 2>&1; exit 0';
+                const command = marker + ' HEYA_HOOK_AGENT_PID="$PPID" /bin/sh "$HOME/.heya/owner-sessions/hook.sh" ' + kind + ' >/dev/null 2>&1; exit 0';
                 (value.hooks[event] || (value.hooks[event] = [])).push({matcher:'', hooks:[{type:'command',command:command,timeout:5}]});
             }
         }
-        return {dir, path, exists, original, text: JSON.stringify(value, null, 2) + '\n', backup: path + '.pal-backup-' + args[2]};
+        return {dir, path, exists, original, text: JSON.stringify(value, null, 2) + '\n', backup: path + '.heya-backup-' + args[2]};
     }).filter(plan => plan.exists || args[0] === 'install');
     const done = [];
     try {
         for (const plan of plans) {
             if (!fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(plan.dir, true, $({NSFilePosixPermissions:448}), null)) throw Error('mkdir');
             if (plan.exists && !fm.copyItemAtPathToPathError(plan.path, plan.backup, null)) throw Error('backup');
-            const tmp = plan.path + '.pal-tmp-' + args[2];
+            const tmp = plan.path + '.heya-tmp-' + args[2];
             if (!$(plan.text).writeToFileAtomicallyEncodingError(tmp, true, $.NSUTF8StringEncoding, null)) throw Error('write');
             fm.setAttributesOfItemAtPathError($({NSFilePosixPermissions:384}), tmp, null);
             // Someone (Claude Code, codex, another install) wrote it meanwhile: keep theirs.
@@ -124,8 +124,8 @@ claude|codex) :;;
 esac
 # Everything except dump is silent, even failed utility invocations.
 exec >/dev/null
-# pal's own sessions and aiw's executors: drain stdin and leave at once.
-if [ -n "${PAL_AGENT_TOKEN+x}" ] || [ "${AIW_NESTED-}" = 1 ]; then cat >/dev/null; exit 0; fi
+# heya's own sessions and aiw's executors: drain stdin and leave at once.
+if [ -n "${HEYA_AGENT_TOKEN+x}" ] || [ "${AIW_NESTED-}" = 1 ]; then cat >/dev/null; exit 0; fi
 [ -d "$root" ] || mkdir -p -m 700 "$root" || exit 0
 input="$root/.input.$$"
 work="$root/.fields.$$"
@@ -207,11 +207,11 @@ function path( i,p) { p=""; for(i=1;i<=depth;i++) p=p (p==""?"":".") names[i]; r
 [ ! -f "$work/nested" ] || exit 0
 # Presence of agent_id of any type (including dict/array/null) also skips.
 plutil -type agent_id "$input" >/dev/null 2>&1 && exit 0
-pid=${PAL_HOOK_AGENT_PID-$PPID}
+pid=${HEYA_HOOK_AGENT_PID-$PPID}
 case $pid in ''|*[!0-9]*) exit 0;; esac
 tty=$(ps -o tty= -p "$pid")
 # Only this override is provided for tests; ps failure alone never means skip.
-if [ "${PAL_OWNER_HOOK_TTY+x}" ]; then tty=$PAL_OWNER_HOOK_TTY; fi
+if [ "${HEYA_OWNER_HOOK_TTY+x}" ]; then tty=$HEYA_OWNER_HOOK_TTY; fi
 tty=$(printf '%s' "$tty" | tr -d ' \n')
 if [ "$tty" = '??' ]; then : > "$dir/skip"; exit 0; fi
 # The session's transcript, for the App's conversation view: an absolute

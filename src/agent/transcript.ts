@@ -132,7 +132,7 @@ function readEntries(path: unknown, tailBytes: number): Entry[] | undefined {
 const isCodex = (entries: Entry[]) => entries.some(entry => entry.type === 'session_meta' || entry.type === 'event_msg');
 const user = (entry: Entry) => entry.type === 'user' && entry.isMeta !== true;
 // A tool result is a user entry too; a marker quoted in its output is not the
-// prompt pal typed.
+// prompt heya typed.
 const toolResult = (entry: Entry) => Array.isArray(entry.message?.content)
   && (entry.message.content as { type?: unknown }[]).every(part => part !== null && typeof part === 'object' && part.type === 'tool_result');
 // A Claude turn's entries after its prompt, up to the next prompt; undefined
@@ -333,7 +333,7 @@ export function settleTurn(store: Store, home: string, session: Pick<AgentSessio
     ? outcome.text + (outcome.fault && isTaskLogical(last.logical) ? `\n${say().stopReport(faultWhat(outcome.fault))}` : '') : INTERRUPTED_NOTICE, 'uncertain', now,
     undefined, undefined, outcome.state === 'failed' ? 'execution' : 'interrupted')) return false;
   // A Codex task's turn that failed stops and asks ( ⑥b): its failure is told above, the card says what can be done.
-  // Codex keeps no tool calls pal can read here, so it is taken as having acted, how far not known.
+  // Codex keeps no tool calls heya can read here, so it is taken as having acted, how far not known.
   if (outcome.state === 'failed' && outcome.fault) recordTurnFault(store, ids, outcome.fault.kind, now); // 「上次使用时发现」
   if (outcome.state === 'failed' && outcome.fault && isTaskLogical(last.logical)) {
     const id = taskIdOf(last.logical);

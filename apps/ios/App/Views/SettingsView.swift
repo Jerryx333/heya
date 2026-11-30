@@ -259,9 +259,9 @@ enum AppVersion {
         let short = info?["CFBundleShortVersionString"] as? String ?? "?"
         // The commit and the time it was built, so a fresh install tells itself apart.
         // Built on the office Mac, whose clock is not the phone's: stamped in UTC, shown in the phone's time.
-        let built = (info?["PalBuilt"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) }
+        let built = (info?["HeyaBuilt"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) }
             .map { ClockFormat.stamp($0, "MM/dd HH:mm") }
-        let stamp = [info?["PalCommit"] as? String, built].compactMap { $0 }
+        let stamp = [info?["HeyaCommit"] as? String, built].compactMap { $0 }
         return stamp.isEmpty ? short : "\(short) (\(stamp.joined(separator: ", ")))"
     }
 }

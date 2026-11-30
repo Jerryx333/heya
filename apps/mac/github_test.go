@@ -8,11 +8,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func (f *testAPI) GitHubDaily(context.Context) ([]palapi.GitHubDay, error) {
+func (f *testAPI) GitHubDaily(context.Context) ([]heyaapi.GitHubDay, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.githubReads++
@@ -24,7 +24,7 @@ const githubSample = "GitHub 精选 2026-11-03\n\n**和你相关**\nvercel-labs/
 	"**综合热门**\nD4Vinci/Scrapling（Python，今日 +706★）\n自适应网页抓取框架\nhttps://github.com/D4Vinci/Scrapling\n\n今天的趋势：agent 周边工具还在扎堆。"
 
 func TestGitHubPage(t *testing.T) {
-	api := &testAPI{review: testReview{local: true, pages: []string{"research", "github", "toolkit"}, github: []palapi.GitHubDay{
+	api := &testAPI{review: testReview{local: true, pages: []string{"research", "github", "toolkit"}, github: []heyaapi.GitHubDay{
 		{Date: "2026-11-03", Text: githubSample, Intros: map[string]string{"vercel-labs/agent-desktop": "一个让 AI agent 操作桌面的命令行工具。截图、点击、输入都走它。"}},
 		{Date: "2026-11-02", Text: "**GitHub 精选 2026-11-02**\n\n抓取失败，今天没有推送。"},
 	}}}

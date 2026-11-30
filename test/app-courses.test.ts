@@ -17,13 +17,13 @@ function fakeResponse(done: (status: number, body: unknown, bytes?: Buffer, head
 }
 
 test('courses token, identity, strict paths and ordered signed failover without sockets', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-courses-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-courses-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const cloudPath = join(home, 'cloud.json'), secret = 'fake-plugin-course-secret';
   let calls: string[] = [], mode = 503;
   const route = coursesRoute({ cloudPath, authenticate: token => token === secret ? 'english' : undefined,
     fetcher: async (url, init) => {
       calls.push(String(url)); assert.ok(new Headers(init?.headers).get('x-heya-signature'));
-      assert.equal(new Headers(init?.headers).get('x-pal-plugin-token'), null);
+      assert.equal(new Headers(init?.headers).get('x-heya-plugin-token'), null);
       if (String(url).startsWith('https://first')) {
         if (!mode) throw new Error('offline');
         return Response.json({ error: 'fixed' }, { status: mode });
@@ -32,7 +32,7 @@ test('courses token, identity, strict paths and ordered signed failover without 
     } });
   async function run(token: string = secret, path = 'index.json', extra = {}) {
     let status = 0, body: unknown;
-    const request = { method: 'GET', pathname: '/internal/courses/' + path, path: '/internal/courses/' + path, query: new URLSearchParams(), body: Buffer.alloc(0), via: 'local', remoteAddress: '127.0.0.1', headers: { 'x-pal-plugin-token': token }, ...extra } as AppRequest;
+    const request = { method: 'GET', pathname: '/internal/courses/' + path, path: '/internal/courses/' + path, query: new URLSearchParams(), body: Buffer.alloc(0), via: 'local', remoteAddress: '127.0.0.1', headers: { 'x-heya-plugin-token': token }, ...extra } as AppRequest;
     await route(request, fakeResponse((s, b) => { status = s; body = b; }), new AbortController().signal);
     assert.ok(!JSON.stringify(body).includes(secret)); return { status, body };
   }
@@ -48,18 +48,18 @@ test('courses token, identity, strict paths and ordered signed failover without 
   }
   for (const path of ['../index.json', '%2e%2e/index.json', 'ab/%2f.json', 'ab/a.json', 'index.json?x']) assert.equal((await run(secret, path)).status, 400);
   assert.equal((await run(secret, 'index.json', { via: 'relay' })).status, 403);
-  assert.equal((await run(secret, 'index.json', { via: 'proxy', headers: { 'x-pal-plugin-token': secret, forwarded: '' } })).status, 403);
+  assert.equal((await run(secret, 'index.json', { via: 'proxy', headers: { 'x-heya-plugin-token': secret, forwarded: '' } })).status, 403);
   writeCloudIdentity(cloudPath, { ...identity, revoked: true }); assert.equal((await run()).status, 401);
 });
 
 function setup(t: { after: (f: () => void) => void }, fetcher: typeof fetch, nodeMs?: number) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-courses-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-courses-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const cloudPath = join(home, 'cloud.json'), secret = 'fake-plugin-course-secret';
   writeCloudIdentity(cloudPath, { account: 'u_' + 'a'.repeat(22), device: 'd_' + 'b'.repeat(22), ...newKeys(), nodes: [
     { id: 'cn', api: 'https://first.invalid', ws: 'wss://first.invalid' }, { id: 'intl', api: 'https://second.invalid', ws: 'wss://second.invalid' }] });
   const route = coursesRoute({ cloudPath, authenticate: token => token === secret ? 'english' : undefined, fetcher, nodeMs });
   return (path = 'xingrong/xingrong-01.json') => new Promise<{ status: number; body: unknown; bytes?: Buffer; headers?: Record<string, unknown> }>(resolve => {
-    const request = { method: 'GET', pathname: '/internal/courses/' + path, path: '/internal/courses/' + path, query: new URLSearchParams(), body: Buffer.alloc(0), via: 'local', remoteAddress: '127.0.0.1', headers: { 'x-pal-plugin-token': secret } } as AppRequest;
+    const request = { method: 'GET', pathname: '/internal/courses/' + path, path: '/internal/courses/' + path, query: new URLSearchParams(), body: Buffer.alloc(0), via: 'local', remoteAddress: '127.0.0.1', headers: { 'x-heya-plugin-token': secret } } as AppRequest;
     void route(request, fakeResponse((status, body, bytes, headers) => resolve({ status, body, bytes, headers })), new AbortController().signal);
   });
 }

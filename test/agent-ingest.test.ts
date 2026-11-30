@@ -39,13 +39,13 @@ const oversizedReply = '（Heya 这一轮的回复太长，没能转发）';
 const sourceId = (sessionId: string, body: string, promptId = '') => `agent:${createHash('sha256').update(`${sessionId}\0${promptId}\0${body}`).digest('hex')}`;
 
 function fixture(t: TestContext, kind = 'claude') {
-  const home = mkdtempSync(join(tmpdir(), 'pal-agent-ingest-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-agent-ingest-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const spool = join(home, 'agent', 'spool');
   mkdirSync(spool, { recursive: true, mode: 0o700 });
-  const store = new Store(join(home, 'pal.db'));
-  const session = store.createAgentSession({ logical: 'main', kind, agentName: 'pal-main', cwd: home,
+  const store = new Store(join(home, 'heya.db'));
+  const session = store.createAgentSession({ logical: 'main', kind, agentName: 'heya-main', cwd: home,
     tokenHash: hashAgentToken(SECRET_TOKEN) }, 10);
   const logs: string[] = [], filenames: string[] = [];
   const destinations: string[] = [];
@@ -82,7 +82,7 @@ function fixture(t: TestContext, kind = 'claude') {
   };
   // A typed batch (a fresh marker per call), unconfirmed until its marker comes back.
   const typed = (ids: string[], contents = ids.map(id => `prompt ${id}`)) => {
-    const marker = `[pal-delivery:v1:${(++markerSerial).toString(16).padStart(32, '0')}]`;
+    const marker = `[heya-delivery:v1:${(++markerSerial).toString(16).padStart(32, '0')}]`;
     deliver(ids, marker, contents);
     return marker;
   };
@@ -109,7 +109,7 @@ function fixture(t: TestContext, kind = 'claude') {
       }
     } finally {
       store.close();
-      if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+      if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
       rmSync(home, { recursive: true, force: true });
     }
   });
@@ -122,9 +122,9 @@ test('ingest: UserPromptSubmit matches the batch with a notice stored in its fir
   f.store.replaceSeatRoles({ write: ['codex'], review: [], draft: [] }, 20);
   for (const id of ['first', 'second']) f.store.enqueueAgentRequest({ requestId: id, logical: 'main',
     destination: 'owner', replyTo: id, content: `正文 ${id}` }, 30);
-  const notice = '[pal 设置] 老板改了派单顺序：写代码 codex；评审 不用；起草 不用。以后按这个顺序点名座位。';
+  const notice = '[heya 设置] 老板改了派单顺序：写代码 codex；评审 不用；起草 不用。以后按这个顺序点名座位。';
   assert.equal(f.store.attachSeatRolesNotice('first', f.session, notice), true);
-  const marker = `[pal-delivery:v1:${'a'.repeat(32)}]`;
+  const marker = `[heya-delivery:v1:${'a'.repeat(32)}]`;
   f.store.beginAgentDelivery(['first', 'second'], { marker, protocol: 1, logical: 'main', batchId: 'notice-batch',
     sessionRow: f.session.id, startGen: f.session.startGen }, 40);
   f.event('UserPromptSubmit', { prompt: `${notice}\n\n正文 first\n\n正文 second\n\n${marker}`, prompt_id: 'notice-turn' });
@@ -138,7 +138,7 @@ test('ingest: UserPromptSubmit matches the batch with a notice stored in its fir
 });
 
 test('ingest: a batch typed after the prompt ■ put back in the input is claimed by its marker', t => {
-  const f = fixture(t), marker = `[pal-delivery:v1:${'c'.repeat(32)}]`;
+  const f = fixture(t), marker = `[heya-delivery:v1:${'c'.repeat(32)}]`;
   f.batch(['old'], 'sent', ['[老板直接发来]\n先查 A\n\n两行']);
   f.store.db.prepare("UPDATE agent_requests SET promptId='old-turn' WHERE requestId='old'").run();
   f.store.markAgentRequestsUncertain(['old'], 'agent-notice:stopped-by-owner:batch-old', undefined, 80, 'stopped');
@@ -154,8 +154,8 @@ test('ingest: a batch typed after the prompt ■ put back in the input is claime
 
 test('ingest: a task on another Mac is claimed by its marker, whatever paths its words name there', t => {
   const f = fixture(t);
-  const id = '43635488a0dd06c5e811df8363b20386', here = `/Users/me/.pal/agent/inbox/${id}`, there = `/Users/bob/.pal-remote/inbox/${id}`;
-  const marker = `[pal-delivery:v1:${'a'.repeat(32)}]`;
+  const id = '43635488a0dd06c5e811df8363b20386', here = `/Users/me/.heya/agent/inbox/${id}`, there = `/Users/bob/.heya-remote/inbox/${id}`;
+  const marker = `[heya-delivery:v1:${'a'.repeat(32)}]`;
   const sent = `[老板直接发来]\n看图\n[老板发来的图片] ${here}`, typed = sent.replace(here, there);
   f.deliver(['plain'], marker, [sent]);
   // Pasted as one block, with the marker inside Claude Code's wrapper.
@@ -164,9 +164,9 @@ test('ingest: a task on another Mac is claimed by its marker, whatever paths its
   assert.equal(f.store.agentRequest('plain')!.status, 'sent');
   assert.equal(f.store.agentRequest('plain')!.promptId, 'p1');
   // The marker is the whole evidence: the words themselves are never compared.
-  const g = fixture(t), other = `[pal-delivery:v1:${'b'.repeat(32)}]`;
+  const g = fixture(t), other = `[heya-delivery:v1:${'b'.repeat(32)}]`;
   g.deliver(['rebriefed'], marker, [sent]);
-  g.event('UserPromptSubmit', { prompt: `[pal 换了会话] 交接\n\n${typed}\n\n${marker}`, prompt_id: 'p2' });
+  g.event('UserPromptSubmit', { prompt: `[heya 换了会话] 交接\n\n${typed}\n\n${marker}`, prompt_id: 'p2' });
   g.run();
   assert.equal(g.store.agentRequest('rebriefed')!.status, 'sent');
   // A marker of another batch does not claim this one.
@@ -806,11 +806,11 @@ test('ingest: absent spool is a no-op and logger failures cannot undo commits', 
 });
 
 test('ingest Store: old schema migrates promptId without losing requests and reopens idempotently', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-agent-migration-')), path = join(home, 'pal.db');
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-agent-migration-')), path = join(home, 'heya.db');
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   t.after(() => {
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   });
   const old = new DatabaseSync(path);
@@ -829,8 +829,8 @@ test('ingest Store: old schema migrates promptId without losing requests and reo
     assert.equal(column?.notnull, 0);
     assert.deepEqual({ ...store.agentRequest('discord:old') }, { requestId: 'discord:old', logical: 'main', destination: 'old-exit',
       replyTo: 'old', content: 'old prompt', status: 'queued', batchId: null, sessionRow: null, createdAt: 10, updatedAt: 10, promptId: null,
-      uncertainReason: null, uncertainSource: null, origin: 'pal', originalText: null, provenance: null, turnSeat: null });
-    const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main', cwd: home,
+      uncertainReason: null, uncertainSource: null, origin: 'heya', originalText: null, provenance: null, turnSeat: null });
+    const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main', cwd: home,
       tokenHash: hashAgentToken(SECRET_TOKEN) });
     store.enqueueAgentRequest({ requestId: 'discord:new', logical: 'main', destination: 'new-exit', replyTo: 'new', content: 'new prompt' }, 20);
     assert.equal(store.agentRequest('discord:new')?.promptId, null);
@@ -1034,7 +1034,7 @@ for (const source of ['startup', undefined]) {
   });
 }
 
-test('ingest: the Stop of the turn pal waits for is taken under another session ID and binds the session back', t => {
+test('ingest: the Stop of the turn heya waits for is taken under another session ID and binds the session back', t => {
   const f = fixture(t);
   f.event('SessionStart', { source: 'startup' });
   f.run();
@@ -1059,7 +1059,7 @@ test('ingest: the Stop of the turn pal waits for is taken under another session 
   assert.equal(current.transcriptPath, '/transcripts/real.jsonl');
 });
 
-test('ingest: in-session /resume and compact, and pal\'s own restarts, still rebind', t => {
+test('ingest: in-session /resume and compact, and heya\'s own restarts, still rebind', t => {
   const f = fixture(t);
   f.event('SessionStart', { source: 'startup' });
   f.run();
@@ -1073,14 +1073,14 @@ test('ingest: in-session /resume and compact, and pal\'s own restarts, still reb
   f.run();
   assert.equal(JSON.parse(f.logs.at(-1)!).result, 'active');
   assert.equal(f.store.currentAgentSession('main')?.background, '[{"id":"bg"}]');
-  // pal restarts the session (new generation): a new process's startup counts.
+  // heya restarts the session (new generation): a new process's startup counts.
   const gen = f.store.beginAgentStart(f.session.id, 30);
   assert.equal(f.store.currentAgentSession('main')?.status, 'starting');
   f.event('SessionStart', { session_id: 'restarted', source: 'startup' }, { gen });
   f.run();
   assert.equal(f.store.currentAgentSession('main')?.sessionId, 'restarted');
   assert.equal(f.store.currentAgentSession('main')?.status, 'active');
-  // A resume start pal makes (--resume) counts the same way.
+  // A resume start heya makes (--resume) counts the same way.
   const next = f.store.beginAgentStart(f.session.id, 40);
   f.event('SessionStart', { session_id: 'restarted', source: 'resume' }, { gen: next });
   f.run();
@@ -1103,10 +1103,10 @@ test('ingest: a codex session, active before its SessionStart, still takes its t
 });
 
 // review: a stray `claude --resume` (source resume, so allowed) takes the binding
-// while the session is idle or while pal is typing; the next turn still goes through.
+// while the session is idle or while heya is typing; the next turn still goes through.
 for (const when of ['idle', 'sending'] as const) {
-  test(`ingest: after a stray resume took the binding (${when}), the batch pal types binds the session back`, t => {
-    const f = fixture(t), marker = `[pal-delivery:v1:${'f'.repeat(32)}]`;
+  test(`ingest: after a stray resume took the binding (${when}), the batch heya types binds the session back`, t => {
+    const f = fixture(t), marker = `[heya-delivery:v1:${'f'.repeat(32)}]`;
     f.event('SessionStart', { source: 'startup', transcript_path: '/transcripts/real.jsonl' });
     f.run();
     if (when === 'sending') f.deliver(['next-turn'], marker);
@@ -1121,7 +1121,7 @@ for (const when of ['idle', 'sending'] as const) {
     f.run();
     assert.deepEqual(f.logs.slice(-2).map(line => JSON.parse(line).result), ['prompt-unmatched', 'session-mismatch']);
     assert.deepEqual(f.statuses(['next-turn']), ['sending']);
-    // through #1014: the submission names the batch's marker, so it is pal's
+    // through #1014: the submission names the batch's marker, so it is heya's
     // own turn whatever the stray process did to the binding.
     f.event('UserPromptSubmit', { prompt: `prompt next-turn\n\n${marker}`, prompt_id: 'prompt-real', transcript_path: '/transcripts/real.jsonl' });
     f.run();
@@ -1140,12 +1140,12 @@ for (const when of ['idle', 'sending'] as const) {
 
 test('ingest: several markers in one submission are one turn and end together', t => {
   // The first message of a new session stayed in the input; the next one was typed
-  // after it and both went in together. Each carries the marker pal typed into it.
-  const left = '[老板直接发来]\n切换的时候还报错了\n\n[老板发来的图片] /Users/me/.pal/agent/inbox/eb46';
+  // after it and both went in together. Each carries the marker heya typed into it.
+  const left = '[老板直接发来]\n切换的时候还报错了\n\n[老板发来的图片] /Users/me/.heya/agent/inbox/eb46';
   const next = '[老板直接发来]\n什么情况';
-  const rebrief = '[pal 换了会话] 老板给任务 #984 换了模型或工作目录，这是新开的会话\n\n=== 任务开头的说明 ===\n\n说明\n\n=== 之前做到哪里 ===\n\n做到这里\n\n=== 新消息 ===';
+  const rebrief = '[heya 换了会话] 老板给任务 #984 换了模型或工作目录，这是新开的会话\n\n=== 任务开头的说明 ===\n\n说明\n\n=== 之前做到哪里 ===\n\n做到这里\n\n=== 新消息 ===';
   for (const [name, gap] of [['no blank line', '\n\n'], ['blank line', '\n\n\n']] as const) {
-    const m1 = `[pal-delivery:v1:${'d'.repeat(32)}]`, m2 = `[pal-delivery:v1:${'e'.repeat(32)}]`;
+    const m1 = `[heya-delivery:v1:${'d'.repeat(32)}]`, m2 = `[heya-delivery:v1:${'e'.repeat(32)}]`;
     const joined = `${left}\n\n${m1}${gap}${next}\n\n${m2}`;
     const f = fixture(t);
     f.deliver(['lost'], m1, [left]);
@@ -1167,14 +1167,14 @@ test('ingest: several markers in one submission are one turn and end together', 
 
 test('ingest: only a marker on its own line claims, not the words or a quoted marker', t => {
   const left = '[老板直接发来]\n切换的时候还报错了', next = '[老板直接发来]\n什么情况';
-  const m1 = `[pal-delivery:v1:${'1'.repeat(32)}]`, m2 = `[pal-delivery:v1:${'3'.repeat(32)}]`;
+  const m1 = `[heya-delivery:v1:${'1'.repeat(32)}]`, m2 = `[heya-delivery:v1:${'3'.repeat(32)}]`;
   // The text is there, another batch's marker is there, but not this batch's.
   const f = fixture(t);
   f.deliver(['again'], m2, [next]);
   f.event('UserPromptSubmit', { prompt: `${left}\n\n${m1}`, prompt_id: 'p9' });
   f.run();
   assert.equal(f.store.agentRequest('again')!.status, 'sending');
-  // A marker quoted mid-line is not the independent line pal typed.
+  // A marker quoted mid-line is not the independent line heya typed.
   const g = fixture(t);
   g.deliver(['again'], m2, [next]);
   g.event('UserPromptSubmit', { prompt: `请看 ${m2} 这句`, prompt_id: 'p9' });
@@ -1232,7 +1232,7 @@ test('ingest: while the notice cannot be written nothing is set aside', t => {
   assert.equal(f.badCount(), 0);
 });
 
-test('ingest: a SessionStart for a session pal ended leaves it ended', t => {
+test('ingest: a SessionStart for a session heya ended leaves it ended', t => {
   const f = fixture(t);
   const gen = f.store.beginAgentStart(f.session.id, 30);
   f.event('SessionStart', { session_id: 'first', source: 'startup' }, { gen });
@@ -1320,7 +1320,7 @@ test('ingest: giving up on a Stop without a prompt ID closes no turn; failures t
 });
 
 function submitContinuation(f: ReturnType<typeof fixture>, attempt: number) {
-  const marker = `[pal-delivery:v1:${String(attempt + 900).padStart(32, '0')}]`;
+  const marker = `[heya-delivery:v1:${String(attempt + 900).padStart(32, '0')}]`;
   f.store.beginAgentDelivery(['discord:retry'], { marker, protocol: 1, logical: 'main', batchId: `retry-${attempt}`, sessionRow: f.session.id, startGen: f.session.startGen }, 1234 + attempt * 60_000);
   f.event('UserPromptSubmit', { prompt: `${CONTINUE_PROMPT}\n${marker}`, prompt_id: `continued-${attempt}` });
   f.run();
@@ -1390,7 +1390,7 @@ test('ingest: auto continuation sends only system text, waits 30s/60s, survives 
   assert.equal(f.rows().length, 0);
   f.advance(30_000); submitContinuation(f, 1);
   // A new Store models daemon replacement; all retry state must come from SQLite.
-  const reopened = new Store(join(f.home, 'pal.db'));
+  const reopened = new Store(join(f.home, 'heya.db'));
   try {
     assert.equal(continuation(reopened, reopened.inFlightAgentRequests('main'))?.attempts, 1);
     f.event('StopFailure', { prompt_id: 'continued-1', error: 'server_error', last_assistant_message: 'The response stopped arriving' });
@@ -1456,7 +1456,7 @@ for (const locked of [false, true]) test(`ingest: auto continuation task timelin
   assert.deepEqual(f.statuses(['discord:retry']), [locked ? 'uncertain' : 'queued']);
   assert.equal(taskTimeline(f.store, task.id).filter(r => r.text === '网络断了一下，已自动接着做').length, 0, 'not shown before delivery');
   if (!locked) {
-    const marker = '[pal-delivery:v1:abcdefabcdefabcdefabcdefabcdefab]';
+    const marker = '[heya-delivery:v1:abcdefabcdefabcdefabcdefabcdefab]';
     f.store.beginAgentDelivery(['discord:retry'], { marker, protocol: 1, logical: `task:${task.id}`, batchId: 'task-continued', sessionRow: f.session.id, startGen: f.session.startGen }, 31_234);
     f.event('UserPromptSubmit', { prompt: `${CONTINUE_PROMPT}\n${marker}`, prompt_id: 'task-continued' }); f.run();
   }
@@ -1583,7 +1583,7 @@ for (const scenario of ['fallback', 'failure', 'recovered-failure', 'uncategoriz
       assert.equal(Array.from(saved.explanation).length, 500);
     }
     assert.ok(!saved.explanation.includes(secret));
-    const persisted = new DatabaseSync(join(f.home, 'pal.db'), { readOnly: true });
+    const persisted = new DatabaseSync(join(f.home, 'heya.db'), { readOnly: true });
     try { assert.deepEqual(taskSafeguard(persisted, task.id), saved); } finally { persisted.close(); }
     assert.equal(f.store.agentTask(task.id)?.status, 'idle');
     assert.equal(f.store.currentAgentSession(logical)?.pendingAction, 'new');
@@ -1738,7 +1738,7 @@ test('子任务的拦截通知要求父任务交用户决定，称呼取配置',
   assert.match(notice, /交队长决定/);
   assert.match(notice, /不要补话、接手执行、换模型或另派座位/);
   assert.match(notice, /在你自己的回报里请队长决定下一步/);
-  assert.doesNotMatch(notice, /pal task send/);
+  assert.doesNotMatch(notice, /heya task send/);
   assert.doesNotMatch(JSON.stringify(taskTimeline(f.store, child.id)), /交队长决定/);
 });
 

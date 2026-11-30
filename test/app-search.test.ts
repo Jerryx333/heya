@@ -20,8 +20,8 @@ const SECRET = 'fake-search-app-secret-219';
 rememberSecret(SECRET);
 
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-search-'));
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-search-'));
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.createAppPairing(appCodeHash('test-code'), now + day, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'Mac', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
   store.setAppDeviceStatus(DEVICE, 'active');
@@ -59,9 +59,9 @@ test('search finds the main chat\'s words and a task\'s entries, newest first, e
   const { status, data } = await f.request(`/api/search?q=${encodeURIComponent('bark  关')}`);
   assert.equal(status, 200);
   assert.deepEqual(data.hits.map((hit: any) => hit.kind === 'chat' ? `chat:${hit.id}:${hit.who}` : `task:${hit.task}:${hit.title}`),
-    ['task:1:关闭通知', `chat:${reply}:pal`, `chat:${owner}:owner`], 'only words with both terms; commands, cards and withdrawn words left out, a reply about a task in the task');
+    ['task:1:关闭通知', `chat:${reply}:heya`, `chat:${owner}:owner`], 'only words with both terms; commands, cards and withdrawn words left out, a reply about a task in the task');
   const found = await f.request(`/api/search?q=${encodeURIComponent('bark 按需')}`);
-  assert.deepEqual(found.data, { hits: [{ kind: 'task', task: id, title: '关闭通知', status: 'idle', dir: basename(f.store.agentTask(id)!.cwd), at: now - 2000, who: 'pal', text: '把 BARK 推送改成按需' }], total: 1 });
+  assert.deepEqual(found.data, { hits: [{ kind: 'task', task: id, title: '关闭通知', status: 'idle', dir: basename(f.store.agentTask(id)!.cwd), at: now - 2000, who: 'heya', text: '把 BARK 推送改成按需' }], total: 1 });
 });
 
 test('search returns old closed task titles and timeline state outside the task list window', async t => {

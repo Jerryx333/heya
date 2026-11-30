@@ -4,27 +4,27 @@ import (
 	"context"
 	"errors"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func useLocalSocket(api API, socket, instance string) error {
-	client, ok := api.(*palapi.Client)
+	client, ok := api.(*heyaapi.Client)
 	if !ok {
-		return errors.New("palapi: client does not support a local socket")
+		return errors.New("heyaapi: client does not support a local socket")
 	}
 	return client.UseLocalSocket(socket, instance)
 }
 
-func (s *State) learnLocalSocket(ctx context.Context, api API, me palapi.MeResponse) bool {
+func (s *State) learnLocalSocket(ctx context.Context, api API, me heyaapi.MeResponse) bool {
 	if me.LocalSocket == "" || me.LocalInstance == "" {
 		return false
 	}
 	credentials, err := s.deps.Store.Load()
-	if err != nil || credentials.Socket != "" || credentials.Route == palapi.RouteRelay ||
-		!palapi.LocalSocketOrigin(credentials.URL) {
+	if err != nil || credentials.Socket != "" || credentials.Route == heyaapi.RouteRelay ||
+		!heyaapi.LocalSocketOrigin(credentials.URL) {
 		return false
 	}
-	if err := palapi.VerifyLocalSocket(ctx, credentials.URL, me.LocalSocket, me.LocalInstance); err != nil {
+	if err := heyaapi.VerifyLocalSocket(ctx, credentials.URL, me.LocalSocket, me.LocalInstance); err != nil {
 		s.deps.Log.Warn("local socket verification failed", "error", err)
 		return false
 	}
@@ -52,12 +52,12 @@ func (s *State) learnLocalSocket(ctx context.Context, api API, me palapi.MeRespo
 	return true
 }
 
-func prepareLocalPairing(ctx context.Context, api API, pairing *palapi.Pairing) error {
-	if pairing.Socket == "" || !palapi.LocalSocketSupported() {
+func prepareLocalPairing(ctx context.Context, api API, pairing *heyaapi.Pairing) error {
+	if pairing.Socket == "" || !heyaapi.LocalSocketSupported() {
 		pairing.Socket, pairing.Instance = "", ""
 		return nil
 	}
-	if err := palapi.VerifyLocalSocket(ctx, pairing.URL, pairing.Socket, pairing.Instance); err != nil {
+	if err := heyaapi.VerifyLocalSocket(ctx, pairing.URL, pairing.Socket, pairing.Instance); err != nil {
 		return err
 	}
 	return useLocalSocket(api, pairing.Socket, pairing.Instance)

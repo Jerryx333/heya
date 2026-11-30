@@ -20,10 +20,10 @@ function realDestination(path: string): string | undefined {
   }
   try { return realpathSync(path); } catch { return; }
 }
-// Shared with pick --dir; check both the requested and resolved PAL_HOME.
-export function inPalHome(path: string, palHome: string): boolean {
-  const real = realDestination(resolve(path)), root = realDestination(resolve(palHome));
-  return !real || !root || inside(path, palHome) || inside(real, root);
+// Shared with pick --dir; check both the requested and resolved HEYA_HOME.
+export function inHeyaHome(path: string, heyaHome: string): boolean {
+  const real = realDestination(resolve(path)), root = realDestination(resolve(heyaHome));
+  return !real || !root || inside(path, heyaHome) || inside(real, root);
 }
 const automatic = ['Library/LaunchAgents', '.config/autostart', '.local/bin', '.config/fish',
   '.profile', '.bashrc', '.bash_profile', '.bash_login', '.bash_logout',

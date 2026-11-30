@@ -43,11 +43,11 @@ test('quota menu: only the menu at the end of the screen, with its stop option a
     ['nothing', ''],
   ] as const) assert.equal(quotaMenu(screen), undefined, name);
   // The main session's notice says the same in words, with no terminal to attach to and no screen.
-  assert.equal(popupNotice(QUOTA, []), 'pal 已暂停：本周使用额度已用完，当前工作没有继续。额度恢复后可在这里发消息继续；不会自动切到付费额度。');
+  assert.equal(popupNotice(QUOTA, []), 'heya 已暂停：本周使用额度已用完，当前工作没有继续。额度恢复后可在这里发消息继续；不会自动切到付费额度。');
   assert.match(popupNotice(PERMISSION, []), /有一条命令要你批准/);
 });
 
-const config: AgentConfig = { kind: 'claude', herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
+const config: AgentConfig = { kind: 'claude', herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] },
   rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
 const seats: SeatTable = {
   'claude-opus': { adapter: 'claude', label: 'Opus 5.5', model: 'claude-opus-5-5', effort: 'medium', private: true, cost: 'paid', canMain: true, canLead: true },
@@ -57,10 +57,10 @@ const seats: SeatTable = {
 // The real session manager reads the screen and presses the keys; the terminal is a fake that shows `screen` for the
 // task's first session, in `status`, and closes the menu on Esc when `escCloses`.
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-quota-menu-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-quota-menu-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   writeFileSync(join(home, 'user-settings.json'), '{}');
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   let now = 1_000_000;
   const term = { status: 'blocked' as HerdrAgent['agent_status'], screen: QUOTA, escCloses: true, pid: undefined as number | undefined };
@@ -84,7 +84,7 @@ function fixture(t: TestContext) {
     const session = store.currentAgentSession(logical) ?? (() => {
       const task = store.agentTask(Number(logical.slice(5)))!;
       return store.createAgentSession({ logical, seat: task.seat, kind: task.kind as 'claude' | 'codex', model: task.model, effort: task.effort,
-        agentName: `pal-new-${randomUUID().slice(0, 8)}`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, now);
+        agentName: `heya-new-${randomUUID().slice(0, 8)}`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, now);
     })();
     if (session.agentName === old) return manager.ensure(logical);
     store.setAgentSessionStatus(session.id, 'active', now);
@@ -96,13 +96,13 @@ function fixture(t: TestContext) {
     sessions: { ensure, end: (session: AgentSession) => manager.end(session), handleBlocked: (session: AgentSession) => manager.handleBlocked(session),
       unblocked: (id: number) => manager.unblocked(id), onQuotaMenu: (session: AgentSession) => manager.onQuotaMenu(session) } });
   t.after(async () => { await router.drain(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   // A task on Claude whose session has run a turn; its first instruction was answered.
   const task = store.createAgentTask({ seat: 'claude-opus', title: '修复新单', cwd: home, kind: 'claude', model: 'claude-opus-5-5', effort: 'medium', outlet: 'app' },
     id => taskPrompt(id, '最初说明：修好新单'), now);
   const logical = taskLogical(task.id);
   const session = store.createAgentSession({ logical, seat: 'claude-opus', kind: 'claude', model: 'claude-opus-5-5', effort: 'medium',
-    agentName: `pal-task-${task.id}`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, now);
+    agentName: `heya-task-${task.id}`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, now);
   old = session.agentName;
   store.setAgentSessionStatus(session.id, 'active', now);
   store.updateAgentSessionIds(session.id, { paneId: 'p', workspaceId: 'w-old', terminalId: 't' });
@@ -134,7 +134,7 @@ test('quota menu: a task moved to another seat ends the session stopped on it, a
   assert.deepEqual([fresh.seat, fresh.kind], ['codex', 'codex']);
   assert.equal(f.prompts.length, 1);
   assert.equal(f.prompts[0]!.name, fresh.agentName);
-  assert.match(f.prompts[0]!.text, /^\[pal 换了会话\]/);
+  assert.match(f.prompts[0]!.text, /^\[heya 换了会话\]/);
   assert.match(f.prompts[0]!.text, /模型切换到 sol 继续做吧/);
   assert.deepEqual(f.store.queuedAgentRequests(f.logical), []);
 });
@@ -195,7 +195,7 @@ test('quota menu: a command waiting for approval is left alone, with or without 
   assert.deepEqual([f.closed, f.keys, f.prompts], [[], [], []]);
   assert.equal(f.store.agentSession(f.session.id)!.status, 'active');
   assert.equal(f.store.queuedAgentRequests(f.logical).length, 1);
-  // Told once that it waits, as any popup pal cannot answer.
+  // Told once that it waits, as any popup heya cannot answer.
   assert.equal(f.blockedReports().length, 1);
   assert.match(f.blockedReports()[0]!.content, /安全检查拦下/);
   // The same words above a permission box are not the menu either.

@@ -1,21 +1,21 @@
 #!/bin/sh
 # Functions sourced locally or prepended to deploy-host over stdin.
 release_setup() {
-  releases=${PAL_RELEASES_ROOT:-$HOME/code/ai/pal-releases}
+  releases=${HEYA_RELEASES_ROOT:-$HOME/code/ai/heya-releases}
   release_repo=$releases/repo.git
-  ios_link=${PAL_IOS_LINK:-$HOME/code/ai/pal-ios-main}
+  ios_link=${HEYA_IOS_LINK:-$HOME/code/ai/heya-ios-main}
   legacy_dir=$live.legacy
 }
 
 release_metadata() {
-  "$PAL_NODE" --input-type=module - "$@" <<'JS'
+  "$HEYA_NODE" --input-type=module - "$@" <<'JS'
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const [action, root, commit, liveLink, expected] = process.argv.slice(2);
-const manifest = '.pal-release.json';
+const manifest = '.heya-release.json';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const problems = new Set();
 let m;
@@ -68,7 +68,7 @@ JS
 
 release_head() {
   if [ -L "$live" ]; then
-    "$PAL_NODE" -e '
+    "$HEYA_NODE" -e '
       const fs = require("node:fs"), p = require("node:path");
       const [link, releases] = process.argv.slice(1);
       const dir = p.resolve(p.dirname(link), fs.readlinkSync(link));
@@ -104,7 +104,7 @@ release_lock() {
 
 release_prepare_repo() {
   if [ ! -d "$release_repo" ]; then
-    source=$HOME/code/ai/pal
+    source=$HOME/code/ai/heya
     if [ -d "$live" ] && [ ! -L "$live" ]; then source=$live; fi
     origin=$(git -C "$source" remote get-url origin) || return 1
     case "$origin" in /*|*:*|*://*) ;; *) origin=$source/$origin ;; esac
@@ -143,7 +143,7 @@ release_publish() {
     if [ -d "$dest" ] && [ ! -L "$dest" ]; then chmod u+w "$dest" || return 1; fi
     moved=$quarantine/$name
   fi
-  "$PAL_NODE" -e '
+  "$HEYA_NODE" -e '
     const fs = require("node:fs");
     const [staging, dest, moved] = process.argv.slice(1);
     if (moved) fs.renameSync(dest, moved);
@@ -204,7 +204,7 @@ release_stage() (
 )
 
 release_link() {
-  "$PAL_NODE" - "$1" "$2" <<'JS'
+  "$HEYA_NODE" - "$1" "$2" <<'JS'
 const fs = require('node:fs'), path = require('node:path');
 const [dest, target] = process.argv.slice(2);
 const next = dest + '.new.' + process.pid;
@@ -214,10 +214,10 @@ finally { try { fs.unlinkSync(next); } catch (error) { if (error.code !== 'ENOEN
 JS
 }
 
-# Swap the worktree and the link in one node process, back to back: pal-live is missing only between two rename(2)
-# calls, never across a git or shell step. migrate: worktree -> pal-live.legacy, link -> pal-live. restore: the reverse.
+# Swap the worktree and the link in one node process, back to back: heya-live is missing only between two rename(2)
+# calls, never across a git or shell step. migrate: worktree -> heya-live.legacy, link -> heya-live. restore: the reverse.
 release_swap() {
-  "$PAL_NODE" - "$1" "$live" "$legacy_dir" "${2:-}" <<'JS'
+  "$HEYA_NODE" - "$1" "$live" "$legacy_dir" "${2:-}" <<'JS'
 const fs = require('node:fs'), path = require('node:path');
 const [mode, live, legacy, target] = process.argv.slice(2);
 const next = live + '.new.' + process.pid;
@@ -295,7 +295,7 @@ release_prune() (
   live_target=$(release_head) || return 1
   ios_target=$(readlink "$ios_link" 2>/dev/null || :)
   in_use=$(lsof -n -P -F n 2>/dev/null) || fail '无法确认在用版本'
-  obsolete=$(printf '%s\n' "$in_use" | "$PAL_NODE" -e '
+  obsolete=$(printf '%s\n' "$in_use" | "$HEYA_NODE" -e '
 const fs = require("node:fs"), path = require("node:path");
 const [root, ...keep] = process.argv.slice(1);
 const actual = fs.realpathSync(root);

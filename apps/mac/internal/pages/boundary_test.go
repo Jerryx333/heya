@@ -11,13 +11,13 @@ import (
 )
 
 func TestPageBoundary(t *testing.T) {
-	const module = "pal/apps/mac/"
+	const module = "heya/apps/mac/"
 	const pages = "internal/pages/"
 	allowed := func(path string) bool {
 		first, _, _ := strings.Cut(path, "/")
-		return (!strings.Contains(first, ".") && first != "pal") ||
+		return (!strings.Contains(first, ".") && first != "heya") ||
 			path == "github.com/egoist/mygo" || strings.HasPrefix(path, "github.com/egoist/mygo/") ||
-			path == module+"internal/appstate" || path == module+"internal/palapi" ||
+			path == module+"internal/appstate" || path == module+"internal/heyaapi" ||
 			path == module+"internal/ui/kit" || path == module+"locales"
 	}
 	root := filepath.Join("..", "..")
@@ -52,7 +52,7 @@ func TestPageBoundary(t *testing.T) {
 			imp, _ := strconv.Unquote(spec.Path.Value)
 			switch {
 			case inPage && !allowed(imp):
-				t.Errorf("%s imports %s: a page uses only appstate, palapi, kit, locales, mygo and the standard library", rel, imp)
+				t.Errorf("%s imports %s: a page uses only appstate, heyaapi, kit, locales, mygo and the standard library", rel, imp)
 			case strings.HasPrefix(imp, module+pages) && (filepath.Dir(rel) != "." || file.Name.Name != "main"):
 				t.Errorf("%s imports %s: only the Mac shell imports pages", rel, imp)
 			}

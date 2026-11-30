@@ -5,15 +5,15 @@ import (
 	"reflect"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // fakeResearch is the research routes of fakeAPI.
 type fakeResearch struct {
-	reports  []palapi.ResearchReport
+	reports  []heyaapi.ResearchReport
 	listErr  error
 	lists    int
-	saved    palapi.ResearchSaved
+	saved    heyaapi.ResearchSaved
 	saveErr  error
 	saves    []string
 	deleted  []string
@@ -24,17 +24,17 @@ type fakeResearch struct {
 	// delete answer.
 	actions   []string
 	actionErr error
-	published palapi.ResearchPublished
-	takedown  palapi.ResearchTakedown
+	published heyaapi.ResearchPublished
+	takedown  heyaapi.ResearchTakedown
 }
 
-func (f *fakeAPI) ResearchReports(context.Context) ([]palapi.ResearchReport, error) {
+func (f *fakeAPI) ResearchReports(context.Context) ([]heyaapi.ResearchReport, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.research.lists++
 	return f.research.reports, f.research.listErr
 }
-func (f *fakeAPI) ResearchReport(_ context.Context, slug string) (palapi.ResearchReport, error) {
+func (f *fakeAPI) ResearchReport(_ context.Context, slug string) (heyaapi.ResearchReport, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for _, report := range f.research.reports {
@@ -42,38 +42,38 @@ func (f *fakeAPI) ResearchReport(_ context.Context, slug string) (palapi.Researc
 			return report, nil
 		}
 	}
-	return palapi.ResearchReport{}, &palapi.Error{Status: 404, Code: "not-found"}
+	return heyaapi.ResearchReport{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 }
-func (f *fakeAPI) SaveResearch(_ context.Context, slug, title, question, body string) (palapi.ResearchSaved, error) {
+func (f *fakeAPI) SaveResearch(_ context.Context, slug, title, question, body string) (heyaapi.ResearchSaved, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.research.saves = append(f.research.saves, slug+":"+title+":"+question+":"+body)
 	return f.research.saved, f.research.saveErr
 }
-func (f *fakeAPI) DeleteResearch(_ context.Context, slug string) (palapi.ResearchTakedown, error) {
+func (f *fakeAPI) DeleteResearch(_ context.Context, slug string) (heyaapi.ResearchTakedown, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.research.deleted = append(f.research.deleted, slug)
 	if f.research.delErr != nil {
-		return palapi.ResearchTakedown{}, f.research.delErr
+		return heyaapi.ResearchTakedown{}, f.research.delErr
 	}
 	return f.research.takedown, nil
 }
-func (f *fakeAPI) PublishResearch(_ context.Context, slug string) (palapi.ResearchPublished, error) {
+func (f *fakeAPI) PublishResearch(_ context.Context, slug string) (heyaapi.ResearchPublished, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.research.actions = append(f.research.actions, "publish:"+slug)
 	if f.research.actionErr != nil {
-		return palapi.ResearchPublished{}, f.research.actionErr
+		return heyaapi.ResearchPublished{}, f.research.actionErr
 	}
 	return f.research.published, nil
 }
-func (f *fakeAPI) UnpublishResearch(_ context.Context, slug string) (palapi.ResearchTakedown, error) {
+func (f *fakeAPI) UnpublishResearch(_ context.Context, slug string) (heyaapi.ResearchTakedown, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.research.actions = append(f.research.actions, "unpublish:"+slug)
 	if f.research.actionErr != nil {
-		return palapi.ResearchTakedown{}, f.research.actionErr
+		return heyaapi.ResearchTakedown{}, f.research.actionErr
 	}
 	return f.research.takedown, nil
 }
@@ -88,7 +88,7 @@ func (f *fakeAPI) StartResearch(_ context.Context, question string) (int64, erro
 }
 
 func TestResearchListSaveDeleteStart(t *testing.T) {
-	api := &fakeAPI{research: fakeResearch{reports: []palapi.ResearchReport{{Slug: "a", Title: "甲"}, {Slug: "b", Title: "乙"}}}}
+	api := &fakeAPI{research: fakeResearch{reports: []heyaapi.ResearchReport{{Slug: "a", Title: "甲"}, {Slug: "b", Title: "乙"}}}}
 	s := New(Deps{})
 	s.api = api
 	ctx := context.Background()
@@ -97,7 +97,7 @@ func TestResearchListSaveDeleteStart(t *testing.T) {
 		t.Fatal(view)
 	}
 	// A failed read keeps the list and says why.
-	api.research.listErr = &palapi.Error{Status: 404, Code: "no-research"}
+	api.research.listErr = &heyaapi.Error{Status: 404, Code: "no-research"}
 	s.RefreshResearch(ctx)
 	if view := s.Snapshot().Review; len(view.Research) != 2 || view.ResearchErr != "Heya 没配 research-use 的位置（config.json 的 app.researchHome）" {
 		t.Fatal(view)
@@ -107,7 +107,7 @@ func TestResearchListSaveDeleteStart(t *testing.T) {
 		t.Fatal(report, failure)
 	}
 	// Save trims the one-line fields, keeps the body, and reads the list again.
-	api.research.saved = palapi.ResearchSaved{Report: palapi.ResearchReport{Slug: "a", Title: "甲二"}, Changed: true}
+	api.research.saved = heyaapi.ResearchSaved{Report: heyaapi.ResearchReport{Slug: "a", Title: "甲二"}, Changed: true}
 	lists := api.research.lists
 	if saved, failure := s.SaveResearch(ctx, "a", " 甲二 ", " 问 ", "  正文\n"); saved.Report.Title != "甲二" || failure != "" || api.research.lists != lists+1 ||
 		!reflect.DeepEqual(api.research.saves, []string{"a:甲二:问:  正文\n"}) {
@@ -119,34 +119,34 @@ func TestResearchListSaveDeleteStart(t *testing.T) {
 	}
 	for errCode, want := range map[string]string{"deploy-failed": "站点没部署上去，报告保持原样（多半是 wrangler 登录过期，在终端跑 npx wrangler login）",
 		"research-failed": "research 命令行出错了，报告没动", "invalid": "内容不合规定（长度、换行或空白）"} {
-		api.research.saveErr = &palapi.Error{Status: 502, Code: errCode}
+		api.research.saveErr = &heyaapi.Error{Status: 502, Code: errCode}
 		if saved, failure := s.SaveResearch(ctx, "a", "甲", "问", ""); saved.Report.Slug != "" || failure != want {
 			t.Fatal(errCode, saved, failure)
 		}
 	}
-	api.research.saveErr = &palapi.Error{Status: 413}
+	api.research.saveErr = &heyaapi.Error{Status: 413}
 	if _, failure := s.SaveResearch(ctx, "a", "甲", "问", ""); failure != "正文太长（超过 1 MB）" {
 		t.Fatal(failure)
 	}
 	// Delete drops it from the list and says what the site still shows; one
 	// already gone counts as deleted.
-	api.research.takedown = palapi.ResearchTakedown{OK: true, Deployed: true, Site: "cached", Expires: "2026-11-07T02:59:00Z", Warning: "commit"}
+	api.research.takedown = heyaapi.ResearchTakedown{OK: true, Deployed: true, Site: "cached", Expires: "2026-11-07T02:59:00Z", Warning: "commit"}
 	if removed, failure := s.DeleteResearch(ctx, "a"); !removed.OK || removed.Site != "cached" || failure != "已删除，但 research-use 的 git 提交没成功" ||
 		len(s.Snapshot().Review.Research) != 1 {
 		t.Fatal(removed, failure, s.Snapshot().Review.Research)
 	}
-	api.research.delErr = &palapi.Error{Status: 404, Code: "not-found"}
+	api.research.delErr = &heyaapi.Error{Status: 404, Code: "not-found"}
 	if removed, failure := s.DeleteResearch(ctx, "b"); !removed.OK || removed.Deployed || failure != "" || len(s.Snapshot().Review.Research) != 0 {
 		t.Fatal(removed, failure)
 	}
-	api.research.delErr = &palapi.Error{Status: 502, Code: "deploy-failed"}
+	api.research.delErr = &heyaapi.Error{Status: 502, Code: "deploy-failed"}
 	if removed, failure := s.DeleteResearch(ctx, "c"); removed.OK || failure == "" {
 		t.Fatal("a failed delete said nothing")
 	}
 	// Publish and unpublish read the list again; a commit warning, a report
 	// changed elsewhere and a CLI stopped halfway each say so.
-	api.research.reports = []palapi.ResearchReport{{Slug: "d", Title: "丁", Status: "published"}}
-	api.research.published = palapi.ResearchPublished{OK: true, Live: true}
+	api.research.reports = []heyaapi.ResearchReport{{Slug: "d", Title: "丁", Status: "published"}}
+	api.research.published = heyaapi.ResearchPublished{OK: true, Live: true}
 	lists = api.research.lists
 	if published, failure := s.PublishResearch(ctx, "d"); !published.OK || failure != "" || api.research.lists != lists+1 || s.Snapshot().Review.Research[0].Status != "published" {
 		t.Fatal(published, failure)
@@ -155,7 +155,7 @@ func TestResearchListSaveDeleteStart(t *testing.T) {
 	if _, failure := s.PublishResearch(ctx, "d"); failure != "已发布，但 research-use 的 git 提交没成功" {
 		t.Fatal(failure)
 	}
-	api.research.takedown = palapi.ResearchTakedown{OK: true, Deployed: true, Site: "gone"}
+	api.research.takedown = heyaapi.ResearchTakedown{OK: true, Deployed: true, Site: "gone"}
 	if removed, failure := s.UnpublishResearch(ctx, "d"); !removed.OK || removed.Site != "gone" || failure != "" || api.research.lists != lists+3 {
 		t.Fatal(removed, failure)
 	}
@@ -165,7 +165,7 @@ func TestResearchListSaveDeleteStart(t *testing.T) {
 	}
 	for errCode, want := range map[string]string{"state-changed": "这篇报告刚在别处发布或撤下了，回列表再看",
 		"research-timeout": "research 命令行太久没答完，被停掉了，可能只做了一半：回列表看看现在的样子"} {
-		api.research.actionErr = &palapi.Error{Status: 409, Code: errCode}
+		api.research.actionErr = &heyaapi.Error{Status: 409, Code: errCode}
 		if published, failure := s.PublishResearch(ctx, "d"); published.OK || failure != want {
 			t.Fatal(errCode, published, failure)
 		}
@@ -180,7 +180,7 @@ func TestResearchListSaveDeleteStart(t *testing.T) {
 	if id, failure := s.StartResearch(ctx, "问题"); id != 31 || failure != "" || !reflect.DeepEqual(api.research.started, []string{"问题"}) {
 		t.Fatal(id, failure)
 	}
-	api.research.startErr = &palapi.Error{Status: 503, Code: "busy"}
+	api.research.startErr = &heyaapi.Error{Status: 503, Code: "busy"}
 	if id, failure := s.StartResearch(ctx, "问题"); id != 0 || failure != "Heya 还没准备好，过一会儿再试" {
 		t.Fatal(id, failure)
 	}
@@ -194,6 +194,6 @@ func TestResearchListSaveDeleteStart(t *testing.T) {
 	}
 }
 
-func (f *fakeAPI) GitHubDaily(context.Context) ([]palapi.GitHubDay, error) {
+func (f *fakeAPI) GitHubDaily(context.Context) ([]heyaapi.GitHubDay, error) {
 	return nil, nil
 }

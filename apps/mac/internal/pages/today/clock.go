@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -45,7 +45,7 @@ func todayHit(x, y float32, r ui.Rect, rings int) (ring, cell int, ok bool) {
 	return ring, cell, inside >= gap && inside <= todayStep-gap
 }
 
-func todayHasWork(v palapi.TodayView) bool {
+func todayHasWork(v heyaapi.TodayView) bool {
 	for _, ring := range v.Rings {
 		for _, ms := range ring.Cells {
 			if ms > 0 {
@@ -56,12 +56,12 @@ func todayHasWork(v palapi.TodayView) bool {
 	return false
 }
 
-func todayRings(v palapi.TodayView) []palapi.TodayRing {
+func todayRings(v heyaapi.TodayView) []heyaapi.TodayRing {
 	rings := slices.Clone(v.Rings)
 	if len(rings) == 0 {
-		rings = []palapi.TodayRing{{Key: "heya", Name: "Heya"}}
+		rings = []heyaapi.TodayRing{{Key: "heya", Name: "Heya"}}
 	}
-	slices.SortStableFunc(rings, func(a, b palapi.TodayRing) int {
+	slices.SortStableFunc(rings, func(a, b heyaapi.TodayRing) int {
 		if a.Key == "heya" {
 			if b.Key == "heya" {
 				return 0
@@ -82,7 +82,7 @@ func todayRings(v palapi.TodayView) []palapi.TodayRing {
 	return rings
 }
 
-func todayTotal(r palapi.TodayRing) (total float64) {
+func todayTotal(r heyaapi.TodayRing) (total float64) {
 	for _, ms := range r.Cells {
 		total += ms
 	}
@@ -118,7 +118,7 @@ func todayPeriod(cell int) string {
 	return fmt.Sprintf("%02d:%02d–%02d:%02d", minutes/60, minutes%60, (minutes+15)/60, (minutes+15)%60)
 }
 
-func todayTip(r palapi.TodayRing, cell int) string {
+func todayTip(r heyaapi.TodayRing, cell int) string {
 	name := todayName(r.Key, r.Name)
 	ms, wait := todayCell(r.Cells, cell), todayCell(r.Wait, cell)
 	header := name + " · " + todayPeriod(cell)
@@ -144,7 +144,7 @@ func todayTip(r palapi.TodayRing, cell int) string {
 
 // Each cell has a focusable native element, a polar hit shape and a native
 // tooltip (mygo shows tooltips on keyboard focus as well as hover).
-func todayClock(c *ui.Context, v palapi.TodayView, now time.Time) {
+func todayClock(c *ui.Context, v heyaapi.TodayView, now time.Time) {
 	p := kit.Colors(c.Theme().Dark)
 	rings, heat, work := todayRings(v), todayHeat(p), todayHasWork(v)
 	ui.Box(c).FillWidth().MaxWidth(440).AspectRatio(510.0/500).Margin(0, ui.Auto).Children(func() {
@@ -217,7 +217,7 @@ func todayArc(rect ui.Rect, ring, cell int) *ui.Path {
 	return path.Cap(ui.ButtCap)
 }
 
-func todayPaintClock(painter *ui.Painter, rect ui.Rect, p kit.Palette, rings []palapi.TodayRing, levels []float64, heat []ui.Color, now time.Time, work bool) {
+func todayPaintClock(painter *ui.Painter, rect ui.Rect, p kit.Palette, rings []heyaapi.TodayRing, levels []float64, heat []ui.Color, now time.Time, work bool) {
 	s, ox, oy := todayGeometry(rect)
 	for hour := range 24 {
 		angle := float64(hour) * math.Pi / 12

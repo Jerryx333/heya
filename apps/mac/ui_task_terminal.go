@@ -10,13 +10,13 @@ import (
 	"regexp"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // The task page's terminal: Open in Terminal takes
 // it over by hand. Heya shows no copy of the screen (老板 「这里没必要
-// 预览，只保留一个打开按钮就可以了」): pal is asked how to attach only on
+// 预览，只保留一个打开按钮就可以了」): heya is asked how to attach only on
 // the click.
 
 // clearTaskTerminalError drops why the last open failed: the page left,
@@ -70,10 +70,10 @@ var (
 )
 
 // attachCommand is the shell line that attaches to the terminal from this
-// Mac, or why it cannot: Heya talks to pal on another Mac, or the task's Mac
+// Mac, or why it cannot: Heya talks to heya on another Mac, or the task's Mac
 // is no longer set up. Every part is checked to a plain charset, so it needs
 // no quoting.
-func attachCommand(screen palapi.TaskTerminal, here string) (string, string) {
+func attachCommand(screen heyaapi.TaskTerminal, here string) (string, string) {
 	attach := screen.Attach
 	if attach == nil || attach.Bin == nil || !hcName.MatchString(screen.Terminal) || !hcName.MatchString(attach.Session) || !hcBin.MatchString(*attach.Bin) {
 		return "", deferredText("taskTerminalNoAttach", nil)

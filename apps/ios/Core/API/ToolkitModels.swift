@@ -1,6 +1,6 @@
 import Foundation
 
-/// The tool family on the owner's Macs (`GET /api/toolkit`): pal runs `use status` and `use upgrade --check` on
+/// The tool family on the owner's Macs (`GET /api/toolkit`): heya runs `use status` and `use upgrade --check` on
 /// each Mac once a day and keeps the last answer; nothing is upgraded without the owner.
 struct Toolkit: Decodable, Equatable {
     /// When the last check ran, milliseconds; nil before the first.
@@ -156,7 +156,7 @@ enum ToolkitSummary {
         L.toolkit.upgrades(upgrades(toolkit))
     }
 
-    /// Tools with an upgrade first, otherwise in pal's order.
+    /// Tools with an upgrade first, otherwise in heya's order.
     static func ordered(_ tools: [ToolkitTool]) -> [ToolkitTool] {
         tools.enumerated().sorted { a, b in
             let x = a.element.upgrades > 0 ? 0 : 1, y = b.element.upgrades > 0 ? 0 : 1

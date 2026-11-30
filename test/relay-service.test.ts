@@ -1,5 +1,5 @@
 // The relay service (docs/design/relay-service.md, #736): the links to the Heya relay
-// outlive the daemon, requests wait for pal's listener, rosters go to the daemon
+// outlive the daemon, requests wait for heya's listener, rosters go to the daemon
 // through cloud-roster.json, and whoever holds relay.lock dials.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,7 +69,7 @@ function phone(hostPub: Buffer) {
 }
 
 function dir(t: TestContext): string {
-  const d = mkdtempSync(join(tmpdir(), 'pal-relay-'));
+  const d = mkdtempSync(join(tmpdir(), 'heya-relay-'));
   t.after(() => rmSync(d, { recursive: true, force: true }));
   return d;
 }
@@ -110,7 +110,7 @@ function session(t: TestContext, port: number, localWaitMs?: number, headMs?: nu
   };
 }
 
-test('a request that comes before pal listens waits for it and is answered once', async (t: TestContext) => {
+test('a request that comes before heya listens waits for it and is answered once', async (t: TestContext) => {
   const port = await freePort();
   const s = session(t, port);
   s.get(1, '/api/tasks/7');
@@ -126,7 +126,7 @@ test('a request that comes before pal listens waits for it and is answered once'
   assert.equal(hits, 1);
 });
 
-test('pal never coming up ends the request with upstream after the wait', async (t: TestContext) => {
+test('heya never coming up ends the request with upstream after the wait', async (t: TestContext) => {
   const s = session(t, await freePort(), 300);
   const began = Date.now();
   s.get(1, '/api/tasks');
@@ -148,7 +148,7 @@ function home(t: TestContext, port: number) {
   return { h, keys };
 }
 
-test('connected to pal but no answer: the request fails after headMs, not never', async (t: TestContext) => {
+test('connected to heya but no answer: the request fails after headMs, not never', async (t: TestContext) => {
   const port = await freePort();
   const server: Server = createServer(() => { /* never answers */ });
   await new Promise<void>(resolve => server.listen(port, '127.0.0.1', resolve));
@@ -159,7 +159,7 @@ test('connected to pal but no answer: the request fails after headMs, not never'
   assert.deepEqual(JSON.parse(got.at(-1)!.subarray(5).toString()), { error: 'upstream' });
 });
 
-test('the daemon restarts under one session: the request in the gap waits and is answered by the new pal', async (t: TestContext) => {
+test('the daemon restarts under one session: the request in the gap waits and is answered by the new heya', async (t: TestContext) => {
   const port = await freePort();
   const serve = (name: string) => createServer((req, res) => { res.writeHead(200); res.end(`${name} ${req.url}`); });
   let server = serve('old');
@@ -177,10 +177,10 @@ test('the daemon restarts under one session: the request in the gap waits and is
   t.after(() => { server.closeAllConnections(); server.close(); });
   await until(() => s.frames().filter(f => f[0] === FRAME.resEnd).length === 2, 'second answer');
   got = s.frames();
-  assert.ok(got.some(f => f[0] === FRAME.resData && f.subarray(5).toString() === 'new /api/tasks/2'), 'same session, the new pal answered');
+  assert.ok(got.some(f => f[0] === FRAME.resData && f.subarray(5).toString() === 'new /api/tasks/2'), 'same session, the new heya answered');
 });
 
-test('pal going away mid-stream ends the tunnelled stream, so the phone opens /api/events again (codex-sol #736)', async (t: TestContext) => {
+test('heya going away mid-stream ends the tunnelled stream, so the phone opens /api/events again (codex-sol #736)', async (t: TestContext) => {
   const port = await freePort();
   const server: Server = createServer((_req, res) => { res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.write('data: hi\n\n'); });
   await new Promise<void>(resolve => server.listen(port, '127.0.0.1', resolve));
@@ -193,7 +193,7 @@ test('pal going away mid-stream ends the tunnelled stream, so the phone opens /a
   assert.ok(!got.some(f => f[0] === FRAME.resError), 'an event stream ends, no error for the phone to show');
 });
 
-test('pal going away in the middle of an ordinary answer is an error, not a whole answer', async (t: TestContext) => {
+test('heya going away in the middle of an ordinary answer is an error, not a whole answer', async (t: TestContext) => {
   const port = await freePort();
   const server: Server = createServer((_req, res) => { res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': '100' }); res.write('{"half":'); });
   await new Promise<void>(resolve => server.listen(port, '127.0.0.1', resolve));
@@ -269,7 +269,7 @@ test('the relay service waits for relay.lock, takes over, writes rosters for the
   const entry: RosterEntry = { id: cloudId(1), kind: 'client', name: 'phone', key: devicePublic(newKeys().deviceKey), revoked: false };
   ws.text({ t: 'devices', devices: [entry, { id: cloudId(9), kind: 'host', name: 'mac', key: devicePublic(keys.deviceKey), revoked: false }] });
   assert.equal(readRosterFile(h)?.nodes.intl?.devices[0]?.id, cloudId(1));
-  const store = new Store(join(h, 'pal.db'));
+  const store = new Store(join(h, 'heya.db'));
   t.after(() => store.close());
   const inbox = new RosterInbox({ home: h, store, log: () => {} });
   inbox.check();
@@ -290,17 +290,17 @@ test('replaced while the standby holds the marker: the relay service steps aside
   const running = runRelayService(h, { log: () => {}, webSocket: url => { const s = new FakeSocket(url); sockets.push(s); return s; }, noStartCheck: true, ssh, everyMs: 50, signal: stopped.signal });
   t.after(async () => { stopped.abort(); await running; });
   await until(() => sockets.length === 2, 'dialled');
-  writeFileSync(join(h, 'standby.json'), '{"host":"mac-b","marker":".pal-standby/ACTIVE"}');
+  writeFileSync(join(h, 'standby.json'), '{"host":"mac-b","marker":".heya-standby/ACTIVE"}');
   sockets[1]!.open(); sockets[1]!.text({ t: 'challenge', n: 'abc', node: 'intl' }); sockets[1]!.text({ t: 'error', code: 'replaced' });
   assert.equal(await running, 'yielded');
-  assert.deepEqual(asked[0]!.slice(-2), ['mac-b', 'test -e .pal-standby/ACTIVE']);
+  assert.deepEqual(asked[0]!.slice(-2), ['mac-b', 'test -e .heya-standby/ACTIVE']);
   assert.ok(sockets.every(s => s.closed), 'every link stopped, the v1 one too');
   assert.equal(lockHeld(join(h, 'relay.lock')), false);
 });
 
 test('the daemon takes only the rosters of this cloud device, each new one once', (t: TestContext) => {
   const { h } = home(t, 18995);
-  const store = new Store(join(h, 'pal.db'));
+  const store = new Store(join(h, 'heya.db'));
   t.after(() => store.close());
   const inbox = new RosterInbox({ home: h, store, log: () => {} });
   const phone1: RosterEntry = { id: cloudId(1), kind: 'client', name: 'phone', key: devicePublic(newKeys().deviceKey), revoked: false };
@@ -342,9 +342,9 @@ test('the daemon installs the relay service, starts it when it is not up, restar
     bootout: () => { calls.push('bootout'); loaded = false; return true; },
     kickstart: (_label, kill) => { calls.push(kill ? 'kickstart -k' : 'kickstart'); return works; },
   };
-  const env = { XPC_SERVICE_NAME: 'ai.pal.daemon' };
+  const env = { XPC_SERVICE_NAME: 'ai.heya.daemon' };
   let code = 'aaaa';
-  // The test runner stands in for `pal relay`; any other pid with the state file left behind is not it.
+  // The test runner stands in for `heya relay`; any other pid with the state file left behind is not it.
   const isRelay = (pid: number) => pid === process.pid;
   const ensure = (render = 'plist v1', e: NodeJS.ProcessEnv = env) => ensureRelayService({ home: h, plist, launchd, render: () => render, code: () => code, env: e, isRelay });
   assert.equal(ensure('plist v1', {}), 'skipped', 'not the launchd daemon (manual, tests, the standby)');
@@ -358,7 +358,7 @@ test('the daemon installs the relay service, starts it when it is not up, restar
   assert.equal(relayServiceRunning(h, isRelay), false);
   writeFileSync(join(h, 'relay-service.json'), JSON.stringify({ pid: process.pid, startedAt: 0, code: 'aaaa', holding: true, links: [] }));
   assert.equal(relayServiceRunning(h, isRelay), true);
-  assert.equal(relayServiceRunning(h), false, 'a live pid that is not `pal relay` (a reused pid) does not count');
+  assert.equal(relayServiceRunning(h), false, 'a live pid that is not `heya relay` (a reused pid) does not count');
   assert.equal(ensure(), 'ok', 'the same code: left alone, sessions and all');
   code = 'bbbb';
   assert.equal(ensure(), 'restarted');
@@ -368,7 +368,7 @@ test('the daemon installs the relay service, starts it when it is not up, restar
 
 test('a roster written twice with the same mtime and size is still read (codex-sol #736)', async (t: TestContext) => {
   const { h } = home(t, 18993);
-  const store = new Store(join(h, 'pal.db'));
+  const store = new Store(join(h, 'heya.db'));
   t.after(() => store.close());
   const inbox = new RosterInbox({ home: h, store, log: () => {} });
   const phone1: RosterEntry = { id: cloudId(1), kind: 'client', name: 'phone', key: devicePublic(newKeys().deviceKey), revoked: false };

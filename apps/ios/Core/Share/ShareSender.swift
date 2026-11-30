@@ -18,7 +18,7 @@ enum ShareText {
 }
 
 /// Sends one share as one chat message, signed as this phone like everything the app sends. Pictures go up first
-/// and keep their IDs for every retry; the message keeps one `clientId`, so however often the owner retries, pal
+/// and keep their IDs for every retry; the message keeps one `clientId`, so however often the owner retries, heya
 /// gets it once.
 final class ShareSender {
     let client: APIClient

@@ -5,12 +5,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // arrival is one companion just come online ( 「有人上线就给一个
-// heya app 内的通知吧。出现后自动消失。可以设置为几秒后自动消失」): pal
+// heya app 内的通知吧。出现后自动消失。可以设置为几秒后自动消失」): heya
 // says who and for how many seconds (the English page's settings); the
 // banner shows from when it came for that long, so a window hidden meanwhile
 // does not show a stale one later.

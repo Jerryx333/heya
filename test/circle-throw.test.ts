@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Ammo, AMMO_MAX, startCircleInbox } from '../src/channels/app/circle-throw.ts';
 import type { Thrown } from '../src/cloud/circle.ts';
 
-const home = (t: TestContext) => { const dir = mkdtempSync(join(tmpdir(), 'pal-throw-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
+const home = (t: TestContext) => { const dir = mkdtempSync(join(tmpdir(), 'heya-throw-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
 const flush = () => new Promise(r => setImmediate(r));
 
 test('ammo: each screen typed right is one, capped, kept; an older file with day/today is read', t => {

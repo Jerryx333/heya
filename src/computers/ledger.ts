@@ -12,9 +12,9 @@ import type { PeerReply } from './routes.ts';
 // What a hosted task's session asks of its ledger. Close, reopen, allow stay the main session's, as for a
 // task anywhere.
 export type LedgerOp =
-  | { op: 'task.start'; payload: Record<string, unknown> }      // pal task start, as given (title, prompt, cwd, model …)
+  | { op: 'task.start'; payload: Record<string, unknown> }      // heya task start, as given (title, prompt, cwd, model …)
   | { op: 'triage.propose'; payload: Record<string, unknown> }
-  | { op: 'task.send'; payload: Record<string, unknown> }       // pal task send <id>: the id is the origin's number
+  | { op: 'task.send'; payload: Record<string, unknown> }       // heya task send <id>: the id is the origin's number
   | { op: 'schedule.list' }
   | { op: 'schedule.result'; payload: Record<string, unknown> }
   | { op: 'schedule.resume'; id: number }
@@ -81,7 +81,7 @@ export class LedgerDesk {
   private async once(from: string, b: Partial<LedgerCall>): Promise<PeerReply> {
     const { store, now } = this.deps;
     const kept = store.prepare('SELECT at, reply FROM computer_ledger WHERE peer=? AND idem=?').get(from, b.idem!) as { at: number; reply: string } | undefined;
-    // Claimed and never answered: this pal stopped while doing it. Done or not is not known; it is not done twice.
+    // Claimed and never answered: this heya stopped while doing it. Done or not is not known; it is not done twice.
     if (kept?.reply === CLAIMED) return { status: 200, body: this.inDoubt(from, b.idem!, kept.at, b) };
     if (kept) return { status: 200, body: JSON.parse(kept.reply) };
     if (!Number.isSafeInteger(b.task) || !Number.isSafeInteger(b.epoch) || !validOp(b.call) || !(b.cause === null || typeof b.cause === 'string'))
@@ -191,7 +191,7 @@ export async function ledgerForTask(store: Store, task: number, call: LedgerOp, 
   let answer: LedgerAnswer;
   try { answer = await sendChecked(send, row.origin, body); }
   catch (error) {
-    if ((error as { refused?: boolean }).refused) { // An answer that it will not do it (an older pal, not its task): not tried again.
+    if ((error as { refused?: boolean }).refused) { // An answer that it will not do it (an older heya, not its task): not tried again.
       if (keep) store.prepare('DELETE FROM computer_ledger_out WHERE idem=?').run(body.idem);
       return { ok: false, error: (error as Error).message };
     }

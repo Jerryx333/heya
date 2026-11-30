@@ -32,7 +32,7 @@ export async function appDemo(text: string, deps: { store: Store; app: Pick<AppC
     store.setAgentSessionStatus(sessionRow, 'ended', now());
     store.recordRotation(sessionRow, 'new', now());
     app.publishSession({ state: 'ready' });
-    const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-app-dev', cwd: home, tokenHash: randomBytes(32).toString('hex') }, now());
+    const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-app-dev', cwd: home, tokenHash: randomBytes(32).toString('hex') }, now());
     store.setAgentSessionStatus(session.id, 'active', now());
   } else if (text === '演示任务') {
     store.createAgentTask({ title: '演示任务', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' },
@@ -60,7 +60,7 @@ export function taskDemo(store: Store, home: string, now = Date.now) {
     const logical = taskLogical(id), status = action === 'stop' ? 'stopped' : 'closed';
     store.transaction(() => {
       store.enqueueAgentRequest({ requestId: `task-${status}-by-owner:${id}`, logical: 'main', destination: task.outlet,
-        replyTo: logical, content: `[pal 任务 #${id} 已被老板${action === 'stop' ? '停止' : '关闭'}] ${task.title}` }, now());
+        replyTo: logical, content: `[heya 任务 #${id} 已被老板${action === 'stop' ? '停止' : '关闭'}] ${task.title}` }, now());
       store.voidAgentApprovals(logical); store.voidAgentQuestions(logical);
       store.abandonAgentRequests(logical, now());
       const session = store.currentAgentSession(logical);
@@ -84,7 +84,7 @@ export function taskDemo(store: Store, home: string, now = Date.now) {
       const logical = taskLogical(task.id);
       let session = store.currentAgentSession(logical);
       if (!session) {
-        session = store.createAgentSession({ logical, kind: 'claude', agentName: `pal-app-dev-task-${task.id}`, cwd: home,
+        session = store.createAgentSession({ logical, kind: 'claude', agentName: `heya-app-dev-task-${task.id}`, cwd: home,
           tokenHash: randomBytes(32).toString('hex') }, now());
         store.setAgentSessionStatus(session.id, 'active', now());
       }
@@ -95,7 +95,7 @@ export function taskDemo(store: Store, home: string, now = Date.now) {
       for (const request of store.inFlightAgentRequests(logical)) {
         if (now() - request.createdAt < (request.origin === 'owner' ? 3000 : 5000)) continue;
         closeTurn(store, home, [request], logical, `dev-task-reply:${request.requestId}`,
-          request.origin === 'owner' ? '已处理老板直接发来的话，演示检查完成。' : '演示环境检查完成，等待 pal 补充说明。', 'answered', now());
+          request.origin === 'owner' ? '已处理老板直接发来的话，演示检查完成。' : '演示环境检查完成，等待 heya 补充说明。', 'answered', now());
       }
       if (store.inFlightAgentRequests(logical).length) store.setAgentTaskStatus(task.id, 'running', now());
     }

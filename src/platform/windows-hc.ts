@@ -7,11 +7,11 @@ const inherited = /^(?:PATH|SYSTEMROOT|COMSPEC|PATHEXT|USERPROFILE|HOMEDRIVE|HOM
 
 export function windowsChildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([key]) =>
-    !/^(?:HC_.*|PAL_AGENT_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|ANTHROPIC_CUSTOM_HEADERS|DISCORD_BOT_TOKEN|GH_TOKEN|GITHUB_TOKEN|TYPESAFE_API_KEY)$/i.test(key)));
+    !/^(?:HC_.*|HEYA_AGENT_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|ANTHROPIC_CUSTOM_HEADERS|DISCORD_BOT_TOKEN|GH_TOKEN|GITHUB_TOKEN|TYPESAFE_API_KEY)$/i.test(key)));
 }
 
 export function windowsDaemonEnv(env: NodeJS.ProcessEnv, home: string): NodeJS.ProcessEnv {
-  return { ...Object.fromEntries(Object.entries(windowsChildEnv(env)).filter(([key]) => key.toUpperCase() !== 'PAL_HOME')), PAL_HOME: home };
+  return { ...Object.fromEntries(Object.entries(windowsChildEnv(env)).filter(([key]) => key.toUpperCase() !== 'HEYA_HOME')), HEYA_HOME: home };
 }
 
 export function windowsHcEnv(env: NodeJS.ProcessEnv, explicit: Record<string, string>): Record<string, string> {

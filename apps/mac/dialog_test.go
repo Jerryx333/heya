@@ -9,9 +9,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // TestQuestionDialog: a question shows in Heya's own dialog, its action
@@ -89,8 +89,8 @@ func TestReturnAnswers(t *testing.T) {
 // TestCloseTaskAsksFirst: Close on a task asks in Heya's dialog (App.ask);
 // no keeps the task, yes closes it.
 func TestCloseTaskAsksFirst(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -158,7 +158,7 @@ func TestQuestionOverSettings(t *testing.T) {
 	}
 }
 
-// TestQuestionDroppedWithThePage: a question open when pal revokes the Mac
+// TestQuestionDroppedWithThePage: a question open when heya revokes the Mac
 // is answered no, since the pairing page draws no dialog.
 func TestQuestionDroppedWithThePage(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
@@ -231,8 +231,8 @@ func TestEscapeShutsSettings(t *testing.T) {
 //: ⌘⇧W on an open task's page is the Close button, asking the same
 // question first, also while typing in the box.
 func TestCloseTaskShortcut(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}}
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)

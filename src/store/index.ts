@@ -113,13 +113,13 @@ export class Store {
     }
     return statement;
   }
-  // Changes whenever pal.db may have: rows this connection changed, or a commit
+  // Changes whenever heya.db may have: rows this connection changed, or a commit
   // by another connection (a CLI). Equal tokens mean equal contents.
   changeToken(): string {
     const row = this.prepare('SELECT total_changes() AS changes, data_version AS version FROM pragma_data_version').get()!;
     return `${row.changes}:${row.version}`;
   }
-  // Images the agent sends live beside pal.db until their outbox rows are cleaned.
+  // Images the agent sends live beside heya.db until their outbox rows are cleaned.
   readonly attachmentsDir: string;
   // Images uploaded by the owner's App devices.
   readonly inboxDir: string;
@@ -127,7 +127,7 @@ export class Store {
   eventOutlets: (OutletContext & { alertOutlet?: string }) | undefined;
   readonly taskReportListeners = new Set<(request: AgentRequest, task: AgentTask) => void>();
   // Answers true for a report it carried elsewhere: it then goes to no main session here.
-  // A task this pal runs for another computer (computers/handoff.ts): its notices go there, not to this main session.
+  // A task this heya runs for another computer (computers/handoff.ts): its notices go there, not to this main session.
   hostedForOther(id: number): boolean { try { return this.prepare('SELECT 1 FROM computer_hosted WHERE task=?').get(id) !== undefined; } catch { return false; } }
   readonly taskReportRelays = new Set<(task: AgentTask, content: string, status: 'answered' | 'uncertain', event: TaskEvent, screen?: TaskScreen,
     reason?: import('./agent-requests.ts').AgentUncertainReason, source?: string, startExit?: boolean) => boolean>();
@@ -229,7 +229,7 @@ export class Store {
     const sessionColumns = new Set(this.db.prepare('PRAGMA table_info(agent_sessions)').all().map(row => row.name));
     for (const column of ['workspaceId', 'terminalId']) if (!sessionColumns.has(column)) this.db.exec(`ALTER TABLE agent_sessions ADD COLUMN ${column} TEXT`);
     ensureCardTags(this.db); // The memory digest below reads it (docs/design/memory.md「越用越了解老板」).
-    for (const [column, type] of [['origin', "TEXT NOT NULL DEFAULT 'pal'"], ['originalText', 'TEXT'], ['provenance', 'TEXT']])
+    for (const [column, type] of [['origin', "TEXT NOT NULL DEFAULT 'heya'"], ['originalText', 'TEXT'], ['provenance', 'TEXT']])
       if (!this.db.prepare('PRAGMA table_info(agent_requests)').all().some(row => row.name === column))
         this.db.exec(`ALTER TABLE agent_requests ADD COLUMN ${column} ${type}`);
     if (!this.db.prepare('PRAGMA table_info(agent_requests)').all().some(row => row.name === 'promptId'))
@@ -239,7 +239,7 @@ export class Store {
         this.db.exec(`ALTER TABLE agent_requests ADD COLUMN ${column} TEXT`);
     deliveries.ensureDeliveryTables(this.db); ensureCodexQuota(this.db); ensureAgyQuota(this.db); // The Usage page's ChatGPT limits (codex-quota.ts).
     promptEnters.ensurePromptEnterTables(this.db);
-    attachRequestArchive(this.db, dirname(path)); // Text of old requests lives in pal-archive.db (request-archive.ts).
+    attachRequestArchive(this.db, dirname(path)); // Text of old requests lives in heya-archive.db (request-archive.ts).
     if (!this.db.prepare('PRAGMA table_info(agent_sessions)').all().some(row => row.name === 'startGen'))
       this.db.exec('ALTER TABLE agent_sessions ADD COLUMN startGen INTEGER NOT NULL DEFAULT 0');
     for (const [column, type] of [['seat', 'TEXT'], ['pendingSeat', 'TEXT'], ['effort', 'TEXT'], ['pendingAction', 'TEXT'], ['contextTokens', 'INTEGER'], ['lastTurnAt', 'INTEGER'], ['transcriptPath', 'TEXT'], ['background', 'TEXT'], ['promptAt', 'INTEGER'], ['activePromptId', 'TEXT'], ['taskNotificationEndedAt', 'INTEGER'], ['launchFingerprint', 'TEXT']])
@@ -275,8 +275,8 @@ export class Store {
         taskId INTEGER PRIMARY KEY, root TEXT, baseTree TEXT, failure TEXT, createdAt INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS agent_handoffs (
         id INTEGER PRIMARY KEY, logical TEXT NOT NULL, sessionRow INTEGER NOT NULL, content TEXT NOT NULL, createdAt INTEGER NOT NULL);`);
-    // pal's own gzip copy of an ended main session's transcript (docs/design.md「旧会话原文」):
-    // `name` lives in $PAL_HOME/agent/transcripts; a pruned row keeps the session from being copied again.
+    // heya's own gzip copy of an ended main session's transcript (docs/design.md「旧会话原文」):
+    // `name` lives in $HEYA_HOME/agent/transcripts; a pruned row keeps the session from being copied again.
     this.db.exec(`CREATE TABLE IF NOT EXISTS agent_transcript_archives (
       sessionRow INTEGER PRIMARY KEY, name TEXT NOT NULL, sourcePath TEXT NOT NULL, sourceSize INTEGER NOT NULL,
       bytes INTEGER NOT NULL, archivedAt INTEGER NOT NULL, prunedAt INTEGER)`);
@@ -310,7 +310,7 @@ export class Store {
     this.db.exec('CREATE TABLE IF NOT EXISTS agent_alerts (key TEXT PRIMARY KEY, kind TEXT NOT NULL, detail TEXT NOT NULL, since INTEGER NOT NULL, updatedAt INTEGER NOT NULL)');
     // A session moved to the fallback seat meanwhile, and what it goes back to (JSON).
     this.db.exec('CREATE TABLE IF NOT EXISTS agent_fallbacks (logical TEXT PRIMARY KEY, original TEXT NOT NULL, since INTEGER NOT NULL)');
-    // pal App (phase 1): new tables only, so older code still opens a newer database.
+    // heya App (phase 1): new tables only, so older code still opens a newer database.
     // A pairing ID is never reused (AUTOINCREMENT): its devices keep naming it after cleanup removes it.
     this.db.exec(`CREATE TABLE IF NOT EXISTS app_devices (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, publicKey TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL,
@@ -363,7 +363,7 @@ export class Store {
     triage.ensureTriage(this);
     migrateTaskTopicRoutes(this); migrateAppLocal(this);
     this.db.exec('CREATE TABLE IF NOT EXISTS agent_queue_holds (logical TEXT PRIMARY KEY, since INTEGER NOT NULL);');
-    // A database from before  (a restored backup, `pal migrate import`) may still queue task
+    // A database from before  (a restored backup, `heya migrate import`) may still queue task
     // messages for the main session: recorded as taken, as enqueueAgentRequest records them since.
     this.db.exec("UPDATE agent_requests SET status='answered' WHERE logical='main' AND replyTo GLOB 'task:[1-9]*' AND status='queued'");
     // Tables nothing reads or writes any more: `agent_resends` went with the full resend
@@ -742,7 +742,7 @@ export class Store {
   destination(requestId: string): string | undefined { return this.prepare('SELECT destination FROM request_destinations WHERE requestId=?').get(requestId)?.destination as string | undefined; }
   recordRequest(requestId: string) { this.prepare('INSERT OR IGNORE INTO accepted_requests(requestId) VALUES (?)').run(requestId); }
   // The `in` event of an owner message as it arrives: inside acceptMessage's
-  // transaction, before the message is answered, so it comes before anything pal
+  // transaction, before the message is answered, so it comes before anything heya
   // writes in reply. A message that is no answer rolls it back with the rest.
   recordInEvent(requestId: string, outlet: string, content: string, now = Date.now(), inbound?: InboundData): void {
     this.useAppAttachments(requestId, inbound, now);

@@ -65,10 +65,10 @@ const clipped = (text: string, plain = false): string => {
 // The tasks a reply to task reports is about (closeTurn's `about`).
 const replyTasksOf = (event: ConversationEvent): number[] =>
   Array.isArray(event.data?.tasks) ? event.data.tasks.filter((n: unknown): n is number => Number.isInteger(n)) : [];
-// The command a report hands to pal (handoff.ts): Heya puts a button under it.
+// The command a report hands to heya (handoff.ts): Heya puts a button under it.
 const handoffField = (text: string, sent: boolean): { handoff?: string } => { const command = handoffCommand(text); return command && !sent ? { handoff: command } : {}; };
 // What a timeline entry the owner can answer is called: a report by its
-// request, pal's word on reports by its event.
+// request, heya's word on reports by its event.
 export function taskReplyTarget(store: Store, id: number, ref: string): { ref: string; kind: 'report' | 'review'; at: number; text: string } | undefined {
   if (ref.startsWith('report:')) {
     const request = store.agentRequest(ref.slice('report:'.length)), source = request && requestProvenance(request);
@@ -115,7 +115,7 @@ const STUCK = (): [RegExp, string][] => [
   [/safeguards flagged/i, say().taskErrorModelSafeguards],
   [/10 分钟都没能在 \S+ 上启动/, say().taskErrorRemoteStart],
   [/10 分钟都没能启动/, say().taskErrorStart],
-  [/不确定 (?:pal|Heya) 收到没有|被中断/, say().taskErrorInterrupted],
+  [/不确定 (?:heya|Heya) 收到没有|被中断/, say().taskErrorInterrupted],
   [/API 出错中断|API response was interrupted/, say().taskErrorApi],
 ];
 export const taskStuck = (id: number, text: string): string =>
@@ -133,7 +133,7 @@ function apiFaultKind(said: string | undefined): string {
 function apiErrorSaid(text: string): string {
   const after = /(?:API 出错中断|API response was interrupted)[^\n]*\n([\s\S]*)$/.exec(text)?.[1] ?? '';
   // Only its first paragraph: the files a turn changed follow after an empty line.
-  let said = after.split(/\n\s*\n/)[0]!.replace(/\n?\[pal 任务 #\d+ [^\]]*\][\s\S]*$/, '').trim().replace(/^API Error:\s*(?:\d{3}\b\s*)?/, '');
+  let said = after.split(/\n\s*\n/)[0]!.replace(/\n?\[heya 任务 #\d+ [^\]]*\][\s\S]*$/, '').trim().replace(/^API Error:\s*(?:\d{3}\b\s*)?/, '');
   const body = /\{[\s\S]*\}/.exec(said)?.[0];
   if (body) try {
     const message = (JSON.parse(body) as { error?: { message?: unknown } }).error?.message;
@@ -143,10 +143,10 @@ function apiErrorSaid(text: string): string {
   return chars.length > 300 ? `${chars.slice(0, 299).join('')}…` : chars.join('');
 }
 // The task page's entry for an errored turn: the
-// notice is written for pal (「本条是系统通知…不是老板输入」), so the page says in
+// notice is written for heya (「本条是系统通知…不是老板输入」), so the page says in
 // plain words what happened and what a word does; the owner's words not delivered are quoted.
 export function taskErrorText(id: number, text: string): string {
-  const resend = /不确定 (?:pal|Heya) 收到没有[^：]*：\s*([\s\S]*)$/.exec(text);
+  const resend = /不确定 (?:heya|Heya) 收到没有[^：]*：\s*([\s\S]*)$/.exec(text);
   if (resend) {
     const words = resend[1]!.replace(new RegExp(`^[\\[［]${ownerPattern()}直接发来\\]\\s*`), '').replace(/\s+/g, ' ').trim();
     const said = Array.from(words), quoted = said.length > 60 ? `${said.slice(0, 59).join('')}…` : words;
@@ -169,7 +169,7 @@ export function taskErrorText(id: number, text: string): string {
     const said = known === say().taskErrorApi ? apiErrorSaid(text) : '';
     return say().taskErrorKnown(known.replace(/[。.]$/, '')) + (said ? `\n\n${say().taskErrorApiSaid(said)}` : '');
   }
-  const rest = text.split('\n').filter(line => !new RegExp(`^\\[pal 任务 #\\d+ [^\\]]*\\] 本条是系统通知|^这一轮是${ownerPattern()}直接发起的：`).test(line)).join('\n').trim();
+  const rest = text.split('\n').filter(line => !new RegExp(`^\\[heya 任务 #\\d+ [^\\]]*\\] 本条是系统通知|^这一轮是${ownerPattern()}直接发起的：`).test(line)).join('\n').trim();
   return say().taskErrorReason(rest);
 }
 const taskPromptTail = () => new RegExp(`(?:\\n\\n这个仓库的规格在 \`[^\`\\n]*\`：(?:动手前先读；|先读它的总纲，再读要改领域的分册；)[^\\n]*)?(?:\\n\\n(?:这一单可以派给|开任务时${ownerPattern()}选的派单)：[^\\n]*(?:\\n\\n改代码或配置前先打风险等级，[^\\n]*)?)?$`);
@@ -294,7 +294,7 @@ export function taskMark(store: Store, id: number, which: keyof typeof MARKS, bo
 // The list asks only for idle tasks whose turn ended within their own age
 // limit, as a running one already shows Running and an older one has none.
 // A task another computer runs reads what that computer's five-second state said: only
-// while the stand-in still names it at the snapshot's epoch, and empty from an older pal.
+// while the stand-in still names it at the snapshot's epoch, and empty from an older heya.
 // `quiet`: that computer has not been heard from for QUIET_MS, so its last snapshot is not shown as
 // still running; the stored one comes back unchanged once it answers again (where.ts isQuiet).
 export function taskBackground(store: Store, task: Pick<AgentTask, 'id' | 'status' | 'updatedAt' | 'machine'>, now = Date.now(), list = false, quiet = false) {
@@ -330,14 +330,14 @@ const placeOf = (request: AgentRequest): Place =>
 // A task's timeline in order, as taskDetail shows it: from its newest 50
 // requests, or all of them.
 export function taskTimeline(store: Store, id: number, all = false): Record<string, unknown>[] {
-  // A locked task's report offers no 「交给 pal」: the main session never sees it.
+  // A locked task's report offers no 「交给 heya」: the main session never sees it.
   const reports: number[] = [], locked = taskLock(store.db, id) !== undefined;
   const entries = store.taskTimelineRequests(id, all ? -1 : 50).map((request): { place: Place; entry: Record<string, unknown> } => {
     // The same provenance that wrote the request's header.
     const source = requestProvenance(request)?.kind;
-    // A task the owner started opens with the owner's words (    // 「任务 hi 的要优化一下」), not pal's wrapping of them.
+    // A task the owner started opens with the owner's words (    // 「任务 hi 的要优化一下」), not heya's wrapping of them.
     const started = request.requestId === `${taskLogical(id)}:1` && request.originalText != null;
-    const kind = source === 'task' ? 'report' : source === 'owner' || started ? 'owner' : 'pal';
+    const kind = source === 'task' ? 'report' : source === 'owner' || started ? 'owner' : 'heya';
     let text = request.content, changes = '', note: Record<string, unknown> = {};
     let outputs = 0;
     if (kind === 'owner') {
@@ -348,10 +348,10 @@ export function taskTimeline(store: Store, id: number, all = false): Record<stri
       const quote = ref?.kind === 'owner' && ref.quote ? { quote: ref.quote } : {};
       if (ref?.kind === 'owner' && ref.reply) note = { reply: target ? { ...target, text: replyPreview(target.text), ...quote } : { ref: ref.reply, ...quote } };
     }
-    else if (kind === 'pal') {
+    else if (kind === 'heya') {
       const relayed = relayedText(id, text);
       const head = text.split('\n', 1)[0]!;
-      const known = /^\[pal 任务 #\d+\] 这是(?:任务 #\d+ 开给你的后台任务| pal（.*）的主会话派给你的后台任务|.*在 Heya 里直接开的(?:锁定)?任务)/.test(head);
+      const known = /^\[heya 任务 #\d+\] 这是(?:任务 #\d+ 开给你的后台任务| heya（.*）的主会话派给你的后台任务|.*在 Heya 里直接开的(?:锁定)?任务)/.test(head);
       const cut = relayed === undefined && known ? text.indexOf('\n\n') : -1;
       text = relayed ?? (cut >= 0 ? text.slice(cut + 2) : text);
       const handsoffTail = [HANDSOFF_PROMPT, ...LEGACY_HANDSOFF_PROMPTS].find(tail => text.endsWith(tail));
@@ -361,7 +361,7 @@ export function taskTimeline(store: Store, id: number, all = false): Record<stri
         if (divider >= 0) text = text.slice(0, divider);
         text = text.replace(taskPromptTail(), '');
       }
-      // A follow-up shows as pal's note, not as words of the task's (      // 「按你的建议做」): a changed dispatch list says only the new list, and
+      // A follow-up shows as heya's note, not as words of the task's (      // 「按你的建议做」): a changed dispatch list says only the new list, and
       // one sent in a turn of the owner's names that chat message.
       if (relayed !== undefined) {
         const p = requestProvenance(request), allow = (p?.kind === 'dispatch' && p.note === 'allow') || text.startsWith(ALLOW_NOTICE_HEAD);
@@ -370,7 +370,7 @@ export function taskTimeline(store: Store, id: number, all = false): Record<stri
         note = { note: allow ? 'allow' : 'relay', ...(cause ? { cause: { eventId: cause.id, at: cause.createdAt } } : {}) };
       }
     } else {
-      // What pal checked in the repository comes after the report (taskReportText).
+      // What heya checked in the repository comes after the report (taskReportText).
       [text, changes] = reportParts(id, text);
       const p = requestProvenance(request);
       if (p?.kind === 'task' && p.event === 'error') text = taskErrorText(id, text);
@@ -381,7 +381,7 @@ export function taskTimeline(store: Store, id: number, all = false): Record<stri
       if (p?.kind === 'task' && p.startExit) note = { ...note, startExit: true };
       // A start stopped on a screen: its notice alone, without the system header the main session reads.
       // One with no words of its own keeps it: the header is all it says (codex-sol 评审).
-      const body = text.startsWith(`[pal 任务 #${id} `) && text.includes('\n') ? text.slice(text.indexOf('\n') + 1).trim() : '';
+      const body = text.startsWith(`[heya 任务 #${id} `) && text.includes('\n') ? text.slice(text.indexOf('\n') + 1).trim() : '';
       if (p?.kind === 'task' && p.event === 'blocked' && body) text = body;
       // The files it names for the Outputs page: the screen says how many, not where.
       outputs = outputLines(text).paths.length;
@@ -413,25 +413,25 @@ export function taskTimeline(store: Store, id: number, all = false): Record<stri
         ...(files.length ? store.attachmentFields(files.map(a => a.id)) : {}),
         ...(changes ? { changes: clipped(changes) } : {}) } };
   });
-  // pal's own reply to the reports, which the chat shows as one line (  // 2026-10-30「聊天上下文的消息太多了」), right after the report it answers: the
+  // heya's own reply to the reports, which the chat shows as one line (  // 2026-10-30「聊天上下文的消息太多了」), right after the report it answers: the
   // latest one before it. A reply to several tasks shows what is about this one.
   const reviews = store.taskReplyEvents(id).map(event => ({ place: [reports.findLast(at => at <= event.createdAt) ?? event.createdAt, 2] as Place,
     entry: { kind: 'review', ref: `review:${event.id}`, at: event.createdAt, text: clipped(taskReplyPart(event.text, replyTasksOf(event), id)) } }));
-  // The tasks this one started, one line of pal's each where it started them (  // 「新建了任务我也不知道」); the new task opens from the list as any other.
+  // The tasks this one started, one line of heya's each where it started them (  // 「新建了任务我也不知道」); the new task opens from the list as any other.
   const children = store.childAgentTasks(id).map(task => ({ place: [task.createdAt, 1] as Place,
-    entry: { kind: 'pal', at: task.createdAt, text: isTopicChild(store, task.id) ? say().taskTopicChild(task.id) : say().taskChildStarted(task.id, task.title) } }));
+    entry: { kind: 'heya', at: task.createdAt, text: isTopicChild(store, task.id) ? say().taskTopicChild(task.id) : say().taskChildStarted(task.id, task.title) } }));
   // When the owner typed straight into its terminal from Heya: how long, never what.
-  const takeovers = taskTakeovers(store.db, id).map(takeover => ({ place: [takeover.startedAt, 1] as Place, entry: { kind: 'pal', at: takeover.startedAt, text: takeoverText(takeover) } }));
+  const takeovers = taskTakeovers(store.db, id).map(takeover => ({ place: [takeover.startedAt, 1] as Place, entry: { kind: 'heya', at: takeover.startedAt, text: takeoverText(takeover) } }));
   // The computer the owner named in New task, and, when it did not take the task, that it stopped and why.
   const pin = taskPin(store.db, id);
-  const pins = !pin ? [] : [{ place: [pin.createdAt, 0] as Place, entry: { kind: 'pal', at: pin.createdAt, text: say().taskPinned(pin.name) } },
-    ...(pin.refused !== null && pin.refusedAt !== null ? [{ place: [pin.refusedAt, 1] as Place, entry: { kind: 'pal', at: pin.refusedAt, text: say().taskPinRefused(pin.name, pin.refused) } }] : [])];
+  const pins = !pin ? [] : [{ place: [pin.createdAt, 0] as Place, entry: { kind: 'heya', at: pin.createdAt, text: say().taskPinned(pin.name) } },
+    ...(pin.refused !== null && pin.refusedAt !== null ? [{ place: [pin.refusedAt, 1] as Place, entry: { kind: 'heya', at: pin.refusedAt, text: say().taskPinRefused(pin.name, pin.refused) } }] : [])];
   const notices = store.prepare("SELECT text,createdAt FROM conversation_events WHERE kind='out' AND json_valid(data) AND json_extract(data,'$.type') IN ('privacy-attachment','order-approval-reuse','triage-decision') AND json_extract(data,'$.task')=? ORDER BY id DESC LIMIT 100").all(id)
-    .map(row => ({ place: [Number(row.createdAt), 1] as Place, entry: { kind: 'pal', at: Number(row.createdAt), text: String(row.text) } }));
+    .map(row => ({ place: [Number(row.createdAt), 1] as Place, entry: { kind: 'heya', at: Number(row.createdAt), text: String(row.text) } }));
   const continued = store.prepare("SELECT at AS createdAt FROM agent_continue_sent WHERE root IN (SELECT requestId FROM agent_requests WHERE logical=?) ORDER BY at DESC LIMIT 50").all(taskLogical(id))
-    .map(row => ({ place: [Number(row.createdAt), 1] as Place, entry: { kind: 'pal', at: Number(row.createdAt), text: say().taskAutoContinue, note: 'auto-continue' } }));
+    .map(row => ({ place: [Number(row.createdAt), 1] as Place, entry: { kind: 'heya', at: Number(row.createdAt), text: say().taskAutoContinue, note: 'auto-continue' } }));
   const cancelled = store.prepare("SELECT at FROM agent_continue_cancelled WHERE root IN (SELECT requestId FROM agent_requests WHERE logical=?) ORDER BY at DESC LIMIT 50").all(taskLogical(id))
-    .map(row => ({ place: [Number(row.at), 1] as Place, entry: { kind: 'pal', at: Number(row.at), text: say().noticeContinueStopped, note: 'auto-continue-cancelled' } }));
+    .map(row => ({ place: [Number(row.at), 1] as Place, entry: { kind: 'heya', at: Number(row.at), text: say().noticeContinueStopped, note: 'auto-continue-cancelled' } }));
   const pending = topicQueueItems(store, id).map(({ id, text, createdAt }) => ({ place: [Number.MAX_SAFE_INTEGER, 3] as Place,
     entry: { kind: 'owner', at: createdAt, text: clipped(text, true), id, status: 'queued' } }));
   return [...cancelled, ...continued, ...pins, ...entries, ...reviews, ...children, ...takeovers, ...notices, ...pending].sort((a, b) => a.place[0] - b.place[0] || a.place[1] - b.place[1]).map(item => item.entry).filter(entry => 'id' in entry || entry.kind === 'report' || !store.prepare('SELECT 1 FROM task_undo_cuts WHERE task=? AND firstAt<=? AND lastAt>=?').get(id, Number(entry.at), Number(entry.at)));
@@ -476,10 +476,10 @@ function detailUsage(store: Store, id: number, aiwState: string | undefined, now
 
 // PUT /api/tasks/:id/cwd: the owner moves the task to another directory,
 // from the task page's 「自动识别」 or any other. A status and the JSON to send.
-export function taskMove(store: Store, start: { defaultCwd: string; palHome?: string } | undefined, id: number, body: Record<string, unknown> | undefined, now: number): [number, Record<string, unknown>] {
-  if (!start?.palHome) return [503, { error: 'busy' }];
+export function taskMove(store: Store, start: { defaultCwd: string; heyaHome?: string } | undefined, id: number, body: Record<string, unknown> | undefined, now: number): [number, Record<string, unknown>] {
+  if (!start?.heyaHome) return [503, { error: 'busy' }];
   if (!body || Object.keys(body).some(key => key !== 'cwd')) return [400, { error: 'invalid' }];
-  const result = moveTaskCwd(store, start.palHome, id, body.cwd, start.defaultCwd, now);
+  const result = moveTaskCwd(store, start.heyaHome, id, body.cwd, start.defaultCwd, now);
   return 'error' in result ? taskError(store, id, result.error) : [200, result];
 }
 // A task change the task refused: not there, no longer open (with its status), or the input.

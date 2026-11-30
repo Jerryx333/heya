@@ -12,10 +12,10 @@ import { setRestartOwed } from '../src/store/owed-restarts.ts';
 // a restart that ran for a few seconds cleared whatever pendingAction was there when it
 // ended, so a /new or a /seat the owner sent meanwhile was lost after 「好，等这一轮后换」.
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-pending-action-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-pending-action-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
-  const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main', cwd: home, tokenHash: 'a'.repeat(64) }, 10);
+  const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main', cwd: home, tokenHash: 'a'.repeat(64) }, 10);
   store.setAgentSessionOptions(row.id, { pendingAction: 'restart' });
   return { store, session: () => store.agentSession(row.id)! };
 }

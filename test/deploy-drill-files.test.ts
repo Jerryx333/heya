@@ -8,7 +8,7 @@ import { materializeMigrationFiles } from '../src/deploy/file-compatibility.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const temp = (t: TestContext) => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-drill-files-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-drill-files-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
@@ -16,11 +16,11 @@ const temp = (t: TestContext) => {
 // config.json names a guard rules file under ~. The data drill runs with HOME set to its own
 // copy, so without that file both the new and the old version failed to read the config and refused the deploy.
 test('迁移文件副本带上配置引用的 ~/ 下守卫规则文件', t => {
-  const home = temp(t), state = join(home, '.pal-peer'), rules = join(home, 'code/private/config');
+  const home = temp(t), state = join(home, '.heya-peer'), rules = join(home, 'code/private/config');
   mkdirSync(state, { recursive: true }); mkdirSync(rules, { recursive: true });
   writeFileSync(join(state, 'config.json'), JSON.stringify({ agent: { guard: { rulesFile: '~/code/private/config/guard-rules.json' } } }));
   writeFileSync(join(rules, 'guard-rules.json'), '[]');
-  const run = () => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.pal-peer', 'ai.pal.peer-daemon', 'status', 'migration-files'],
+  const run = () => spawnSync('/bin/sh', [join(root, 'bin/deploy-host'), '.heya-peer', 'ai.heya.peer-daemon', 'status', 'migration-files'],
     { env: { ...process.env, HOME: home }, encoding: 'utf8' });
   let result = run();
   assert.equal(result.status, 0, result.stderr);
@@ -51,10 +51,10 @@ test('迁移文件副本带上配置引用的 ~/ 下守卫规则文件', t => {
     ['~/runtime', /和启动迁移文件重名/],
     ['~/Backup/x.json', /和启动迁移文件重名/],
     ['~/missing.json', /守卫规则文件不存在或不是普通文件/],
-    // In the drill copy HOME and PAL_HOME are one directory: the rules must not land on a migration file.
+    // In the drill copy HOME and HEYA_HOME are one directory: the rules must not land on a migration file.
     ['~/provider-sync.json', /和启动迁移文件重名/],
     ['~/runtime/x.json', /和启动迁移文件重名/],
-    ['~/pal.db', /和启动迁移文件重名/],
+    ['~/heya.db', /和启动迁移文件重名/],
   ];
   writeFileSync(join(home, 'provider-sync.json'), '[]');
   for (const [value, message] of refused) {
@@ -80,7 +80,7 @@ test('演练目录按相对路径写入守卫规则文件，拒绝越界路径',
   const body = Buffer.from('[]').toString('base64');
   await materializeMigrationFiles(home, { 'migration.config.json': 'e30=', 'migration.guard_rules_path': 'code/private/guard-rules.json', 'migration.guard_rules': body });
   assert.equal(readFileSync(join(home, 'code/private/guard-rules.json'), 'utf8'), '[]');
-  for (const bad of ['../x.json', '/etc/x.json', 'a/../../x.json', '', 'provider-sync.json', 'runtime/x.json', 'pal.db', 'Config.JSON', 'runtime', 'BACKUP']) {
+  for (const bad of ['../x.json', '/etc/x.json', 'a/../../x.json', '', 'provider-sync.json', 'runtime/x.json', 'heya.db', 'Config.JSON', 'runtime', 'BACKUP']) {
     await assert.rejects(materializeMigrationFiles(home, { 'migration.config.json': 'e30=', 'migration.guard_rules_path': bad, 'migration.guard_rules': body }),
       /守卫规则文件路径无效|和启动迁移文件重名/);
   }

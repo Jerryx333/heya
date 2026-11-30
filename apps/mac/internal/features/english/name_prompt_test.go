@@ -10,7 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 const unnamedCircleFixture = `{"me":{"key":"me","name":"","named":false,"hidden":false},"peers":[{"key":"a","name":"小王","online":true,"today":12,"streak":5}],"prefs":{"notifyStarts":false}}`

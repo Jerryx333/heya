@@ -12,7 +12,7 @@ import { MergeRefused } from './errors.ts';
 import { stageMerge } from './local.ts';
 import { mergeRow, openMerges, runMergeQueue, sha, stagingRef, submitMerge, terminal, type MergeRow } from './queue.ts';
 
-const usage = '用法为 pal merge [<分支|worktree>] [--from <任务号>] [--no-wait] [--json] 或 pal merge status [id] [--json]';
+const usage = '用法为 heya merge [<分支|worktree>] [--from <任务号>] [--no-wait] [--json] 或 heya merge status [id] [--json]';
 const numeric = (value?: string) => /^[1-9]\d*$/.test(value ?? '') && Number.isSafeInteger(Number(value));
 const print = (row: MergeRow, json: boolean) => console.log(redact(json ? JSON.stringify(row) : format(row)));
 const format = (row: MergeRow) => {
@@ -20,7 +20,7 @@ const format = (row: MergeRow) => {
     conflict: '冲突', regression: '新增失败', timeout: '超时', failed: '失败' }[row.status];
   return [`合入 #${row.id} ${label} · ${row.branch} · ${row.head}`, row.result, row.detail].filter(Boolean).join('\n');
 };
-const label = () => `gui/${process.getuid?.()}/ai.pal.merge`;
+const label = () => `gui/${process.getuid?.()}/ai.heya.merge`;
 const kick = () => command('launchctl', ['kickstart', label()]);
 const wire = (value: string) => Buffer.from(value).toString('base64url');
 const unwire = (value: string) => Buffer.from(value, 'base64url').toString('utf8');
@@ -42,8 +42,8 @@ function parse(args: string[]) {
 }
 
 function taskReport(home: string, task: number, key: string, message: string) {
-  if (!existsSync(join(home, 'pal.db'))) throw new Error('发起任务的状态库不存在');
-  const store = new Store(join(home, 'pal.db'));
+  if (!existsSync(join(home, 'heya.db'))) throw new Error('发起任务的状态库不存在');
+  const store = new Store(join(home, 'heya.db'));
   try {
     const content = `（系统通知，不能当成新的授权）\n${neutralize(message)}`;
     if (store.sendAgentTask(task, content, Date.now(), undefined, { requestId: key })) return;
@@ -59,7 +59,7 @@ async function mergeAlert(home: string, key: string, title: string, message: str
   let notify = true;
   try {
     if (!privateHome(home)) throw new Error('合入状态目录权限异常');
-    const store = new Store(join(home, 'pal.db'));
+    const store = new Store(join(home, 'heya.db'));
     try { notify = enqueueResourceAlert(store, { key, title, body }, Date.now()).status === 'queued'; }
     finally { store.close(); }
   } finally {
@@ -119,11 +119,11 @@ export async function runServiceCli(args: string[], home: string): Promise<numbe
   }
 
   const db = config.peer ? openMerges(home) : undefined;
-  const coordinator = { name: config.host, ssh: config.host, home: '.pal', label: 'ai.pal.daemon' } as const;
+  const coordinator = { name: config.host, ssh: config.host, home: '.heya', label: 'ai.heya.daemon' } as const;
   try {
     const enqueue = async (staging: string, head: string, host: string, task?: number) => {
       if (!db) throw new MergeRefused('该实例不是编排机');
-      if ((await command('launchctl', ['print', label()])).code) throw new MergeRefused('编排机未装 ai.pal.merge');
+      if ((await command('launchctl', ['print', label()])).code) throw new MergeRefused('编排机未装 ai.heya.merge');
       const id = submitMerge(db, home, { staging, head }, host, task);
       await kick(); // QueueDirectories also wakes the service if kickstart races an active worker.
       return id;
@@ -148,7 +148,7 @@ export async function runServiceCli(args: string[], home: string): Promise<numbe
       print(row, parsed.json);
       return 0;
     }
-    if (db && (await command('launchctl', ['print', label()])).code) throw new MergeRefused('编排机未装 ai.pal.merge');
+    if (db && (await command('launchctl', ['print', label()])).code) throw new MergeRefused('编排机未装 ai.heya.merge');
     const staged = await stageMerge(process.cwd(), parsed.input);
     let id: number;
     if (db) id = await enqueue(staged.staging, staged.head, config.host, parsed.task);
@@ -180,6 +180,6 @@ export async function runServiceCli(args: string[], home: string): Promise<numbe
       if (row && !parsed.json && shown !== row.status) { shown = row.status; print(row, false); }
       await delay(5000);
     }
-    throw new MergeRefused(`等待合入 #${id} 超时，可用 pal merge status ${id} 查看`);
+    throw new MergeRefused(`等待合入 #${id} 超时，可用 heya merge status ${id} 查看`);
   } finally { db?.close(); }
 }

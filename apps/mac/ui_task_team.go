@@ -1,10 +1,10 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
@@ -12,7 +12,7 @@ import (
 
 // The seats a task was given and why are not shown on its page (// 「这里展示这个没啥用」), nor its paused ones:
 // the model chip already marks a paused lead.
-func (a *App) taskTeam(c *ui.Context, task palapi.Task, snapshot appstate.Snapshot) {
+func (a *App) taskTeam(c *ui.Context, task heyaapi.Task, snapshot appstate.Snapshot) {
 	if task.RuleOffer == nil {
 		delete(a.taskRuleOffers, task.ID)
 	}
@@ -40,9 +40,9 @@ func (a *App) taskTeam(c *ui.Context, task palapi.Task, snapshot appstate.Snapsh
 // tier, over the seats that can lead it,
 // a Claude Code or Codex one with all its models, another with its own. The
 // turn under way finishes on the old one; another kind of model starts a new
-// session, which pal tells what the task is. A task with no seat, or no seats
+// session, which heya tells what the task is. A task with no seat, or no seats
 // to offer, shows it as words, red when Opus's safeguards put it in.
-func (a *App) taskModelChip(c *ui.Context, task palapi.Task, seats []palapi.Seat, snapshot appstate.Snapshot) {
+func (a *App) taskModelChip(c *ui.Context, task heyaapi.Task, seats []heyaapi.Seat, snapshot appstate.Snapshot) {
 	// Another computer runs it exactly: its model is a Selection, not one of the seats here.
 	if task.Selection != nil && deref(task.Seat) == "" {
 		a.taskSelectionChip(c, task)
@@ -55,7 +55,7 @@ func (a *App) taskModelChip(c *ui.Context, task palapi.Task, seats []palapi.Seat
 	lead, current := leadSeats(seats), deref(task.Seat)
 	// The backend prefers CLI for new tasks; include an existing direct task's row.
 	for _, seat := range seats {
-		if seat.Adapter == "native-api" && (seat.Name == current || pickKeyAccount(seat.Name) == pickKeyAccount(current)) && !slices.ContainsFunc(lead, func(s palapi.Seat) bool { return s.Name == seat.Name }) {
+		if seat.Adapter == "native-api" && (seat.Name == current || pickKeyAccount(seat.Name) == pickKeyAccount(current)) && !slices.ContainsFunc(lead, func(s heyaapi.Seat) bool { return s.Name == seat.Name }) {
 			lead = append(lead, seat)
 		}
 	}
@@ -89,7 +89,7 @@ func (a *App) taskModelChip(c *ui.Context, task palapi.Task, seats []palapi.Seat
 		}
 	}
 	row = taskMenuRow(lead, current, deref(task.LeadPick))
-	models := func(seat palapi.Seat) []palapi.ModelOption {
+	models := func(seat heyaapi.Seat) []heyaapi.ModelOption {
 		if !seat.Local && (seat.Adapter == "claude" || seat.Adapter == "codex") {
 			return taskModelOptions(snapshot, seat)
 		}
@@ -179,7 +179,7 @@ func (a *App) taskModelChip(c *ui.Context, task palapi.Task, seats []palapi.Seat
 
 // meteredSeat says whether a seat (by its name, or the full name an alias row stands for) is on an account billed
 // by use. An older server says no billing: nothing is marked or asked, as before.
-func meteredSeat(seats []palapi.Seat, name string) bool {
+func meteredSeat(seats []heyaapi.Seat, name string) bool {
 	for _, seat := range seats {
 		if seat.Name == name || seat.Pick != "" && seat.Pick == name {
 			return seat.Billing == "metered"
@@ -189,9 +189,9 @@ func meteredSeat(seats []palapi.Seat, name string) bool {
 }
 
 // lockedLead keeps a locked task's seats to its makers', as the
-// iPhone's switchSeats: until pal says which those are, only the seat it is on,
+// iPhone's switchSeats: until heya says which those are, only the seat it is on,
 // whose models and tiers it may still change.
-func lockedLead(lead []palapi.Seat, lock palapi.TaskLock, options *palapi.TaskLockOptions, current string) []palapi.Seat {
+func lockedLead(lead []heyaapi.Seat, lock heyaapi.TaskLock, options *heyaapi.TaskLockOptions, current string) []heyaapi.Seat {
 	allowed := map[string]bool{current: true}
 	if options != nil {
 		for _, choice := range options.Makers {
@@ -202,7 +202,7 @@ func lockedLead(lead []palapi.Seat, lock palapi.TaskLock, options *palapi.TaskLo
 			}
 		}
 	}
-	var kept []palapi.Seat
+	var kept []heyaapi.Seat
 	for _, seat := range lead {
 		if allowed[seat.Name] {
 			kept = append(kept, seat)
@@ -212,7 +212,7 @@ func lockedLead(lead []palapi.Seat, lock palapi.TaskLock, options *palapi.TaskLo
 }
 
 // The server owns offers; remember a successful answer while its task refresh arrives.
-func (a *App) answerRuleOffer(id int64, offer palapi.RuleOffer, action string, view appstate.TeamView) {
+func (a *App) answerRuleOffer(id int64, offer heyaapi.RuleOffer, action string, view appstate.TeamView) {
 	body := map[string]any{"taskId": id}
 	if action == "accept" {
 		var revision *int
@@ -231,7 +231,7 @@ func (a *App) answerRuleOffer(id int64, offer palapi.RuleOffer, action string, v
 		if a.state.ChangeTeam(ctx, "POST", "/app/team/offers/"+action, body) {
 			a.uiUpdate(func() {
 				if a.taskRuleOffers == nil {
-					a.taskRuleOffers = map[int64]palapi.RuleOffer{}
+					a.taskRuleOffers = map[int64]heyaapi.RuleOffer{}
 				}
 				a.taskRuleOffers[id] = offer
 			})
@@ -244,7 +244,7 @@ func (a *App) answerRuleOffer(id int64, offer palapi.RuleOffer, action string, v
 
 // ruleOfferQuestion names the lane the rule changes: a 「好」 changes who does
 // that step of this kind of work, not the task's lead.
-func ruleOfferQuestion(offer palapi.RuleOffer) string {
+func ruleOfferQuestion(offer heyaapi.RuleOffer) string {
 	step := map[string]string{"write": locales.TaskTeamWrite(), "review": locales.TaskTeamReview(), "draft": locales.TaskTeamDraft()}[offer.Lane]
 	if step == "" {
 		step = locales.TaskTeamWork()
@@ -256,8 +256,8 @@ func ruleOfferQuestion(offer palapi.RuleOffer) string {
 // found from the seat's own pick or, for an alias ('claude-opus'), the full pick it stands for (leadPick);
 // the row itself may be an alias too, matched by its Pick (老板  第二次截图).
 // Without one the menu opens on nothing.
-func taskMenuRow(lead []palapi.Seat, current, leadPick string) string {
-	if slices.ContainsFunc(lead, func(s palapi.Seat) bool { return s.Name == current }) {
+func taskMenuRow(lead []heyaapi.Seat, current, leadPick string) string {
+	if slices.ContainsFunc(lead, func(s heyaapi.Seat) bool { return s.Name == current }) {
 		return current
 	}
 	for _, key := range []string{current, leadPick} {

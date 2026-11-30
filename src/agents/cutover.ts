@@ -32,7 +32,7 @@ export function cutoverAgents(store: Store, inputs: MigrateInputs, shipped: Tool
     mkdirSync(dirname(backup), { recursive: true, mode: 0o700 });
     if (existsSync(backup) && readFileSync(backup, 'utf8') !== readFileSync(path, 'utf8')) renameSync(backup, `${backup}.${Date.now()}-${process.pid}`);
     if (!existsSync(backup)) writeFileSync(backup, readFileSync(path), { mode: 0o600, flag: 'wx' });
-    const databaseBackup = join(home, 'backup/pal.pre-agents.db');
+    const databaseBackup = join(home, 'backup/heya.pre-agents.db');
     if (existsSync(databaseBackup)) {
       let db: DatabaseSync | undefined;
       try {

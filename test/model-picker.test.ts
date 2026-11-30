@@ -16,7 +16,7 @@ import type { SeatTable } from '../src/config/index.ts';
 import { Store } from '../src/store/index.ts';
 
 function home(t: { after(fn: () => void): void }) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-model-picker-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-model-picker-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -27,7 +27,7 @@ test('a switch preview refuses what the switch refuses: a model the catalog does
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] },
     discord: { transport: 'file', ownerUserId: 'review', inbox: join(dir, 'in'), outbox: join(dir, 'out') },
     agents: { codex: { runner: 'codex', label: 'Codex', accounts: { a: { label: 'A', private: true, cost: 'subscription', models: [{ id: 'good', label: 'Good' }] } } } } }));
-  const store = new Store(join(dir, 'pal.db'));
+  const store = new Store(join(dir, 'heya.db'));
   t.after(() => store.close());
   store.db.exec("INSERT INTO agent_tasks(id,title,cwd,kind,outlet,seat,status,createdAt,updatedAt) VALUES(1,'T','/x','codex','app','codex/a:good','idle',1,1)");
   const seats: SeatTable = { 'codex/a:good': { adapter: 'codex', label: 'A', model: 'good', cost: 'paid', private: true, canMain: true, canLead: true } };
@@ -42,7 +42,7 @@ test('a switch preview refuses what the switch refuses: a model the catalog does
 });
 
 test('recent and favorite models take every model id a task can hold, as task-options names it', t => {
-  const store = new Store(join(home(t), 'pal.db'));
+  const store = new Store(join(home(t), 'heya.db'));
   t.after(() => store.close());
   for (const id of ['vendor/model', 'Claude-Opus-5-5[1m]', 'gpt-6.1-sol:latest', 'x'.repeat(200)]) {
     const selection = parseSelection({ model: { ns: 'openrouter', id }, effort: null })!;
@@ -56,12 +56,12 @@ test('recent and favorite models take every model id a task can hold, as task-op
 });
 
 test('the seats a stopped task may not move to: another login of the same provider, from the real catalog and accounts', t => {
-  const store = new Store(join(home(t), 'pal.db'));
+  const store = new Store(join(home(t), 'heya.db'));
   t.after(() => store.close());
   // As config.json writes them (validated): ChatGPT sign-ins (the default ~/.codex, and one in its own home), an
   // API key billed by use, the owner's Claude login.
   const accounts = validateAccounts({
-    plus: { kind: 'chatgpt', label: 'ChatGPT' }, second: { kind: 'chatgpt', label: 'ChatGPT 二号', home: join(tmpdir(), 'pal-model-picker-codex-two') },
+    plus: { kind: 'chatgpt', label: 'ChatGPT' }, second: { kind: 'chatgpt', label: 'ChatGPT 二号', home: join(tmpdir(), 'heya-model-picker-codex-two') },
     deepseek: { kind: 'api', agent: 'codex', label: 'DeepSeek', baseUrl: 'https://api.deepseek.example/v1', apiKeyCommand: ['/bin/cat', '/x/key'] },
     claude: { kind: 'claude', label: 'Claude' } });
   const sub = (credential?: string) => ({ label: credential ?? 'default', cost: 'subscription', private: true, ...(credential ? { credential } : {}), models: [{ id: 'm', label: 'M' }] });

@@ -12,7 +12,7 @@ import { recordHandsoff } from '../store/task-handsoff.ts';
 export const privacyMaskOn = (home: string): boolean => existsSync(join(home, 'agent', 'privacy-mask-on'));
 // Legacy admission callers can supply only a database-backed Store facade.
 // Without an explicit state directory they have not opted in; never consult
-// the process's PAL_HOME (which could belong to a different Store).
+// the process's HEYA_HOME (which could belong to a different Store).
 export const privacyEnabled = (store: Partial<Pick<Store, 'attachmentsDir'>>): boolean =>
   typeof store.attachmentsDir === 'string' && privacyMaskOn(dirname(store.attachmentsDir));
 export function setPrivacyMask(home: string, on: boolean): void {
@@ -24,18 +24,18 @@ export function privacyMaskCli(args: readonly ['status'], home: string): string;
 export function privacyMaskCli(args: readonly string[], home: string, ancestor?: (home: string) => boolean, approve?: typeof approvedSwitch): string | Promise<string>;
 export function privacyMaskCli(args: readonly string[], home: string, ancestor: (home: string) => boolean = taskAncestor, approve = approvedSwitch): string | Promise<string> {
   if (args.length === 3 && args[0] === 'consent' && args[1] === 'reset' && args[2]?.trim()) {
-    const store = new Store(join(home, 'pal.db'));
+    const store = new Store(join(home, 'heya.db'));
     try { resetFreeSourceConsent(store, args[2]); } finally { store.close(); }
     return '免费来源同意记录已清除，下次使用时重新说明。';
   }
-  if (args.length !== 1 || !['on', 'off', 'status'].includes(args[0]!)) throw new Error('privacy-mask: 用法 pal privacy-mask on|off|status | consent reset <来源>');
+  if (args.length !== 1 || !['on', 'off', 'status'].includes(args[0]!)) throw new Error('privacy-mask: 用法 heya privacy-mask on|off|status | consent reset <来源>');
   if (args[0] !== 'status') {
-    if (process.env.PAL_AGENT_TOKEN !== undefined) return approve(home, 'privacy-mask', args[0] === 'on').then(() => privacyMaskCli(['status'], home));
+    if (process.env.HEYA_AGENT_TOKEN !== undefined) return approve(home, 'privacy-mask', args[0] === 'on').then(() => privacyMaskCli(['status'], home));
     if (ancestor(home)) throw new Error('privacy-mask: 任务会话改变开关需要守卫的老板批准');
     const on = args[0] === 'on';
     if (on !== privacyMaskOn(home)) {
       mkdirSync(home, { recursive: true, mode: 0o700 });
-      const store = new Store(join(home, 'pal.db'));
+      const store = new Store(join(home, 'heya.db'));
       try { setPrivacyMask(home, on); recordHandsoff(store.db, 0, on ? 'switch-on' : 'switch-off', 'privacyMask 老板批准：terminal'); }
       finally { store.close(); }
     }

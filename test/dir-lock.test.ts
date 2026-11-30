@@ -16,15 +16,15 @@ import { taskDirFree, taskDirWait } from '../src/store/task-dir-lock.ts';
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, stdio: 'ignore', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } });
 
 function fixture(t: TestContext) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-dir-lock-')));
-  const previousHome = process.env.PAL_HOME; process.env.PAL_HOME = home;
-  // pal's state directory sits beside the owner's code, as ~/.pal does.
-  const pal = join(home, '.pal');
-  mkdirSync(pal);
-  const store = new Store(join(pal, 'pal.db'));
-  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
-  // Two repositories, the first with a subdirectory and a linked worktree; a plain directory; pal's default task directory.
-  const repo = join(home, 'code', 'repo'), other = join(home, 'code', 'other'), plain = join(home, 'notes'), tasks = join(pal, 'agent', 'tasks');
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-dir-lock-')));
+  const previousHome = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
+  // heya's state directory sits beside the owner's code, as ~/.heya does.
+  const heya = join(home, '.heya');
+  mkdirSync(heya);
+  const store = new Store(join(heya, 'heya.db'));
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
+  // Two repositories, the first with a subdirectory and a linked worktree; a plain directory; heya's default task directory.
+  const repo = join(home, 'code', 'repo'), other = join(home, 'code', 'other'), plain = join(home, 'notes'), tasks = join(heya, 'agent', 'tasks');
   for (const dir of [join(repo, 'src'), other, plain, tasks, join(home, 'aiw', 'inflight')]) mkdirSync(dir, { recursive: true });
   for (const dir of [repo, other]) { git(dir, 'init', '-q'); git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'init'); }
   const linked = join(home, 'code', 'repo-wt');
@@ -32,7 +32,7 @@ function fixture(t: TestContext) {
   let clock = 1_000_000, serial = 0;
   const prompts: string[] = [], gone = new Set<string>(), logs: string[] = [];
   const lock = new DirLock({ store, defaultCwd: tasks, now: () => clock, aiwState: join(home, 'aiw'), host: 'this-mac', home, log: line => { logs.push(line); } });
-  const router = new AgentRouter({ home: pal, store, ownerUserId: 'owner', now: () => clock, log: () => {}, dirLock: lock,
+  const router = new AgentRouter({ home: heya, store, ownerUserId: 'owner', now: () => clock, log: () => {}, dirLock: lock,
     herdr: { async prompt(agent) { prompts.push(agent); }, async getAgent(name) { return gone.has(name) ? undefined : { pane_id: 'pane', agent_status: 'working' }; } },
     sessions: {
       async ensure(logical = 'main') {
@@ -50,7 +50,7 @@ function fixture(t: TestContext) {
     } });
   const start = async (cwd: string, extra: Record<string, unknown> = {}) => {
     const result = await startTask({ title: `在 ${cwd.slice(home.length)} 干活`, prompt: '改点东西', cwd, ...extra },
-      { store, defaultCwd: tasks, kinds: ['claude'], palHome: pal, destination: () => 'owner', now: () => clock, poke: () => {} });
+      { store, defaultCwd: tasks, kinds: ['claude'], heyaHome: heya, destination: () => 'owner', now: () => clock, poke: () => {} });
     assert.ok(!('error' in result), JSON.stringify(result));
     return result.id;
   };
@@ -61,7 +61,7 @@ function fixture(t: TestContext) {
   const confirm = (id: number) => store.transitionAgentRequests(inFlight(id).filter(r => r.status === 'sending').map(r => r.requestId), 'sent', undefined, clock);
   const finish = (id: number) => { confirm(id); store.transitionAgentRequests(inFlight(id).map(r => r.requestId), 'answered', undefined, clock); };
   const say = (id: number, text: string) => assert.ok(store.sendAgentTask(id, text, clock));
-  return { home, pal, store, router, lock, repo, other, plain, tasks, linked, logs, gone, start, started, inFlight, confirm, finish, say,
+  return { home, heya, store, router, lock, repo, other, plain, tasks, linked, logs, gone, start, started, inFlight, confirm, finish, say,
     pump: () => router.pump(), tick: (ms: number) => { clock += ms; }, now: () => clock };
 }
 
@@ -156,7 +156,7 @@ test('different directories do not wait for each other; read-only, worktree and 
   assert.ok(f.started(d1) && f.started(d2));
   // Anything else is refused.
   assert.deepEqual(await startTask({ title: 'x', prompt: 'y', cwd: f.repo, dirFree: 'rw' },
-    { store: f.store, defaultCwd: f.tasks, kinds: ['claude'], palHome: f.pal, destination: () => 'owner', now: f.now, poke: () => {} }), { error: 'dir-free' });
+    { store: f.store, defaultCwd: f.tasks, kinds: ['claude'], heyaHome: f.heya, destination: () => 'owner', now: f.now, poke: () => {} }), { error: 'dir-free' });
 });
 
 test('waiting tasks go in the order they began to wait; the owner can let one go ahead', async t => {

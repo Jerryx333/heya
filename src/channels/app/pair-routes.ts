@@ -4,7 +4,7 @@ import { appCodeHash } from '../../store/index.ts';
 import type { AppRequest, AppResponse } from './http.ts';
 import type { AppChannel } from './index.ts';
 
-// Pairing: the Mac App on this machine claiming the code `pal app pair --local` printed. Inviting another device from
+// Pairing: the Mac App on this machine claiming the code `heya app pair --local` printed. Inviting another device from
 // a paired one  went with the old phone pairing: phones sign in to the Heya account.
 
 // After the source gate, check the rate limit, then the signature with the body's key, then

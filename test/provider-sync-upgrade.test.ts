@@ -36,7 +36,7 @@ type Computer = ReturnType<typeof fixture>;
 
 function upgrade(t: TestContext, old: Computer, inUse = () => false): Computer {
   old.service.close();
-  const service = new ApiProviders({ palHome: old.home, device: old.device.signer.device, keychain: old.keys, changed() {}, inUse,
+  const service = new ApiProviders({ heyaHome: old.home, device: old.device.signer.device, keychain: old.keys, changed() {}, inUse,
     fetch: async () => Response.json({ data: [{ id: 'model-1' }] }) });
   t.after(() => service.close());
   return { ...old, service };
@@ -188,7 +188,7 @@ test('v3 旧退役关系接管墓碑时保留本机账户、引用与密钥待�
   const oldSync = new rollback!.ProviderSync(to.home);
   assert.equal(oldSync.snapshot().records.find(row => row.uid === uid)?.deleted.value, false);
   assert.equal(oldSync.states().length, 0);
-  const oldService = new rollbackService!.ApiProviders({ palHome: to.home, keychain: to.keys, changed() {} });
+  const oldService = new rollbackService!.ApiProviders({ heyaHome: to.home, keychain: to.keys, changed() {} });
   t.after(() => oldService.close());
   const other = rollbackPeer!.fixture(t, 'rollback-peer');
   assert.equal(await (await rollbackPeer!.connect(t, { ...to, service: oldService }, other)).pull(), oldService.snapshot().providersRev);
@@ -346,7 +346,7 @@ test('254d1f71 读取已合并配置、退役账本并向旧版同伴同步，�
   assert.equal(account?.kind, 'api');
   assert.equal(account?.kind === 'api' && account.provider, 'deepseek');
 
-  const service = new rollbackService!.ApiProviders({ palHome: current.home, keychain: current.keys, changed() {} });
+  const service = new rollbackService!.ApiProviders({ heyaHome: current.home, keychain: current.keys, changed() {} });
   t.after(() => service.close());
   assert.equal(await (await rollbackPeer!.connect(t, { ...current, service }, other)).pull(), service.snapshot().providersRev);
   assert.equal(service.snapshot().snapshot.records.some(row => row.deleted.value), false);

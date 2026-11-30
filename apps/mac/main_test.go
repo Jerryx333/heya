@@ -16,9 +16,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // testNow is the clock every view test shares, so the times in the texts come
@@ -30,27 +30,27 @@ func at(minutes int) int64 { return testNow.Add(time.Duration(minutes) * time.Mi
 
 func intPtr(value int) *int { return &value }
 
-// testAPI is the fake pal a view test talks to: it answers from the fields the
+// testAPI is the fake heya a view test talks to: it answers from the fields the
 // test sets and records what the interface asked for.
 type testAPI struct {
-	todayRead        func(context.Context) (palapi.TodayView, error)
-	switchesValue    palapi.SettingsSwitches
+	todayRead        func(context.Context) (heyaapi.TodayView, error)
+	switchesValue    heyaapi.SettingsSwitches
 	switchesFail     bool
 	switchesSaves    []string // each switch write: the body POST /api/settings/switches would carry
-	personalValue    palapi.PersonalSettings
+	personalValue    heyaapi.PersonalSettings
 	personalReads    int
 	personalRev      int64
 	personalBase     string
 	personalConflict bool
-	// cloudUsers answers GET /api/cloud/users; nil: pal has no such page.
-	cloudUsers      *palapi.CloudUsers
+	// cloudUsers answers GET /api/cloud/users; nil: heya has no such page.
+	cloudUsers      *heyaapi.CloudUsers
 	cloudUsersErr   error
-	cloudUsersLast  *palapi.CloudUsers // ?last=1; nil answers as a pal from before it
+	cloudUsersLast  *heyaapi.CloudUsers // ?last=1; nil answers as a heya from before it
 	cloudUsersGate  chan struct{}      // the slow read waits on it when set
 	cloudUsersFresh int
-	// computers answers GET /api/computers; nil answers 404, as a pal
+	// computers answers GET /api/computers; nil answers 404, as a heya
 	// before it. computerReads counts the reads.
-	computers     *palapi.Computers
+	computers     *heyaapi.Computers
 	computerReads int
 	// pinErr is what PUT /api/tasks/<id>/pin answers instead of 204.
 	pinErr error
@@ -60,11 +60,11 @@ type testAPI struct {
 	pluginsErr   error
 	plugin       func(method, name, path string, body []byte) ([]byte, error)
 	pluginCalls  []string
-	sessions     palapi.SessionsResponse
+	sessions     heyaapi.SessionsResponse
 	seenSessions []string
 	// doctor answers POST /api/doctor; doctorCalls says whether each
 	// asked for 试答一句.
-	doctor      func(context.Context, bool) (palapi.DoctorReport, error)
+	doctor      func(context.Context, bool) (heyaapi.DoctorReport, error)
 	doctorCalls []bool
 	// suggest answers POST /api/suggest; suggestAsked is what was asked.
 	suggest      func(text string) string
@@ -76,23 +76,23 @@ type testAPI struct {
 	closedTasks      []int64
 	onCloseTask      func(int64)
 	reopened         []int64
-	reopenOut        palapi.TaskReopened
-	search           func(query string) palapi.AppSearch
+	reopenOut        heyaapi.TaskReopened
+	search           func(query string) heyaapi.AppSearch
 	searchAsked      []string
 	taskFroms        []int64
 	mu               sync.Mutex
 
-	me       palapi.MeResponse
+	me       heyaapi.MeResponse
 	meErr    error
-	pairOut  palapi.PairResponse
+	pairOut  heyaapi.PairResponse
 	pairErr  error
 	pairCall []string
 
-	pending    []palapi.PendingItem
+	pending    []heyaapi.PendingItem
 	pendingErr error
 
-	history      palapi.HistoryPage
-	historyOlder palapi.HistoryPage
+	history      heyaapi.HistoryPage
+	historyOlder heyaapi.HistoryPage
 	historyErr   error
 	historyAsk   []int64
 
@@ -104,7 +104,7 @@ type testAPI struct {
 
 	uploads   []string // names, in upload order
 	uploadErr error
-	// uploadDrops fails that many uploads as if pal could not be reached.
+	// uploadDrops fails that many uploads as if heya could not be reached.
 	uploadDrops int
 	// uploadBlock holds UploadFile until closed or cancelled; cancelled
 	// counts the uploads cancelled meanwhile.
@@ -112,38 +112,38 @@ type testAPI struct {
 	cancelled   int
 
 	// messages is each session's conversation; messagesErr answers instead.
-	messages    map[string]palapi.SessionMessages
+	messages    map[string]heyaapi.SessionMessages
 	messagesErr error
 	// images answers SessionImage by "ref/n".
 	images map[string][]byte
 
 	taskSendBlock chan struct{}
 	taskSendErr   error
-	// taskBlock holds Task (a task's record) until closed, as a slow pal does.
+	// taskBlock holds Task (a task's record) until closed, as a slow heya does.
 	taskBlock chan struct{}
-	// tasksSlow holds Tasks (the list) that long, as a busy pal does.
+	// tasksSlow holds Tasks (the list) that long, as a busy heya does.
 	tasksSlow   time.Duration
 	sessionsErr error
 
 	approveIDs  []string
 	rejectCalls []messageCall
-	answerCalls []palapi.QuestionAnswer
+	answerCalls []heyaapi.QuestionAnswer
 
-	tasks []palapi.Task
-	task  palapi.TaskDetail
+	tasks []heyaapi.Task
+	task  heyaapi.TaskDetail
 	// taskByID answers Task for those ids instead of task (a subtask's own record).
-	taskByID  map[int64]palapi.TaskDetail
-	createOut palapi.CreateTaskResponse
-	creates   []palapi.CreateTaskRequest
+	taskByID  map[int64]heyaapi.TaskDetail
+	createOut heyaapi.CreateTaskResponse
+	creates   []heyaapi.CreateTaskRequest
 
-	seats palapi.SeatsResponse
+	seats heyaapi.SeatsResponse
 	dirs  []string
 	// The seats page: the status it reads, the switches it asked for
 	// ("codex off", "dispatch off 2h", "dispatch on") and their error.
-	seatStatus palapi.SeatStatusResponse
+	seatStatus heyaapi.SeatStatusResponse
 	switches   []string
 	switchErr  error
-	// downloads are the attachments pal has, by ID.
+	// downloads are the attachments heya has, by ID.
 	downloads map[string][]byte
 
 	// The queue bar's calls: ■ on a task, Withdraw and Send now.
@@ -155,7 +155,7 @@ type testAPI struct {
 	selectionSwitches []string
 	moves             []string
 	withdraws         []int64
-	withdrawn         palapi.Withdrawn
+	withdrawn         heyaapi.Withdrawn
 	withdrawEr        error
 	sentNow           []int64
 
@@ -172,7 +172,7 @@ type messageCall struct {
 	Quote       string
 }
 
-func (f *testAPI) Me(context.Context) (palapi.MeResponse, error) {
+func (f *testAPI) Me(context.Context) (heyaapi.MeResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	me := f.me
@@ -185,12 +185,12 @@ func (f *testAPI) Me(context.Context) (palapi.MeResponse, error) {
 	return me, f.meErr
 }
 
-func (f *testAPI) Pair(_ context.Context, code, name string) (palapi.PairResponse, error) {
+func (f *testAPI) Pair(_ context.Context, code, name string) (heyaapi.PairResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.pairCall = []string{code, name}
 	if f.pairErr != nil {
-		return palapi.PairResponse{}, f.pairErr
+		return heyaapi.PairResponse{}, f.pairErr
 	}
 	out := f.pairOut
 	if out.DeviceID == "" {
@@ -203,21 +203,21 @@ func (f *testAPI) Pair(_ context.Context, code, name string) (palapi.PairRespons
 }
 
 // Pending answers from the list, which loses the items this test has settled.
-func (f *testAPI) Pending(context.Context) (palapi.PendingList, error) {
+func (f *testAPI) Pending(context.Context) (heyaapi.PendingList, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.pendingErr != nil {
-		return palapi.PendingList{}, f.pendingErr
+		return heyaapi.PendingList{}, f.pendingErr
 	}
-	return palapi.PendingList{Items: append([]palapi.PendingItem(nil), f.pending...)}, nil
+	return heyaapi.PendingList{Items: append([]heyaapi.PendingItem(nil), f.pending...)}, nil
 }
 
-func (f *testAPI) History(_ context.Context, before int64, _ int) (palapi.HistoryPage, error) {
+func (f *testAPI) History(_ context.Context, before int64, _ int) (heyaapi.HistoryPage, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.historyAsk = append(f.historyAsk, before)
 	if f.historyErr != nil {
-		return palapi.HistoryPage{}, f.historyErr
+		return heyaapi.HistoryPage{}, f.historyErr
 	}
 	if before == 0 {
 		return f.history, nil
@@ -225,7 +225,7 @@ func (f *testAPI) History(_ context.Context, before int64, _ int) (palapi.Histor
 	return f.historyOlder, nil
 }
 
-func (f *testAPI) SendMessage(_ context.Context, id, text string, attachments ...string) (palapi.SendResponse, error) {
+func (f *testAPI) SendMessage(_ context.Context, id, text string, attachments ...string) (heyaapi.SendResponse, error) {
 	f.mu.Lock()
 	block, err := f.sendBlock, f.sendErr
 	f.sendCalls = append(f.sendCalls, messageCall{ID: id, Text: text, Attachments: attachments})
@@ -233,15 +233,15 @@ func (f *testAPI) SendMessage(_ context.Context, id, text string, attachments ..
 	if block != nil {
 		<-block
 	}
-	return palapi.SendResponse{RequestID: "app:" + id}, err
+	return heyaapi.SendResponse{RequestID: "app:" + id}, err
 }
 
-func (f *testAPI) SendHandoff(_ context.Context, id, text string, taskID int64, ref string) (palapi.SendResponse, error) {
+func (f *testAPI) SendHandoff(_ context.Context, id, text string, taskID int64, ref string) (heyaapi.SendResponse, error) {
 	f.mu.Lock()
 	err := f.sendErr
 	f.handoffCalls = append(f.handoffCalls, handoffCall{ID: id, Text: text, Task: taskID, Ref: ref})
 	f.mu.Unlock()
-	return palapi.SendResponse{RequestID: "app:" + id}, err
+	return heyaapi.SendResponse{RequestID: "app:" + id}, err
 }
 
 type handoffCall struct {
@@ -249,27 +249,27 @@ type handoffCall struct {
 	Task          int64
 }
 
-func (f *testAPI) Approve(_ context.Context, id string) (palapi.CardResult, error) {
+func (f *testAPI) Approve(_ context.Context, id string) (heyaapi.CardResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.approveIDs = append(f.approveIDs, id)
 	f.dropPending(id, -1)
-	return palapi.CardResult{Status: "approved", Text: "已批准"}, nil
+	return heyaapi.CardResult{Status: "approved", Text: "已批准"}, nil
 }
 
-func (f *testAPI) Reject(_ context.Context, id, reason string) (palapi.CardResult, error) {
+func (f *testAPI) Reject(_ context.Context, id, reason string) (heyaapi.CardResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.rejectCalls = append(f.rejectCalls, messageCall{ID: id, Text: reason})
 	f.dropPending(id, -1)
-	return palapi.CardResult{Status: "rejected", Text: "已拒绝"}, nil
+	return heyaapi.CardResult{Status: "rejected", Text: "已拒绝"}, nil
 }
 
-func (f *testAPI) AnswerQuestion(_ context.Context, id string, answer palapi.QuestionAnswer) (palapi.CardResult, error) {
+func (f *testAPI) AnswerQuestion(_ context.Context, id string, answer heyaapi.QuestionAnswer) (heyaapi.CardResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.answerCalls = append(f.answerCalls, answer)
-	return palapi.CardResult{Status: "answered", Text: ""}, nil
+	return heyaapi.CardResult{Status: "answered", Text: ""}, nil
 }
 
 // dropPending removes what the daemon would stop listing once it is decided.
@@ -286,7 +286,7 @@ func (f *testAPI) dropPending(id string, index int) {
 
 func sameIndex(got *int, want int) bool { return got != nil && *got == want }
 
-func (f *testAPI) Tasks(ctx context.Context) (palapi.TaskList, error) {
+func (f *testAPI) Tasks(ctx context.Context) (heyaapi.TaskList, error) {
 	f.mu.Lock()
 	slow := f.tasksSlow
 	f.mu.Unlock()
@@ -294,38 +294,38 @@ func (f *testAPI) Tasks(ctx context.Context) (palapi.TaskList, error) {
 		select {
 		case <-time.After(slow):
 		case <-ctx.Done():
-			return palapi.TaskList{}, ctx.Err()
+			return heyaapi.TaskList{}, ctx.Err()
 		}
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return palapi.TaskList{Tasks: append([]palapi.Task(nil), f.tasks...)}, nil
+	return heyaapi.TaskList{Tasks: append([]heyaapi.Task(nil), f.tasks...)}, nil
 }
 
 // TaskFrom keeps the from asked for; search answers GET /api/search, an
-// error when nil (an older pal).
-func (f *testAPI) TaskTerminal(context.Context, int64) (palapi.TaskTerminal, error) {
-	return palapi.TaskTerminal{State: "none", Status: "closed"}, nil
+// error when nil (an older heya).
+func (f *testAPI) TaskTerminal(context.Context, int64) (heyaapi.TaskTerminal, error) {
+	return heyaapi.TaskTerminal{State: "none", Status: "closed"}, nil
 }
 
-func (f *testAPI) TaskFrom(ctx context.Context, id, from int64) (palapi.TaskDetail, error) {
+func (f *testAPI) TaskFrom(ctx context.Context, id, from int64) (heyaapi.TaskDetail, error) {
 	f.mu.Lock()
 	f.taskFroms = append(f.taskFroms, from)
 	f.mu.Unlock()
 	return f.Task(ctx, id)
 }
 
-func (f *testAPI) Search(_ context.Context, query string) (palapi.AppSearch, error) {
+func (f *testAPI) Search(_ context.Context, query string) (heyaapi.AppSearch, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.searchAsked = append(f.searchAsked, query)
 	if f.search == nil {
-		return palapi.AppSearch{}, &palapi.Error{Status: 404, Code: "not-found"}
+		return heyaapi.AppSearch{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 	}
 	return f.search(query), nil
 }
 
-func (f *testAPI) Task(ctx context.Context, id int64) (palapi.TaskDetail, error) {
+func (f *testAPI) Task(ctx context.Context, id int64) (heyaapi.TaskDetail, error) {
 	f.mu.Lock()
 	block := f.taskBlock
 	f.mu.Unlock()
@@ -333,7 +333,7 @@ func (f *testAPI) Task(ctx context.Context, id int64) (palapi.TaskDetail, error)
 		select {
 		case <-block:
 		case <-ctx.Done():
-			return palapi.TaskDetail{}, ctx.Err()
+			return heyaapi.TaskDetail{}, ctx.Err()
 		}
 	}
 	f.mu.Lock()
@@ -347,7 +347,7 @@ func (f *testAPI) Task(ctx context.Context, id int64) (palapi.TaskDetail, error)
 	return detail, nil
 }
 
-func (f *testAPI) SendTaskMessage(_ context.Context, taskID int64, id, text, reply, quote, _ string, attachments ...string) (palapi.TaskMutation, error) {
+func (f *testAPI) SendTaskMessage(_ context.Context, taskID int64, id, text, reply, quote, _ string, attachments ...string) (heyaapi.TaskMutation, error) {
 	f.mu.Lock()
 	f.sendCalls = append(f.sendCalls, messageCall{ID: fmt.Sprintf("task-%d:%s", taskID, id), Text: text, Attachments: attachments, Reply: reply, Quote: quote})
 	block, err := f.taskSendBlock, f.taskSendErr
@@ -355,16 +355,16 @@ func (f *testAPI) SendTaskMessage(_ context.Context, taskID int64, id, text, rep
 	if block != nil {
 		<-block
 	}
-	return palapi.TaskMutation{RequestID: "app:" + id, Status: "running"}, err
+	return heyaapi.TaskMutation{RequestID: "app:" + id, Status: "running"}, err
 }
 
-func (f *testAPI) StopTask(_ context.Context, id int64) (palapi.TaskMutation, error) {
+func (f *testAPI) StopTask(_ context.Context, id int64) (heyaapi.TaskMutation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return palapi.TaskMutation{Status: "stopped"}, nil
+	return heyaapi.TaskMutation{Status: "stopped"}, nil
 }
 
-func (f *testAPI) SwitchTaskSeat(_ context.Context, id int64, seat, effort, model string, meteredOK bool) (palapi.TaskSeatSwitched, error) {
+func (f *testAPI) SwitchTaskSeat(_ context.Context, id int64, seat, effort, model string, meteredOK bool) (heyaapi.TaskSeatSwitched, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	switched := fmt.Sprintf("%d %s %s", id, seat, effort)
@@ -375,10 +375,10 @@ func (f *testAPI) SwitchTaskSeat(_ context.Context, id int64, seat, effort, mode
 		switched += " metered"
 	}
 	f.seatSwitches = append(f.seatSwitches, switched)
-	return palapi.TaskSeatSwitched{Seat: seat, Changed: true}, nil
+	return heyaapi.TaskSeatSwitched{Seat: seat, Changed: true}, nil
 }
 
-func (f *testAPI) SwitchTaskSelection(_ context.Context, id int64, selection palapi.Selection, meteredOK bool) (palapi.TaskSelectionSwitched, error) {
+func (f *testAPI) SwitchTaskSelection(_ context.Context, id int64, selection heyaapi.Selection, meteredOK bool) (heyaapi.TaskSelectionSwitched, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	switched := fmt.Sprintf("%d %s/%s %s", id, selection.Model.NS, selection.Model.ID, deref(selection.Effort))
@@ -386,32 +386,32 @@ func (f *testAPI) SwitchTaskSelection(_ context.Context, id int64, selection pal
 		switched += " metered"
 	}
 	f.selectionSwitches = append(f.selectionSwitches, switched)
-	return palapi.TaskSelectionSwitched{Selection: selection, Changed: true}, nil
+	return heyaapi.TaskSelectionSwitched{Selection: selection, Changed: true}, nil
 }
 
-func (f *testAPI) TaskAction(_ context.Context, id int64, action string) (palapi.TaskMutation, error) {
+func (f *testAPI) TaskAction(_ context.Context, id int64, action string) (heyaapi.TaskMutation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if action == "go" {
 		f.goes = append(f.goes, id)
-		return palapi.TaskMutation{Status: "idle"}, nil
+		return heyaapi.TaskMutation{Status: "idle"}, nil
 	}
 	if action == "warm" {
 		f.warms = append(f.warms, id)
-		return palapi.TaskMutation{Status: "idle"}, nil
+		return heyaapi.TaskMutation{Status: "idle"}, nil
 	}
 	f.interrupts = append(f.interrupts, id)
-	return palapi.TaskMutation{Status: "idle"}, nil
+	return heyaapi.TaskMutation{Status: "idle"}, nil
 }
 
-func (f *testAPI) Withdraw(_ context.Context, id int64) (palapi.Withdrawn, error) {
+func (f *testAPI) Withdraw(_ context.Context, id int64) (heyaapi.Withdrawn, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.withdraws = append(f.withdraws, id)
 	return f.withdrawn, f.withdrawEr
 }
 
-func (f *testAPI) ResolveForwarded(_ context.Context, _, _ string) (palapi.Withdrawn, error) {
+func (f *testAPI) ResolveForwarded(_ context.Context, _, _ string) (heyaapi.Withdrawn, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.withdrawn, f.withdrawEr
@@ -424,17 +424,17 @@ func (f *testAPI) SendNow(_ context.Context, id int64) error {
 	return nil
 }
 
-func (f *testAPI) CloseTask(_ context.Context, id int64) (palapi.TaskMutation, error) {
+func (f *testAPI) CloseTask(_ context.Context, id int64) (heyaapi.TaskMutation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.closedTasks = append(f.closedTasks, id)
 	if f.onCloseTask != nil {
 		f.onCloseTask(id)
 	}
-	return palapi.TaskMutation{Status: "closed"}, nil
+	return heyaapi.TaskMutation{Status: "closed"}, nil
 }
 
-func (f *testAPI) CreateTask(_ context.Context, request palapi.CreateTaskRequest) (palapi.CreateTaskResponse, error) {
+func (f *testAPI) CreateTask(_ context.Context, request heyaapi.CreateTaskRequest) (heyaapi.CreateTaskResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.creates = append(f.creates, request)
@@ -445,23 +445,23 @@ func (f *testAPI) CreateTask(_ context.Context, request palapi.CreateTaskRequest
 	return out, nil
 }
 
-func (f *testAPI) Seats(context.Context) (palapi.SeatsResponse, error) {
+func (f *testAPI) Seats(context.Context) (heyaapi.SeatsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.seats, nil
 }
 
-func (f *testAPI) SeatStatus(context.Context) (palapi.SeatStatusResponse, error) {
+func (f *testAPI) SeatStatus(context.Context) (heyaapi.SeatStatusResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	status := f.seatStatus
-	status.Seats = append([]palapi.SeatStatus(nil), status.Seats...)
+	status.Seats = append([]heyaapi.SeatStatus(nil), status.Seats...)
 	return status, nil
 }
 
-// SetSeatRoles is pal's PUT /api/seats/roles: the three orders become the
+// SetSeatRoles is heya's PUT /api/seats/roles: the three orders become the
 // default split, each lane the owner's from then on.
-func (f *testAPI) SetSeatRoles(_ context.Context, roles palapi.SeatRoles) error {
+func (f *testAPI) SetSeatRoles(_ context.Context, roles heyaapi.SeatRoles) error {
 	f.mu.Lock()
 	f.switches = append(f.switches, fmt.Sprintf("roles %v %v %v", roles.Write, roles.Review, roles.Draft))
 	f.seats.Roles = roles
@@ -474,22 +474,22 @@ func (f *testAPI) SetSeatRoles(_ context.Context, roles palapi.SeatRoles) error 
 	return nil
 }
 
-func (f *testAPI) SetSeatModel(_ context.Context, name, model, effort string) (palapi.SeatModelResponse, error) {
+func (f *testAPI) SetSeatModel(_ context.Context, name, model, effort string) (heyaapi.SeatModelResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.switches = append(f.switches, "model "+name+" "+model+" "+effort)
 	if f.switchErr != nil {
-		return palapi.SeatModelResponse{}, f.switchErr
+		return heyaapi.SeatModelResponse{}, f.switchErr
 	}
 	for i := range f.seats.Seats {
 		if f.seats.Seats[i].Name == name {
 			f.seats.Seats[i].Model, f.seats.Seats[i].Effort = &model, &effort
 		}
 	}
-	return palapi.SeatModelResponse{Name: name, Model: model, Effort: effort}, nil
+	return heyaapi.SeatModelResponse{Name: name, Model: model, Effort: effort}, nil
 }
 
-func (f *testAPI) SetDispatch(_ context.Context, off bool, span string) (palapi.DispatchState, error) {
+func (f *testAPI) SetDispatch(_ context.Context, off bool, span string) (heyaapi.DispatchState, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	call := "dispatch on"
@@ -498,52 +498,52 @@ func (f *testAPI) SetDispatch(_ context.Context, off bool, span string) (palapi.
 	}
 	f.switches = append(f.switches, call)
 	if f.switchErr != nil {
-		return palapi.DispatchState{}, f.switchErr
+		return heyaapi.DispatchState{}, f.switchErr
 	}
-	f.seatStatus.Dispatch = palapi.DispatchState{Off: off}
+	f.seatStatus.Dispatch = heyaapi.DispatchState{Off: off}
 	return f.seatStatus.Dispatch, nil
 }
 
-func (f *testAPI) TaskDirs(context.Context) (palapi.TaskDirsResponse, error) {
+func (f *testAPI) TaskDirs(context.Context) (heyaapi.TaskDirsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return palapi.TaskDirsResponse{Dirs: f.dirs}, nil
+	return heyaapi.TaskDirsResponse{Dirs: f.dirs}, nil
 }
 
 // Events keeps the stream open until the test's context ends: frames come
 // from the test calling the state itself.
-func (f *testAPI) Events(ctx context.Context, _ palapi.EventHandlers) error {
+func (f *testAPI) Events(ctx context.Context, _ heyaapi.EventHandlers) error {
 	<-ctx.Done()
 	return ctx.Err()
 }
 
-// testApp is the App a view test drives: a fake pal, a clock that stands
+// testApp is the App a view test drives: a fake heya, a clock that stands
 // still, and actions that finish before the click returns.
 type testApp struct {
 	a     *App
 	api   *testAPI
-	store *palapi.MemoryStore
-	// standby answers pal-standby; never the real script.
+	store *heyaapi.MemoryStore
+	// standby answers heya-standby; never the real script.
 	standby *fakeStandby
 	// xhz answers xhz-pool; never the real script.
 	xhz *fakeXhzPool
-	// privacy is the permission records' directory; never the real ~/.pal.
+	// privacy is the permission records' directory; never the real ~/.heya.
 	privacy string
 }
 
 func newTestApp(t *testing.T, api *testAPI, paired bool) *testApp {
 	t.Helper()
-	store := palapi.NewMemoryStore()
+	store := heyaapi.NewMemoryStore()
 	if paired {
-		key, err := palapi.GenerateKey()
+		key, err := heyaapi.GenerateKey()
 		if err != nil {
 			t.Fatal(err)
 		}
-		der, err := palapi.MarshalPrivateKey(key)
+		der, err := heyaapi.MarshalPrivateKey(key)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := store.Save(palapi.Credentials{URL: "http://127.0.0.1:8790", DeviceID: "dev-9", PrivateKey: der}); err != nil {
+		if err := store.Save(heyaapi.Credentials{URL: "http://127.0.0.1:8790", DeviceID: "dev-9", PrivateKey: der}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -554,12 +554,12 @@ func newTestApp(t *testing.T, api *testAPI, paired bool) *testApp {
 		PrivacyDir: h.privacy,
 		Store:      store,
 		RunPairCLI: func(context.Context, string) (appstate.PairProcess, error) {
-			return nil, errors.New("palapp:1:secret-code")
+			return nil, errors.New("heyaapp:1:secret-code")
 		},
 		Now:          func() time.Time { return testNow },
 		PollInterval: time.Hour,
 		RetryWait:    time.Hour,
-		NewClient:    func(string, *palapi.Signer) (appstate.API, error) { return api, nil },
+		NewClient:    func(string, *heyaapi.Signer) (appstate.API, error) { return api, nil },
 	})
 	h.a.sessionFiles = t.TempDir() // never the real cache
 	h.a.sessionsShown = true       // the session tests click its rows; TestNoSessionsGroup checks the App's own default
@@ -623,9 +623,9 @@ func (h *testApp) waitUntil(t *testing.T, what string, ok func(appstate.Snapshot
 // TestStartingShowsNothingBeforeTheKeychainAnswers keeps the pairing page
 // from flashing while the stored credentials are still being read.
 func TestStartingShowsNothingBeforeTheKeychainAnswers(t *testing.T) {
-	a := newAppWith(appstate.Deps{Store: palapi.NewMemoryStore()})
+	a := newAppWith(appstate.Deps{Store: heyaapi.NewMemoryStore()})
 	tt := ui.NewTester(a.mainView, 1120, 760)
-	if tt.HasText("连接 pal") || len(tt.Texts()) != 0 {
+	if tt.HasText("连接 heya") || len(tt.Texts()) != 0 {
 		t.Fatalf("还在读钥匙串时就显示了内容：%q", tt.Texts())
 	}
 }
@@ -685,7 +685,7 @@ func TestAutomaticPairingPage(t *testing.T) {
 	tt := h.main(t)
 	mustLabel(t, tt, "重试")
 	for _, text := range tt.Texts() {
-		if strings.Contains(text, "palapp:") || strings.Contains(text, "secret-code") {
+		if strings.Contains(text, "heyaapp:") || strings.Contains(text, "secret-code") {
 			t.Fatal("界面泄露配对串")
 		}
 	}
@@ -695,7 +695,7 @@ func TestAutomaticPairingPage(t *testing.T) {
 }
 
 func TestConnectionViews(t *testing.T) {
-	a := newAppWith(appstate.Deps{Store: palapi.NewMemoryStore()})
+	a := newAppWith(appstate.Deps{Store: heyaapi.NewMemoryStore()})
 	for _, item := range []struct {
 		snapshot     appstate.Snapshot
 		text, button string
@@ -710,7 +710,7 @@ func TestConnectionViews(t *testing.T) {
 			mustLabel(t, tt, item.button)
 		}
 		for _, text := range tt.Texts() {
-			if strings.Contains(text, "palapp:") || strings.Contains(text, "终端") {
+			if strings.Contains(text, "heyaapp:") || strings.Contains(text, "终端") {
 				t.Fatal("obsolete pairing interface")
 			}
 		}
@@ -719,7 +719,7 @@ func TestConnectionViews(t *testing.T) {
 
 // TestApprovalCardApproves is the left column's main action.
 func TestApprovalCardApproves(t *testing.T) {
-	api := &testAPI{pending: []palapi.PendingItem{approvalItem()}}
+	api := &testAPI{pending: []heyaapi.PendingItem{approvalItem()}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -760,11 +760,11 @@ func TestApprovalCardApproves(t *testing.T) {
 // 去掉，把命令那行去掉」).
 func TestTaskApprovalCardIsLean(t *testing.T) {
 	id := int64(9)
-	task := palapi.Task{ID: id, Title: "学 Heeler 手机接任务终端", Status: "running", CreatedAt: at(-30)}
+	task := heyaapi.Task{ID: id, Title: "学 Heeler 手机接任务终端", Status: "running", CreatedAt: at(-30)}
 	detail := "推文：查了 Heeler：\n1/ 只走 SSH 直连"
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}, pending: []palapi.PendingItem{{
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}, pending: []heyaapi.PendingItem{{
 		Target: "approval", ID: "approval-9", Outlet: "app", CreatedAt: at(-1), ExpiresAt: at(30), EventID: 31,
-		Approval: &palapi.Approval{ID: "approval-9", Tool: "Bash", Task: &id, ExpiresAt: at(30),
+		Approval: &heyaapi.Approval{ID: "approval-9", Tool: "Bash", Task: &id, ExpiresAt: at(30),
 			Preview: "cd /repo && ./bin/research ship heeler --tweet '查了 Heeler：'", Label: "发布调研报告并发推",
 			Summary: "「Heeler 手机看 agent」", Why: "用你的 X 账号公开发出，收不回", Detail: &detail},
 	}}}
@@ -790,7 +790,7 @@ func TestTaskApprovalCardIsLean(t *testing.T) {
 func TestApprovalLinesKeepIndent(t *testing.T) {
 	detail := "内容：第一行\n  缩进的一行  \n\n"
 	card := func(tool string) appstate.Card {
-		return appstate.Card{PendingItem: palapi.PendingItem{Approval: &palapi.Approval{Tool: tool, Detail: &detail}}}
+		return appstate.Card{PendingItem: heyaapi.PendingItem{Approval: &heyaapi.Approval{Tool: tool, Detail: &detail}}}
 	}
 	if lines, plain := approvalLines(card("Bash")); !plain || !reflect.DeepEqual(lines, []string{"内容：第一行", "  缩进的一行"}) {
 		t.Fatalf("Bash 卡的行不对：%q %v", lines, plain)
@@ -803,7 +803,7 @@ func TestApprovalLinesKeepIndent(t *testing.T) {
 // TestApprovalCardRejectsWithReason is the thin outline button: it opens a
 // reason field first, and rejecting with no reason is allowed.
 func TestApprovalCardRejectsWithReason(t *testing.T) {
-	api := &testAPI{pending: []palapi.PendingItem{approvalItem()}}
+	api := &testAPI{pending: []heyaapi.PendingItem{approvalItem()}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -823,11 +823,11 @@ func TestApprovalCardRejectsWithReason(t *testing.T) {
 	}
 }
 
-func approvalItem() palapi.PendingItem {
-	return palapi.PendingItem{
+func approvalItem() heyaapi.PendingItem {
+	return heyaapi.PendingItem{
 		Target: "approval", ID: "approval-1", Outlet: "app",
 		CreatedAt: at(-3), ExpiresAt: at(30), EventID: 21,
-		Approval: &palapi.Approval{
+		Approval: &heyaapi.Approval{
 			ID: "approval-1", Tool: "Bash",
 			Preview: "rm -rf build\nrm -rf dist\nrm -rf node_modules\nrm -rf coverage\n" +
 				"rm -rf .turbo\nrm -rf tmp\nrm -rf out\n",
@@ -840,14 +840,14 @@ func approvalItem() palapi.PendingItem {
 // submits at once, several choices wait for 提交 and go as one answer.
 func TestQuestionCardSendsTheChosenOptions(t *testing.T) {
 	t.Run("单选点一下就提交", func(t *testing.T) {
-		api := &testAPI{pending: []palapi.PendingItem{questionItem(false)}}
+		api := &testAPI{pending: []heyaapi.PendingItem{questionItem(false)}}
 		h := newTestApp(t, api, true)
 		h.waitReady(t)
 		tt := h.main(t)
 		mustClick(t, tt, "Heya 有个问题")
 		tt.Frame()
 		mustClick(t, tt, "早上")
-		if got := api.answers(t); len(got) != 1 || !reflect.DeepEqual(got[0], palapi.SelectedAnswer(0, 0)) {
+		if got := api.answers(t); len(got) != 1 || !reflect.DeepEqual(got[0], heyaapi.SelectedAnswer(0, 0)) {
 			t.Fatalf("提交的 selected 不对：%+v", got)
 		}
 		tt.Frame()
@@ -863,7 +863,7 @@ func TestQuestionCardSendsTheChosenOptions(t *testing.T) {
 	})
 
 	t.Run("多选攒起来一起提交", func(t *testing.T) {
-		api := &testAPI{pending: []palapi.PendingItem{questionItem(true)}}
+		api := &testAPI{pending: []heyaapi.PendingItem{questionItem(true)}}
 		h := newTestApp(t, api, true)
 		h.waitReady(t)
 		tt := h.main(t)
@@ -876,38 +876,38 @@ func TestQuestionCardSendsTheChosenOptions(t *testing.T) {
 		}
 		mustClick(t, tt, "提交")
 		got := api.answers(t)
-		if len(got) != 1 || !reflect.DeepEqual(got[0], palapi.SelectedAnswer(0, 0, 1)) {
+		if len(got) != 1 || !reflect.DeepEqual(got[0], heyaapi.SelectedAnswer(0, 0, 1)) {
 			t.Fatalf("提交的 selected 不对：%+v", got)
 		}
 	})
 }
 
-func (f *testAPI) answers(t *testing.T) []palapi.QuestionAnswer {
+func (f *testAPI) answers(t *testing.T) []heyaapi.QuestionAnswer {
 	t.Helper()
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return append([]palapi.QuestionAnswer(nil), f.answerCalls...)
+	return append([]heyaapi.QuestionAnswer(nil), f.answerCalls...)
 }
 
-func questionItem(multi bool) palapi.PendingItem {
-	return palapi.PendingItem{
+func questionItem(multi bool) heyaapi.PendingItem {
+	return heyaapi.PendingItem{
 		Target: "question", ID: "ask-1", Index: intPtr(0), Outlet: "app",
 		CreatedAt: at(-2), ExpiresAt: at(30), EventID: 22,
-		Question: &palapi.Question{ID: "ask-1", Index: 0, Kind: "ask", ExpiresAt: at(30),
-			Item: palapi.QuestionItem{
+		Question: &heyaapi.Question{ID: "ask-1", Index: 0, Kind: "ask", ExpiresAt: at(30),
+			Item: heyaapi.QuestionItem{
 				Question: "什么时候跑？", Header: "时间", MultiSelect: multi,
-				Options: []palapi.QuestionOption{{Label: "早上"}, {Label: "晚上"}},
+				Options: []heyaapi.QuestionOption{{Label: "早上"}, {Label: "晚上"}},
 			}},
 	}
 }
 
 // planItem is a plan waiting for the owner: a Markdown body and two ways out.
-func planItem() palapi.PendingItem {
-	return palapi.PendingItem{
+func planItem() heyaapi.PendingItem {
+	return heyaapi.PendingItem{
 		Target: "question", ID: "plan-1", Index: intPtr(0), Outlet: "app",
 		CreatedAt: at(-1), ExpiresAt: at(20), EventID: 23,
-		Question: &palapi.Question{ID: "plan-1", Index: 0, Kind: "plan", ExpiresAt: at(20),
-			Item: palapi.QuestionItem{Question: "## 计划\n\n1. 先跑测试\n2. 再改配置\n\n- [ ] 检查签名"}},
+		Question: &heyaapi.Question{ID: "plan-1", Index: 0, Kind: "plan", ExpiresAt: at(20),
+			Item: heyaapi.QuestionItem{Question: "## 计划\n\n1. 先跑测试\n2. 再改配置\n\n- [ ] 检查签名"}},
 	}
 }
 
@@ -915,7 +915,7 @@ func planItem() palapi.PendingItem {
 // asking for changes needs a word about what to change before it goes.
 func TestPlanCardWantsAWordBeforeRevising(t *testing.T) {
 	item := planItem()
-	api := &testAPI{pending: []palapi.PendingItem{item}}
+	api := &testAPI{pending: []heyaapi.PendingItem{item}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -940,7 +940,7 @@ func TestPlanCardWantsAWordBeforeRevising(t *testing.T) {
 
 // TestPlanCardAcceptsThePlan is 「按计划做」: it goes with no text attached.
 func TestPlanCardAcceptsThePlan(t *testing.T) {
-	api := &testAPI{pending: []palapi.PendingItem{planItem()}}
+	api := &testAPI{pending: []heyaapi.PendingItem{planItem()}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -958,7 +958,7 @@ func TestPlanCardAcceptsThePlan(t *testing.T) {
 // the seat's name rather than its label.
 func TestNewTaskFormSendsTheRequest(t *testing.T) {
 	high := "high"
-	api := &testAPI{seats: palapi.SeatsResponse{Seats: []palapi.Seat{
+	api := &testAPI{seats: heyaapi.SeatsResponse{Seats: []heyaapi.Seat{
 		{Name: "claude-work", Label: "干活", Adapter: "claude", Effort: &high, CanLead: true},
 		{Name: "codex-review", Label: "审稿", Adapter: "codex", CanLead: true},
 		{Name: "private", Label: "私密", Adapter: "claude", CanLead: false},
@@ -985,10 +985,10 @@ func TestNewTaskFormSendsTheRequest(t *testing.T) {
 	mustClick(t, tt, "发送")
 
 	api.mu.Lock()
-	creates := append([]palapi.CreateTaskRequest(nil), api.creates...)
+	creates := append([]heyaapi.CreateTaskRequest(nil), api.creates...)
 	api.mu.Unlock()
-	want := palapi.CreateTaskRequest{Prompt: "整理本周提交\n五个仓库都统计一遍", Cwd: "/tmp/report", Seat: "claude-work"}
-	if !reflect.DeepEqual(creates, []palapi.CreateTaskRequest{want}) {
+	want := heyaapi.CreateTaskRequest{Prompt: "整理本周提交\n五个仓库都统计一遍", Cwd: "/tmp/report", Seat: "claude-work"}
+	if !reflect.DeepEqual(creates, []heyaapi.CreateTaskRequest{want}) {
 		t.Fatalf("新任务的请求体不对：%+v", creates)
 	}
 
@@ -1035,7 +1035,7 @@ func TestNewTaskToastFades(t *testing.T) {
 // TestNewTaskKeepsTheLastSeat: the Seat chip starts on the seat the
 // last task went with, also after a restart; one gone since is Default.
 func TestNewTaskKeepsTheLastSeat(t *testing.T) {
-	api := &testAPI{seats: palapi.SeatsResponse{Seats: []palapi.Seat{
+	api := &testAPI{seats: heyaapi.SeatsResponse{Seats: []heyaapi.Seat{
 		{Name: "claude-work", Label: "干活", Adapter: "claude", CanLead: true},
 		{Name: "codex-review", Label: "审稿", Adapter: "codex", CanLead: true},
 	}}}
@@ -1090,9 +1090,9 @@ func TestRelativeTextIsShort(t *testing.T) {
 // its top in view, rather than above the row that was first.
 func TestNewTaskShowsAtTheTopOfTheList(t *testing.T) {
 	// More tasks than the window holds, so the list can scroll.
-	var tasks []palapi.Task
+	var tasks []heyaapi.Task
 	for id := 30; id >= 1; id-- {
-		tasks = append(tasks, palapi.Task{ID: int64(id), Title: fmt.Sprintf("旧任务 %d", id), Status: "idle", CreatedAt: at(-60 - id)})
+		tasks = append(tasks, heyaapi.Task{ID: int64(id), Title: fmt.Sprintf("旧任务 %d", id), Status: "idle", CreatedAt: at(-60 - id)})
 	}
 	api := &testAPI{tasks: tasks}
 	h := newTestApp(t, api, true)
@@ -1102,7 +1102,7 @@ func TestNewTaskShowsAtTheTopOfTheList(t *testing.T) {
 		t.Fatalf("最新的旧任务没显示：%q", tt.Texts())
 	}
 	api.mu.Lock()
-	api.tasks = append([]palapi.Task{{ID: 31, Title: "新任务甲", Status: "running", CreatedAt: at(-1)}}, tasks...)
+	api.tasks = append([]heyaapi.Task{{ID: 31, Title: "新任务甲", Status: "running", CreatedAt: at(-1)}}, tasks...)
 	api.mu.Unlock()
 	h.a.state.RefreshTasks(context.Background())
 	tt.Frame()
@@ -1115,11 +1115,11 @@ func TestNewTaskShowsAtTheTopOfTheList(t *testing.T) {
 
 // TestTaskDetailShowsTheStepAndTimeline is the right column with a task open.
 func TestTaskDetailShowsTheStepAndTimeline(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report"}}}
-	api.task = palapi.TaskDetail{
-		Task: palapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report",
-			Step: &palapi.TaskStep{Summary: "在数第五个仓库", At: at(-1)}},
-		Timeline: []palapi.TaskTimelineEntry{
+	api := &testAPI{tasks: []heyaapi.Task{{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report"}}}
+	api.task = heyaapi.TaskDetail{
+		Task: heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report",
+			Step: &heyaapi.TaskStep{Summary: "在数第五个仓库", At: at(-1)}},
+		Timeline: []heyaapi.TaskTimelineEntry{
 			{Kind: "owner", At: at(-5), Text: "五个仓库都统计一遍"},
 			{Kind: "report", At: at(-1), Text: "## 进度\n\n- 已完成四个仓库"},
 		},
@@ -1170,8 +1170,8 @@ func TestTaskDetailShowsTheStepAndTimeline(t *testing.T) {
 // leaves the owner something to decide has 按建议做 under it, which sends
 // 「按你的建议做」 to the task; a report with nothing to decide has none.
 func TestAdviceButtonSendsTheOwnersWords(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30), Decide: true, Advice: true}}}
-	api.task = palapi.TaskDetail{Task: api.tasks[0], Timeline: []palapi.TaskTimelineEntry{
+	api := &testAPI{tasks: []heyaapi.Task{{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30), Decide: true, Advice: true}}}
+	api.task = heyaapi.TaskDetail{Task: api.tasks[0], Timeline: []heyaapi.TaskTimelineEntry{
 		{Kind: "owner", At: at(-5), Text: "统计一遍"},
 		{Kind: "report", At: at(-1), Text: "改好了，测试都过。\n\n要你定：本地有四次改动没推，推不推？我建议推。"},
 	}}
@@ -1193,7 +1193,7 @@ func TestAdviceButtonSendsTheOwnersWords(t *testing.T) {
 		defer api.mu.Unlock()
 		return len(api.sendCalls) > 0
 	})
-	// The page still ends with the report (pal has not answered yet): the
+	// The page still ends with the report (heya has not answered yet): the
 	// button is gone with the click all the same.
 	tt.Frame()
 	if countLabel(tt, "按建议做") != 0 {
@@ -1205,10 +1205,10 @@ func TestAdviceButtonSendsTheOwnersWords(t *testing.T) {
 	if len(calls) != 1 || calls[0].Text != "按你的建议做" || !strings.HasPrefix(calls[0].ID, "task-7:") {
 		t.Errorf("按钮没把「按你的建议做」发给任务 #7：%+v", calls)
 	}
-	for _, detail := range []palapi.TaskDetail{
-		{Task: palapi.Task{ID: 7, Status: "idle"}, Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "改好了，测试都过。\n\n要你定：推不推？"}}}, // the words alone: only the server reads them
-		{Task: palapi.Task{ID: 7, Status: "running"}, Timeline: api.task.Timeline},
-		{Task: api.tasks[0], Timeline: append(append([]palapi.TaskTimelineEntry(nil), api.task.Timeline...), palapi.TaskTimelineEntry{Kind: "owner", At: at(0), Text: "先别推"})},
+	for _, detail := range []heyaapi.TaskDetail{
+		{Task: heyaapi.Task{ID: 7, Status: "idle"}, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "改好了，测试都过。\n\n要你定：推不推？"}}}, // the words alone: only the server reads them
+		{Task: heyaapi.Task{ID: 7, Status: "running"}, Timeline: api.task.Timeline},
+		{Task: api.tasks[0], Timeline: append(append([]heyaapi.TaskTimelineEntry(nil), api.task.Timeline...), heyaapi.TaskTimelineEntry{Kind: "owner", At: at(0), Text: "先别推"})},
 	} {
 		if askedToDecide(&detail, 0) {
 			t.Errorf("不该有按钮：%+v", detail)
@@ -1224,9 +1224,9 @@ func TestAdviceButtonSendsTheOwnersWords(t *testing.T) {
 // shown with the same Markdown options.
 func TestTaskReportCopiesAfterAConversation(t *testing.T) {
 	const words = "已经在真实数据上生效，截图发你了。"
-	api := &testAPI{tasks: []palapi.Task{{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}}}
-	api.task = palapi.TaskDetail{Task: api.tasks[0],
-		Timeline: []palapi.TaskTimelineEntry{{Kind: "review", At: at(-1), Text: words}}}
+	api := &testAPI{tasks: []heyaapi.Task{{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}}}
+	api.task = heyaapi.TaskDetail{Task: api.tasks[0],
+		Timeline: []heyaapi.TaskTimelineEntry{{Kind: "review", At: at(-1), Text: words}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.md.ShareSelection = true // as a conversation's message leaves it
@@ -1255,21 +1255,21 @@ func TestTaskReportCopiesAfterAConversation(t *testing.T) {
 // approval waiting: the last message,
 // then the step and the card, over the box, all in view.
 func TestTaskDetailKeepsTheLatestAtTheBottom(t *testing.T) {
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-60), Dir: "/tmp/report"}
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-60), Dir: "/tmp/report"}
 	detail := task
-	detail.Step = &palapi.TaskStep{Summary: "在数第五个仓库", At: at(-1)}
-	var timeline []palapi.TaskTimelineEntry
+	detail.Step = &heyaapi.TaskStep{Summary: "在数第五个仓库", At: at(-1)}
+	var timeline []heyaapi.TaskTimelineEntry
 	for i := range 20 {
 		timeline = append(timeline,
-			palapi.TaskTimelineEntry{Kind: "owner", At: at(-50 + 2*i), Text: fmt.Sprintf("第 %d 句话", i)},
-			palapi.TaskTimelineEntry{Kind: "report", At: at(-49 + 2*i), Text: fmt.Sprintf("第 %d 份回报", i)})
+			heyaapi.TaskTimelineEntry{Kind: "owner", At: at(-50 + 2*i), Text: fmt.Sprintf("第 %d 句话", i)},
+			heyaapi.TaskTimelineEntry{Kind: "report", At: at(-49 + 2*i), Text: fmt.Sprintf("第 %d 份回报", i)})
 	}
-	timeline = append(timeline, palapi.TaskTimelineEntry{Kind: "owner", At: at(-2), Text: "最后一句话"})
+	timeline = append(timeline, heyaapi.TaskTimelineEntry{Kind: "owner", At: at(-2), Text: "最后一句话"})
 	item := approvalItem()
 	id := int64(7)
 	item.Approval.Task = &id
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: detail, Timeline: timeline},
-		pending: []palapi.PendingItem{item}}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: detail, Timeline: timeline},
+		pending: []heyaapi.PendingItem{item}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -1295,10 +1295,10 @@ func TestTaskDetailKeepsTheLatestAtTheBottom(t *testing.T) {
 	}
 }
 
-// TestChatShowsPalReply is the chat window reading the history page: the
-// owner's message, pal's answer as Markdown, and the day it happened.
-func TestChatShowsPalReply(t *testing.T) {
-	api := &testAPI{history: palapi.HistoryPage{Oldest: 11, Watermark: 13, Events: []palapi.Event{
+// TestChatShowsHeyaReply is the chat window reading the history page: the
+// owner's message, heya's answer as Markdown, and the day it happened.
+func TestChatShowsHeyaReply(t *testing.T) {
+	api := &testAPI{history: heyaapi.HistoryPage{Oldest: 11, Watermark: 13, Events: []heyaapi.Event{
 		{ID: 13, Kind: "out", Type: "reply", Text: "**要点**\n\n- 五个仓库都数完了\n- 有 3 个没提交", CreatedAt: at(-1)},
 		{ID: 12, Kind: "out", Type: "reply", Text: "收到：整理本周提交", CreatedAt: at(-1)},
 		{ID: 11, Kind: "in", Text: "整理本周提交", Outlet: "app", CreatedAt: at(-2)},
@@ -1307,10 +1307,10 @@ func TestChatShowsPalReply(t *testing.T) {
 	h.waitReady(t)
 	tt := h.chat(t)
 	if !tt.HasText("收到：整理本周提交") {
-		t.Fatalf("看不到 pal 的回复：%q", tt.Texts())
+		t.Fatalf("看不到 heya 的回复：%q", tt.Texts())
 	}
 	if !tt.HasText("五个仓库都数完了") || !tt.HasText("要点") {
-		t.Errorf("pal 的 Markdown 没渲出来：%q", tt.Texts())
+		t.Errorf("heya 的 Markdown 没渲出来：%q", tt.Texts())
 	}
 	if !tt.HasText("今天") {
 		t.Errorf("没有日期分隔：%q", tt.Texts())
@@ -1321,7 +1321,7 @@ func TestChatShowsPalReply(t *testing.T) {
 }
 
 // TestChatSendsAndConfirms is the composer: ⌘↩ sends with a clientId, the
-// row says 发送中 until pal echoes the message back.
+// row says 发送中 until heya echoes the message back.
 func TestChatSendsAndConfirms(t *testing.T) {
 	api := &testAPI{sendBlock: make(chan struct{})}
 	h := newTestApp(t, api, true)
@@ -1354,10 +1354,10 @@ func TestChatSendsAndConfirms(t *testing.T) {
 		t.Fatalf("发送没带 clientId 或文字不对：%+v", calls)
 	}
 
-	// pal echoes the same message back with that clientId; the queued row goes
+	// heya echoes the same message back with that clientId; the queued row goes
 	// away and the event takes its place.
 	id := calls[0].ID
-	h.a.state.HandleEvent(palapi.StreamEvent{Event: palapi.Event{
+	h.a.state.HandleEvent(heyaapi.StreamEvent{Event: heyaapi.Event{
 		ID: 14, Kind: "in", Text: "再说一遍", ClientID: id, Outlet: "app", CreatedAt: at(0),
 	}})
 	h.waitUntil(t, "回显顶掉排队", func(s appstate.Snapshot) bool { return len(s.Outgoing) == 0 })
@@ -1375,13 +1375,13 @@ func TestChatSendsAndConfirms(t *testing.T) {
 // answered right where it was asked, its buttons shown once.
 func TestChatMarksACommandAndKeepsCardsQuiet(t *testing.T) {
 	api := &testAPI{
-		history: palapi.HistoryPage{Oldest: 20, Watermark: 22, Events: []palapi.Event{
+		history: heyaapi.HistoryPage{Oldest: 20, Watermark: 22, Events: []heyaapi.Event{
 			{ID: 22, Kind: "in", Text: "/status", Outlet: "app", Handled: "command", CreatedAt: at(-1)},
-			{ID: 21, Kind: "out", Type: "approval", Text: "pal 等你批准", CreatedAt: at(-2),
-				Approval: &palapi.Approval{ID: "approval-1", Tool: "Bash", ExpiresAt: at(30)}},
+			{ID: 21, Kind: "out", Type: "approval", Text: "heya 等你批准", CreatedAt: at(-2),
+				Approval: &heyaapi.Approval{ID: "approval-1", Tool: "Bash", ExpiresAt: at(30)}},
 			{ID: 20, Kind: "session", Text: "新会话", Reason: "new", CreatedAt: at(-3)},
 		}},
-		pending: []palapi.PendingItem{approvalItem()},
+		pending: []heyaapi.PendingItem{approvalItem()},
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -1409,19 +1409,19 @@ func TestChatMarksACommandAndKeepsCardsQuiet(t *testing.T) {
 func TestChatSaysWhatASettledCardWasAbout(t *testing.T) {
 	task := int64(50)
 	api := &testAPI{
-		history: palapi.HistoryPage{Oldest: 30, Watermark: 37, Events: []palapi.Event{
+		history: heyaapi.HistoryPage{Oldest: 30, Watermark: 37, Events: []heyaapi.Event{
 			{ID: 37, Kind: "decision", Target: "approval", TargetID: "approval-3", Status: "approved", Text: "✅ 已批准", CreatedAt: at(-1)},
 			{ID: 36, Kind: "decision", Target: "question", TargetID: "question-1", Status: "answered", Text: "✅ 已回答：登录", CreatedAt: at(-1)},
 			{ID: 35, Kind: "decision", Target: "approval", TargetID: "approval-2", Status: "approved", Text: "✅ 已批准", CreatedAt: at(-2)},
 			{ID: 34, Kind: "decision", Target: "approval", TargetID: "approval-1", Status: "expired", Text: "⌛ 过期没批，这条命令没有执行", CreatedAt: at(-3)},
 			{ID: 33, Kind: "out", Type: "approval", Text: "任务 #50 请你批准", CreatedAt: at(-4),
-				Approval: &palapi.Approval{ID: "approval-3", Tool: "Bash", Task: &task}},
+				Approval: &heyaapi.Approval{ID: "approval-3", Tool: "Bash", Task: &task}},
 			{ID: 32, Kind: "out", Type: "question", Text: "先修哪个？", CreatedAt: at(-5),
-				Question: &palapi.Question{ID: "question-1", Kind: "ask", Item: palapi.QuestionItem{Question: "先修哪个？\n登录还是支付"}}},
+				Question: &heyaapi.Question{ID: "question-1", Kind: "ask", Item: heyaapi.QuestionItem{Question: "先修哪个？\n登录还是支付"}}},
 			{ID: 31, Kind: "out", Type: "approval", Text: "任务 #50 要删除", CreatedAt: at(-6),
-				Approval: &palapi.Approval{ID: "approval-2", Tool: "Bash", Task: &task, Summary: "执行：Reshoot four after-shots"}},
+				Approval: &heyaapi.Approval{ID: "approval-2", Tool: "Bash", Task: &task, Summary: "执行：Reshoot four after-shots"}},
 			{ID: 30, Kind: "out", Type: "approval", Text: "允许关掉任务 #111 吗？", CreatedAt: at(-7),
-				Approval: &palapi.Approval{ID: "approval-1", Tool: "Bash", Summary: "关掉任务 #111"}},
+				Approval: &heyaapi.Approval{ID: "approval-1", Tool: "Bash", Summary: "关掉任务 #111"}},
 		}},
 	}
 	h := newTestApp(t, api, true)
@@ -1439,10 +1439,10 @@ func TestChatSaysWhatASettledCardWasAbout(t *testing.T) {
 	}
 }
 
-// TestChatShowsTheRound is the footer: what pal is doing now, and the words
+// TestChatShowsTheRound is the footer: what heya is doing now, and the words
 // the iOS App uses for the same phases.
 func TestChatShowsTheRound(t *testing.T) {
-	api := &testAPI{history: palapi.HistoryPage{Oldest: 1, Watermark: 1}}
+	api := &testAPI{history: heyaapi.HistoryPage{Oldest: 1, Watermark: 1}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.chat(t)
@@ -1452,7 +1452,7 @@ func TestChatShowsTheRound(t *testing.T) {
 		h.a.state.HandleFrame(context.Background(), "progress", mustJSON(t, progress))
 		tt.Frame()
 	}
-	show(appstate.Progress{Phase: "working", StartedAt: at(-3), Step: &palapi.TaskStep{Summary: "在数第五个仓库"}})
+	show(appstate.Progress{Phase: "working", StartedAt: at(-3), Step: &heyaapi.TaskStep{Summary: "在数第五个仓库"}})
 	if !tt.HasText("还在做") || !tt.HasText("最近：在数第五个仓库") {
 		t.Errorf("在跑的一轮没写清：%q", tt.Texts())
 	}
@@ -1500,7 +1500,7 @@ func TestProgressWording(t *testing.T) {
 		want     string
 		relays   int
 	}{
-		{"在跑", appstate.Progress{Phase: "working", StartedAt: at(-1), Step: &palapi.TaskStep{Summary: "读文件"}}, "还在做（已 1 分） · 最近：读文件", 0},
+		{"在跑", appstate.Progress{Phase: "working", StartedAt: at(-1), Step: &heyaapi.TaskStep{Summary: "读文件"}}, "还在做（已 1 分） · 最近：读文件", 0},
 		{"等你", appstate.Progress{Phase: "waiting", StartedAt: at(-1)}, "等你回答（已 1 分）", 0},
 		{"被打断", appstate.Progress{Phase: "done", Interrupted: true}, "被新消息打断", 0},
 		{"暂停", appstate.Progress{Phase: "paused"}, "暂停了，消息还排着", 0},
@@ -1538,16 +1538,16 @@ func TestNotificationTitlesSaysWhatsWaiting(t *testing.T) {
 		t.Errorf("提问的通知写成「%s」/「%s」", title, body)
 	}
 
-	plan := appstate.Card{PendingItem: palapi.PendingItem{
+	plan := appstate.Card{PendingItem: heyaapi.PendingItem{
 		Target: "question", ID: "plan-1", Index: intPtr(0), CreatedAt: at(-1),
-		Question: &palapi.Question{ID: "plan-1", Kind: "plan", Item: palapi.QuestionItem{Question: "## 计划"}},
+		Question: &heyaapi.Question{ID: "plan-1", Kind: "plan", Item: heyaapi.QuestionItem{Question: "## 计划"}},
 	}}
 	if title, _ := notificationText(plan); title != "Heya 等你确认计划" {
 		t.Errorf("计划的通知标题是「%s」", title)
 	}
 }
 
-func (f *testAPI) Sessions(context.Context) (palapi.SessionsResponse, error) {
+func (f *testAPI) Sessions(context.Context) (heyaapi.SessionsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.sessions, f.sessionsErr
@@ -1558,18 +1558,18 @@ func (f *testAPI) SessionImage(_ context.Context, _ string, ref string, n int) (
 	if data, ok := f.images[fmt.Sprintf("%s/%d", ref, n)]; ok {
 		return data, nil
 	}
-	return nil, &palapi.Error{Status: 404, Code: "not-found"}
+	return nil, &heyaapi.Error{Status: 404, Code: "not-found"}
 }
-func (f *testAPI) SessionMessages(_ context.Context, id, _ string) (palapi.SessionMessages, error) {
+func (f *testAPI) SessionMessages(_ context.Context, id, _ string) (heyaapi.SessionMessages, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.messagesErr != nil {
-		return palapi.SessionMessages{}, f.messagesErr
+		return heyaapi.SessionMessages{}, f.messagesErr
 	}
 	if list, ok := f.messages[id]; ok {
 		return list, nil
 	}
-	return palapi.SessionMessages{Unavailable: "no-transcript"}, nil
+	return heyaapi.SessionMessages{Unavailable: "no-transcript"}, nil
 }
 func (f *testAPI) MarkSessionSeen(_ context.Context, id string, since int64) error {
 	f.mu.Lock()
@@ -1578,7 +1578,7 @@ func (f *testAPI) MarkSessionSeen(_ context.Context, id string, since int64) err
 	return nil
 }
 
-func (f *testAPI) Doctor(ctx context.Context, answer bool) (palapi.DoctorReport, error) {
+func (f *testAPI) Doctor(ctx context.Context, answer bool) (heyaapi.DoctorReport, error) {
 	f.mu.Lock()
 	f.doctorCalls = append(f.doctorCalls, answer)
 	fn := f.doctor
@@ -1586,7 +1586,7 @@ func (f *testAPI) Doctor(ctx context.Context, answer bool) (palapi.DoctorReport,
 	if fn != nil {
 		return fn(ctx, answer)
 	}
-	return palapi.DoctorReport{At: testNow.UTC().Format("2006-01-02T15:04:05.000Z07:00"), Version: "0.3.25", Checks: []palapi.DoctorCheck{
+	return heyaapi.DoctorReport{At: testNow.UTC().Format("2006-01-02T15:04:05.000Z07:00"), Version: "0.3.25", Checks: []heyaapi.DoctorCheck{
 		{ID: "daemon", Status: "ok", Title: "后台在跑", Detail: "连接正常", Data: map[string]any{"version": "0.3.25"}},
 	}}, nil
 }
@@ -1614,7 +1614,7 @@ func (f *testAPI) Suggest(ctx context.Context, text string, taskId int64) (strin
 	return f.suggest(text), nil
 }
 
-func (f *testAPI) UploadFile(ctx context.Context, path, name string) (palapi.Attachment, error) {
+func (f *testAPI) UploadFile(ctx context.Context, path, name string) (heyaapi.Attachment, error) {
 	f.mu.Lock()
 	block := f.uploadBlock
 	f.mu.Unlock()
@@ -1625,26 +1625,26 @@ func (f *testAPI) UploadFile(ctx context.Context, path, name string) (palapi.Att
 			f.mu.Lock()
 			f.cancelled++
 			f.mu.Unlock()
-			return palapi.Attachment{}, ctx.Err()
+			return heyaapi.Attachment{}, ctx.Err()
 		}
 	}
 	return f.uploaded(name, 0)
 }
-func (f *testAPI) UploadBytes(_ context.Context, name string, data []byte) (palapi.Attachment, error) {
+func (f *testAPI) UploadBytes(_ context.Context, name string, data []byte) (heyaapi.Attachment, error) {
 	return f.uploaded(name, int64(len(data)))
 }
-func (f *testAPI) uploaded(name string, size int64) (palapi.Attachment, error) {
+func (f *testAPI) uploaded(name string, size int64) (heyaapi.Attachment, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.uploadDrops > 0 {
 		f.uploadDrops--
-		return palapi.Attachment{}, &palapi.TransportError{Err: errors.New("connection refused")}
+		return heyaapi.Attachment{}, &heyaapi.TransportError{Err: errors.New("connection refused")}
 	}
 	if f.uploadErr != nil {
-		return palapi.Attachment{}, f.uploadErr
+		return heyaapi.Attachment{}, f.uploadErr
 	}
 	f.uploads = append(f.uploads, name)
-	return palapi.Attachment{ID: fmt.Sprintf("%032x", len(f.uploads)), Name: name, Size: size, Kind: "file"}, nil
+	return heyaapi.Attachment{ID: fmt.Sprintf("%032x", len(f.uploads)), Name: name, Size: size, Kind: "file"}, nil
 }
 func (f *testAPI) DownloadAttachment(_ context.Context, id string) ([]byte, error) {
 	f.mu.Lock()
@@ -1669,24 +1669,24 @@ func (f *testAPI) MarkTaskSeen(_ context.Context, id int64, report string) error
 	return nil
 }
 
-// TestChatFoldsTaskReplies is pal's reply to task reports and a task's
+// TestChatFoldsTaskReplies is heya's reply to task reports and a task's
 // approval: one line each in the chat that opens the task, the whole reply in
 // the task.
 func TestChatFoldsTaskReplies(t *testing.T) {
-	task := palapi.Task{ID: 70, Title: "仿做网站并部署", Status: "idle", CreatedAt: at(-30)}
+	task := heyaapi.Task{ID: 70, Title: "仿做网站并部署", Status: "idle", CreatedAt: at(-30)}
 	item := approvalItem()
 	id := int64(70)
 	item.Approval.Task = &id
 	api := &testAPI{
-		tasks: []palapi.Task{task},
-		history: palapi.HistoryPage{Oldest: 20, Watermark: 22, Events: []palapi.Event{
+		tasks: []heyaapi.Task{task},
+		history: heyaapi.HistoryPage{Oldest: 20, Watermark: 22, Events: []heyaapi.Event{
 			{ID: 22, Kind: "out", Type: "reply", Text: "**部署好了**，还有两处要你定。\n\n- 域名换不换", Tasks: []int64{70}, CreatedAt: at(-1),
-				TaskLines: []palapi.TaskLine{{Task: 70, Line: "部署好了，还有两处要你定。"}}},
-			{ID: 21, Kind: "out", Type: "approval", Text: "pal 等你批准", CreatedAt: at(-2), Approval: &palapi.Approval{ID: "approval-1", Tool: "Bash", ExpiresAt: at(30), Task: &id}},
+				TaskLines: []heyaapi.TaskLine{{Task: 70, Line: "部署好了，还有两处要你定。"}}},
+			{ID: 21, Kind: "out", Type: "approval", Text: "heya 等你批准", CreatedAt: at(-2), Approval: &heyaapi.Approval{ID: "approval-1", Tool: "Bash", ExpiresAt: at(30), Task: &id}},
 			{ID: 20, Kind: "out", Type: "reply", Text: "这是聊天里的话", CreatedAt: at(-3)},
 		}},
-		pending: []palapi.PendingItem{item},
-		task: palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{
+		pending: []heyaapi.PendingItem{item},
+		task: heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{
 			{Kind: "report", At: at(-2), Text: "任务的原文"},
 			{Kind: "review", At: at(-1), Text: "**部署好了**，还有两处要你定。"},
 		}},
@@ -1713,22 +1713,22 @@ func TestChatFoldsTaskReplies(t *testing.T) {
 	h.waitUntil(t, "读到任务详情", func(s appstate.Snapshot) bool { return s.Task != nil })
 	main := h.main(t)
 	if !main.HasText("部署好了") || !main.HasText("Heya 对回报的看法") {
-		t.Errorf("任务里没有 pal 的回复：%q", main.Texts())
+		t.Errorf("任务里没有 heya 的回复：%q", main.Texts())
 	}
 }
 
-// TestChatKeepsOneLinePerTask: pal's replies about one task are one line in
+// TestChatKeepsOneLinePerTask: heya's replies about one task are one line in
 // the chat, at the newest, and a new one moves it down; a line about several
 // tasks keeps those with no later reply and opens the first of them
 //.
 func TestChatKeepsOneLinePerTask(t *testing.T) {
 	api := &testAPI{
-		tasks: []palapi.Task{
+		tasks: []heyaapi.Task{
 			{ID: 50, Title: "直播打印", Status: "running", CreatedAt: at(-60)},
 			{ID: 98, Title: "测 DSH", Status: "idle", CreatedAt: at(-60)},
 			{ID: 102, Title: "后台在跑不显示 Done", Status: "idle", CreatedAt: at(-60)},
 		},
-		history: palapi.HistoryPage{Oldest: 30, Watermark: 35, Events: []palapi.Event{
+		history: heyaapi.HistoryPage{Oldest: 30, Watermark: 35, Events: []heyaapi.Event{
 			{ID: 35, Kind: "out", Type: "reply", Text: "又改好了。", Tasks: []int64{50}, CreatedAt: at(-1)},
 			{ID: 34, Kind: "in", Outlet: "app", Via: "app", Text: "看看效果", CreatedAt: at(-2)},
 			{ID: 33, Kind: "out", Type: "reply", Text: "改好了。", Tasks: []int64{50}, CreatedAt: at(-3)},
@@ -1757,7 +1757,7 @@ func TestChatKeepsOneLinePerTask(t *testing.T) {
 	if got := lines(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("聊天里的任务行：%q", got)
 	}
-	h.a.state.HandleEvent(palapi.StreamEvent{Event: palapi.Event{ID: 36, Kind: "out", Type: "reply", Text: "又收尾了。", Tasks: []int64{102}, CreatedAt: at(0)}})
+	h.a.state.HandleEvent(heyaapi.StreamEvent{Event: heyaapi.Event{ID: 36, Kind: "out", Type: "reply", Text: "又收尾了。", Tasks: []int64{102}, CreatedAt: at(0)}})
 	want = []string{"#98 测 DSH · 有新回报 → #98", "看看效果", "#50 直播打印 · 有新回报 → #50", "#102 后台在跑不显示 Done · 有新回报 → #102"}
 	if got := lines(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("新回报没把任务那一行挪下来：%q", got)

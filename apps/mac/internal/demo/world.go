@@ -7,28 +7,28 @@ import (
 	"sort"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// world is everything the demo's pal knows. Only the Server changes it,
+// world is everything the demo's heya knows. Only the Server changes it,
 // under its lock; reads are projections of it, so what the lists say and
 // what the stream says never disagree.
 type world struct {
-	personal palapi.PersonalSettings
-	switches palapi.SettingsSwitches
-	agents   *palapi.AgentsPage
+	personal heyaapi.PersonalSettings
+	switches heyaapi.SettingsSwitches
+	agents   *heyaapi.AgentsPage
 	// seatModels are the model and tier the Agent page wrote, kept in memory only.
 	seatModels map[string]seatModel
 	version    int64
 	tasks      map[int64]*task
 	nextID     int64
 	cards      []*card
-	events     []palapi.Event
+	events     []heyaapi.Event
 	fresh      []frame // events made since the last push
 	files      map[string]string
-	digests    []palapi.HighlightItem
-	alerts     []palapi.HighlightItem
-	records    []palapi.HighlightItem
+	digests    []heyaapi.HighlightItem
+	alerts     []heyaapi.HighlightItem
+	records    []heyaapi.HighlightItem
 	circle     *circle
 	pausedAt   time.Time
 	clock      func() time.Time
@@ -44,11 +44,11 @@ type seatModel struct {
 // new turn, and the beats of the old one are dropped, so a story never
 // writes over what the visitor did.
 type task struct {
-	t        palapi.Task
-	timeline []palapi.TaskTimelineEntry
+	t        heyaapi.Task
+	timeline []heyaapi.TaskTimelineEntry
 	turn     int
 	beats    []beat
-	outputs  []palapi.Output
+	outputs  []heyaapi.Output
 	seen     string
 }
 
@@ -60,7 +60,7 @@ type beat struct {
 
 // card is a question waiting on the visitor; answering it plays then.
 type card struct {
-	item palapi.PendingItem
+	item heyaapi.PendingItem
 	task int64
 	then func(w *world, t *task, now time.Time, answer string)
 }
@@ -132,12 +132,12 @@ func (w *world) shift(now time.Time) {
 
 // --- projections ---
 
-func (w *world) list() palapi.TaskList {
-	out := palapi.TaskList{Tasks: []palapi.Task{}}
+func (w *world) list() heyaapi.TaskList {
+	out := heyaapi.TaskList{Tasks: []heyaapi.Task{}}
 	for _, t := range w.tasks {
 		v := t.view()
 		if v.Plan != nil {
-			v.Plan = &palapi.TaskPlan{Done: v.Plan.Done, Total: v.Plan.Total}
+			v.Plan = &heyaapi.TaskPlan{Done: v.Plan.Done, Total: v.Plan.Total}
 		}
 		out.Tasks = append(out.Tasks, v)
 	}
@@ -145,8 +145,8 @@ func (w *world) list() palapi.TaskList {
 	return out
 }
 
-// view is the task as pal presents it (taskPresentation in src/channels/app/tasks.ts).
-func (t *task) view() palapi.Task {
+// view is the task as heya presents it (taskPresentation in src/channels/app/tasks.ts).
+func (t *task) view() heyaapi.Task {
 	v := t.t
 	switch {
 	case v.Status == "stopped" || v.Status == "closed":
@@ -163,25 +163,25 @@ func (t *task) view() palapi.Task {
 	return v
 }
 
-func (w *world) detail(id int64) (palapi.TaskDetail, bool) {
+func (w *world) detail(id int64) (heyaapi.TaskDetail, bool) {
 	t, ok := w.tasks[id]
 	if !ok {
-		return palapi.TaskDetail{}, false
+		return heyaapi.TaskDetail{}, false
 	}
-	tl := append([]palapi.TaskTimelineEntry{}, t.timeline...)
-	return palapi.TaskDetail{Task: t.view(), Timeline: tl}, true
+	tl := append([]heyaapi.TaskTimelineEntry{}, t.timeline...)
+	return heyaapi.TaskDetail{Task: t.view(), Timeline: tl}, true
 }
 
-func (w *world) pending() palapi.PendingList {
-	out := palapi.PendingList{Items: []palapi.PendingItem{}}
+func (w *world) pending() heyaapi.PendingList {
+	out := heyaapi.PendingList{Items: []heyaapi.PendingItem{}}
 	for _, c := range w.cards {
 		out.Items = append(out.Items, c.item)
 	}
 	return out
 }
 
-func (w *world) outputs() []palapi.Output {
-	out := []palapi.Output{}
+func (w *world) outputs() []heyaapi.Output {
+	out := []heyaapi.Output{}
 	for _, t := range w.tasks {
 		out = append(out, t.outputs...)
 	}
@@ -210,7 +210,7 @@ func (w *world) takeEvents() []frame {
 }
 
 // event adds one to the conversation and to the next push.
-func (w *world) event(e palapi.Event) palapi.Event {
+func (w *world) event(e heyaapi.Event) heyaapi.Event {
 	e.ID = w.lastEvent() + 1
 	w.events = append(w.events, e)
 	w.fresh = append(w.fresh, frame{name: "event", id: e.ID, data: mustJSON(e)})
@@ -222,11 +222,11 @@ func (w *world) event(e palapi.Event) palapi.Event {
 func ms(t time.Time) int64 { return t.UnixMilli() }
 
 func (t *task) say(now time.Time, kind, text string) {
-	t.timeline = append(t.timeline, palapi.TaskTimelineEntry{Kind: kind, At: ms(now), Text: text, ID: int64(len(t.timeline) + 1)})
+	t.timeline = append(t.timeline, heyaapi.TaskTimelineEntry{Kind: kind, At: ms(now), Text: text, ID: int64(len(t.timeline) + 1)})
 }
 
 func (t *task) step(now time.Time, summary string) {
-	t.t.Step = &palapi.TaskStep{Summary: summary, At: ms(now)}
+	t.t.Step = &heyaapi.TaskStep{Summary: summary, At: ms(now)}
 }
 
 func (t *task) tick(n int) {
@@ -242,9 +242,9 @@ func (t *task) tick(n int) {
 }
 
 func (t *task) plan(steps ...string) {
-	p := &palapi.TaskPlan{Total: len(steps)}
+	p := &heyaapi.TaskPlan{Total: len(steps)}
 	for _, s := range steps {
-		p.Steps = append(p.Steps, palapi.PlanStep{Text: s})
+		p.Steps = append(p.Steps, heyaapi.PlanStep{Text: s})
 	}
 	t.t.Plan = p
 }
@@ -252,7 +252,7 @@ func (t *task) plan(steps ...string) {
 // report ends the turn: the task is idle with an unseen report.
 func (t *task) report(now time.Time, text string, outputs int) {
 	ref := fmt.Sprintf("r%d-%d", t.t.ID, len(t.timeline)+1)
-	t.timeline = append(t.timeline, palapi.TaskTimelineEntry{Kind: "report", At: ms(now), Text: text, ID: int64(len(t.timeline) + 1), Ref: ref, Outputs: outputs})
+	t.timeline = append(t.timeline, heyaapi.TaskTimelineEntry{Kind: "report", At: ms(now), Text: text, ID: int64(len(t.timeline) + 1), Ref: ref, Outputs: outputs})
 	t.t.Status = "idle"
 	t.t.LatestReport = ref
 	t.t.ReportedAt = ms(now)
@@ -263,7 +263,7 @@ func (t *task) output(now time.Time, path, title string) {
 	size := int64(len(path) * 100)
 	at := ms(now)
 	name := path[len(dirOf(path))+1:]
-	t.outputs = append(t.outputs, palapi.Output{Task: t.t.ID, Title: t.t.Title, Ref: t.t.LatestReport, At: at, Path: path, Name: name, Size: &size, ModifiedAt: &at})
+	t.outputs = append(t.outputs, heyaapi.Output{Task: t.t.ID, Title: t.t.Title, Ref: t.t.LatestReport, At: at, Path: path, Name: name, Size: &size, ModifiedAt: &at})
 	_ = title
 }
 

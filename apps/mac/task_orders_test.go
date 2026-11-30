@@ -7,13 +7,13 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // fourOrders is the  fixture: four work orders, three accepted and one
 // failed, with short states, seat labels and a review on the first one.
-func fourOrders() palapi.Task {
-	var task palapi.Task
+func fourOrders() heyaapi.Task {
+	var task heyaapi.Task
 	raw := `{"id":998,"orders":[
 		{"id":9,"version":2,"doing":"修复排序。补回归","risk":"medium","seat":"DeepSeek Flash","status":"pass","review":"pass","body":"## 验收命令和证据\n跑一遍测试，检查边界"},
 		{"id":10,"version":1,"doing":"整理文档","risk":"low","seat":"Claude Sonnet","status":"pass","body":"正文二"},
@@ -27,7 +27,7 @@ func fourOrders() palapi.Task {
 }
 
 func TestTaskOrdersDecodeAndFold(t *testing.T) {
-	var task palapi.Task
+	var task heyaapi.Task
 	if err := json.Unmarshal([]byte(`{"id":949,"orders":[{"id":1,"version":2,"doing":"排序修复","risk":"high","seat":"DeepSeek Flash","status":"pass","review":"pass","body":"## 验收\n检查边界","runs":[{"id":1,"version":2,"seat":"reviewer","result":"pass","review":1,"artifactVersion":"abcdef012345"}]}],"handsoff":[{"at":1,"reason":"unknown","detail":"不显示的内部判断"}]}`), &task); err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestHandsoffSwitchOffHidden(t *testing.T) {
 		{`{"id":1295,"handsoff":[{"at":1,"reason":"switch-on"},{"at":2,"reason":"switch-off"}]}`, "主导不动手已关闭", false},
 		{`{"id":1295,"handsoff":[{"at":1,"reason":"switch-off"},{"at":2,"reason":"switch-on"}]}`, "主导不动手已打开", true},
 	} {
-		var task palapi.Task
+		var task heyaapi.Task
 		if err := json.Unmarshal([]byte(tc.raw), &task); err != nil {
 			t.Fatal(err)
 		}

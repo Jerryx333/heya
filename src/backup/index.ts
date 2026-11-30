@@ -13,7 +13,7 @@ export function backupDates(home: string): string[] {
   if (!existsSync(root)) return [];
   return readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()
     && /^\d{4}-\d{2}-\d{2}$/.test(entry.name)
-    && ['.db.gz', '.db'].some(suffix => ['state', 'pal'].every(name =>
+    && ['.db.gz', '.db'].some(suffix => ['state', 'heya'].every(name =>
       existsSync(join(root, entry.name, name + suffix)))))
     .map(entry => entry.name).sort();
 }
@@ -38,17 +38,17 @@ export async function dailyBackup(home: string, config: { at: string; everyDays?
       await core.backup(join(temp, 'state.db'));
       // Snapshot application intent first. Durable history may be newer, never older than its mapping.
       // Recovery treats incomplete intents as unknown instead of replaying them.
-      store.backup(join(temp, 'pal.db'));
+      store.backup(join(temp, 'heya.db'));
       for (const name of ['config.json', 'agent-tools.json']) if (existsSync(join(home, name))) {
         copyFileSync(join(home, name), join(temp, name)); privateFiles.protect(join(temp, name), 0o600);
       }
       if (existsSync(join(home, 'agent-api.db'))) {
         if (!native) throw new Error('Native backup unavailable');
-        await native.backup(join(temp, 'agent-api.db'), join(temp, 'pal.db'));
+        await native.backup(join(temp, 'agent-api.db'), join(temp, 'heya.db'));
       }
-      // Old request text lives in pal-archive.db; restored beside pal.db.
-      const archived = backupRequestArchive(home, join(temp, 'pal-archive.db'));
-      for (const name of ['state.db', 'pal.db', ...existsSync(join(temp, 'agent-api.db')) ? ['agent-api.db'] : [], ...archived ? ['pal-archive.db'] : []]) {
+      // Old request text lives in heya-archive.db; restored beside heya.db.
+      const archived = backupRequestArchive(home, join(temp, 'heya-archive.db'));
+      for (const name of ['state.db', 'heya.db', ...existsSync(join(temp, 'agent-api.db')) ? ['agent-api.db'] : [], ...archived ? ['heya-archive.db'] : []]) {
         const path = join(temp, name);
         await pipeline(createReadStream(path), createGzip({ level: 9 }), createWriteStream(path + '.gz'));
         rmSync(path);
@@ -81,7 +81,7 @@ export async function dailyBackup(home: string, config: { at: string; everyDays?
         store.metadata('cleanupDate', local.date);
       }
     } catch { log('Daily cleanup failed'); }
-    // After the backup, so the day's backup still holds the text in pal.db too.
+    // After the backup, so the day's backup still holds the text in heya.db too.
     try {
       if (store.readMetadata('archiveDate') !== local.date) {
         archiveRequests(store.db, now.getTime());
@@ -94,7 +94,7 @@ export async function dailyBackup(home: string, config: { at: string; everyDays?
 const CONFIG_COPY = /^config\.(json\.)?(bak|before)/;
 const KEEP_CONFIG_COPIES = 5, SETTINGS_GRACE_MS = 7 * 86_400_000;
 
-// Leftovers in PAL_HOME. A session's Claude settings file is rewritten on every
+// Leftovers in HEYA_HOME. A session's Claude settings file is rewritten on every
 // start, so one whose session ended over a week ago is dead weight. The root keeps
 // the newest hand-made config copies; older ones move to config-history/, never deleted.
 export function tidyHome(home: string, store: Pick<Store, 'agentSession'>, now: number): void {

@@ -9,7 +9,7 @@ import { handoffRequest } from '../store/task-handoff-reports.ts';
 
 // What a report says it did with this round (): 收工 is done; a line opening with
 // 要你定 / 问你 is ask; 要你做, or a 交给 Heya not pressed, is do; an unfinished schedule of its
-// own is external. Only used when the task did not say so with `pal task end`.
+// own is external. Only used when the task did not say so with `heya task end`.
 export type DestinationSignals = { done?: boolean; asks?: boolean; does?: boolean; scheduled?: boolean; background?: boolean; reportAt?: number; askItem?: string; doItem?: string; handoffItem?: string };
 
 // Need first: a report that asks the owner never hides that behind a 收工 line.

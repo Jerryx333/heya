@@ -1,5 +1,5 @@
 // The App's GitHub page: GET /api/github-daily,
-// pal's replies to the github_daily job as Discord got them.
+// heya's replies to the github_daily job as Discord got them.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,20 +18,20 @@ const day = 86_400_000, now = Date.parse('2026-11-03T03:00:00Z');
 const DEVICE = 'abcdefghijklmnopqrstuv';
 
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-github-daily-'));
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const home = mkdtempSync(join(tmpdir(), 'heya-github-daily-'));
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.setEventOutlets({ ownerUserId: '111' });
   store.createAppPairing(appCodeHash('test-code'), now + day, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'Mac', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
   store.setAppDeviceStatus(DEVICE, 'active');
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-g', cwd: home, tokenHash: hashAgentToken('fake-github-token') });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-g', cwd: home, tokenHash: hashAgentToken('fake-github-token') });
   const intros = join(home, 'intros');
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, startedAt: now - 120_000, timezone: 'UTC', githubIntros: intros });
   t.after(() => { channel.stop(); store.close(); rmSync(home, { recursive: true, force: true }); });
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: now - 120_000 });
   let turn = 0;
-  // One turn: the requests go in as one batch (a scheduled one replies to itself), and pal answers them.
+  // One turn: the requests go in as one batch (a scheduled one replies to itself), and heya answers them.
   const answer = (requests: { requestId: string; replyTo?: string; provenance?: Provenance }[], reply: string, at: number, status: 'answered' | 'uncertain' = 'answered') => {
     const batchId = `batch-${++turn}`;
     for (const { requestId, replyTo, provenance } of requests) {

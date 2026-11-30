@@ -2,13 +2,13 @@ package main
 
 import (
 	"fmt"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // taskMetaLine is the line under a task's title: its state, number and age,
@@ -16,7 +16,7 @@ import (
 // 老板 read the total there as the context, 「会话刚开就 50k，然后马上就上快两百了」),
 // which opens what the task spent (老板在  定「按单统计花费」): the
 // total and how long it ran, then the parts by seat and model.
-func (a *App) taskMetaLine(c *ui.Context, meta string, usage *palapi.TaskUsage) {
+func (a *App) taskMetaLine(c *ui.Context, meta string, usage *heyaapi.TaskUsage) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, meta).FontSize(kit.FontBody).TextColor(p.Ink2).Selectable()
@@ -54,7 +54,7 @@ func (a *App) taskMetaLine(c *ui.Context, meta string, usage *palapi.TaskUsage) 
 }
 
 // usageParts lists each group: where, seat and model, then its tokens and time.
-func usageParts(c *ui.Context, p kit.Palette, usage palapi.TaskUsage) {
+func usageParts(c *ui.Context, p kit.Palette, usage heyaapi.TaskUsage) {
 	ui.Column(c).Gap(10).Children(func() {
 		if text, over := usageContext(usage); text != "" {
 			color := p.Ink
@@ -84,7 +84,7 @@ func usageParts(c *ui.Context, p kit.Palette, usage palapi.TaskUsage) {
 }
 
 // usageSummary is the total: "3.2M tokens in all · 1h 05m", with what could not be read.
-func usageSummary(usage palapi.TaskUsage) string {
+func usageSummary(usage heyaapi.TaskUsage) string {
 	text := locales.TaskUsageTokensUnknown()
 	if usage.Tokens != nil {
 		text = locales.TaskUsageTotal(tokenCount(*usage.Tokens))
@@ -104,14 +104,14 @@ const contextRedAbove = 300_000
 
 // usageContext is "context 272K", the session's as of its latest call, and
 // whether it is past contextRedAbove; "" before that call.
-func usageContext(usage palapi.TaskUsage) (string, bool) {
+func usageContext(usage heyaapi.TaskUsage) (string, bool) {
 	if usage.Context == nil || *usage.Context <= 0 {
 		return "", false
 	}
 	return locales.TaskUsageContext(tokenCount(*usage.Context)), *usage.Context > contextRedAbove
 }
 
-func usagePartName(part palapi.UsagePart) string {
+func usagePartName(part heyaapi.UsagePart) string {
 	where := locales.TaskUsageTask()
 	if part.Kind == "dispatch" {
 		where = locales.TaskUsageDispatch()
@@ -134,7 +134,7 @@ func usagePartName(part palapi.UsagePart) string {
 	return name
 }
 
-func usagePartTotal(part palapi.UsagePart) string {
+func usagePartTotal(part heyaapi.UsagePart) string {
 	text := locales.TaskUsageUnknown()
 	if part.Tokens != nil {
 		text = tokenCount(*part.Tokens)
@@ -151,7 +151,7 @@ func usagePartTotal(part palapi.UsagePart) string {
 // usageCost is "≈ $12.34 at API list price": what the
 // tokens would cost on the providers' APIs, not what was paid; "" with
 // nothing priced.
-func usageCost(usage palapi.TaskUsage) string {
+func usageCost(usage heyaapi.TaskUsage) string {
 	if usage.CostUsd == nil {
 		return ""
 	}
@@ -176,7 +176,7 @@ func usd(v float64) string {
 	return fmt.Sprintf("$%d,%03d", n/1000, n%1000)
 }
 
-func usagePartDetail(part palapi.UsagePart) string {
+func usagePartDetail(part heyaapi.UsagePart) string {
 	if part.Tokens == nil {
 		return locales.TaskUsageNotRecorded()
 	}
@@ -189,7 +189,7 @@ func usagePartDetail(part palapi.UsagePart) string {
 
 // usageFootnote explains "unknown" and, with a price, what it is;
 // dropped the note on how the total adds up.
-func usageFootnote(usage palapi.TaskUsage) string {
+func usageFootnote(usage heyaapi.TaskUsage) string {
 	var notes []string
 	if usage.Unknown > 0 {
 		notes = append(notes, locales.TaskUsageUnknownNote())

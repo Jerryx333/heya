@@ -24,20 +24,20 @@ import { readLog, readState, setPause } from '../src/feishu/state.ts';
 import { FeishuWatcher } from '../src/feishu/watch.ts';
 import type { FeishuMessage } from '../src/feishu/lark.ts';
 
-const cli = fileURLToPath(new URL('../bin/pal-hook', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/heya-hook', import.meta.url));
 const OWNER = '111';
 const SECRET_ARG = 'fake-guarded-argument-secret-5521';
 
 function fixture(t: TestContext, ttlMs = 60_000, extra: Partial<AgentHookServerDeps> = {}, locked = false) {
   // Keep Unix socket paths short on macOS, independently of its long TMPDIR.
-  const root = mkdtempSync('/tmp/pal-guard-');
+  const root = mkdtempSync('/tmp/heya-guard-');
   const home = join(root, 'home');
-  const store = new Store(join(root, 'pal.db'));
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   const token = generateAgentToken();
   const task = locked ? store.createAgentTask({ title: '锁定任务', kind: 'claude', cwd: home, model: null, effort: null, outlet: OWNER,
     lock: { makers: ['test'] } }, () => '测试') : undefined;
-  const session = store.createAgentSession({ logical: task ? `task:${task.id}` : 'main', kind: 'claude', agentName: 'pal-main-x', cwd: home, tokenHash: hashAgentToken(token) });
+  const session = store.createAgentSession({ logical: task ? `task:${task.id}` : 'main', kind: 'claude', agentName: 'heya-main-x', cwd: home, tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(session.id, { sessionId: 'sess-1' });
   const guard = extra.guard ?? buildGuard({}, [], ttlMs);
   writeGuard(home, guard);
@@ -49,7 +49,7 @@ function fixture(t: TestContext, ttlMs = 60_000, extra: Partial<AgentHookServerD
   let calls = 0;
   function hook(event: string, input: Record<string, unknown>, env: Record<string, string> = {}, args: string[] = [], close = true) {
     const child = spawn(cli, [event, ...args], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root,
-      PAL_HOME: home, PAL_AGENT_TOKEN: token, PAL_TEST_PRETOOL_RESTART_MS: '0', TMPDIR: '/tmp/', ...env } });
+      HEYA_HOME: home, HEYA_AGENT_TOKEN: token, HEYA_TEST_PRETOOL_RESTART_MS: '0', TMPDIR: '/tmp/', ...env } });
     let stdout = '', stderr = '';
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.stderr.on('data', chunk => { stderr += chunk; });
@@ -94,7 +94,7 @@ test('guard hook: unguarded calls need no daemon; guarded calls deny when the da
     { code: 0, output: decision('deny', GUARD_UNAVAILABLE) });
 });
 
-const restartWindow = { PAL_TEST_PRETOOL_RESTART_MS: '650' };
+const restartWindow = { HEYA_TEST_PRETOOL_RESTART_MS: '650' };
 const lockedArgs = ['1', '2500', '--locked'];
 const readCall = { tool_name: 'Read', tool_use_id: 'read', tool_input: { file_path: '/x' } };
 
@@ -130,7 +130,7 @@ test('guard hook: a hosted Read is denied when the daemon stays unreachable', as
 
 test('guard hook: retry reaches a restarted daemon for locked Bash and normal approval', async t => {
   const f = fixture(t, 60_000, {}, true);
-  const env = { PAL_TEST_PRETOOL_RESTART_MS: '2400' };
+  const env = { HEYA_TEST_PRETOOL_RESTART_MS: '2400' };
   const call = (command: string, id = command) => f.hook('PreToolUse', { tool_name: 'Bash', tool_use_id: id, tool_input: { command } }, env, ['1', '5000', '--locked']).done;
   const unguarded = call('ls');
   const guarded = call('sudo ls');
@@ -208,7 +208,7 @@ test('guard hook: capabilities queries pass locally; chained dispatch and other 
     seats: { paused: { adapter: 'codex', label: 'Paused', private: true, cost: 'paid', canMain: true, canLead: true } },
     seatRoles: { write: ['paused'], review: [], draft: [] }, disabledSeats: () => new Set(['paused']),
   });
-  // Launch the real hook against an isolated PAL_HOME, without running aiw.
+  // Launch the real hook against an isolated HEYA_HOME, without running aiw.
   assert.deepEqual(await f.bash('./bin/aiw capabilities').done, { code: 0, output: undefined });
   await f.listen();
   for (const seat of ['missing', 'paused']) {
@@ -233,7 +233,7 @@ test('guard hook: approve allows once; reject denies with the fixed reason; argu
   assert.match(row.callId, new RegExp(`^agent:${f.session.id}:sess-1:toolu_\\d+$`));
   const outbox = f.store.list().find(item => item.approvalId === row.id)!;
   assert.equal(outbox.to, OWNER);
-  assert.match(outbox.content, /^pal 请求执行（强推）：\n为什么要批：命中「强推」，会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉\n```bash\ngit push -f origin main/);
+  assert.match(outbox.content, /^heya 请求执行（强推）：\n为什么要批：命中「强推」，会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉\n```bash\ngit push -f origin main/);
   assert.ok(f.store.decideApproval(row.id, 'approve', OWNER, OWNER));
   assert.deepEqual(await approved.done, { code: 0, output: decision('allow') });
   assert.equal(f.store.approval(row.id)!.status, 'used');
@@ -287,7 +287,7 @@ test('guard hook: expiry, wrong token or session, hook death and daemon restart 
   // A legitimate call that also runs out of time.
   assert.equal(permission((await f.bash('sudo ls').done).output), 'deny');
   const wrongToken = await f.hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'x', tool_input: { command: 'sudo ls' } },
-    { PAL_AGENT_TOKEN: generateAgentToken() }).done;
+    { HEYA_AGENT_TOKEN: generateAgentToken() }).done;
   assert.equal(permission(wrongToken.output), 'deny');
   const wrongSession = f.hook('PreToolUse', { session_id: 'other', tool_name: 'Bash', tool_use_id: 'y', tool_input: { command: 'sudo ls' } });
   assert.equal(permission((await wrongSession.done).output), 'deny');
@@ -380,22 +380,22 @@ test('a typed rejection reason reaches the agent as the owner\'s words', async t
   assert.match(reason, /用户的理由（用户的原话，按它调整做法）：先备份再说$/);
 });
 
-test('pal task close through the hook: the owner sees the task and the reason; a rejection keeps the task open', async t => {
+test('heya task close through the hook: the owner sees the task and the reason; a rejection keeps the task open', async t => {
   const f = fixture(t, 60_000, { homeChannelId: '999', destination: () => 'channel:999' });
   f.store.setEventOutlets({ ownerUserId: OWNER, homeChannelId: '999' });
   await f.listen();
   f.store.createAgentTask({ title: '跑测试', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'channel:999' }, id => `做任务 #${id}`);
-  const pal = join(f.root, 'repo', 'bin', 'pal');
-  const approved = f.bash(`${pal} task close 1 测试都过了`);
+  const heya = join(f.root, 'repo', 'bin', 'heya');
+  const approved = f.bash(`${heya} task close 1 测试都过了`);
   const row = await f.pending();
   const card = f.store.eventsAfter(0, 100).find(e => e.data?.type === 'approval')?.data?.approval as Record<string, unknown>;
   assert.equal(card.summary, '关掉任务 #1'); assert.equal(card.label, undefined);
   assert.deepEqual({ ...f.store.db.prepare('SELECT toUser, content FROM outbox WHERE approvalId=?').get(row.id) }, { toUser: 'channel:999',
-    content: '允许关掉任务 #1「跑测试」吗？\npal 给的理由：测试都过了\n为什么要批：命中「关掉任务」，关掉后这个任务的会话就结束了，要接着做可以在 Heya 里重新打开它\n1 分钟内有效，过期算不同意。点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。' });
+    content: '允许关掉任务 #1「跑测试」吗？\nheya 给的理由：测试都过了\n为什么要批：命中「关掉任务」，关掉后这个任务的会话就结束了，要接着做可以在 Heya 里重新打开它\n1 分钟内有效，过期算不同意。点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。' });
   assert.ok(f.store.decideApproval(row.id, 'approve', OWNER, OWNER));
   assert.deepEqual(await approved.done, { code: 0, output: decision('allow') });
 
-  const rejected = f.bash(`${pal} task close 1 测试都过了`);
+  const rejected = f.bash(`${heya} task close 1 测试都过了`);
   const second = await f.pending();
   f.store.recordPlatformId(f.store.list().find(item => item.approvalId === second.id)!.id, 'msg-close');
   assert.equal(f.store.decideApprovalByText('channel:999', OWNER, OWNER, '拒绝，还要再跑一遍', 'msg-close'), 'reject');
@@ -405,7 +405,7 @@ test('pal task close through the hook: the owner sees the task and the reason; a
   // Chained with another command: refused without asking the owner.
   const count = () => f.store.db.prepare('SELECT count(*) AS n FROM approvals').get()!.n;
   const before = count();
-  assert.deepEqual(await f.bash(`git status && ${pal} task close 1 好了`).done, { code: 0, output: decision('deny', TASK_CLOSE_SHAPE) });
+  assert.deepEqual(await f.bash(`git status && ${heya} task close 1 好了`).done, { code: 0, output: decision('deny', TASK_CLOSE_SHAPE) });
   assert.equal(count(), before);
 });
 
@@ -552,11 +552,11 @@ test('a task opened in Heya asks in the task while Heya is open, else on Discord
   const task = (title: string, extra: { via?: string; machine?: string } = {}) => {
     const { id } = f.store.createAgentTask({ title, cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'channel:999', ...extra }, id => `做任务 #${id}`);
     const token = generateAgentToken();
-    const session = f.store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: `pal-task-${id}`, cwd: f.home, tokenHash: hashAgentToken(token) });
+    const session = f.store.createAgentSession({ logical: `task:${id}`, kind: 'claude', agentName: `heya-task-${id}`, cwd: f.home, tokenHash: hashAgentToken(token) });
     f.store.updateAgentSessionIds(session.id, { sessionId: `sess-task-${id}` });
     let calls = 0;
     return { id, ask: (command = 'git reset --hard', call = ++calls) => f.hook('PreToolUse', { session_id: `sess-task-${id}`, tool_name: 'Bash', tool_use_id: `toolu_t${id}_${call}`,
-      tool_input: { command } }, { PAL_AGENT_TOKEN: token }) };
+      tool_input: { command } }, { HEYA_AGENT_TOKEN: token }) };
   };
   const card = async () => {
     const row = await f.pending();
@@ -564,7 +564,7 @@ test('a task opened in Heya asks in the task while Heya is open, else on Discord
     return { row, to, pending: f.store.appPending().find(item => item.id === row.id) };
   };
   const allowed = (via: string) => ({ code: 0, output: { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', additionalContext: ownerApproved(via) } } });
-  const here = task('Heya 本机任务', { via: 'app' }), remote = task('Heya 跨机任务', { via: 'app', machine: 'mac-b' }), other = task('pal 派的任务');
+  const here = task('Heya 本机任务', { via: 'app' }), remote = task('Heya 跨机任务', { via: 'app', machine: 'mac-b' }), other = task('heya 派的任务');
 
   // Heya open: a Heya task's card is the App's, in that task; approving it there says so.
   for (const heya of [here, remote]) {
@@ -589,7 +589,7 @@ test('a task opened in Heya asks in the task while Heya is open, else on Discord
     assert.equal(hasCard, true);
     assert.deepEqual(columnOf(f.store, taskRow, taskPresentation(f.store, taskRow, future, hasCard), hasCard, new Set(), future),
       { column: 'you', reason: 'card' });
-    const reopened = new Store(join(f.root, 'pal.db'));
+    const reopened = new Store(join(f.root, 'heya.db'));
     try {
       reopened.setEventOutlets({ ownerUserId: OWNER, homeChannelId: '999' });
       assert.equal(reopened.decideAppApproval(row.id, 'approve', undefined, future - 1), 'approved');
@@ -680,7 +680,7 @@ test('feishu guard : project messages to the project group go without a card, as
   const f = feishuFixture(t, ['{"project":true}', '{"project":true}']);
   await f.listen();
   for (const command of [`lark-cli im +messages-send --as bot --chat-id oc_project --text "Hey bro, the banner fix is on SIT now."`,
-    `/Users/example/Library/pnpm/lark-cli im +messages-reply --as bot --message-id=om_here --text 'Done, please check again.' --idempotency-key pal-1`]) {
+    `/Users/example/Library/pnpm/lark-cli im +messages-reply --as bot --message-id=om_here --text 'Done, please check again.' --idempotency-key heya-1`]) {
     const result = await f.bash(command).done;
     assert.equal(permission(result.output), 'allow');
     assert.equal((result.output as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext, MODEL_REVIEWED);
@@ -769,11 +769,11 @@ function askChatHook(t: TestContext, options: { forceCard?: boolean; lookup?: Pr
     model: createReviewModel({ provider: 'faux', responses: ['{"project":true}', '{"project":true}'], tokensPerSecond: 0 }) } : undefined);
   const task = f.store.createAgentTask({ title: '问 Olaf', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: OWNER }, () => '开始');
   const token = generateAgentToken();
-  const session = f.store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'pal-task-wait', cwd: f.home, tokenHash: hashAgentToken(token) });
+  const session = f.store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'heya-task-wait', cwd: f.home, tokenHash: hashAgentToken(token) });
   f.store.updateAgentSessionIds(session.id, { sessionId: 'sess-task-wait' });
   let calls = 0;
   const bash = (command: string) => f.hook('PreToolUse', { session_id: 'sess-task-wait', tool_name: 'Bash', tool_use_id: `toolu_wait_${++calls}`,
-    tool_input: { command } }, { PAL_AGENT_TOKEN: token });
+    tool_input: { command } }, { HEYA_AGENT_TOKEN: token });
   const say = (content: string, extra: Partial<FeishuMessage> = {}) => {
     const id = `om_${messages.length + 1}`;
     messages.push({ content, id, position: messages.length + 1, at: String(++clock), sender: 'ou_olaf', name: 'Olaf', senderType: 'user', type: 'text', ...extra });

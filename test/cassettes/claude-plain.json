@@ -1,5 +1,5 @@
 {
- "schema": "pal.cassette.v1",
+ "schema": "heya.cassette.v1",
  "name": "claude-plain",
  "kind": "claude",
  "cli": "2.1.326 (Claude Code)",
@@ -35,25 +35,25 @@
    "method": "terminal.run",
    "params": {
     "name": "<AGENT0>",
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "env": {
-     "PAL_HOME": "<PAL_HOME>",
-     "PAL_AGENT_TOKEN": "<HEX64>",
-     "PAL_NODE": "<NODE>",
+     "HEYA_HOME": "<HEYA_HOME>",
+     "HEYA_AGENT_TOKEN": "<HEX64>",
+     "HEYA_NODE": "<NODE>",
      "DISABLE_AUTO_UPDATE": "true",
-     "AIW_CONFIG": "<PAL_HOME>/runtime/aiw-seats.json"
+     "AIW_CONFIG": "<HEYA_HOME>/runtime/aiw-seats.json"
     },
     "no_parent": true,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "argv": [
      "/bin/zsh",
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:<HEX32>]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:<HEX32>]'",
+     "heya-agent"
     ],
     "settings": {
      "env": {
@@ -67,7 +67,7 @@
      },
      "statusLine": {
       "type": "command",
-      "command": "'<REPO>/bin/pal-statusline'",
+      "command": "'<REPO>/bin/heya-statusline'",
       "padding": 0
      },
      "skipDangerousModePermissionPrompt": true,
@@ -81,7 +81,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' SessionStart 1",
+          "command": "'<REPO>/bin/heya-hook' SessionStart 1",
           "timeout": 30
          }
         ]
@@ -92,7 +92,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' UserPromptSubmit 1",
+          "command": "'<REPO>/bin/heya-hook' UserPromptSubmit 1",
           "timeout": 30
          }
         ]
@@ -103,7 +103,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' Stop 1",
+          "command": "'<REPO>/bin/heya-hook' Stop 1",
           "timeout": 30
          }
         ]
@@ -114,7 +114,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' StopFailure 1",
+          "command": "'<REPO>/bin/heya-hook' StopFailure 1",
           "timeout": 30
          }
         ]
@@ -125,7 +125,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' Notification 1",
+          "command": "'<REPO>/bin/heya-hook' Notification 1",
           "timeout": 30
          }
         ]
@@ -136,7 +136,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' SessionEnd 1",
+          "command": "'<REPO>/bin/heya-hook' SessionEnd 1",
           "timeout": 30
          }
         ]
@@ -157,7 +157,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' PreToolUse 1 3605000",
+          "command": "'<REPO>/bin/heya-hook' PreToolUse 1 3605000",
           "timeout": 3665
          }
         ]
@@ -169,7 +169,7 @@
         "hooks": [
          {
           "type": "command",
-          "command": "'<REPO>/bin/pal-hook' PermissionRequest 1 3605000",
+          "command": "'<REPO>/bin/heya-hook' PermissionRequest 1 3605000",
           "timeout": 3665
          }
         ]
@@ -185,19 +185,19 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898873397,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -230,19 +230,19 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898873397,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -275,12 +275,12 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898873397,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
@@ -290,17 +290,17 @@
       "-l",
       "-i",
       "-c",
-      "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
-      "pal-agent"
+      "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
+      "heya-agent"
      ],
-     "cwd": "<PAL_HOME>/agent/home",
+     "cwd": "<HEYA_HOME>/agent/home",
      "name": "zsh",
      "pid": 6728
     },
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -333,12 +333,12 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898873397,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
@@ -349,20 +349,20 @@
       "--setting-sources",
       "project,local",
       "--settings",
-      "<PAL_HOME>/agent/claude-settings-1.json",
+      "<HEYA_HOME>/agent/claude-settings-1.json",
       "--plugin-dir",
-      "<PAL_HOME>/agent/plugin",
+      "<HEYA_HOME>/agent/plugin",
       "--",
-      "录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]"
+      "录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]"
      ],
-     "cwd": "<PAL_HOME>/agent/home",
+     "cwd": "<HEYA_HOME>/agent/home",
      "name": "2.1.326",
      "pid": 6728
     },
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -395,12 +395,12 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898873397,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
@@ -411,20 +411,20 @@
       "--setting-sources",
       "project,local",
       "--settings",
-      "<PAL_HOME>/agent/claude-settings-1.json",
+      "<HEYA_HOME>/agent/claude-settings-1.json",
       "--plugin-dir",
-      "<PAL_HOME>/agent/plugin",
+      "<HEYA_HOME>/agent/plugin",
       "--",
-      "录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]"
+      "录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]"
      ],
-     "cwd": "<PAL_HOME>/agent/home",
+     "cwd": "<HEYA_HOME>/agent/home",
      "name": "2.1.326",
      "pid": 6728
     },
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -460,12 +460,12 @@
      "-l",
      "-i",
      "-c",
-     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<PAL_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<PAL_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
-     "pal-agent"
+     "exec 'claude' '--dangerously-skip-permissions' '--setting-sources' 'project,local' '--settings' '<HEYA_HOME>/agent/claude-settings-1.json' '--plugin-dir' '<HEYA_HOME>/agent/plugin' '--' '录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]'",
+     "heya-agent"
     ],
     "cols": 200,
     "created_ms": 1794898873397,
-    "cwd": "<PAL_HOME>/agent/home",
+    "cwd": "<HEYA_HOME>/agent/home",
     "die_with_parent": false,
     "exit_code": null,
     "finished_ms": null,
@@ -476,20 +476,20 @@
       "--setting-sources",
       "project,local",
       "--settings",
-      "<PAL_HOME>/agent/claude-settings-1.json",
+      "<HEYA_HOME>/agent/claude-settings-1.json",
       "--plugin-dir",
-      "<PAL_HOME>/agent/plugin",
+      "<HEYA_HOME>/agent/plugin",
       "--",
-      "录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:40343b3236ed2c0303395c60b7c09905]"
+      "录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:40343b3236ed2c0303395c60b7c09905]"
      ],
-     "cwd": "<PAL_HOME>/agent/home",
+     "cwd": "<HEYA_HOME>/agent/home",
      "name": "2.1.326",
      "pid": 6728
     },
     "identity": "ghostty",
     "keep": false,
     "labels": {
-     "pal": "agent"
+     "heya": "agent"
     },
     "name": "<AGENT0>",
     "notify": true,
@@ -522,8 +522,8 @@
    "payload": {
     "session_id": "c693dbb3-09c8-41bc-ad3a-8486b3eaf917",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/c693dbb3-09c8-41bc-ad3a-8486b3eaf917/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/c693dbb3-09c8-41bc-ad3a-8486b3eaf917/scratchpad",
     "hook_event_name": "SessionStart",
     "source": "startup",
     "model": "claude-fable-5-2"
@@ -545,12 +545,12 @@
    "payload": {
     "session_id": "c693dbb3-09c8-41bc-ad3a-8486b3eaf917",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/c693dbb3-09c8-41bc-ad3a-8486b3eaf917/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/c693dbb3-09c8-41bc-ad3a-8486b3eaf917/scratchpad",
     "prompt_id": "002a4e83-032d-47fd-afc2-2b4569f0ce48",
     "permission_mode": "bypassPermissions",
     "hook_event_name": "UserPromptSubmit",
-    "prompt": "录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[pal-delivery:v1:<HEX32>]"
+    "prompt": "录制回放测试：只回复「好的」两个字，不要用任何工具。\n（下一行是传输记号，不用回应，也不要复述）\n[heya-delivery:v1:<HEX32>]"
    }
   },
   {
@@ -562,7 +562,7 @@
   {
    "t": "transcript",
    "file": "<TRANSCRIPTS>/t0.jsonl",
-   "append": "{\"type\":\"mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"session-owner\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"file-history-snapshot\"}\n{\"type\":\"file-history-snapshot\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"promptId\":\"002a4e83-032d-47fd-afc2-2b4569f0ce48\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"录制回放测试：只回复「好的」两个字，不要用任何工具。\\n（下一行是传输记号，不用回应，也不要复述）\\n[pal-delivery:v1:<HEX32>]\"},\"uuid\":\"00728084-ea02-424f-9981-0f6a2e9b94a4\",\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"permissionMode\":\"bypassPermissions\",\"origin\":{\"kind\":\"human\"},\"promptSource\":\"typed\",\"turnOrigin\":\"human\",\"turnPosition\":{\"promptIndex\":1,\"turnIndex\":1},\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"7a791e65-9d8d-4814-904f-58afdfc8362f\",\"parentUuid\":\"00728084-ea02-424f-9981-0f6a2e9b94a4\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"environment\"}}\n{\"type\":\"attachment\",\"uuid\":\"e85a60fa-6dd8-439c-abc1-953d0eb73ab2\",\"parentUuid\":\"7a791e65-9d8d-4814-904f-58afdfc8362f\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"model\"}}\n{\"type\":\"attachment\",\"uuid\":\"b4484d8e-f199-4a5a-b688-675e421dddf8\",\"parentUuid\":\"e85a60fa-6dd8-439c-abc1-953d0eb73ab2\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"deferred_tools_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"3de75e53-9550-4d49-a1eb-2fee37489ab9\",\"parentUuid\":\"b4484d8e-f199-4a5a-b688-675e421dddf8\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"agent_listing_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"f18ce999-6a8e-41bf-a77f-95c5969f50b6\",\"parentUuid\":\"3de75e53-9550-4d49-a1eb-2fee37489ab9\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"mcp_instructions_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"5cde19ef-0243-443d-9e18-e440b5aaabce\",\"parentUuid\":\"f18ce999-6a8e-41bf-a77f-95c5969f50b6\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"skill_listing\"}}\n{\"type\":\"attachment\",\"uuid\":\"644b24dc-7752-43f8-a6f8-5701f74a164d\",\"parentUuid\":\"5cde19ef-0243-443d-9e18-e440b5aaabce\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.504Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"instructions\"}}\n{\"type\":\"attachment\",\"uuid\":\"fcea08a1-9bae-43fb-bfcf-e0759990a9ea\",\"parentUuid\":\"644b24dc-7752-43f8-a6f8-5701f74a164d\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.504Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"session_context\"}}\n{\"type\":\"attachment\",\"uuid\":\"6b05ba86-c3e7-4202-90c0-dd68170b3cfd\",\"parentUuid\":\"fcea08a1-9bae-43fb-bfcf-e0759990a9ea\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.504Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"date\"}}\n{\"type\":\"attachment\",\"uuid\":\"192f5fca-ee7f-48a8-8c99-893e3a9b5849\",\"parentUuid\":\"6b05ba86-c3e7-4202-90c0-dd68170b3cfd\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.505Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"credential_org\"}}\n{\"type\":\"attachment\",\"uuid\":\"f12f9a39-34f5-4567-a0b9-bd03201071be\",\"parentUuid\":\"192f5fca-ee7f-48a8-8c99-893e3a9b5849\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.506Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"remote_session_change\"}}\n{\"type\":\"attachment\",\"uuid\":\"fe1d2445-0c96-4b09-a2ae-53ecf46e3dbe\",\"parentUuid\":\"f12f9a39-34f5-4567-a0b9-bd03201071be\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.507Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"api-request-shape\",\"timestamp\":\"2026-11-17T07:01:18.521Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"api-request\",\"timestamp\":\"2026-11-17T07:01:18.521Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"session-owner\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"ai-title\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n"
+   "append": "{\"type\":\"mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"session-owner\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"file-history-snapshot\"}\n{\"type\":\"file-history-snapshot\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"promptId\":\"002a4e83-032d-47fd-afc2-2b4569f0ce48\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"录制回放测试：只回复「好的」两个字，不要用任何工具。\\n（下一行是传输记号，不用回应，也不要复述）\\n[heya-delivery:v1:<HEX32>]\"},\"uuid\":\"00728084-ea02-424f-9981-0f6a2e9b94a4\",\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"permissionMode\":\"bypassPermissions\",\"origin\":{\"kind\":\"human\"},\"promptSource\":\"typed\",\"turnOrigin\":\"human\",\"turnPosition\":{\"promptIndex\":1,\"turnIndex\":1},\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"7a791e65-9d8d-4814-904f-58afdfc8362f\",\"parentUuid\":\"00728084-ea02-424f-9981-0f6a2e9b94a4\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"environment\"}}\n{\"type\":\"attachment\",\"uuid\":\"e85a60fa-6dd8-439c-abc1-953d0eb73ab2\",\"parentUuid\":\"7a791e65-9d8d-4814-904f-58afdfc8362f\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"model\"}}\n{\"type\":\"attachment\",\"uuid\":\"b4484d8e-f199-4a5a-b688-675e421dddf8\",\"parentUuid\":\"e85a60fa-6dd8-439c-abc1-953d0eb73ab2\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"deferred_tools_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"3de75e53-9550-4d49-a1eb-2fee37489ab9\",\"parentUuid\":\"b4484d8e-f199-4a5a-b688-675e421dddf8\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"agent_listing_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"f18ce999-6a8e-41bf-a77f-95c5969f50b6\",\"parentUuid\":\"3de75e53-9550-4d49-a1eb-2fee37489ab9\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"mcp_instructions_delta\"}}\n{\"type\":\"attachment\",\"uuid\":\"5cde19ef-0243-443d-9e18-e440b5aaabce\",\"parentUuid\":\"f18ce999-6a8e-41bf-a77f-95c5969f50b6\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.270Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"skill_listing\"}}\n{\"type\":\"attachment\",\"uuid\":\"644b24dc-7752-43f8-a6f8-5701f74a164d\",\"parentUuid\":\"5cde19ef-0243-443d-9e18-e440b5aaabce\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.504Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"instructions\"}}\n{\"type\":\"attachment\",\"uuid\":\"fcea08a1-9bae-43fb-bfcf-e0759990a9ea\",\"parentUuid\":\"644b24dc-7752-43f8-a6f8-5701f74a164d\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.504Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"session_context\"}}\n{\"type\":\"attachment\",\"uuid\":\"6b05ba86-c3e7-4202-90c0-dd68170b3cfd\",\"parentUuid\":\"fcea08a1-9bae-43fb-bfcf-e0759990a9ea\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.504Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"date\"}}\n{\"type\":\"attachment\",\"uuid\":\"192f5fca-ee7f-48a8-8c99-893e3a9b5849\",\"parentUuid\":\"6b05ba86-c3e7-4202-90c0-dd68170b3cfd\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.505Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"credential_org\"}}\n{\"type\":\"attachment\",\"uuid\":\"f12f9a39-34f5-4567-a0b9-bd03201071be\",\"parentUuid\":\"192f5fca-ee7f-48a8-8c99-893e3a9b5849\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.506Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"remote_session_change\"}}\n{\"type\":\"attachment\",\"uuid\":\"fe1d2445-0c96-4b09-a2ae-53ecf46e3dbe\",\"parentUuid\":\"f12f9a39-34f5-4567-a0b9-bd03201071be\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:18.507Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"api-request-shape\",\"timestamp\":\"2026-11-17T07:01:18.521Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"api-request-blob\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"api-request\",\"timestamp\":\"2026-11-17T07:01:18.521Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"session-owner\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"ai-title\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n"
   },
   {
    "t": "hook",
@@ -574,8 +574,8 @@
    "payload": {
     "session_id": "c693dbb3-09c8-41bc-ad3a-8486b3eaf917",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/c693dbb3-09c8-41bc-ad3a-8486b3eaf917/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/c693dbb3-09c8-41bc-ad3a-8486b3eaf917/scratchpad",
     "prompt_id": "002a4e83-032d-47fd-afc2-2b4569f0ce48",
     "permission_mode": "bypassPermissions",
     "effort": {
@@ -597,7 +597,7 @@
   {
    "t": "transcript",
    "file": "<TRANSCRIPTS>/t0.jsonl",
-   "append": "{\"parentUuid\":\"fe1d2445-0c96-4b09-a2ae-53ecf46e3dbe\",\"isSidechain\":false,\"message\":{\"model\":\"claude-fable-5-2\",\"id\":\"msg_011Ch852bfB5uqgTZVyjKbtv\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"好的\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":20583,\"cache_read_input_tokens\":27277,\"output_tokens\":4,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":20583,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[{\"input_tokens\":2,\"output_tokens\":4,\"cache_read_input_tokens\":27277,\"cache_creation_input_tokens\":20583,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":20583},\"type\":\"message\"}],\"speed\":\"standard\",\"fallback_credit\":null},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"apiBlockIndex\":0,\"requestId\":\"req_011Ch852bSX7sQQ3EEAaRSV8\",\"requestRef\":\"50a4b14e-4841-4673-98f5-ca47a7ab6a83\",\"requestedModel\":\"claude-fable-5-2\",\"promptCacheRequested\":\"1h\",\"type\":\"assistant\",\"uuid\":\"59ca6f75-b9e9-4e4d-bf08-b0abd23cac80\",\"timestamp\":\"2026-11-17T07:01:20.305Z\",\"advisorModel\":\"claude-fable-5-2\",\"effort\":\"medium\",\"perTurnEffort\":\"medium\",\"madeBy\":\"model\",\"session_id\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"9a20196e-f7ec-4e70-9abd-d4ec74d11fa6\",\"parentUuid\":\"59ca6f75-b9e9-4e4d-bf08-b0abd23cac80\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:20.330Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"last-prompt\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"ai-title\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"session-owner\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"parentUuid\":\"9a20196e-f7ec-4e70-9abd-d4ec74d11fa6\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"hookCount\":1,\"hookInfos\":[{\"command\":\"'<PAL_HOME>/rec/pal-hook' Stop 1\",\"durationMs\":221}],\"hookErrors\":[],\"hookAdditionalContext\":[],\"preventedContinuation\":false,\"stopReason\":\"\",\"hasOutput\":false,\"level\":\"suggestion\",\"timestamp\":\"2026-11-17T07:01:20.554Z\",\"uuid\":\"11408ef7-3989-41d3-b1ab-da2f42aabcad\",\"toolUseID\":\"e0b032a1-cb6e-4a03-95f0-88503562f47b\",\"session_id\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"parentUuid\":\"11408ef7-3989-41d3-b1ab-da2f42aabcad\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"turn_duration\",\"durationMs\":5911,\"messageCount\":16,\"timestamp\":\"2026-11-17T07:01:20.557Z\",\"uuid\":\"ab63d4a2-7210-4b79-856c-15664987d63f\",\"isMeta\":false,\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<PAL_HOME>/agent/home\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"cost-state\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n"
+   "append": "{\"parentUuid\":\"fe1d2445-0c96-4b09-a2ae-53ecf46e3dbe\",\"isSidechain\":false,\"message\":{\"model\":\"claude-fable-5-2\",\"id\":\"msg_011Ch852bfB5uqgTZVyjKbtv\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"好的\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":20583,\"cache_read_input_tokens\":27277,\"output_tokens\":4,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":20583,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[{\"input_tokens\":2,\"output_tokens\":4,\"cache_read_input_tokens\":27277,\"cache_creation_input_tokens\":20583,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":20583},\"type\":\"message\"}],\"speed\":\"standard\",\"fallback_credit\":null},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"apiBlockIndex\":0,\"requestId\":\"req_011Ch852bSX7sQQ3EEAaRSV8\",\"requestRef\":\"50a4b14e-4841-4673-98f5-ca47a7ab6a83\",\"requestedModel\":\"claude-fable-5-2\",\"promptCacheRequested\":\"1h\",\"type\":\"assistant\",\"uuid\":\"59ca6f75-b9e9-4e4d-bf08-b0abd23cac80\",\"timestamp\":\"2026-11-17T07:01:20.305Z\",\"advisorModel\":\"claude-fable-5-2\",\"effort\":\"medium\",\"perTurnEffort\":\"medium\",\"madeBy\":\"model\",\"session_id\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"attachment\",\"uuid\":\"9a20196e-f7ec-4e70-9abd-d4ec74d11fa6\",\"parentUuid\":\"59ca6f75-b9e9-4e4d-bf08-b0abd23cac80\",\"isSidechain\":false,\"timestamp\":\"2026-11-17T07:01:20.330Z\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"attachment\":{\"type\":\"prompt_snapshot\"}}\n{\"type\":\"last-prompt\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"ai-title\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"session-owner\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"parentUuid\":\"9a20196e-f7ec-4e70-9abd-d4ec74d11fa6\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"hookCount\":1,\"hookInfos\":[{\"command\":\"'<HEYA_HOME>/rec/heya-hook' Stop 1\",\"durationMs\":221}],\"hookErrors\":[],\"hookAdditionalContext\":[],\"preventedContinuation\":false,\"stopReason\":\"\",\"hasOutput\":false,\"level\":\"suggestion\",\"timestamp\":\"2026-11-17T07:01:20.554Z\",\"uuid\":\"11408ef7-3989-41d3-b1ab-da2f42aabcad\",\"toolUseID\":\"e0b032a1-cb6e-4a03-95f0-88503562f47b\",\"session_id\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"parentUuid\":\"11408ef7-3989-41d3-b1ab-da2f42aabcad\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"turn_duration\",\"durationMs\":5911,\"messageCount\":16,\"timestamp\":\"2026-11-17T07:01:20.557Z\",\"uuid\":\"ab63d4a2-7210-4b79-856c-15664987d63f\",\"isMeta\":false,\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"<HEYA_HOME>/agent/home\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\",\"version\":\"2.1.326\",\"gitBranch\":\"HEAD\"}\n{\"type\":\"last-prompt\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n{\"type\":\"cost-state\",\"sessionId\":\"c693dbb3-09c8-41bc-ad3a-8486b3eaf917\"}\n"
   },
   {
    "t": "hook",
@@ -609,8 +609,8 @@
    "payload": {
     "session_id": "c693dbb3-09c8-41bc-ad3a-8486b3eaf917",
     "transcript_path": "<TRANSCRIPTS>/t0.jsonl",
-    "cwd": "<PAL_HOME>/agent/home",
-    "scratchpad_dir": "/private/tmp/claude-501/<PAL_HOME_SLUG>-agent-home/c693dbb3-09c8-41bc-ad3a-8486b3eaf917/scratchpad",
+    "cwd": "<HEYA_HOME>/agent/home",
+    "scratchpad_dir": "/private/tmp/claude-501/<HEYA_HOME_SLUG>-agent-home/c693dbb3-09c8-41bc-ad3a-8486b3eaf917/scratchpad",
     "prompt_id": "002a4e83-032d-47fd-afc2-2b4569f0ce48",
     "hook_event_name": "SessionEnd",
     "reason": "other"
@@ -631,7 +631,7 @@
     "destination": "111",
     "replyTo": "m1",
     "status": "answered",
-    "origin": "pal"
+    "origin": "heya"
    }
   ],
   "outbox": [
@@ -681,5 +681,5 @@
    }
   ]
  },
- "sha256": "7adb79fd0de0592bd0117f3507976e7cd582da3fd325ad6c164ce84ad9acbf1f"
+ "sha256": "a52cd16c238223b619895e067792de15b861ca9b36af9c6bf371630a60258aa3"
 }

@@ -1,6 +1,6 @@
 // A skill as a value (Heya's skills page): the one shape the store, a folder on
 // this Mac and a GitHub link all turn into before anything is written under
-// <PAL_HOME>/skills. A Bundle that exists is valid: makeBundle is the only way to one.
+// <HEYA_HOME>/skills. A Bundle that exists is valid: makeBundle is the only way to one.
 import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';

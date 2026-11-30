@@ -49,9 +49,9 @@ const refused = (f: ReturnType<typeof setup>, backups: Pick[], pattern: RegExp) 
 // `old`: the database is from before ④c1 (the fixture's own first start already marked it migrated, #196).
 const restart = (f: ReturnType<typeof setup>, fallbackSeat?: string, old = false) => {
   if (old) f.store.prepare('DELETE FROM metadata WHERE key=?').run(FALLBACK_SEAT_MIGRATED);
-  const path = join(f.palHome, 'config.json'), raw = JSON.parse(readFileSync(path, 'utf8'));
+  const path = join(f.heyaHome, 'config.json'), raw = JSON.parse(readFileSync(path, 'utf8'));
   raw.agent = { ...raw.agent, ...(fallbackSeat === undefined ? {} : { fallbackSeat }) }; writeFileSync(path, JSON.stringify(raw));
-  const config = readConfig(f.palHome); bindActiveConfig(f.store, config); return config;
+  const config = readConfig(f.heyaHome); bindActiveConfig(f.store, config); return config;
 };
 
 test('main backups: an old store has main alone, so no backups; first choice and two backups read back in order', t => {

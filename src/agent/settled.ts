@@ -23,7 +23,7 @@ import { taskPlan } from '../store/task-plans.ts';
 // The facts, gathered in settledView and judged by the pure notSettled below: the task is idle, no
 // words wait or are being sent, no approval or question card or held queue, its latest report is a
 // report event that asks the owner nothing (要你定 / 问你 / a 要你做 that is not just card approvals / an
-// un-pressed 交给 pal), the
+// un-pressed 交给 heya), the
 // session carries no background work that is not a service, it waits for no directory, has no
 // unfinished schedule of its own, no child still at work, and no plan step left unticked. A task with
 // unticked steps is not settled; task-halfway.ts asks it once, as before. A child that finished is
@@ -76,7 +76,7 @@ export const SETTLED_RECHECK_MS = 60_000;
 type Cached = { key: string; view: SettledView };
 const kept = new WeakMap<Store, Map<number, Cached>>();
 
-// The facts of one task, read from pal.db alone; the router asks this each pass (tellSettledParent).
+// The facts of one task, read from heya.db alone; the router asks this each pass (tellSettledParent).
 // The report's words are read as the task page reads them (reportParts), its end marker taken out.
 // The result is kept for its report and store token (changeToken), as task-memo.ts keeps reads.
 export function settledView(store: Store, task: Pick<AgentTask, 'id' | 'status' | 'machine'>, now = Date.now()): SettledView {
@@ -117,7 +117,7 @@ function readSettledView(store: Store, task: Pick<AgentTask, 'id' | 'status' | '
   const ended = report ? reportEnd(reportParts(task.id, report.content)[0]) : { text: '', done: undefined };
   const words = ended.text;
   const handoff = report && handoffCommand(words);
-  // A 「交给 pal」 button not pressed yet is still something the owner has to do.
+  // A 「交给 heya」 button not pressed yet is still something the owner has to do.
   const sent = handoff && report ? handoffRequest(store.db, `report:${report.requestId}`) : undefined;
   const handedOff = !!sent && !!(store.hasRequest(sent) || store.agentRequest(sent));
   const scheduled = store.agentTaskHasOpenSchedule(task.id) || (isPeerMachine(task.machine) && remoteTaskScheduled(store, task.id));
@@ -182,7 +182,7 @@ function laterRoundNotAsk(store: Store, taskId: number, reportAt: number): boole
 }
 
 // A live workspace says the Stop hook has landed for its last turn: its end time is the report's time
-// or later. Before that the report may sit in pal.db while the session still runs, and the parent
+// or later. Before that the report may sit in heya.db while the session still runs, and the parent
 // must not hear 「没有在跑的东西」 yet. A session with no workspace runs nothing.
 // ingest.ts records the turn's end and the report with two `deps.now()` calls of the same Stop, so
 // they may differ by a millisecond (or a little more under load).

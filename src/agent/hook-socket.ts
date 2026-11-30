@@ -123,7 +123,7 @@ export function pokeHookSocket(home: string, ipc: HookIpc = hookIpc): Promise<vo
   });
 }
 
-// Client side, used by bin/pal-hook. Resolves undefined on any failure:
+// Client side, used by bin/heya-hook. Resolves undefined on any failure:
 // connection refused, disconnect, timeout, oversized or unparseable answer.
 export function askHookSocket(home: string, request: HookRequest, timeoutMs: number): Promise<HookResponse | undefined> {
   return askHookSocketResult(home, request, timeoutMs).then(result => 'answer' in result ? result.answer : undefined);

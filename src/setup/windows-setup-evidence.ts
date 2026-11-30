@@ -66,7 +66,7 @@ export async function windowsSetupBackground(home: string, config: Config, state
 export function windowsSetupConversation(home: string, marker: string, clientId?: string): {
   paired: boolean; round: boolean; failure?: 'rate-limit' | 'auth' | 'unsupported-model' | 'model';
 } {
-  const path = join(home, 'pal.db');
+  const path = join(home, 'heya.db');
   if (!existsSync(path)) return { paired: false, round: false };
   const hasWal = existsSync(path + '-wal') && existsSync(path + '-shm');
   const db = new DatabaseSync(hasWal ? path : `${pathToFileURL(path).href}?immutable=1`, { readOnly: true });

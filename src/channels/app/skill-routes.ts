@@ -12,7 +12,7 @@ import { CONFIRMS, apply, borrow, cachedCatalog, ownerView, plan, refresh, remov
 // Heya's skills page (docs/app-api.md「技能」): what is installed and what the store
 // offers, a plan for a skill from the store, a folder or a GitHub link, and the apply of
 // that very plan; the switch and the removal. Everything is src/skills/home.ts's, which
-// `pal skills` calls too. Every pal manages its skills since 2026-11-12 (the owner's too);
+// `heya skills` calls too. Every heya manages its skills since 2026-11-12 (the owner's too);
 // with api.home.managed false (no daemon passes it now) the two reads answer and every
 // write is 403 unmanaged.
 export type SkillsApi = { home: Home; whitelist: () => Map<string, string> };

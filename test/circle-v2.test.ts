@@ -76,7 +76,7 @@ test('legacy wire without n or seen remains one throw and is never replayed', as
   writeCloudIdentity(join(home, 'cloud.json'), { ...keys, account: 'u_' + 'a'.repeat(22), device: 'd_' + 'b'.repeat(22),
     nodes: [{ id: 'fake', api: 'https://fake.invalid', ws: 'wss://fake.invalid' }] });
   // Contract fixture for the cloud maintained in the other repository: old
-  // pal's unchanged POST has no n, and old Heya never calls seen.
+  // heya's unchanged POST has no n, and old Heya never calls seen.
   const oldRequest = { app: 'english', to: '0123456789ab', item: 'egg', id: 'a'.repeat(16) };
   const wire: string[] = [];
   const cloud: typeof fetch = async (url, init) => {

@@ -1,7 +1,7 @@
 package cloudusers
 
 import (
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"slices"
 	"testing"
 	"time"
@@ -13,9 +13,9 @@ import (
 func TestCloudUserRowsSelf(t *testing.T) {
 	now := time.Date(2026, 11, 11, 18, 0, 0, 0, time.Local)
 	seen := now.Add(-time.Hour)
-	rows := cloudUserRows([]palapi.CloudUser{
-		{ID: "u_a", Identities: []string{"z***@x.com", "google: Z***@x.com"}, Devices: []palapi.CloudUserDevice{{ID: "d_1", Name: "A", LastSeen: &seen}}},
-		{ID: "u_b", Identities: []string{"github: me"}, Devices: []palapi.CloudUserDevice{{ID: "d_2", Kind: "host", Name: "B"}, {ID: "d_3", Name: "C"}}},
+	rows := cloudUserRows([]heyaapi.CloudUser{
+		{ID: "u_a", Identities: []string{"z***@x.com", "google: Z***@x.com"}, Devices: []heyaapi.CloudUserDevice{{ID: "d_1", Name: "A", LastSeen: &seen}}},
+		{ID: "u_b", Identities: []string{"github: me"}, Devices: []heyaapi.CloudUserDevice{{ID: "d_2", Kind: "host", Name: "B"}, {ID: "d_3", Name: "C"}}},
 	}, "u_b", []string{"d_x", "d_2"})
 	if len(rows) != 2 || !rows[0].self || rows[0].title != "me" || rows[1].self {
 		t.Fatalf("rows %+v", rows)
@@ -45,7 +45,7 @@ func TestAndroidDevicePresentation(t *testing.T) {
 		t.Run(lang, func(t *testing.T) {
 			i18n.SetLocaleFunc(func() string { return lang })
 			t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "" }) })
-			live, removed := foldUserDevices([]palapi.CloudUserDevice{{ID: "phone", Kind: "client", Platform: "android", Name: "Pixel"}}, nil)
+			live, removed := foldUserDevices([]heyaapi.CloudUserDevice{{ID: "phone", Kind: "client", Platform: "android", Name: "Pixel"}}, nil)
 			if len(live) != 1 || live[0].kind != "Android" || live[0].host || len(removed) != 0 {
 				t.Errorf("foldUserDevices = %+v, %v", live, removed)
 			}

@@ -1,6 +1,6 @@
 import Foundation
 
-/// pal writes Discord-style Markdown. `AttributedString(markdown:)` renders the inline part (bold, italics,
+/// heya writes Discord-style Markdown. `AttributedString(markdown:)` renders the inline part (bold, italics,
 /// code, links); this splits off what it cannot show as blocks: fenced code, headings, lists, tables, quotes and rules.
 enum MarkdownBlock: Equatable {
     /// Inline Markdown; newlines are kept.

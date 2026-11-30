@@ -3,8 +3,8 @@ package skills
 import (
 	"unicode"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // askSkill starts a task that explains the skill and changes it when asked, and opens it in
@@ -13,12 +13,12 @@ import (
 // where the skill is kept. A task of its own: the AI and model chosen last for new tasks,
 // and nothing of what the new-task form holds for its one next task (a dispatch picked,
 // a lock), which stays for that task.
-func (page *Page) askSkill(skill palapi.InstalledSkill) {
+func (page *Page) askSkill(skill heyaapi.InstalledSkill) {
 	f := &page.form
 	if f.asking {
 		return
 	}
-	request := palapi.CreateTaskRequest{Prompt: locales.SkillsAskPrompt(skill.Name, skill.Dir)}
+	request := heyaapi.CreateTaskRequest{Prompt: locales.SkillsAskPrompt(skill.Name, skill.Dir)}
 	f.asking, f.askFailed = true, false
 	page.host.OpenTask(request, func(err error) {
 		f.asking, f.askFailed = false, err != nil

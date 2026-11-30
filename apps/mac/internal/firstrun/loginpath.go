@@ -2,8 +2,8 @@ package firstrun
 
 // The user's own PATH: Claude Code or Codex they installed
 // themselves (nvm, npm's global folder, volta, bun…) is where their terminal
-// finds it, not in the folders the official installers use. pal starts the
-// agent from a login shell (src/agent/hc.ts), so what that shell finds pal runs;
+// finds it, not in the folders the official installers use. heya starts the
+// agent from a login shell (src/agent/hc.ts), so what that shell finds heya runs;
 // the guide looks there too before installing another, and gives commands that
 // PATH after its own (an npm-installed agent is a node script: its node is there).
 
@@ -33,7 +33,7 @@ func (g *Guide) shellPath(ctx context.Context) string {
 // found there too, and may be too old for the models asked of it: Codex
 // 0.149.1 signed in to ChatGPT was refused gpt-6.1-sol, 0.160.0 (the floor) and 0.166.0 were not.
 func (g *Guide) shellVersion(ctx context.Context, tool Tool) (version, path string) {
-	// As pal starts it: the program on PATH, not a function or alias of its name
+	// As heya starts it: the program on PATH, not a function or alias of its name
 	// (codex 评审). The name is quoted into the -c line instead of passed as a
 	// positional parameter, which a zsh startup file's `set --` would clear.
 	// whence is zsh's, type -P bash's.
@@ -66,7 +66,7 @@ func (g *Guide) shellAsk(ctx context.Context, script string, env []string, timeo
 	return result
 }
 
-// loginDirs are the folders of the user's PATH that pal's own leaves out, asked once.
+// loginDirs are the folders of the user's PATH that heya's own leaves out, asked once.
 func (g *Guide) loginDirs() []string {
 	g.loginOnce.Do(func() {
 		ask := g.o.LoginPath
@@ -87,7 +87,7 @@ func (g *Guide) loginDirs() []string {
 	return g.userDirs
 }
 
-// path is PATH for every command: pal's own, then the user's.
+// path is PATH for every command: heya's own, then the user's.
 func (g *Guide) path() string {
 	return strings.Join(append(filepath.SplitList(g.o.Path), g.loginDirs()...), string(filepath.ListSeparator))
 }

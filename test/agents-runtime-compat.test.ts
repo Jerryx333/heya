@@ -18,8 +18,8 @@ test('cutover rejects changed binary, arguments, account, environment and disabl
   assert.throws(() => assertRuntimeCompatibility({ seats: { missing: def } }, table), /name-missing/);
 });
 
-test('generated table validates in the paired execution tool', { skip: !process.env.PAL_TEST_AIW_DIR }, () => {
-  const root = process.env.PAL_TEST_AIW_DIR!;
+test('generated table validates in the paired execution tool', { skip: !process.env.HEYA_TEST_AIW_DIR }, () => {
+  const root = process.env.HEYA_TEST_AIW_DIR!;
   assert.ok(existsSync(root));
   const cat: Catalog = { codex: { label: '示例', runner: 'codex', accounts: { local: { label: '本机', cost: 'subscription', private: true, models: [{ id: '@default', label: '默认' }] } } } };
   const table = buildRuntimeTable(cat, [], JSON.parse(readFileSync(join(root, 'tools.json'), 'utf8')));

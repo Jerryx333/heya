@@ -17,7 +17,7 @@ test('the real maps match the code', () => {
 });
 
 test('a missing path, a renamed function or an unmapped screen is an error', t => {
-  const base = mkdtempSync(join(tmpdir(), 'pal-feature-map-'));
+  const base = mkdtempSync(join(tmpdir(), 'heya-feature-map-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const put = (path: string, text: string) => { mkdirSync(dirname(join(base, path)), { recursive: true }); writeFileSync(join(base, path), text); };
   const maps = [{ app: 'mac', map: 'docs/feature-map.md', source: /\.go$/, screens: isMacScreen }];
@@ -51,7 +51,7 @@ test('kit and nested pages count as Mac screens in the map and commit guard', ()
 });
 
 test('a small feature folder covers its files, a whole layer does not', t => {
-  const base = mkdtempSync(join(tmpdir(), 'pal-feature-map-'));
+  const base = mkdtempSync(join(tmpdir(), 'heya-feature-map-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const put = (path: string, text: string) => { mkdirSync(dirname(join(base, path)), { recursive: true }); writeFileSync(join(base, path), text); };
   const maps = [{ app: 'ios', map: 'docs/feature-map.md', source: /\.swift$/, screens: (file: string) => /^(App|Features)\/.+\.swift$/.test(file) }];
@@ -64,7 +64,7 @@ test('a small feature folder covers its files, a whole layer does not', t => {
 });
 
 test('a commit touching a screen but not its map needs a word for it', () => {
-  assert.deepEqual(commitErrors(['src/x.ts', 'apps/mac/ui_tasks_test.go', 'apps/mac/internal/palapi/x.go'], 'x'), []);
+  assert.deepEqual(commitErrors(['src/x.ts', 'apps/mac/ui_tasks_test.go', 'apps/mac/internal/heyaapi/x.go'], 'x'), []);
   const [mac] = commitErrors(['apps/mac/ui_tasks.go'], 'mac: move the button');
   assert.match(mac!, /改了 apps\/mac\/ui_tasks\.go，没改 apps\/mac\/docs\/feature-map\.md/);
   assert.deepEqual(commitErrors(['apps/mac/ui_tasks.go', 'apps/mac/docs/feature-map.md'], 'x'), []);
@@ -80,7 +80,7 @@ test('a commit touching a screen but not its map needs a word for it', () => {
 });
 
 test('the commit-msg hook stops such a commit and lets the others through', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-map-hook-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-map-hook-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, encoding: 'utf8' });
   const put = (path: string, text: string) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
@@ -112,7 +112,7 @@ test('the commit-msg hook stops such a commit and lets the others through', t =>
 });
 
 test('a hook in another language is left alone', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-map-hook-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-map-hook-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   spawnSync('git', ['init', '-q'], { cwd: root });
   const hook = join(root, '.git', 'hooks', 'commit-msg');

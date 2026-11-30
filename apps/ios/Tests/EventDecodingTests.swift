@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class EventDecodingTests: XCTestCase {
     private func decode(_ json: String) throws -> ChatEvent {
@@ -63,7 +63,7 @@ final class EventDecodingTests: XCTestCase {
         XCTAssertNil(bare.outlet)
         XCTAssertNil(bare.createdAt)
         XCTAssertNil(bare.type)
-        XCTAssertEqual(EventDisplay.of(bare)?.side, .pal, "an out event without a type is still shown as text")
+        XCTAssertEqual(EventDisplay.of(bare)?.side, .heya, "an out event without a type is still shown as text")
 
         let mistyped = try decode(#"{"id":131,"kind":"in","outlet":5,"text":null,"createdAt":"yesterday","clientId":7}"#)
         XCTAssertNil(mistyped.outlet)
@@ -109,7 +109,7 @@ final class EventDecodingTests: XCTestCase {
         XCTAssertEqual(try display(#"{"id":2,"kind":"in","outlet":"discord-dm","text":"hi","via":"discord"}"#)?.tags, ["Discord 私聊"])
         XCTAssertEqual(try display(#"{"id":3,"kind":"in","outlet":"discord-home","text":"run","via":"schedule"}"#)?.tags, ["主频道", "定时任务"])
         XCTAssertEqual(try display(#"{"id":4,"kind":"out","outlet":"discord-home","text":"ok","type":"notice"}"#),
-                       EventDisplay(side: .pal, tags: [], note: nil, text: "ok"))
+                       EventDisplay(side: .heya, tags: [], note: nil, text: "ok"))
         // Without the structured fields an approval or question cannot be a card; its text is shown instead.
         XCTAssertEqual(try display(#"{"id":5,"kind":"out","outlet":"app","text":"rm -rf?","type":"approval"}"#)?.note, "审批")
         XCTAssertEqual(try display(#"{"id":6,"kind":"out","outlet":"app","text":"which?","type":"question"}"#)?.note, "提问")

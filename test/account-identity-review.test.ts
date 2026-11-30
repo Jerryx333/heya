@@ -143,7 +143,7 @@ test('G6 canonical account selection is independent of task references and outgo
   assert.deepEqual(first.config, second.config);
   writeFileSync(join(f.home, 'config.json'), JSON.stringify(second.config));
   f.store.prepare("INSERT INTO seat_alias VALUES('old','*','codex/z:model',NULL)").run();
-  const host = new Handoff({ store: f.store, palHome: f.home, kinds: ['codex'], now: () => 1000,
+  const host = new Handoff({ store: f.store, heyaHome: f.home, kinds: ['codex'], now: () => 1000,
     taskDir: () => f.home, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {},
     policy: () => buildGuard({}, [], 60000), send: async () => [] });
   const task = f.store.createAgentTask({ title: 'Forward', cwd: f.home, kind: 'codex', seat: 'old', model: null, effort: null, outlet: 'app', machine: 'peer:B' }, () => 'Example');
@@ -161,7 +161,7 @@ test('G6 moving a historical task preserves its shared legacy name', async t => 
   const f = fixture(t), plan = planAccountMigration(raw(), tools, f.store.db);
   writeFileSync(join(f.home, 'config.json'), JSON.stringify(plan.config));
   f.store.prepare("INSERT INTO seat_alias VALUES('old','*','codex/z:model',NULL)").run();
-  new Handoff({ store: f.store, palHome: f.home, kinds: ['codex'], now: () => 1000,
+  new Handoff({ store: f.store, heyaHome: f.home, kinds: ['codex'], now: () => 1000,
     taskDir: () => f.home, log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {}, send: async () => [] });
   const task = f.store.createAgentTask({ title: 'Move', cwd: f.home, kind: 'codex', seat: 'old', model: null, effort: null, outlet: 'app' }, () => 'Example');
   f.store.prepare("UPDATE agent_requests SET status='answered' WHERE logical=?").run(`task:${task.id}`);

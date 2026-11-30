@@ -9,9 +9,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { Store } from '../src/store/index.ts';
 
 function temp(t: import('node:test').TestContext): string {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-legacy-tables-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-legacy-tables-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  return join(dir, 'pal.db');
+  return join(dir, 'heya.db');
 }
 const tables = (store: Store) => new Set(store.db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => String(row.name)));
 const columns = (store: Store) => new Set(store.db.prepare('PRAGMA table_info(team_policy)').all().map(row => String(row.name)));

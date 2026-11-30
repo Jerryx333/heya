@@ -1,21 +1,21 @@
 package toolkit
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"sort"
 	"time"
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The Toolkit page (docs/design.md「Heya 的全家桶页」,): the
 // owner's tool family on each Mac, one row per tool with the Macs side by
-// side, under GitHub in the Review group. pal checks once a day and never
+// side, under GitHub in the Review group. heya checks once a day and never
 // upgrades on its own; 「让 Heya 升级」 starts a task that does.
 // CheckedTime is a check's time on this Mac's clock.
 func CheckedTime(ms int64) string {
@@ -24,7 +24,7 @@ func CheckedTime(ms int64) string {
 
 // toolkitMachineLine says a Mac whose last try failed, and how old what is
 // shown for it is; "" when it answered.
-func toolkitMachineLine(m palapi.ToolkitMachine) string {
+func toolkitMachineLine(m heyaapi.ToolkitMachine) string {
 	if m.Error == "" {
 		return ""
 	}
@@ -59,7 +59,7 @@ type toolkitView struct {
 // Behind is whether the tool or its fork has something newer.
 func (v toolkitView) Behind() bool { return v.Newer || v.ForkBehind }
 
-func toolkitCell(cell palapi.ToolkitCell, ok bool) toolkitView {
+func toolkitCell(cell heyaapi.ToolkitCell, ok bool) toolkitView {
 	if !ok {
 		return toolkitView{Text: "—"}
 	}
@@ -89,9 +89,9 @@ func toolkitCell(cell palapi.ToolkitCell, ok bool) toolkitView {
 }
 
 // toolkitRows are the tools, those with something newer first.
-func toolkitRows(t palapi.Toolkit) []palapi.ToolkitTool {
-	rows := append([]palapi.ToolkitTool{}, t.Tools...)
-	behind := func(tool palapi.ToolkitTool) bool {
+func toolkitRows(t heyaapi.Toolkit) []heyaapi.ToolkitTool {
+	rows := append([]heyaapi.ToolkitTool{}, t.Tools...)
+	behind := func(tool heyaapi.ToolkitTool) bool {
 		for _, cell := range tool.Cells {
 			if toolkitCell(cell, true).Behind() {
 				return true
@@ -103,7 +103,7 @@ func toolkitRows(t palapi.Toolkit) []palapi.ToolkitTool {
 	return rows
 }
 
-func toolkitSummary(t palapi.Toolkit) string {
+func toolkitSummary(t heyaapi.Toolkit) string {
 	if t.Upgrades() == 0 {
 		return locales.ToolkitCurrent()
 	}
@@ -164,7 +164,7 @@ func (a *Page) View(c *ui.Context, r appstate.ReviewView) {
 }
 
 // toolkitTable is a header with the Macs, then a row per tool.
-func toolkitTable(c *ui.Context, t palapi.Toolkit) {
+func toolkitTable(c *ui.Context, t heyaapi.Toolkit) {
 	p := kit.Colors(c.Theme().Dark)
 	kit.NavGroup(c, func() {
 		ui.Row(c).FillWidth().Gap(12).Padding(10, 14).Children(func() {

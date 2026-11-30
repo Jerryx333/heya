@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-@testable import Pal
+@testable import Heya
 
 func hex(_ text: String) -> Data {
     var data = Data()
@@ -15,7 +15,7 @@ func hex(_ text: String) -> Data {
 
 func hexString(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
 
-/// heya-relay `docs/testvectors.json`, the cross-language vectors (Go `e2e`, pal's TypeScript, this app).
+/// heya-relay `docs/testvectors.json`, the cross-language vectors (Go `e2e`, heya's TypeScript, this app).
 enum RelayVectors {
     static let hostPrivate = "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
     static let hostPublic = "d89e3bad79437dbed9f843418304f460ff05c7fe81fe4a9577a804cb9367ff66"
@@ -41,7 +41,7 @@ func vectorsTransport(_ relay: FakeRelay, pingInterval: TimeInterval = RelayConn
     return RelayTransport(dialer: dialer, makeSocket: relay.factory, pingInterval: pingInterval)
 }
 
-/// The host's half of the handshake, as pal does it (Go `acceptHost`). Only tests need it.
+/// The host's half of the handshake, as heya does it (Go `acceptHost`). Only tests need it.
 enum FakeHostHandshake {
     static func accept(host: Curve25519.KeyAgreement.PrivateKey, hello: Data,
                        ephemeral: Curve25519.KeyAgreement.PrivateKey = .init()) throws -> (reply: Data, session: RelaySession) {
@@ -74,7 +74,7 @@ struct TunnelledRequest {
 
     /// As `RecordedRequest`, to check the device signature.
     var recorded: RecordedRequest {
-        var request = URLRequest(url: URL(string: "http://pal.invalid" + path)!)
+        var request = URLRequest(url: URL(string: "http://heya.invalid" + path)!)
         request.httpMethod = method
         for pair in headers where pair.count == 2 { request.setValue(pair[1], forHTTPHeaderField: pair[0]) }
         return RecordedRequest(request: request, body: body.isEmpty ? nil : body)
@@ -104,7 +104,7 @@ final class FakeRelay: @unchecked Sendable {
     private var cancelLog: [UInt32] = []
     /// Refuse every hello with this code (`host-offline`, `unauthorized`, …).
     var refusal: String?
-    /// Refuse this many hellos with `host-offline` first, as while pal restarts.
+    /// Refuse this many hellos with `host-offline` first, as while heya restarts.
     var offlineHellos = 0
     /// v2: the hosts `ready` lists (JSON array); by default the vectors' host as `d_mac`.
     var v2Hosts = "[{\"id\":\"d_mac\",\"name\":\"test-mac\",\"hostKey\":\"\(hex(RelayVectors.hostPublic).base64EncodedString())\",\"online\":true}]"

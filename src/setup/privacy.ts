@@ -1,11 +1,11 @@
 import { isWindows, localProcesses, macProgram } from '../platform/index.ts';
 import { lang, say } from '../l10n/index.ts';
-// macOS privacy permissions of pal's long-running processes (learned from Rex's
+// macOS privacy permissions of heya's long-running processes (learned from Rex's
 // server.apple.privacy_status). macOS grants them to the app it holds responsible for a
 // process — for task sessions that is herdr-core, for the daemon its node — and an app
 // cannot read another's, so each process records its own: the daemon at start, herdr
 // on each session start (the SessionStart hook). Reading never makes macOS ask anything.
-// Not a pal doctor check: whether to grant them is the owner's call (Heya Settings shows them).
+// Not a heya doctor check: whether to grant them is the owner's call (Heya Settings shows them).
 import { type ChildProcess, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, watch } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ export type Permission = typeof PERMISSIONS[number][0];
 export type Status = 'granted' | 'denied' | 'unknown';
 export interface PrivacyRecord { responsible: string; checkedAt: number; permissions: Record<Permission, Status> }
 
-export const privacyDir = (palHome: string) => join(palHome, 'privacy');
+export const privacyDir = (heyaHome: string) => join(heyaHome, 'privacy');
 
 // Runs in the process being checked, through the developer tools' python3 and ctypes, so nothing is
 // compiled or installed. Full Disk Access: whether the user's TCC.db opens. The other two
@@ -88,13 +88,13 @@ let probing: ChildProcess | undefined;
 // (: granting Full Disk Access to herdr-core stayed「未授权」until a new task started);
 // never fails the caller. Through herdr-core only while its server listens (exec would
 // start one) and one probe at a time.
-export function recordPrivacy(palHome: string, via?: PrivacyVia): void {
+export function recordPrivacy(heyaHome: string, via?: PrivacyVia): void {
   if (isWindows) { console.error('Windows 暂不支持 macOS 隐私权限探测'); return; }
   try {
     const command = python();
     if (command === undefined) return;
     if (via && (!existsSync(via.hcSocket) || probing && probing.exitCode === null && probing.signalCode === null)) return;
-    const dir = privacyDir(palHome);
+    const dir = privacyDir(heyaHome);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const { file, args, env } = probeCommand(command, dir, via);
     const child = localProcesses.spawnDetached(file, args, { stdio: 'ignore', ...(env ? { env } : {}) });
@@ -103,14 +103,14 @@ export function recordPrivacy(palHome: string, via?: PrivacyVia): void {
   } catch { /* Best effort: a missing record shows as「还没读到」. */ }
 }
 
-export function readPrivacy(palHome: string): PrivacyRecord[] {
+export function readPrivacy(heyaHome: string): PrivacyRecord[] {
   let names: string[];
-  try { names = readdirSync(privacyDir(palHome)).filter(name => name.endsWith('.json') && !name.startsWith('.')); }
+  try { names = readdirSync(privacyDir(heyaHome)).filter(name => name.endsWith('.json') && !name.startsWith('.')); }
   catch { return []; }
   const records: PrivacyRecord[] = [];
   for (const name of names.sort()) {
     try {
-      const value = JSON.parse(readFileSync(join(privacyDir(palHome), name), 'utf8')) as PrivacyRecord;
+      const value = JSON.parse(readFileSync(join(privacyDir(heyaHome), name), 'utf8')) as PrivacyRecord;
       if (typeof value.responsible === 'string' && value.responsible && typeof value.checkedAt === 'number' && value.permissions) records.push(value);
     } catch { /* A broken record is skipped; the next probe rewrites it. */ }
   }
@@ -126,9 +126,9 @@ export function formatPrivacy(records: PrivacyRecord[]): string {
 }
 
 // The daemon itself, then task sessions through herdr-core.
-export function recordPrivacyEverywhere(palHome: string, via?: Omit<PrivacyVia, 'hcSocket'>): void {
-  recordPrivacy(palHome);
-  if (via) recordPrivacy(palHome, { ...via, hcSocket: hcSocketPath(via.hcSession) });
+export function recordPrivacyEverywhere(heyaHome: string, via?: Omit<PrivacyVia, 'hcSocket'>): void {
+  recordPrivacy(heyaHome);
+  if (via) recordPrivacy(heyaHome, { ...via, hcSocket: hcSocketPath(via.hcSession) });
 }
 
 // Heya touches this file when Settings → Permissions opens; the daemon then checks itself
@@ -136,9 +136,9 @@ export function recordPrivacyEverywhere(palHome: string, via?: Omit<PrivacyVia, 
 export const PRIVACY_REQUEST = '.refresh';
 
 // Watches for that touch and probes again, at most once every few seconds. Returns a stop.
-export function watchPrivacyRequests(palHome: string, record = () => recordPrivacy(palHome), now = Date.now): () => void {
+export function watchPrivacyRequests(heyaHome: string, record = () => recordPrivacy(heyaHome), now = Date.now): () => void {
   try {
-    const dir = privacyDir(palHome);
+    const dir = privacyDir(heyaHome);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     let last = 0;
     const watcher = watch(dir, (_event, name) => {

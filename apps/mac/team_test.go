@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
 	"os"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,11 +17,11 @@ import (
 func divisionFixture() *testAPI {
 	api := seatsAPI()
 	sub, free := "subscription", "free"
-	api.teamData().ais = &palapi.AIs{Sources: []palapi.AISource{
-		{ID: "account:sample", Label: "示例订阅", Kind: "account", Vendor: "示例厂商", Trusted: true, Quota: []palapi.QuotaWindow{{Window: "week", Used: 28}}, Models: []palapi.AIModel{{Seat: "codex", Label: "订阅 AI", Dispatchable: true, CanWrite: true, Cost: &sub, State: "working", UsedBy: []string{"写代码"}, Recent: &palapi.AIRecent{ID: 23, Title: "整理工具说明"}}}},
-		{ID: "tool:sample", Label: "示例工具", Kind: "tool", Vendor: "示例工具", Models: []palapi.AIModel{{Seat: "qoder", Label: "免费 AI", Dispatchable: true, CanWrite: true, Cost: &free, State: "idle", UsedBy: []string{"调研"}}}},
+	api.teamData().ais = &heyaapi.AIs{Sources: []heyaapi.AISource{
+		{ID: "account:sample", Label: "示例订阅", Kind: "account", Vendor: "示例厂商", Trusted: true, Quota: []heyaapi.QuotaWindow{{Window: "week", Used: 28}}, Models: []heyaapi.AIModel{{Seat: "codex", Label: "订阅 AI", Dispatchable: true, CanWrite: true, Cost: &sub, State: "working", UsedBy: []string{"写代码"}, Recent: &heyaapi.AIRecent{ID: 23, Title: "整理工具说明"}}}},
+		{ID: "tool:sample", Label: "示例工具", Kind: "tool", Vendor: "示例工具", Models: []heyaapi.AIModel{{Seat: "qoder", Label: "免费 AI", Dispatchable: true, CanWrite: true, Cost: &free, State: "idle", UsedBy: []string{"调研"}}}},
 	}}
-	api.teamData().policy = palapi.Team{UpdatedAt: 7, DispatchOn: true, Guards: map[string]bool{"cross-vendor-review": true, "private-to-trusted": true}, Fallback: map[string][]string{}, Rules: []palapi.TeamRule{
+	api.teamData().policy = heyaapi.Team{UpdatedAt: 7, DispatchOn: true, Guards: map[string]bool{"cross-vendor-review": true, "private-to-trusted": true}, Fallback: map[string][]string{}, Rules: []heyaapi.TeamRule{
 		{ID: 1, Revision: 3, Kind: "写代码", Lane: "write", Seats: []string{"codex", "qoder"}, Uses: 34},
 		{ID: 2, Revision: 1, Kind: "调研", Lane: "draft", Seats: []string{"qoder"}, Uses: 12},
 	}}
@@ -100,7 +100,7 @@ func TestFriendSingleSubscriptionHidesRulesAndGuard(t *testing.T) {
 func TestPausedSourceDisablesModelsAndChat(t *testing.T) {
 	api := divisionFixture()
 	api.teamData().ais.Sources[0].Paused = true
-	// pal reports a paused source's models paused too.
+	// heya reports a paused source's models paused too.
 	api.teamData().ais.Sources[0].Models[0].Paused = true
 	api.seats.Seats[1].CanMain = true
 	fillAgentsFromLegacy(api)
@@ -140,14 +140,14 @@ func TestPausedSourceDisablesModelsAndChat(t *testing.T) {
 	if calls != 0 || sent != 0 {
 		t.Fatal("来源已暂停仍可操作子模型或聊天")
 	}
-	// The tool's own switch turns it back on; pal pauses the account under it.
+	// The tool's own switch turns it back on; heya pauses the account under it.
 	mustClick(t, tt, "开关 示例订阅")
 	h.waitUntil(t, "恢复来源", func(s appstate.Snapshot) bool { return !h.a.state.AgentsView().Busy })
 	d := api.agentsData()
 	d.mu.Lock()
-	bodies := append([]palapi.AgentsChange(nil), d.bodies...)
+	bodies := append([]heyaapi.AgentsChange(nil), d.bodies...)
 	d.mu.Unlock()
-	if len(bodies) != 1 || len(bodies[0].Pauses) != 1 || bodies[0].Pauses[0] != (palapi.AgentPause{Target: "agent:sample", Paused: false}) {
+	if len(bodies) != 1 || len(bodies[0].Pauses) != 1 || bodies[0].Pauses[0] != (heyaapi.AgentPause{Target: "agent:sample", Paused: false}) {
 		t.Fatal(bodies)
 	}
 	h.a.newSeat = "codex"
@@ -161,7 +161,7 @@ func TestTeamConflictRefreshesWithoutOverwrite(t *testing.T) {
 	api.teamData().mu.Lock()
 	api.teamData().policy.Rules[0].Revision = 4
 	api.teamData().policy.Rules[0].Kind = "刚改过的名字"
-	api.teamData().err = &palapi.Error{Status: 409}
+	api.teamData().err = &heyaapi.Error{Status: 409}
 	api.teamData().mu.Unlock()
 	tt := teamTester(h)
 	showAgentSegment(h.a, tt, agentSegDivision)
@@ -223,7 +223,7 @@ func TestTaskPickAndRuleOffer(t *testing.T) {
 			api := divisionFixture()
 			h := readyTeam(t, api)
 			seat := "qoder"
-			task := palapi.Task{ID: 42, PausedAIs: []string{"qoder"}, Pick: &palapi.TeamPick{Lanes: map[string]palapi.PickLane{"write": {Seat: &seat, Reason: "没判出是什么活，用默认分工"}}}}
+			task := heyaapi.Task{ID: 42, PausedAIs: []string{"qoder"}, Pick: &heyaapi.TeamPick{Lanes: map[string]heyaapi.PickLane{"write": {Seat: &seat, Reason: "没判出是什么活，用默认分工"}}}}
 			tt := ui.NewTester(func(c *ui.Context) { ui.Column(c).Children(func() { h.a.taskTeam(c, task, h.a.state.Snapshot()) }) }, 900, 900)
 			if texts := strings.Join(tt.Texts(), " "); strings.Contains(texts, "已暂停") || strings.Contains(texts, "没判出是什么活") {
 				t.Fatal(tt.Texts())
@@ -231,7 +231,7 @@ func TestTaskPickAndRuleOffer(t *testing.T) {
 			if tt.HasText("以后这类都这样") || tt.HasText("不用") {
 				t.Fatal("client invented an offer", tt.Texts())
 			}
-			task.RuleOffer = &palapi.RuleOffer{Kind: "写代码", Lane: "write", Seat: seat, Label: "免费 AI"}
+			task.RuleOffer = &heyaapi.RuleOffer{Kind: "写代码", Lane: "write", Seat: seat, Label: "免费 AI"}
 			tt.Frame()
 			mustLabel(t, tt, "以后「写代码」这类活的写代码都交给 免费 AI？")
 			mustClick(t, tt, map[string]string{"accept": "好", "dismiss": "不用"}[action])
@@ -259,9 +259,9 @@ func TestRuleOfferFailureKeepsQuestion(t *testing.T) {
 	for _, code := range []int{409, 503} {
 		t.Run(fmt.Sprint(code), func(t *testing.T) {
 			api := divisionFixture()
-			api.teamData().err = &palapi.Error{Status: code}
+			api.teamData().err = &heyaapi.Error{Status: code}
 			h := readyTeam(t, api)
-			task := palapi.Task{ID: 42, RuleOffer: &palapi.RuleOffer{Kind: "写代码", Lane: "write", Seat: "qoder", Label: "免费 AI"}}
+			task := heyaapi.Task{ID: 42, RuleOffer: &heyaapi.RuleOffer{Kind: "写代码", Lane: "write", Seat: "qoder", Label: "免费 AI"}}
 			tt := ui.NewTester(func(c *ui.Context) { ui.Column(c).Children(func() { h.a.taskTeam(c, task, h.a.state.Snapshot()) }) }, 900, 900)
 			mustClick(t, tt, "好")
 			h.waitUntil(t, "失败原因", func(s appstate.Snapshot) bool { return !s.Team.Busy && s.Team.Error != "" })
@@ -352,7 +352,7 @@ func TestPausedAIIsSkippedByNewTaskDispatchReviewAndSwitch(t *testing.T) {
 		}
 	}
 	current := "claude-opus"
-	task := palapi.Task{ID: 11, Seat: &current, Status: "running"}
+	task := heyaapi.Task{ID: 11, Seat: &current, Status: "running"}
 	tt := ui.NewTester(func(c *ui.Context) { h.a.taskModelChip(c, task, snapshot.Seats, h.a.state.Snapshot()) }, 900, 600)
 	h.a.taskModelMenu = true
 	tt.Frame()
@@ -378,7 +378,7 @@ func TestSourceCostAndQuotaAreNeverGuessed(t *testing.T) {
 		t.Fatal("未知额度显示为零")
 	}
 	for value, want := range map[string]string{"free": "免费", "subscription": "订阅额度", "credits": "积分", "metered": "按量", "future": "未核实"} {
-		if got := aiCost(palapi.AIModel{Cost: &value}); got != want {
+		if got := aiCost(heyaapi.AIModel{Cost: &value}); got != want {
 			t.Fatal(value, got, want)
 		}
 	}
@@ -408,16 +408,16 @@ func TestDevicesAlwaysShowsDeviceName(t *testing.T) {
 func TestRecentAssignmentsAreOneLineEach(t *testing.T) {
 	api := divisionFixture()
 	seat, other, kind := "codex", "qoder", "写代码"
-	api.teamData().policy.Recent = []palapi.RecentPick{{TaskID: 8, Title: "最近的任务", Pick: palapi.TeamPick{Kind: &kind, Lanes: map[string]palapi.PickLane{"write": {Seat: &seat, Reason: "适合这类活"}, "draft": {Seat: &other, Reason: "没判出是什么活，用默认分工"}}}}}
+	api.teamData().policy.Recent = []heyaapi.RecentPick{{TaskID: 8, Title: "最近的任务", Pick: heyaapi.TeamPick{Kind: &kind, Lanes: map[string]heyaapi.PickLane{"write": {Seat: &seat, Reason: "适合这类活"}, "draft": {Seat: &other, Reason: "没判出是什么活，用默认分工"}}}}}
 	for i := 0; i < 4; i++ {
-		api.teamData().policy.Recent = append(api.teamData().policy.Recent, palapi.RecentPick{TaskID: int64(7 - i), Title: fmt.Sprintf("点名任务%d", i), Pick: palapi.TeamPick{By: "named", Lanes: map[string]palapi.PickLane{"write": {Seat: &seat, Reason: "按你点名的 AI"}}}})
+		api.teamData().policy.Recent = append(api.teamData().policy.Recent, heyaapi.RecentPick{TaskID: int64(7 - i), Title: fmt.Sprintf("点名任务%d", i), Pick: heyaapi.TeamPick{By: "named", Lanes: map[string]heyaapi.PickLane{"write": {Seat: &seat, Reason: "按你点名的 AI"}}}})
 	}
 	//: picks that only followed the default split are not listed.
 	api.teamData().policy.Recent = append(api.teamData().policy.Recent,
-		palapi.RecentPick{TaskID: 2, Title: "照默认的任务", Pick: palapi.TeamPick{By: "auto", Lanes: map[string]palapi.PickLane{"write": {Seat: &seat, Reason: "沿用原有分工"}}}},
-		palapi.RecentPick{TaskID: 1, Title: "转活关着的任务", Pick: palapi.TeamPick{By: "off", Lanes: map[string]palapi.PickLane{"write": {Reason: "互相交活关着，点名仍可派"}}}},
-		//: pal marks a default lane; its reason may be in English, so the words cannot tell.
-		palapi.RecentPick{TaskID: 11, Title: "英文默认的任务", Pick: palapi.TeamPick{By: "auto", Lanes: map[string]palapi.PickLane{"write": {Seat: &seat, Reason: "Using Default roles", ByDefault: true}}}})
+		heyaapi.RecentPick{TaskID: 2, Title: "照默认的任务", Pick: heyaapi.TeamPick{By: "auto", Lanes: map[string]heyaapi.PickLane{"write": {Seat: &seat, Reason: "沿用原有分工"}}}},
+		heyaapi.RecentPick{TaskID: 1, Title: "转活关着的任务", Pick: heyaapi.TeamPick{By: "off", Lanes: map[string]heyaapi.PickLane{"write": {Reason: "互相交活关着，点名仍可派"}}}},
+		//: heya marks a default lane; its reason may be in English, so the words cannot tell.
+		heyaapi.RecentPick{TaskID: 11, Title: "英文默认的任务", Pick: heyaapi.TeamPick{By: "auto", Lanes: map[string]heyaapi.PickLane{"write": {Seat: &seat, Reason: "Using Default roles", ByDefault: true}}}})
 	h := readyTeam(t, api)
 	tt := teamTester(h)
 	showAgentSegment(h.a, tt, agentSegDivision)
@@ -447,7 +447,7 @@ func TestRecentHiddenWhenAllFollowDefault(t *testing.T) {
 	api := divisionFixture()
 	seat := "codex"
 	for i := 0; i < 5; i++ {
-		api.teamData().policy.Recent = append(api.teamData().policy.Recent, palapi.RecentPick{TaskID: int64(9 - i), Title: fmt.Sprintf("任务%d", i), Pick: palapi.TeamPick{By: "auto", Lanes: map[string]palapi.PickLane{"write": {Seat: &seat, Reason: "没判出是什么活，用默认分工"}, "review": {Seat: &seat, Reason: "按默认分工"}}}})
+		api.teamData().policy.Recent = append(api.teamData().policy.Recent, heyaapi.RecentPick{TaskID: int64(9 - i), Title: fmt.Sprintf("任务%d", i), Pick: heyaapi.TeamPick{By: "auto", Lanes: map[string]heyaapi.PickLane{"write": {Seat: &seat, Reason: "没判出是什么活，用默认分工"}, "review": {Seat: &seat, Reason: "按默认分工"}}}})
 	}
 	h := readyTeam(t, api)
 	tt := teamTester(h)
@@ -460,7 +460,7 @@ func TestRecentHiddenWhenAllFollowDefault(t *testing.T) {
 
 func TestRuleOfferShots(t *testing.T) {
 	h := readyTeam(t, divisionFixture())
-	task := palapi.Task{ID: 42, RuleOffer: &palapi.RuleOffer{Kind: "写代码", Lane: "write", Seat: "codex", Label: "订阅 AI"}}
+	task := heyaapi.Task{ID: 42, RuleOffer: &heyaapi.RuleOffer{Kind: "写代码", Lane: "write", Seat: "codex", Label: "订阅 AI"}}
 	tt := ui.NewTester(func(c *ui.Context) {
 		ui.Column(c).Padding(24).Children(func() { h.a.taskTeam(c, task, h.a.state.Snapshot()) })
 	}, 700, 160)
@@ -483,13 +483,13 @@ func TestRuleOfferShots(t *testing.T) {
 
 //: a rule may only name AIs that take handed-over work, and for 做这类活 only ones that can write.
 func TestRuleSeatOff(t *testing.T) {
-	lead, reader, worker := palapi.AIModel{Seat: "lead", CanWrite: true}, palapi.AIModel{Seat: "reader", Dispatchable: true}, palapi.AIModel{Seat: "worker", Dispatchable: true, CanWrite: true}
+	lead, reader, worker := heyaapi.AIModel{Seat: "lead", CanWrite: true}, heyaapi.AIModel{Seat: "reader", Dispatchable: true}, heyaapi.AIModel{Seat: "worker", Dispatchable: true, CanWrite: true}
 	for _, lane := range []string{"write", "review", "draft"} {
 		if ruleSeatOff(lead, lane) == "" || ruleSeatOff(worker, lane) != "" || (ruleSeatOff(reader, lane) != "") != (lane == "write") {
 			t.Fatalf("lane %s: lead %q reader %q worker %q", lane, ruleSeatOff(lead, lane), ruleSeatOff(reader, lane), ruleSeatOff(worker, lane))
 		}
 	}
-	view := appstate.TeamView{AIs: &palapi.AIs{Sources: []palapi.AISource{{Models: []palapi.AIModel{lead, reader, worker}}}}}
+	view := appstate.TeamView{AIs: &heyaapi.AIs{Sources: []heyaapi.AISource{{Models: []heyaapi.AIModel{lead, reader, worker}}}}}
 	if got := ruleSeatsOff(view, "review", []string{"worker", "reader"}); got != "" {
 		t.Fatalf("review order refused %q", got)
 	}
@@ -501,7 +501,7 @@ func TestRuleSeatOff(t *testing.T) {
 	}
 }
 
-//: pal without the small model can write no draft: the entry goes, and with no rules the section goes with it.
+//: heya without the small model can write no draft: the entry goes, and with no rules the section goes with it.
 func TestRuleEntryHiddenWithoutSmallModel(t *testing.T) {
 	for _, rules := range []bool{true, false} {
 		api := divisionFixture()

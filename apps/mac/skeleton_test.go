@@ -5,24 +5,24 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-// TestTaskReadingShowsSkeleton: a task whose record pal has not sent yet
+// TestTaskReadingShowsSkeleton: a task whose record heya has not sent yet
 // shows grey stand-ins named 读取中… for assistive technology, not the line
 // 读取中…; the record replaces them when it comes.
 func TestTaskReadingShowsSkeleton(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report"}},
+	api := &testAPI{tasks: []heyaapi.Task{{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report"}},
 		taskBlock: make(chan struct{})}
-	api.task = palapi.TaskDetail{
-		Task:     palapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report"},
-		Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "已完成四个仓库"}},
+	api.task = heyaapi.TaskDetail{
+		Task:     heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30), Dir: "/tmp/report"},
+		Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "已完成四个仓库"}},
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
-	h.a.dispatch = func(fn func()) { go fn() } // the read waits on pal, the window does not
+	h.a.dispatch = func(fn func()) { go fn() } // the read waits on heya, the window does not
 	mustClick(t, tt, "整理本周提交")
 	h.waitUntil(t, "开始读任务", func(s appstate.Snapshot) bool { return s.TaskID == 7 })
 	tt.Frame()
@@ -44,13 +44,13 @@ func TestTaskReadingShowsSkeleton(t *testing.T) {
 }
 
 // TestReopenedTaskShowsTheKeptRecordQuietly: a task seen before shows its
-// last record at once while pal is read again, without 按建议做 on
-// it (it may be answered already, codex 评审); pal's record brings it back.
+// last record at once while heya is read again, without 按建议做 on
+// it (it may be answered already, codex 评审); heya's record brings it back.
 func TestReopenedTaskShowsTheKeptRecordQuietly(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{
+	api := &testAPI{tasks: []heyaapi.Task{
 		{ID: 7, Title: "整理本周提交", Status: "idle", CreatedAt: at(-30), Decide: true, Advice: true},
 		{ID: 8, Title: "看看日志", Status: "idle", CreatedAt: at(-20)}}}
-	api.task = palapi.TaskDetail{Task: api.tasks[0], Timeline: []palapi.TaskTimelineEntry{
+	api.task = heyaapi.TaskDetail{Task: api.tasks[0], Timeline: []heyaapi.TaskTimelineEntry{
 		{Kind: "report", At: at(-1), Text: "改好了。\n\n要你定：推不推？我建议推。"}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)

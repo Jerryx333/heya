@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //: a 号's last fault (GET /app/ais accounts[].fault) is said on its row, the way it is paid: a subscription's
@@ -18,8 +18,8 @@ func TestAIProviderLastFault(t *testing.T) {
 	api := providersFixture(t)
 	td := api.teamData()
 	td.mu.Lock()
-	fault := func(kind string) *palapi.AIAccountFault { return &palapi.AIAccountFault{Kind: kind, At: 1} }
-	td.ais.Accounts = []palapi.AIAccount{
+	fault := func(kind string) *heyaapi.AIAccountFault { return &heyaapi.AIAccountFault{Kind: kind, At: 1} }
+	td.ais.Accounts = []heyaapi.AIAccount{
 		{ID: "codex/sub", Label: "订阅甲", Billing: "subscription", Entries: []string{"codex/sub"}, Fault: fault("auth")},
 		{ID: "claude/default", Label: "订阅乙", Billing: "subscription", Entries: []string{"claude/default"}, Fault: fault("quota")},
 		{ID: "chatgpt/main", Label: "订阅丙", Billing: "subscription", Entries: []string{"chatgpt/main"}, Fault: fault("other")},
@@ -51,8 +51,8 @@ func TestAIProviderLastFault(t *testing.T) {
 	}
 }
 
-//: an older pal sends no fault: rows say nothing more.
-func TestAIProviderNoFaultFromOlderPal(t *testing.T) {
+//: an older heya sends no fault: rows say nothing more.
+func TestAIProviderNoFaultFromOlderHeya(t *testing.T) {
 	_, tt := readyProviders(t, providersFixture(t))
 	tt.Frame()
 	for _, text := range tt.Texts() {

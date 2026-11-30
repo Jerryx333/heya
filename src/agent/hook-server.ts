@@ -82,11 +82,11 @@ export type AgentHookServerDeps = {
   // A task opened in Heya asks in Heya while it is open there (appOnline), else as above.
   destination(logical: string): string;
   appOnline?(): boolean;
-  // `pal borrow` (a task run here for another computer) and `pal task move` (the main session): computers/.
+  // `heya borrow` (a task run here for another computer) and `heya task move` (the main session): computers/.
   computer?(op: 'borrow' | 'move', session: AgentSession, payload: Record<string, unknown>): Promise<HookResponse>;
   // A task run here for another computer: its task starts, words to other tasks and schedules are that computer's (computers/ledger.ts).
   ledger?(task: number, call: LedgerOp): Promise<LedgerAnswer>;
-  // The rules a task run here for another computer brought along: judged with this pal's own, either asking asks.
+  // The rules a task run here for another computer brought along: judged with this heya's own, either asking asks.
   policy?(logical: string): GuardRule[] | undefined;
   // Progress display: what the agent is doing now (best effort, never blocks a decision).
   progress?(logical: string, step: ProgressStep): void;
@@ -97,18 +97,18 @@ export type AgentHookServerDeps = {
   // How long a hook is held once the owner's new message interrupts its turn:
   // from the first Esc, or from the interrupt while no Esc got through (15 s).
   interruptHoldMs?: number;
-  // `pal task`: where tasks start by default, which agent kinds can run, and a wake-up for the router.
-  tasks?: { peerClose?: boolean; classifier?: import('../team/classify.ts').Classifier; defaultCwd: string; kinds: readonly string[]; palHome?: string; poke(): void; mainSeat?: string; machine?(name: string): { home: string } | undefined; inferCwd?: { home: string }; pin?: import('./tasks.ts').TaskStartDeps['pin']; peerNamed?: import('./tasks.ts').TaskStartDeps['peerNamed'] };
+  // `heya task`: where tasks start by default, which agent kinds can run, and a wake-up for the router.
+  tasks?: { peerClose?: boolean; classifier?: import('../team/classify.ts').Classifier; defaultCwd: string; kinds: readonly string[]; heyaHome?: string; poke(): void; mainSeat?: string; machine?(name: string): { home: string } | undefined; inferCwd?: { home: string }; pin?: import('./tasks.ts').TaskStartDeps['pin']; peerNamed?: import('./tasks.ts').TaskStartDeps['peerNamed'] };
   // Takes in the hook events spooled so far, as the router does, before a hand-over.
   ingest?(): void;
-  // `pal task reopen`: the router opens a closed task again.
+  // `heya task reopen`: the router opens a closed task again.
   reopen?(id: number): Promise<ReopenResult>;
 };
 const INTERRUPT_HOLD_MS = 15_000;
-// `pal task close` asks the owner first (owner decision 2026-10-22). These are
+// `heya task close` asks the owner first (owner decision 2026-10-22). These are
 // refused at once, without an approval: the owner is not bothered.
 export const TASK_CLOSE_FROM_TASK = '后台任务不能关任务，需要的话写进报告。';
-export const TASK_CLOSE_SHAPE = '关任务要单独写成一条命令：pal task close <编号> <一句理由>，不要和别的命令连在一起；这条没有执行。';
+export const TASK_CLOSE_SHAPE = '关任务要单独写成一条命令：heya task close <编号> <一句理由>，不要和别的命令连在一起；这条没有执行。';
 // An approved close leaves a one-time permit for the CLI's close that follows.
 const CLOSE_PERMIT_MS = 120_000;
 type Deny = { decision: 'deny'; reason: string };
@@ -209,7 +209,7 @@ export class AgentHookServer {
     catch { /* Progress display must not affect a hook decision. */ }
   }
 
-  // The token proves the caller is a hook of a pal session; the event's
+  // The token proves the caller is a hook of a heya session; the event's
   // session_id must belong to that same session once it is known.
   private tokenSession(request: HookRequest): AgentSession | undefined {
     if (!/^[a-f0-9]{64}$/.test(request.token)) return;
@@ -265,14 +265,14 @@ export class AgentHookServer {
     if (refused && !resumedApproval) return { ...deny(`${callName()}这一轮没在这个任务里发话，任务不能自己排定时事项；这条没有执行。`), result: refused };
     const args = typeof input.command === 'string' ? scheduleAddCommand(input.command) : undefined;
     const payload = args && scheduleArgs(args);
-    if (!payload) return { ...deny('排定时事项要单独写成一条命令：pal schedule add --title <标题> --at|--daily|--weekdays|--weekly <时间>|--after <任务编号> <要做的事>，不要和别的命令连在一起；这条没有执行。'), result: 'schedule-add-shape' };
+    if (!payload) return { ...deny('排定时事项要单独写成一条命令：heya schedule add --title <标题> --at|--daily|--weekdays|--weekly <时间>|--after <任务编号> <要做的事>，不要和别的命令连在一起；这条没有执行。'), result: 'schedule-add-shape' };
     const add = parseScheduleAdd(payload, this.deps.timezone ?? defaultTimezone(), this.deps.now(), openTaskOf(this.deps.store, this.hostedTask(session)));
     if ('error' in add) return { ...deny(`定时事项参数无效（${add.error}），这条没有执行。`), result: add.error };
     if (this.deps.store.activeAgentScheduleCount() >= SCHEDULE_LIMIT) return { ...deny(`定时事项已满 ${SCHEDULE_LIMIT} 条（too-many），这条没有执行。`), result: 'too-many' };
     return add;
   }
 
-  // `pal task …` from the main session's Bash. Errors are fixed codes.
+  // `heya task …` from the main session's Bash. Errors are fixed codes.
   private async task(session: AgentSession, payload: Record<string, unknown>): Promise<HookResponse> {
     const { store, now } = this.deps, tasks = this.deps.tasks;
     if (payload.action === 'pick' || payload.action === 'order' && (payload.registerRun === true || payload.result !== undefined)) return taskPickCommand(this.deps, session, payload);
@@ -330,7 +330,7 @@ export class AgentHookServer {
         (cause, head) => this.relay(session.logical, payload, cause, head));
     }
     const turn = store.inFlightAgentRequests('main');
-    // What pal sends a task shows where the owner asked for it.
+    // What heya sends a task shows where the owner asked for it.
     const cause = turn.findLast(request => requestProvenance(request)?.kind === 'owner')?.requestId;
     if (action === 'list') {
       const locks = lockedTaskIds(store.db); // A locked task shows by number and state only.
@@ -368,7 +368,7 @@ export class AgentHookServer {
     return { ok: false, error: 'invalid' };
   }
 
-  // `pal task reopen <id> [words]`: the main session's, as start and send; its words
+  // `heya task reopen <id> [words]`: the main session's, as start and send; its words
   // follow as a `task send` would.
   private async reopen(session: AgentSession, payload: Record<string, unknown>): Promise<HookResponse> {
     const { store } = this.deps, id = payload.id, text = payload.text;
@@ -392,7 +392,7 @@ export class AgentHookServer {
     return sent.ok ? answer : sent;
   }
 
-  // `pal task send`: words for task `payload.id`, as a request of its own, from
+  // `heya task send`: words for task `payload.id`, as a request of its own, from
   // the main session or  from a task in a turn on the owner's words there.
   private hostedTask(session: AgentSession): number | undefined {
     return isTaskLogical(session.logical) && this.deps.ledger && this.deps.store.hostedForOther(taskIdOf(session.logical)) ? taskIdOf(session.logical) : undefined;
@@ -430,7 +430,7 @@ export class AgentHookServer {
     if (!dirs.length) return;
     const task = dispatchDirectoryHolder(this.deps.store, dirs, own?.id, this.deps.tasks?.defaultCwd);
     if (task) return `任务 #${task.id}（${plainLine(task.title)}）正在 ${task.cwd} 里干活，同一个目录不要再派会改文件的单，两边会互相覆盖；`
-      + `要改这里就用 \`pal task send ${task.id} -\` 交给那个任务，或等它关了再派；只读的单加 --ro。这条没有执行。`;
+      + `要改这里就用 \`heya task send ${task.id} -\` 交给那个任务，或等它关了再派；只读的单加 --ro。这条没有执行。`;
     return;
   }
 
@@ -608,7 +608,7 @@ export class AgentHookServer {
     if (schedule && 'decision' in schedule) return schedule;
     const cause = schedule ? scheduleCause(store, session.logical) : undefined;
     if (!existing && schedule && cause!.ownerWords !== null && !auto && !personal && !lock && !highOrders.length) { this.permitSchedule(session, schedule, cause!); return allowDispatch(); }
-    // The owner clicked 「交给 pal」 under a task's report for this very command (handoff.ts):
+    // The owner clicked 「交给 heya」 under a task's report for this very command (handoff.ts):
     // that click is the approval, once, in the turn it started.
     const handed = !auto?.hard && !startAuto && !unregisteredAgyTool(tool) && session.logical === 'main' && typeof input.command === 'string'
       ? store.useHandoff(store.inFlightAgentRequests('main').map(request => request.requestId), input.command.trim(), now()) : undefined;
@@ -709,8 +709,8 @@ export class AgentHookServer {
     }
     const approval = existing ?? store.createApproval(callId, tool, input, to, guard.ttlMs, now(), () => {
       if (close) return closeMessage(close, minutes, why);
-      if (schedule) return scheduleMessage(schedule, cause!, this.deps.timezone ?? defaultTimezone(), now(), minutes, why, isTaskLogical(session.logical) ? `任务 #${taskIdOf(session.logical)}` : 'pal');
-      const who = isTaskLogical(session.logical) ? `任务 #${taskIdOf(session.logical)} ` : 'pal ';
+      if (schedule) return scheduleMessage(schedule, cause!, this.deps.timezone ?? defaultTimezone(), now(), minutes, why, isTaskLogical(session.logical) ? `任务 #${taskIdOf(session.logical)}` : 'heya');
+      const who = isTaskLogical(session.logical) ? `任务 #${taskIdOf(session.logical)} ` : 'heya ';
       const head = card.title ? `${who.trimEnd()}：${card.title}` : `${who}请求执行（${label}）：`;
       const footer = `${minutes === undefined ? '审批不过期。' : `${minutes} 分钟内有效，过期自动拒绝。`}点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。`;
       return `${head}\n${card.deletes ? card.deletes + '\n' : ''}为什么要批：${why}\n${card.body}\n${footer}`;

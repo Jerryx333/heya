@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// A read asked while the task ran that comes back after one asked once it went idle does not put Running back:
 /// the page would hide「按建议做」until the owner spoke.

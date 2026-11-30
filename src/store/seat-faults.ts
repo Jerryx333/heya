@@ -1,4 +1,4 @@
-// 供应商列表按号的「上次使用时发现」(需求屏 3、6; 老板经  定): the last fault pal met on a seat — a lost
+// 供应商列表按号的「上次使用时发现」(需求屏 3、6; 老板经  定): the last fault heya met on a seat — a lost
 // sign-in, a used-up quota, anything else (provider-fault.ts) — until the 号 answers a turn again or 24 hours pass.
 // Two metadata rows a seat: `seat-fault:<seat>` the last fault, `seat-answer:<seat>` when it last answered. Both are
 // put on the seat the turn really ran on: the one its session ran when the turn's requests went in (`turnSeat`, set

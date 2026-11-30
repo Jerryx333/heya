@@ -49,8 +49,8 @@ flowchart TD
    git clone https://github.com/Jerryx333/heya.git heya
    cd heya
    npm ci
-   mkdir -p -m 700 ~/.pal
-   cp -n deploy/config.app-only.example.json ~/.pal/config.json
+   mkdir -p -m 700 ~/.heya
+   cp -n deploy/config.app-only.example.json ~/.heya/config.json
    ```
 
 2. 配置并启动后台。示例默认使用 Claude Code。使用 Codex 时，把 `agent.kind` 改为 `"codex"`。如果 herdr-core 装在 `~/.local/bin/herdr-core` 以外的位置，设置 `agent.hcBin`。如果服务的 PATH 找不到助手命令，设置 `launchd.path`。只用 Heya App 和已登录的助手命令时，可参考内置初始化流程，把示例的 `model` 段替换为 `{"provider":"faux","responses":["请在 Heya App 中发起任务。"]}`。如需接入模型 API，见[部署指南](docs/deploy.md)。
@@ -58,12 +58,12 @@ flowchart TD
    在终端检查主机，安装并启动 LaunchAgent。首次安装时，第一次检查可能会提示服务尚未安装。
 
    ```sh
-   bin/pal doctor
-   bin/pal setup --start
-   bin/pal doctor
+   bin/heya doctor
+   bin/heya setup --start
+   bin/heya doctor
    ```
 
-3. 在同一台 Mac 上打开 Heya，连接本机后台并发起一个任务。Mac App 会自动发起配对。如果运行的是从源码构建的桌面版，启动时将 `PAL_MAC_REPO` 指向当前检出的仓库。手动配对时，运行 `bin/pal app pair --local`，把一次性配对串粘贴到 Mac App，再在终端确认指纹一致。直接运行不带参数的 `bin/pal app pair` 会显示手机登录提示。见[桌面连接说明](apps/mac/docs/spec/connection.md)。
+3. 在同一台 Mac 上打开 Heya，连接本机后台并发起一个任务。Mac App 会自动发起配对。如果运行的是从源码构建的桌面版，启动时将 `HEYA_MAC_REPO` 指向当前检出的仓库。手动配对时，运行 `bin/heya app pair --local`，把一次性配对串粘贴到 Mac App，再在终端确认指纹一致。直接运行不带参数的 `bin/heya app pair` 会显示手机登录提示。见[桌面连接说明](apps/mac/docs/spec/connection.md)。
 
 <details>
 <summary>Windows 安装</summary>

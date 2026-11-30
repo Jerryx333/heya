@@ -34,7 +34,7 @@ function readOutput(path: string): Buffer {
 }
 const digest = (body: Buffer) => createHash('sha256').update(body).digest('hex');
 const canonical = (path: string) => join(realpathSync(dirname(path)), basename(path));
-const exportPath = (cwd: string, orderId: number, runId: number) => join(cwd, `.pal-order-${orderId}-run-${runId}.md`);
+const exportPath = (cwd: string, orderId: number, runId: number) => join(cwd, `.heya-order-${orderId}-run-${runId}.md`);
 function excludeExports(cwd: string): void {
   const result = spawnSync('git', ['-C', cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', timeout: 5000 });
   if (result.status === 128) return; // A plain working directory has no Git exclude file.
@@ -43,9 +43,9 @@ function excludeExports(cwd: string): void {
   let before = '';
   try { before = readFileSync(path, 'utf8'); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error('order-attachment-exclude'); }
-  if (before.split(/\r?\n/).includes('.pal-order-*')) return;
+  if (before.split(/\r?\n/).includes('.heya-order-*')) return;
   mkdirSync(dirname(path), { recursive: true });
-  appendFileSync(path, `${before && !before.endsWith('\n') ? '\n' : ''}.pal-order-*\n`);
+  appendFileSync(path, `${before && !before.endsWith('\n') ? '\n' : ''}.heya-order-*\n`);
 }
 function exportBody(store: Store, taskId: number, path: string, body: Buffer, orderId: number, runId: number): string {
   const key = canonical(path), hash = digest(body), before = orderAttachmentDigest(store.db, taskId, key);
@@ -62,7 +62,7 @@ export function orderAttachment(store: Store, taskId: number, cwd: string, order
   return exportBody(store, taskId, exportPath(cwd, orderId, run.id), readOutput(join(run.run, 'output.md')), orderId, run.id);
 }
 export function copyOrderAttachment(store: Store, taskId: number, source: string, cwd: string): string | undefined {
-  if (!/^\.pal-order-\d+-run-\d+\.md$/.test(basename(source))) return;
+  if (!/^\.heya-order-\d+-run-\d+\.md$/.test(basename(source))) return;
   const key = canonical(source), record = orderAttachmentRecord(store.db, taskId, key);
   if (!record?.orderId || !record.runId || key !== exportPath(dirname(key), record.orderId, record.runId)
     || !taskOrders(store.db, taskId).some(order => order.id === record.orderId)

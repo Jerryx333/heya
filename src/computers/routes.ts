@@ -1,6 +1,6 @@
 // `/api/computer/*`: what another of the owner's computers may ask this one
 // (docs/design/computers.md). Not the Heya device API: every request carries a
-// `pal-computer-v1` signature by a host device of the account (peer.ts verifyPeer),
+// `heya-computer-v1` signature by a host device of the account (peer.ts verifyPeer),
 // and only the fixed messages below exist. Anything else is 404, never forwarded.
 import type { AppHandler, AppRequest } from '../channels/app/http.ts';
 import { NonceBook, verifyPeer, type PeerKey } from './peer.ts';

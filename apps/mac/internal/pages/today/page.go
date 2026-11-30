@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -121,7 +121,7 @@ func (a *Page) View(c *ui.Context, visible bool, pageSide float32) {
 	})
 }
 
-func todayStats(c *ui.Context, v palapi.TodayView) {
+func todayStats(c *ui.Context, v heyaapi.TodayView) {
 	p := kit.Colors(c.Theme().Dark)
 	r := v.Results
 	ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Stretch).Children(func() {
@@ -171,7 +171,7 @@ func todayStats(c *ui.Context, v palapi.TodayView) {
 	})
 }
 
-func todayExtra(r palapi.TodayResults) string {
+func todayExtra(r heyaapi.TodayResults) string {
 	var items []string
 	if r.Unknown > 0 {
 		items = append(items, locales.TodayUnknown(r.Unknown))
@@ -185,7 +185,7 @@ func todayExtra(r palapi.TodayResults) string {
 	return locales.TodayExtra(strings.Join(items, locales.CommonListSeparator()))
 }
 
-func todayRanking(c *ui.Context, v palapi.TodayView) {
+func todayRanking(c *ui.Context, v heyaapi.TodayView) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Text(c, locales.TodayRank()).FontSize(kit.FontSection).Bold().TextColor(p.Ink).Margin(0, 0, 12, 0)
 	ui.Text(c, locales.TodayHeyaTasks(len(v.Heya.Tasks)+v.Heya.OtherTasks)).FontSize(kit.FontBody).TextColor(p.Ink)
@@ -223,7 +223,7 @@ func todayRanking(c *ui.Context, v palapi.TodayView) {
 }
 
 // 没有采样时刻时不编造 HH:MM；正常电脑和仅本地读源缺失都不显示断连提示。
-func MachineNote(machine palapi.TodayMachine, location *time.Location) string {
+func MachineNote(machine heyaapi.TodayMachine, location *time.Location) string {
 	if machine.OK || machine.Why == "" {
 		return ""
 	}

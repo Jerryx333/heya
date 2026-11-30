@@ -1,7 +1,7 @@
 import { redact } from '../security/redact.ts';
 import type { Store } from './index.ts';
 
-// Work review days (review_days) and the owner's open items (open_items, `pal todo`), as Store's methods of the same names.
+// Work review days (review_days) and the owner's open items (open_items, `heya todo`), as Store's methods of the same names.
 export type ReviewDay = { source: string; date: string; sessions: number; turns: number; digestBytes: number; archiveBytes: number;
   collectedAt: number; reviewedAt: number | null };
 export type NewReviewDay = Omit<ReviewDay, 'collectedAt' | 'reviewedAt'>;

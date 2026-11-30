@@ -3,20 +3,20 @@ import assert from 'node:assert/strict';
 import { chmodSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readConfig, palHome, validateSchedules } from '../src/config/index.ts';
+import { readConfig, heyaHome, validateSchedules } from '../src/config/index.ts';
 import { lang, say, setLang } from '../src/l10n/index.ts';
 import { starterConfig } from '../src/setup/init.ts';
 import { initializeAgentChoices } from '../src/agents/initialize.ts';
 
 const SECRET = 'fake-config-secret-89ac';
-test('config: defaults, PAL_HOME and sanitized validation errors', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-config-'));
-  const previous = process.env.PAL_HOME;
+test('config: defaults, HEYA_HOME and sanitized validation errors', () => {
+  const home = mkdtempSync(join(tmpdir(), 'heya-config-'));
+  const previous = process.env.HEYA_HOME;
   const valid = () => ({ model: { provider: 'faux', responses: ['hello'] }, discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') } });
   const write = (value: unknown) => writeFileSync(join(home, 'config.json'), JSON.stringify(value));
   try {
-    process.env.PAL_HOME = home;
-    assert.equal(palHome(), home);
+    process.env.HEYA_HOME = home;
+    assert.equal(heyaHome(), home);
     write(valid());
     const config = readConfig(home);
     assert.equal(config.model.provider, 'faux');
@@ -60,7 +60,7 @@ test('config: defaults, PAL_HOME and sanitized validation errors', () => {
       ['discord', { ...valid().discord, ownerUserId: '' }, 'discord.ownerUserId'],
       // `app` is the App outlet; as the owner ID, owner DM replies would wait for the App channel.
       ['discord', { ...valid().discord, ownerUserId: 'app' }, 'discord.ownerUserId must not be app (reserved for the App outlet)'],
-      ['discord', { transport: 'discord', tokenEnv: 'PAL_TEST_TOKEN', ownerUserId: 'app' }, 'discord.ownerUserId must not be app (reserved for the App outlet)'],
+      ['discord', { transport: 'discord', tokenEnv: 'HEYA_TEST_TOKEN', ownerUserId: 'app' }, 'discord.ownerUserId must not be app (reserved for the App outlet)'],
       ['discord', { ...valid().discord, inbox: SECRET }, 'discord.inbox'],
       ['discord', { ...valid().discord, outbox: SECRET }, 'discord.outbox'],
       ['discord', { ...valid().discord, failSends: 0.5 }, 'discord.failSends'],
@@ -84,13 +84,13 @@ test('config: defaults, PAL_HOME and sanitized validation errors', () => {
       });
     }
   } finally {
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   }
 });
 
 test('config: the optional app section is checked without echoing values', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-config-app-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-config-app-'));
   const host = 'https://fake-private-host-SECRET.example';
   const base = (): Record<string, unknown> => ({ model: { provider: 'faux', responses: ['hello'] }, agent: { kind: 'claude', runtime: 'hc' },
     discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') } });
@@ -99,16 +99,16 @@ test('config: the optional app section is checked without echoing values', () =>
     write(base());
     assert.equal(readConfig(home).app, undefined);
     for (const app of [{ port: 1024 }, { port: 65535 }, { port: 8790, publicUrl: host }, { port: 8790, publicUrl: 'http://127.0.0.1:8790' },
-      { port: 8790, publicUrl: `${host}/pal` }]) {
+      { port: 8790, publicUrl: `${host}/heya` }]) {
       write({ ...base(), app });
       assert.deepEqual(readConfig(home).app, app);
     }
-    write({ ...base(), discord: { transport: 'discord', ownerUserId: '111', tokenEnv: 'PAL_DISCORD_TOKEN' }, app: { port: 8790 } });
+    write({ ...base(), discord: { transport: 'discord', ownerUserId: '111', tokenEnv: 'HEYA_DISCORD_TOKEN' }, app: { port: 8790 } });
     assert.deepEqual(readConfig(home).app, { port: 8790 });
     const cases: [unknown, string][] = [
       [host, 'app must be an object'], [[8790], 'app must be an object'], [null, 'app must be an object'],
       ...[undefined, 1023, 65536, 99999, 8790.5, '8790', host].map(port => [{ port }, 'app.port'] as [unknown, string]),
-      ...[`${host}/`, `${host}/pal/`, `${host}?SECRET=1`, `${host}/?x`, `${host}#SECRET`, `${host} `, ` ${host}`, `${host}\n`,
+      ...[`${host}/`, `${host}/heya/`, `${host}?SECRET=1`, `${host}/?x`, `${host}#SECRET`, `${host} `, ` ${host}`, `${host}\n`,
         'ftp://fake-private-host-SECRET.example', 'HTTPS://fake-private-host-SECRET.example', 'https:/fake-private-host-SECRET.example',
         'https://', 'https://user:SECRET@fake-private-host.example', 'fake-private-host-SECRET.example', 8790, '']
         .map(publicUrl => [{ port: 8790, publicUrl }, 'app.publicUrl'] as [unknown, string]),
@@ -131,8 +131,8 @@ test('config: the optional app section is checked without echoing values', () =>
 });
 
 test('config: review validates sources, paths and limits with sanitized errors and defaults', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-config-review-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-config-review-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const base = { model: { provider: 'faux', responses: [] }, discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'in'), outbox: join(home, 'out') } };
   const local = { name: 'mac-a', kind: 'local' }, ssh = { name: 'remote', kind: 'ssh', host: 'remote-host' };
   const chat = { name: 'chat', kind: 'chatgpt' };
@@ -142,9 +142,9 @@ test('config: review validates sources, paths and limits with sanitized errors a
   };
   try {
     assert.equal(read(), undefined);
-    assert.deepEqual(read({ sources: [local, ssh, chat], mirror: { host: 'mirror-host', path: '.pal-review-mirror' }, unknown: 'ignored' }),
+    assert.deepEqual(read({ sources: [local, ssh, chat], mirror: { host: 'mirror-host', path: '.heya-review-mirror' }, unknown: 'ignored' }),
       { at: '04:30', sources: [local, ssh, { ...chat, chromeUseBin: '/usr/local/bin/chrome-use' }],
-        mirror: { host: 'mirror-host', path: '.pal-review-mirror' }, staleDays: 7, backfillDays: 30 });
+        mirror: { host: 'mirror-host', path: '.heya-review-mirror' }, staleDays: 7, backfillDays: 30 });
     for (const transport of ['file', 'discord']) {
       writeFileSync(join(home, 'config.json'), JSON.stringify({ ...base,
         ...(transport === 'discord' ? { discord: { transport, ownerUserId: '111', tokenEnv: 'TEST_TOKEN' } } : {}),
@@ -179,13 +179,13 @@ test('config: review validates sources, paths and limits with sanitized errors a
       return true;
     });
   } finally {
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   }
 });
 
 test('config: app.access requires two absolute command arrays without echoing values', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-access-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-access-config-'));
   const good = ['/usr/bin/security', 'find-generic-password', '-w', '-s', SECRET];
   const write = (access: unknown) => writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: ['ok'] }, agent: { kind: 'claude', runtime: 'hc' },
@@ -220,14 +220,14 @@ test('schedule quiet is optional and strictly boolean', () => {
     { message: 'Invalid config: schedules.quiet must be a boolean' });
 });
 
-// example-mac-b's own pal beside its cold standby keeps a herdr-core session of its own.
+// example-mac-b's own heya beside its cold standby keeps a herdr-core session of its own.
 test('a starter config may name its own herdr-core session', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-config-hc-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-config-hc-'));
   try {
     const config = starterConfig({ agent: 'claude', home: dir, port: 8794 }) as { agent: Record<string, unknown> };
-    // As pal init does: a starter config names catalog choices kept in pal.db.
+    // As heya init does: a starter config names catalog choices kept in heya.db.
     initializeAgentChoices(dir, config);
-    for (const [session, ok] of [['palp', true], ['pal', true], ['Bad', false]] as const) {
+    for (const [session, ok] of [['heyap', true], ['heya', true], ['Bad', false]] as const) {
       writeFileSync(join(dir, 'config.json'), JSON.stringify({ ...config, agent: { ...config.agent, herdrSession: session } }));
       if (ok) assert.equal(readConfig(dir).agent?.herdrSession, session);
       else assert.throws(() => readConfig(dir), /herdrSession/);
@@ -236,7 +236,7 @@ test('a starter config may name its own herdr-core session', () => {
 });
 
 test('共享守卫文件合并后生成 guard.json，并统一校验重复规则和错误', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-shared-rules-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-shared-rules-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const rulesFile = join(home, 'shared.json');
   const shared = { id: 'shared-send', label: '发送', tool: '^Bash$', command: '^example-send ' };

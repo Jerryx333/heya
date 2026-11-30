@@ -1,7 +1,7 @@
 package english
 
 import (
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 	"strconv"
 )
 

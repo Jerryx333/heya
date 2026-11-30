@@ -3,15 +3,15 @@ import { cleanAcceptance, planAcceptance, type PlanAcceptance, type PlanSession 
 import { redact } from '../security/redact.ts';
 
 // A task's plan (, 计划清单): the acceptance steps the task
-// reports when it starts (`pal task plan <步骤>…`), and which of them are done
-// (`pal task plan --done <n>…`). Heya shows 2/5 on the task's row and the list
+// reports when it starts (`heya task plan <步骤>…`), and which of them are done
+// (`heya task plan --done <n>…`). Heya shows 2/5 on the task's row and the list
 // on the task page; a task that reported none shows nothing. Its own table, made
 // on first use, as app_task_pins.
 //
 //: a plan reported anew keeps the one before
 // it as an earlier round (`earlier`, oldest first, at most PLAN_MAX_ROUNDS), so a
 // long task no longer looks as if it went back from 5/5 to 0/4; and a step the
-// owner called off is `dropped` (`pal task plan --drop`), neither done nor left.
+// owner called off is `dropped` (`heya task plan --drop`), neither done nor left.
 export type PlanStep = { text: string; done: boolean; dropped?: true; acceptance?: PlanAcceptance };
 export type PlanRound = { steps: PlanStep[]; at: number };
 export const PLAN_MAX_STEPS = 12;
@@ -140,8 +140,8 @@ export function claudeTaskPlanLeft(db: DatabaseSync, session: { logical: string;
   return task && session.kind === 'claude' ? planLeft(db, Number(task[1])) : [];
 }
 
-// `pal task plan <步骤>…` | `pal task plan --done <n>[,<n>…]` | `pal task plan --undo <n>…` |
-// `pal task plan --drop [<n>…]` (no numbers: every step not done): the payload, or undefined.
+// `heya task plan <步骤>…` | `heya task plan --done <n>[,<n>…]` | `heya task plan --undo <n>…` |
+// `heya task plan --drop [<n>…]` (no numbers: every step not done): the payload, or undefined.
 export function planArgs(args: readonly string[]): Record<string, unknown> | undefined {
   if (args[0] === '--drop') {
     const numbers = args.slice(1).flatMap(arg => arg.split(/[,，\s]+/)).filter(Boolean);
@@ -161,7 +161,7 @@ export function planArgs(args: readonly string[]): Record<string, unknown> | und
   return { action: 'plan', set: [...args] };
 }
 
-// `pal task plan` from task #id (hook-server.ts): reports the plan anew or marks steps; what the command is told.
+// `heya task plan` from task #id (hook-server.ts): reports the plan anew or marks steps; what the command is told.
 export function reportPlan(db: DatabaseSync, id: number, payload: Record<string, unknown>, now = Date.now(), session?: PlanSession):
   { ok: true; id: number; done: number; total: number; dropped?: number } | { ok: false; error: string; note?: string } {
   let acceptance: PlanAcceptance | undefined;

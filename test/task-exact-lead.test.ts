@@ -25,12 +25,12 @@ const agents = {
 const opus: Selection = { model: { ns: 'anthropic', id: 'claude-opus-5-5' }, effort: 'medium' };
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-exact-lead-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-exact-lead-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [], tokensPerSecond: 0 },
     discord: { transport: 'file', ownerUserId: 'owner', inbox: join(home, 'in'), outbox: join(home, 'out'), failSends: 0 },
     outbox: { retryBaseMs: 1000 }, agents }));
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   const seats = activeSeats(store, agents);
   const main = Object.keys(seats).find(name => name.startsWith('codex/') && name.endsWith('@medium'))!;
@@ -41,7 +41,7 @@ function fixture(t: TestContext) {
   // The owner paused Codex (out of quota): its seats are off.
   const paused = new Set(Object.keys(seats).filter(name => name.startsWith('codex/')));
   // As POST /api/tasks hands an exact task over (task-routes.ts): no main seat, the exact placement.
-  const deps = (computer: string): TaskStartDeps => ({ store, defaultCwd: home, kinds: ['codex', 'claude'], palHome: home,
+  const deps = (computer: string): TaskStartDeps => ({ store, defaultCwd: home, kinds: ['codex', 'claude'], heyaHome: home,
     destination: () => 'app', now: () => 1_000_000, poke() {}, seats, via: 'app', byOwner: true, untitled: true,
     disabledSeats: () => paused, exact: { selection: opus, computer, meteredOk: false, name: computer }, mainSeat: undefined });
   return { store, seats, main, opusSeat, deps };
@@ -77,7 +77,7 @@ test('交给另一台跑的指定模型任务记成那台跑它用的运行时�
   assert.equal(offers.find(o => o.selection.model.id === 'gpt-6-astra')?.kind, 'codex');
   const facts = { catalog: agents, bindings: [], peers: [{ id: 'P', name: 'P', offers }] };
   assert.equal(exactKind(opus, 'P', facts as never), 'claude');
-  // An older pal says no runtime: this Mac's own runner for the same model, as #1067 does for Auto.
+  // An older heya says no runtime: this Mac's own runner for the same model, as #1067 does for Auto.
   const old = offers.map(({ kind: _kind, ...o }) => o);
   const here = localBindings(agents, { available: () => true });
   assert.equal(exactKind(opus, 'P', { catalog: agents, bindings: here, peers: [{ id: 'P', name: 'P', offers: old }] } as never), 'claude');

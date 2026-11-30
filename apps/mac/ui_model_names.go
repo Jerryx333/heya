@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // Model and seat names as rows and chips show them. Moved out of
@@ -51,7 +51,7 @@ func modelName(model *string, seat string) string {
 // claudeModel is a Claude model ID or the alias for the latest of a family.
 var claudeModel = regexp.MustCompile(`^(?:claude-)?(opus|sonnet|haiku|fable)(?:-(\d+)(?:-(\d{1,2}))?)?(?:-\d{8})?$`)
 
-func seatLabel(seat palapi.Seat) string {
+func seatLabel(seat heyaapi.Seat) string {
 	if strings.TrimSpace(seat.Label) != "" {
 		return accountName(seat.Label) // the default account names in the language shown
 	}
@@ -62,7 +62,7 @@ func seatLabel(seat palapi.Seat) string {
 // for a model with no tidy name: "Claude Code · 家里那台的本地模型 · Qwen3.6
 // Heretic" is "Qwen3.6 Heretic · 家里那台的本地模型" (: the tool's name
 // in front read as Claude, and a cut-off row lost the model).
-func seatModelLabel(seat palapi.Seat) string {
+func seatModelLabel(seat heyaapi.Seat) string {
 	parts := strings.Split(seatLabel(seat), " · ")
 	if len(parts) < 3 {
 		return seatLabel(seat)
@@ -73,7 +73,7 @@ func seatModelLabel(seat palapi.Seat) string {
 
 // seatShortEffort is a seat's short name and its tier, as "Opus · low", for
 // the Dispatch chip and menu, where two seats on one model share a name.
-func seatShortEffort(seat palapi.Seat) string {
+func seatShortEffort(seat heyaapi.Seat) string {
 	name := seatShort(seat)
 	if seat.Effort != nil && *seat.Effort != "" {
 		name += " · " + effortLabel(*seat.Effort)

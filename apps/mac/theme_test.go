@@ -3,14 +3,14 @@ package main
 import (
 	"math"
 	"os"
-	"pal/apps/mac/internal/pages/appearance"
+	"heya/apps/mac/internal/pages/appearance"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/report"
+	"heya/apps/mac/internal/report"
 
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -221,8 +221,8 @@ func TestAppearanceIsPickedAndKept(t *testing.T) {
 	}
 }
 
-// TestLocalSettingsFromACommand: `pal app theme slate --mode dark` and
-// `pal app crash-reports off` write the files; the running Heya sees
+// TestLocalSettingsFromACommand: `heya app theme slate --mode dark` and
+// `heya app crash-reports off` write the files; the running Heya sees
 // the change and takes it without a click, and its own save is no change.
 func TestLocalSettingsFromACommand(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
@@ -240,7 +240,7 @@ func TestLocalSettingsFromACommand(t *testing.T) {
 	}
 	var shown []string
 	h.a.languageFile, h.a.setLocale = filepath.Join(dir, "language"), func(tag string) { shown = append(shown, tag) }
-	if err := os.WriteFile(h.a.languageFile, []byte("en\n"), 0o600); err != nil { // pal app language en
+	if err := os.WriteFile(h.a.languageFile, []byte("en\n"), 0o600); err != nil { // heya app language en
 		t.Fatal(err)
 	}
 	h.a.reloadLocalSettings()

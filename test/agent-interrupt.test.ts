@@ -26,14 +26,14 @@ import { submitted, withoutMarker } from './delivery-fixtures.ts';
 // (docs/design.md「防误操作」), end to end: a real store, the real hook CLI over
 // the real hook socket, the router with a fake herdr, Discord over a fake client.
 
-const cli = fileURLToPath(new URL('../bin/pal-hook', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/heya-hook', import.meta.url));
 const OWNER = '111', HOME = '222';
 const DM = OWNER, HOME_OUTLET = `channel:${HOME}`;
-const config: DiscordConfig = { transport: 'discord', ownerUserId: OWNER, tokenEnv: 'PAL_UNIT_DISCORD_TOKEN', allowedChannelIds: [HOME], homeChannelId: HOME };
+const config: DiscordConfig = { transport: 'discord', ownerUserId: OWNER, tokenEnv: 'HEYA_UNIT_DISCORD_TOKEN', allowedChannelIds: [HOME], homeChannelId: HOME };
 // Message bodies, errors and hook tokens never reach a log.
 const SECRET = 'fake-interrupt-SECRET-words';
 const VOIDED = '没回答，这条命令没有执行';
-const ENDED = '这轮已经结束，现在回答会作为新消息发给 pal';
+const ENDED = '这轮已经结束，现在回答会作为新消息发给 heya';
 const STUCK = '上一轮按了 Esc 还没停下，你的新消息先排着，等它停下再处理；要马上结束这一轮，发 /stop。';
 const ASK = [{ question: '用哪个方案？', header: '方案', options: [{ label: 'A' }, { label: 'B' }], multiSelect: false }];
 // What the hook CLI prints.
@@ -74,7 +74,7 @@ async function until<T>(read: () => T | undefined, what: string): Promise<T> {
 }
 
 type Payload = { content: string; components: ApprovalButtons };
-// Discord as pal's client sees it: every send gets a message ID; edits are recorded.
+// Discord as heya's client sees it: every send gets a message ID; edits are recorded.
 class FakeClient implements DiscordClient {
   userId = 'bot';
   sends: { to: string; content: string }[] = [];
@@ -93,18 +93,18 @@ class FakeClient implements DiscordClient {
 
 function fixture(t: TestContext, options: { sendKeys?: false } = {}) {
   // Unix socket paths stay short on macOS, whatever its TMPDIR.
-  const root = mkdtempSync(join(tmpdir(), 'pal-int-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-int-'));
   const home = join(root, 'home');
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(root, 'pal.db'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(root, 'heya.db'));
   store.setEventOutlets({ ownerUserId: OWNER, homeChannelId: HOME });
   const client = new FakeClient();
   const channel = new DiscordChannel(config, client, () => {}, store);
-  // pal's clock (router, hook server, progress): it moves only when a test moves it.
+  // heya's clock (router, hook server, progress): it moves only when a test moves it.
   let clock = Math.floor(Date.now() / 1000) * 1000;
   const token = generateAgentToken();
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-i', cwd: home, tokenHash: hashAgentToken(token) }, clock);
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-i', cwd: home, tokenHash: hashAgentToken(token) }, clock);
   store.updateAgentSessionIds(session.id, { sessionId: 'sess-1', paneId: 'pane-1' });
   store.setAgentSessionStatus(session.id, 'active', clock);
   const guard = buildGuard({}, [], 600_000);
@@ -150,14 +150,14 @@ function fixture(t: TestContext, options: { sendKeys?: false } = {}) {
       }
     } finally {
       store.close();
-      if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+      if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
       rmSync(root, { recursive: true, force: true });
     }
   });
-  // A hook as Claude runs it: bin/pal-hook, its JSON on stdin.
+  // A hook as Claude runs it: bin/heya-hook, its JSON on stdin.
   function hook(event: 'PreToolUse' | 'PermissionRequest', input: Record<string, unknown>, as = { token, sessionId: 'sess-1' }) {
     const child = spawn(cli, [event], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root,
-      PAL_HOME: home, PAL_AGENT_TOKEN: as.token, TMPDIR: '/tmp/' } });
+      HEYA_HOME: home, HEYA_AGENT_TOKEN: as.token, TMPDIR: '/tmp/' } });
     children.add(child);
     let stdout = '', stderr = '', closed = false;
     child.stdout.on('data', chunk => { stdout += chunk; });
@@ -233,7 +233,7 @@ function fixture(t: TestContext, options: { sendKeys?: false } = {}) {
     },
     active: () => active,
     get router() { return router; },
-    // pal restarts: a new router over the same store.
+    // heya restarts: a new router over the same store.
     restart: () => { router = new AgentRouter(deps); },
     now: () => clock, advance: (ms: number) => { clock += ms; }, set: (ms: number) => { clock = ms; },
     tick: async () => { clock += 1_000; await progress.tick(); },
@@ -245,7 +245,7 @@ function fixture(t: TestContext, options: { sendKeys?: false } = {}) {
       { platformId: string; content: string },
     watermark: () => store.eventBounds().watermark,
     events: (after: number) => store.eventsAfter(after, 100).map(item => ({ kind: item.kind, outlet: item.outlet, requestId: item.requestId, text: item.text, data: item.data })),
-    // What pal said besides its approval and question messages: replies and notices.
+    // What heya said besides its approval and question messages: replies and notices.
     replies: () => store.db.prepare("SELECT toUser, content FROM outbox WHERE approvalId IS NULL AND sourceReplyId NOT LIKE 'question:%' ORDER BY id").all()
       .map(row => [String(row.toUser), String(row.content)]),
     // The results logged for an event (a hook op is `hook:<op>`), in order.
@@ -307,7 +307,7 @@ test('interrupt: a new message while an approval waits voids it; its hook is hel
   // Esc ends the turn, and the hook with it (Claude Code ends a running hook on Esc; to be checked in a real session).
   f.onKeys(async () => { call.child.kill('SIGTERM'); await call.done; });
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-main-i:esc']);
+  assert.deepEqual(f.keys, ['heya-main-i:esc']);
   assert.deepEqual(await call.done, { signal: 'SIGTERM', output: undefined });
   await until(() => f.results('hook:pretool').includes('disconnected') || undefined, 'the hook disconnecting');
   const interrupt = f.store.agentInterrupt(batchId)!;
@@ -351,14 +351,14 @@ test('interrupt: when Esc does not end the hook, the hold runs out 15 s after th
   assert.equal(f.store.list().length, 1, 'only the first approval\'s message');
   await f.router.pump();
   const keysAt = f.now();
-  assert.deepEqual(f.keys, ['pal-main-i:esc']);
+  assert.deepEqual(f.keys, ['heya-main-i:esc']);
   // Nothing confirmed the end 5 s on: one more Esc, never two in a row.
   f.set(keysAt + 4_000);
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-main-i:esc']);
+  assert.deepEqual(f.keys, ['heya-main-i:esc']);
   f.set(keysAt + 5_000);
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-main-i:esc', 'pal-main-i:esc']);
+  assert.deepEqual(f.keys, ['heya-main-i:esc', 'heya-main-i:esc']);
   assert.equal(f.store.agentInterrupt(f.store.agentRequest('discord:m1')!.batchId!)!.keysAt, keysAt, 'the hold counts from the first Esc');
   f.set(keysAt + 14_999);
   await sleep(150);
@@ -387,7 +387,7 @@ for (const kind of ['ask', 'plan'] as const) {
     const id = await until(() => f.pending('agent_questions'), 'the question');
     await f.flush();
     const asked = f.message(`question:${id}:0`);
-    // Words typed in the App are never an answer: while pal waits, they interrupt.
+    // Words typed in the App are never an answer: while heya waits, they interrupt.
     const watermark = f.watermark();
     await f.accept(app('a1', `换个话题，${SECRET}`));
     assert.equal(f.store.agentQuestion(id)!.status, 'ended');
@@ -400,14 +400,14 @@ for (const kind of ['ask', 'plan'] as const) {
     // Too late: a press shows what became of it and changes nothing; neither typing nor quoting answers it.
     const after = f.watermark();
     for (const choice of kind === 'ask' ? ['0', '1'] : ['approve', 'revise'])
-      assert.deepEqual(await f.press(`pal:act:q:${id}:0:${choice}`), { content: `${asked.content}\n\n${ENDED}`, components: [] });
+      assert.deepEqual(await f.press(`heya:act:q:${id}:0:${choice}`), { content: `${asked.content}\n\n${ENDED}`, components: [] });
     assert.equal(f.store.answerQuestionByText(DM, OWNER, OWNER, '批准'), false);
     assert.equal(f.store.answerQuestionByReply(asked.platformId, DM, OWNER, OWNER, 'A'), false);
     assert.deepEqual(f.events(after), []);
     assert.equal(f.store.agentQuestion(id)!.status, 'ended');
     // Esc does not end this hook; the turn ending, well before the hold runs out, lets it go.
     await f.router.pump();
-    assert.deepEqual(f.keys, ['pal-main-i:esc']);
+    assert.deepEqual(f.keys, ['heya-main-i:esc']);
     await sleep(150);
     assert.equal(call.closed(), false);
     f.transcript(escaped('p1', f.now()));
@@ -445,7 +445,7 @@ test('interrupt: typed words answer the only question in its own outlet without 
   assert.equal(f.store.agentQuestion(id2)!.status, 'ended');
   assert.equal(f.store.agentInterrupt(batchId)!.requestId, 'discord:d1');
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-main-i:esc']);
+  assert.deepEqual(f.keys, ['heya-main-i:esc']);
   f.transcript(escaped('p1', f.now()));
   f.advance(1_000);
   await f.router.pump();
@@ -482,7 +482,7 @@ test('interrupt: of an answer and an interrupting message, the one committed fir
   assert.deepEqual(await within(second.done, 'the second approved hook'), { signal: null, output: allowed });
   assert.equal(f.store.approval(a2)!.status, 'used');
   // The question's button, pressed after the message committed, changes nothing.
-  assert.deepEqual(await f.press(`pal:act:q:${q}:0:0`), { content: `${asked.content}\n\n${ENDED}`, components: [] });
+  assert.deepEqual(await f.press(`heya:act:q:${q}:0:0`), { content: `${asked.content}\n\n${ENDED}`, components: [] });
   assert.equal(f.store.agentQuestion(q)!.status, 'ended');
   // Once the turn has ended, the queued messages go in, in their order, one outlet per turn.
   await f.router.pump();
@@ -539,7 +539,7 @@ test('interrupt: a task\'s approval is answered only on its own card; a message 
   await f.listen();
   // A task session waits on a guarded call (with no task row the router leaves the session alone).
   const taskToken = generateAgentToken();
-  const task = f.store.createAgentSession({ logical: 'task:1', kind: 'claude', agentName: 'pal-task-1', cwd: f.home, tokenHash: hashAgentToken(taskToken) }, f.now());
+  const task = f.store.createAgentSession({ logical: 'task:1', kind: 'claude', agentName: 'heya-task-1', cwd: f.home, tokenHash: hashAgentToken(taskToken) }, f.now());
   f.store.updateAgentSessionIds(task.id, { sessionId: 'task-sess' });
   f.store.setAgentSessionStatus(task.id, 'active', f.now());
   const batchId = await f.begin(dm('m1', '看看任务进度'), 'p1');
@@ -556,7 +556,7 @@ test('interrupt: a task\'s approval is answered only on its own card; a message 
   await f.accept(dm('m3', '先停'));
   assert.deepEqual([f.store.approval(mainApproval)!.status, f.store.approval(taskApproval)!.status], ['expired', 'pending']);
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-main-i:esc']);
+  assert.deepEqual(f.keys, ['heya-main-i:esc']);
   await sleep(150);
   assert.equal(taskCall.closed(), false, 'the task\'s hook still waits for its card');
   assert.ok(f.store.decideApproval(taskApproval, 'approve', OWNER, OWNER, f.now(), undefined, 'app'));
@@ -568,13 +568,13 @@ test('interrupt: a task\'s approval is answered only on its own card; a message 
   assert.deepEqual(await within(mainCall.done, 'the main hook'), { signal: null, output: denied(INTERRUPTED) });
 });
 
-test('interrupt: the owner writing to a task whose turn waits on its card voids the card, Esc goes to the task, and the words go in once the turn ends ; pal\'s follow-up only queues', async t => {
+test('interrupt: the owner writing to a task whose turn waits on its card voids the card, Esc goes to the task, and the words go in once the turn ends ; heya\'s follow-up only queues', async t => {
   const f = fixture(t);
   await f.listen();
   const task = f.store.createAgentTask({ title: '任务', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: OWNER }, () => '推一下', f.now());
   const logical = `task:${task.id}`;
   const taskToken = generateAgentToken();
-  const session = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-task-i', cwd: f.home, tokenHash: hashAgentToken(taskToken) }, f.now());
+  const session = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-task-i', cwd: f.home, tokenHash: hashAgentToken(taskToken) }, f.now());
   f.store.updateAgentSessionIds(session.id, { sessionId: 'task-sess', paneId: 'pane-t' });
   f.store.setAgentSessionStatus(session.id, 'active', f.now());
   const as = { token: taskToken, sessionId: 'task-sess' };
@@ -588,7 +588,7 @@ test('interrupt: the owner writing to a task whose turn waits on its card voids 
   const batchId = batch[0].batchId!;
   const call = f.hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'toolu_t', tool_input: { command: 'git push -f origin main' } }, as);
   const id = await until(() => f.pending('approvals'), 'the task approval');
-  // pal's own follow-up does not touch the card.
+  // heya's own follow-up does not touch the card.
   assert.ok(f.store.sendAgentTask(task.id, '主会话补充', f.now()));
   assert.equal(f.store.approval(id)!.status, 'pending');
   assert.equal(f.store.agentInterrupt(batchId), undefined);
@@ -599,7 +599,7 @@ test('interrupt: the owner writing to a task whose turn waits on its card voids 
   assert.equal(f.store.agentInterrupt(batchId)!.requestId, 'app:t2');
   f.onKeys(async () => { call.child.kill('SIGTERM'); await call.done; });
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-task-i:esc']);
+  assert.deepEqual(f.keys, ['heya-task-i:esc']);
   await call.done;
   f.transcript(escaped('t1', f.now()));
   f.advance(1_000);
@@ -627,7 +627,7 @@ test('interrupt: a failed Esc is tried again; a turn not seen to end gets one no
   assert.deepEqual(f.keys, [], 'tried again only 2 s later');
   f.advance(1_000);
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-main-i:esc']);
+  assert.deepEqual(f.keys, ['heya-main-i:esc']);
   const keysAt = f.now();
   assert.equal(f.store.agentInterrupt(batchId)!.keysAt, keysAt);
   assert.deepEqual(f.results('interrupt'), ['keys-failed', 'keys']);
@@ -646,8 +646,8 @@ test('interrupt: a failed Esc is tried again; a turn not seen to end gets one no
   await f.router.pump();
   assert.deepEqual(f.replies(), [[DM, STUCK]], 'said once');
   assert.equal(f.prompts.length, 1);
-  assert.deepEqual(f.keys, ['pal-main-i:esc', 'pal-main-i:esc'], 'one more Esc 5 s after the first, and no more');
-  // Long past the hold no hook waits on pal, so herdr's idle is trusted, checked every 5 s.
+  assert.deepEqual(f.keys, ['heya-main-i:esc', 'heya-main-i:esc'], 'one more Esc 5 s after the first, and no more');
+  // Long past the hold no hook waits on heya, so herdr's idle is trusted, checked every 5 s.
   f.setAgent({ pane_id: 'pane-1', agent_status: 'idle' });
   f.set(keysAt + 69_000);
   await f.router.pump();
@@ -698,7 +698,7 @@ for (const [name, payload] of [
     f.store.createApproval(`agent:${f.session.id}:sess-1:toolu_x`, 'Bash', { command: 'git push -f' }, DM, 600_000, f.now());
     await f.accept(dm('m2', '先停'));
     await f.router.pump();
-    assert.deepEqual(f.keys, ['pal-main-i:esc']);
+    assert.deepEqual(f.keys, ['heya-main-i:esc']);
     f.event(name, payload);
     await f.router.pump();
     assert.deepEqual(f.results(name), ['interrupted']);
@@ -797,7 +797,7 @@ test('interrupt: /stop during an interrupt ends the turn as /stop does, lets the
   await f.router.pump();
   await f.accept(dm('s1', '/stop'));
   await f.router.pump();
-  assert.deepEqual(f.keys, ['pal-main-i:esc', 'pal-main-i:esc']);
+  assert.deepEqual(f.keys, ['heya-main-i:esc', 'heya-main-i:esc']);
   assert.equal(f.store.agentRequest('discord:m1')!.status, 'uncertain');
   assert.equal(f.store.agentRequest('discord:m1')!.uncertainReason, 'stopped', 'the owner\'s /stop is not a delivery uncertainty');
   assert.deepEqual(f.replies(), [[DM, '⏹ 已按你的 /stop 停下这一轮。']]);
@@ -811,7 +811,7 @@ test('interrupt: /stop during an interrupt ends the turn as /stop does, lets the
 });
 
 for (const present of [true, false]) {
-  test(`interrupt: after a restart pal goes on from the stored interrupt${present ? '' : '; an agent gone meanwhile ends the turn interrupted, with no notice'}`, async t => {
+  test(`interrupt: after a restart heya goes on from the stored interrupt${present ? '' : '; an agent gone meanwhile ends the turn interrupted, with no notice'}`, async t => {
     const f = fixture(t);
     await f.listen();
     await f.begin(dm('m1', '跑一下测试'), 'p1');
@@ -819,8 +819,8 @@ for (const present of [true, false]) {
     await until(() => f.pending('approvals'), 'the approval');
     await f.accept(dm('m2', '先停'));
     await f.router.pump();
-    assert.deepEqual(f.keys, ['pal-main-i:esc']);
-    // pal restarts: its hook connection goes with it, and a new router starts from the store.
+    assert.deepEqual(f.keys, ['heya-main-i:esc']);
+    // heya restarts: its hook connection goes with it, and a new router starts from the store.
     call.child.kill('SIGTERM');
     await call.done;
     f.restart();
@@ -830,7 +830,7 @@ for (const present of [true, false]) {
       assert.equal(f.store.agentRequest('discord:m1')!.status, 'sent');
       f.advance(1_000);
       await f.router.pump();
-      assert.deepEqual(f.keys, ['pal-main-i:esc'], 'Esc already reached it');
+      assert.deepEqual(f.keys, ['heya-main-i:esc'], 'Esc already reached it');
       assert.equal(f.prompts.length, 1);
       f.transcript(escaped('p1', f.now()));
       f.advance(1_000);
@@ -886,9 +886,9 @@ const OLD_QUESTIONS = `CREATE TABLE IF NOT EXISTS agent_questions (
 
 for (const [name, requests] of [['older', OLD_REQUESTS], ['oldest (promptId added by ALTER)', OLDEST_REQUESTS]] as const) {
   test(`store: an ${name} database gains interrupted and ended by a rebuild that keeps rows, rowids, column order and indexes, once`, t => {
-    const root = mkdtempSync(join(tmpdir(), 'pal-interrupt-db-'));
+    const root = mkdtempSync(join(tmpdir(), 'heya-interrupt-db-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
-    const path = join(root, 'pal.db');
+    const path = join(root, 'heya.db');
     new Store(path).close();
     const old = new DatabaseSync(path);
     old.exec(`DROP TABLE agent_requests; DROP TABLE agent_questions; ${requests} ${OLD_QUESTIONS}
@@ -913,10 +913,10 @@ for (const [name, requests] of [['older', OLD_REQUESTS], ['oldest (promptId adde
     assert.equal((before.columns[0] as { name: string }[]).at(-1)!.name, name === 'older' ? 'updatedAt' : 'promptId');
     // Opening the old database appends these columns before rebuilding the CHECK (archivedAt: request-archive.ts, #533;
     // uncertainReason/uncertainSource: #1014), and turnSeat after it (store/seat-faults.ts, #160).
-    for (const row of before.requests) Object.assign(row, { origin: 'pal', originalText: null, provenance: null, uncertainReason: null, uncertainSource: null, archivedAt: null, turnSeat: null });
+    for (const row of before.requests) Object.assign(row, { origin: 'heya', originalText: null, provenance: null, uncertainReason: null, uncertainSource: null, archivedAt: null, turnSeat: null });
     const nextColumn = before.columns[0].length;
     before.columns[0].push(
-      Object.assign(Object.create(null), { cid: nextColumn, name: 'origin', type: 'TEXT', notnull: 1, dflt_value: "'pal'", pk: 0 }),
+      Object.assign(Object.create(null), { cid: nextColumn, name: 'origin', type: 'TEXT', notnull: 1, dflt_value: "'heya'", pk: 0 }),
       Object.assign(Object.create(null), { cid: nextColumn + 1, name: 'originalText', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 }),
       Object.assign(Object.create(null), { cid: nextColumn + 2, name: 'provenance', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 }),
       Object.assign(Object.create(null), { cid: nextColumn + 3, name: 'uncertainReason', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 }),

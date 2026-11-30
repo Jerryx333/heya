@@ -95,7 +95,7 @@ export async function prepareCatalogDispatch(store: Store, config: Config, home:
   if (!prior || typeof prior !== 'object' || Array.isArray(prior) || !prior.tools || typeof prior.tools !== 'object') prior = undefined;
   const unavailable = (why: string) => {
     console.error(`派活组件不可用（${why}），派单暂停，其余照常运行`);
-    // The table pal keeps for aiw comes back from the last verified templates when it went missing.
+    // The table heya keeps for aiw comes back from the last verified templates when it went missing.
     if (config.aiwConfig && prior && !runtimeTableReadable(config.aiwConfig)) {
       try { writeRuntimeTable(config.aiwConfig, agentRuntimeWithTools(store, config, prior)); } catch { /* Stays waiting. */ }
     }
@@ -177,11 +177,11 @@ export function activateAgentCatalog(store: Store, config: Config, home: string,
       // ThrottleInterval ('s loop). Stop deliberately with the reason instead, as the daemon
       // does below for a cutover that did not finish.
       catalogFailure = `检查派活组件失败（${failureDetail(error)}）`;
-      throw Object.assign(new Error(`Agent 名录切换没有完成：${catalogFailure}。后台停下，不带着半旧的设置运行；修好原因后运行 pal daemon restart --now`),
+      throw Object.assign(new Error(`Agent 名录切换没有完成：${catalogFailure}。后台停下，不带着半旧的设置运行；修好原因后运行 heya daemon restart --now`),
         { stopWithoutRestart: true });
     }
     catalogFailure = (error as Error).message === 'agent-runtime-consumer-missing'
-      ? '找不到派活组件（aiw），请重新运行 pal setup 或重装 Heya'
+      ? '找不到派活组件（aiw），请重新运行 heya setup 或重装 Heya'
       : '派活组件版本太旧，需要先升级 Heya / 重新安装';
     console.error(`Agent 名录尚未切换：${catalogFailure}；后台停下，不带着半旧的设置运行`);
     return false;
@@ -196,7 +196,7 @@ export function activateAgentCatalog(store: Store, config: Config, home: string,
     const state = store.prepare("SELECT value FROM migration_state WHERE key='agent-catalog-cutover-v1'").get()?.value;
     if (state === 'db-done' || state === 'done') {
       catalogFailure = `切换已写入数据库，后续步骤失败（${failureDetail(error)}）`;
-      throw Object.assign(new Error(`Agent 名录切换没有完成：${catalogFailure}。后台停下，不带着半旧的设置运行；修好原因后运行 pal daemon restart --now`),
+      throw Object.assign(new Error(`Agent 名录切换没有完成：${catalogFailure}。后台停下，不带着半旧的设置运行；修好原因后运行 heya daemon restart --now`),
         { stopWithoutRestart: true });
     }
     catalogFailure = `兼容检查或备份失败（${failureDetail(error)}）`;

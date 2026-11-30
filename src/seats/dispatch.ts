@@ -1,6 +1,6 @@
 // The owner's dispatch switch (docs/design.md「Heya Mac 座位页」): the same as
 // `aiw off` / `aiw on` in a terminal. aiw keeps it in `<state>/dispatch.json`,
-// which its hook reads before every message of the sessions on this Mac; pal
+// which its hook reads before every message of the sessions on this Mac; heya
 // writes the file the way aiw's dispatch.py does, and removes it to turn
 // dispatch back on.
 import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readSync, rmSync, constants } from 'node:fs';

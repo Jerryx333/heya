@@ -10,8 +10,8 @@ const { Mover, LOST_MS } = await import("../src/computers/move.ts");
 const { buildGuard } = await import("../src/agent/guard.ts");
 
 test('a lost computer is told once per outage, restarts or not', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-lost-'));
-  const a = new Store(join(dir, 'pal.db'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-lost-'));
+  const a = new Store(join(dir, 'heya.db'));
   a.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { a.close(); rmSync(dir, { recursive: true, force: true }); });
   let now = 10_000_000;

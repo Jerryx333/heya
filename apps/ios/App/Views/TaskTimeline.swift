@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A task's timeline. Equal while what it shows is: the page above it is drawn again for the keyboard, the fold, a
-/// send under way and every reading of pal, and none of that touches these rows. What a row does is in
+/// send under way and every reading of heya, and none of that touches these rows. What a row does is in
 /// `Acts`, left out of the comparison: each reads the page's state when it runs, not when it was made.
 struct TaskTimeline: View, Equatable {
     struct Acts {
@@ -26,7 +26,7 @@ struct TaskTimeline: View, Equatable {
     let handedOff: Set<String>
     let asked: Bool
     let lit: FindSpot?
-    /// Today: pal's notes say when their cause was said by it (「你在聊天 14:16 说的」, a date once it is another day).
+    /// Today: heya's notes say when their cause was said by it (「你在聊天 14:16 说的」, a date once it is another day).
     let day: Date
     let cache: AttachmentCache
     let acts: Acts
@@ -48,7 +48,7 @@ struct TaskTimeline: View, Equatable {
             ForEach(entries, id: \.offset) { index, entry in
                 Group {
                     if let line = entry.noteLine {
-                        PalNoteLine(entry: entry, line: line, cause: entry.causeLine(), showCause: acts.showCause).equatable()
+                        HeyaNoteLine(entry: entry, line: line, cause: entry.causeLine(), showCause: acts.showCause).equatable()
                     } else if entry.kind == "owner" {
                         OwnerEntry(entry: entry, cache: cache, canEdit: canSend && entry.at == lastOwnerAt && canEdit,
                                    edit: { acts.edit(entry) }, jump: acts.jump, open: acts.view).equatable()
@@ -149,7 +149,7 @@ private struct OwnerEntry: View, Equatable {
     }
 }
 
-/// A report, pal's words or pal's word on a report: label, how long the turn took, the time; the text; the replies
+/// A report, heya's words or heya's word on a report: label, how long the turn took, the time; the text; the replies
 /// it offers as buttons (a tap sends them as if typed).
 private struct SaidEntry: View, Equatable {
     let entry: TaskTimelineEntry
@@ -202,15 +202,15 @@ private struct SaidEntry: View, Equatable {
         switch entry.kind {
         case "report": return L.task.report
         case "review": return L.task.heyaReview
-        case "pal": return "Heya"
+        case "heya": return "Heya"
         default: return L.task.note
         }
     }
 }
 
-/// What pal added to the task, as a muted line: 「pal 补充：…」 with 「你在聊天 14:16 说的」, which opens that
+/// What heya added to the task, as a muted line: 「heya 补充：…」 with 「你在聊天 14:16 说的」, which opens that
 /// message in the chat.
-private struct PalNoteLine: View, Equatable {
+private struct HeyaNoteLine: View, Equatable {
     let entry: TaskTimelineEntry
     let line: String
     /// When what caused it was said, as of today.

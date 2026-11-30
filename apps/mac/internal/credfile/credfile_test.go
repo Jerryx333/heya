@@ -14,23 +14,23 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func sample() palapi.Credentials {
-	return palapi.Credentials{
+func sample() heyaapi.Credentials {
+	return heyaapi.Credentials{
 		URL:        "http://127.0.0.1:8790",
 		DeviceID:   "dev-1",
 		PrivateKey: []byte{0x30, 0x81, 0x87, 0x02, 0x01},
-		Access:     &palapi.AccessToken{ID: "tok-1", Secret: "secret-token"},
-		Relay:      &palapi.RelayInfo{URL: "https://example.com", Account: "acct", Host: "mac-1", Key: "relay-key", Token: "relay-token"},
-		Route:      palapi.RouteRelay,
+		Access:     &heyaapi.AccessToken{ID: "tok-1", Secret: "secret-token"},
+		Relay:      &heyaapi.RelayInfo{URL: "https://example.com", Account: "acct", Host: "mac-1", Key: "relay-key", Token: "relay-token"},
+		Route:      heyaapi.RouteRelay,
 	}
 }
 
 func TestBeforePairingThereIsNothing(t *testing.T) {
 	s := New(filepath.Join(t.TempDir(), "heya"))
-	if _, err := s.Load(); !errors.Is(err, palapi.ErrNoCredentials) {
+	if _, err := s.Load(); !errors.Is(err, heyaapi.ErrNoCredentials) {
 		t.Fatalf("load: %v", err)
 	}
 	if err := s.Delete(); err != nil {
@@ -116,7 +116,7 @@ func TestDamagedCredentialsAreNotEchoed(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err := New(dir).Load()
-		if err == nil || errors.Is(err, palapi.ErrNoCredentials) || strings.Contains(err.Error(), "secret-device") {
+		if err == nil || errors.Is(err, heyaapi.ErrNoCredentials) || strings.Contains(err.Error(), "secret-device") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -126,7 +126,7 @@ func TestDamagedCredentialsAreNotEchoed(t *testing.T) {
 	if err := os.Mkdir(path, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := New(dir).Load(); err == nil || errors.Is(err, palapi.ErrNoCredentials) {
+	if _, err := New(dir).Load(); err == nil || errors.Is(err, heyaapi.ErrNoCredentials) {
 		t.Fatalf("a directory: %v", err)
 	}
 }
@@ -139,7 +139,7 @@ func TestDeleteForgets(t *testing.T) {
 	if err := s.Delete(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Load(); !errors.Is(err, palapi.ErrNoCredentials) {
+	if _, err := s.Load(); !errors.Is(err, heyaapi.ErrNoCredentials) {
 		t.Fatalf("after delete: %v", err)
 	}
 }
@@ -153,7 +153,7 @@ func TestAFIFOIsNotWaitedFor(t *testing.T) {
 	go func() { _, err := New(dir).Load(); done <- err }()
 	select {
 	case err := <-done:
-		if err == nil || errors.Is(err, palapi.ErrNoCredentials) {
+		if err == nil || errors.Is(err, heyaapi.ErrNoCredentials) {
 			t.Fatalf("load: %v", err)
 		}
 	case <-time.After(5 * time.Second):
@@ -176,7 +176,7 @@ func TestASymbolicLinkIsNotFollowed(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := New(dir)
-	if _, err := s.Load(); err == nil || errors.Is(err, palapi.ErrNoCredentials) {
+	if _, err := s.Load(); err == nil || errors.Is(err, heyaapi.ErrNoCredentials) {
 		t.Fatalf("load through a link: %v", err)
 	}
 	if info, _ := os.Stat(target); info.Mode().Perm() != 0o644 {

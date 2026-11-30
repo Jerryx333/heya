@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -23,11 +23,11 @@ type agentConnectFlow struct {
 	names                      []string
 	refreshing                 bool
 	started                    bool
-	picked                     palapi.AgentPick
+	picked                     heyaapi.AgentPick
 	deadline, next             time.Time
 }
 
-func (a *App) agentConnectTools(c *ui.Context, page *palapi.AgentsPage, busy bool) {
+func (a *App) agentConnectTools(c *ui.Context, page *heyaapi.AgentsPage, busy bool) {
 	if page == nil || a.dispatchUnsupported() {
 		return
 	}
@@ -51,7 +51,7 @@ func (a *App) agentConnectTools(c *ui.Context, page *palapi.AgentsPage, busy boo
 				if agentChoiceItem(c, tool.Label, locales.CommonAdd(), false) && !busy {
 					ctx := a.context()
 					a.run(func() {
-						a.state.AddAccount(ctx, palapi.NewAccount{Kind: "tool", Tool: tool.ID})
+						a.state.AddAccount(ctx, heyaapi.NewAccount{Kind: "tool", Tool: tool.ID})
 						a.state.RefreshAgents(ctx)
 					})
 				}
@@ -87,7 +87,7 @@ func (a *App) agentConnectTools(c *ui.Context, page *palapi.AgentsPage, busy boo
 			if agentChoiceItem(c, tool.Label, locales.CommonAdd(), false) && !busy {
 				ctx := a.context()
 				a.run(func() {
-					a.state.AddAccount(ctx, palapi.NewAccount{Kind: "tool", Tool: tool.ID})
+					a.state.AddAccount(ctx, heyaapi.NewAccount{Kind: "tool", Tool: tool.ID})
 					a.state.RefreshAgents(ctx)
 				})
 			}
@@ -95,7 +95,7 @@ func (a *App) agentConnectTools(c *ui.Context, page *palapi.AgentsPage, busy boo
 	}
 }
 
-func (a *App) agentConnectOptions(c *ui.Context, page palapi.AgentsPage, key string, busy bool) {
+func (a *App) agentConnectOptions(c *ui.Context, page heyaapi.AgentsPage, key string, busy bool) {
 	p := kit.Colors(c.Theme().Dark)
 	menuRule(c)
 	ui.Text(c, locales.AiConnectLocal()).FontSize(kit.FontCaption).TextColor(p.Ink3).Padding(2, 13) // lined up with the search and the groups
@@ -105,7 +105,7 @@ func (a *App) agentConnectOptions(c *ui.Context, page palapi.AgentsPage, key str
 		if cli.ID != "agy" {
 			continue
 		}
-		if i := slices.IndexFunc(tools, func(row palapi.AgentRow) bool { return row.ID == cli.ID }); i >= 0 {
+		if i := slices.IndexFunc(tools, func(row heyaapi.AgentRow) bool { return row.ID == cli.ID }); i >= 0 {
 			if cli.Installed != nil {
 				tools[i].Installed = cli.Installed
 			}
@@ -125,9 +125,9 @@ func (a *App) agentConnectOptions(c *ui.Context, page palapi.AgentsPage, key str
 			if cli.Kind == "claude" {
 				id = "claude-code"
 			}
-			if id != "" && cli.Found && !slices.ContainsFunc(tools, func(agent palapi.AgentRow) bool { return agent.ID == id }) {
+			if id != "" && cli.Found && !slices.ContainsFunc(tools, func(agent heyaapi.AgentRow) bool { return agent.ID == id }) {
 				found := true
-				tools = append(tools, palapi.AgentRow{ID: id, Label: cli.CLI, Installed: &found, SignedIn: cli.SignedIn})
+				tools = append(tools, heyaapi.AgentRow{ID: id, Label: cli.CLI, Installed: &found, SignedIn: cli.SignedIn})
 			}
 		}
 	}
@@ -164,13 +164,13 @@ func (a *App) agentConnectOptions(c *ui.Context, page palapi.AgentsPage, key str
 			} else if agent.ID == "claude-code" {
 				f.started = true
 				home, _ := os.UserHomeDir()
-				if err := openInTerminal(doctorLoginCommand(palapi.DoctorCheck{Data: map[string]any{"agent": "claude"}}), "heya", home); err != nil {
+				if err := openInTerminal(doctorLoginCommand(heyaapi.DoctorCheck{Data: map[string]any{"agent": "claude"}}), "heya", home); err != nil {
 					f.failure = locales.AiConnectTerminalFailed()
 				}
 			} else {
 				ctx := a.context()
 				a.run(func() {
-					a.state.AddAccount(ctx, palapi.NewAccount{Kind: "chatgpt"})
+					a.state.AddAccount(ctx, heyaapi.NewAccount{Kind: "chatgpt"})
 					accounts := a.state.AccountsView()
 					a.uiUpdate(func() {
 						if a.agentConnect != f {
@@ -194,7 +194,7 @@ func (a *App) agentConnectOptions(c *ui.Context, page palapi.AgentsPage, key str
 		a.openAIAdd()
 		a.aiAdd.inline = true
 		flow := a.agentConnect
-		a.aiAdd.onAdded = func(added palapi.AddedAIProvider) {
+		a.aiAdd.onAdded = func(added heyaapi.AddedAIProvider) {
 			if a.agentConnect == flow {
 				flow.stage, flow.names = "select", added.Accounts
 			}
@@ -202,7 +202,7 @@ func (a *App) agentConnectOptions(c *ui.Context, page palapi.AgentsPage, key str
 	}
 }
 
-func (a *App) agentConnectPanel(c *ui.Context, page palapi.AgentsPage, snapshot appstate.Snapshot, key string, current palapi.AgentPick, open *bool, used func(palapi.AgentPick) bool, busy bool, save func(palapi.AgentPick)) bool {
+func (a *App) agentConnectPanel(c *ui.Context, page heyaapi.AgentsPage, snapshot appstate.Snapshot, key string, current heyaapi.AgentPick, open *bool, used func(heyaapi.AgentPick) bool, busy bool, save func(heyaapi.AgentPick)) bool {
 	f := a.agentConnect
 	if f == nil || f.key != key {
 		ui.Text(c, locales.AiConnectReady()).FontSize(kit.FontCaption).TextColor(kit.Colors(c.Theme().Dark).Ink3).Padding(2, 13)
@@ -257,7 +257,7 @@ func (a *App) agentConnectPanel(c *ui.Context, page palapi.AgentsPage, snapshot 
 						if list := a.state.AccountsView().List; list != nil {
 							for _, cli := range list.Local {
 								if cli.Kind == "claude" && cli.Found && cli.SignedIn != nil && *cli.SignedIn && !cli.Added {
-									a.state.AddAccount(ctx, palapi.NewAccount{Kind: "claude", Local: true})
+									a.state.AddAccount(ctx, heyaapi.NewAccount{Kind: "claude", Local: true})
 									break
 								}
 							}
@@ -364,20 +364,20 @@ func (a *App) agentConnectPanel(c *ui.Context, page palapi.AgentsPage, snapshot 
 	return true
 }
 
-func (a *App) saveConnectedPrimary(page palapi.AgentsPage, lane string, current, pick palapi.AgentPick) {
+func (a *App) saveConnectedPrimary(page heyaapi.AgentsPage, lane string, current, pick heyaapi.AgentPick) {
 	plan := agentLanePlan(page, lane)
-	backups := slices.DeleteFunc(slices.Clone(plan.Backups), func(p palapi.AgentPick) bool { return p == pick || p == current })
+	backups := slices.DeleteFunc(slices.Clone(plan.Backups), func(p heyaapi.AgentPick) bool { return p == pick || p == current })
 	if current.Agent != "" && current != pick {
-		backups = append([]palapi.AgentPick{current}, backups...)
+		backups = append([]heyaapi.AgentPick{current}, backups...)
 	}
 	if backups == nil {
-		backups = []palapi.AgentPick{}
+		backups = []heyaapi.AgentPick{}
 	}
 	if lane == "main" {
-		a.saveAgents(palapi.AgentsChange{Rev: page.Rev, Main: &pick, MainBackups: &backups})
+		a.saveAgents(heyaapi.AgentsChange{Rev: page.Rev, Main: &pick, MainBackups: &backups})
 		return
 	}
-	plan.Primary, plan.Backups = palapi.AgentAssignment{Kind: "pick", Pick: &pick}, backups
+	plan.Primary, plan.Backups = heyaapi.AgentAssignment{Kind: "pick", Pick: &pick}, backups
 	a.saveAgentLane(page, lane, plan)
 }
 
@@ -391,7 +391,7 @@ func connectedCredential(accounts appstate.AccountsView, credential string) bool
 	old := oldAccountFor(accounts.List, credential)
 	return old != nil && old.SignedIn != nil && *old.SignedIn
 }
-func (a *App) agentAccountConnected(agent palapi.AgentRow, account palapi.AgentAccount) bool {
+func (a *App) agentAccountConnected(agent heyaapi.AgentRow, account heyaapi.AgentAccount) bool {
 	if account.Cost == "metered" || account.Cost == "free" || account.APIHost != "" {
 		return true
 	}

@@ -3,16 +3,16 @@ package main
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/internal/pages/toolkit"
+	"heya/apps/mac/internal/pages/toolkit"
 	"slices"
 	"strings"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func (f *testAPI) Toolkit(context.Context) (palapi.Toolkit, error) {
+func (f *testAPI) Toolkit(context.Context) (heyaapi.Toolkit, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.toolkitReads++
@@ -21,17 +21,17 @@ func (f *testAPI) Toolkit(context.Context) (palapi.Toolkit, error) {
 
 const toolkitAt = int64(1793800000000)
 
-var toolkitSample = palapi.Toolkit{CheckedAt: toolkitAt + 3600_000, Machines: []palapi.ToolkitMachine{
+var toolkitSample = heyaapi.Toolkit{CheckedAt: toolkitAt + 3600_000, Machines: []heyaapi.ToolkitMachine{
 	{Name: "example-mac-a", CheckedAt: toolkitAt + 3600_000, Manager: "0.15.5"},
 	{Name: "example-mac-b", CheckedAt: toolkitAt, TriedAt: toolkitAt + 3600_000, Error: "unreachable"}},
-	Tools: []palapi.ToolkitTool{
-		{Name: "use", Cells: map[string]palapi.ToolkitCell{"example-mac-a": {Version: "0.15.5", State: "current"}, "example-mac-b": {Version: "0.15.5", State: "current"}}},
-		{Name: "sample-device", Cells: map[string]palapi.ToolkitCell{
-			"example-mac-a":    {Version: "0.27.39", State: "pinned", Pinned: "fork 构建（含 1Password 登录）", Fork: &palapi.ToolkitFork{State: "behind", Behind: 3}},
+	Tools: []heyaapi.ToolkitTool{
+		{Name: "use", Cells: map[string]heyaapi.ToolkitCell{"example-mac-a": {Version: "0.15.5", State: "current"}, "example-mac-b": {Version: "0.15.5", State: "current"}}},
+		{Name: "sample-device", Cells: map[string]heyaapi.ToolkitCell{
+			"example-mac-a":    {Version: "0.27.39", State: "pinned", Pinned: "fork 构建（含 1Password 登录）", Fork: &heyaapi.ToolkitFork{State: "behind", Behind: 3}},
 			"example-mac-b": {Version: "0.27.39", State: "pinned", Pinned: "fork 构建"}}},
-		{Name: "chrome-use", Cells: map[string]palapi.ToolkitCell{"example-mac-a": {Version: "1.5.280", State: "behind", Latest: "1.5.281"}, "example-mac-b": {Version: "1.5.281", State: "current"}}},
-		{Name: "sample-profile", Cells: map[string]palapi.ToolkitCell{"example-mac-a": {State: "manual", Note: "installed version has no upgrade command"}}},
-		{Name: "sample-messenger", Cells: map[string]palapi.ToolkitCell{"example-mac-a": {Version: "1.19.17", State: "failed"}}}}}
+		{Name: "chrome-use", Cells: map[string]heyaapi.ToolkitCell{"example-mac-a": {Version: "1.5.280", State: "behind", Latest: "1.5.281"}, "example-mac-b": {Version: "1.5.281", State: "current"}}},
+		{Name: "sample-profile", Cells: map[string]heyaapi.ToolkitCell{"example-mac-a": {State: "manual", Note: "installed version has no upgrade command"}}},
+		{Name: "sample-messenger", Cells: map[string]heyaapi.ToolkitCell{"example-mac-a": {Version: "1.19.17", State: "failed"}}}}}
 
 func TestToolkitPage(t *testing.T) {
 	api := &testAPI{review: testReview{local: true, pages: []string{"toolkit"}}}
@@ -74,7 +74,7 @@ func TestToolkitPage(t *testing.T) {
 	mustClick(t, tt, "开一个任务把这 2 项升到最新")
 	tt.Frame()
 	api.mu.Lock()
-	creates := append([]palapi.CreateTaskRequest(nil), api.creates...)
+	creates := append([]heyaapi.CreateTaskRequest(nil), api.creates...)
 	api.mu.Unlock()
 	if len(creates) != 1 {
 		t.Fatalf("the task: %+v", creates)
@@ -113,7 +113,7 @@ func TestToolkitPage(t *testing.T) {
 
 	// All current: no button.
 	api.mu.Lock()
-	api.review.toolkit = palapi.Toolkit{CheckedAt: toolkitAt, Machines: toolkitSample.Machines[:1], Tools: toolkitSample.Tools[:1]}
+	api.review.toolkit = heyaapi.Toolkit{CheckedAt: toolkitAt, Machines: toolkitSample.Machines[:1], Tools: toolkitSample.Tools[:1]}
 	api.mu.Unlock()
 	h.a.selectReview(selToolkit)
 	tt.Frame()

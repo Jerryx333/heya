@@ -4,8 +4,8 @@ import (
 	"strings"
 	"unicode"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // toolkitAsk is the Toolkit page's upgrade button (「加个操作按钮吧，
@@ -19,7 +19,7 @@ type toolkitAsk struct {
 }
 
 // started is the task already started for this check, 0 when none.
-func (f toolkitAsk) started(t palapi.Toolkit) int64 {
+func (f toolkitAsk) started(t heyaapi.Toolkit) int64 {
 	if f.checkedAt == t.CheckedAt {
 		return f.task
 	}
@@ -28,7 +28,7 @@ func (f toolkitAsk) started(t palapi.Toolkit) int64 {
 
 // toolkitUpgradeItems are the lines of what has something newer, in the page's order: a
 // tool behind its latest, or a pinned build whose fork is behind upstream.
-func toolkitUpgradeItems(t palapi.Toolkit) []string {
+func toolkitUpgradeItems(t heyaapi.Toolkit) []string {
 	var items []string
 	for _, tool := range toolkitRows(t) {
 		for _, m := range t.Machines {
@@ -74,13 +74,13 @@ func toolkitWord(s string) string {
 }
 
 // toolkitUpgradePrompt is the task's words for what has something newer.
-func toolkitUpgradePrompt(t palapi.Toolkit) string {
+func toolkitUpgradePrompt(t heyaapi.Toolkit) string {
 	items := toolkitUpgradeItems(t)
 	return locales.ToolkitAskPrompt(len(items), strings.Join(items, "\n"))
 }
 
 // askUpgrade reopens the task already started for this check.
-func (p *Page) askUpgrade(t palapi.Toolkit) {
+func (p *Page) askUpgrade(t heyaapi.Toolkit) {
 	f := &p.toolkitAsk
 	if id := f.started(t); id != 0 {
 		p.host.OpenTask(id)

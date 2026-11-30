@@ -2,10 +2,10 @@ package main
 
 import (
 	"fmt"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -89,12 +89,12 @@ func (a *App) ruleSwitches(c *ui.Context, view appstate.TeamView, simple bool) {
 		}
 		if !unsupported {
 			row(func() {
-				a.switchRow(c, palapi.SwitchHandsoff, locales.AiSwitchHandsoff(), locales.AiSwitchHandsoffNote(), f.value.Handsoff)
+				a.switchRow(c, heyaapi.SwitchHandsoff, locales.AiSwitchHandsoff(), locales.AiSwitchHandsoffNote(), f.value.Handsoff)
 			})
 			kit.NavRule(c)
 		}
 		row(func() {
-			a.switchRow(c, palapi.SwitchPrivacyMask, locales.SwitchesPrivacy(), locales.AiSwitchPrivacyNote(), f.value.PrivacyMask)
+			a.switchRow(c, heyaapi.SwitchPrivacyMask, locales.SwitchesPrivacy(), locales.AiSwitchPrivacyNote(), f.value.PrivacyMask)
 		})
 		if f.value.Machine != "" || f.busy || f.failed {
 			kit.NavRule(c)
@@ -129,17 +129,17 @@ func (a *App) teamMoreToggle(c *ui.Context, key, closed, label string) bool {
 }
 
 // defaultReason: picks that just followed the default split need no reason
-// on the team page. pal marks them (ByDefault), whatever language the
+// on the team page. heya marks them (ByDefault), whatever language the
 // reason is in; picks kept from before are told by their Chinese words, and
 // older tasks still carry 「沿用原有分工」.
-func defaultReason(lane palapi.PickLane) bool {
+func defaultReason(lane heyaapi.PickLane) bool {
 	reason := lane.Reason
 	return lane.ByDefault || reason == "" || strings.Contains(reason, "默认分工") || reason == "沿用原有分工" // l10n:content 匹配服务端发来的文字
 }
 
 // recentPickLine sums up one auto pick: 「Codex 做 · Codex 只读 检查 · OpenCode 起草」 (· as everywhere,  细节普查), and
 // the reasons that differ from the default split.
-func recentPickLine(view appstate.TeamView, recent palapi.RecentPick) (string, string) {
+func recentPickLine(view appstate.TeamView, recent heyaapi.RecentPick) (string, string) {
 	var parts, reasons []string
 	for _, lane := range teamLanes() {
 		chosen := recent.Pick.Lanes[lane.key]
@@ -156,8 +156,8 @@ func recentPickLine(view appstate.TeamView, recent palapi.RecentPick) (string, s
 // unusualPicks keeps the picks that did not just follow the default split
 //: a rule, a named AI, a guard or Heya's own choice. Picks made while
 // handing work over was off say nothing new either.
-func unusualPicks(recent []palapi.RecentPick) []palapi.RecentPick {
-	var out []palapi.RecentPick
+func unusualPicks(recent []heyaapi.RecentPick) []heyaapi.RecentPick {
+	var out []heyaapi.RecentPick
 	for _, item := range recent {
 		if item.Pick.By == "named" || item.Pick.By == "rule" {
 			out = append(out, item)
@@ -208,8 +208,8 @@ func (a *App) recentSection(c *ui.Context, view appstate.TeamView) {
 
 // teamRuleRow is one rule in the 规则 block: its name, the order it hands the
 // work in and how often it was used, with a ⋯ menu at the row's end (改, and
-// 删除… last, red: pal keeps no deleted rule to bring back).
-func (a *App) teamRuleRow(c *ui.Context, view appstate.TeamView, rule palapi.TeamRule) {
+// 删除… last, red: heya keeps no deleted rule to bring back).
+func (a *App) teamRuleRow(c *ui.Context, view appstate.TeamView, rule heyaapi.TeamRule) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Row(c).FillWidth().Padding(12, 14).Gap(12).AlignItems(ui.Center).Children(func() {
 		ui.Column(c).Grow(1).Shrink(1).Gap(4).Children(func() {

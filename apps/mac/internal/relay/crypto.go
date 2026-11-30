@@ -1,4 +1,4 @@
-// Package relay is a copy of heya-relay's e2e package: the encrypted session between Heya and pal over the relay
+// Package relay is a copy of heya-relay's e2e package: the encrypted session between Heya and heya over the relay
 // (docs/protocol.md「第二层」「第三层」): the handshake, the AES-GCM frames and
 // an http.RoundTripper that tunnels the Heya API through them.
 package relay

@@ -10,10 +10,10 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 var (
@@ -186,7 +186,7 @@ func islandNeedDot(c *ui.Context) {
 	ui.Box(c).Size(8, 8).Shrink(0).Radius(4).Background(islandYellow)
 }
 
-func taskIslandRing(c *ui.Context, plan *palapi.TaskPlan, size float32) {
+func taskIslandRing(c *ui.Context, plan *heyaapi.TaskPlan, size float32) {
 	accent := kit.Colors(c.Theme().Dark).Accent
 	ring := ui.Box(c).Size(size, size).Shrink(0).Radius(size / 2).Background(islandTrack)
 	fraction, known := islandProgress(plan)
@@ -363,7 +363,7 @@ func islandAction(c *ui.Context, label string, primary bool) ui.Element {
 	return kit.PressFeedback(c, b)
 }
 
-func taskIslandSteps(c *ui.Context, plan *palapi.TaskPlan) {
+func taskIslandSteps(c *ui.Context, plan *heyaapi.TaskPlan) {
 	accent := kit.Colors(c.Theme().Dark).Accent
 	steps := plan.Steps
 	ui.Row(c).Gap(5).FillWidth().Height(islandPlanHeight - 8).Children(func() {

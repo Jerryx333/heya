@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The home page, the task list and a task's page: new fields, grouping, the one sentence, seat states.
 @MainActor
@@ -88,11 +88,11 @@ final class HomeTests: XCTestCase {
     /// An idle task that left a build running reads as still running, not standing by.
     func testIdleTaskWithBackgroundCommandsStillRuns() throws {
         let tasks = try JSONDecoder().decode(TaskList.self, from: Data(#"""
-            {"tasks":[{"id":3,"title":"t","status":"idle","background":[{"label":"pal-aiw","startedAt":1000},{"label":7},"x",{"label":"tsc","startedAt":"y"}]},
+            {"tasks":[{"id":3,"title":"t","status":"idle","background":[{"label":"heya-aiw","startedAt":1000},{"label":7},"x",{"label":"tsc","startedAt":"y"}]},
                       {"id":2,"title":"done","status":"idle"},
                       {"id":1,"title":"old","status":"idle","background":"x"}]}
             """#.utf8))
-        XCTAssertEqual(tasks.tasks[0].background, [TaskBackground(label: "pal-aiw", startedAt: 1000)], "a malformed entry is dropped")
+        XCTAssertEqual(tasks.tasks[0].background, [TaskBackground(label: "heya-aiw", startedAt: 1000)], "a malformed entry is dropped")
         XCTAssertTrue(tasks.tasks[0].stillRunning && tasks.tasks[0].looksWorking)
         XCTAssertEqual(tasks.tasks[0].statusLabel, "后台在跑")
         XCTAssertEqual(tasks.tasks[1].background, [], "an older server sends none")
@@ -106,7 +106,7 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(served.tasks[1].stillRunning)
 
         let now = Date(timeIntervalSince1970: 1 + 31 * 60)
-        XCTAssertEqual(TaskBackgroundText.make(tasks.tasks[0], now: now), "后台在跑 1 个：pal-aiw 31 分")
+        XCTAssertEqual(TaskBackgroundText.make(tasks.tasks[0], now: now), "后台在跑 1 个：heya-aiw 31 分")
         XCTAssertNil(TaskBackgroundText.make(tasks.tasks[1], now: now))
         XCTAssertEqual(TaskBackgroundText.elapsed(9_000), "9 秒")
         XCTAssertEqual(TaskBackgroundText.elapsed(7_200_000), "2 小时")
@@ -213,7 +213,7 @@ final class HomeTests: XCTestCase {
         XCTAssertEqual(children[1].boardQuiet(now: nowDate)?.stuck, false)
         XCTAssertNil(children[2].boardQuiet(now: nowDate), "在等别的 says no quiet time")
         XCTAssertNil(children[3].boardQuiet(now: nowDate), "做完了 says none")
-        XCTAssertNil(children[4].boardQuiet(now: nowDate), "no time from an older pal")
+        XCTAssertNil(children[4].boardQuiet(now: nowDate), "no time from an older heya")
         let young = try JSONDecoder().decode(TaskChild.self, from: Data(#"""
             {"id":1,"title":"a","column":"running","reason":"asking","lastActionAt":\#(ago(14))}
             """#.utf8))
@@ -494,7 +494,7 @@ final class HomeTests: XCTestCase {
         XCTAssertEqual(switched.seats[1], SeatStatus(name: "opus", state: .idle))
 
         let tasks = try JSONDecoder().decode(TaskList.self, from: Data(#"""
-            {"tasks":[{"id":3,"title":"t","status":"running","dir":"pal","kind":"codex","seat":"codex","step":{"summary":"运行 npm test","at":1}},
+            {"tasks":[{"id":3,"title":"t","status":"running","dir":"heya","kind":"codex","seat":"codex","step":{"summary":"运行 npm test","at":1}},
                       {"id":2,"title":"old","status":"closed","kind":"claude","seat":null,"step":null}]}
             """#.utf8))
         XCTAssertEqual(tasks.tasks[0].seat, "codex")
@@ -510,8 +510,8 @@ final class HomeTests: XCTestCase {
         XCTAssertEqual(pending.items.map(\.task), [7, 9, nil], "an older server's approval still names its task")
 
         let detail = try JSONDecoder().decode(TaskDetail.self, from: Data(#"""
-            {"task":{"id":1,"title":"t","status":"idle"},"timeline":[{"kind":"pal","at":1,"text":"做吧"},
-             {"kind":"report","at":2,"text":"第一版","changes":"pal 核对的改动（pal）：1 个文件，+1 −0\n- a.ts +1 −0"},
+            {"task":{"id":1,"title":"t","status":"idle"},"timeline":[{"kind":"heya","at":1,"text":"做吧"},
+             {"kind":"report","at":2,"text":"第一版","changes":"heya 核对的改动（heya）：1 个文件，+1 −0\n- a.ts +1 −0"},
              {"kind":"report","at":3,"text":"第二版"}]}
             """#.utf8))
         XCTAssertNil(detail.timeline[0].changes)

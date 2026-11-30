@@ -7,10 +7,10 @@ struct FenceCrossing: Codable, Equatable {
     let at: Int64      // milliseconds since 1970
 }
 
-/// The crossings iOS told the app about and pal has not taken yet. iOS may wake the app for a crossing with
-/// no network or no time to send it, so each is kept on disk until pal answers, and sent again with the next request
-/// round (app start, back to the foreground, the next crossing). pal keeps the latest of each circle, so sending an
-/// older one late changes nothing; one pal refuses (400) is dropped. At most 20 are kept, the newest.
+/// The crossings iOS told the app about and heya has not taken yet. iOS may wake the app for a crossing with
+/// no network or no time to send it, so each is kept on disk until heya answers, and sent again with the next request
+/// round (app start, back to the foreground, the next crossing). heya keeps the latest of each circle, so sending an
+/// older one late changes nothing; one heya refuses (400) is dropped. At most 20 are kept, the newest.
 enum FenceOutbox {
     nonisolated(unsafe) static var defaults: UserDefaults = .standard
     static let key = "heya.fence.outbox"

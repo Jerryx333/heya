@@ -6,11 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 
 	"github.com/egoist/mygo"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // Service is the App's identifier from mygo.json. mygo.Secrets uses it as the
@@ -20,13 +20,13 @@ var Service = flavor.KeychainService()
 // CredentialsAccount is the item the credentials are kept in.
 const CredentialsAccount = "credentials"
 
-// Store implements palapi.Store on top of mygo.Secrets.
+// Store implements heyaapi.Store on top of mygo.Secrets.
 type Store struct {
 	secrets mygo.SecretsModule
 	account string
 }
 
-var _ palapi.Store = (*Store)(nil)
+var _ heyaapi.Store = (*Store)(nil)
 
 // NewAccount returns the store of the item account of the App's service:
 // Heya for friends signed with the Developer ID keeps the credentials under
@@ -35,25 +35,25 @@ func NewAccount(account string) *Store {
 	return &Store{secrets: mygo.Secrets.Service(Service), account: account}
 }
 
-// Load reads the credentials, or palapi.ErrNoCredentials before pairing.
-func (s *Store) Load() (palapi.Credentials, error) {
+// Load reads the credentials, or heyaapi.ErrNoCredentials before pairing.
+func (s *Store) Load() (heyaapi.Credentials, error) {
 	raw, err := s.secrets.Get(s.account)
 	if errors.Is(err, mygo.ErrSecretNotFound) {
-		return palapi.Credentials{}, palapi.ErrNoCredentials
+		return heyaapi.Credentials{}, heyaapi.ErrNoCredentials
 	}
 	if err != nil {
-		return palapi.Credentials{}, fmt.Errorf("keychain: read credentials: %w", err)
+		return heyaapi.Credentials{}, fmt.Errorf("keychain: read credentials: %w", err)
 	}
-	var credentials palapi.Credentials
+	var credentials heyaapi.Credentials
 	if err := json.Unmarshal(raw, &credentials); err != nil {
 		// The stored value may be damaged; it is never echoed.
-		return palapi.Credentials{}, errors.New("keychain: stored credentials are unreadable")
+		return heyaapi.Credentials{}, errors.New("keychain: stored credentials are unreadable")
 	}
 	return credentials, nil
 }
 
 // Save replaces the stored credentials with one JSON value.
-func (s *Store) Save(credentials palapi.Credentials) error {
+func (s *Store) Save(credentials heyaapi.Credentials) error {
 	raw, err := json.Marshal(credentials)
 	if err != nil {
 		return fmt.Errorf("keychain: encode credentials: %w", err)

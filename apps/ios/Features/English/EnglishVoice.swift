@@ -2,7 +2,7 @@ import AVFoundation
 import Observation
 
 /// The words read out in Ava (Premium), the voice the board speaks with: english-learn makes it on the Mac with
-/// `say` at the chosen pace and keeps it (`GET /api/audio`); the phone fetches it through pal and keeps what it got for
+/// `say` at the chosen pace and keeps it (`GET /api/audio`); the phone fetches it through heya and keeps what it got for
 /// the page's life. A round asks the Mac to make its sentences first (`POST /api/audio/prepare`). Reading stops the
 /// moment the words change (a new screen, a new sentence, leaving the page) — example.invalid's playSessionId.
 @MainActor @Observable

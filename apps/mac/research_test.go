@@ -4,32 +4,32 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"pal/apps/mac/internal/pages/research"
+	"heya/apps/mac/internal/pages/research"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
-func (f *testAPI) ResearchReports(context.Context) ([]palapi.ResearchReport, error) {
+func (f *testAPI) ResearchReports(context.Context) ([]heyaapi.ResearchReport, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.review.local {
 		return nil, localOnlyErr
 	}
-	var list []palapi.ResearchReport
+	var list []heyaapi.ResearchReport
 	for _, report := range f.review.research {
 		report.Body = ""
 		list = append(list, report)
 	}
 	return list, nil
 }
-func (f *testAPI) ResearchReport(_ context.Context, slug string) (palapi.ResearchReport, error) {
+func (f *testAPI) ResearchReport(_ context.Context, slug string) (heyaapi.ResearchReport, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for _, report := range f.review.research {
@@ -37,31 +37,31 @@ func (f *testAPI) ResearchReport(_ context.Context, slug string) (palapi.Researc
 			return report, nil
 		}
 	}
-	return palapi.ResearchReport{}, &palapi.Error{Status: 404, Code: "not-found"}
+	return heyaapi.ResearchReport{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 }
-func (f *testAPI) SaveResearch(_ context.Context, slug, title, question, body string) (palapi.ResearchSaved, error) {
+func (f *testAPI) SaveResearch(_ context.Context, slug, title, question, body string) (heyaapi.ResearchSaved, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.researchSaved = append(f.review.researchSaved, strings.Join([]string{slug, title, question, body}, ":"))
 	if f.review.researchFail != "" {
-		return palapi.ResearchSaved{}, &palapi.Error{Status: 502, Code: f.review.researchFail}
+		return heyaapi.ResearchSaved{}, &heyaapi.Error{Status: 502, Code: f.review.researchFail}
 	}
 	for i, report := range f.review.research {
 		if report.Slug == slug {
 			changed := report.Title != title || report.Question != question || report.Body != body
 			report.Title, report.Question, report.Body = title, question, body
 			f.review.research[i] = report
-			return palapi.ResearchSaved{Report: report, Changed: changed, Deployed: changed && report.Status == "published"}, nil
+			return heyaapi.ResearchSaved{Report: report, Changed: changed, Deployed: changed && report.Status == "published"}, nil
 		}
 	}
-	return palapi.ResearchSaved{}, &palapi.Error{Status: 404, Code: "not-found"}
+	return heyaapi.ResearchSaved{}, &heyaapi.Error{Status: 404, Code: "not-found"}
 }
-func (f *testAPI) DeleteResearch(_ context.Context, slug string) (palapi.ResearchTakedown, error) {
+func (f *testAPI) DeleteResearch(_ context.Context, slug string) (heyaapi.ResearchTakedown, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.researchDeleted = append(f.review.researchDeleted, slug)
-	next := []palapi.ResearchReport{}
-	removed := palapi.ResearchTakedown{OK: true}
+	next := []heyaapi.ResearchReport{}
+	removed := heyaapi.ResearchTakedown{OK: true}
 	for _, report := range f.review.research {
 		if report.Slug != slug {
 			next = append(next, report)
@@ -73,12 +73,12 @@ func (f *testAPI) DeleteResearch(_ context.Context, slug string) (palapi.Researc
 	f.review.research = next
 	return removed, nil
 }
-func (f *testAPI) PublishResearch(_ context.Context, slug string) (palapi.ResearchPublished, error) {
+func (f *testAPI) PublishResearch(_ context.Context, slug string) (heyaapi.ResearchPublished, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.researchActions = append(f.review.researchActions, "publish:"+slug)
 	if f.review.researchFail != "" {
-		return palapi.ResearchPublished{}, &palapi.Error{Status: 409, Code: f.review.researchFail}
+		return heyaapi.ResearchPublished{}, &heyaapi.Error{Status: 409, Code: f.review.researchFail}
 	}
 	for i, report := range f.review.research {
 		if report.Slug == slug {
@@ -86,14 +86,14 @@ func (f *testAPI) PublishResearch(_ context.Context, slug string) (palapi.Resear
 			f.review.research[i] = report
 		}
 	}
-	return palapi.ResearchPublished{OK: true, Live: !f.review.researchNotLive}, nil
+	return heyaapi.ResearchPublished{OK: true, Live: !f.review.researchNotLive}, nil
 }
-func (f *testAPI) UnpublishResearch(_ context.Context, slug string) (palapi.ResearchTakedown, error) {
+func (f *testAPI) UnpublishResearch(_ context.Context, slug string) (heyaapi.ResearchTakedown, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.review.researchActions = append(f.review.researchActions, "unpublish:"+slug)
 	if f.review.researchFail != "" {
-		return palapi.ResearchTakedown{}, &palapi.Error{Status: 409, Code: f.review.researchFail}
+		return heyaapi.ResearchTakedown{}, &heyaapi.Error{Status: 409, Code: f.review.researchFail}
 	}
 	for i, report := range f.review.research {
 		if report.Slug == slug {
@@ -112,9 +112,9 @@ func (f *testAPI) StartResearch(_ context.Context, question string) (int64, erro
 	return 9, nil
 }
 
-func researchFixture() []palapi.ResearchReport {
-	return []palapi.ResearchReport{
-		{Slug: "multi-machine-agents", Title: "多机派活", Question: "pal 怎么用上空闲的机器？\n第二行", Status: "draft", Created: "2026-10-30",
+func researchFixture() []heyaapi.ResearchReport {
+	return []heyaapi.ResearchReport{
+		{Slug: "multi-machine-agents", Title: "多机派活", Question: "heya 怎么用上空闲的机器？\n第二行", Status: "draft", Created: "2026-10-30",
 			Body: "\n## 摘要\n\n- 先做 SSH relay\n"},
 		{Slug: "ecc", Title: "ECC 是什么", Question: "ECC 值不值得装？", Status: "published", Created: "2026-10-27", Published: "2026-10-27",
 			URL: "https://research.example.dev/@someone/ecc", Body: "\n## 摘要\n\n正文第一段\n"},
@@ -131,7 +131,7 @@ func TestResearchPage(t *testing.T) {
 	openAchievement(t, tt, "调研")
 	h.waitUntil(t, "reports", func(s appstate.Snapshot) bool { return s.Review.ResearchReady })
 	tt.Frame()
-	for _, label := range []string{"2 份报告 · 1 份已发布", "多机派活", "草稿", "2026-10-30", "pal 怎么用上空闲的机器？", "ECC 是什么", "已发布", "2026-10-27"} {
+	for _, label := range []string{"2 份报告 · 1 份已发布", "多机派活", "草稿", "2026-10-30", "heya 怎么用上空闲的机器？", "ECC 是什么", "已发布", "2026-10-27"} {
 		mustLabel(t, tt, label)
 	}
 	if tt.HasText("第二行") {
@@ -285,7 +285,7 @@ func TestResearchEditorOpensAtTop(t *testing.T) {
 		lines = append(lines, fmt.Sprintf("line %d", i))
 	}
 	long := strings.Join(lines, "\n")
-	api := &testAPI{review: testReview{local: true, pages: []string{"research", "github", "toolkit"}, research: []palapi.ResearchReport{{Slug: "long", Title: "长", Question: "问", Status: "draft", Created: "2026-10-31", Body: long}}}}
+	api := &testAPI{review: testReview{local: true, pages: []string{"research", "github", "toolkit"}, research: []heyaapi.ResearchReport{{Slug: "long", Title: "长", Question: "问", Status: "draft", Created: "2026-10-31", Body: long}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.waitUntil(t, "to-dos", func(s appstate.Snapshot) bool { return s.Review.Ready })
@@ -351,14 +351,14 @@ func TestResearchNew(t *testing.T) {
 	}
 	mustLabel(t, tt, "任务 #9 正在调研，回报后报告会显示在这里。")
 	// The task's report reads the list again and ends the watch.
-	h.a.research.WatchTask([]palapi.Task{{ID: 9, Status: "running"}})
+	h.a.research.WatchTask([]heyaapi.Task{{ID: 9, Status: "running"}})
 	if h.a.research.PendingTask() != 9 {
 		t.Fatal("stopped watching before the report")
 	}
 	api.mu.Lock()
-	api.review.research = []palapi.ResearchReport{{Slug: "cc-plugins", Title: "插件生态", Question: "Claude Code 的插件生态现在什么样？", Status: "draft", Created: "2026-10-31"}}
+	api.review.research = []heyaapi.ResearchReport{{Slug: "cc-plugins", Title: "插件生态", Question: "Claude Code 的插件生态现在什么样？", Status: "draft", Created: "2026-10-31"}}
 	api.mu.Unlock()
-	h.a.research.WatchTask([]palapi.Task{{ID: 9, Status: "idle", ReportedAt: 99}})
+	h.a.research.WatchTask([]heyaapi.Task{{ID: 9, Status: "idle", ReportedAt: 99}})
 	h.waitUntil(t, "read again", func(s appstate.Snapshot) bool { return len(s.Review.Research) == 1 })
 	if h.a.research.PendingTask() != 0 {
 		t.Fatal("still watching")
@@ -410,9 +410,9 @@ func TestResearchPublishAndUnpublish(t *testing.T) {
 	if h.a.research.Shown().Body == "" {
 		t.Fatal("body lost")
 	}
-	// Unpublish says what the site still shows: here a cache near pal's Mac.
+	// Unpublish says what the site still shows: here a cache near heya's Mac.
 	api.mu.Lock()
-	api.review.researchTakedown = palapi.ResearchTakedown{Site: "cached", Expires: "2026-11-07T02:59:00Z"}
+	api.review.researchTakedown = heyaapi.ResearchTakedown{Site: "cached", Expires: "2026-11-07T02:59:00Z"}
 	api.mu.Unlock()
 	mustClick(t, tt, "撤下")
 	h.waitUntil(t, "unpublished", func(s appstate.Snapshot) bool { return s.Review.Research[0].Status == "draft" })
@@ -451,7 +451,7 @@ func TestResearchPublishAndUnpublish(t *testing.T) {
 	h.a.research.SetBusy("")
 	// Deleting a published report says what the site still shows, on the list.
 	api.mu.Lock()
-	api.review.researchFail, api.review.researchTakedown = "", palapi.ResearchTakedown{Site: "still-up"}
+	api.review.researchFail, api.review.researchTakedown = "", heyaapi.ResearchTakedown{Site: "still-up"}
 	api.mu.Unlock()
 	tt.Frame()
 	mustClick(t, tt, "删除")
@@ -468,15 +468,15 @@ func TestResearchTakedownNote(t *testing.T) {
 	expires := "2026-11-07T02:59:00Z"
 	at, _ := time.Parse(time.RFC3339, expires)
 	for _, c := range []struct {
-		removed palapi.ResearchTakedown
+		removed heyaapi.ResearchTakedown
 		want    string
 	}{
-		{palapi.ResearchTakedown{OK: true}, "已删除"},
-		{palapi.ResearchTakedown{OK: true, Deployed: true, Site: "gone"}, "已删除"},
-		{palapi.ResearchTakedown{OK: true, Deployed: true, Site: "cached", Expires: expires}, "已删除；你这台 Mac 附近的 Cloudflare 可能还会显示旧页面，直到 " + at.Local().Format("2006-01-02 15:04") + "（pages.dev 缓存无法清除）"},
-		{palapi.ResearchTakedown{OK: true, Deployed: true, Site: "cached", Expires: "soon"}, "已删除；你这台 Mac 附近的 Cloudflare 可能还会显示旧页面，最多一周（pages.dev 缓存无法清除）"},
-		{palapi.ResearchTakedown{OK: true, Deployed: true, Site: "unknown"}, "已删除；没能确认 Cloudflare 是否还缓存着旧页面"},
-		{palapi.ResearchTakedown{OK: true, Deployed: true, Site: "still-up"}, "已删除，但部署 90 秒后网站上仍有显示；过几分钟再看看"},
+		{heyaapi.ResearchTakedown{OK: true}, "已删除"},
+		{heyaapi.ResearchTakedown{OK: true, Deployed: true, Site: "gone"}, "已删除"},
+		{heyaapi.ResearchTakedown{OK: true, Deployed: true, Site: "cached", Expires: expires}, "已删除；你这台 Mac 附近的 Cloudflare 可能还会显示旧页面，直到 " + at.Local().Format("2006-01-02 15:04") + "（pages.dev 缓存无法清除）"},
+		{heyaapi.ResearchTakedown{OK: true, Deployed: true, Site: "cached", Expires: "soon"}, "已删除；你这台 Mac 附近的 Cloudflare 可能还会显示旧页面，最多一周（pages.dev 缓存无法清除）"},
+		{heyaapi.ResearchTakedown{OK: true, Deployed: true, Site: "unknown"}, "已删除；没能确认 Cloudflare 是否还缓存着旧页面"},
+		{heyaapi.ResearchTakedown{OK: true, Deployed: true, Site: "still-up"}, "已删除，但部署 90 秒后网站上仍有显示；过几分钟再看看"},
 	} {
 		if got := displayText(research.New(researchHost{}).TakedownNote(deferredText("researchDeleted", nil), c.removed)); got != c.want {
 			t.Errorf("%+v: %q", c.removed, got)

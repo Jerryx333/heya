@@ -1,0 +1,66 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ $# -eq 1 && "$1" = --capabilities ]]; then
+  printf '%s\n' named-receiver-v1
+  exit 0
+fi
+
+invalid() {
+  printf '%s\n' "$1" >&2
+  exit 64
+}
+
+[[ $# -eq 3 ]] || invalid 'usage: heya-aiw <seat> <workdir> <prompt>'
+seat=$1
+workdir=$2
+prompt=$3
+# The seats this wrapper may call come from the owner's config, as the tool's
+# `/usr/bin/env HEYA_AIW_SEATS=<seat>:<timeout seconds>[:rw],...`; a seat marked rw
+# runs without --ro. A seat not listed, or no list, is refused.
+[[ -n "${HEYA_AIW_SEATS:-}" ]] || invalid 'invalid seat'
+timeout=
+mode=
+IFS=, read -ra entries <<< "$HEYA_AIW_SEATS"
+for entry in "${entries[@]}"; do
+  IFS=: read -r name seconds access extra <<< "$entry"
+  [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,39}$ && "$seconds" =~ ^[1-9][0-9]{0,4}$ && ( -z "$access" || "$access" = rw ) && -z "$extra" ]] \
+    || invalid 'invalid HEYA_AIW_SEATS'
+  if [[ "$name" = "$seat" ]]; then timeout=$seconds; mode=$access; fi
+done
+[[ -n "$timeout" ]] || invalid 'invalid seat'
+
+[[ "$workdir" = /* && -d "$workdir" && -n "${HOME:-}" ]] || invalid 'invalid workdir'
+home_real=$(cd -- "$HOME" 2>/dev/null && pwd -P) || invalid 'invalid workdir'
+workdir_real=$(cd -- "$workdir" 2>/dev/null && pwd -P) || invalid 'invalid workdir'
+[[ "$workdir_real" = "$home_real/code/"* ]] || invalid 'invalid workdir'
+
+[[ -n "$prompt" ]] || invalid 'invalid prompt'
+# Count Unicode code points, independently of the caller's locale or UTF-8 byte size.
+if ! printf '%s' "$prompt" | node -e '
+  const fs = require("node:fs");
+  process.exit(Array.from(fs.readFileSync(0, "utf8")).length <= 50000 ? 0 : 1);
+' 2>/dev/null; then
+  invalid 'invalid prompt'
+fi
+
+umask 077
+temp_root=${TMPDIR:-/tmp}
+temp_dir=$(mktemp -d "${temp_root%/}/heya-aiw.XXXXXX" 2>/dev/null) || { printf '%s\n' 'prompt setup failed' >&2; exit 70; }
+cleanup() { rm -rf -- "$temp_dir"; }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+prompt_file=$temp_dir/prompt
+if ! { printf '%s' "$prompt" > "$prompt_file" && chmod 600 "$prompt_file"; } 2>/dev/null; then
+  printf '%s\n' 'prompt setup failed' >&2
+  exit 70
+fi
+
+aiw=${HEYA_AIW_BIN:-$HOME/.local/bin/aiw}
+[[ -x "$aiw" && ! -d "$aiw" ]] || { printf '%s\n' 'aiw unavailable' >&2; exit 126; }
+status=0
+set -- "$seat" "$workdir_real" "$timeout" "$prompt_file" --no-fallback --no-findings
+if [[ "$mode" != rw ]]; then set -- "$@" --ro; fi
+env -u HEYA_AGENT_TOKEN "$aiw" "$@" || status=$?
+exit "$status"

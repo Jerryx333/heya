@@ -6,8 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestNewTaskPicksMakerModelTier: the Agent chip's menu picks in
@@ -17,21 +17,21 @@ import (
 func TestNewTaskPicksMakerModelTier(t *testing.T) {
 	str := func(s string) *string { return &s }
 	tiers := []string{"low", "medium", "high", "xhigh", "max"}
-	opus := palapi.ModelOption{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: tiers}
-	fable := palapi.ModelOption{ID: "claude-fable-5-2", Label: "Fable 5.2", Efforts: tiers}
-	api := &testAPI{seats: palapi.SeatsResponse{
-		Seats: []palapi.Seat{
+	opus := heyaapi.ModelOption{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: tiers}
+	fable := heyaapi.ModelOption{ID: "claude-fable-5-2", Label: "Fable 5.2", Efforts: tiers}
+	api := &testAPI{seats: heyaapi.SeatsResponse{
+		Seats: []heyaapi.Seat{
 			{Name: "claude-opus", Label: "Claude Code · Claude 订阅 · Opus 5.5", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("medium"), CanLead: true},
 			{Name: "claude-api", Label: "Claude Code · Claude 官方 API · Opus 5.5", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("medium"), CanLead: true},
 			{Name: "codex", Label: "Codex · ChatGPT 订阅 · GPT-6-Astra", Adapter: "codex", Model: str("gpt-6-astra"), Effort: str("high"), CanLead: true},
 			{Name: "local-qwen", Label: "Claude Code · local-qwen · Qwen3.6 Heretic", Adapter: "claude", Local: true, Model: str("qwen36"), CanLead: true},
 			{Name: "deepseek-lead", Label: "Claude Code · DeepSeek 官方 · DeepSeek V4 Pro", Adapter: "claude", Model: str("deepseek-v4-pro"), Effort: str("high"), CanLead: true},
 		},
-		Main: &palapi.MainSeat{Seat: "claude-opus", Label: "Opus 5.5"},
-		Models: palapi.SeatModels{
-			Claude: []palapi.ModelOption{{ID: "opus", Label: "opus", Efforts: tiers}, opus, fable},
-			Codex:  []palapi.ModelOption{{ID: "gpt-6-astra", Label: "GPT-6-Astra", Efforts: append(tiers, "ultra")}, {ID: "gpt-plain", Label: "GPT-Plain"}},
-			Seats: map[string][]palapi.ModelOption{
+		Main: &heyaapi.MainSeat{Seat: "claude-opus", Label: "Opus 5.5"},
+		Models: heyaapi.SeatModels{
+			Claude: []heyaapi.ModelOption{{ID: "opus", Label: "opus", Efforts: tiers}, opus, fable},
+			Codex:  []heyaapi.ModelOption{{ID: "gpt-6-astra", Label: "GPT-6-Astra", Efforts: append(tiers, "ultra")}, {ID: "gpt-plain", Label: "GPT-Plain"}},
+			Seats: map[string][]heyaapi.ModelOption{
 				"claude-api": {opus, fable},
 				"local-qwen": {{ID: "qwen36", Label: "Qwen3.6 Heretic"}},
 				"deepseek-lead": {{ID: "deepseek-v4-pro", Label: "DeepSeek V4 Pro", Efforts: []string{"low", "high", "max"}, DefaultEffort: str("high")},
@@ -45,7 +45,7 @@ func TestNewTaskPicksMakerModelTier(t *testing.T) {
 	h.waitUntil(t, "座位", func(s appstate.Snapshot) bool { return len(s.SeatModels.Claude) > 0 && s.MainSeat != nil })
 	tt := h.main(t)
 	tt.Frame()
-	send := func(text string) palapi.CreateTaskRequest {
+	send := func(text string) heyaapi.CreateTaskRequest {
 		t.Helper()
 		api.mu.Lock()
 		n := len(api.creates)
@@ -134,7 +134,7 @@ func TestNewTaskPicksMakerModelTier(t *testing.T) {
 	mustClick(t, tt, "最高")
 	tt.Frame()
 	mustLabel(t, tt, "模型 · DeepSeek V4.1 Flash · 最高")
-	request := palapi.CreateTaskRequest{Prompt: "x"}
+	request := heyaapi.CreateTaskRequest{Prompt: "x"}
 	h.a.withTaskModel(h.a.state.Snapshot(), &request)
 	if request.Seat != "deepseek-lead" || request.Model != "deepseek-flash" || request.Effort != "max" {
 		t.Errorf("DeepSeek 这一单的模型没带上：%+v", request)
@@ -209,14 +209,14 @@ func TestLockedTaskKeepsItsModel(t *testing.T) {
 	str := func(s string) *string { return &s }
 	tiers := []string{"low", "high"}
 	a := &App{newSeat: "claude-opus", newModel: taskModelPick{"claude-opus", "claude-fable-5-2", "high"}}
-	a.lock = newTaskLock{on: true, options: &palapi.TaskLockOptions{Makers: []palapi.TaskLockChoice{
+	a.lock = newTaskLock{on: true, options: &heyaapi.TaskLockOptions{Makers: []heyaapi.TaskLockChoice{
 		{Maker: "anthropic", Label: "Anthropic", Lead: []string{"claude-opus"}}}}}
 	snap := appstate.Snapshot{
-		Seats: []palapi.Seat{{Name: "claude-opus", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("low"), CanLead: true}},
-		SeatModels: palapi.SeatModels{Claude: []palapi.ModelOption{
+		Seats: []heyaapi.Seat{{Name: "claude-opus", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("low"), CanLead: true}},
+		SeatModels: heyaapi.SeatModels{Claude: []heyaapi.ModelOption{
 			{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: tiers}, {ID: "claude-fable-5-2", Label: "Fable 5.2", Efforts: tiers}}},
 	}
-	request := palapi.CreateTaskRequest{Prompt: "x"}
+	request := heyaapi.CreateTaskRequest{Prompt: "x"}
 	a.withTaskModel(snap, &request)
 	if !a.lockRequest(&request, snap) || request.Seat != "claude-opus" || request.Model != "claude-fable-5-2" || request.Effort != "high" || request.Lock == nil {
 		t.Fatalf("锁着的任务没带上这一单的模型：%+v", request)
@@ -229,15 +229,15 @@ func TestLockedTaskKeepsItsModel(t *testing.T) {
 // (codex-sol 评审).
 func TestPickerSaysAnotherAccountAndSortsByModel(t *testing.T) {
 	str := func(s string) *string { return &s }
-	sub := palapi.ModelOption{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: []string{"low", "medium", "high"}}
-	paid := palapi.ModelOption{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: []string{"low", "medium", "high", "max"}}
-	api := &testAPI{seats: palapi.SeatsResponse{
-		Seats: []palapi.Seat{
+	sub := heyaapi.ModelOption{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: []string{"low", "medium", "high"}}
+	paid := heyaapi.ModelOption{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: []string{"low", "medium", "high", "max"}}
+	api := &testAPI{seats: heyaapi.SeatsResponse{
+		Seats: []heyaapi.Seat{
 			{Name: "sub", Label: "Claude Code · Claude 订阅 · Opus 5.5", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("medium"), CanLead: true},
 			{Name: "paid", Label: "Claude Code · Claude 官方 API · Opus 5.5", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("medium"), CanLead: true},
 			{Name: "mixed", Label: "Claude Code · 混合 · Qwen", Adapter: "claude", Model: str("qwen36"), CanLead: true},
 		},
-		Models: palapi.SeatModels{Seats: map[string][]palapi.ModelOption{"sub": {sub}, "paid": {paid},
+		Models: heyaapi.SeatModels{Seats: map[string][]heyaapi.ModelOption{"sub": {sub}, "paid": {paid},
 			"mixed": {{ID: "qwen36", Label: "Qwen"}, {ID: "deepseek-v4-pro", Label: "DeepSeek V4 Pro"}}}},
 	}}
 	h := newTestApp(t, api, true)
@@ -293,20 +293,20 @@ func TestPeerTaskSelectionOpensModelMenu(t *testing.T) {
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	medium := "medium"
-	opus := palapi.Selection{Model: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Effort: &medium}
-	options := palapi.TaskOptions{
-		Models: []palapi.TaskOptionModel{
-			{Choice: "anthropic/claude-opus-5-5", Selection: palapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: str("anthropic"), Efforts: []*string{str("medium")}},
-			{Choice: "openai/gpt-6.1-sol", Selection: palapi.ModelRef{NS: "openai", ID: "gpt-6.1-sol"}, Label: "GPT-6.1-Sol", Maker: str("openai"), Efforts: []*string{str("high")}},
+	opus := heyaapi.Selection{Model: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Effort: &medium}
+	options := heyaapi.TaskOptions{
+		Models: []heyaapi.TaskOptionModel{
+			{Choice: "anthropic/claude-opus-5-5", Selection: heyaapi.ModelRef{NS: "anthropic", ID: "claude-opus-5-5"}, Label: "Opus 5.5", Maker: str("anthropic"), Efforts: []*string{str("medium")}},
+			{Choice: "openai/gpt-6.1-sol", Selection: heyaapi.ModelRef{NS: "openai", ID: "gpt-6.1-sol"}, Label: "GPT-6.1-Sol", Maker: str("openai"), Efforts: []*string{str("high")}},
 		},
-		Computers: []palapi.TaskOptionComputer{{ID: "B", Name: "Studio"}},
-		Cells: []palapi.TaskCell{
+		Computers: []heyaapi.TaskOptionComputer{{ID: "B", Name: "Studio"}},
+		Cells: []heyaapi.TaskCell{
 			{Choice: "anthropic/claude-opus-5-5", Effort: str("medium"), Computer: "B", State: "ready"},
 			{Choice: "openai/gpt-6.1-sol", Effort: str("high"), Computer: "B", State: "ready"},
 		},
 	}
 	h.a.taskSelection = taskSelectionTable{options: &options, at: h.a.now()}
-	task := palapi.Task{ID: 21, Status: "idle", Machine: "peer:B", Selection: &opus}
+	task := heyaapi.Task{ID: 21, Status: "idle", Machine: "peer:B", Selection: &opus}
 	h.a.taskModelMenu = true
 	tt := ui.NewTester(func(c *ui.Context) { h.a.taskModelChip(c, task, nil, h.a.state.Snapshot()) }, 900, 600)
 	tt.Frame()

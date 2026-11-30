@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 import SwiftUI
-@testable import Pal
+@testable import Heya
 
 final class TaskBackSwipeTests: XCTestCase {
     func testCannotPopWithoutAPreviousController() {

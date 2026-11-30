@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func syncFixture() *testAPI {
@@ -40,10 +40,10 @@ func TestAIProviderSyncStates(t *testing.T) {
 		t.Run(tc.shot, func(t *testing.T) {
 			api := syncFixture()
 			list := &api.providersData().list
-			list.Sync.Pending = []palapi.ProviderSyncState{{UID: "remote-uid", ID: "local-id", Name: "示例供应商", State: tc.state, Source: tc.source, Reason: tc.reason, At: 1795410000000}}
+			list.Sync.Pending = []heyaapi.ProviderSyncState{{UID: "remote-uid", ID: "local-id", Name: "示例供应商", State: tc.state, Source: tc.source, Reason: tc.reason, At: 1795410000000}}
 			// key-pending has not entered the local provider list yet.
 			if tc.state != "key-pending" {
-				list.Providers = []palapi.AIProvider{{UID: "remote-uid", ID: "local-id", Name: "示例供应商", KeyMasked: "sk-…1234", AgentsAvailable: []string{"codex"}, Bound: []palapi.AIProviderBinding{{Agent: "codex", Account: "example-codex", InUse: tc.state == "in-use"}}}}
+				list.Providers = []heyaapi.AIProvider{{UID: "remote-uid", ID: "local-id", Name: "示例供应商", KeyMasked: "sk-…1234", AgentsAvailable: []string{"codex"}, Bound: []heyaapi.AIProviderBinding{{Agent: "codex", Account: "example-codex", InUse: tc.state == "in-use"}}}}
 			}
 			h, tt := aiAddSettings(t, api)
 			mustFind(t, tt, tc.want)
@@ -81,10 +81,10 @@ func TestAIProviderElsewhereLogin(t *testing.T) {
 	} {
 		t.Run(tc.kind+"-"+tc.here, func(t *testing.T) {
 			api := syncFixture()
-			api.providersData().list.Elsewhere = []palapi.ProviderElsewhere{{Computer: "书房 Mac", Kind: tc.kind, Label: tc.label, Here: tc.here}}
+			api.providersData().list.Elsewhere = []heyaapi.ProviderElsewhere{{Computer: "书房 Mac", Kind: tc.kind, Label: tc.label, Here: tc.here}}
 			no := false
 			if tc.existing {
-				api.accounts().list.Accounts = []palapi.Account{{Name: "local-chatgpt", Kind: "chatgpt", Label: tc.label, SignedIn: &no}}
+				api.accounts().list.Accounts = []heyaapi.Account{{Name: "local-chatgpt", Kind: "chatgpt", Label: tc.label, SignedIn: &no}}
 			}
 			h, tt := aiAddSettings(t, api)
 			mustFind(t, tt, "在 书房 Mac 上登了，这台还没登录")
@@ -127,7 +127,7 @@ func TestAIProviderElsewhereLogin(t *testing.T) {
 
 func TestAIProviderSyncBlockedAndOldBackend(t *testing.T) {
 	api := syncFixture()
-	api.providersData().list.Sync.Blocked = []palapi.ProviderSyncBlocked{{Computer: "书房 Mac", Reason: "对方公钥已变化，需要重新确认"}}
+	api.providersData().list.Sync.Blocked = []heyaapi.ProviderSyncBlocked{{Computer: "书房 Mac", Reason: "对方公钥已变化，需要重新确认"}}
 	h, tt := aiAddSettings(t, api)
 	mustFind(t, tt, "和 书房 Mac 的同步停了")
 	mustFind(t, tt, "对方设备身份变了，需要重新确认")
@@ -136,7 +136,7 @@ func TestAIProviderSyncBlockedAndOldBackend(t *testing.T) {
 	mustFind(t, tt, "Sync with 书房 Mac has stopped")
 	mustFind(t, tt, "its device identity changed and needs to be confirmed again")
 	api.providersData().mu.Lock()
-	api.providersData().list.Sync = palapi.ProviderSync{}
+	api.providersData().list.Sync = heyaapi.ProviderSync{}
 	api.providersData().mu.Unlock()
 	h.a.state.RefreshProviders(context.Background())
 	tt.Frame()
@@ -150,7 +150,7 @@ func TestAIProviderSyncBlockedAndOldBackend(t *testing.T) {
 
 func TestAIProviderSyncEnglishAndUnknownReasons(t *testing.T) {
 	api := syncFixture()
-	api.providersData().list.Sync.Pending = []palapi.ProviderSyncState{
+	api.providersData().list.Sync.Pending = []heyaapi.ProviderSyncState{
 		{UID: "a", Name: "Example A", State: "config", Reason: "配置写入失败，等待重试"},
 		{UID: "b", Name: "Example B", State: "in-use", Reason: "待删除：正在使用，空闲后生效"},
 		{UID: "c", Name: "Example C", State: "future-state", Reason: "New backend reason"},
@@ -162,11 +162,11 @@ func TestAIProviderSyncEnglishAndUnknownReasons(t *testing.T) {
 	mustFind(t, tt, "New backend reason")
 }
 
-func (f *testAPI) RetryAIProviderSync(_ context.Context, id string) (palapi.ProviderSync, error) {
+func (f *testAPI) RetryAIProviderSync(_ context.Context, id string) (heyaapi.ProviderSync, error) {
 	return f.fakeProviderSyncAction(id, "sync-retry")
 }
 
-func (f *testAPI) fakeProviderSyncAction(id, action string) (palapi.ProviderSync, error) {
+func (f *testAPI) fakeProviderSyncAction(id, action string) (heyaapi.ProviderSync, error) {
 	d := f.providersData()
 	d.mu.Lock()
 	d.calls = append(d.calls, action+":"+id)
@@ -174,12 +174,12 @@ func (f *testAPI) fakeProviderSyncAction(id, action string) (palapi.ProviderSync
 	d.mu.Unlock()
 	if hook != nil {
 		if err := hook(); err != nil {
-			return palapi.ProviderSync{}, err
+			return heyaapi.ProviderSync{}, err
 		}
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	var pending []palapi.ProviderSyncState
+	var pending []heyaapi.ProviderSyncState
 	for _, row := range d.list.Sync.Pending {
 		if row.ID != id {
 			pending = append(pending, row)
@@ -194,7 +194,7 @@ func TestAIProviderSyncRetry(t *testing.T) {
 		t.Run(state, func(t *testing.T) {
 			api := syncFixture()
 			d := api.providersData()
-			d.list.Sync.Pending = []palapi.ProviderSyncState{{UID: "remote", ID: "local", Name: "示例供应商", State: state, Reason: "存储失败"}}
+			d.list.Sync.Pending = []heyaapi.ProviderSyncState{{UID: "remote", ID: "local", Name: "示例供应商", State: state, Reason: "存储失败"}}
 			started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			released := false
 			defer func() {
@@ -239,9 +239,9 @@ func TestAIProviderSyncRetry(t *testing.T) {
 func TestAIProviderSyncRetryFailure(t *testing.T) {
 	api := syncFixture()
 	d := api.providersData()
-	d.list.Sync.Pending = []palapi.ProviderSyncState{{UID: "remote", ID: "local", Name: "示例供应商", State: "keychain", Reason: "钥匙串写入或撤回失败"}}
+	d.list.Sync.Pending = []heyaapi.ProviderSyncState{{UID: "remote", ID: "local", Name: "示例供应商", State: "keychain", Reason: "钥匙串写入或撤回失败"}}
 	d.syncRetry = func() error {
-		return &palapi.AccountError{Code: "network", Message: "同步重试失败，请稍后重试"}
+		return &heyaapi.AccountError{Code: "network", Message: "同步重试失败，请稍后重试"}
 	}
 	h, tt := aiAddSettings(t, api)
 	mustClick(t, tt, "重试")
@@ -262,8 +262,8 @@ func TestAIProviderSyncRetryFailure(t *testing.T) {
 func TestAIProviderSyncWarningsAndLegacy(t *testing.T) {
 	api := syncFixture()
 	list := &api.providersData().list
-	list.Sync.Warnings = []palapi.ProviderSyncWarning{{UID: "do-not-display-uid", Name: "示例供应商", Reason: "密钥已采用另一台的较新版本"}}
-	list.Sync.Legacy = []palapi.ProviderSyncLegacy{
+	list.Sync.Warnings = []heyaapi.ProviderSyncWarning{{UID: "do-not-display-uid", Name: "示例供应商", Reason: "密钥已采用另一台的较新版本"}}
+	list.Sync.Legacy = []heyaapi.ProviderSyncLegacy{
 		{Account: "old-account", Reason: "这家要先在这台换一次密钥才能同步"},
 		{Account: "pi-account", Reason: "Pi 的本机配置不同步"},
 	}
@@ -289,9 +289,9 @@ func TestAIProviderSyncConfirmationActions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			api := syncFixture()
 			list := &api.providersData().list
-			list.Sync.Pending = []palapi.ProviderSyncState{{UID: "pending-uid", ID: "pending-id", Name: "示例供应商", State: "confirmation-pending", Reason: "待确认", RemoteOnly: !tc.local, CanDelete: tc.local}}
+			list.Sync.Pending = []heyaapi.ProviderSyncState{{UID: "pending-uid", ID: "pending-id", Name: "示例供应商", State: "confirmation-pending", Reason: "待确认", RemoteOnly: !tc.local, CanDelete: tc.local}}
 			if tc.local {
-				list.Providers = []palapi.AIProvider{{UID: "pending-uid", ID: "pending-id", Name: "示例供应商"}}
+				list.Providers = []heyaapi.AIProvider{{UID: "pending-uid", ID: "pending-id", Name: "示例供应商"}}
 			}
 			h, tt := aiAddSettings(t, api)
 			mustFind(t, tt, tc.label)
@@ -319,7 +319,7 @@ func TestAIProviderSyncConfirmationActions(t *testing.T) {
 	}
 }
 
-func (f *testAPI) ResolveAIProviderSync(_ context.Context, id string, keep bool) (palapi.ProviderSync, error) {
+func (f *testAPI) ResolveAIProviderSync(_ context.Context, id string, keep bool) (heyaapi.ProviderSync, error) {
 	if keep {
 		return f.fakeProviderSyncAction(id, "sync-keep")
 	}
@@ -329,8 +329,8 @@ func (f *testAPI) ResolveAIProviderSync(_ context.Context, id string, keep bool)
 func TestAIProviderSyncArchivesUnboundDeletionAcrossRestart(t *testing.T) {
 	api := syncFixture()
 	list := &api.providersData().list
-	list.Providers = []palapi.AIProvider{{UID: "active-uid", ID: "local-id", Name: "本机供应商"}}
-	list.Sync.Pending = []palapi.ProviderSyncState{{
+	list.Providers = []heyaapi.AIProvider{{UID: "active-uid", ID: "local-id", Name: "本机供应商"}}
+	list.Sync.Pending = []heyaapi.ProviderSyncState{{
 		UID: "original-deletion-uid", ID: "archive-id", State: "confirmation-pending", ArchiveOnly: true,
 	}}
 	_, tt := aiAddSettings(t, api)

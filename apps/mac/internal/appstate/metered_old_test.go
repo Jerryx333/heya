@@ -4,14 +4,14 @@ import (
 	"context"
 	"testing"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
-// 工作单 228 C: a pal from before  answers a switch carrying meteredOk with 400 invalid; the Mac says Heya's
+// 工作单 228 C: a heya from before  answers a switch carrying meteredOk with 400 invalid; the Mac says Heya's
 // background is too old and to update it, only when this switch carried the yes.
 func TestMeteredSwitchOnOldBackendSaysUpdate(t *testing.T) {
-	api := &fakeAPI{modelSwitchErr: &palapi.Error{Status: 400, Code: "invalid"}}
+	api := &fakeAPI{modelSwitchErr: &heyaapi.Error{Status: 400, Code: "invalid"}}
 	state := newTestState(t, api)
 	ctx := context.Background()
 	old := locales.Text(locales.Message("taskMeteredOldBackend"))
@@ -19,7 +19,7 @@ func TestMeteredSwitchOnOldBackendSaysUpdate(t *testing.T) {
 		t.Fatalf("no words for taskMeteredOldBackend: %q", old)
 	}
 	seat := func(m bool) error { return state.SwitchTaskSeat(ctx, 1, "api", "", "", m) }
-	selection := func(m bool) error { return state.SwitchTaskSelection(ctx, 1, palapi.Selection{}, m) }
+	selection := func(m bool) error { return state.SwitchTaskSelection(ctx, 1, heyaapi.Selection{}, m) }
 	cases := []struct {
 		name    string
 		run     func(bool) error
@@ -40,7 +40,7 @@ func TestMeteredSwitchOnOldBackendSaysUpdate(t *testing.T) {
 	}
 	// Another refusal with the yes keeps its own words.
 	api.mu.Lock()
-	api.modelSwitchErr = &palapi.Error{Status: 400, Code: "seat-disabled"}
+	api.modelSwitchErr = &heyaapi.Error{Status: 400, Code: "seat-disabled"}
 	api.mu.Unlock()
 	_ = seat(true)
 	if got := state.Snapshot().TaskError; got == old || got == "" {

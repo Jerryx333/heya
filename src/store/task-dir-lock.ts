@@ -5,7 +5,7 @@ import type { DatabaseSync, StatementSync } from 'node:sqlite';
 // Their own tables, made on first use, so the store's schema and its code-only
 // rollback stay as they are (as task-marks.ts).
 //
-// task_dir_free: 'ro' a task that only reads (`pal task start --ro`, research,
+// task_dir_free: 'ro' a task that only reads (`heya task start --ro`, research,
 // a project's description); 'worktree' one that works in a worktree of its own
 // beside its registered directory (`--worktree`).
 // task_dir_waits: written by the daemon's DirLock only, read by the App; what

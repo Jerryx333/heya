@@ -20,7 +20,7 @@ import { habitsDiff } from '../src/agent/habits-diff.ts';
 import { rememberSecret } from '../src/security/redact.ts';
 
 function fixture(t: TestContext, noSeats = false, outlet = 'app') {
-  const home = mkdtempSync(join(tmpdir(), 'pal-habits-hook-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-habits-hook-')), store = new Store(join(home, 'heya.db'));
   const logs: string[] = [], tokens = new Map<string, string>(); let serial = 0, now = 1000;
   const seats: SeatTable = Object.fromEntries(['paid', 'free'].map(cost => [cost, { cost, adapter: 'claude', private: true, canMain: true, canLead: true }])) as SeatTable;
   const guard = buildGuard({}, [], 60_000);
@@ -38,7 +38,7 @@ function fixture(t: TestContext, noSeats = false, outlet = 'app') {
   const logical = `task:${task.id}`; const taskSession = session(logical);
   function words(where: string, owner = true, original = false) {
     const id = `words-${++serial}`;
-    store.enqueueAgentRequest({ requestId: id, logical: where, destination: 'app', replyTo: id, content: 'remember', origin: owner ? 'owner' : 'pal',
+    store.enqueueAgentRequest({ requestId: id, logical: where, destination: 'app', replyTo: id, content: 'remember', origin: owner ? 'owner' : 'heya',
       provenance: owner ? { kind: 'owner' } : { kind: 'schedule', job: 'system' }, ...(original ? { originalText: 'remember' } : {}) }, 1000);
     store.db.prepare("UPDATE agent_requests SET status='sent',batchId='batch' WHERE requestId=?").run(id);
     return id;
@@ -48,7 +48,7 @@ function fixture(t: TestContext, noSeats = false, outlet = 'app') {
     session_id: store.currentAgentSession(where)!.sessionId, tool_name: 'Bash', tool_use_id: useId, tool_input: { command } } }, signal);
   const asked = () => store.list().filter(row => row.approvalId).at(-1)!;
   const permit = async (where = 'main', args = ['add', 'remember'], text?: string) => {
-    const command = args[0] === 'set' ? `pal habits set - <<'HABITS'\n${text!.replace(/\n$/, '')}\nHABITS` : `pal habits ${args.map(shellQuote).join(' ')}`;
+    const command = args[0] === 'set' ? `heya habits set - <<'HABITS'\n${text!.replace(/\n$/, '')}\nHABITS` : `heya habits ${args.map(shellQuote).join(' ')}`;
     const pending = bash(command, where);
     const card = asked();
     if (card && store.approval(card.approvalId!)?.status === 'pending') store.decideApproval(card.approvalId!, 'approve', 'owner', 'owner', 1000);
@@ -95,8 +95,8 @@ test('daemon mutations use the same file validation and expose safe specific err
   assert.equal((await f.call('main', ['set', '-'], '- value\n')).ok, true);
   await f.permit('main', ['rm', '1']);
   assert.equal((await f.call('main', ['rm', '1'])).ok, true);
-  for (const cmd of ['pal habits rm 1', 'pal habits set -']) assert.ok(matchGuard(f.guard, 'Bash', { command: cmd }));
-  assert.equal(matchGuard(f.guard, 'Bash', { command: 'pal habits add test' }), undefined);
+  for (const cmd of ['heya habits rm 1', 'heya habits set -']) assert.ok(matchGuard(f.guard, 'Bash', { command: cmd }));
+  assert.equal(matchGuard(f.guard, 'Bash', { command: 'heya habits add test' }), undefined);
 });
 
 test('CLI writes through the real hook socket and bumps settings; daemon errors remain visible', async t => {
@@ -104,7 +104,7 @@ test('CLI writes through the real hook socket and bumps settings; daemon errors 
   const listener = await listenHookSocket(f.home, () => {}, f.server.handle);
   t.after(() => listener.close());
   const cli = (args: string[], input = '') => new Promise<{ code: number | null; stderr: string }>(resolve => {
-    const child = spawn(process.execPath, ['src/cli.ts', 'habits', ...args], { env: { ...process.env, PAL_HOME: f.home, PAL_AGENT_TOKEN: f.tokens.get('main')! }, stdio: ['pipe', 'ignore', 'pipe'] });
+    const child = spawn(process.execPath, ['src/cli.ts', 'habits', ...args], { env: { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: f.tokens.get('main')! }, stdio: ['pipe', 'ignore', 'pipe'] });
     let stderr = ''; child.stderr.on('data', bytes => { stderr += bytes; });
     child.on('close', code => resolve({ code, stderr })); child.stdin.end(input);
   });
@@ -113,9 +113,9 @@ test('CLI writes through the real hook socket and bumps settings; daemon errors 
   assert.equal(settingsRev(f.store.db).rev, before);
   writeGuard(f.home, f.guard);
   const hook = await new Promise<number | null>(resolve => {
-    const child = spawn(process.execPath, ['src/agent/hook-cli.ts', 'PreToolUse'], { env: { ...process.env, PAL_HOME: f.home, PAL_AGENT_TOKEN: f.tokens.get('main')! }, stdio: ['pipe', 'ignore', 'ignore'] });
+    const child = spawn(process.execPath, ['src/agent/hook-cli.ts', 'PreToolUse'], { env: { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: f.tokens.get('main')! }, stdio: ['pipe', 'ignore', 'ignore'] });
     child.on('close', resolve);
-    child.stdin.end(JSON.stringify({ session_id: `s-${f.main.id}`, tool_name: 'Bash', tool_use_id: 'real-hook', tool_input: { command: 'pal habits add remember' } }));
+    child.stdin.end(JSON.stringify({ session_id: `s-${f.main.id}`, tool_name: 'Bash', tool_use_id: 'real-hook', tool_input: { command: 'heya habits add remember' } }));
   });
   assert.equal(hook, 0);
   assert.equal((await cli(['add', 'remember'])).code, 0);
@@ -142,13 +142,13 @@ test('permits bind arguments, session, batch and are consumed once; no seat tabl
 });
 test('mixed add, rm and set require owner clicks and preview the actual content', async t => {
  const f = fixture(t); f.words('main'); f.words('main', false);
- const add = f.bash("pal habits add '写短'");
+ const add = f.bash("heya habits add '写短'");
  assert.match(JSON.stringify(f.asked()), /写短/);
  assert.equal((await f.call('main', ['add', '写短'])).error, 'habits-permit-required');
  f.store.decideApproval(f.asked().approvalId!, 'approve', 'owner', 'owner', 1000);
  assert.equal((await add).decision, 'allow');
  assert.equal((await f.call('main', ['add', '写短'])).ok, true);
- const rm = f.bash('pal habits rm 1'); assert.match(JSON.stringify(f.asked()), /写短/);
+ const rm = f.bash('heya habits rm 1'); assert.match(JSON.stringify(f.asked()), /写短/);
  f.store.decideApproval(f.asked().approvalId!, 'reject', 'owner', 'owner', 1000);
  assert.equal((await rm).decision, 'deny');
  assert.equal((await f.call('main', ['rm', '1'])).error, 'habits-permit-required');
@@ -162,20 +162,20 @@ test('mixed add, rm and set require owner clicks and preview the actual content'
  assert.equal((await f.call('main', ['rm', '1'])).error, 'habits-changed');
 });
 test('habit parser only grants literal top-level commands and immutable stdin', () => {
- assert.deepEqual(habitsCommand("pal habits set - <<'END'\nEND"), { args: ['set', '-'], text: '' });
- assert.deepEqual(habitsCommand("pal habits add ' - 写短 '"), { args: ['add', '写短'] });
- assert.deepEqual(habitsCommand("pal habits set - <<'END'\n全文\nEND"), { args: ['set', '-'], text: '全文\n' });
- for (const cmd of ['sh script', "sh -c 'pal habits add bad'", 'env pal habits add bad', 'echo x | pal habits set -', 'pal habits set - < file', 'pal habits set -', 'pal habits add $(cat file)', "pal habits set - <<'END'\nx\nEND\necho bad\nEND"]) assert.equal(habitsCommand(cmd), undefined, cmd);
+ assert.deepEqual(habitsCommand("heya habits set - <<'END'\nEND"), { args: ['set', '-'], text: '' });
+ assert.deepEqual(habitsCommand("heya habits add ' - 写短 '"), { args: ['add', '写短'] });
+ assert.deepEqual(habitsCommand("heya habits set - <<'END'\n全文\nEND"), { args: ['set', '-'], text: '全文\n' });
+ for (const cmd of ['sh script', "sh -c 'heya habits add bad'", 'env heya habits add bad', 'echo x | heya habits set -', 'heya habits set - < file', 'heya habits set -', 'heya habits add $(cat file)', "heya habits set - <<'END'\nx\nEND\necho bad\nEND"]) assert.equal(habitsCommand(cmd), undefined, cmd);
 });
 
 test('permits expire, reject replay and foreign sessions, and disconnects never grant approval', async t => {
  const f = fixture(t); f.words('main'); f.words(f.logical);
- assert.equal((await f.bash('pal habits add remember', 'main', undefined, 'same-use')).decision, 'allow');
- assert.equal((await f.bash('pal habits add remember', 'main', undefined, 'same-use')).decision, 'deny');
+ assert.equal((await f.bash('heya habits add remember', 'main', undefined, 'same-use')).decision, 'allow');
+ assert.equal((await f.bash('heya habits add remember', 'main', undefined, 'same-use')).decision, 'deny');
  assert.equal((await f.call(f.logical)).error, 'habits-permit-required');
  f.advance(120_000); assert.equal((await f.call()).error, 'habits-permit-required');
  const abort = new AbortController();
- const pending = f.bash("pal habits set - <<'END'\nx\nEND", 'main', abort.signal);
+ const pending = f.bash("heya habits set - <<'END'\nx\nEND", 'main', abort.signal);
  assert.ok(f.asked().approvalId); abort.abort();
  assert.equal((await pending).decision, 'deny');
  assert.equal((await f.call('main', ['set', '-'], 'x\n')).error, 'habits-permit-required');
@@ -194,7 +194,7 @@ test('set cards show full added and removed lines on App and Discord, including 
   const old = '保留这句\n被删的旧句\n', tail = '结尾特征句';
   const text = `保留这句\n${'字'.repeat(size)}${tail}\n`;
   writeFileSync(join(f.home, 'habits.md'), old);
-  const pending = f.bash(`pal habits set - <<'END'\n${text}END`);
+  const pending = f.bash(`heya habits set - <<'END'\n${text}END`);
   const id = f.asked().approvalId!;
   const event = f.store.db.prepare("SELECT data FROM conversation_events WHERE key=?").get(`out:approval:${id}`)!;
   const card = approvalCard(JSON.parse(String(event.data)).approval)!;
@@ -257,18 +257,18 @@ test('habit notifications redact secrets, split Discord text, and cannot fail a 
 
 test('new tasks omit habit-writing guidance for the selected or inherited free lead', async t => {
  const f = fixture(t); f.store.setAgentSessionOptions(f.main.id, { seat: 'free' });
- const previousHome = process.env.PAL_HOME; process.env.PAL_HOME = f.home;
- t.after(() => { if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
+ const previousHome = process.env.HEYA_HOME; process.env.HEYA_HOME = f.home;
+ t.after(() => { if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
  const seats: SeatTable = {
   paid: { label: 'Paid', cost: 'paid', adapter: 'claude', private: true, canMain: true, canLead: true },
   free: { label: 'Free', cost: 'free', adapter: 'claude', private: false, canMain: false, canLead: true },
  };
- const deps = { store: f.store, defaultCwd: f.home, palHome: f.home, kinds: ['claude'], seats,
+ const deps = { store: f.store, defaultCwd: f.home, heyaHome: f.home, kinds: ['claude'], seats,
   mainSeat: 'free', destination: () => 'app', now: () => 1000, poke() {} };
  for (const seat of ['free', undefined, 'paid']) {
   const result = await startTask({ title: 'test', prompt: 'write a public example', ...(seat ? { seat } : {}) }, deps);
   assert.ok('id' in result);
   const content = f.store.queuedAgentRequests(`task:${result.id}`)[0]!.content;
-  assert.equal(content.includes("pal habits add '<一句>'"), seat === 'paid');
+  assert.equal(content.includes("heya habits add '<一句>'"), seat === 'paid');
  }
 });

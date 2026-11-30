@@ -17,8 +17,8 @@ const now = Date.parse('2026-11-10T11:00:00Z'), DEVICE = 'abcdefghijklmnopqrstuv
 const REPORT = JSON.stringify({ ops: 18, accounts: [{ id: 'u_a', region: 'intl', identities: ['a***@x.com'], devices: [] }] });
 
 function setup(t: TestContext, extra: Partial<AppChannelOptions>) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-cloud-users-'));
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const home = mkdtempSync(join(tmpdir(), 'heya-cloud-users-'));
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.setEventOutlets({ ownerUserId: 'owner' });
   store.createAppPairing(appCodeHash('test-code'), now + 1000, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'Mac', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
@@ -83,12 +83,12 @@ test('CloudUsers: a minute of cache, fresh reads again, one run at a time, bad o
 });
 
 test('config.app.cloudUsers must be an absolute path', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-cloud-users-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-cloud-users-config-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const config = (cloudUsers: unknown) => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['hello'] },
       discord: { transport: 'file', ownerUserId: 'owner', inbox: '/tmp/in', outbox: '/tmp/out' },
-      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'pal' }, app: { port: 8790, cloudUsers } }));
+      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'heya' }, app: { port: 8790, cloudUsers } }));
     return readConfig(home);
   };
   assert.equal(config('/Users/x/code/ai/heya-relay').app?.cloudUsers, '/Users/x/code/ai/heya-relay');
@@ -97,9 +97,9 @@ test('config.app.cloudUsers must be an absolute path', t => {
 });
 
 // ?last=1 answers at once with the last list, without running the script; the
-// list is kept in a file, so a restarted pal has it before its first run.
+// list is kept in a file, so a restarted heya has it before its first run.
 test('GET /api/cloud/users?last=1: the last list at once, kept across restarts', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-cloud-users-last-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-cloud-users-last-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, 'cloud-users.json');
   let runs = 0;

@@ -15,8 +15,8 @@ export const config = validateFeishu({ chatId: CHAT, ownerOpenId: OWNER, lark: '
 
 type Verdicts = Record<string, { kind: 'fact' | 'owner' | 'fix'; text: string; repo?: string; covers?: string[]; project?: boolean; images?: ImageRequest[] } | 'skip'>;
 export function fixture(t: { after(fn: () => void): void }, overrides: Partial<FeishuConfig & FeishuProject> = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-feishu-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-feishu-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   let clock = 1_800_000_000_000, position = 10;
   const messages: FeishuMessage[] = [], sent: { to: string; text: string; key: string }[] = [], prompts: string[] = [];

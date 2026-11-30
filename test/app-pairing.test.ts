@@ -10,12 +10,12 @@ import { fingerprint } from '../src/channels/app/auth.ts';
 import { deviceKey } from './app-helpers.ts';
 import { redact } from '../src/security/redact.ts';
 
-// The Mac App's pairing with pal on the same machine (`pal app pair --local`). Inviting another device from a paired
+// The Mac App's pairing with heya on the same machine (`heya app pair --local`). Inviting another device from a paired
 // one went with the phone's pairing: phones sign in to the Heya account.
 
 function fixture(t: import('node:test').TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-pairing-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-pairing-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   return store;
 }

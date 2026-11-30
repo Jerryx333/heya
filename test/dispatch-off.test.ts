@@ -31,7 +31,7 @@ function temp(t: TestContext, prefix: string) {
 }
 
 test('readDispatch reads aiw off the way dispatch.py does; anything odd counts as on', t => {
-  const dir = temp(t, 'pal-dispatch-read-'), now = 1_000_000_000_000, file = join(dir, 'dispatch.json');
+  const dir = temp(t, 'heya-dispatch-read-'), now = 1_000_000_000_000, file = join(dir, 'dispatch.json');
   const write = (text: string) => writeFileSync(file, text);
   assert.deepEqual(readDispatch(undefined, now), { off: false, until: null });
   assert.deepEqual(readDispatch(dir, now), { off: false, until: null });
@@ -46,11 +46,11 @@ test('readDispatch reads aiw off the way dispatch.py does; anything odd counts a
   assert.deepEqual(readDispatch(dir, now), { off: false, until: null });
 });
 
-test('dispatch off: a new task gets no seats unless --allow names some; pal task allow still opens one', async t => {
-  const home = temp(t, 'pal-dispatch-task-'), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  t.after(() => { store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+test('dispatch off: a new task gets no seats unless --allow names some; heya task allow still opens one', async t => {
+  const home = temp(t, 'heya-dispatch-task-'), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  t.after(() => { store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const token = generateAgentToken();
   const main = store.createAgentSession({ logical: 'main', kind: 'claude', cwd: home, agentName: 'main', tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(main.id, { sessionId: 'main-id' });
@@ -73,10 +73,10 @@ test('dispatch off: a new task gets no seats unless --allow names some; pal task
 });
 
 test('a main session hears once that dispatch went off, and again when it comes back on', async t => {
-  const home = temp(t, 'pal-dispatch-notice-'), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  t.after(() => { store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  const home = temp(t, 'heya-dispatch-notice-'), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  t.after(() => { store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   let clock = 1000;
   const begin = () => {
     const session = store.createAgentSession({ logical: 'main', kind: 'claude', cwd: home, agentName: `main-${clock}`, tokenHash: hashAgentToken(`fake-dispatch-${clock}`) }, clock);
@@ -95,33 +95,33 @@ test('a main session hears once that dispatch went off, and again when it comes 
     store.transitionAgentRequests([id], 'sent', undefined, ++clock); store.transitionAgentRequests([id], 'answered', undefined, ++clock);
     return prompts.at(-1);
   };
-  const offLine = '[pal 设置] 用户关了派单（至 12:30）：自己做，不要主动派单；用户点名派给某个座位时照做。新开的任务默认不派单，要让哪个任务派单，开任务时用 --allow 写上座位，正在跑的用 pal task allow。';
-  // What the session is typed is the batch's words plus pal's transport line and marker;
+  const offLine = '[heya 设置] 用户关了派单（至 12:30）：自己做，不要主动派单；用户点名派给某个座位时照做。新开的任务默认不派单，要让哪个任务派单，开任务时用 --allow 写上座位，正在跑的用 heya task allow。';
+  // What the session is typed is the batch's words plus heya's transport line and marker;
   // the owner sees the words, which is what these assertions compare.
   assert.equal(withoutMarker((await ask('one'))!), `${offLine}\n\none`);
   assert.equal(withoutMarker((await ask('two'))!), 'two');
   dispatch = { off: true, until: null };
-  assert.equal(withoutMarker((await ask('three'))!), '[pal 设置] 用户关了派单（直到用户打开）：自己做，不要主动派单；用户点名派给某个座位时照做。新开的任务默认不派单，要让哪个任务派单，开任务时用 --allow 写上座位，正在跑的用 pal task allow。\n\nthree');
+  assert.equal(withoutMarker((await ask('three'))!), '[heya 设置] 用户关了派单（直到用户打开）：自己做，不要主动派单；用户点名派给某个座位时照做。新开的任务默认不派单，要让哪个任务派单，开任务时用 --allow 写上座位，正在跑的用 heya task allow。\n\nthree');
   dispatch = { off: false, until: null };
-  assert.equal(withoutMarker((await ask('four'))!), '[pal 设置] 用户打开了派单：照派单顺序点名座位，新开的任务也照派单顺序放行。\n\nfour');
+  assert.equal(withoutMarker((await ask('four'))!), '[heya 设置] 用户打开了派单：照派单顺序点名座位，新开的任务也照派单顺序放行。\n\nfour');
   assert.equal(withoutMarker((await ask('five'))!), 'five');
   // A new session starts out taking dispatch as on; off until tomorrow shows the date.
   store.setAgentSessionStatus(first.id, 'ended', ++clock);
   begin();
   assert.equal(withoutMarker((await ask('six'))!), 'six');
   dispatch = { off: true, until: 86_400_000 + 60_000 };
-  assert.match(withoutMarker((await ask('seven'))!), /^\[pal 设置\] 用户关了派单（至 1970-01-02 00:01）/);
+  assert.match(withoutMarker((await ask('seven'))!), /^\[heya 设置\] 用户关了派单（至 1970-01-02 00:01）/);
 });
 
 test('dispatch off: a task the owner started or wrote into may go to any seat the owner names, switched-off ones aside', async t => {
-  const home = temp(t, 'pal-dispatch-owner-'), previous = process.env.PAL_HOME;
+  const home = temp(t, 'heya-dispatch-owner-'), previous = process.env.HEYA_HOME;
   const personal = join(home, 'persona'); mkdirSync(personal);
-  writeFileSync(join(personal, 'task.md'), '## owner-seats\n这只是开任务时的默认，不是限制：老板点名时照做，不要写 `pal task allow`。\n');
+  writeFileSync(join(personal, 'task.md'), '## owner-seats\n这只是开任务时的默认，不是限制：老板点名时照做，不要写 `heya task allow`。\n');
   configurePersonal({ callName: '老板', personal }, home);
   t.after(() => configurePersonal());
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  t.after(() => { store.close(); if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  t.after(() => { store.close(); if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const deps = { store, defaultCwd: home, kinds: ['claude', 'codex'], seats, seatRoles: roles, destination: () => 'owner', now: () => 1000, poke() {}, dispatchOff: () => true };
   assert.deepEqual(await startTask({ prompt: 'P' }, { ...deps, untitled: true, byOwner: true }), { id: 1 });
   assert.deepEqual(await startTask({ title: 'T', prompt: 'P', seat: 'claude-opus' }, deps), { id: 2 });
@@ -129,7 +129,7 @@ test('dispatch off: a task the owner started or wrote into may go to any seat th
   // 老板亲开：空栏不写死自己做；点名派的规矩在细则 work 里，开场列了这个主题。
   assert.match(prompt, /开任务时老板选的派单：写代码 没选，已登记未停用的座位都能点名派；评审 没选，已登记未停用的座位都能点名派；起草 不用。/);
   assert.match(prompt, /task rules <主题>`：.*work 做事/);
-  assert.match(taskRules('work', '/x/bin/pal')!, /老板亲开或在普通任务发过话后，已登记且未停用的座位都能点名派，无需因名单外再请求批准/);
+  assert.match(taskRules('work', '/x/bin/heya')!, /老板亲开或在普通任务发过话后，已登记且未停用的座位都能点名派，无需因名单外再请求批准/);
   assert.doesNotMatch(store.queuedAgentRequests('task:2')[0]!.content, /老板自己开的单/);
   let disabled = new Set<string>();
   const server = new AgentHookServer({ aiwConfig: emptyAiwConfig(home), store, seats, seatRoles: roles, dispatchOff: () => true, disabledSeats: () => disabled, ownerUserId: 'owner', guard: buildGuard({}, [], 1000, { seats: true }),
@@ -146,7 +146,7 @@ test('dispatch off: a task the owner started or wrote into may go to any seat th
   for (const seat of ['codex', 'qoder', 'doubao']) assert.deepEqual(await bash(1, seat), { decision: 'allow' }, seat);
   assert.deepEqual(await bash(1, 'claude-opus'), { decision: 'allow' }, 'registered seats outside default role lists are allowed');
   assert.equal((await bash(2, 'doubao')).decision, 'deny');
-  // The owner writing into pal's task opens it the same way.
+  // The owner writing into heya's task opens it the same way.
   assert.ok(store.sendAgentTask(2, '派给豆包', 1001, { requestId: 'owner-1', text: '派给豆包' }));
   assert.deepEqual(await bash(2, 'doubao'), { decision: 'allow' });
   disabled = new Set(['doubao']);

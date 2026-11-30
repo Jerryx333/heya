@@ -7,7 +7,7 @@ import Foundation
 enum RelayTrace {
     /// About 256 KiB; past that the older half goes.
     static let limit = 256 * 1024
-    private static let queue = DispatchQueue(label: "pal.relay.trace", qos: .utility)
+    private static let queue = DispatchQueue(label: "heya.relay.trace", qos: .utility)
     nonisolated(unsafe) private static var url: URL? = {
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return nil }
         return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("relay-trace.log")
@@ -52,7 +52,7 @@ enum RelayTrace {
         try? Data(tail).write(to: url, options: .atomic)
     }
 
-    /// The fixed words of pal's routes; any other segment (an ID, a slug, a file name, a plugin's own path) is `:x`
+    /// The fixed words of heya's routes; any other segment (an ID, a slug, a file name, a plugin's own path) is `:x`
     /// and a number is `:n`, so nothing that names a task, a report or a file is kept.
     static let routeWords: Set<String> = [
         "api", "app", "tasks", "task", "events", "pending", "me", "seats", "status", "history", "highlights", "todos",

@@ -25,7 +25,7 @@ async function readCapped(res: Response, max: number): Promise<Buffer | undefine
 export function coursesRoute(options: { authenticate: (token: unknown) => string | undefined; cloudPath: string; fetcher?: typeof fetch; nodeMs?: number }): AppHandler {
   return async (request, response, signal) => {
     const local = pluginOrigin(request);
-    if (!local || !options.authenticate(request.headers['x-pal-plugin-token'])) { response.error(403, 'courses-unavailable'); return; }
+    if (!local || !options.authenticate(request.headers['x-heya-plugin-token'])) { response.error(403, 'courses-unavailable'); return; }
     const path = request.pathname.slice('/internal/courses/'.length);
     if (request.query.size || !/^(?:index\.json|[a-z][a-z0-9-]{1,39}\/[a-z][a-z0-9-]{1,39}\.json)$/.test(path)) { response.error(400, 'courses-unavailable'); return; }
     let identity;

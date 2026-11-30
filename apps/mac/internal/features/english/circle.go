@@ -12,7 +12,7 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
 type CircleProfile struct {
@@ -33,12 +33,12 @@ type CircleView struct {
 	Log   []ThrowLog     `json:"log"`
 	Me    *CircleProfile `json:"me"`
 	Peers []CirclePeer   `json:"peers"`
-	// Ammo is what I can throw; nil from a pal before it, which shows no throwing.
+	// Ammo is what I can throw; nil from a heya before it, which shows no throwing.
 	Ammo  *int `json:"ammo"`
 	Prefs struct {
 		NotifyStarts bool `json:"notifyStarts"`
 		// OnlineToast is the seconds Heya shows someone come online, 0 off
-		//; nil from a pal before it, which has no such banner.
+		//; nil from a heya before it, which has no such banner.
 		OnlineToast *int `json:"onlineToast"`
 	} `json:"prefs"`
 }
@@ -133,7 +133,7 @@ func (m *Model) RefreshCircle() {
 		}
 		// The cloud keeps report time minus idle as Seen, so the polls of the
 		// idle minutes before away do not move it.
-		// More than a day idle is sent as a day (the most pal passes on), not
+		// More than a day idle is sent as a day (the most heya passes on), not
 		// dropped: a missing idle would read as input just now (review 2).
 		if idle >= 0 {
 			path += "&idle=" + strconv.Itoa(int(min(idle, 86400)))

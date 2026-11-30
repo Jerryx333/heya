@@ -86,7 +86,7 @@ test('both Macs side by side; one that does not answer keeps what it had, with w
 });
 
 test('the machines: this Mac by the name the others know it by, then each registered computer', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-toolkit-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-toolkit-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   writeFileSync(join(home, 'computers.json'), JSON.stringify({ computers: [
     { name: 'example-mac-b', host: 'example-mac-b', root: '~/code', sessions: { home: '/Users/example', back: 'example-mac-a' } },
@@ -95,7 +95,7 @@ test('the machines: this Mac by the name the others know it by, then each regist
 });
 
 test('each upgrade is told once; an upgraded tool drops out, and its next version tells again', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-toolkit-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-toolkit-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   writeFileSync(join(home, 'computers.json'), JSON.stringify({ computers: [{ name: 'example-mac-b', host: 'example-mac-b', root: '~/code', sessions: { home: '/Users/example', back: 'example-mac-a' } }] }));
   assert.deepEqual(pendingAlert(home), []);
@@ -120,7 +120,7 @@ test('each upgrade is told once; an upgraded tool drops out, and its next versio
   const secret = 'sk-ant-api03-' + 'A'.repeat(40);
   assert.ok(!toolkitAlertMessage([`example-mac-a x 1 → ${secret}`], ['owner']).includes(secret));
   const message = JSON.parse(toolkitAlertMessage(['example-mac-a chrome-use 1.5.280 → 1.5.281'], ['owner']));
-  assert.deepEqual(message, { title: '全家桶有 1 项可以升级', body: 'example-mac-a chrome-use 1.5.280 → 1.5.281\n只检查没升级；在 Heya 的 Toolkit 页看，要升级跟 pal 说。',
+  assert.deepEqual(message, { title: '全家桶有 1 项可以升级', body: 'example-mac-a chrome-use 1.5.280 → 1.5.281\n只检查没升级；在 Heya 的 Toolkit 页看，要升级跟 heya 说。',
     target_type: 'recipients', recipient_keys: ['owner'], channels: ['bark'] });
   assert.match(toolkitText(readToolkit(home)), /^chrome-use {2}example-mac-a 1\.5\.280 → 1\.5\.281 {2}example-mac-b 1\.5\.281$/m);
 });
@@ -136,7 +136,7 @@ test('due once a day from 9:00 in the owner\'s time zone, and at once when never
 });
 
 test('the watcher: two minutes after start, one check at a time, then the Bark; a check from the CLI is told too', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-toolkit-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-toolkit-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const fake = fakeUse({ [toolkitMachines(home)[0]!.name]: atMac });
   let clock = now;
@@ -157,7 +157,7 @@ test('the watcher: two minutes after start, one check at a time, then the Bark; 
   await settle();
   assert.equal(fake.calls.length, 2);
   assert.equal(alerts.length, 1);
-  // The owner runs `pal toolkit check` after a new chrome-use: the next look tells it.
+  // The owner runs `heya toolkit check` after a new chrome-use: the next look tells it.
   const newer = { status: atMac.status, check: atMac.check.replace('1.5.281', '1.5.282') };
   await runToolkitCheck(home, fakeUse({ [toolkitMachines(home)[0]!.name]: newer }).run, () => now + 7 * hour);
   watcher.tick(clock = now + 7 * hour + 60_000);
@@ -167,9 +167,9 @@ test('the watcher: two minutes after start, one check at a time, then the Bark; 
 });
 
 test('GET /api/toolkit: the last check without what was told; empty before the first', async (t: TestContext) => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-toolkit-app-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-toolkit-app-'));
   const DEVICE = 'abcdefghijklmnopqrstuv';
-  const store = new Store(join(home, 'pal.db')), key = deviceKey();
+  const store = new Store(join(home, 'heya.db')), key = deviceKey();
   store.createAppPairing(appCodeHash('test-code'), now + day, now);
   store.claimAppPairing(appCodeHash('test-code'), { id: DEVICE, name: 'iPhone', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, now);
   store.setAppDeviceStatus(DEVICE, 'active');

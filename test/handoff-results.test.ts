@@ -6,15 +6,15 @@ import { tmpdir } from 'node:os';
 import { Store, requestProvenance } from '../src/store/index.ts';
 
 function fixture(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-handoff-result-')), path = join(dir, 'pal.db');
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = dir;
+  const dir = mkdtempSync(join(tmpdir(), 'heya-handoff-result-')), path = join(dir, 'heya.db');
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = dir;
   const store = new Store(path);
   t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const task = store.createAgentTask({ title: '复盘', cwd: dir, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '开始', 100);
   store.prepare("UPDATE agent_requests SET status='answered' WHERE logical=?").run(`task:${task.id}`);
   store.setAgentTaskStatus(task.id, 'idle', 101);
-  const id = 'app:handoff', command = 'pal task start --title 复盘 全量复盘';
+  const id = 'app:handoff', command = 'heya task start --title 复盘 全量复盘';
   store.addHandoff(id, task.id, command, 102);
   store.enqueueAgentRequest({ requestId: id, logical: 'main', destination: 'app', replyTo: id, content: command, origin: 'owner', provenance: { kind: 'owner' } }, 102);
   store.prepare("UPDATE agent_requests SET status='sent' WHERE requestId=?").run(id);
@@ -36,7 +36,7 @@ test('交接成功回传命令和限长结果，标明系统来源且不成为�
   assert.match(note.content, /已开任务 #1128/);
   assert.ok(note.content.length < 1600);
   assert.ok(!note.content.includes(key));
-  assert.equal(note.origin, 'pal');
+  assert.equal(note.origin, 'heya');
   assert.equal(requestProvenance(note)?.kind, 'dispatch');
   assert.equal(note.originalText, null);
 });

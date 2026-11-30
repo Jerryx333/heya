@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Phase 2 fields on events, and data this app does not expect: nothing may crash or break a page.
 final class Phase2DecodingTests: XCTestCase {

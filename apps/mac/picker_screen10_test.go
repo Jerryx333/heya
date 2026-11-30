@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // 需求屏 10: a New task model row says, under its name, how much it reads at once and the
-// Agent · 供应商 it runs on here with how each bills, in Auto's order (past two, how many more); a pal that gives
+// Agent · 供应商 it runs on here with how each bills, in Auto's order (past two, how many more); a heya that gives
 // no size says 未知 and one without sources keeps the billing words. A paused model says so and 去打开 opens
 // Settings → AI.
 func TestPickerRowsSayReadsSourcesAndReopen(t *testing.T) {
@@ -18,7 +18,7 @@ func TestPickerRowsSayReadsSourcesAndReopen(t *testing.T) {
 	o := handedOnlyOptions()
 	million := 1_000_000
 	o.Models[0].ContextWindow = &million
-	o.Models[0].Sources = []palapi.TaskOptionSource{
+	o.Models[0].Sources = []heyaapi.TaskOptionSource{
 		{Label: "Claude Code · Claude 订阅", Billing: "subscription"},
 		{Label: "Claude Code · Claude 官方 API", Billing: "metered"},
 		{Label: "Heya 直连 · 官方额度", Billing: "metered"},
@@ -46,7 +46,7 @@ func TestPickerRowsSayReadsSourcesAndReopen(t *testing.T) {
 		t.Fatalf("搜不相干的供应商不该列出 Opus：%q", tt.Texts())
 	}
 	h.a.browse.query = ""
-	// No size, no sources (an older pal): 未知, and how it bills.
+	// No size, no sources (an older heya): 未知, and how it bills.
 	o.Models[0].ContextWindow, o.Models[0].Sources = nil, nil
 	tt.Frame()
 	mustLabel(t, tt, "一次能读多少：未知 · 订阅")

@@ -1,15 +1,15 @@
 #!/bin/bash
 # Purpose: install (or remove with --remove) the LaunchAgent that runs autoresign.sh every 30 minutes.
 # Run: apps/ios/scripts/install-autoresign.sh [--label PREFIX] [--app-dir DIR] [--print | --remove]
-#   The label is <PREFIX>.ios-autoresign; PREFIX comes from --label, else PAL_IOS_LABEL_PREFIX in the config,
-#   else the generic "local.pal". The job runs the autoresign.sh next to this file; --app-dir pins the checkout
-#   it builds (PAL_IOS_APP_DIR in the job's environment). --print writes the plist to stdout and touches nothing:
+#   The label is <PREFIX>.ios-autoresign; PREFIX comes from --label, else HEYA_IOS_LABEL_PREFIX in the config,
+#   else the generic "local.heya". The job runs the autoresign.sh next to this file; --app-dir pins the checkout
+#   it builds (HEYA_IOS_APP_DIR in the job's environment). --print writes the plist to stdout and touches nothing:
 #   bin/deploy-host uses it to point the job at the live checkout's script on every deploy.
 #   Loading goes through bin/launchd-safe when it is there, so a reinstall never leaves the job unregistered.
-# Dependencies: macOS launchd; ~/.config/pal/ios.env already filled in (see autoresign.sh, ios.env.example).
+# Dependencies: macOS launchd; ~/.config/heya/ios.env already filled in (see autoresign.sh, ios.env.example).
 set -euo pipefail
 
-CONFIG="${PAL_IOS_CONFIG:-$HOME/.config/pal/ios.env}"
+CONFIG="${HEYA_IOS_CONFIG:-$HOME/.config/heya/ios.env}"
 PREFIX=""
 REMOVE=0
 PRINT=0
@@ -30,30 +30,30 @@ done
 # Same reading as autoresign.sh (environment wins), so both agree on the label and the state directory.
 if [ -f "$CONFIG" ]; then
   while IFS= read -r line || [ -n "$line" ]; do
-    [[ "$line" =~ ^[[:space:]]*(PAL_IOS_LABEL_PREFIX|PAL_IOS_STATE)=(.*)$ ]] || continue
+    [[ "$line" =~ ^[[:space:]]*(HEYA_IOS_LABEL_PREFIX|HEYA_IOS_STATE)=(.*)$ ]] || continue
     key="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
     if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"; fi
     [ -n "${!key+x}" ] || printf -v "$key" '%s' "$value"
   done < "$CONFIG"
 fi
-PREFIX="${PREFIX:-${PAL_IOS_LABEL_PREFIX:-local.pal}}"
+PREFIX="${PREFIX:-${HEYA_IOS_LABEL_PREFIX:-local.heya}}"
 if ! [[ "$PREFIX" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$ ]]; then
-  echo "label prefix must be reverse-DNS style, e.g. local.pal" >&2; exit 2
+  echo "label prefix must be reverse-DNS style, e.g. local.heya" >&2; exit 2
 fi
 LABEL="$PREFIX.ios-autoresign"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT="$HERE/autoresign.sh"
 SAFE="$HERE/../../../bin/launchd-safe"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-STATE="${PAL_IOS_STATE:-$HOME/.local/state/pal/ios-autoresign}"
+STATE="${HEYA_IOS_STATE:-$HOME/.local/state/heya/ios-autoresign}"
 xml() { local v=${1//&/&amp;}; v=${v//</&lt;}; printf '%s' "${v//>/&gt;}"; }
 
-# The job gets the config and state paths this install used, so a custom PAL_IOS_CONFIG / PAL_IOS_STATE
+# The job gets the config and state paths this install used, so a custom HEYA_IOS_CONFIG / HEYA_IOS_STATE
 # given at install time is also what the job reads, not only what the installer read.
 render() {
   local env="  <key>EnvironmentVariables</key><dict>"
-  [ -z "$APP_DIR" ] || env+="<key>PAL_IOS_APP_DIR</key><string>$(xml "$APP_DIR")</string>"
-  env+="<key>PAL_IOS_CONFIG</key><string>$(xml "$CONFIG")</string><key>PAL_IOS_STATE</key><string>$(xml "$STATE")</string></dict>"$'\n'
+  [ -z "$APP_DIR" ] || env+="<key>HEYA_IOS_APP_DIR</key><string>$(xml "$APP_DIR")</string>"
+  env+="<key>HEYA_IOS_CONFIG</key><string>$(xml "$CONFIG")</string><key>HEYA_IOS_STATE</key><string>$(xml "$STATE")</string></dict>"$'\n'
   printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
     '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
     '<plist version="1.0">' '<dict>'

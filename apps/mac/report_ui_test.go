@@ -12,8 +12,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/report"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/report"
+	"heya/apps/mac/locales"
 )
 
 // reportFixture makes h a build that sends reports, to a recorder: its logs
@@ -47,7 +47,7 @@ func crash(t *testing.T, h *testApp, name string) {
 	t.Helper()
 	dir := filepath.Join(h.a.logDir, "crashes")
 	os.MkdirAll(dir, 0o700)
-	text := "Heya 0.3.0 (abc1234) darwin/arm64 go1.27.3, started 2026-11-06T04:10:10Z\npanic: boom\n\ngoroutine 1 [running]:\nmain.main()\n\tpal/apps/mac/main.go:341 +0x2b8\n"
+	text := "Heya 0.3.0 (abc1234) darwin/arm64 go1.27.3, started 2026-11-06T04:10:10Z\npanic: boom\n\ngoroutine 1 [running]:\nmain.main()\n\theya/apps/mac/main.go:341 +0x2b8\n"
 	if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}

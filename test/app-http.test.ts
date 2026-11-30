@@ -61,7 +61,7 @@ test('app http: the handler gets method, path, query, headers and body; json and
     if (request.pathname === '/json') response.json(201, { ok: true, text: '中文' });
     else response.error(503, 'starting', 7);
   });
-  const reply = await send(port, { method: 'POST', path: '/json?before=12&limit=5', headers: { 'content-type': 'application/json', 'x-pal-nonce': 'nonce-for-the-log-check' }, body: '{"a":1}' });
+  const reply = await send(port, { method: 'POST', path: '/json?before=12&limit=5', headers: { 'content-type': 'application/json', 'x-heya-nonce': 'nonce-for-the-log-check' }, body: '{"a":1}' });
   assert.equal(reply.status, 201);
   assert.equal(reply.headers['content-type'], 'application/json');
   assert.equal(reply.headers['cache-control'], 'no-store');
@@ -72,7 +72,7 @@ test('app http: the handler gets method, path, query, headers and body; json and
   assert.equal(request.pathname, '/json');
   assert.equal(request.query.get('before'), '12');
   assert.equal(request.query.get('limit'), '5');
-  assert.equal(request.headers['x-pal-nonce'], 'nonce-for-the-log-check');
+  assert.equal(request.headers['x-heya-nonce'], 'nonce-for-the-log-check');
   assert.equal(request.body.toString('utf8'), '{"a":1}');
   const error = await send(port, { path: '/other' });
   assert.equal(error.status, 503);
@@ -174,7 +174,7 @@ test('app http: a throwing handler yields 500 internal and a log line without de
   };
   const consoleCalls = ['log', 'error', 'warn', 'info'].map(name => t.mock.method(console, name as 'log'));
   const { port, logs } = await start(t, handler);
-  const headers = { 'x-pal-signature': 'MEUCIQDsignature-value', 'x-pal-nonce': 'nonce-value-0123456789', 'x-pal-device': 'device-id-value-012345' };
+  const headers = { 'x-heya-signature': 'MEUCIQDsignature-value', 'x-heya-nonce': 'nonce-value-0123456789', 'x-heya-device': 'device-id-value-012345' };
   const reply = await send(port, { method: 'POST', path: '/api/messages?token=query-secret', headers, body: `{"text":"${secret}"}` });
   assert.equal(reply.status, 500);
   assert.equal(reply.body, '{"error":"internal"}');
@@ -388,7 +388,7 @@ test('upload failures log SQLite cause and unknown routes never log the supplied
   assert.ok(!logs.join('\n').includes('fake-'));
 });
 
-test('app http: a 400 logs the code that refused it, only when it is one of pal\'s fixed codes', async t => {
+test('app http: a 400 logs the code that refused it, only when it is one of heya\'s fixed codes', async t => {
   const { port, logs } = await start(t, async (request, response) => {
     if (request.pathname === '/refused') response.error(400, 'seat-disabled');
     else response.error(400, 'Not a code: sk-FAKE-400');

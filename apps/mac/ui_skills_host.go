@@ -5,9 +5,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The skills page  is a tab of the Settings window, after AI (「把入口放到
@@ -32,7 +32,7 @@ func (h skillsHost) MenuButton(c *ui.Context, key, label string) (ui.Element, *b
 }
 func (h skillsHost) ChooseFolder(then func(string)) { h.a.chooseFolderFor(then) }
 
-func (h skillsHost) OpenTask(req palapi.CreateTaskRequest, done func(error)) {
+func (h skillsHost) OpenTask(req heyaapi.CreateTaskRequest, done func(error)) {
 	a := h.a
 	snapshot := a.state.Snapshot()
 	req.Seat = a.taskSeat(snapshot)

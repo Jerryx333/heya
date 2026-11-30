@@ -1,15 +1,15 @@
 package main
 
 import (
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
 type switchesForm struct {
-	value                palapi.SettingsSwitches
+	value                heyaapi.SettingsSwitches
 	loaded, busy, failed bool
 	rev                  int64
 }
@@ -32,7 +32,7 @@ func (a *App) loadSwitches() {
 		})
 	})
 }
-func (a *App) saveSwitch(key palapi.SettingsSwitch, on bool) {
+func (a *App) saveSwitch(key heyaapi.SettingsSwitch, on bool) {
 	f := &a.switches
 	if f.busy || !f.loaded || f.failed {
 		return
@@ -88,20 +88,20 @@ func (a *App) switchesSettings(c *ui.Context) {
 	unsupported := a.dispatchUnsupported()
 	a.switchesWanted()
 	// 通用's other sections' look ( 细节普查 第 5 批). The switch keeps
-	// the name pal, the iPhone and the approval cards say.
+	// the name heya, the iPhone and the approval cards say.
 	ui.Column(c).Gap(12).FillWidth().Children(func() {
 		kit.SettingsSection(c, locales.SwitchesTitle(), locales.SwitchesMachine(f.value.Machine), nil, func() {
 			shown := false
 			for _, s := range []struct {
-				key         palapi.SettingsSwitch
+				key         heyaapi.SettingsSwitch
 				title, note string
 				on          bool
 			}{
-				{palapi.SwitchHandsoff, locales.SwitchesHandsoff(), locales.SwitchesHandsoffNote(), f.value.Handsoff},
-				{palapi.SwitchPrivacyMask, locales.SwitchesPrivacy(), locales.SwitchesPrivacyNote(), f.value.PrivacyMask},
-				{palapi.SwitchAutopilotDefault, locales.SwitchesAutopilotDefault(), locales.SwitchesAutopilotDefaultNote(), f.value.AutopilotDefault},
+				{heyaapi.SwitchHandsoff, locales.SwitchesHandsoff(), locales.SwitchesHandsoffNote(), f.value.Handsoff},
+				{heyaapi.SwitchPrivacyMask, locales.SwitchesPrivacy(), locales.SwitchesPrivacyNote(), f.value.PrivacyMask},
+				{heyaapi.SwitchAutopilotDefault, locales.SwitchesAutopilotDefault(), locales.SwitchesAutopilotDefaultNote(), f.value.AutopilotDefault},
 			} {
-				if s.key == palapi.SwitchHandsoff && unsupported {
+				if s.key == heyaapi.SwitchHandsoff && unsupported {
 					continue
 				}
 				if shown {
@@ -119,7 +119,7 @@ func (a *App) switchesSettings(c *ui.Context) {
 }
 
 // switchRow displays a setting for the connected computer in the division card.
-func (a *App) switchRow(c *ui.Context, key palapi.SettingsSwitch, title, note string, value bool) {
+func (a *App) switchRow(c *ui.Context, key heyaapi.SettingsSwitch, title, note string, value bool) {
 	switchLine(c, title, note, value, a.switchesOff(), func(on bool) { a.saveSwitch(key, on) })
 }
 

@@ -8,7 +8,7 @@ import type { Config } from '../config/index.ts';
 
 export function initializeAgentChoices(home: string, raw: Record<string, unknown>): void {
   const cat = validateCatalog(raw.agents, raw.accounts as Config['accounts']);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     store.transaction(() => {
       const team = defaultTeam(cat);

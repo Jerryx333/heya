@@ -134,9 +134,9 @@ const VERDICT_NAMES: Record<string, string> = { ok: '照常', delegate: '该派�
 const WHO_NAMES: Record<string, string> = { lead: '主导', executor: '执行', reviewer: '评审' };
 const SAID_NAMES: Record<string, string> = { named: '老板已说', agreed: '老板回了同意', approved: '老板批了' };
 
-// `pal shadow on|off|status|summary [--days N] [--json]|list [--days N] [--verdict <判断>] [--limit N]|drop`
+// `heya shadow on|off|status|summary [--days N] [--json]|list [--days N] [--verdict <判断>] [--limit N]|drop`
 export function shadowCli(args: readonly string[], home: string, token: string | undefined, now = Date.now()): string {
-  const usage = () => new Error('shadow: 用法 pal shadow on|off|status|summary [--days N] [--json]|list [--days N] [--verdict delegate|review|owner|ok] [--limit N]|drop');
+  const usage = () => new Error('shadow: 用法 heya shadow on|off|status|summary [--days N] [--json]|list [--days N] [--verdict delegate|review|owner|ok] [--limit N]|drop');
   const [command, ...rest] = args;
   if (command === 'on' || command === 'off') {
     if (rest.length) throw usage();
@@ -155,7 +155,7 @@ export function shadowCli(args: readonly string[], home: string, token: string |
   if (!Number.isSafeInteger(days) || days < 1 || days > 90 || !Number.isSafeInteger(limit) || limit < 1 || limit > 500) throw usage();
   const verdict = options.get('--verdict');
   if (verdict !== undefined && !(VERDICTS as readonly string[]).includes(verdict)) throw usage();
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     if (command === 'status') {
       if (rest.length) throw usage();
@@ -168,7 +168,7 @@ export function shadowCli(args: readonly string[], home: string, token: string |
       return json ? JSON.stringify(summary) : shadowSummaryText(summary);
     }
     if (command === 'list') {
-      // 逐条记录带每一步的摘要，和 `pal history` 一样只给老板和私密座位上的主聊天看；锁定任务的不列。
+      // 逐条记录带每一步的摘要，和 `heya history` 一样只给老板和私密座位上的主聊天看；锁定任务的不列。
       const config = existsSync(join(home, 'config.json')) ? readConfig(home) : undefined;
       try { checkHistoryAccess(store, token, config?.seats, config?.agent?.seat); } catch { throw new Error('shadow: 逐条记录只有老板和主聊天能看'); }
       const locked = lockedTaskIds(store.db);
@@ -181,7 +181,7 @@ export function shadowCli(args: readonly string[], home: string, token: string |
     if (command === 'drop') {
       if (rest.length) throw usage();
       if (token) throw new Error('shadow: 删记录只有老板自己能做');
-      if (shadowOn(home)) throw new Error('shadow: 先 pal shadow off 再删');
+      if (shadowOn(home)) throw new Error('shadow: 先 heya shadow off 再删');
       return `删掉了影子判断的表，共 ${dropShadow(store.db)} 条记录。`;
     }
     throw usage();

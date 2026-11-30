@@ -13,7 +13,7 @@ import { policyField } from '../src/computers/handoff.ts';
 import { Store } from '../src/store/index.ts';
 
 test('t9: the actual hook preserves triage GitHub approval and guards outside repositories', async t => {
-  const home = mkdtempSync('/tmp/pal-tg-');
+  const home = mkdtempSync('/tmp/heya-tg-');
   const path = process.env.PATH;
   process.env.PATH = `${home}:${path}`;
   t.after(() => { if (path === undefined) delete process.env.PATH; else process.env.PATH = path; });
@@ -31,7 +31,7 @@ case "$*" in
   *) exit 1 ;;
 esac
 `, { mode: 0o700 });
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   const guard = buildGuard({}, [], 60_000);
   const server = new AgentHookServer({ store, ownerUserId: 'owner', guard, now: Date.now, log: () => {}, pollMs: 10, destination: () => 'owner' });
   writeGuard(home, guard);
@@ -47,8 +47,8 @@ esac
     const token = generateAgentToken();
     const session = store.createAgentSession({ logical, kind: 'claude', agentName: logical.replace(':', '-'), cwd: home, tokenHash: hashAgentToken(token) });
     store.updateAgentSessionIds(session.id, { sessionId: logical });
-    const child = spawn(fileURLToPath(new URL('../bin/pal-hook', import.meta.url)), ['PreToolUse', '1', '2000', ...flags], {
-      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, PAL_HOME: home, HOME: home, PAL_AGENT_TOKEN: token },
+    const child = spawn(fileURLToPath(new URL('../bin/heya-hook', import.meta.url)), ['PreToolUse', '1', '2000', ...flags], {
+      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HEYA_HOME: home, HOME: home, HEYA_AGENT_TOKEN: token },
     });
     child.stdin.end(JSON.stringify({ session_id: logical, hook_event_name: 'PreToolUse', tool_name: 'Bash',
       tool_use_id: 'merge', tool_input: { command } }));

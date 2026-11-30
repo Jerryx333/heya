@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 func TestWindowsCloudIntroUsesComputerWording(t *testing.T) {

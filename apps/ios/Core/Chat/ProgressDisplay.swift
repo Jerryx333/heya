@@ -1,6 +1,6 @@
 import Foundation
 
-/// The muted status line under the chat for pal's current round (SSE `progress`), with the relays to tasks.
+/// The muted status line under the chat for heya's current round (SSE `progress`), with the relays to tasks.
 struct ProgressDisplay: Equatable {
     enum Indicator: Equatable {
         /// Working: a spinner.

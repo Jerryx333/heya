@@ -5,7 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/cloud"
 )
 
 //: the account page adds GitHub; it is another account's, so Heya

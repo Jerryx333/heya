@@ -4,10 +4,10 @@ import (
 	"slices"
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -19,7 +19,7 @@ import (
 //, and the addresses Heya gives it. No cards at the foot.
 //
 // A new key lives in aiProviderDetail.key only, until 验一下并换 hands it to
-// pal and empties the field; leaving the page empties it too.
+// heya and empties the field; leaving the page empties it too.
 
 type aiProviderDetail struct {
 	id string
@@ -53,7 +53,7 @@ type aiProviderDetail struct {
 var aiAgentsServed = []string{"claude", "codex"}
 
 // aiAgentsListed are the rows of 能在哪些 Agent 里用: the ones served, then
-// the direct one, which a Heya provider cannot serve yet (pal takes claude
+// the direct one, which a Heya provider cannot serve yet (heya takes claude
 // and codex only).
 var aiAgentsListed = []string{"claude", "codex", "native-api"}
 
@@ -67,7 +67,7 @@ func (a *App) closeAIDetail() { a.aiDetail = aiProviderDetail{} }
 
 // aiDetailProvider is the provider whose details are open, nil when none is
 // or the list does not have it.
-func (a *App) aiDetailProvider(providers appstate.ProvidersView) *palapi.AIProvider {
+func (a *App) aiDetailProvider(providers appstate.ProvidersView) *heyaapi.AIProvider {
 	if a.aiDetail.id == "" || a.aiDetail.sub || providers.List == nil {
 		return nil
 	}
@@ -99,7 +99,7 @@ func (a *App) aiProvidersBody(c *ui.Context, snapshot appstate.Snapshot) {
 }
 
 // providerOff says the provider is switched off: any account bound to it is.
-func providerOff(provider palapi.AIProvider) bool {
+func providerOff(provider heyaapi.AIProvider) bool {
 	for _, bound := range provider.Bound {
 		if bound.Disabled {
 			return true
@@ -110,7 +110,7 @@ func providerOff(provider palapi.AIProvider) bool {
 
 // aiProviderDetailPage is the body: the path with the switch and ⋯, what
 // went wrong, the key, the models, the Agents and the addresses.
-func (a *App) aiProviderDetailPage(c *ui.Context, provider palapi.AIProvider, providers appstate.ProvidersView) {
+func (a *App) aiProviderDetailPage(c *ui.Context, provider heyaapi.AIProvider, providers appstate.ProvidersView) {
 	p := kit.Colors(c.Theme().Dark)
 	d := &a.aiDetail
 	ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
@@ -148,7 +148,7 @@ func (a *App) aiProviderDetailPage(c *ui.Context, provider palapi.AIProvider, pr
 }
 
 // aiDetailMenu is the ⋯ menu: 换密钥, 拉一次模型清单, and 删除这个供应商 last.
-func (a *App) aiDetailMenu(c *ui.Context, provider palapi.AIProvider) {
+func (a *App) aiDetailMenu(c *ui.Context, provider heyaapi.AIProvider) {
 	d := &a.aiDetail
 	chip, open := a.agentCardMenu(c, "provider:"+provider.ID, locales.AiDetailMenu(provider.Name))
 	kit.ChipMenu(c, chip, open, func() {
@@ -180,8 +180,8 @@ func aiDetailHeading(c *ui.Context, title, note string) {
 }
 
 // aiDetailKey is the key: masked, with 换密钥; open, a password field and
-// 验一下并换, and pal's words under it when the new key did not pass.
-func (a *App) aiDetailKey(c *ui.Context, provider palapi.AIProvider) {
+// 验一下并换, and heya's words under it when the new key did not pass.
+func (a *App) aiDetailKey(c *ui.Context, provider heyaapi.AIProvider) {
 	p := kit.Colors(c.Theme().Dark)
 	d := &a.aiDetail
 	ui.Column(c).FillWidth().Gap(8).Margin(8, 0, 0, 0).Children(func() {
@@ -214,7 +214,7 @@ func (a *App) aiDetailKey(c *ui.Context, provider palapi.AIProvider) {
 }
 
 // aiDetailKeyForm is the open 换密钥: the new key, 验一下并换 and 取消, then
-// pal's answer when it failed.
+// heya's answer when it failed.
 func (a *App) aiDetailKeyForm(c *ui.Context, id string) {
 	d := &a.aiDetail
 	busy := d.keyBusy
@@ -242,7 +242,7 @@ func (a *App) aiDetailKeyForm(c *ui.Context, id string) {
 }
 
 // aiKeyReady says a typed key can be sent: something, without spaces inside
-// (pal refuses those as invalid).
+// (heya refuses those as invalid).
 func aiKeyReady(key string) bool {
 	trimmed := strings.TrimSpace(key)
 	if trimmed == "" {
@@ -256,7 +256,7 @@ func aiKeyReady(key string) bool {
 	return true
 }
 
-// changeProviderKey hands the new key to pal and empties the field at once.
+// changeProviderKey hands the new key to heya and empties the field at once.
 func (a *App) changeProviderKey(id string) {
 	d := &a.aiDetail
 	key := strings.TrimSpace(d.key)
@@ -282,8 +282,8 @@ func (a *App) changeProviderKey(id string) {
 	})
 }
 
-// aiDetailModels is the models: 拉一次模型清单, then the ids pal got.
-func (a *App) aiDetailModels(c *ui.Context, provider palapi.AIProvider) {
+// aiDetailModels is the models: 拉一次模型清单, then the ids heya got.
+func (a *App) aiDetailModels(c *ui.Context, provider heyaapi.AIProvider) {
 	p := kit.Colors(c.Theme().Dark)
 	d := &a.aiDetail
 	ui.Column(c).FillWidth().Gap(8).Margin(8, 0, 0, 0).Children(func() {
@@ -346,8 +346,8 @@ func (a *App) fetchProviderModels(id string) {
 }
 
 // aiDetailAgents are the Agents ticked: the ones sent and not answered yet,
-// or the ones pal has accounts for.
-func (a *App) aiDetailAgents(provider palapi.AIProvider) []string {
+// or the ones heya has accounts for.
+func (a *App) aiDetailAgents(provider heyaapi.AIProvider) []string {
 	if a.aiDetail.agentsWant != nil {
 		return a.aiDetail.agentsWant
 	}
@@ -367,9 +367,9 @@ func (a *App) aiDetailAgents(provider palapi.AIProvider) []string {
 // a switch at its end that sends the change at once. A switch that cannot be
 // used is grey and its row says why: the provider has no interface the Agent
 // needs, the direct one (only the official Anthropic API for now), the last
-// one on, or its account in use (pal refuses taking that one off). Each bound
+// one on, or its account in use (heya refuses taking that one off). Each bound
 // Agent says whether its account is in use.
-func (a *App) aiDetailAgentsBlock(c *ui.Context, provider palapi.AIProvider) {
+func (a *App) aiDetailAgentsBlock(c *ui.Context, provider heyaapi.AIProvider) {
 	p := kit.Colors(c.Theme().Dark)
 	d := &a.aiDetail
 	ticked := a.aiDetailAgents(provider)
@@ -382,7 +382,7 @@ func (a *App) aiDetailAgentsBlock(c *ui.Context, provider palapi.AIProvider) {
 					kit.NavRule(c)
 				}
 				on := slices.Contains(ticked, agent)
-				var bound *palapi.AIProviderBinding
+				var bound *heyaapi.AIProviderBinding
 				for j := range provider.Bound {
 					if provider.Bound[j].Agent == agent {
 						bound = &provider.Bound[j]
@@ -444,7 +444,7 @@ func (a *App) aiDetailAgentsBlock(c *ui.Context, provider palapi.AIProvider) {
 
 // aiDetailEndpoints is 地址: the addresses Heya gives the provider, read
 // only, each selectable.
-func aiDetailEndpoints(c *ui.Context, endpoints palapi.AIProviderEndpoints) {
+func aiDetailEndpoints(c *ui.Context, endpoints heyaapi.AIProviderEndpoints) {
 	p := kit.Colors(c.Theme().Dark)
 	rows := []struct{ name, url string }{
 		{"Chat Completions", endpoints.Chat},        // l10n:content API name
@@ -472,8 +472,8 @@ func aiDetailEndpoints(c *ui.Context, endpoints palapi.AIProviderEndpoints) {
 	})
 }
 
-// setProviderAgents sends the ticks with agent turned on or off; until pal
-// answers they show as sent, then as pal has them (unchanged when refused).
+// setProviderAgents sends the ticks with agent turned on or off; until heya
+// answers they show as sent, then as heya has them (unchanged when refused).
 func (a *App) setProviderAgents(id string, ticked []string, agent string, on bool) {
 	var want []string
 	for _, each := range aiAgentsServed {
@@ -500,7 +500,7 @@ func (a *App) setProviderAgents(id string, ticked []string, agent string, on boo
 
 // deleteProvider asks first, then removes the provider from Heya and Heya
 // and goes back to the list; refused (in use), the page stays and says why.
-func (a *App) deleteProvider(provider palapi.AIProvider) {
+func (a *App) deleteProvider(provider heyaapi.AIProvider) {
 	d := &a.aiDetail
 	d.confirmingDelete, d.deleteErr = true, nil
 	request, ctx, id, name := d.request, a.context(), provider.ID, provider.Name

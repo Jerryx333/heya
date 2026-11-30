@@ -61,15 +61,15 @@ internal class UrlConnectionCloudHttp : CloudHttp {
     }
 }
 internal class RequestSigner(private val keys: DeviceKeys, private val clock: () -> Long = System::currentTimeMillis, private val nonce: () -> String = ::randomId) {
-    fun pal(identity: CloudIdentity, request: HttpRequest, language: String): HttpRequest = sign(identity, request, "X-Pal", null).let {
+    fun heya(identity: CloudIdentity, request: HttpRequest, language: String): HttpRequest = sign(identity, request, "X-Heya", null).let {
         require(language in setOf("zh-Hans", "en"))
-        it.copy(headers = it.headers + ("X-Pal-Lang" to language))
+        it.copy(headers = it.headers + ("X-Heya-Lang" to language))
     }
     fun cloud(identity: CloudIdentity, node: CloudNodeId, request: HttpRequest): HttpRequest = sign(identity, request, "X-Heya", node)
     private fun sign(identity: CloudIdentity, request: HttpRequest, prefix: String, node: CloudNodeId?): HttpRequest {
-        require(request.headers.none { it.first.startsWith("X-Pal-", true) || it.first.startsWith("X-Heya-", true) })
+        require(request.headers.none { it.first.startsWith("X-Heya-", true) || it.first.startsWith("X-Heya-", true) })
         val timestamp = clock().toString(); val nonce = nonce()
-        val message = if (node == null) SigningStrings.pal(request.method, request.path, timestamp, nonce, request.body.copy())
+        val message = if (node == null) SigningStrings.heya(request.method, request.path, timestamp, nonce, request.body.copy())
             else SigningStrings.cloud(node.wire, request.method, request.path, timestamp, nonce, request.body.copy())
         val headers = listOf("$prefix-Device" to identity.deviceId, "$prefix-Timestamp" to timestamp,
             "$prefix-Nonce" to nonce, "$prefix-Signature" to b64(keys.signSha256Der(identity.signingKeyAlias, message)))

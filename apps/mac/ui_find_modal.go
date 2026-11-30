@@ -9,9 +9,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // findSide shows the chosen row's hits, its own and its task's others,
@@ -21,7 +21,7 @@ import (
 func (a *App) findSide(c *ui.Context, hit findHit, terms []string, p kit.Palette) *findHit {
 	var chosen *findHit
 	all := findEntries(hit)
-	record := hit.day != "" // a work record, from pal's digests
+	record := hit.day != "" // a work record, from heya's digests
 	ui.Column(c).Width(480).FillHeight().MinHeight(0).Gap(10).Padding(14).Radius(kit.RadiusBox).Background(p.Card2).Children(func() {
 		ui.Text(c, locales.FindModalPreview()).FontSize(kit.FontCaption).TextColor(p.Ink2)
 		ui.Row(c).Gap(10).AlignItems(ui.Start).Children(func() {
@@ -432,7 +432,7 @@ func (a *App) findNote(s appstate.Snapshot, hits int) string {
 		return locales.FindModalEnterAll()
 	}
 	query := strings.TrimSpace(a.findText)
-	// Until pal answers these words, what is hidden is only what the App
+	// Until heya answers these words, what is hidden is only what the App
 	// has: say it is still looking, not that nothing else matched.
 	// The work records count too: 只有工作记录命中 waits for them.
 	if hits == 0 && (s.Find.Busy || a.findAsked != query || (reviewShown(s) && s.Review.Searching)) {

@@ -9,31 +9,31 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// scaleFixture is pal as 老板's Mac has it (11-21), in /app/ais's shape:
+// scaleFixture is heya as 老板's Mac has it (11-21), in /app/ais's shape:
 // sources one per catalog entry with a seat per effort (「Agent · 账号 · 模型」),
 // and accounts one per 号 — the Claude login named by three entries, ChatGPT's
 // credential named twice beside two more entries on the same login, another
-// Codex home, an API key on credits. pal's accounts say each model once.
+// Codex home, an API key on credits. heya's accounts say each model once.
 func scaleFixture() *testAPI {
 	api := &testAPI{}
 	resets := time.Now().Add(50 * time.Hour).UnixMilli()
-	week := []palapi.QuotaWindow{{Window: "week", Used: 8, ResetsAt: &resets}}
+	week := []heyaapi.QuotaWindow{{Window: "week", Used: 8, ResetsAt: &resets}}
 	no, yes := false, true
-	items := func(labels ...string) []palapi.AIAccountItem {
-		var out []palapi.AIAccountItem
+	items := func(labels ...string) []heyaapi.AIAccountItem {
+		var out []heyaapi.AIAccountItem
 		for _, label := range labels {
-			out = append(out, palapi.AIAccountItem{ID: strings.ToLower(label), Label: label})
+			out = append(out, heyaapi.AIAccountItem{ID: strings.ToLower(label), Label: label})
 		}
 		return out
 	}
-	claude, codex := []palapi.AIAccountItem{{ID: "claude-code", Label: "Claude Code"}}, []palapi.AIAccountItem{{ID: "codex", Label: "Codex"}}
-	ais := &palapi.AIs{Accounts: []palapi.AIAccount{
+	claude, codex := []heyaapi.AIAccountItem{{ID: "claude-code", Label: "Claude Code"}}, []heyaapi.AIAccountItem{{ID: "codex", Label: "Codex"}}
+	ais := &heyaapi.AIs{Accounts: []heyaapi.AIAccount{
 		{ID: "claude-code/claude-93cd71a3", Label: "Claude 订阅", Billing: "subscription", Credential: "claude", Agents: claude,
 			Entries: []string{"claude-code/claude-93cd71a3", "claude-code/claude", "claude-code/claude-30c3d2e8"}, Quota: week, Models: items("Fable 5.2", "Opus 5.5", "Sonnet 5.5", "Haiku 5.5")},
 		{ID: "claude-code/claude-api", Label: "Claude · Opus 5.5", Billing: "metered", Agents: claude, Entries: []string{"claude-code/claude-api"}, Models: items("Opus 5.5")},
@@ -42,7 +42,7 @@ func scaleFixture() *testAPI {
 			Models:  items("GPT-6-Astra", "GPT-6.1-Sol", "GPT-6-Sol", "GPT-6-Luna", "GPT-6-Mini", "GPT-6-Nano")},
 		{ID: "codex/work", Label: "公司 ChatGPT", Billing: "subscription", Credential: "work", Agents: codex, SignedIn: &no, Entries: []string{"codex/work"}, Models: items("GPT-6-Sol")},
 	}}
-	page := palapi.AgentsPage{Rev: "0123456789abcdef", Labels: map[string]string{}}
+	page := heyaapi.AgentsPage{Rev: "0123456789abcdef", Labels: map[string]string{}}
 	for _, agent := range []struct {
 		id, label string
 		accounts  [][2]string
@@ -50,14 +50,14 @@ func scaleFixture() *testAPI {
 		{"claude-code", "Claude Code", [][2]string{{"claude", "Claude"}, {"claude-api", "Claude · Opus 5.5"}, {"claude-93cd71a3", "Claude 订阅"}, {"claude-30c3d2e8", "Claude · Opus"}}},
 		{"codex", "Codex", [][2]string{{"chatgpt", "ChatGPT 订阅"}, {"chatgpt-bb0d6e1f", "Codex · astra"}, {"chatgpt-e9bffd83", "ChatGPT 订阅"}, {"chatgpt-73ab64cd", "Codex · sol 本机对照"}, {"work", "公司 ChatGPT"}}},
 	} {
-		row := palapi.AgentRow{ID: agent.id, Label: agent.label, On: true}
+		row := heyaapi.AgentRow{ID: agent.id, Label: agent.label, On: true}
 		for _, account := range agent.accounts {
 			id := agent.id + "/" + account[0]
-			row.Accounts = append(row.Accounts, palapi.AgentAccount{ID: account[0], Label: account[1], On: true, Cost: "subscription"})
-			source := palapi.AISource{ID: id, Label: agent.label + " · " + account[1], Kind: "account", Vendor: agent.id, Billing: "subscription"}
+			row.Accounts = append(row.Accounts, heyaapi.AgentAccount{ID: account[0], Label: account[1], On: true, Cost: "subscription"})
+			source := heyaapi.AISource{ID: id, Label: agent.label + " · " + account[1], Kind: "account", Vendor: agent.id, Billing: "subscription"}
 			for _, model := range []string{"opus", "Opus 5.5", "Sonnet 5.5"} {
 				for _, effort := range []string{"low", "medium", "high", "xhigh", "max"} {
-					source.Models = append(source.Models, palapi.AIModel{Seat: id + ":" + model + "@" + effort, Source: id, Label: source.Label + " · " + model, State: "idle"})
+					source.Models = append(source.Models, heyaapi.AIModel{Seat: id + ":" + model + "@" + effort, Source: id, Label: source.Label + " · " + model, State: "idle"})
 				}
 			}
 			ais.Sources = append(ais.Sources, source)
@@ -79,7 +79,7 @@ func scaleFixture() *testAPI {
 	return api
 }
 
-// The list draws pal's 号s, one row each, as pal names them: a subscription's
+// The list draws heya's 号s, one row each, as heya names them: a subscription's
 // models at most four then 等 N 个, on one line; an API key's 号 is not a
 // subscription; a 号 without quota (Codex's relay cache is no account's)
 // shows none and is not 额度用完. Its switch pauses every entry; its details
@@ -170,12 +170,12 @@ func TestAIProvidersAtRealScale(t *testing.T) {
 	}
 }
 
-// An older pal without accounts: its subscription sources by name, no
+// An older heya without accounts: its subscription sources by name, no
 // model names made up from seat labels.
 func TestAIProvidersWithoutAccounts(t *testing.T) {
 	api := scaleFixture()
 	api.teamData().ais.Accounts = nil
-	api.teamData().oldPal = true
+	api.teamData().oldHeya = true
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	ctx := context.Background()

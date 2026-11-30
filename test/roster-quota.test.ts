@@ -15,7 +15,7 @@ const week = (used: number) => [{ window: 'week' as const, used, resetsAt: 2_000
 const quota = [{ name: 'claude' as const, at: 1, windows: week(8) }, { name: 'codex' as const, at: 2, windows: week(30) }];
 
 function store(t: { after(fn: () => void): void }): Store {
-  const home = mkdtempSync(join(tmpdir(), 'pal-roster-quota-')), s = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-roster-quota-')), s = new Store(join(home, 'heya.db'));
   t.after(() => { s.close(); rmSync(home, { recursive: true, force: true }); });
   return s;
 }
@@ -26,13 +26,13 @@ test('catalog: the quota goes to the accounts on the tool’s own login, not to 
   const roster = withRosterQuota(activeRoster(store(t), { accounts: {
     claude: { kind: 'claude', label: 'Claude 订阅' },
     chatgpt: { kind: 'chatgpt', label: 'ChatGPT 订阅' },
-    work: { kind: 'chatgpt', label: '公司 ChatGPT', home: '/tmp/pal-test-other-codex' },
+    work: { kind: 'chatgpt', label: '公司 ChatGPT', home: '/tmp/heya-test-other-codex' },
     relay: { kind: 'api', agent: 'claude', label: '中转', baseUrl: 'https://example.test/anthropic', apiKeyCommand: ['/bin/echo', 'x'] },
   }, agents: {
     'claude-code': { label: 'Claude Code', runner: 'claude', accounts: {
       claude: { label: 'Claude', cost: 'subscription', private: false, models: opus },
       named: { label: 'Claude 订阅', credential: 'claude', cost: 'subscription', private: true, models: opus },
-      elsewhere: { label: '另一个登录', cost: 'subscription', private: false, models: opus, run: { env: { CLAUDE_CONFIG_DIR: '/tmp/pal-test-other-claude' } } },
+      elsewhere: { label: '另一个登录', cost: 'subscription', private: false, models: opus, run: { env: { CLAUDE_CONFIG_DIR: '/tmp/heya-test-other-claude' } } },
       key: { label: '中转', credential: 'relay', cost: 'metered', private: true, models: opus },
     } },
     codex: { label: 'Codex', runner: 'codex', accounts: {

@@ -4,7 +4,7 @@
 // (pause_sent), whatever wrote them and however long that computer was away. There a switch is applied
 // only when that computer has the same tool, account or model (by id) and its own version is older:
 // the later change wins, the same version going to the larger device id. Only the switch travels: no
-// key, sign-in or account. `pal computer pauses push` stamps all of this computer's switches anew, so
+// key, sign-in or account. `heya computer pauses push` stamps all of this computer's switches anew, so
 // the others are set as this one (: example-mac-a's win).
 import type { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
@@ -197,7 +197,7 @@ export function sendOwedPauses(store: Pick<Store, 'db' | 'transaction'>, peers: 
   return sent;
 }
 // The switches the other computer says it took as switches (its inbox answer's `pauses`): only those count
-// as there; one acked without being named (an older pal) is owed again (review  v5).
+// as there; one acked without being named (an older heya) is owed again (review  v5).
 export function pausesAcked(db: DatabaseSync, peer: string, ids: readonly string[]): void {
   if (!ids.length) return;
   schema(db);
@@ -205,7 +205,7 @@ export function pausesAcked(db: DatabaseSync, peer: string, ids: readonly string
   for (const id of ids) ack.run(peer, id);
 }
 // Switch envelopes for a computer that does not say it takes them (now): taken out of the batch and the
-// outbox without sending, owed again once it does (so an older pal never acks one away unread).
+// outbox without sending, owed again once it does (so an older heya never acks one away unread).
 export function holdPauses(db: DatabaseSync, peer: string, envelopes: Envelope[], takes: boolean, ctx?: PauseSyncContext): Envelope[] {
   // An account may have been adopted after this envelope was queued, even while opening the session.
   const held = envelopes.filter(e => e.kind === PAUSE_KIND && (!takes ||
@@ -218,7 +218,7 @@ export function holdPauses(db: DatabaseSync, peer: string, envelopes: Envelope[]
 }
 
 // All of this computer's switches the catalog has — on ones too — stamped anew, so each other computer is
-// set as this one for what both have (`pal computer pauses push`). The daemon sends them on its timer.
+// set as this one for what both have (`heya computer pauses push`). The daemon sends them on its timer.
 export function stampAll(store: Pick<Store, 'db' | 'transaction'>, cat: Catalog | undefined, now: number, accounts?: PauseAccounts): { switches: number; off: number } {
   return store.transaction(() => {
     schema(store.db);
@@ -242,7 +242,7 @@ const contexts = new WeakMap<DatabaseSync, () => PauseSyncContext>();
 export function bindPauseSync(store: Pick<Store, 'db'>, context: () => PauseSyncContext): void { contexts.set(store.db, context); }
 // The switch envelopes of an inbox batch, each applied in a transaction of its own and answered as taken;
 // the rest go on to the outbox's receive. Not by the seen ids: a version is applied once anyway (the later
-// wins), and an id an older pal stored without applying must still be applied after it is upgraded
+// wins), and an id an older heya stored without applying must still be applied after it is upgraded
 // (review  v6). One that throws is not answered: the sender sends it again. Unbound: not taken.
 export function takePauses(store: Store, from: string, envelopes: readonly Envelope[]): { stored: string[]; rest: Envelope[] } {
   const context = contexts.get(store.db), stored: string[] = [], rest: Envelope[] = [];

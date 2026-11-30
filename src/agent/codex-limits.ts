@@ -1,9 +1,9 @@
 // ChatGPT subscription limits of each sign-in ( ⑤a, the Usage page): every turn of a
-// Codex session pal runs ends with a Stop, and the rollout's `token_count` events carry
+// Codex session heya runs ends with a Stop, and the rollout's `token_count` events carry
 // `rate_limits` (codex 0.170: {limit_id, limit_name, primary, secondary, plan_type, …}, each
 // window {used_percent, window_minutes, resets_at (s)}). The last one in the tail is kept
 // for the sign-in the rollout lies under (CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl).
-// Only sessions pal runs are read: never the owner's own terminal sessions in that home.
+// Only sessions heya runs are read: never the owner's own terminal sessions in that home.
 // Anything unreadable is skipped without a word; the turn's ingest goes on as before.
 import { realpathSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';

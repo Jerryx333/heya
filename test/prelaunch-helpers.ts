@@ -37,7 +37,7 @@ export async function waitFor(check: () => unknown, timeout = 15_000) {
   throw new Error('Timed out waiting for test condition');
 }
 export function homeWithConfig(extra: Record<string, unknown> = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-prelaunch-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-prelaunch-'));
   writeFileSync(join(home, 'inbox'), '');
   writeFileSync(join(home, 'config.json'), JSON.stringify({
     discord: { transport: 'file', ownerUserId: '111', inbox: join(home, 'inbox'), outbox: join(home, 'outbox') },
@@ -61,7 +61,7 @@ export function homeWithCatalog(extra: Record<string, unknown> = {}) {
 export function start(home: string, driver?: string) {
   let stderr = '';
   const child = spawn(process.execPath, [driver ?? join(process.cwd(), 'src/cli.ts'), ...(driver ? [] : ['daemon'])], {
-    env: { ...process.env, PAL_HOME: home }, stdio: ['ignore', 'ignore', 'pipe'],
+    env: { ...process.env, HEYA_HOME: home }, stdio: ['ignore', 'ignore', 'pipe'],
   });
   child.stderr!.on('data', data => { stderr += data; });
   const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(resolve => child.on('exit', (code, signal) => resolve({ code, signal })));

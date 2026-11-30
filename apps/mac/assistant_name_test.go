@@ -8,9 +8,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // TestAssistantNameDefaults: with nothing saved, the name is "Heya" and every
@@ -23,13 +23,13 @@ func TestAssistantNameDefaults(t *testing.T) {
 	if got := timelineLabel("report"); got != "Heya" {
 		t.Fatalf("report byline = %q", got)
 	}
-	if got := timelineLabel("pal"); got != "Heya" {
-		t.Fatalf("pal byline = %q", got)
+	if got := timelineLabel("heya"); got != "Heya" {
+		t.Fatalf("heya byline = %q", got)
 	}
 	if got := cardSource(sampleCard()); got != "Heya" {
 		t.Fatalf("card source = %q", got)
 	}
-	if got := cardKind(palapi.Event{Type: "question"}); got != locales.ChatQuestion("Heya") {
+	if got := cardKind(heyaapi.Event{Type: "question"}); got != locales.ChatQuestion("Heya") {
 		t.Fatalf("chat card kind = %q", got)
 	}
 }
@@ -106,8 +106,8 @@ func TestAssistantNameSaveShowsAndPersists(t *testing.T) {
 	if got := timelineLabel("report"); got != "小助手" {
 		t.Fatalf("report byline = %q", got)
 	}
-	if got := timelineLabel("pal"); got != "小助手" {
-		t.Fatalf("pal byline = %q", got)
+	if got := timelineLabel("heya"); got != "小助手" {
+		t.Fatalf("heya byline = %q", got)
 	}
 	if got := cardSource(sampleCard()); got != "小助手" {
 		t.Fatalf("card source = %q", got)
@@ -263,8 +263,8 @@ func TestAssistantNameRefreshKeepsDraft(t *testing.T) {
 }
 
 func TestAssistantNameMountedMessagesRefresh(t *testing.T) {
-	api := &testAPI{tasks: []palapi.Task{{ID: 7, Title: "名字验收", Status: "idle", CreatedAt: at(-3)}}, history: palapi.HistoryPage{Oldest: 1, Watermark: 1, Events: []palapi.Event{{ID: 1, Kind: "out", Outlet: "app", Type: "reply", Text: "完整记录原话", CreatedAt: at(-1)}}}}
-	api.task = palapi.TaskDetail{Task: api.tasks[0], Timeline: []palapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "任务原话"}}}
+	api := &testAPI{tasks: []heyaapi.Task{{ID: 7, Title: "名字验收", Status: "idle", CreatedAt: at(-3)}}, history: heyaapi.HistoryPage{Oldest: 1, Watermark: 1, Events: []heyaapi.Event{{ID: 1, Kind: "out", Outlet: "app", Type: "reply", Text: "完整记录原话", CreatedAt: at(-1)}}}}
+	api.task = heyaapi.TaskDetail{Task: api.tasks[0], Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", At: at(-1), Text: "任务原话"}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	task := h.main(t)

@@ -30,10 +30,10 @@ final class TaskPanelModel {
 
     /// What this phone kept of each task.
     private let records: TaskRecords?
-    /// `detail` is what this phone kept from an earlier visit, not yet read again from pal.
+    /// `detail` is what this phone kept from an earlier visit, not yet read again from heya.
     private(set) var stale = false
 
-    /// A task read here before opens on what was kept, at once; pal is read behind it (pal restarting or the
+    /// A task read here before opens on what was kept, at once; heya is read behind it (heya restarting or the
     /// Mac busy left the page a blank spinner for tens of seconds).
     init(client: APIClient, id: Int, records: TaskRecords? = nil) {
         self.client = client
@@ -46,7 +46,7 @@ final class TaskPanelModel {
     /// blip does not leave 「网络断了」 standing after the connection is back.
     private var refreshNotice: ChatNotice?
 
-    /// For `RelayTrace`: the page's first read of pal, timed once.
+    /// For `RelayTrace`: the page's first read of heya, timed once.
     private var firstRead: UInt64? = RelayTrace.now()
     private var openedOnKept = false
     /// Reads are numbered: one asked while the task ran and answered after a later one does not put Running back
@@ -69,7 +69,7 @@ final class TaskPanelModel {
             try Task.checkCancellation()
             guard read > shownRead else { return }
             shownRead = read
-            // pal's timeline replaces the kept one whole: nothing twice, nothing out of order.
+            // heya's timeline replaces the kept one whole: nothing twice, nothing out of order.
             detail = value.detail
             stale = false
             noteAlert(TaskAlertState(id: id, detail: value.detail, stale: false, from: from))
@@ -93,14 +93,14 @@ final class TaskPanelModel {
         buzz = TaskAlertEvent(kind: kind, serial: (buzz?.serial ?? 0) + 1)
     }
 
-    /// The quiet line while the page shows what was kept: reading pal, or pal not answering (then not the
-    /// red line of a failed refresh). nil once pal answered.
+    /// The quiet line while the page shows what was kept: reading heya, or heya not answering (then not the
+    /// red line of a failed refresh). nil once heya answered.
     var staleLine: String? {
         guard stale else { return nil }
         return refreshNotice == nil ? L.task.updating : L.task.staleRecord
     }
 
-    /// Still reading pal over a kept record, not yet failed: the page draws stand-ins for it, not a line.
+    /// Still reading heya over a kept record, not yet failed: the page draws stand-ins for it, not a line.
     var updating: Bool { stale && refreshNotice == nil }
 
     /// The red line under the page: not a failed refresh while the kept record shows, `staleLine` says that.
@@ -208,11 +208,11 @@ final class TaskPanelModel {
         { [client] in try await client.downloadAttachment(id: attachment) }
     }
 
-    /// Reports whose 「交给 pal」 went to pal, by `ref`.
+    /// Reports whose 「交给 heya」 went to heya, by `ref`.
     private(set) var handedOff: Set<String> = []
 
-    /// Sends pal the command a report hands to it (「类似的需要去主会话操作的，都改为按钮，
-    /// 直接发送过去」): the click is the approval, so pal runs it without asking again.
+    /// Sends heya the command a report hands to it (「类似的需要去主会话操作的，都改为按钮，
+    /// 直接发送过去」): the click is the approval, so heya runs it without asking again.
     func handoff(_ entry: TaskTimelineEntry) async {
         guard !busy, let ref = entry.ref, let command = entry.handoff else { return }
         busy = true
@@ -284,7 +284,7 @@ final class TaskPanelModel {
         } catch { show(error); return false }
     }
 
-    /// Opens a closed or stopped task again. When pal could not go on with the old conversation,
+    /// Opens a closed or stopped task again. When heya could not go on with the old conversation,
     /// the task goes on in a new one told what it did, and the page says so.
     func reopen() async {
         guard !busy else { return }
@@ -325,7 +325,7 @@ final class TaskPanelModel {
     }
 
     /// Another seat or tier for the task's next turn: the turn under way finishes on
-    /// the old one. A new session (another kind) is told the task by pal; says so, as the owner loses nothing either way.
+    /// the old one. A new session (another kind) is told the task by heya; says so, as the owner loses nothing either way.
     /// `model`: one of the seat's models for this task only (as New task's Model); nil: the seat's own.
     /// `meteredOk`: the owner confirmed a seat billed by use, for this task and this switch only.
     func switchSeat(_ seat: String, effort: String?, model: String? = nil, meteredOk: Bool = false) async {
@@ -370,7 +370,7 @@ final class TaskPanelModel {
         } catch { show(error) }
     }
 
-    /// A Mac's pal from before  knows no `meteredOk` and answers 400 `invalid` to the whole switch: said as an old
+    /// A Mac's heya from before  knows no `meteredOk` and answers 400 `invalid` to the whole switch: said as an old
     /// version to update, only when this switch sent it (any other `invalid` keeps its own words).
     nonisolated static func oldBackend(_ error: APIError, meteredOk: Bool) -> Bool {
         meteredOk && error.status == 400 && error.code == "invalid"

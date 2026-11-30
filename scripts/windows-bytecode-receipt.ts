@@ -4,7 +4,7 @@ import { createReadStream, lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path';
 
 export const smokeChecks = [
-  'pal --version', 'bootstrap', 'read-key-file', 'agent-hook', 'relay', 'daemon status', 'daemon exit',
+  'heya --version', 'bootstrap', 'read-key-file', 'agent-hook', 'relay', 'daemon status', 'daemon exit',
 ] as const;
 
 export async function fileHash(path: string): Promise<string> {

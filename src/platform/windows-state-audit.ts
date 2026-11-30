@@ -79,7 +79,7 @@ $item.SetAccessControl($acl)
 `, { path, sid, sddl: windowsStateSddl(sid, directory) });
 }
 
-// Verify or repair one credential path with the same volume and DACL rules as PAL_HOME.
+// Verify or repair one credential path with the same volume and DACL rules as HEYA_HOME.
 export function protectWindowsCredentialPath(path: string, directory: boolean) {
   const before = lstatSync(path, { bigint: true });
   if (directory ? !before.isDirectory() : !before.isFile() || before.nlink !== 1n) {

@@ -14,7 +14,7 @@ export function artifactGitEnv(): NodeJS.ProcessEnv {
 export type ArtifactVersion = { artifactVersion: string; artifactReason?: string };
 const unbound = (artifactReason: string): ArtifactVersion => ({ artifactVersion: '无法绑定', artifactReason });
 const MAX_FILES = 4096, MAX_ENTRIES = 8192, MAX_BYTES = 64 * 1024 * 1024;
-const skipped = (name: string) => name === '.git' || name === 'node_modules' || name.startsWith('.pal-order-');
+const skipped = (name: string) => name === '.git' || name === 'node_modules' || name.startsWith('.heya-order-');
 
 function directoryVersion(root: string, bounded: boolean, head?: string): ArtifactVersion {
   const hash = createHash('sha256'), buffer = Buffer.alloc(64 * 1024);

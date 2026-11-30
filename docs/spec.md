@@ -1,6 +1,6 @@
-# pal 规格总纲
+# heya 规格总纲
 
-pal 是常开 Mac 上的个人助手后台。Heya 和 Discord 提供对话入口。后台运行定时和后台任务，调用本机 CLI，危险动作须审批，崩溃或重启后续跑。主要运行方式由 herdr-core 托管 Claude Code 或 Codex 交互会话，轻量模式用 pi-ai 和白名单外部命令。
+heya 是常开 Mac 上的个人助手后台。Heya 和 Discord 提供对话入口。后台运行定时和后台任务，调用本机 CLI，危险动作须审批，崩溃或重启后续跑。主要运行方式由 herdr-core 托管 Claude Code 或 Codex 交互会话，轻量模式用 pi-ai 和白名单外部命令。
 
 ## 用语
 
@@ -10,16 +10,16 @@ pal 是常开 Mac 上的个人助手后台。Heya 和 Discord 提供对话入口
 
 | 入口或目录 | 职责 |
 | --- | --- |
-| `bin/pal`、`src/cli.ts` | 命令行 |
+| `bin/heya`、`src/cli.ts` | 命令行 |
 | `src/daemon/`、`src/core/`、`src/store/` | 后台、模型内核、状态存储 |
-| `bin/pal-hook`、`src/agent/` | 分身、会话、任务和守卫 |
+| `bin/heya-hook`、`src/agent/` | 分身、会话、任务和守卫 |
 | `src/channels/`、`src/outbox/` | 入站入口与出站投递 |
 | `src/team/`、`src/seats/`、`src/providers/` | 分工、座位和供应商 |
 | [Mac](../apps/mac/docs/spec.md)、[iOS](../apps/ios/docs/spec.md) | Heya 客户端 |
 
 ## 代码约定和验收
 
-Node ≥ 22.19，TypeScript 只用可擦除语法，相对导入带 `.ts` 后缀，依赖锁精确版本。测试离线，`PAL_HOME` 指向临时目录，密钥不进输出。按 [AGENTS.md](../AGENTS.md) 用部署版本跑 `npm run typecheck` 和派单要求的 `npm test`。架构和约定变化同步更新对应分册，已定决策查 [设计索引](design.md)。
+Node ≥ 22.19，TypeScript 只用可擦除语法，相对导入带 `.ts` 后缀，依赖锁精确版本。测试离线，`HEYA_HOME` 指向临时目录，密钥不进输出。按 [AGENTS.md](../AGENTS.md) 用部署版本跑 `npm run typecheck` 和派单要求的 `npm test`。架构和约定变化同步更新对应分册，已定决策查 [设计索引](design.md)。
 
 Heya 任务分组按近 30 分钟的活动证据判断，「需要你」的每种原因都有可点动作。见[任务生命周期规格](spec/tasks.md)。
 

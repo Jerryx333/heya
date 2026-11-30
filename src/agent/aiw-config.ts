@@ -7,7 +7,7 @@ import { verifiedRuntimeTable } from '../agents/aiw-table.ts';
 type Row = Record<string, unknown>;
 export type AiwTable = { seats: Record<string, Row>; fallback: Record<string, string[]>; digest: string };
 const object = (v: unknown): v is Row => v !== null && typeof v === 'object' && !Array.isArray(v);
-export const aiwProgram = (): string | undefined => process.env.PAL_AIW_BIN
+export const aiwProgram = (): string | undefined => process.env.HEYA_AIW_BIN
   || [...(process.env.PATH ?? '').split(':').filter(Boolean), join(homedir(), '.local', 'bin')].map(dir => join(dir, 'aiw')).find(existsSync);
 function read(path: string): Row {
   try { const value: unknown = JSON.parse(readFileSync(path, 'utf8')); if (object(value)) return value; } catch { /* Never include configuration values in errors. */ }

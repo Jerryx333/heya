@@ -9,15 +9,15 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // menuTest is a task row's menu, open on the main window.
 func menuTest(t *testing.T) (*testApp, *ui.Tester, *testAPI) {
 	t.Helper()
-	api := &testAPI{tasks: []palapi.Task{{ID: 2, Title: "要置顶的任务", Status: "running", CreatedAt: at(-5)}}}
+	api := &testAPI{tasks: []heyaapi.Task{{ID: 2, Title: "要置顶的任务", Status: "running", CreatedAt: at(-5)}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.waitUntil(t, "读到任务", func(s appstate.Snapshot) bool { return len(s.Tasks) == 1 })

@@ -96,7 +96,7 @@ extension TaskSummary: Identifiable {
     }
 }
 
-/// One match of `GET /api/search`: words in the main chat (`chat`: `id` is the event, `who` owner or pal) or
+/// One match of `GET /api/search`: words in the main chat (`chat`: `id` is the event, `who` owner or heya) or
 /// an entry of a task's timeline (`task`: `task`, its `title`, `who` the entry's kind); `text` is the match on one
 /// line, cut around it.
 struct SearchHit: Equatable, Decodable {
@@ -149,28 +149,28 @@ struct TaskTimelineEntry: Equatable, Decodable {
     let kind: String
     let at: Int64
     let text: String
-    /// Reports only: the changes pal checked in the repository, as pal wrote them.
+    /// Reports only: the changes heya checked in the repository, as heya wrote them.
     var changes: String? = nil
     var attachments: [EventAttachment]? = nil
-    /// `pal` and `owner` entries: the request's handle, the same as the queue frame's `id`.
+    /// `heya` and `owner` entries: the request's handle, the same as the queue frame's `id`.
     var id: Int64? = nil
-    /// `pal` and `owner` entries: queued, sending, sent, answered, interrupted, uncertain.
+    /// `heya` and `owner` entries: queued, sending, sent, answered, interrupted, uncertain.
     var status: String? = nil
-    /// `pal` entries pal added to a running task: `relay` passed something on, `allow` changed
-    /// who it may hand work to (then `text` is the new list only). The first `pal` entry (the brief) has none, nor
+    /// `heya` entries heya added to a running task: `relay` passed something on, `allow` changed
+    /// who it may hand work to (then `text` is the new list only). The first `heya` entry (the brief) has none, nor
     /// does an older daemon.
     var note: String? = nil
-    /// The owner's chat message that pal was answering when it added this, when it was in that round.
+    /// The owner's chat message that heya was answering when it added this, when it was in that round.
     var cause: TaskEntryCause? = nil
     /// `report` and `review` entries: what the owner's words name to answer this one.
     var ref: String? = nil
-    /// `owner` entries: the report (or pal's word on one) these words answer; only `ref` once it left the page.
+    /// `owner` entries: the report (or heya's word on one) these words answer; only `ref` once it left the page.
     var reply: TaskReply? = nil
-    /// `report` entries: the command it hands to pal under 「交给 pal：」; a button sends it to the main chat.
+    /// `report` entries: the command it hands to heya under 「交给 heya：」; a button sends it to the main chat.
     var handoff: String? = nil
 }
 
-/// A report, or pal's word on one, that the owner's words in a task answer.
+/// A report, or heya's word on one, that the owner's words in a task answer.
 struct TaskReply: Equatable, Decodable {
     let ref: String
     var kind: String? = nil
@@ -191,16 +191,16 @@ extension TaskReply {
     }
 }
 
-/// The owner's message in the chat (an `in` event) that led pal to add a task entry.
+/// The owner's message in the chat (an `in` event) that led heya to add a task entry.
 struct TaskEntryCause: Equatable, Decodable {
     let eventId: Int64
     let at: Int64
 }
 
 extension TaskTimelineEntry {
-    /// What pal did, for an entry shown as a muted line instead of a message; nil for any other entry.
+    /// What heya did, for an entry shown as a muted line instead of a message; nil for any other entry.
     var noteLead: String? {
-        guard kind == "pal" else { return nil }
+        guard kind == "heya" else { return nil }
         switch note {
         case "relay": return L.api.noteRelay
         case "allow": return L.api.noteAllow
@@ -208,7 +208,7 @@ extension TaskTimelineEntry {
         }
     }
 
-    /// "pal 补充：…" or "pal 改了派单名单：…", the whole text.
+    /// "heya 补充：…" or "heya 改了派单名单：…", the whole text.
     var noteLine: String? { noteLead.map { L.api.noteLine($0, text: text) } }
 
     /// "你在聊天 14:05 说的" (local time; with the day when not today), when the entry has a cause.
@@ -222,7 +222,7 @@ extension TaskTimelineEntry {
     }
 }
 
-/// `reopen`: a closed or stopped task opens again, on its old conversation when pal can go on with it.
+/// `reopen`: a closed or stopped task opens again, on its old conversation when heya can go on with it.
 enum TaskAction: String { case stop, close, reopen, warm }
 
 extension TaskTimelineEntry {
@@ -275,7 +275,7 @@ struct TaskMutation: Decodable {
     let requestId: String?
     let status: String?
     let error: String?
-    /// Reopen only: false when pal could not go on with the old conversation, said in `note`.
+    /// Reopen only: false when heya could not go on with the old conversation, said in `note`.
     var resumed: Bool? = nil
     var note: String? = nil
     var isConflict: Bool { error == "task-state" }

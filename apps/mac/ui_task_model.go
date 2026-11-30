@@ -2,12 +2,12 @@ package main
 
 import (
 	"os"
-	"pal/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/flavor"
 	"path/filepath"
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The new task's own model and tier (「我现在想用 claude fable 5.2
@@ -21,9 +21,9 @@ import (
 type taskModelPick struct{ seat, model, effort string }
 
 // modelSeat is the seat the new task runs on, with the models it can be
-// picked on: the one chosen, or for Default the Main chat's (pal leads with
+// picked on: the one chosen, or for Default the Main chat's (heya leads with
 // it). Every seat that leads lists all its models and tiers (// 「每个座位都支持选择座位的所有模型和强度」): DeepSeek's and a local one too.
-func (a *App) modelSeat(snapshot appstate.Snapshot) (palapi.Seat, bool) {
+func (a *App) modelSeat(snapshot appstate.Snapshot) (heyaapi.Seat, bool) {
 	name := a.taskSeat(snapshot)
 	if name == "" && snapshot.MainSeat != nil && !aiPaused(snapshot, snapshot.MainSeat.Seat) {
 		name = snapshot.MainSeat.Seat
@@ -33,15 +33,15 @@ func (a *App) modelSeat(snapshot appstate.Snapshot) (palapi.Seat, bool) {
 			return seat, len(taskModelOptions(snapshot, seat)) > 0
 		}
 	}
-	return palapi.Seat{}, false
+	return heyaapi.Seat{}, false
 }
 
 // taskModelOptions are the models the seat's menu lists. One with no tiers
 // is listed only on a seat with none (a local one): POST /api/tasks cannot ask
 // for no tier, so on a seat with a tier it would run on that one, which it
 // may not take (codex-sol 评审).
-func taskModelOptions(snapshot appstate.Snapshot, seat palapi.Seat) []palapi.ModelOption {
-	var options []palapi.ModelOption
+func taskModelOptions(snapshot appstate.Snapshot, seat heyaapi.Seat) []heyaapi.ModelOption {
+	var options []heyaapi.ModelOption
 	for _, option := range seatModelOptions(snapshot.SeatModels, seat) {
 		if len(option.Efforts) > 0 || deref(seat.Effort) == "" {
 			options = append(options, option)
@@ -53,7 +53,7 @@ func taskModelOptions(snapshot appstate.Snapshot, seat palapi.Seat) []palapi.Mod
 // taskModel is the model and tier the new task asks for, nothing when it
 // runs on its seat's own: a pick for another seat, or for a model the seat
 // no longer offers, does not count.
-func (a *App) taskModel(snapshot appstate.Snapshot) (seat palapi.Seat, model, effort string, ok bool) {
+func (a *App) taskModel(snapshot appstate.Snapshot) (seat heyaapi.Seat, model, effort string, ok bool) {
 	seat, ok = a.modelSeat(snapshot)
 	if !ok || a.newModel.seat != seat.Name || a.newModel.model == "" {
 		return seat, "", "", false
@@ -68,10 +68,10 @@ func (a *App) taskModel(snapshot appstate.Snapshot) (seat palapi.Seat, model, ef
 }
 
 // withTaskModel puts the picked model on the request; Default then names the
-// Main chat's seat, since pal leads a task that names a model but no seat
+// Main chat's seat, since heya leads a task that names a model but no seat
 // with none (withMainSeat).
 // It says the pick, to keep for the next task.
-func (a *App) withTaskModel(snapshot appstate.Snapshot, request *palapi.CreateTaskRequest) taskModelPick {
+func (a *App) withTaskModel(snapshot appstate.Snapshot, request *heyaapi.CreateTaskRequest) taskModelPick {
 	seat, model, effort, ok := a.taskModel(snapshot)
 	if !ok {
 		return taskModelPick{}

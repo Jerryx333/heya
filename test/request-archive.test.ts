@@ -1,4 +1,4 @@
-// old request text moves to pal-archive.db; everything that reads it reads the same.
+// old request text moves to heya-archive.db; everything that reads it reads the same.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,8 +18,8 @@ const day = 86_400_000, now = Date.parse('2026-12-20T03:00:00Z'), old = now - 40
 const UTC = { timezone: 'UTC' };
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-archive-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-archive-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const output = join(home, '成果.md');
   writeFileSync(output, '# 成果\n');
@@ -47,7 +47,7 @@ function fixture(t: TestContext) {
   return { home, store, done, open, output };
 }
 
-// Everything the issue lists that reads requests, as the owner and pal see it.
+// Everything the issue lists that reads requests, as the owner and heya see it.
 function views(store: Store, ids: { done: number; open: number }) {
   const requests = store.db.prepare('SELECT requestId FROM agent_requests ORDER BY rowid').all().map(row => String(row.requestId));
   return {
@@ -74,11 +74,11 @@ test('archiving moves only finished old text and every reader reads the same as 
   assert.equal(moved.filter(id => id.startsWith('task-report:')).length, 2, "the ended task's two reports; the open task's report stays");
   assert.equal(result.archived, 5);
   assert.ok(result.bytesOut < result.bytesIn);
-  assert.equal(Number(store.db.prepare("SELECT count(*) n FROM agent_requests WHERE archivedAt IS NOT NULL AND content<>''").get()!.n), 0, 'pal.db keeps no text of them');
+  assert.equal(Number(store.db.prepare("SELECT count(*) n FROM agent_requests WHERE archivedAt IS NOT NULL AND content<>''").get()!.n), 0, 'heya.db keeps no text of them');
   assert.ok(existsSync(join(home, ARCHIVE_FILE)));
   assert.deepEqual(views(store, { done: done.id, open: open.id }), before);
   // Another connection (the CLI) reads the same; a second run moves nothing.
-  const cli = new Store(join(home, 'pal.db'));
+  const cli = new Store(join(home, 'heya.db'));
   try { assert.deepEqual(views(cli, { done: done.id, open: open.id }), before); } finally { cli.close(); }
   assert.equal(archiveRequests(store.db, now).archived, 0);
   assert.deepEqual(views(store, { done: done.id, open: open.id }), before);
@@ -86,7 +86,7 @@ test('archiving moves only finished old text and every reader reads the same as 
 
 test('a lost archive reads as a notice, never an error; a crash between the two writes is redone', t => {
   const { home, store, done } = fixture(t);
-  // As if the archive was written and pal stopped before pal.db was: a stale copy.
+  // As if the archive was written and heya stopped before heya.db was: a stale copy.
   archiveRequests(store.db, now);
   const archive = new DatabaseSync(join(home, ARCHIVE_FILE));
   archive.prepare("UPDATE archived_requests SET body=X'00' WHERE requestId='app:old'").run();
@@ -95,7 +95,7 @@ test('a lost archive reads as a notice, never an error; a crash between the two 
   assert.equal(store.agentRequest('app:old')!.content, '老板很久以前说的 蓝鲸');
   archive.close();
   for (const name of readdirSync(home)) if (name.startsWith(ARCHIVE_FILE)) rmSync(join(home, name));
-  const cli = new Store(join(home, 'pal.db'));
+  const cli = new Store(join(home, 'heya.db'));
   try {
     assert.equal(cli.agentRequest('app:old')!.content, ARCHIVE_MISSING);
     assert.equal(cli.firstAgentRequest(taskLogical(done.id)), ARCHIVE_MISSING);
@@ -115,11 +115,11 @@ test('the daily backup archives after backing up, and carries the archive from t
   const core = { backup: async (path: string) => { writeFileSync(path, ''); } };
   const at = new Date('2026-12-20T04:30:00Z'), config = { at: '04:00', keep: 5 };
   await dailyBackup(home, config, 'UTC', at, core, store, () => {});
-  assert.deepEqual(readdirSync(join(home, 'backups', '2026-12-20')).sort(), ['pal.db.gz', 'state.db.gz'], 'no archive yet at the first backup');
+  assert.deepEqual(readdirSync(join(home, 'backups', '2026-12-20')).sort(), ['heya.db.gz', 'state.db.gz'], 'no archive yet at the first backup');
   assert.equal(store.readMetadata('archiveDate'), '2026-12-20');
   assert.ok(existsSync(join(home, ARCHIVE_FILE)));
   await dailyBackup(home, config, 'UTC', new Date('2026-12-21T04:30:00Z'), core, store, () => {});
-  assert.deepEqual(readdirSync(join(home, 'backups', '2026-12-21')).sort(), ['pal-archive.db.gz', 'pal.db.gz', 'state.db.gz']);
+  assert.deepEqual(readdirSync(join(home, 'backups', '2026-12-21')).sort(), ['heya-archive.db.gz', 'heya.db.gz', 'state.db.gz']);
 });
 
 test('a task reopened between the pick and the clear keeps its text', t => {
@@ -138,7 +138,7 @@ test('a task reopened between the pick and the clear keeps its text', t => {
   assert.ok(String(store.db.prepare('SELECT content FROM agent_requests WHERE requestId=?').get(`task:${done.id}:1`)!.content).includes('蓝鲸'));
 });
 
-test('before a code rollback every archived text goes back into pal.db', t => {
+test('before a code rollback every archived text goes back into heya.db', t => {
   const { store, done, open } = fixture(t);
   const before = views(store, { done: done.id, open: open.id });
   archiveRequests(store.db, now);

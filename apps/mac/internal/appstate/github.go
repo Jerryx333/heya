@@ -2,17 +2,17 @@ package appstate
 
 import (
 	"context"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The GitHub page (docs/design.md「Heya 的 GitHub 页」) sits in the review
-// group: pal's daily GitHub picks, read when the page opens.
+// group: heya's daily GitHub picks, read when the page opens.
 
 // RefreshGitHub reads the picks; only the latest read lands.
 func (s *State) RefreshGitHub(ctx context.Context) {
-	readList(s, ctx, &s.review.githubSeq, func(api API) ([]palapi.GitHubDay, error) { return api.GitHubDaily(ctx) },
+	readList(s, ctx, &s.review.githubSeq, func(api API) ([]heyaapi.GitHubDay, error) { return api.GitHubDaily(ctx) },
 		&s.review.GitHub, &s.review.GitHubReady, &s.review.GitHubErr, "github")
 }
 

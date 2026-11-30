@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 //  ( 第 4 屏): the dialog says how each way pays — 用订阅登录 first (Claude Code, Codex, Gemini CLI greyed
@@ -67,7 +67,7 @@ func TestAIAddSubscriptionClaude(t *testing.T) {
 		api := providersFixture(t)
 		a := api.accounts()
 		a.list.ClaudeTaken = taken
-		a.list.Local = []palapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.300", MinVersion: "2.1.295", SignedIn: signedIn, Added: taken}}
+		a.list.Local = []heyaapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.300", MinVersion: "2.1.295", SignedIn: signedIn, Added: taken}}
 		h, tt := aiAddSettings(t, api)
 		asker := &meteredAsker{answer: true}
 		h.a.confirm = asker.confirm
@@ -75,7 +75,7 @@ func TestAIAddSubscriptionClaude(t *testing.T) {
 		h.waitUntil(t, "读到账号", func(appstate.Snapshot) bool { tt.Frame(); return !tt.HasText("正在看这台电脑的登录…") })
 		return h, tt, api, asker
 	}
-	added := func(api *testAPI) []palapi.NewAccount {
+	added := func(api *testAPI) []heyaapi.NewAccount {
 		a := api.accounts()
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -157,7 +157,7 @@ func TestAIAddSubscriptionAccountsReadFails(t *testing.T) {
 	}
 	t.Run("first read fails", func(t *testing.T) {
 		api := providersFixture(t)
-		api.accounts().list.Local = []palapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.300", SignedIn: &yes}}
+		api.accounts().list.Local = []heyaapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.300", SignedIn: &yes}}
 		setErr(api, errors.New("timeout"))
 		h, tt := aiAddSettings(t, api)
 		mustClick(t, tt, "＋ 添加供应商")
@@ -171,7 +171,7 @@ func TestAIAddSubscriptionAccountsReadFails(t *testing.T) {
 	})
 	t.Run("a later read fails", func(t *testing.T) {
 		api := providersFixture(t)
-		api.accounts().list.Local = []palapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.300", SignedIn: &yes}}
+		api.accounts().list.Local = []heyaapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.300", SignedIn: &yes}}
 		h, tt := aiAddSettings(t, api)
 		h.a.state.RefreshAccounts(context.Background())
 		setErr(api, errors.New("timeout"))
@@ -196,7 +196,7 @@ func TestAIAddSubscriptionRetryOnce(t *testing.T) {
 	yes := true
 	api := providersFixture(t)
 	acc := api.accounts()
-	acc.list.Local = []palapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.300", SignedIn: &yes}}
+	acc.list.Local = []heyaapi.LocalCLI{{Kind: "claude", CLI: "Claude Code", Found: true, Version: "2.1.300", SignedIn: &yes}}
 	h, tt := aiAddSettings(t, api)
 	h.a.state.RefreshAccounts(context.Background())
 	acc.mu.Lock()

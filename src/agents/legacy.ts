@@ -69,7 +69,7 @@ function compute(store: Store, inputs: MigrateInputs): MigrationReport {
   for (const row of store.prepare('SELECT source,trusted FROM source_prefs ORDER BY source').all()) {
     for (const source of sources.get(String(row.source)) ?? []) prefs.push({ from: String(row.source), source, trusted: row.trusted === 1 });
   }
-  // A name one side defines without a model (pal's opencode) is still resolved when the other side maps it.
+  // A name one side defines without a model (heya's opencode) is still resolved when the other side maps it.
   return { catalog, aliases, team, pauses, prefs, unresolved: [...unresolved].filter(name => !aliases.some(a => a.name === name)).sort(), differences };
 }
 function writeConfig(inputs: MigrateInputs, report: MigrationReport): void {

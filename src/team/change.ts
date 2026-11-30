@@ -1,4 +1,4 @@
-// The team's writes: the App's /app/team routes and `pal team` change it through
+// The team's writes: the App's /app/team routes and `heya team` change it through
 // these, so both check the same way. `expected` is the version the caller saw — the App's
 // page sends what it opened, and an older one is a conflict it refreshes on; 'latest' (the
 // CLI) reads it inside the same transaction, so nothing written meanwhile is overwritten

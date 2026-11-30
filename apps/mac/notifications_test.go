@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 	"strings"
 	"testing"
 
@@ -18,7 +18,7 @@ import (
 
 func TestNotificationPagesAndPrivacy(t *testing.T) {
 	chat := chatNotificationOptions(12)
-	if chat.Title != "Heya 回复了" || chat.Body != "点开看看" || chat.ID != "pal-chat:12" || chat.Group != "pal-chat" {
+	if chat.Title != "Heya 回复了" || chat.Body != "点开看看" || chat.ID != "heya-chat:12" || chat.Group != "heya-chat" {
 		t.Fatalf("chat: %+v", chat)
 	}
 	for _, target := range []string{selChat, taskSel(3)} {
@@ -29,7 +29,7 @@ func TestNotificationPagesAndPrivacy(t *testing.T) {
 			t.Fatal("hidden page suppressed")
 		}
 	}
-	task := palapi.Task{ID: 3, Title: strings.Repeat("字", 80), LatestReport: "PRIVATE REPORT", DisplayState: "done"}
+	task := heyaapi.Task{ID: 3, Title: strings.Repeat("字", 80), LatestReport: "PRIVATE REPORT", DisplayState: "done"}
 	title, body := taskNotificationText(task)
 	if title != "任务 #3 有回报" || len([]rune(body)) > 60 || strings.Contains(body, "PRIVATE") {
 		t.Fatalf("text: %q %q", title, body)
@@ -39,20 +39,20 @@ func TestNotificationPagesAndPrivacy(t *testing.T) {
 		t.Fatal(title)
 	}
 	task.Title = "上线验收"
-	task.Activity = &palapi.TaskActivity{Why: "子任务 #9 等你登录"}
+	task.Activity = &heyaapi.TaskActivity{Why: "子任务 #9 等你登录"}
 	if title, body := taskNotificationText(task); title != task.Title || body != task.Activity.Why {
 		t.Fatalf("needs you: %q %q", title, body)
 	}
-	task.Locked = &palapi.TaskLock{}
+	task.Locked = &heyaapi.TaskLock{}
 	task.Column = "you"
 	if title, body := taskNotificationText(task); title != "任务 #3 需要你处理" || body != "点开看看" {
 		t.Fatalf("locked task notification: %q %q", title, body)
 	}
-	id, ok := notifiedTask("pal-task:3:done:report")
+	id, ok := notifiedTask("heya-task:3:done:report")
 	if !ok || id != 3 {
 		t.Fatal("task target")
 	}
-	if _, ok := notifiedTask("pal-chat:3"); ok {
+	if _, ok := notifiedTask("heya-chat:3"); ok {
 		t.Fatal("chat parsed as task")
 	}
 }
@@ -63,14 +63,14 @@ func TestChatAndTaskNotificationOpensPage(t *testing.T) {
 	h.waitReady(t)
 	tt := h.main(t)
 	tt.Frame()
-	h.a.notificationClicked("pal-chat:12")
+	h.a.notificationClicked("heya-chat:12")
 	tt.Frame()
 	if h.a.sel != selChat {
 		t.Fatalf("chat: %q", h.a.sel)
 	}
 	// Same navigation used after a real desktop click; the headless app has no desktop.
 	h.a.state.RefreshTasks(context.Background())
-	h.a.notificationClicked("pal-task:3:done:report")
+	h.a.notificationClicked("heya-task:3:done:report")
 	tt.Frame()
 	if h.a.sel != taskSel(3) {
 		t.Fatalf("task: %q", h.a.sel)
@@ -93,7 +93,7 @@ func TestNotificationFailureLoggedWithCategoryAndPermission(t *testing.T) {
 
 func TestTestNotificationAndShownLogged(t *testing.T) {
 	note := testNotificationOptions(42)
-	if note.ID != "pal-test:42" || note.Title != "Heya 测试通知" || note.Body == "" || note.Group != "pal-test" {
+	if note.ID != "heya-test:42" || note.Title != "Heya 测试通知" || note.Body == "" || note.Group != "heya-test" {
 		t.Fatalf("test notification: %+v", note)
 	}
 	var output bytes.Buffer
@@ -131,7 +131,7 @@ func TestTaskSoundFilesExist(t *testing.T) {
 func TestNotificationsAreSilent(t *testing.T) {
 	for name, options := range map[string]mygo.NotificationOptions{
 		"card":   cardNotificationOptions(appstate.Notice{}),
-		"done":   doneNotificationOptions(palapi.OwnerSession{ID: "s"}),
+		"done":   doneNotificationOptions(heyaapi.OwnerSession{ID: "s"}),
 		"chat":   chatNotificationOptions(1),
 		"circle": circleNotificationOptions(1, "t", "b"),
 	} {
@@ -145,13 +145,13 @@ func TestNotificationsAreSilent(t *testing.T) {
 }
 
 func TestLinkedAlertNotificationOpensTask(t *testing.T) {
-	target, id := alertNotificationTarget(palapi.Event{ID: 17, Task: 42})
+	target, id := alertNotificationTarget(heyaapi.Event{ID: 17, Task: 42})
 	task, ok := notifiedTask(id)
 	if target != taskSel(42) || !ok || task != 42 {
 		t.Fatalf("告警应打开任务 #42：%q %q", target, id)
 	}
-	title, body := taskNotificationText(palapi.Task{ID: 42, Title: "敏感标题", Locked: &palapi.TaskLock{},
-		Activity: &palapi.TaskActivity{Why: "敏感说明"}})
+	title, body := taskNotificationText(heyaapi.Task{ID: 42, Title: "敏感标题", Locked: &heyaapi.TaskLock{},
+		Activity: &heyaapi.TaskActivity{Why: "敏感说明"}})
 	if title != locales.TrayTaskReport(42) || body != locales.TrayOpen() {
 		t.Fatalf("锁定任务通知应只显示通用文案：%q %q", title, body)
 	}

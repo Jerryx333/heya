@@ -308,7 +308,7 @@ export async function waitStart(deps: StartWaitDeps): Promise<void> {
   // and puts a still-unreported batch back, telling the owner once.
   if (deps.logical === 'main' && deps.over()) {
     const put = await deps.requeue(false);
-    if (put === 'requeued') deps.notice?.('pal 已经启动，但没收到它的启动事件（hook 可能没接上），消息先排着。');
+    if (put === 'requeued') deps.notice?.('heya 已经启动，但没收到它的启动事件（hook 可能没接上），消息先排着。');
     if (put === 'blocked') deps.uncertain();
     return;
   }

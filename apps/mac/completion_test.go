@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"os"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 	"strings"
 	"testing"
 	"time"
@@ -80,7 +80,7 @@ func TestCompletionState(t *testing.T) {
 func TestCompletionHistorySources(t *testing.T) {
 	now := time.Now()
 	h := completionHistory{}
-	s := appstate.Snapshot{Connection: appstate.Connected, Events: []palapi.Event{
+	s := appstate.Snapshot{Connection: appstate.Connected, Events: []heyaapi.Event{
 		{ID: 1, Kind: "in", Via: "app", Text: "hi owner", CreatedAt: now.UnixMilli()},
 		{ID: 2, Kind: "out", Text: "hi reply", CreatedAt: now.UnixMilli()},
 		{ID: 3, Kind: "in", Via: "schedule", Text: "hi job", CreatedAt: now.UnixMilli()},
@@ -186,7 +186,7 @@ func TestComposerCompletionSelectionAndUnicode(t *testing.T) {
 }
 
 func TestComposerCompletionScreenshot(t *testing.T) {
-	h := newTestApp(t, &testAPI{history: palapi.HistoryPage{Events: []palapi.Event{
+	h := newTestApp(t, &testAPI{history: heyaapi.HistoryPage{Events: []heyaapi.Event{
 		{ID: 100, Kind: "in", Via: "app", Text: "hijinks", CreatedAt: at(-1)},
 		{ID: 101, Kind: "out", Type: "reply", Text: "Hi!", CreatedAt: at(-1)},
 	}}}, true)
@@ -206,10 +206,10 @@ func TestCompletionHistoryTaskSessionAndBounds(t *testing.T) {
 	now := time.Now()
 	h := completionHistory{}
 	s := appstate.Snapshot{Connection: appstate.Connected,
-		Task: &palapi.TaskDetail{Task: palapi.Task{ID: 7}, Timeline: []palapi.TaskTimelineEntry{
-			{Kind: "owner", Text: "task owner", At: now.UnixMilli()}, {Kind: "pal", Text: "task reply", At: now.UnixMilli()},
+		Task: &heyaapi.TaskDetail{Task: heyaapi.Task{ID: 7}, Timeline: []heyaapi.TaskTimelineEntry{
+			{Kind: "owner", Text: "task owner", At: now.UnixMilli()}, {Kind: "heya", Text: "task reply", At: now.UnixMilli()},
 		}},
-		Terminal: appstate.TerminalView{ID: "one", MessagesLoaded: true, Messages: []palapi.SessionMessage{
+		Terminal: appstate.TerminalView{ID: "one", MessagesLoaded: true, Messages: []heyaapi.SessionMessage{
 			{Role: "owner", Text: "session owner", At: now.UnixMilli()}, {Role: "command", Text: "session command", At: now.UnixMilli()},
 		}},
 	}
@@ -271,7 +271,7 @@ func TestComposerGhostIsPreviewOnly(t *testing.T) {
 }
 
 func TestComposerHistoryIntegrationAndSend(t *testing.T) {
-	api := &testAPI{history: palapi.HistoryPage{Events: []palapi.Event{
+	api := &testAPI{history: heyaapi.HistoryPage{Events: []heyaapi.Event{
 		{ID: 100, Kind: "in", Via: "app", Text: "hijinks", CreatedAt: at(-1)},
 	}}}
 	h := newTestApp(t, api, true)
@@ -338,7 +338,7 @@ func TestComposerModelGuess(t *testing.T) {
 	prev := suggestDelay
 	suggestDelay = 0
 	t.Cleanup(func() { suggestDelay = prev })
-	api := &testAPI{history: palapi.HistoryPage{Events: []palapi.Event{
+	api := &testAPI{history: heyaapi.HistoryPage{Events: []heyaapi.Event{
 		{ID: 100, Kind: "in", Via: "app", Text: "hijinks", CreatedAt: at(-1)},
 	}}, suggest: func(text string) string {
 		if text == "svg zoom should support touchpad" {

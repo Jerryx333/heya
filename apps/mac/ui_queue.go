@@ -2,20 +2,20 @@ package main
 
 import (
 	"context"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // queueBar is what waits to go in, over the box (docs/design.md「打断和排队」).
 // The owner's messages can be sent now, taken back into the box, or deleted;
-// pal's follow-ups to a task only show. After ■ the queue is Paused: nothing
+// heya's follow-ups to a task only show. After ■ the queue is Paused: nothing
 // goes in until Send now, or the owner writes again.
-func (a *App) queueBar(c *ui.Context, view palapi.QueueView, draft *string, task bool) {
+func (a *App) queueBar(c *ui.Context, view heyaapi.QueueView, draft *string, task bool) {
 	if len(view.Items) == 0 {
 		if note := a.queueNotes[draft]; note != "" {
 			ui.Text(c, displayText(note)).FontSize(kit.FontCaption).TextColor(kit.Colors(c.Theme().Dark).Danger).Padding(2, 0)
@@ -47,7 +47,7 @@ func (a *App) queueBar(c *ui.Context, view palapi.QueueView, draft *string, task
 // older daemon's the turn. No turn open: it goes in now, after the task wakes,
 // a few seconds when it slept (on「goes in after
 // this turn」with no turn to wait for).
-func queueWait(view palapi.QueueView) string {
+func queueWait(view heyaapi.QueueView) string {
 	if view.Paused {
 		return "paused"
 	}
@@ -59,7 +59,7 @@ func queueWait(view palapi.QueueView) string {
 }
 
 // queueWords is the bar's title and hint, the iPhone's words.
-func queueWords(view palapi.QueueView, task bool) (title, hint string) {
+func queueWords(view heyaapi.QueueView, task bool) (title, hint string) {
 	n := len(view.Items)
 	switch queueWait(view) {
 	case "paused":
@@ -75,7 +75,7 @@ func queueWords(view palapi.QueueView, task bool) (title, hint string) {
 	return locales.QueueCount(n), locales.QueueAfterTurn()
 }
 
-func (a *App) queueRow(c *ui.Context, item palapi.QueueItem, draft *string) {
+func (a *App) queueRow(c *ui.Context, item heyaapi.QueueItem, draft *string) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Row(c).Key(item.ID).Gap(6).AlignItems(ui.Center).Children(func() {
 		if item.From != "owner" {
@@ -114,10 +114,10 @@ func (a *App) sendQueuedNow(id int64, editor *string) {
 // withdrawQueued takes a message back; with a draft, its text goes into the
 // box. A box with words keeps them: the owner sends or clears it first.
 func (a *App) withdrawQueued(id int64, draft, editor *string) {
-	a.withdrawToDraft(draft, editor, func(ctx context.Context) (palapi.Withdrawn, error) { return a.state.Withdraw(ctx, id) })
+	a.withdrawToDraft(draft, editor, func(ctx context.Context) (heyaapi.Withdrawn, error) { return a.state.Withdraw(ctx, id) })
 }
 
-func (a *App) withdrawToDraft(draft, editor *string, withdraw func(context.Context) (palapi.Withdrawn, error)) {
+func (a *App) withdrawToDraft(draft, editor *string, withdraw func(context.Context) (heyaapi.Withdrawn, error)) {
 	delete(a.queueNotes, editor)
 	if draft != nil && (strings.TrimSpace(*draft) != "" || len(a.attachFor(draft).items) > 0) {
 		a.setQueueNote(editor, deferredText("queueClearFirst", nil))

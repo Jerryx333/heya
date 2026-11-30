@@ -2,15 +2,15 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type providersHost struct{ a *App }
 
-func (providersHost) SyncBlocked(c *ui.Context, b []palapi.ProviderSyncBlocked) { aiSyncBlocked(c, b) }
-func (providersHost) SyncNotices(c *ui.Context, l palapi.AIProviders)           { aiSyncNotices(c, l) }
-func (providersHost) MigrationReason(f palapi.ProviderMigrationFailure) string {
+func (providersHost) SyncBlocked(c *ui.Context, b []heyaapi.ProviderSyncBlocked) { aiSyncBlocked(c, b) }
+func (providersHost) SyncNotices(c *ui.Context, l heyaapi.AIProviders)           { aiSyncNotices(c, l) }
+func (providersHost) MigrationReason(f heyaapi.ProviderMigrationFailure) string {
 	return aiMigrationReason(f)
 }
 func (h providersHost) RetryMigration() {
@@ -19,7 +19,7 @@ func (h providersHost) RetryMigration() {
 }
 func (h providersHost) Refresh() { h.a.refreshProviders() }
 func (h providersHost) Add()     { h.a.openAIAdd() }
-func (h providersHost) LocalFound(c *ui.Context, clis []palapi.LocalCLI, title, note string, busy bool) {
+func (h providersHost) LocalFound(c *ui.Context, clis []heyaapi.LocalCLI, title, note string, busy bool) {
 	h.a.aiLocalFound(c, clis, title, note, busy)
 }
 func (a *App) aiProvidersSegment(c *ui.Context, s appstate.Snapshot) {

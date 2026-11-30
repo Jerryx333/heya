@@ -6,14 +6,14 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/report"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/report"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // Feedback the AI drafted, Heya for friends' only (decided): when
-// the friend complains in the chat or a task goes wrong, pal's AI drafts a
-// report (`pal feedback draft`) and pal's `feedback` frame brings it here.
+// the friend complains in the chat or a task goes wrong, heya's AI drafts a
+// report (`heya feedback draft`) and heya's `feedback` frame brings it here.
 // The card shows everything that would go, as it would go; only 发给开发者
 // sends it, to the relay crash reports and Send Feedback use, and 不发 (or
 // Escape, or a click outside) sends nothing. The owner's builds have no
@@ -118,7 +118,7 @@ func (a *App) aiFeedbackModal(c *ui.Context) {
 	}
 }
 
-// owedFile is where what Heya owes pal of drafts is kept: beside the crash
+// owedFile is where what Heya owes heya of drafts is kept: beside the crash
 // reports' answer; "" (a test's App) keeps it in memory only.
 func (a *App) owedFile() string {
 	if a.crashChoiceFile == "" {
@@ -127,8 +127,8 @@ func (a *App) owedFile() string {
 	return filepath.Join(filepath.Dir(a.crashChoiceFile), "feedback-owed")
 }
 
-// readOwed reads, once a run, the words pal did not take before Heya last
-// quit: those drafts stay off the card and pal is told again. On the UI
+// readOwed reads, once a run, the words heya did not take before Heya last
+// quit: those drafts stay off the card and heya is told again. On the UI
 // thread.
 func (a *App) readOwed() {
 	if a.aiOwedRead {
@@ -142,8 +142,8 @@ func (a *App) readOwed() {
 	}
 }
 
-// settleAIFeedback keeps the draft off the card and tells pal, off the UI
-// thread. Until pal took it the word is kept in owedFile, so a draft sent
+// settleAIFeedback keeps the draft off the card and tells heya, off the UI
+// thread. Until heya took it the word is kept in owedFile, so a draft sent
 // is never shown, nor sent, again after a restart (codex-sol's review).
 func (a *App) settleAIFeedback(id int64, status string) {
 	if a.aiSettled == nil {

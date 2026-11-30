@@ -11,7 +11,7 @@ import { Store } from '../src/store/index.ts';
 
 test('G7 status creates no sidecars and reads committed WAL with no daemon lock', t => {
   const { home } = fixture(t);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     store.metadata('lastError', 'offline WAL marker');
     const snapshot = () => Object.fromEntries(readdirSync(home).filter(name => !name.endsWith('-shm')).map(name => {
@@ -28,7 +28,7 @@ test('G7 status creates no sidecars and reads committed WAL with no daemon lock'
 });
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-lock-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-lock-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   return { home, path: join(home, 'daemon.lock') };
 }
@@ -73,7 +73,7 @@ for (const contents of ['', 'garbage', String(process.pid)]) {
   });
 }
 
-test('lock: three independent processes compete for the same path over 20 rounds', { skip: process.env.PAL_TEST_HEAVY === '1' ? false : 'PAL_TEST_HEAVY=1: 20-round process contention stress', timeout: 60_000 }, async t => {
+test('lock: three independent processes compete for the same path over 20 rounds', { skip: process.env.HEYA_TEST_HEAVY === '1' ? false : 'HEYA_TEST_HEAVY=1: 20-round process contention stress', timeout: 60_000 }, async t => {
   const { path } = fixture(t);
   for (let round = 0; round < 20; round++) {
     // Keep the same inode/path across rounds, including legacy-file admission.

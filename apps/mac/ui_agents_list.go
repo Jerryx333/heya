@@ -1,10 +1,10 @@
 package main
 
 import (
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 	"time"
@@ -49,7 +49,7 @@ func (a *App) agentsListSegment(c *ui.Context, view appstate.AgentsView, snapsho
 		kit.TeamText(c, locales.AgentsEmpty())
 	}
 	active, inactive := agentToolGroups(snapshot, view.Page.Agents, a.now())
-	rows := func(list []palapi.AgentRow) {
+	rows := func(list []heyaapi.AgentRow) {
 		for i, agent := range list {
 			if i > 0 {
 				kit.NavRule(c)
@@ -98,8 +98,8 @@ func (a *App) agentsListSegment(c *ui.Context, view appstate.AgentsView, snapsho
 }
 
 // agentsHaveNative says the Agent page has the direct row: the tool that only
-// leads (Heya 直连, pal's claude-api).
-func agentsHaveNative(agents []palapi.AgentRow) bool {
+// leads (Heya 直连, heya's claude-api).
+func agentsHaveNative(agents []heyaapi.AgentRow) bool {
 	for _, agent := range agents {
 		if agent.LeadOnly || agent.ID == "claude-api" {
 			return true
@@ -111,7 +111,7 @@ func agentsHaveNative(agents []palapi.AgentRow) bool {
 // agentTasksInUse is how many tasks name one of the tool's accounts: the
 // task:<id> uses /api/accounts lists under each account (the ones that keep
 // it from being deleted), each task once.
-func agentTasksInUse(agent palapi.AgentRow, list *palapi.AccountsResponse) int {
+func agentTasksInUse(agent heyaapi.AgentRow, list *heyaapi.AccountsResponse) int {
 	tasks := map[string]bool{}
 	for _, account := range agent.Accounts {
 		if old := oldAccountFor(list, account.Credential); old != nil {
@@ -129,14 +129,14 @@ func agentTasksInUse(agent palapi.AgentRow, list *palapi.AccountsResponse) int {
 // names one, by the catalog's default. 未核实 when no account names one, and
 // "" when the default named is not among the account's models: the summary
 // then leaves the default out rather than show an internal id.
-func agentDefaultModel(agent palapi.AgentRow) string {
+func agentDefaultModel(agent heyaapi.AgentRow) string {
 	for _, account := range agent.Accounts {
 		if account.Default == "" {
 			continue
 		}
 		base := strings.SplitN(account.Default, "@", 2)[0]
 		for _, model := range account.Models {
-			pick := palapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID}
+			pick := heyaapi.AgentPick{Agent: agent.ID, Account: account.ID, Model: model.ID}
 			if pick.ModelKey() == base {
 				if model.AliasOf != "" {
 					for _, target := range account.Models {
@@ -153,7 +153,7 @@ func agentDefaultModel(agent palapi.AgentRow) string {
 	return locales.CommonUnverified()
 }
 
-func agentSummary(agent palapi.AgentRow) string {
+func agentSummary(agent heyaapi.AgentRow) string {
 	names := make([]string, 0, len(agent.Accounts))
 	for _, account := range agent.Accounts {
 		names = append(names, accountName(account.Label))
@@ -167,7 +167,7 @@ func agentSummary(agent palapi.AgentRow) string {
 
 // agentRowLine is the tool row's small line: the summary, then how many
 // tasks use it when any do (第 7 屏「· 3 个任务在用」).
-func agentRowLine(agent palapi.AgentRow, list *palapi.AccountsResponse) string {
+func agentRowLine(agent heyaapi.AgentRow, list *heyaapi.AccountsResponse) string {
 	text := agentSummary(agent)
 	if n := agentTasksInUse(agent, list); n > 0 {
 		if text == "" {
@@ -181,7 +181,7 @@ func agentRowLine(agent palapi.AgentRow, list *palapi.AccountsResponse) string {
 // agentProblems says what is surely wrong with a tool, from the answers that
 // say so. An answer that does not know (null) is left out rather than shown
 // as a problem; a default model nobody named reads 未核实.
-func agentProblems(snapshot appstate.Snapshot, agent palapi.AgentRow, now time.Time) []string {
+func agentProblems(snapshot appstate.Snapshot, agent heyaapi.AgentRow, now time.Time) []string {
 	var out []string
 	if agent.Installed != nil && !*agent.Installed {
 		out = append(out, locales.AgentsNotInstalled())
@@ -199,7 +199,7 @@ func agentProblems(snapshot appstate.Snapshot, agent palapi.AgentRow, now time.T
 }
 
 // A tool is exhausted only when every enabled account has a current exhausted window.
-func agentQuotaDone(snapshot appstate.Snapshot, agent palapi.AgentRow, at time.Time) bool {
+func agentQuotaDone(snapshot appstate.Snapshot, agent heyaapi.AgentRow, at time.Time) bool {
 	enabled := 0
 	now := at.UnixMilli()
 	for _, account := range agent.Accounts {
@@ -227,7 +227,7 @@ func agentQuotaDone(snapshot appstate.Snapshot, agent palapi.AgentRow, at time.T
 // agentToolRow is one tool in the list: its name, the accounts and the
 // model it goes with, what is surely wrong with it, then › and its switch. The
 // row opens the tool's details; the switch turns the whole tool on and off.
-func (a *App) agentToolRow(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, agent palapi.AgentRow) {
+func (a *App) agentToolRow(c *ui.Context, view appstate.AgentsView, snapshot appstate.Snapshot, agent heyaapi.AgentRow) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Padding(8, 14).FillWidth().Children(func() {
 		row := ui.ButtonBase(c).Label(locales.AgentsToolDetails(agent.Label)).Grow(1)
@@ -257,7 +257,7 @@ func (a *App) agentToolRow(c *ui.Context, view appstate.AgentsView, snapshot app
 }
 
 // Unknown installation/quota is not evidence that a tool is unavailable.
-func agentToolGroups(snapshot appstate.Snapshot, agents []palapi.AgentRow, now time.Time) (active, inactive []palapi.AgentRow) {
+func agentToolGroups(snapshot appstate.Snapshot, agents []heyaapi.AgentRow, now time.Time) (active, inactive []heyaapi.AgentRow) {
 	for _, agent := range agents {
 		if !agent.On || agent.Installed != nil && !*agent.Installed || agentQuotaDone(snapshot, agent, now) {
 			inactive = append(inactive, agent)
@@ -278,7 +278,7 @@ func (a *App) agentsSyncNote(c *ui.Context) {
 		wait = computersEvery
 	}
 	c.After(max(wait, time.Second))
-	// Only those that say they take switches (pause-sync-v1): an older pal is sent none (review  v4).
+	// Only those that say they take switches (pause-sync-v1): an older heya is sent none (review  v4).
 	var names []string
 	for _, peer := range peerComputers(v.list) {
 		if peer.Reading != nil && slices.Contains(peer.Reading.Status.Features, "pause-sync-v1") {

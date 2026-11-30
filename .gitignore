@@ -1,5 +1,5 @@
 node_modules/
-.pal-test/
+.heya-test/
 *.log
 .DS_Store
 .provider

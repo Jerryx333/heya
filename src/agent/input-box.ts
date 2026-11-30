@@ -1,5 +1,5 @@
 // What the last Claude input box on a plain-text screen holds:
-// the pure half of the one Enter pal presses for a typed batch. Strict on purpose — a
+// the pure half of the one Enter heya presses for a typed batch. Strict on purpose — a
 // screen it cannot read exactly is never a reason to press Enter; the marker-bearing
 // UserPromptSubmit alone still claims the batch.
 const RULE = /^[ \t]*─{8,}[ \t]*$/;
@@ -42,7 +42,7 @@ export function emptyClaudeComposer(screen: string): boolean {
 // "❯ ", continuations are indented two spaces, and the status line is below the closing
 // rule (Claude Code 2.1.323, tmux capture, 2026-11-17). True only when this batch's words
 // are in that box: its own marker on a line of its own, or nothing but one paste
-// placeholder whose line count is this batch's. `lines` counts the exact text pal typed.
+// placeholder whose line count is this batch's. `lines` counts the exact text heya typed.
 export function shouldPressEnter(screen: string, marker: string, lines: number, markerOnly = false): boolean {
   const rows = screen.split(/\r?\n/);
   const rules: number[] = [];
@@ -51,14 +51,14 @@ export function shouldPressEnter(screen: string, marker: string, lines: number, 
   // Every rule pair whose next line is a prompt line is a candidate box. No candidate
   // (a popup, output, a menu that is not this shape) or more than one (an old box left
   // in the output: which one is the live one is not for a screen reader to guess) is a
-  // screen pal does not act on.
+  // screen heya does not act on.
   const boxes = rules.slice(0, -1).map((open, i) => ({ open, close: rules[i + 1]! }))
     .filter(({ open }) => rows[open + 1]?.trimStart().startsWith(PROMPT));
   if (boxes.length !== 1) return false;
   const { open, close } = boxes[0]!;
   // The status line follows the closing rule; a rule below it means another region, and
-  // the two rules pal picked are not the last input box's. What follows the closing rule
-  // must still read as that status area, never as a menu pal could select from.
+  // the two rules heya picked are not the last input box's. What follows the closing rule
+  // must still read as that status area, never as a menu heya could select from.
   if (close !== rules[rules.length - 1] || !statusArea(rows.slice(close + 1))) return false;
   const content = rows.slice(open + 1, close), first = content[0]!;
   const rest = content.slice(1);
@@ -98,7 +98,7 @@ export function codexInputHasMarker(screen: string, marker: string, pasteChars?:
   for (const [index, row] of content.entries()) {
     if (text.endsWith(marker)) return codexFooter(content.slice(index));
     if (row !== '' && codexFooter(content.slice(index)) && [...text].length >= 40
-      && !text.includes('[pal-delivery:') && matchesPrefix?.(text)) return true;
+      && !text.includes('[heya-delivery:') && matchesPrefix?.(text)) return true;
     if (row !== '' && !row.startsWith('  ')) return false;
     text += row.trimStart();
   }

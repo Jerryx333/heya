@@ -1,4 +1,4 @@
-# pal iOS App：给执行方的须知
+# heya iOS App：给执行方的须知
 
 先读仓库根目录的 `AGENTS.md` 和 `docs/design.md`「自研 App 前端」一章，它们是已定决策；接口以 `docs/app-api.md` 为准。与之冲突的改动先停下汇报，不要自行改设计或协议。
 
@@ -13,12 +13,12 @@
 - SwiftUI，最低 iOS 17。不加第三方依赖，Swift Package 也不加。
 - 工程由 xcodegen 生成：`cd apps/ios && xcodegen generate`。`.xcodeproj` 不提交。
 - 目录：`Core/` 放签名、配对串、API、SSE、聊天状态，不含界面代码；`App/` 放 SwiftUI 页面；`Tests/` 放 XCTest；`scripts/` 放重签脚本。
-- 功能模块：和 pal 本身无关的功能放 `Features/<Name>/`，只能用 `FeatureContext`、主题和字体；外壳只在 `App/Features/FeatureRegistry.swift` 点名功能。边界由根目录 `npm run typecheck` 里的 `scripts/feature-boundary.ts` 检查，见 `docs/design/app.md`「功能模块」。
-- 测试：`xcodebuild test -scheme Pal -destination 'platform=iOS Simulator,name=PalAppTest'`。模拟器自己建（`xcrun simctl create PalAppTest <机型> <运行时>`），不要用别的项目的模拟器。网络用 `URLProtocol` 打桩，单元测试不连真服务。
+- 功能模块：和 heya 本身无关的功能放 `Features/<Name>/`，只能用 `FeatureContext`、主题和字体；外壳只在 `App/Features/FeatureRegistry.swift` 点名功能。边界由根目录 `npm run typecheck` 里的 `scripts/feature-boundary.ts` 检查，见 `docs/design/app.md`「功能模块」。
+- 测试：`xcodebuild test -scheme Heya -destination 'platform=iOS Simulator,name=HeyaAppTest'`。模拟器自己建（`xcrun simctl create HeyaAppTest <机型> <运行时>`），不要用别的项目的模拟器。网络用 `URLProtocol` 打桩，单元测试不连真服务。
 
 ## 私人值
 
-- Team ID、设备 UDID、Bundle ID 前缀、入口主机名都是私人值，只放在被忽略的 `Config/Local.xcconfig` 和仓库外的 `~/.config/pal/ios.env`。仓库里只有 `Local.xcconfig.example`、`ios.env.example` 里的占位符。
+- Team ID、设备 UDID、Bundle ID 前缀、入口主机名都是私人值，只放在被忽略的 `Config/Local.xcconfig` 和仓库外的 `~/.config/heya/ios.env`。仓库里只有 `Local.xcconfig.example`、`ios.env.example` 里的占位符。
 - 提交前用 `git diff --cached` 自查，不能带出这些值。
 
 ## 协议和安全

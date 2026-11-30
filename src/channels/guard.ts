@@ -12,7 +12,7 @@ type AdmissionStore = {
   recordHandled?(requestId: string, handled: Handled | true): void;
   transaction?<T>(fn: () => T): T;
 };
-// What answering a message did: ran one of pal's commands, decided an
+// What answering a message did: ran one of heya's commands, decided an
 // approval, answered a question, or went to the task whose line it quotes.
 // Kept on its in event as `handled`.
 export type Handled = 'command' | 'approval' | 'question' | 'task';
@@ -49,7 +49,7 @@ export async function acceptMessage(message: InboundMessage, ownerUserId: string
   const outlets = { ownerUserId, homeChannelId }, outlet = outletOf(message, outlets), ownerPrivate = isOwnerPrivate(outlet, outlets);
   // In agent mode a message is taken in one transaction. Answering is tried in
   // a savepoint: first the owner's words as an in event (owner outlets only),
-  // so they come before pal's notice in reply, then what answering writes (a
+  // so they come before heya's notice in reply, then what answering writes (a
   // decision, an answer, a notice, session options), what it did (`handled`, on
   // the in event), then the acceptance. A message that is neither a command nor
   // an answer rolls back to the savepoint, in event included, and if it is for
@@ -83,7 +83,7 @@ export async function acceptMessage(message: InboundMessage, ownerUserId: string
   if (ownerPrivate) store.recordDestination(message.requestId, outlet);
   if (agent?.rootBound(message)) await agent.admit(message);
   else {
-    // pi-durable deduplicates if a crash happens after submit but before pal.db records admission.
+    // pi-durable deduplicates if a crash happens after submit but before heya.db records admission.
     await core.submit(message);
   }
   store.recordRequest(message.requestId);

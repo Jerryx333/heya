@@ -35,14 +35,14 @@ const DAY = 86_400_000;
 
 function fixture(t: TestContext, options: { disabled?: Set<string>; seats?: SeatTable } = {}) {
   const table = options.seats ?? seats;
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-reopen-')));
-  const store = new Store(join(home, 'pal.db'));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-reopen-')));
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   let clock = 10_000_000;
   const now = () => clock;
   const starts: (StartClaudeOptions | StartCodexOptions)[] = [], prompts: string[] = [], closed: string[] = [];
   const agents = new Map<string, { pane_id: string; agent_status: string }>();
-  const config: AgentConfig = { kind: 'claude', effort: 'high', herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/hc', guard: { rules: [] },
+  const config: AgentConfig = { kind: 'claude', effort: 'high', herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/hc', guard: { rules: [] },
     rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
   let pane = 0;
   // The next prompt finds no agent (it went away), once; or the next start exits at once.
@@ -76,7 +76,7 @@ function fixture(t: TestContext, options: { disabled?: Set<string>; seats?: Seat
     const task = store.createAgentTask({ seat, title: '修登录页', cwd: extra.cwd ?? home, kind, model: seats[seat]!.model ?? null, effort: 'high', outlet: 'app',
       ...(extra.machine ? { machine: extra.machine } : {}) }, id => taskPrompt(id, '最初说明：修好登录页'), clock);
     const session = store.createAgentSession({ logical: taskLogical(task.id), seat, kind, model: seats[seat]!.model ?? null, effort: 'high',
-      agentName: `pal-task-${task.id}-old`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, clock);
+      agentName: `heya-task-${task.id}-old`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, clock);
     store.setAgentSessionStatus(session.id, 'active', clock);
     store.updateAgentSessionIds(session.id, { paneId: 'w0:p1', workspaceId: 'w0', terminalId: 't0', sessionId: '0f1e2d3c-old-session' });
     const transcript = join(home, `${task.id}.jsonl`);
@@ -115,7 +115,7 @@ test('reopen a closed task: the same session row resumes with --resume and goes 
   assert.deepEqual([row.status, row.paneId, row.workspaceId, row.sessionId], ['starting', null, null, '0f1e2d3c-old-session']);
   // The owner's reopen from Heya is told to the main session.
   const notice = f.store.agentRequest(`task-reopened-by-owner:${task.id}:${f.now()}`);
-  assert.match(notice!.content, /^\[pal 任务 #1 已被用户重新打开\] 本条是系统通知：用户重新打开了已关闭的后台任务 #1「修登录页」/);
+  assert.match(notice!.content, /^\[heya 任务 #1 已被用户重新打开\] 本条是系统通知：用户重新打开了已关闭的后台任务 #1「修登录页」/);
   // Asking again changes nothing.
   assert.deepEqual(await f.router.reopen(task.id, false), { status: 'idle' });
 
@@ -146,7 +146,7 @@ test('reopen a stopped task the same way; a closing one is refused', async t => 
   assert.match(appReopen(await f.router.reopen(other.task.id, false))!.note!, /关闭/);
   assert.deepEqual(await f.router.reopen(999, false), { error: 'not-found' });
   assert.deepEqual(await f.router.reopen(task.id, false), { status: 'idle', resumed: true });
-  assert.equal(f.store.queuedAgentRequests('main').some(request => request.requestId.startsWith('task-reopened-by-owner:')), false, 'pal reopened it itself: no notice to pal');
+  assert.equal(f.store.queuedAgentRequests('main').some(request => request.requestId.startsWith('task-reopened-by-owner:')), false, 'heya reopened it itself: no notice to heya');
   f.store.sendAgentTask(task.id, '接着做', f.now());
   await f.turn();
   assert.equal(f.starts.at(-1)!.resumeSessionId, '0f1e2d3c-old-session');
@@ -174,7 +174,7 @@ for (const [name, setup, why] of [
     f.started(task.id);
     await f.turn();
     const sent = f.starts.at(-1)!.prompt ?? '';
-    assert.match(sent, /^\[pal 换了会话\] 用户重新打开了已关闭的任务 #1，原来的会话续不上（/);
+    assert.match(sent, /^\[heya 换了会话\] 用户重新打开了已关闭的任务 #1，原来的会话续不上（/);
     assert.match(sent, /最初说明：修好登录页/, 'the rebrief carries the start instructions');
     assert.match(sent, /继续/);
   });
@@ -435,10 +435,10 @@ test('a schedule the task set goes back to it once it is reopened', async t => {
   assert.ok(f.store.queuedAgentRequests(taskLogical(task.id)).some(request => request.requestId === `later:${id}:2026-11-06`), 'open again: to the task');
 });
 
-test('pal task reopen: the main session only, with words that follow as a task send', async t => {
+test('heya task reopen: the main session only, with words that follow as a task send', async t => {
   const f = fixture(t), { task } = f.create();
   const mainToken = generateAgentToken(), taskToken = generateAgentToken();
-  f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-x', cwd: f.home, tokenHash: hashAgentToken(mainToken) });
+  f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-x', cwd: f.home, tokenHash: hashAgentToken(mainToken) });
   const server = new AgentHookServer({ store: f.store, ownerUserId: 'owner', now: f.now, log: () => {}, guard: buildGuard({}, [], 3_600_000),
     destination: () => 'app', tasks: { defaultCwd: f.home, kinds: ['claude'], poke: () => {} }, reopen: id => f.router.reopen(id, false) });
   const ask = (payload: Record<string, unknown>, token = mainToken) => server.handle({ v: 1, op: 'task', token, payload }, new AbortController().signal);
@@ -472,7 +472,7 @@ test('a task closed before its session ever started reopens to a new session tha
   f.started(task.id);
   await f.turn();
   const sent = f.starts.at(-1)!.prompt ?? '';
-  assert.match(sent, /^\[pal 换了会话\] 用户重新打开了已关闭的任务 #1，原来的会话续不上（原来的会话还没开始对话）/);
+  assert.match(sent, /^\[heya 换了会话\] 用户重新打开了已关闭的任务 #1，原来的会话续不上（原来的会话还没开始对话）/);
   assert.match(sent, /最初说明：找三篇论文[\s\S]*只要 2025 年以后的/);
 });
 
@@ -524,7 +524,7 @@ test('the rebrief a reopen owes survives a daemon restart and a start that carri
   assert.equal(f.store.queuedAgentRequests(taskLogical(task.id)).length, 1, 'it did not go in');
   f.tick(3000);
   await f.turn();
-  assert.match(f.starts.at(-1)!.prompt!, /^\[pal 换了会话\] 用户重新打开了已关闭的任务 #1，原来的会话续不上（原来的会话还没开始对话）[\s\S]*最初说明：找三篇论文[\s\S]*只要 2025 年以后的/);
+  assert.match(f.starts.at(-1)!.prompt!, /^\[heya 换了会话\] 用户重新打开了已关闭的任务 #1，原来的会话续不上（原来的会话还没开始对话）[\s\S]*最初说明：找三篇论文[\s\S]*只要 2025 年以后的/);
   f.started(task.id);
   // Told once: its marked submission claims the carried batch, as ingest records it —
   // only then is the rebrief over.
@@ -551,5 +551,5 @@ test('a resumed task whose transcript goes before its next start gets a new conv
   assert.equal(f.store.currentAgentSession(taskLogical(task.id))!.id, session.id);
   f.started(task.id);
   await f.turn();
-  assert.match(f.starts.at(-1)!.prompt!, /^\[pal 换了会话\] 任务 #1 原来会话的记录文件不在了，续不上，这是新开的会话[\s\S]*最初说明：修好登录页[\s\S]*继续/);
+  assert.match(f.starts.at(-1)!.prompt!, /^\[heya 换了会话\] 任务 #1 原来会话的记录文件不在了，续不上，这是新开的会话[\s\S]*最初说明：修好登录页[\s\S]*继续/);
 });

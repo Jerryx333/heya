@@ -42,9 +42,9 @@ export function formatReport(d: Record) {
   return lines.join('\n');
 }
 
-export async function alertRollback(pal: string, home: string, text: string, env = process.env) {
+export async function alertRollback(heya: string, home: string, text: string, env = process.env) {
   try {
-    await checked(pal, ['alert', 'deploy.rollback-failed', '部署回滚失败', text], { env: { ...env, PAL_HOME: home } });
+    await checked(heya, ['alert', 'deploy.rollback-failed', '部署回滚失败', text], { env: { ...env, HEYA_HOME: home } });
   } catch {
     await checked('osascript', ['-e', 'on run argv', '-e',
       'display notification (item 1 of argv) with title "部署回滚失败"', '-e', 'end run', text], { env });

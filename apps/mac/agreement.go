@@ -4,14 +4,14 @@ import (
 	_ "embed"
 	"encoding/json"
 	"os"
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"

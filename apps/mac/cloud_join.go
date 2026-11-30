@@ -5,18 +5,18 @@ import (
 	"crypto/ecdsa"
 	"errors"
 	"log/slog"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 
-	"pal/apps/mac/internal/cloud"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/cloud"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/heyacli"
 )
 
-// This Mac's pal joining the account (design §1.1), moved out of
+// This Mac's heya joining the account (design §1.1), moved out of
 // cloud_account.go when  added the merged-account check.
 
 type errOtherAccountError struct{}
@@ -25,10 +25,10 @@ func (errOtherAccountError) Error() string { return locales.CloudAccountOtherAcc
 
 var errOtherAccount error = errOtherAccountError{}
 
-// joinPal brings this Mac's pal into the account: an enrolment code from
-// the node that answers, then `pal app cloud join` with Heya's own key
-// trusted (design §1.1). A pal already in this account is noted as joined.
-func (a *App) joinPal() {
+// joinHeya brings this Mac's heya into the account: an enrolment code from
+// the node that answers, then `heya app cloud join` with Heya's own key
+// trusted (design §1.1). A heya already in this account is noted as joined.
+func (a *App) joinHeya() {
 	cs := a.cloud
 	if cs == nil || cs.session == nil || cs.joining {
 		return
@@ -55,7 +55,7 @@ func (a *App) joinPal() {
 		if windows {
 			loggers = append(loggers, a.log)
 		}
-		palDevice, err := joinPal(ctx, cs.client, s, nodes, windows, loggers...)
+		heyaDevice, err := joinHeya(ctx, cs.client, s, nodes, windows, loggers...)
 		if windows {
 			if err != nil {
 				a.log.Warn("windows backend enrollment", "result", "failed")
@@ -77,7 +77,7 @@ func (a *App) joinPal() {
 				cs.joinErr = keepM1Text("cloudAccountJoinFailed", map[string]any{"error": strings.TrimSuffix(cloud.Describe(err), "。")})
 				return
 			}
-			cs.session.Joined, cs.session.PalDevice = true, palDevice
+			cs.session.Joined, cs.session.HeyaDevice = true, heyaDevice
 			_ = cloud.SaveSession(cs.blob, *cs.session)
 			a.refreshCloud()
 		})
@@ -85,8 +85,8 @@ func (a *App) joinPal() {
 	})
 }
 
-func joinPal(ctx context.Context, client *cloud.Client, s cloud.Session, nodes []cloud.Node, windows bool, loggers ...*slog.Logger) (string, error) {
-	state, err := palcli.CloudState(ctx)
+func joinHeya(ctx context.Context, client *cloud.Client, s cloud.Session, nodes []cloud.Node, windows bool, loggers ...*slog.Logger) (string, error) {
+	state, err := heyacli.CloudState(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -115,11 +115,11 @@ func joinPal(ctx context.Context, client *cloud.Client, s cloud.Session, nodes [
 	if err != nil {
 		return "", err
 	}
-	trust, err := palapi.PublicKeyBase64(&signer.Key.PublicKey)
+	trust, err := heyaapi.PublicKeyBase64(&signer.Key.PublicKey)
 	if err != nil {
 		return "", err
 	}
-	// The node that gave the code takes pal's claim: it goes first.
+	// The node that gave the code takes heya's claim: it goes first.
 	apis := []string{node.API + "?node=" + node.ID}
 	for _, n := range nodes {
 		if n.ID != node.ID {
@@ -129,7 +129,7 @@ func joinPal(ctx context.Context, client *cloud.Client, s cloud.Session, nodes [
 	if len(loggers) != 0 {
 		loggers[0].Info("windows backend enrollment", "result", "started", "replace", replace != "")
 	}
-	joined, err := palcli.CloudJoin(ctx, code, trust, apis, replace, s.Account)
+	joined, err := heyacli.CloudJoin(ctx, code, trust, apis, replace, s.Account)
 	if err == nil && joined.Account != s.Account {
 		if member, _ := accountHasDevice(ctx, client, s, joined.Device); !member {
 			err = errOtherAccount
@@ -138,8 +138,8 @@ func joinPal(ctx context.Context, client *cloud.Client, s cloud.Session, nodes [
 	return joined.Device, err
 }
 
-// accountHasDevice: pal's device is in s's account although its account ID is
-// another: the two accounts were merged, and pal keeps the ID it
+// accountHasDevice: heya's device is in s's account although its account ID is
+// another: the two accounts were merged, and heya keeps the ID it
 // joined with.
 func accountHasDevice(ctx context.Context, client *cloud.Client, s cloud.Session, device string) (bool, error) {
 	signer, err := s.Signer()
@@ -150,14 +150,14 @@ func accountHasDevice(ctx context.Context, client *cloud.Client, s cloud.Session
 	return err == nil && slices.ContainsFunc(devices, func(d cloud.Device) bool { return d.ID == device }), err
 }
 
-// rekeyPairing pairs with this Mac's pal anew under the key just signed in
+// rekeyPairing pairs with this Mac's heya anew under the key just signed in
 // with: the old one was removed from the account (key-revoked), and Heya
-// signs pal's App API and the cloud with one key (design §2.1; codex-sol
+// signs heya's App API and the cloud with one key (design §2.1; codex-sol
 //). The local pairing confirms itself by the key's fingerprint
 // (cloudKey hands the new key to it).
 func (a *App) rekeyPairing() bool {
 	creds, err := a.credStore.Load()
-	missing := errors.Is(err, palapi.ErrNoCredentials)
+	missing := errors.Is(err, heyaapi.ErrNoCredentials)
 	if err != nil && !(missing && a.cloud.windows) {
 		if a.cloud.windows {
 			a.log.Warn("windows local pairing recovery", "result", "credentials-unreadable")
@@ -180,12 +180,12 @@ func (a *App) rekeyPairing() bool {
 	return true
 }
 
-func pairingMatchesSession(creds palapi.Credentials, session *cloud.Session, windows bool) bool {
+func pairingMatchesSession(creds heyaapi.Credentials, session *cloud.Session, windows bool) bool {
 	return pairingUsesSession(creds, session) ||
 		(windows && session != nil && creds.RecoveryCloudDevice != "" && creds.RecoveryCloudDevice == session.Device)
 }
 
-func pairingUsesSession(creds palapi.Credentials, session *cloud.Session) bool {
+func pairingUsesSession(creds heyaapi.Credentials, session *cloud.Session) bool {
 	if session == nil {
 		return false
 	}

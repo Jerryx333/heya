@@ -15,12 +15,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
-func sampleConversation() []palapi.SessionMessage {
-	return []palapi.SessionMessage{
+func sampleConversation() []heyaapi.SessionMessage {
+	return []heyaapi.SessionMessage{
 		{Seq: 1, At: at(-6), Role: "owner", Text: "支持热更新吗？"},
 		{Seq: 2, At: at(-6), Role: "agent", Text: "先查一下现在各部分是怎么更新的，再回答。"},
 		{Seq: 3, At: at(-6), Role: "command", Text: "ls ~/go/pkg/mod/github.com/egoist/mygo@v0.7.1"},
@@ -39,8 +39,8 @@ func sampleConversation() []palapi.SessionMessage {
 // away; with HEYA_SHOT set it saves the picture.
 func TestSessionPaneIsAConversation(t *testing.T) {
 	sessions := ownerSessions()
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: sessions},
-		messages: map[string]palapi.SessionMessages{"2222222222222222": {Messages: sampleConversation()}}}
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: sessions},
+		messages: map[string]heyaapi.SessionMessages{"2222222222222222": {Messages: sampleConversation()}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -75,7 +75,7 @@ func TestSessionPaneIsAConversation(t *testing.T) {
 // TestSessionWithoutConversationSaysWhy: no transcript yet keeps the terminal
 // and says when the conversation will show.
 func TestSessionWithoutConversationSaysWhy(t *testing.T) {
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: ownerSessions()}}
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: ownerSessions()}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -111,7 +111,7 @@ func TestConversationBlocksFoldCommandsAndStampTurns(t *testing.T) {
 // TestThinkingFoldsAndOpens: thinking in a row is one Thinking line
 // that does not move a reply's time, and its words show only once opened.
 func TestThinkingFoldsAndOpens(t *testing.T) {
-	messages := []palapi.SessionMessage{
+	messages := []heyaapi.SessionMessage{
 		{Seq: 1, At: at(-3), Role: "owner", Text: "今天上海天气"},
 		{Seq: 2, At: at(-3), Role: "thinking", Text: "先查网页"},
 		{Seq: 3, At: at(-2), Role: "command", Text: "curl wttr.in"},
@@ -130,8 +130,8 @@ func TestThinkingFoldsAndOpens(t *testing.T) {
 	if want := "owner1 thinking1 command1 thinking2 agent1@"; strings.Join(shape, " ") != want {
 		t.Fatal(shape)
 	}
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: ownerSessions()},
-		messages: map[string]palapi.SessionMessages{"2222222222222222": {Messages: messages}}}
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: ownerSessions()},
+		messages: map[string]heyaapi.SessionMessages{"2222222222222222": {Messages: messages}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -167,7 +167,7 @@ func TestThinkingFoldsAndOpens(t *testing.T) {
 func TestDoneSessionWithoutConversation(t *testing.T) {
 	sessions := ownerSessions()
 	sessions[1].Summary = strings.Repeat("字", 120)
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: sessions}}
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: sessions}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -194,11 +194,11 @@ func TestSentImagesShowAsThumbnails(t *testing.T) {
 	if err := imagepng.Encode(&png, image.NewRGBA(image.Rect(0, 0, 80, 50))); err != nil {
 		t.Fatal(err)
 	}
-	api := &testAPI{tasks: []palapi.Task{{ID: 7, Title: "看图", Status: "running", CreatedAt: at(-30)}},
+	api := &testAPI{tasks: []heyaapi.Task{{ID: 7, Title: "看图", Status: "running", CreatedAt: at(-30)}},
 		downloads: map[string][]byte{"att-1": png.Bytes()}}
-	api.task = palapi.TaskDetail{Task: palapi.Task{ID: 7, Title: "看图", Status: "running", CreatedAt: at(-30)},
-		Timeline: []palapi.TaskTimelineEntry{{Kind: "owner", At: at(-5), Text: "这是要我干嘛",
-			Attachments: []palapi.Attachment{{ID: "att-1", Mime: "image/png"}, {ID: "gone", Mime: "image/png"}}}}}
+	api.task = heyaapi.TaskDetail{Task: heyaapi.Task{ID: 7, Title: "看图", Status: "running", CreatedAt: at(-30)},
+		Timeline: []heyaapi.TaskTimelineEntry{{Kind: "owner", At: at(-5), Text: "这是要我干嘛",
+			Attachments: []heyaapi.Attachment{{ID: "att-1", Mime: "image/png"}, {ID: "gone", Mime: "image/png"}}}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	tt := h.main(t)
@@ -235,8 +235,8 @@ func TestPastedImagesShowInTheBubble(t *testing.T) {
 	ref := "0a3c2952-2e98-4349-937d-97ea54663558"
 	messages := sampleConversation()
 	messages[0].Text, messages[0].Ref, messages[0].Images = "[Image #1] [Image #2] 支持热更新吗？", ref, 2
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: ownerSessions()},
-		messages: map[string]palapi.SessionMessages{"2222222222222222": {Messages: messages}},
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: ownerSessions()},
+		messages: map[string]heyaapi.SessionMessages{"2222222222222222": {Messages: messages}},
 		images:   map[string][]byte{ref + "/0": png.Bytes()}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
@@ -287,8 +287,8 @@ func TestQuoteLines(t *testing.T) {
 // TestSelectingCopies: letting go of a selection in the conversation puts
 // it on the clipboard.
 func TestSelectingCopies(t *testing.T) {
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: ownerSessions()},
-		messages: map[string]palapi.SessionMessages{"2222222222222222": {Messages: sampleConversation()}}}
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: ownerSessions()},
+		messages: map[string]heyaapi.SessionMessages{"2222222222222222": {Messages: sampleConversation()}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -324,8 +324,8 @@ func TestSelectingCopies(t *testing.T) {
 // terminal's screen copy themselves as a message does (// 「会话要支持选择复制到剪切板」); a selection held while the screen changes
 // under it is not copied again each read.
 func TestSelectingCopiesTheRestOfTheSession(t *testing.T) {
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: ownerSessions()},
-		messages: map[string]palapi.SessionMessages{"2222222222222222": {Messages: sampleConversation()[6:]}}}
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: ownerSessions()},
+		messages: map[string]heyaapi.SessionMessages{"2222222222222222": {Messages: sampleConversation()[6:]}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -366,14 +366,14 @@ func TestSelectingCopiesTheRestOfTheSession(t *testing.T) {
 func TestSelectingCopiesInChatAndTasks(t *testing.T) {
 	const asked, replied = "帮我看一下今天的提交记录", "今天一共提交了三次，都在 apps/mac 下面。"
 	const report, told = "已经在真实数据上生效，截图发你了。", "顺便把截图也发一份到群里"
-	task := palapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}
-	api := &testAPI{history: palapi.HistoryPage{Oldest: 1, Watermark: 3, Events: []palapi.Event{
+	task := heyaapi.Task{ID: 7, Title: "整理本周提交", Status: "running", CreatedAt: at(-30)}
+	api := &testAPI{history: heyaapi.HistoryPage{Oldest: 1, Watermark: 3, Events: []heyaapi.Event{
 		// Newest first; the left column shows the newest under Main chat.
 		{ID: 3, Kind: "in", Via: "app", Text: "好的", CreatedAt: at(0)},
 		{ID: 2, Kind: "out", Type: "reply", Text: replied, CreatedAt: at(-1)},
 		{ID: 1, Kind: "in", Via: "app", Text: asked, CreatedAt: at(-2)},
-	}}, tasks: []palapi.Task{task}}
-	api.task = palapi.TaskDetail{Task: task, Timeline: []palapi.TaskTimelineEntry{
+	}}, tasks: []heyaapi.Task{task}}
+	api.task = heyaapi.TaskDetail{Task: task, Timeline: []heyaapi.TaskTimelineEntry{
 		{Kind: "owner", At: at(-3), Text: told},
 		{Kind: "review", At: at(-1), Text: report},
 	}}
@@ -436,15 +436,15 @@ func TestSelectingCopiesInChatAndTasks(t *testing.T) {
 // after the owner scrolled up in the one open before, and again when opened
 // a second time.
 func TestOpenedSessionShowsItsEnd(t *testing.T) {
-	long := func(prefix string) []palapi.SessionMessage {
-		var list []palapi.SessionMessage
+	long := func(prefix string) []heyaapi.SessionMessage {
+		var list []heyaapi.SessionMessage
 		for i := 1; i <= 40; i++ {
-			list = append(list, palapi.SessionMessage{Seq: i, At: at(i - 40), Role: "agent", Text: fmt.Sprintf("%s 第 %d 段：%s", prefix, i, strings.Repeat("内容 ", 30))})
+			list = append(list, heyaapi.SessionMessage{Seq: i, At: at(i - 40), Role: "agent", Text: fmt.Sprintf("%s 第 %d 段：%s", prefix, i, strings.Repeat("内容 ", 30))})
 		}
 		return list
 	}
-	api := &testAPI{sessions: palapi.SessionsResponse{Sessions: ownerSessions()},
-		messages: map[string]palapi.SessionMessages{"2222222222222222": {Messages: long("甲")}, "0123456789abcdef": {Messages: long("乙")}}}
+	api := &testAPI{sessions: heyaapi.SessionsResponse{Sessions: ownerSessions()},
+		messages: map[string]heyaapi.SessionMessages{"2222222222222222": {Messages: long("甲")}, "0123456789abcdef": {Messages: long("乙")}}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())
@@ -481,12 +481,12 @@ func TestOpenedSessionShowsItsEnd(t *testing.T) {
 // after the owner scrolled up in it and went elsewhere (the row in the
 // sidebar previews the last one, so the one before it is what is checked).
 func TestMainChatOpensAtItsEnd(t *testing.T) {
-	var events []palapi.Event
+	var events []heyaapi.Event
 	for i := 40; i >= 1; i-- {
-		events = append(events, palapi.Event{ID: int64(i), Kind: "out", Type: "reply", Text: fmt.Sprintf("第 %d 条回复：%s", i, strings.Repeat("内容 ", 30)), CreatedAt: at(i - 40)})
+		events = append(events, heyaapi.Event{ID: int64(i), Kind: "out", Type: "reply", Text: fmt.Sprintf("第 %d 条回复：%s", i, strings.Repeat("内容 ", 30)), CreatedAt: at(i - 40)})
 	}
-	api := &testAPI{history: palapi.HistoryPage{Oldest: 1, Watermark: 40, Events: events},
-		sessions: palapi.SessionsResponse{Sessions: ownerSessions()}}
+	api := &testAPI{history: heyaapi.HistoryPage{Oldest: 1, Watermark: 40, Events: events},
+		sessions: heyaapi.SessionsResponse{Sessions: ownerSessions()}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	h.a.state.RefreshSessions(context.Background())

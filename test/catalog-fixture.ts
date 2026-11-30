@@ -28,7 +28,7 @@ export type CatalogFixtureSpec = {
   aiw?: unknown;
   tools?: ToolFile;
   configExtra?: Record<string, unknown>;
-  // Put pal's state under <temp>/.pal, so a test's projects under <temp> are not inside PAL_HOME.
+  // Put heya's state under <temp>/.heya, so a test's projects under <temp> are not inside HEYA_HOME.
   stateInSubdir?: boolean;
   // Leave aiwConfig out of config.json (the hook is given the table explicitly, as an old install).
   configAiw?: boolean;
@@ -38,25 +38,25 @@ const aliasPick = (value: AliasSpec): Pick & { ceiling?: Mode } =>
 
 // Write config.json, the runtime table, the choices and the aliases into an existing home,
 // without registering anything on a running Store owner. Callers open the Store themselves.
-export function prepareCatalog(palHome: string, spec: CatalogFixtureSpec) {
-  mkdirSync(palHome, { recursive: true });
-  const aiwConfig = join(palHome, 'aiw.json');
+export function prepareCatalog(heyaHome: string, spec: CatalogFixtureSpec) {
+  mkdirSync(heyaHome, { recursive: true });
+  const aiwConfig = join(heyaHome, 'aiw.json');
   const first = Object.entries(spec.catalog).find(([, def]) => def.runner !== 'aiw')!;
   const [, mainDef] = first, mainAccount = Object.keys(mainDef.accounts)[0]!;
   const raw = {
     model: { provider: 'faux', responses: ['这台 Mac 只用测试。'] },
-    discord: { transport: 'file', ownerUserId: 'owner', inbox: join(palHome, 'in'), outbox: join(palHome, 'out'), failSends: 0 },
+    discord: { transport: 'file', ownerUserId: 'owner', inbox: join(heyaHome, 'in'), outbox: join(heyaHome, 'out'), failSends: 0 },
     outbox: { retryBaseMs: 1000 },
     ...(spec.accounts ? { accounts: spec.accounts } : {}),
     agents: spec.catalog,
     agentCatalogVersion: 1 as const,
     ...(spec.configAiw === false ? {} : { aiwConfig }),
-    agent: { kind: mainDef.runner, runtime: 'hc' as const, hcBin: join(palHome, 'herdr-core'), account: mainAccount },
+    agent: { kind: mainDef.runner, runtime: 'hc' as const, hcBin: join(heyaHome, 'herdr-core'), account: mainAccount },
     ...spec.configExtra,
   };
-  writeFileSync(join(palHome, 'config.json'), JSON.stringify(raw));
-  initializeAgentChoices(palHome, raw);
-  const store = new Store(join(palHome, 'pal.db'));
+  writeFileSync(join(heyaHome, 'config.json'), JSON.stringify(raw));
+  initializeAgentChoices(heyaHome, raw);
+  const store = new Store(join(heyaHome, 'heya.db'));
   const aliases = Object.entries(spec.aliases ?? {}).map(([name, value]) => ({ name, pick: aliasPick(value) }));
   const tools: ToolFile = spec.tools ?? { version: 1, capabilities: ['tool-templates-v1'], tools: {
     claude: { kind: 'cli', adapter: 'claude', bin: '/example/claude', argv_rw: ['write'], argv_ro: ['read'] },
@@ -65,8 +65,8 @@ export function prepareCatalog(palHome: string, spec: CatalogFixtureSpec) {
   } };
   // The daemon's runtime writer reads this on every team change (initializeTeam). An empty
   // sibling seats.json keeps readAiwInput from picking up the Mac's installed aiw.
-  writeFileSync(join(palHome, 'agent-tools.json'), JSON.stringify(tools));
-  writeFileSync(join(palHome, 'seats.json'), JSON.stringify({ seats: {}, fallback: {} }));
+  writeFileSync(join(heyaHome, 'agent-tools.json'), JSON.stringify(tools));
+  writeFileSync(join(heyaHome, 'seats.json'), JSON.stringify({ seats: {}, fallback: {} }));
   if (spec.aiw === undefined) {
     writeRuntimeTable(aiwConfig, buildRuntimeTable(spec.catalog, aliases.map(({ name, pick }) => ({
       name, use: '*', pickKey: pickKey(pick as Pick), ...((pick as { ceiling?: Mode }).ceiling ? { ceiling: (pick as { ceiling?: Mode }).ceiling } : {}) })), tools, spec.accounts));
@@ -88,14 +88,14 @@ export function prepareCatalog(palHome: string, spec: CatalogFixtureSpec) {
 }
 
 export function catalogFixture(t: TestContext, spec: CatalogFixtureSpec) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pal-catalog-'))), previous = process.env.PAL_HOME;
-  const palHome = spec.stateInSubdir ? join(root, '.pal') : root;
-  process.env.PAL_HOME = palHome;
-  const prepared = prepareCatalog(palHome, spec);
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'heya-catalog-'))), previous = process.env.HEYA_HOME;
+  const heyaHome = spec.stateInSubdir ? join(root, '.heya') : root;
+  process.env.HEYA_HOME = heyaHome;
+  const prepared = prepareCatalog(heyaHome, spec);
   t.after(() => { prepared.store.close(); rmSync(root, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
-  const config = readConfig(palHome);
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
+  const config = readConfig(heyaHome);
   bindActiveConfig(prepared.store, config);
   registerRoster(prepared.store, config);
-  return { home: root, palHome, store: prepared.store, config, aiwConfig: prepared.aiwConfig, seats: config.seats as SeatTable, aliases: prepared.aliases };
+  return { home: root, heyaHome, store: prepared.store, config, aiwConfig: prepared.aiwConfig, seats: config.seats as SeatTable, aliases: prepared.aliases };
 }

@@ -75,7 +75,7 @@ test('交付目录是协议参数，仍识别为需要守卫的派单，不当�
   assert.equal(classifyAiw(['aiw', 'alpha', '/mock', '30', '/mock/p', '--deliver'])?.kind, 'invalid');
 });
 
-test('pal 产生的座位名都能过格式关，带 shell 语法的照拦', () => {
+test('heya 产生的座位名都能过格式关，带 shell 语法的照拦', () => {
   const dispatch = (seat: string) => classifyAiw(['aiw', seat, '/mock', '30', '/mock/p', '--ro']);
   for (const seat of ['claude-code/claude:claude-opus-5-5@high', 'codex/chatgpt:gpt-6.1-sol@medium', 'claude-code/main:%40default',
     'claude-code/deepseek-b85b6506:deepseek-v4-pro@high', `agent-${'0'.repeat(32)}`, 'deepseek-lead']) {

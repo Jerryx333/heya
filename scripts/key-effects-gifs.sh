@@ -3,7 +3,7 @@
 # 运行：bash scripts/key-effects-gifs.sh [截图目录]；重复运行覆盖本次四个 GIF。
 # 依赖：ffmpeg、python3；输入为已裁好题目和格子的 120 帧 PNG。
 set -euo pipefail
-shots=${1:-/private/tmp/pal-1079-keyfx}
+shots=${1:-/private/tmp/heya-1079-keyfx}
 for style in shockwave power confetti fireworks; do
   echo "生成 ${style} GIF"
   test -s "$shots/key-effect-$style-frames/119.png"

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // snapTask answers each read with the record as it stood when the read was
@@ -18,7 +18,7 @@ type snapTask struct {
 	gates chan chan struct{}
 }
 
-func (f *snapTask) Task(ctx context.Context, id int64) (palapi.TaskDetail, error) {
+func (f *snapTask) Task(ctx context.Context, id int64) (heyaapi.TaskDetail, error) {
 	detail, err := f.fakeAPI.Task(ctx, id)
 	gate := make(chan struct{})
 	f.gates <- gate
@@ -31,14 +31,14 @@ func (f *snapTask) Task(ctx context.Context, id int64) (palapi.TaskDetail, error
 // say 进行中 and hide「按建议做」until the owner spoke.
 func TestLateReadDoesNotPutBackAnOlderRecord(t *testing.T) {
 	api := &snapTask{fakeAPI: &fakeAPI{}, gates: make(chan chan struct{}, 4)}
-	s := New(Deps{FrameGap: time.Millisecond, Store: palapi.NewMemoryStore()})
+	s := New(Deps{FrameGap: time.Millisecond, Store: heyaapi.NewMemoryStore()})
 	s.api = api
 	s.mu.Lock()
 	s.taskID = 924
 	s.mu.Unlock()
 	set := func(status string) {
 		api.mu.Lock()
-		api.task = palapi.TaskDetail{Task: palapi.Task{ID: 924, Status: status}, Timeline: []palapi.TaskTimelineEntry{{Kind: "report", Text: "要你定：做不做？"}}}
+		api.task = heyaapi.TaskDetail{Task: heyaapi.Task{ID: 924, Status: status}, Timeline: []heyaapi.TaskTimelineEntry{{Kind: "report", Text: "要你定：做不做？"}}}
 		api.mu.Unlock()
 	}
 	ctx := context.Background()
@@ -73,7 +73,7 @@ func TestLateReadDoesNotPutBackAnOlderRecord(t *testing.T) {
 // after a later one failed does not take the error away (codex-sol 评审).
 func TestLateReadDoesNotUndoALaterFailure(t *testing.T) {
 	api := &snapTask{fakeAPI: &fakeAPI{}, gates: make(chan chan struct{}, 4)}
-	s := New(Deps{FrameGap: time.Millisecond, Store: palapi.NewMemoryStore()})
+	s := New(Deps{FrameGap: time.Millisecond, Store: heyaapi.NewMemoryStore()})
 	s.api = api
 	s.mu.Lock()
 	s.taskID = 924
@@ -86,7 +86,7 @@ func TestLateReadDoesNotUndoALaterFailure(t *testing.T) {
 		return <-api.gates
 	}
 	api.mu.Lock()
-	api.task = palapi.TaskDetail{Task: palapi.Task{ID: 924, Status: "running"}}
+	api.task = heyaapi.TaskDetail{Task: heyaapi.Task{ID: 924, Status: "running"}}
 	api.mu.Unlock()
 	early := read()
 	api.mu.Lock()

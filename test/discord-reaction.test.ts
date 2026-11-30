@@ -6,7 +6,7 @@ import type { InboundMessage } from '../src/channels/types.ts';
 import { FakeDiscord } from './prelaunch-helpers.ts';
 
 const config: DiscordConfig = {
-  transport: 'discord', ownerUserId: '111', tokenEnv: 'PAL_UNIT_DISCORD_TOKEN',
+  transport: 'discord', ownerUserId: '111', tokenEnv: 'HEYA_UNIT_DISCORD_TOKEN',
   allowedChannelIds: ['shared', 'home'], homeChannelId: 'home',
 };
 const message: DiscordMessage = { id: 'm1', authorId: '111', dm: true, content: 'hi' };

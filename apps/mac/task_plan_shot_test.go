@@ -13,8 +13,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestHeyaStep2Shots saves Heya step 2  for the owner to look at, dark:
@@ -25,28 +25,28 @@ func TestHeyaStep2Shots(t *testing.T) {
 	if dir == "" {
 		t.Skip("HEYA_SHOT not set")
 	}
-	plan := &palapi.TaskPlan{Done: 3, Total: 5, Steps: []palapi.PlanStep{
-		{Text: "读规格和设计稿", Done: true, Acceptance: &palapi.PlanAcceptance{Kind: "evidence", Path: "/Users/demo/notes/读后笔记.md"}}, {Text: "改首页分组和任务行", Done: true, Acceptance: &palapi.PlanAcceptance{Kind: "check", Command: "npm test -- test/heya-step2.test.ts", Output: "# pass 38"}}, {Text: "任务页顶部列出清单", Done: true, Acceptance: &palapi.PlanAcceptance{Kind: "unverified", Reason: "要老板在手机上看"}},
+	plan := &heyaapi.TaskPlan{Done: 3, Total: 5, Steps: []heyaapi.PlanStep{
+		{Text: "读规格和设计稿", Done: true, Acceptance: &heyaapi.PlanAcceptance{Kind: "evidence", Path: "/Users/demo/notes/读后笔记.md"}}, {Text: "改首页分组和任务行", Done: true, Acceptance: &heyaapi.PlanAcceptance{Kind: "check", Command: "npm test -- test/heya-step2.test.ts", Output: "# pass 38"}}, {Text: "任务页顶部列出清单", Done: true, Acceptance: &heyaapi.PlanAcceptance{Kind: "unverified", Reason: "要老板在手机上看"}},
 		{Text: "跑相关测试", Done: false}, {Text: "Mac 和 iPhone 各截一张图", Done: false}}}
-	running := palapi.Task{ID: 537, Title: "Heya 第二步：问你、计划清单、做完后触发", Status: "running", DisplayState: "working", Dir: "/Users/demo/code/pal",
-		CreatedAt: at(-40), TurnAt: at(-2), Step: &palapi.TaskStep{Summary: "跑相关测试", At: at(-1)}, Plan: &palapi.TaskPlan{Done: 3, Total: 5},
-		Activity: &palapi.TaskActivity{Kind: "working", Step: "跑相关测试"}}
-	asks := palapi.Task{ID: 540, Title: "注册海外账号", Status: "idle", DisplayState: "done", Decide: true, Asks: true, Dir: "/Users/demo/notes", CreatedAt: at(-90), ReportedAt: at(-3), LatestReport: "r540"}
-	other := palapi.Task{ID: 538, Title: "每周性能与架构体检", Status: "running", DisplayState: "working", Dir: "/Users/demo/code/pal", CreatedAt: at(-20), TurnAt: at(-1),
-		Step: &palapi.TaskStep{Summary: "读 daemon 日志", At: at(-1)}, Plan: &palapi.TaskPlan{Done: 1, Total: 4}}
-	done := palapi.Task{ID: 531, Title: "daemon 每秒任务检查合成一次", Status: "idle", DisplayState: "done", Dir: "/Users/demo/code/pal", CreatedAt: at(-200), ReportedAt: at(-30), Plan: &palapi.TaskPlan{Done: 4, Total: 4}}
+	running := heyaapi.Task{ID: 537, Title: "Heya 第二步：问你、计划清单、做完后触发", Status: "running", DisplayState: "working", Dir: "/Users/demo/code/heya",
+		CreatedAt: at(-40), TurnAt: at(-2), Step: &heyaapi.TaskStep{Summary: "跑相关测试", At: at(-1)}, Plan: &heyaapi.TaskPlan{Done: 3, Total: 5},
+		Activity: &heyaapi.TaskActivity{Kind: "working", Step: "跑相关测试"}}
+	asks := heyaapi.Task{ID: 540, Title: "注册海外账号", Status: "idle", DisplayState: "done", Decide: true, Asks: true, Dir: "/Users/demo/notes", CreatedAt: at(-90), ReportedAt: at(-3), LatestReport: "r540"}
+	other := heyaapi.Task{ID: 538, Title: "每周性能与架构体检", Status: "running", DisplayState: "working", Dir: "/Users/demo/code/heya", CreatedAt: at(-20), TurnAt: at(-1),
+		Step: &heyaapi.TaskStep{Summary: "读 daemon 日志", At: at(-1)}, Plan: &heyaapi.TaskPlan{Done: 1, Total: 4}}
+	done := heyaapi.Task{ID: 531, Title: "daemon 每秒任务检查合成一次", Status: "idle", DisplayState: "done", Dir: "/Users/demo/code/heya", CreatedAt: at(-200), ReportedAt: at(-30), Plan: &heyaapi.TaskPlan{Done: 4, Total: 4}}
 	detail := running
 	detail.Plan = plan
-	detail.Then = []palapi.TaskThen{{ID: 31, Title: "第二步上线"}}
+	detail.Then = []heyaapi.TaskThen{{ID: 31, Title: "第二步上线"}}
 	index := 0
-	question := &palapi.Question{ID: "q537", Index: 0, Kind: "ask", ExpiresAt: at(50), Item: palapi.QuestionItem{Question: "清单放在任务页顶部还是折叠起来？", Options: []palapi.QuestionOption{
+	question := &heyaapi.Question{ID: "q537", Index: 0, Kind: "ask", ExpiresAt: at(50), Item: heyaapi.QuestionItem{Question: "清单放在任务页顶部还是折叠起来？", Options: []heyaapi.QuestionOption{
 		{Label: "顶部展开", Description: "一进任务页就看到做到哪一步"}, {Label: "折叠", Description: "只留一行 Plan 3/5，点开再看"}}}}
-	api := &testAPI{tasks: []palapi.Task{running, asks, other, done},
-		task: palapi.TaskDetail{Task: detail, Timeline: []palapi.TaskTimelineEntry{
-			{Kind: "pal", At: at(-40), Text: "Heya 第二步：问你进 Needs you、计划清单、某单做完后触发。"},
+	api := &testAPI{tasks: []heyaapi.Task{running, asks, other, done},
+		task: heyaapi.TaskDetail{Task: detail, Timeline: []heyaapi.TaskTimelineEntry{
+			{Kind: "heya", At: at(-40), Text: "Heya 第二步：问你进 Needs you、计划清单、某单做完后触发。"},
 			{Kind: "report", At: at(-10), Text: "服务端和 Mac 做完了，正在跑相关测试。"},
 		}},
-		pending: []palapi.PendingItem{{Target: "question", ID: "q537", Index: &index, Outlet: "app", CreatedAt: at(-1), ExpiresAt: at(50), EventID: 90, Question: question}},
+		pending: []heyaapi.PendingItem{{Target: "question", ID: "q537", Index: &index, Outlet: "app", CreatedAt: at(-1), ExpiresAt: at(50), EventID: 90, Question: question}},
 	}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)

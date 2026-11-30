@@ -11,9 +11,9 @@ import { refreshAgentRuntime } from '../src/agents/runtime.ts';
 import type { Config } from '../src/config/index.ts';
 
 test('consumer capability is explicit and malformed or old consumers fail closed', t => {
-  const f = fixture(t), old = process.env.PAL_AIW_BIN, bin = join(f.home, 'aiw');
-  process.env.PAL_AIW_BIN = bin;
-  t.after(() => { if (old === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = old; });
+  const f = fixture(t), old = process.env.HEYA_AIW_BIN, bin = join(f.home, 'aiw');
+  process.env.HEYA_AIW_BIN = bin;
+  t.after(() => { if (old === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = old; });
   const script = (value: string) => { writeFileSync(bin, `#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = capabilities ] || exit 3\nprintf '%s\\n' '${value}'\n`); chmodSync(bin, 0o700); };
   script('{"capabilities":["tool-templates-v1","agent-runtime-v1"]}');
   assert.equal(runtimeConsumer(f.home), realpathSync(bin));
@@ -23,11 +23,11 @@ test('consumer capability is explicit and malformed or old consumers fail closed
 });
 
 test('startup migrates only after installed capability proof and resumes a committed checkpoint', async t => {
-  const f = fixture(t), prior = process.env.PAL_AIW_BIN;
+  const f = fixture(t), prior = process.env.HEYA_AIW_BIN;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw');
   mkdirSync(join(root, 'bin'), { recursive: true });
-  process.env.PAL_AIW_BIN = bin;
-  t.after(() => { if (prior === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = prior; });
+  process.env.HEYA_AIW_BIN = bin;
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = prior; });
   const { activateAgentCatalog, resumeAgentCutover } = await import('../src/agents/startup.ts');
   f.config.seats = { custom: { adapter: 'codex', label: 'Custom', model: 'model', private: true, cost: 'paid', canMain: true, canLead: true } };
   f.config.agent!.seat = 'custom';
@@ -51,11 +51,11 @@ test('startup migrates only after installed capability proof and resumes a commi
 // old default (~/.config/aiw/seats.local.json) so private aiw seats keep their model instead
 // of quietly disappearing from the new catalog. Runtime reads do not fall back this way.
 test('activation without aiwConfig reads the old aiw seats file for the upgrade chain', async t => {
-  const f = fixture(t), priorBin = process.env.PAL_AIW_BIN, priorHome = process.env.HOME, priorConfig = process.env.AIW_CONFIG;
+  const f = fixture(t), priorBin = process.env.HEYA_AIW_BIN, priorHome = process.env.HOME, priorConfig = process.env.AIW_CONFIG;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw'), fakeHome = join(f.home, 'fake-home');
   mkdirSync(join(root, 'bin'), { recursive: true }); mkdirSync(join(fakeHome, '.config/aiw'), { recursive: true });
-  process.env.PAL_AIW_BIN = bin; delete process.env.AIW_CONFIG; process.env.HOME = fakeHome;
-  t.after(() => { if (priorBin === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = priorBin;
+  process.env.HEYA_AIW_BIN = bin; delete process.env.AIW_CONFIG; process.env.HOME = fakeHome;
+  t.after(() => { if (priorBin === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = priorBin;
     if (priorHome === undefined) delete process.env.HOME; else process.env.HOME = priorHome;
     if (priorConfig === undefined) delete process.env.AIW_CONFIG; else process.env.AIW_CONFIG = priorConfig; });
   writeFileSync(bin, '#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = capabilities ] || exit 3\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n');
@@ -85,11 +85,11 @@ test('activation without aiwConfig reads the old aiw seats file for the upgrade 
 // to fail the cutover on the missing file. Main read the absent default as an empty table; the
 // cutover has to do the same instead of stopping the daemon for a file it never needed.
 test('activation with own seats and no default aiw file still switches', async t => {
-  const f = fixture(t), priorBin = process.env.PAL_AIW_BIN, priorHome = process.env.HOME, priorConfig = process.env.AIW_CONFIG;
+  const f = fixture(t), priorBin = process.env.HEYA_AIW_BIN, priorHome = process.env.HOME, priorConfig = process.env.AIW_CONFIG;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw'), fakeHome = join(f.home, 'fake-home');
   mkdirSync(join(root, 'bin'), { recursive: true }); mkdirSync(fakeHome, { recursive: true });
-  process.env.PAL_AIW_BIN = bin; delete process.env.AIW_CONFIG; process.env.HOME = fakeHome;
-  t.after(() => { if (priorBin === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = priorBin;
+  process.env.HEYA_AIW_BIN = bin; delete process.env.AIW_CONFIG; process.env.HOME = fakeHome;
+  t.after(() => { if (priorBin === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = priorBin;
     if (priorHome === undefined) delete process.env.HOME; else process.env.HOME = priorHome;
     if (priorConfig === undefined) delete process.env.AIW_CONFIG; else process.env.AIW_CONFIG = priorConfig; });
   writeFileSync(bin, '#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = capabilities ] || exit 3\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n');
@@ -111,10 +111,10 @@ test('activation with own seats and no default aiw file still switches', async t
 // the old config, and launchd's KeepAlive would restart it every ThrottleInterval. The failure
 // must ask for the deliberate stop (cli.ts exits 0), with a reason the owner can read.
 test('a cutover failure after the database switched asks the daemon to stop without restarting', async t => {
-  const f = fixture(t), prior = process.env.PAL_AIW_BIN;
+  const f = fixture(t), prior = process.env.HEYA_AIW_BIN;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw');
-  mkdirSync(join(root, 'bin'), { recursive: true }); process.env.PAL_AIW_BIN = bin;
-  t.after(() => { if (prior === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = prior; });
+  mkdirSync(join(root, 'bin'), { recursive: true }); process.env.HEYA_AIW_BIN = bin;
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = prior; });
   writeFileSync(bin, '#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = capabilities ] || exit 3\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n');
   chmodSync(bin, 0o700);
   writeFileSync(join(root, 'tools.json'), JSON.stringify({ version: 1, capabilities: ['tool-templates-v1'], tools: {} }));
@@ -134,10 +134,10 @@ test('a cutover failure after the database switched asks the daemon to stop with
 // The same deliberate stop for a probe failure outside the two named codes: nothing about the
 // next 10-second restart makes an unreadable component readable again.
 test('an unexpected dispatch component probe failure stops without restarting', async t => {
-  const f = fixture(t), prior = process.env.PAL_AIW_BIN;
+  const f = fixture(t), prior = process.env.HEYA_AIW_BIN;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw');
-  mkdirSync(join(root, 'bin'), { recursive: true }); process.env.PAL_AIW_BIN = bin;
-  t.after(() => { if (prior === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = prior; });
+  mkdirSync(join(root, 'bin'), { recursive: true }); process.env.HEYA_AIW_BIN = bin;
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = prior; });
   // A valid answer, but the binary is gone by the time the probe resolves its real path.
   writeFileSync(bin, '#!/bin/sh\nrm -f "$0"\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n');
   chmodSync(bin, 0o700);
@@ -174,11 +174,11 @@ test('fresh catalog accounts can be added, paused and removed without legacy sto
 });
 
 test('preflight failure keeps legacy startup usable without committing a cutover', async t => {
-  const f = fixture(t), prior = process.env.PAL_AIW_BIN;
+  const f = fixture(t), prior = process.env.HEYA_AIW_BIN;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw');
   mkdirSync(join(root, 'bin'), { recursive: true });
-  process.env.PAL_AIW_BIN = bin;
-  t.after(() => { if (prior === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = prior; });
+  process.env.HEYA_AIW_BIN = bin;
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = prior; });
   writeFileSync(bin, '#!/bin/sh\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n');
   chmodSync(bin, 0o700);
   writeFileSync(join(root, 'tools.json'), 'broken');
@@ -193,9 +193,9 @@ test('preflight failure keeps legacy startup usable without committing a cutover
 });
 
 test('a catalog switch that finds no dispatch component says so by code, without paths', async t => {
-  const f = fixture(t), prior = process.env.PAL_AIW_BIN;
-  process.env.PAL_AIW_BIN = join(f.home, 'missing-aiw');
-  t.after(() => { if (prior === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = prior; });
+  const f = fixture(t), prior = process.env.HEYA_AIW_BIN;
+  process.env.HEYA_AIW_BIN = join(f.home, 'missing-aiw');
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = prior; });
   const { activateAgentCatalog, catalogFailureReason } = await import('../src/agents/startup.ts');
   assert.equal(activateAgentCatalog(f.store, f.config, f.home, f.home), false);
   assert.match(catalogFailureReason() ?? '', /找不到派活组件/);
@@ -250,11 +250,11 @@ function installedTemplateConfig(config: Config, home: string): Config & { aiwCo
 }
 
 test('installed template refresh updates the existing runtime argv and preserves private recipes', async t => {
-  const f = fixture(t), prior = process.env.PAL_AIW_BIN;
+  const f = fixture(t), prior = process.env.HEYA_AIW_BIN;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw');
   mkdirSync(join(root, 'bin'), { recursive: true });
-  process.env.PAL_AIW_BIN = bin;
-  t.after(() => { if (prior === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = prior; });
+  process.env.HEYA_AIW_BIN = bin;
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = prior; });
   writeFileSync(bin, '#!/bin/sh\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n'); chmodSync(bin, 0o700);
   const recipe = { kind: 'cli', adapter: 'codex', bin: 'example-codex', argv_rw: ['old-write'], argv_ro: ['old-read'] };
   const tools = { version: 1, capabilities: ['tool-templates-v1'], tools: { codex: { ...recipe, argv_rw: ['new-write'], argv_ro: ['new-read'] } } };
@@ -278,10 +278,10 @@ test('installed template refresh updates the existing runtime argv and preserves
 });
 
 test('incompatible installed templates preserve the last validated cache and existing runtime table', async t => {
-  const f = fixture(t), prior = process.env.PAL_AIW_BIN;
+  const f = fixture(t), prior = process.env.HEYA_AIW_BIN;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw');
-  mkdirSync(join(root, 'bin'), { recursive: true }); process.env.PAL_AIW_BIN = bin;
-  t.after(() => { if (prior === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = prior; });
+  mkdirSync(join(root, 'bin'), { recursive: true }); process.env.HEYA_AIW_BIN = bin;
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = prior; });
   writeFileSync(bin, '#!/bin/sh\nprintf \'{"capabilities":["tool-templates-v1","agent-runtime-v1"]}\\n\'\n'); chmodSync(bin, 0o700);
   const old = { version: 1, capabilities: ['tool-templates-v1'], tools: { codex: { kind: 'cli', adapter: 'codex', bin: 'old', argv_rw: ['w'], argv_ro: ['r'] } } };
   writeFileSync(join(root, 'tools.json'), JSON.stringify({ ...old, tools: {} }));
@@ -295,7 +295,7 @@ test('incompatible installed templates preserve the last validated cache and exi
   assert.deepEqual(JSON.parse(readFileSync(cache, 'utf8')), old);
   assert.equal(readFileSync(config.aiwConfig, 'utf8'), table);
   assert.equal(config.plannedSeats, undefined, 'an external catalog does not own the engine dispatch environment');
-  const repo = join(root, 'pal'), bundled = join(root, 'aiw/bin/aiw'), paths = dispatchPaths(f.home);
+  const repo = join(root, 'heya'), bundled = join(root, 'aiw/bin/aiw'), paths = dispatchPaths(f.home);
   mkdirSync(repo); mkdirSync(dirname(bundled), { recursive: true });
   writeFileSync(join(root, 'engine.json'), '{}'); writeFileSync(bundled, readFileSync(bin)); chmodSync(bundled, 0o700);
   writeFileSync(join(root, 'aiw/tools.json'), JSON.stringify({ ...old, tools: {} }));
@@ -311,11 +311,11 @@ test('incompatible installed templates preserve the last validated cache and exi
 // restoring an old config (config.pre-agents.json, an old sample-private-project copy, a backup of
 // config.json alone) beside the cut-over database stopped every start, and launchd looped.
 async function cutOver(t: import('node:test').TestContext) {
-  const f = fixture(t), prior = process.env.PAL_AIW_BIN;
+  const f = fixture(t), prior = process.env.HEYA_AIW_BIN;
   const root = join(f.home, 'component'), bin = join(root, 'bin/aiw');
   mkdirSync(join(root, 'bin'), { recursive: true });
-  process.env.PAL_AIW_BIN = bin;
-  t.after(() => { if (prior === undefined) delete process.env.PAL_AIW_BIN; else process.env.PAL_AIW_BIN = prior; });
+  process.env.HEYA_AIW_BIN = bin;
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = prior; });
   const startup = await import('../src/agents/startup.ts');
   f.config.seats = { custom: { adapter: 'codex', label: 'Custom', model: 'model', private: true, cost: 'paid', canMain: true, canLead: true } };
   f.config.agent!.seat = 'custom';
@@ -335,8 +335,8 @@ test('an old config beside the cut-over database is set aside and the last worki
   const { readConfig } = await import('../src/config/index.ts');
   const good = { ...JSON.parse(readFileSync(path, 'utf8')), timezone: 'Asia/Jakarta' };
   writeFileSync(path, JSON.stringify(good));
-  assert.equal(startup.catalogConfigMismatch(join(f.home, 'pal.db'), good), false);
-  assert.equal(startup.catalogConfigMismatch(join(f.home, 'pal.db'), JSON.parse(legacy)), true);
+  assert.equal(startup.catalogConfigMismatch(join(f.home, 'heya.db'), good), false);
+  assert.equal(startup.catalogConfigMismatch(join(f.home, 'heya.db'), JSON.parse(legacy)), true);
   assert.equal(startup.catalogConfigMismatch(join(f.home, 'none.db'), JSON.parse(legacy)), false);
   assert.equal(startup.resumeAgentCutover(f.store, f.home), false);
   startup.rememberCatalogConfig(f.home);
@@ -370,10 +370,10 @@ test('without a remembered config the prepared catalog goes into the installed o
 });
 
 // a friend's engine with one seat has no Python of its own, and the Mac's python3 may be the Command Line
-// Tools stub (an install dialog, then failure). The aiw the engine carries is not run then: pal trusts it (it was
+// Tools stub (an install dialog, then failure). The aiw the engine carries is not run then: heya trusts it (it was
 // checked when the engine was built) and the catalog cutover goes on; with the engine's Python it is probed as before.
 test('the engine aiw is not run without the engine Python, and the cutover still happens', async t => {
-  const f = fixture(t), engine = join(f.home, 'engine'), repoRoot = join(engine, 'pal'), aiw = join(engine, 'aiw'), bin = join(aiw, 'bin/aiw');
+  const f = fixture(t), engine = join(f.home, 'engine'), repoRoot = join(engine, 'heya'), aiw = join(engine, 'aiw'), bin = join(aiw, 'bin/aiw');
   const ran = join(f.home, 'aiw-ran');
   mkdirSync(repoRoot, { recursive: true }); mkdirSync(join(aiw, 'bin'), { recursive: true });
   writeFileSync(join(engine, 'engine.json'), '{}');
@@ -394,7 +394,7 @@ test('the engine aiw is not run without the engine Python, and the cutover still
 });
 
 test('an engine aiw without its tool templates is missing, not trusted', t => {
-  const f = fixture(t), engine = join(f.home, 'engine'), repoRoot = join(engine, 'pal'), bin = join(engine, 'aiw/bin/aiw');
+  const f = fixture(t), engine = join(f.home, 'engine'), repoRoot = join(engine, 'heya'), bin = join(engine, 'aiw/bin/aiw');
   mkdirSync(repoRoot, { recursive: true }); mkdirSync(dirname(bin), { recursive: true });
   writeFileSync(join(engine, 'engine.json'), '{}'); writeFileSync(bin, '#!/bin/sh\nexit 1\n'); chmodSync(bin, 0o700);
   assert.throws(() => runtimeConsumer(repoRoot), /consumer-missing/);

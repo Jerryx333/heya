@@ -9,7 +9,7 @@ const zsh = (command: string) => `/bin/zsh -c source /Users/x/.claude/shell-snap
 const row = (pid: number, ppid: number, pgid: number, command: string): ProcessRow => ({ pid, ppid, pgid, command });
 const command = (id: string, label: string, run: string, service = false): BackgroundItem =>
   ({ id, kind: 'command', label, startedAt: 0, ...service ? { service: true as const } : {}, ...commandKey(run) ? { key: commandKey(run)! } : {} });
-const AIW = 'AIW_NO_FORWARD=1 aiw codex /w/pal-wt-team 3600 /tmp/impl-1.md', DEV = 'cd /w && npm run dev', DAEMON = './start-daemon.sh', TESTS = 'node scripts/test.mjs test/a.test.ts';
+const AIW = 'AIW_NO_FORWARD=1 aiw codex /w/heya-wt-team 3600 /tmp/impl-1.md', DEV = 'cd /w && npm run dev', DAEMON = './start-daemon.sh', TESTS = 'node scripts/test.mjs test/a.test.ts';
 // Under agent 100: a dispatch (python, then codex), a dev server whose node listens two levels down, a script whose
 // child left its tree but not its group and listens, and a test run. Under agent 700: the same dev command, listening.
 // And a listener that belongs to none of them.

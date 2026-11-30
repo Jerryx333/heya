@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HANDSOFF_WORK_LINE, TASK_RULE_DIVIDER, taskAllowLine, taskRulesAt, taskSpecLine } from '../agent/task-paragraphs.ts';
-import { palBin, repoSpec, repoSyncBin, type TaskAllow } from '../agent/tasks.ts';
+import { heyaBin, repoSpec, repoSyncBin, type TaskAllow } from '../agent/tasks.ts';
 import { HOST, readRegistry } from '../seats/remote.ts';
 import { IMAGE_BYTES, IMAGE_MAX, IMAGES_PER_REPORT } from './envelope.ts';
 import type { Envelope } from './outbox.ts';
@@ -47,15 +47,15 @@ function rewriteRepoSyncPeers(text: string, e: Envelope, bin: string): string {
   return text.slice(0, command.at) + replacement + text.slice(command.at + args.length);
 }
 
-// The origin's first request as this computer runs it: its pal and repo-sync paths are this pal's.
+// The origin's first request as this computer runs it: its heya and repo-sync paths are this heya's.
 // `allow` undefined: the origin sent no dispatch list (an older task), so this computer's defaults apply and no list line is written.
 export function hostPrompt(e: Envelope, origin: string, inbox: string, now: number, allow: TaskAllow | undefined, dir: string, handsOff: boolean): string {
   // The owner's files its first words name come along (move.ts toPeer, forward's first): written here, named here.
   let text = withFiles(inbox, { ...e, text: e.prompt }, now);
   if (typeof e.repoSync === 'string' && e.repoSync) text = rewriteRepoSyncPeers(text, e, e.repoSync).replaceAll(e.repoSync, repoSyncBin);
-  if (typeof e.palBin === 'string' && e.palBin) text = text.replaceAll(e.palBin, palBin);
+  if (typeof e.heyaBin === 'string' && e.heyaBin) text = text.replaceAll(e.heyaBin, heyaBin);
   text = localPromptAdvice(text, allow, dir, handsOff, e.ownerDispatch === true);
-  return `${text}\n\n这个任务是从 ${origin} 搬到这台电脑来跑的：目录、文件和命令都是这台的。要用 ${origin} 独有的东西（它的手机、浏览器登录、短信验证码、密码库、剪贴板、某个文件）时，用 \`${palBin} borrow <能力> -- <命令…>\`，在那台执行、只传回输出；不带参数跑 \`${palBin} borrow\` 看能力和命令名单。开子任务、给别的任务补话、排定时直接跑 pal task start/send、pal schedule add，会经账本转回发起那台办，不要写「交给 pal：」让老板点；只有关任务、重开、改名单这类才交给主会话，原有授权和审批规则照旧。`;
+  return `${text}\n\n这个任务是从 ${origin} 搬到这台电脑来跑的：目录、文件和命令都是这台的。要用 ${origin} 独有的东西（它的手机、浏览器登录、短信验证码、密码库、剪贴板、某个文件）时，用 \`${heyaBin} borrow <能力> -- <命令…>\`，在那台执行、只传回输出；不带参数跑 \`${heyaBin} borrow\` 看能力和命令名单。开子任务、给别的任务补话、排定时直接跑 heya task start/send、heya schedule add，会经账本转回发起那台办，不要写「交给 heya：」让老板点；只有关任务、重开、改名单这类才交给主会话，原有授权和审批规则照旧。`;
 }
 
 function localPromptAdvice(text: string, allow: TaskAllow | undefined, dir: string, handsOff: boolean, byOwner: boolean): string {
@@ -69,7 +69,7 @@ function localPromptAdvice(text: string, allow: TaskAllow | undefined, dir: stri
     const rules = text.slice(divider + TASK_RULE_DIVIDER.length).split('\n').filter(line => line !== HANDSOFF_WORK_LINE);
     if (handsOff) rules.unshift(HANDSOFF_WORK_LINE);
     text = [body, ...localLines].join('\n\n') + TASK_RULE_DIVIDER + rules.join('\n');
-  } else if (/^\[pal 任务 #\d+\] 这是/.test(text)) {
+  } else if (/^\[heya 任务 #\d+\] 这是/.test(text)) {
     // Earlier peers put the allow list after the words and the rules before them.
     text = text.replace(/\n\n(?:这一单可以派给|开任务时[^\n]+选的派单)：写代码 [^\n]*(?:不用角色名。|按角色的写法。)[^\n]*/, '')
       // The origin's spec line names its own path: this computer's goes in below instead.

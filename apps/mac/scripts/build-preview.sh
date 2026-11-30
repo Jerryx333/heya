@@ -5,20 +5,20 @@
 # (ai.heya.mac.preview), so macOS keeps it apart from Heya, and the App, seeing
 # that identifier (internal/flavor), keeps its own keychain service,
 # ~/.config/heya-preview, ~/Library/Application Support/Heya 预览, takes no global
-# shortcut and shows Settings read-only where a change would reach pal.
+# shortcut and shows Settings read-only where a change would reach heya.
 #
 # Heya itself is never quit, replaced or written to: only "Heya 预览.app" is.
 #
 #   apps/mac/scripts/build-preview.sh [<ref>]    # default: HEAD of this checkout
 #
-# PAL_REPO (default: this checkout) and HEYA_PREVIEW_APP (default
+# HEYA_REPO (default: this checkout) and HEYA_PREVIEW_APP (default
 # ~/Applications/Heya 预览.app) override paths. HEYA_PREVIEW_OPEN=0 installs
 # without opening it.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/../../.." && pwd)
 ref=${1:-HEAD}
-repo=${PAL_REPO:-$here}
+repo=${HEYA_REPO:-$here}
 app=${HEYA_PREVIEW_APP:-$HOME/Applications/Heya 预览.app}
 bundle_id=ai.heya.mac.preview
 export PATH=/opt/homebrew/bin:$PATH

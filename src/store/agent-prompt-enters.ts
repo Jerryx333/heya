@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Store } from './index.ts';
 
-// The one screen action pal takes on a typed batch: when the
+// The one screen action heya takes on a typed batch: when the
 // text it typed is still sitting in the input box, it sends one Enter. The record is
 // by batch, so a daemon restart never presses a second time, and only the marker or the matching paste line/character
 // count or unambiguous visible prefix can stand for "this batch's words are in the box".

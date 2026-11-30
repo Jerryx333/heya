@@ -2,7 +2,7 @@ import Foundation
 
 /// Search, as the Mac's ⌘K / ⌘F: This conversation searches the main chat
 /// as loaded or the task shown, its whole timeline; All searches the tasks' titles (with their numbers) and the main
-/// chat as loaded, and the task shown whole. pal answers for the rest once the typing stops (`GET /api/search`:
+/// chat as loaded, and the task shown whole. heya answers for the rest once the typing stops (`GET /api/search`:
 /// the main chat as far back as kept, every task's whole timeline), merged with what is loaded. The phone has no
 /// Sessions page, so no sessions.
 enum Find {
@@ -34,7 +34,7 @@ enum Find {
         case task(Int)
         /// A task's timeline, scrolled to the entry at this index.
         case taskEntry(task: Int, index: Int)
-        /// A task's timeline, scrolled to the entry pal found at this time, of this kind.
+        /// A task's timeline, scrolled to the entry heya found at this time, of this kind.
         case taskAt(task: Int, at: Int64, kind: String)
     }
 
@@ -45,7 +45,7 @@ enum Find {
         let at: Int64?
         let snippet: String
         let target: Target
-        /// `chat:<event>` or `task:<id>:<at>:<kind>`: the same words found here and by pal.
+        /// `chat:<event>` or `task:<id>:<at>:<kind>`: the same words found here and by heya.
         var key: String? = nil
         var id: Target { target }
     }
@@ -160,7 +160,7 @@ enum Find {
         return hits.enumerated().sorted { ($0.element.at ?? 0, -$0.offset) > ($1.element.at ?? 0, -$1.offset) }.map(\.element)
     }
 
-    /// pal's hits; with `here` only those in that conversation, which need no place.
+    /// heya's hits; with `here` only those in that conversation, which need no place.
     static func remoteHits(_ hits: [SearchHit], _ terms: [String], here: Place?) -> [Hit] {
         let current: Int? = { if case let .task(id, _) = here { return id }; return nil }()
         return hits.compactMap { hit in
@@ -181,14 +181,14 @@ enum Find {
         }
     }
 
-    /// The owner's words and pal's in the main chat as loaded, newest first.
+    /// The owner's words and heya's in the main chat as loaded, newest first.
     static func chatHits(_ rows: [ChatRow], _ terms: [String], place: String?) -> [Hit] {
         rows.reversed().compactMap { row in
             guard case let .event(event, display) = row else { return nil }
             let who: String
             switch display.side {
             case .owner: who = L.find.you
-            case .pal: who = "Heya"
+            case .heya: who = "Heya"
             case .divider: return nil
             }
             guard matches(event.text, terms) else { return nil }
@@ -221,7 +221,7 @@ enum Find {
         }
     }
 
-    /// Titles returned by pal also include closed tasks outside the recent task list.
+    /// Titles returned by heya also include closed tasks outside the recent task list.
     static func remoteTitles(_ hits: [SearchHit], _ terms: [String], tasks: [TaskSummary] = []) -> [Hit] {
         hits.compactMap { hit in
             guard hit.kind == "task", hit.who == "title", let task = hit.task else { return nil }
@@ -245,7 +245,7 @@ enum Find {
     static func who(_ kind: String) -> String {
         switch kind {
         case "owner": return L.find.you
-        case "pal": return "Heya"
+        case "heya": return "Heya"
         case "report": return L.find.report
         case "review": return L.find.review
         default: return kind

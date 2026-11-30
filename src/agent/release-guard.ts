@@ -11,8 +11,8 @@ export function releaseCommand(argv: string[]): boolean {
 
 function directRelease(program: string, args: string[]): boolean {
   if (deployScripts.test(program)) return true;
-  if (program === 'pal' || program === 'cli.ts') return args[0] === 'launchd' || args[0] === 'setup' && !args.includes('--dry-run') || /^daemon (?:start|stop|restart|reload)$/.test(args.slice(0, 2).join(' '));
-  if (program === 'launchctl') return /^(?:bootstrap|bootout|kickstart|load|unload)$/.test(args[0] ?? '') && args.some(arg => /(?:ai\.pal\.|ai\.heya\.)/.test(arg));
+  if (program === 'heya' || program === 'cli.ts') return args[0] === 'launchd' || args[0] === 'setup' && !args.includes('--dry-run') || /^daemon (?:start|stop|restart|reload)$/.test(args.slice(0, 2).join(' '));
+  if (program === 'launchctl') return /^(?:bootstrap|bootout|kickstart|load|unload)$/.test(args[0] ?? '') && args.some(arg => /(?:ai\.heya\.|ai\.heya\.)/.test(arg));
   if (program === 'vercel') return !args.some(arg => /^--(?:help|version)$|^-[hv]$/.test(arg)) && !['inspect', 'ls', 'list', 'logs', 'whoami', 'project', 'env', 'teams', 'domains'].includes(args[0] ?? '');
   if (program === 'wrangler') return args.includes('deploy') || args.includes('publish');
   if (['npm', 'pnpm', 'yarn'].includes(program)) return args.includes('publish') || args.includes('deploy');

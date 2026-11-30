@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { AIW, CHECKED, ENTRIES, NODE, NODE_TARGETS, OWNER_ONLY, dropOwnerOnly, dynamicLoads, engineTarget, installWindowsNode, keepList, packageWindowsPal } from '../scripts/engine.ts';
+import { AIW, CHECKED, ENTRIES, NODE, NODE_TARGETS, OWNER_ONLY, dropOwnerOnly, dynamicLoads, engineTarget, installWindowsNode, keepList, packageWindowsHeya } from '../scripts/engine.ts';
 import { bundleName } from '../scripts/engine-bytecode.ts';
 import { execFileSync } from 'node:child_process';
 
 function tree(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'pal-engine-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-engine-'));
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
@@ -64,12 +64,12 @@ test('engine pins the aiw commit for each target', () => {
 });
 
 test('the engine leaves out the owner\'s own tools, keeping the rest of bin', t => {
-  const root = tree({ 'bin/repo-sync': '#!/bin/bash', 'bin/pal': '#!/bin/sh', 'bin/agent/rm': '#!/bin/zsh' });
+  const root = tree({ 'bin/repo-sync': '#!/bin/bash', 'bin/heya': '#!/bin/sh', 'bin/agent/rm': '#!/bin/zsh' });
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.ok(OWNER_ONLY.includes('bin/repo-sync'));
   dropOwnerOnly(root);
   assert.equal(existsSync(join(root, 'bin/repo-sync')), false);
-  assert.ok(existsSync(join(root, 'bin/pal')) && existsSync(join(root, 'bin/agent/rm')));
+  assert.ok(existsSync(join(root, 'bin/heya')) && existsSync(join(root, 'bin/agent/rm')));
   dropOwnerOnly(root); // already gone: no error
 });
 
@@ -99,29 +99,29 @@ test('engine refuses a Windows archive with the wrong digest before extracting i
 });
 
 test('Windows engine ships runnable JS at the standard entry paths and uses its own Node', async t => {
-  const launcher = readFileSync(new URL('../bin/pal.cmd', import.meta.url), 'utf8');
+  const launcher = readFileSync(new URL('../bin/heya.cmd', import.meta.url), 'utf8');
   const root = tree({
-    'pal/package.json': '{"type":"module","version":"0.1.0"}',
-    'pal/bin/pal.cmd': launcher,
-    'pal/src/helper.ts': 'export const version = "packed";',
-    ...Object.fromEntries(ENTRIES.map(entry => [`pal/${entry}`, ''])),
-    'pal/src/cli.ts': 'import { version } from "./helper.ts";\nawait Promise.resolve();\nconsole.log(version);',
+    'heya/package.json': '{"type":"module","version":"0.1.0"}',
+    'heya/bin/heya.cmd': launcher,
+    'heya/src/helper.ts': 'export const version = "packed";',
+    ...Object.fromEntries(ENTRIES.map(entry => [`heya/${entry}`, ''])),
+    'heya/src/cli.ts': 'import { version } from "./helper.ts";\nawait Promise.resolve();\nconsole.log(version);',
   });
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const palDir = join(root, 'pal');
-  await packageWindowsPal(palDir, 'pal-commit', 'aiw-commit');
+  const heyaDir = join(root, 'heya');
+  await packageWindowsHeya(heyaDir, 'heya-commit', 'aiw-commit');
   const { builtAt, ...manifest } = JSON.parse(readFileSync(join(root, 'engine.json'), 'utf8'));
   assert.ok(Number.isFinite(Date.parse(builtAt)));
   assert.deepEqual(manifest, {
-    pal: { version: '0.1.0', commit: 'pal-commit' }, aiw: 'aiw-commit',
+    heya: { version: '0.1.0', commit: 'heya-commit' }, aiw: 'aiw-commit',
     node: '26.12.1', arch: 'win-x64', bytecode: false,
   });
-  assert.deepEqual(readdirSync(join(palDir, 'dist')).sort(), ENTRIES.map(entry => `${bundleName(entry)}.cjs`).sort());
-  for (const entry of ENTRIES) assert.ok(existsSync(join(palDir, entry)));
-  assert.equal(existsSync(join(palDir, 'src', 'helper.ts')), false);
+  assert.deepEqual(readdirSync(join(heyaDir, 'dist')).sort(), ENTRIES.map(entry => `${bundleName(entry)}.cjs`).sort());
+  for (const entry of ENTRIES) assert.ok(existsSync(join(heyaDir, entry)));
+  assert.equal(existsSync(join(heyaDir, 'src', 'helper.ts')), false);
   assert.equal(
-    readFileSync(join(palDir, 'bin', 'pal.cmd'), 'utf8'),
-    launcher.replace('if not defined PAL_NODE set "PAL_NODE=node.exe"', 'if not defined PAL_NODE set "PAL_NODE=%~dp0..\\..\\node.exe"'),
+    readFileSync(join(heyaDir, 'bin', 'heya.cmd'), 'utf8'),
+    launcher.replace('set "heya_boot_node=node.exe"', 'set "heya_boot_node=%~dp0..\\..\\node.exe"'),
   );
-  assert.equal(execFileSync(process.execPath, [join(palDir, 'src', 'cli.ts')], { encoding: 'utf8' }).trim(), 'packed');
+  assert.equal(execFileSync(process.execPath, [join(heyaDir, 'src', 'cli.ts')], { encoding: 'utf8' }).trim(), 'packed');
 });

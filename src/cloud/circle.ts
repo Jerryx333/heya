@@ -9,7 +9,7 @@ export type CircleView = {
   me: { key: string; name: string; hidden: boolean; named: boolean; throws?: boolean; gifts?: Gifts } | null;
   peers: { key: string; name: string; online: boolean; active: boolean; today: number; streak: number; gifts?: Gifts; seen?: number; away?: boolean }[];
 };
-// What can be thrown at a companion: pal's one list, heya-relay's ThrowItems says the same.
+// What can be thrown at a companion: heya's one list, heya-relay's ThrowItems says the same.
 export const THROW_ITEMS = ['egg', 'leaf', 'tomato', 'flower', 'coffee'] as const;
 export const GIFT_ITEMS = ['flower', 'coffee'] as const;
 export type Gifts = Partial<Record<typeof GIFT_ITEMS[number], number>>;

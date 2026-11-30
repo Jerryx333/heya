@@ -10,9 +10,9 @@ import { finishSnapshot, prepareSnapshot } from './changes.ts';
 // `by`: what gave it away, recorded on the task (agent_tasks.cwdAuto).
 export type CwdGuess = { cwd: string; by: 'path' | 'name' };
 export type CwdProject = { name: string; path: string };
-// `home`: the owner's home; paths outside it, hidden ones at its top (~/.pal,
-// ~/.claude, …) and pal's state directory never count.
-export type CwdHints = { home: string; palHome: string; defaultCwd: string; projects: readonly CwdProject[] };
+// `home`: the owner's home; paths outside it, hidden ones at its top (~/.heya,
+// ~/.claude, …) and heya's state directory never count.
+export type CwdHints = { home: string; heyaHome: string; defaultCwd: string; projects: readonly CwdProject[] };
 
 // Names that are words too, or say nothing about one project.
 const VAGUE = new Set(['ai', 'app', 'apps', 'code', 'docs', 'test', 'tests', 'src', 'ref', 'me', 'tmp', 'web', 'api', 'main', 'tasks', 'agent', 'home', 'ideas', 'open', 'oss', 'linshi']);
@@ -51,8 +51,8 @@ function top(counts: Map<string, number>): string | undefined {
 // projects in passing: 「用 chrome-use 登录」); a path counts anywhere. A path
 // and a name that disagree, or two places named as often, leave it undecided.
 export function guessTaskCwd(title: string, prompt: string, hints: CwdHints): CwdGuess | undefined {
-  const blocked = [hints.palHome, hints.defaultCwd].map(real), home = real(hints.home);
-  // Only a directory under the owner's home and not hidden in it, symlinks resolved; never pal's own.
+  const blocked = [hints.heyaHome, hints.defaultCwd].map(real), home = real(hints.home);
+  // Only a directory under the owner's home and not hidden in it, symlinks resolved; never heya's own.
   const ok = (dir: string) => !hidden(dir, home) && !blocked.some(root => inside(dir, root) || inside(root, dir));
   const all = hints.projects.map(project => ({ name: project.name, path: real(project.path) })).filter(project => ok(project.path));
   // A folder holding projects (~/code/ai) is none of them.
@@ -106,24 +106,24 @@ export function cwdProjects(store: Pick<Store, 'projects' | 'agentTaskDirs'>, ho
 }
 
 // A directory a task on this Mac may work in; an error is a fixed code, never echoing input.
-// Not inside pal's state directory (the main session's home carries the main
+// Not inside heya's state directory (the main session's home carries the main
 // persona), except the shared task directory.
 // `~/…` is under this Mac's home: Heya on another Mac sends a folder picked
 // under its own home that way, so it lands on the same folder here.
-export function checkTaskCwd(cwd: unknown, defaultCwd: string, palHome?: string, home = homedir()): { cwd: string } | { error: string } {
+export function checkTaskCwd(cwd: unknown, defaultCwd: string, heyaHome?: string, home = homedir()): { cwd: string } | { error: string } {
   if (typeof cwd === 'string' && (cwd === '~' || cwd.startsWith('~/'))) cwd = join(home, cwd.slice(1));
   if (typeof cwd !== 'string' || !isAbsolute(cwd) || /[\0\r\n]/.test(cwd)) return { error: 'cwd' };
   try {
     const directory = realpathSync(cwd);
     if (!statSync(directory).isDirectory()) return { error: 'cwd' };
     const within = (root: string) => inside(directory, realpathSync(root));
-    if (palHome !== undefined && within(palHome) && !within(defaultCwd)) return { error: 'cwd-private' };
+    if (heyaHome !== undefined && within(heyaHome) && !within(defaultCwd)) return { error: 'cwd-private' };
     return { cwd: directory };
   } catch { return { error: 'cwd' }; }
 }
 
 // The owner moves an open task on this Mac to another directory (Heya's task
-// page): what pal guessed, or what was given. Its session cannot follow
+// page): what heya guessed, or what was given. Its session cannot follow
 // (Claude Code keeps a conversation per directory), so it ends before the next
 // turn and the next one starts there, told what the task is (taskRebrief); the
 // task's changes count from the move.

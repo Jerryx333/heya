@@ -3,9 +3,9 @@ import { redact } from '../security/redact.ts';
 import type { Store } from './index.ts';
 
 // Feedback the AI drafts for Heya for friends (decided): a friend says
-// 「这个不好用」 or a task goes wrong, the agent runs `pal feedback draft`, and Heya shows
+// 「这个不好用」 or a task goes wrong, the agent runs `heya feedback draft`, and Heya shows
 // the whole report on a card; only the friend's 「发给开发者」 sends it, through the
-// relay's /v1/reports Heya already sends feedback to (decided). pal itself sends
+// relay's /v1/reports Heya already sends feedback to (decided). heya itself sends
 // nothing: it keeps the draft here, scrubbed, until Heya says it went or was dropped.
 // Only a daemon run from Heya's engine (the friends' build) has it: the CLI refuses
 // elsewhere, the persona says nothing of it, and the owner's Heya shows no card.
@@ -23,7 +23,7 @@ export type FeedbackResult =
   | { status: 'invalid'; reason: 'what' | 'quote' | 'task' }
   | { status: 'too-many'; reason: 'pending' | 'hourly' };
 
-// Whether this pal is the friends' build: the daemon records the engine's commit it
+// Whether this heya is the friends' build: the daemon records the engine's commit it
 // runs from (src/daemon/engine.ts), null on the owner's checkout.
 export function feedbackEnabled(store: Pick<Store, 'readMetadata'>): boolean {
   const engine = store.readMetadata('engine');
@@ -38,7 +38,7 @@ const MOBILE = /(?<!\d)1[3-9]\d{9}(?!\d)/g, DIGITS = /(?<!\d)\d{9,}(?!\d)/g;
 const USERS = /\/Users\/[^/\s"'`]+/g;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// What of the agent's words may go: no secret pal knows the shape of, no home folder
+// What of the agent's words may go: no secret heya knows the shape of, no home folder
 // or user name, no e-mail, phone or account number. Line breaks stay.
 export function scrubFeedback(text: string, home = homedir(), user = userName()): string {
   let out = redact(text.replace(/\r\n?/g, '\n').replace(CONTROL, ''));
@@ -66,11 +66,11 @@ function table(store: Store): void {
 
 // The report's words, as the card shows and the relay gets them (Heya adds its version,
 // the system's and the end of its own log, each on the card too).
-export function feedbackText(input: { what: string; quote?: string; task?: { id: number; title: string; status: string; error: boolean }; pal?: string }): string {
+export function feedbackText(input: { what: string; quote?: string; task?: { id: number; title: string; status: string; error: boolean }; heya?: string }): string {
   const lines = ['这份反馈是 Heya 里的 AI 起草的，用户看过全文后点了发送。', '', '发生了什么：', input.what];
   if (input.quote) lines.push('', '用户原话：', `「${input.quote}」`);
   if (input.task) lines.push('', `相关任务：#${input.task.id} ${input.task.title}（${TASK_STATUS[input.task.status] ?? input.task.status}${input.task.error ? '，最近一轮出错' : ''}）`);
-  if (input.pal) lines.push(`pal 版本：${input.pal}`);
+  if (input.heya) lines.push(`heya 版本：${input.heya}`);
   return lines.join('\n');
 }
 
@@ -89,7 +89,7 @@ export function draftFeedback(store: Store, input: FeedbackInput, now = Date.now
     task = { id: row.id, title: scrub(row.title), status: row.status, error: last?.status === 'uncertain' };
   }
   const engine = store.readMetadata('engine');
-  const text = feedbackText({ what, ...(quote ? { quote } : {}), ...(task ? { task } : {}), ...(typeof engine === 'string' && engine ? { pal: engine.slice(0, 7) } : {}) });
+  const text = feedbackText({ what, ...(quote ? { quote } : {}), ...(task ? { task } : {}), ...(typeof engine === 'string' && engine ? { heya: engine.slice(0, 7) } : {}) });
   table(store);
   return store.transaction((): FeedbackResult => {
     const db = store.db;

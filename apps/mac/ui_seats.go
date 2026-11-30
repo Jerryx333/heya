@@ -2,15 +2,15 @@ package main
 
 import (
 	"fmt"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The Seats tab of Settings:
@@ -24,7 +24,7 @@ func dispatchSpans() []struct{ key, label string } {
 	}
 }
 
-func offSeats(status *palapi.SeatStatusResponse) map[string]bool {
+func offSeats(status *heyaapi.SeatStatusResponse) map[string]bool {
 	off := map[string]bool{}
 	if status != nil {
 		for _, seat := range status.Seats {
@@ -63,7 +63,7 @@ func seatSection(c *ui.Context, title, note string, body func()) {
 	})
 }
 
-// quotaAge is "as of 15:08" for a reading over 30 minutes old (pal shows
+// quotaAge is "as of 15:08" for a reading over 30 minutes old (heya shows
 // one up to a week old when the source is rate-limited,), else "".
 func (a *App) quotaAge(at int64) string {
 	read, now := time.UnixMilli(at), a.now()
@@ -81,7 +81,7 @@ func (a *App) quotaAge(at int64) string {
 // quotaText is how much of a window is used and when it resets: "16% used",
 // "resets 04:00" (today), "resets tomorrow 03:00", "resets 11月4日 13:36";
 // a reset passed since the last read says so.
-func (a *App) quotaText(window palapi.QuotaWindow) (string, string) {
+func (a *App) quotaText(window heyaapi.QuotaWindow) (string, string) {
 	used := locales.SeatsUsed(fmt.Sprintf("%.0f", window.Used))
 	if window.ResetsAt == nil {
 		return used, ""
@@ -167,15 +167,15 @@ func (a *App) switchDispatch(on bool, span string) {
 	a.run(func() { a.state.SwitchDispatch(ctx, !on, span); a.state.RefreshTeam(ctx) })
 }
 
-// seatModelOptions are the models a seat's menu lists: pal's list for its
+// seatModelOptions are the models a seat's menu lists: heya's list for its
 // adapter, with the seat's own model first when the list no longer has it.
-func seatModelOptions(models palapi.SeatModels, seat palapi.Seat) []palapi.ModelOption {
+func seatModelOptions(models heyaapi.SeatModels, seat heyaapi.Seat) []heyaapi.ModelOption {
 	if options, ok := models.Seats[seat.Name]; ok {
 		return options
 	}
 	if seat.Local || seat.Adapter == "aiw" {
 		if current := deref(seat.Model); current != "" {
-			return []palapi.ModelOption{{ID: current, Label: current}}
+			return []heyaapi.ModelOption{{ID: current, Label: current}}
 		}
 		return nil
 	}
@@ -192,13 +192,13 @@ func seatModelOptions(models palapi.SeatModels, seat palapi.Seat) []palapi.Model
 	if current == "" {
 		return options
 	}
-	own := palapi.ModelOption{ID: current, Label: modelName(seat.Model, current), Efforts: tiers}
-	return append([]palapi.ModelOption{own}, options...)
+	own := heyaapi.ModelOption{ID: current, Label: modelName(seat.Model, current), Efforts: tiers}
+	return append([]heyaapi.ModelOption{own}, options...)
 }
 
 // effortFor keeps the tier when the new model takes it, else the model's
 // own default, else its lowest.
-func effortFor(option palapi.ModelOption, effort string) string {
+func effortFor(option heyaapi.ModelOption, effort string) string {
 	for _, tier := range option.Efforts {
 		if tier == effort {
 			return effort
@@ -221,7 +221,7 @@ func deref(value *string) string {
 }
 
 // seatShort is a seat's short name: its own, or its label before「 · 」.
-func seatShort(seat palapi.Seat) string {
+func seatShort(seat heyaapi.Seat) string {
 	if strings.TrimSpace(seat.Short) != "" {
 		return seat.Short
 	}

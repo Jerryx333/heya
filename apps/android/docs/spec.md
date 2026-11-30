@@ -25,7 +25,7 @@
 | `WebSocketFrames` / `WssSocket` | RFC6455 帧、系统 TLS/主机名校验、握手头、掩码、分片、UTF-8、ping/pong/close、1 MiB 限制 |
 | `RelayDialer` | v2 挑战签名与端到端握手；250ms 错开赛跑、首次两轮/重连三轮、输家及取消清理 |
 | `HostTransport` | 一会话八流、递增 ID、单个加密写入者、64 KiB 正文分块、每流 4 MiB 接收预算、0x13 取消 |
-| `PalApi` | 不变的正文与原路径签名、语言头、错误映射、starting/busy 请求内 Retry-After 后重签；图片 GET 回包限 8 MiB，普通回包仍限 1 MiB |
+| `HeyaApi` | 不变的正文与原路径签名、语言头、错误映射、starting/busy 请求内 Retry-After 后重签；图片 GET 回包限 8 MiB，普通回包仍限 1 MiB |
 | `SessionController` | 上次 Mac 优先、pin、前后台、网络恢复、一个退避循环及分级吊销 |
 | `EventSynchronizer` | SSE 在 GET 前打开、读取版本/连接代次、持久游标与投影原子提交、reset、decision 归并 |
 | `TaskRepository` / `TaskPersistence` | 详情和 LRU、消息 outbox、未知创建结果、动作复核、卡片回答 |
@@ -70,7 +70,7 @@
 - `screens` 只拿 `HeyaServices` 中的 contracts 接口。ViewModel 持有提交状态，StateFlow 按页面生命周期收集；设备码仅前台按 interval 等待；相同操作提交中禁用，过期 / 陈旧卡片不能答，远端终态撤掉按钮。错误使用本地化类别，不打印服务端原文。
 - `app` 手工组装真实引擎和系统网络显示桥；会话重连仍只由引擎控制。Activity 重建保留对象图，`heya://login` 只交账号契约核验。语言偏好保存本机，页面配置即时切换，engine 的语言头也读同一偏好。`HeyaRoot` 在替换资源 Context 前取出并显式传递 ActivityResultRegistryOwner，语言切换后新任务和详情页仍可注册照片选择器。
 - 默认英文 `values`，简体中文 `values-b+zh+Hans`；工作单的 `values-zh-rHans` 不被 AAPT 接受。`scripts/check-ui.py` 检查双语键、模块边界及对比度。
-- 照片通过 Activity Compose 的系统照片选择器读取；受限读取后交 Images.stage，页面不写磁盘原图。Images.load 经 PalApi 签名走隧道下载，只接受 32 位小写十六进制附件 ID、PNG/JPEG/GIF/WebP，核对声明大小、响应 MIME 和文件头，单张最多 8 MiB。下载缓存在 cacheDir 的 50 MiB 磁盘 LRU，按账号和 Mac 隔离，退出清理；迟到响应不能写回旧范围。页面按边长 1600 采样解码，不分配原始大图。
+- 照片通过 Activity Compose 的系统照片选择器读取；受限读取后交 Images.stage，页面不写磁盘原图。Images.load 经 HeyaApi 签名走隧道下载，只接受 32 位小写十六进制附件 ID、PNG/JPEG/GIF/WebP，核对声明大小、响应 MIME 和文件头，单张最多 8 MiB。下载缓存在 cacheDir 的 50 MiB 磁盘 LRU，按账号和 Mac 隔离，退出清理；迟到响应不能写回旧范围。页面按边长 1600 采样解码，不分配原始大图。
 - 任务时间线末尾逐条显示 outbox 正文和状态，rejected（包括上传重试用尽、缺图）与 unknown 提供重发和确认后删除；重发调用现有 retryMessages，保持原 clientId（合同是当前 Mac 的队列重试，并非单条接口）。首页 PENDING 横条明确提示「在你的 Mac 上允许这台手机」。debug 的 failed-message 和 pending 演示覆盖这两种状态。
 - 当前任务时间线的 owner 条目只带请求行 `id/status`，不带 `clientId`（根目录 `docs/app-api.md:473`、`src/channels/app/tasks.ts:364`），不做虚构的 clientId 归并。send 拿到 requestId（或 retryMessages 确认成功）后，页面保留「Mac 已接收」本机气泡，新的同文本 owner 出现即撤下；按发送前同文本 owner 数量计数，已有同文和用户有意重复发送的服务器条目不删。仅有相同正文不能撤下未确认 outbox。成功应用的手动详情刷新也撤下刷新开始前已确认的本机气泡，失败刷新和过时 GET 不撤；离页后已确认回显不跨页保留，持久 outbox 照常恢复。附件空文本回显只按刷新移除。
 - debug 发送日志 tag 为 `HeyaSend`，记录 UI 点击/接受、send、持久入队、drain、逐次 POST 的 clientId/HTTP 状态、requestId、出队原因、失败类别和详情 owner 数量；不记录正文、附件、账号、主机标识或签名。engine release 使用空日志实现，UI 仅在 debuggable 下记录。

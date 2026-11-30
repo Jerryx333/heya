@@ -14,7 +14,7 @@ const windowsEnv = () => Object.fromEntries(['SystemRoot', 'USERPROFILE', 'LOCAL
   .flatMap(name => process.env[name] === undefined ? [] : [[name, process.env[name]!]]));
 export function runtimeConsumer(repoRoot: string, python?: string): string {
   const bundled = bundledAiw(repoRoot);
-  // The aiw an engine carries is pinned with this pal and checked when the engine is built (scripts/engine.ts
+  // The aiw an engine carries is pinned with this heya and checked when the engine is built (scripts/engine.ts
   // AIW_CAPABILITIES), so its capabilities are known. Without the engine's own Python it is not run: on a
   // friend's Mac with one seat that Python is never downloaded, and the Mac's python3 is often the Command Line
   // Tools stub, which pops an install dialog and fails — read as "too old", the daemon stopped after updating.
@@ -22,7 +22,7 @@ export function runtimeConsumer(repoRoot: string, python?: string): string {
     if (!existsSync(join(dirname(dirname(bundled)), 'tools.json'))) throw new Error('agent-runtime-consumer-missing');
     return realpathSync(bundled);
   }
-  const bin = bundled ?? process.env.PAL_AIW_BIN ?? join(homedir(), '.local/bin/aiw');
+  const bin = bundled ?? process.env.HEYA_AIW_BIN ?? join(homedir(), '.local/bin/aiw');
   if (!existsSync(bin)) throw new Error('agent-runtime-consumer-missing');
   // Windows: the engine's aiw.cmd needs a shell; its aiw_windows.py runs on Heya's Python directly ( 第 4 步).
   const [program, args] = isWindows && bundled && python ? aiwArgv(bin, python, ['capabilities'], true) : [bin, ['capabilities']];

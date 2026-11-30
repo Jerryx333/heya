@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import baseline from '../scripts/prompt-baseline.json' with { type: 'json' };
 
 test('提示词超长失败，更新只允许降低基线', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-prompt-baseline-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-prompt-baseline-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'scripts'));
   const path = join(root, 'scripts/prompt-baseline.json');

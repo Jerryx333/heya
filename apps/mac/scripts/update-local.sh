@@ -16,7 +16,7 @@
 #
 #   apps/mac/scripts/update-local.sh [<ref>]    # default: main
 #
-# PAL_REPO (default ~/code/ai/pal) and HEYA_APP (default ~/Applications/Heya.app)
+# HEYA_REPO (default ~/code/ai/heya) and HEYA_APP (default ~/Applications/Heya.app)
 # override paths.
 #
 # The same build then goes to every other Mac in HEYA_PEERS (default the other Mac:
@@ -28,7 +28,7 @@ set -euo pipefail
 heya_queue "$0" "$@"
 
 ref=${1:-main}
-repo=${PAL_REPO:-$HOME/code/ai/pal}
+repo=${HEYA_REPO:-$HOME/code/ai/heya}
 app=${HEYA_APP:-$HOME/Applications/Heya.app}
 bundle_id=ai.heya.mac
 export PATH=/opt/homebrew/bin:$PATH
@@ -38,7 +38,7 @@ if [ -n "${AIW_SHIMS-}" ] && [ -d "$AIW_SHIMS" ]; then export PATH="$AIW_SHIMS:$
 unset GOROOT
 
 say() { printf '==> %s\n' "$*"; }
-# Deleting here may only move a bundle to a trash folder (pal's rm does), and
+# Deleting here may only move a bundle to a trash folder (heya's rm does), and
 # LaunchServices keeps every copy it has seen registered under the same
 # identifier: notifications then showed an old copy's icon. Unregister
 # a bundle before it goes, and register the one put in place.

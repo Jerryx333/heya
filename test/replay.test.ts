@@ -10,7 +10,7 @@ import { waitFor } from './prelaunch-helpers.ts';
 
 // Recorded Claude Code / codex flows played back against the real daemon
 // (docs/spec/operations.md「录制回放」): a CLI whose hooks or transcripts changed shape, or a
-// pal that reads them differently, fails here. Re-record with scripts/replay-record.ts.
+// heya that reads them differently, fails here. Re-record with scripts/replay-record.ts.
 const DIR = join(import.meta.dirname, 'cassettes');
 const cassettes = readdirSync(DIR).filter(name => name.endsWith('.json')).sort();
 
@@ -36,7 +36,7 @@ test('replay: the cassettes are sealed, bounded and hold no home path or secret'
 for (const name of cassettes) {
   test(`replay: ${name.replace(/\.json$/, '')}`, { timeout: 90_000 }, async t => {
     const cassette: Cassette = loadCassette(join(DIR, name));
-    const home = mkdtempSync(join(tmpdir(), 'pal-replay-'));
+    const home = mkdtempSync(join(tmpdir(), 'heya-replay-'));
     t.after(() => rmSync(home, { recursive: true, force: true }));
     mkdirSync(join(home, 'logs'));
     mkdirSync(join(home, 'home'));
@@ -46,7 +46,7 @@ for (const name of cassettes) {
     let stderr = '';
     // No network, no login: HOME is empty and the agent CLIs are never started.
     const child = spawn(process.execPath, [join(import.meta.dirname, 'replay', 'player.ts'), join(DIR, name)], {
-      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, TZ: process.env.TZ, LANG: 'en_US.UTF-8', NODE_ENV: 'test', PAL_HOME: home, HOME: join(home, 'home'), PAL_AIW_BIN: aiw },
+      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, TZ: process.env.TZ, LANG: 'en_US.UTF-8', NODE_ENV: 'test', HEYA_HOME: home, HOME: join(home, 'home'), HEYA_AIW_BIN: aiw },
       stdio: ['ignore', 'ignore', 'pipe'],
     });
     child.stderr.on('data', chunk => { stderr += chunk; });
@@ -59,10 +59,10 @@ for (const name of cassettes) {
     await waitFor(() => verdict()?.done || child.exitCode !== null, 60_000).catch(() => {});
     assert.deepEqual(verdict()?.failures, [], stderr.slice(-2000));
     assert.equal(verdict()?.done, true, stderr.slice(-2000));
-    // The end state in pal.db, once the last delivery has landed.
-    const places: [string, string][] = [[realpathSync(home), '<PAL_HOME>'], [home, '<PAL_HOME>'], [join(home, 'replay-transcripts'), '<TRANSCRIPTS>'],
-      [slug(home), '<PAL_HOME_SLUG>'], [join(home, 'home'), '<HOME>']];
-    const state = () => scrub(existsSync(join(home, 'pal.db')) ? expectedState(home) : {}, places);
+    // The end state in heya.db, once the last delivery has landed.
+    const places: [string, string][] = [[realpathSync(home), '<HEYA_HOME>'], [home, '<HEYA_HOME>'], [join(home, 'replay-transcripts'), '<TRANSCRIPTS>'],
+      [slug(home), '<HEYA_HOME_SLUG>'], [join(home, 'home'), '<HOME>']];
+    const state = () => scrub(existsSync(join(home, 'heya.db')) ? expectedState(home) : {}, places);
     // Both sides masked alike: the recording's masks may predate a newer one.
     const want = scrub(cassette.expect, places);
     await waitFor(() => !difference(want, state()), 10_000).catch(() => {});

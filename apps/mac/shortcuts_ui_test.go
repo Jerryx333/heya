@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 func TestShortcutRecorderPhysicalKeys(t *testing.T) {

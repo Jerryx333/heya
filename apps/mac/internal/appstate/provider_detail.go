@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // A magpie provider's details ( 第②b4步): a new key, the model list
 // fetched again, which Agents use it, and removing it. A refusal comes back
-// as it is (ProviderFailure says it for the person); the log gets pal's code
-// only. The key goes straight to pal: nothing here keeps or logs it.
+// as it is (ProviderFailure says it for the person); the log gets heya's code
+// only. The key goes straight to heya: nothing here keeps or logs it.
 
 type providerDetailAPI interface {
 	ChangeAIProviderKey(ctx context.Context, id, key string) error
@@ -28,14 +28,14 @@ func (s *State) providerDetailAPI() (providerDetailAPI, error) {
 }
 
 func (s *State) logRefusal(what string, err error) {
-	var refusal *palapi.AccountError
+	var refusal *heyaapi.AccountError
 	if errors.As(err, &refusal) {
 		s.deps.Log.Info(what, "code", refusal.Code)
 	}
 }
 
 // ChangeProviderKey gives the provider a new key, then reads the list again
-// (its masked key changed). pal tries the key first: when it fails, nothing
+// (its masked key changed). heya tries the key first: when it fails, nothing
 // changed.
 func (s *State) ChangeProviderKey(ctx context.Context, id, key string) error {
 	api, err := s.providerDetailAPI()

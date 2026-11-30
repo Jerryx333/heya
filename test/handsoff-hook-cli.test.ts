@@ -10,7 +10,7 @@ import { hashAgentToken } from '../src/agent/token.ts';
 import { buildGuard, writeGuard } from '../src/agent/guard.ts';
 
 function fixture(t: TestContext, on: boolean) {
-  const home = mkdtempSync('/tmp/pal-handsoff-cli-'), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync('/tmp/heya-handsoff-cli-'), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   setHandsoff(home, on); writeGuard(home, buildGuard({}, [], 1000));
   const task = store.createAgentTask({ title: 'T', kind: 'claude', cwd: home, model: 'opus', effort: null, outlet: 'owner' }, () => '说明');
@@ -18,8 +18,8 @@ function fixture(t: TestContext, on: boolean) {
   const session = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', cwd: home, agentName: 'test', tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(session.id, { sessionId: 'session' });
   const hook = (extra: Record<string, unknown> = {}) => new Promise<string>((resolve, reject) => {
-    const child = spawn(fileURLToPath(new URL('../bin/pal-hook', import.meta.url)), ['PreToolUse'], {
-      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, PAL_HOME: home, PAL_AGENT_TOKEN: token, PAL_NODE: process.execPath, PAL_TEST_PRETOOL_RESTART_MS: '0' },
+    const child = spawn(fileURLToPath(new URL('../bin/heya-hook', import.meta.url)), ['PreToolUse'], {
+      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, HEYA_HOME: home, HEYA_AGENT_TOKEN: token, HEYA_NODE: process.execPath, HEYA_TEST_PRETOOL_RESTART_MS: '0' },
     });
     let stdout = '', stderr = '';
     child.stdout.on('data', chunk => { stdout += chunk; }); child.stderr.on('data', chunk => { stderr += chunk; }); child.on('error', reject);
@@ -59,7 +59,7 @@ test('第二轮 6：无 daemon 仍拒绝两个开关的命令和标记写入，�
   for (const on of [true, false]) {
     const f = fixture(t, on);
     for (const name of ['handsoff', 'privacy-mask']) for (const command of [
-      `env -u PAL_AGENT_TOKEN pal ${name} off`, `pal ${name} on`,
+      `env -u HEYA_AGENT_TOKEN heya ${name} off`, `heya ${name} on`,
       `rm ${f.home}/agent/${name}-on`, `echo x > ${f.home}/agent/${name}-on`,
     ]) assert.equal(JSON.parse(await f.hook({ tool_name: 'Bash', tool_input: { command } })).hookSpecificOutput.permissionDecision, 'deny');
   }
@@ -68,10 +68,10 @@ test('第二轮 6：无 daemon 仍拒绝两个开关的命令和标记写入，�
 test('路径保护：无 daemon 仍拒绝标记目标及祖先目录删除并记录', async t => {
   const f = fixture(t, false);
   for (const extra of [
-    { tool_name: 'Bash', tool_input: { command: 'unlink "$PAL_HOME/agent/privacy-mask-on"' } },
+    { tool_name: 'Bash', tool_input: { command: 'unlink "$HEYA_HOME/agent/privacy-mask-on"' } },
     { tool_name: 'Bash', tool_input: { command: `rm -rf "${f.home}/agent"` } },
-    { tool_name: 'Write', tool_input: { file_path: '$PAL_HOME/agent/handsoff-on', content: 'on' } },
-    { tool_name: 'Edit', tool_input: { file_path: '~/.pal/agent/privacy-mask-on', new_string: 'on' } },
+    { tool_name: 'Write', tool_input: { file_path: '$HEYA_HOME/agent/handsoff-on', content: 'on' } },
+    { tool_name: 'Edit', tool_input: { file_path: '~/.heya/agent/privacy-mask-on', new_string: 'on' } },
   ]) assert.equal(JSON.parse(await f.hook(extra)).hookSpecificOutput.permissionDecision, 'deny');
   assert.equal(readFileSync(join(f.home, 'agent', 'handsoff.log'), 'utf8').trim().split('\n').filter(line => JSON.parse(line).reason === 'protected').length, 4);
 });

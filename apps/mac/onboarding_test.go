@@ -9,9 +9,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The first-run guide's pages, each from the state the guide reports.
@@ -29,11 +29,11 @@ func TestGuidePages(t *testing.T) {
 		{"move", firstrun.Snapshot{Step: firstrun.Move}, []string{"打开「应用程序」文件夹", "退出 Heya", "从「应用程序」打开时，macOS 可能会再问一次是否打开从互联网下载的 App：点「打开」。"}, []string{"选 Agent"}},
 		{"choose", firstrun.Snapshot{Step: firstrun.Choose, Have: map[string]bool{"claude": true}, Signed: map[firstrun.Agent]bool{firstrun.Claude: true}},
 			[]string{"直接用这台 Mac 上的 Claude Code", "ChatGPT 订阅", "已安装", "已登录", "选 Agent", "安装", "登录", "启动"}, []string{"重试", "Heya 已经设成用 Claude Code，这里只能接着用它。"}},
-		// pal's config names Claude already: the guide keeps to it.
+		// heya's config names Claude already: the guide keeps to it.
 		{"choose-fixed", firstrun.Snapshot{Step: firstrun.Choose, Agent: firstrun.Claude, Fixed: firstrun.Claude, Have: have},
 			[]string{"Claude 订阅", "ChatGPT 订阅", "Heya 已经设成用 Claude Code，这里只能接着用它。"}, []string{"重试"}},
-		{"start-failed", firstrun.Snapshot{Step: firstrun.Start, Agent: firstrun.Claude, Fixed: firstrun.Claude, Error: "pal 没有启动起来：✗ 状态库 pal.db"},
-			[]string{"pal 没有启动起来：✗ 状态库 pal.db", "重试"}, []string{"换一个 Agent"}},
+		{"start-failed", firstrun.Snapshot{Step: firstrun.Start, Agent: firstrun.Claude, Fixed: firstrun.Claude, Error: "heya 没有启动起来：✗ 状态库 heya.db"},
+			[]string{"heya 没有启动起来：✗ 状态库 heya.db", "重试"}, []string{"换一个 Agent"}},
 		{"login-fixed", firstrun.Snapshot{Step: firstrun.Login, Agent: firstrun.Codex, Fixed: firstrun.Codex, Have: have, Running: true},
 			[]string{"等你登录…", "返回"}, []string{"换一个 Agent"}},
 		{"install", firstrun.Snapshot{Step: firstrun.Install, Agent: firstrun.Claude, Have: have, Running: true, Installing: "claude", Line: "Setting up Claude Code..."},
@@ -45,8 +45,8 @@ func TestGuidePages(t *testing.T) {
 			[]string{"新版已装好", "这台 Mac 上的 Codex 是 0.149.1 版，太旧了", "重试"}, []string{"待安装"}},
 		{"login", firstrun.Snapshot{Step: firstrun.Login, Agent: firstrun.Claude, Have: have, Running: true, LoginURL: "https://claude.ai/oauth/authorize?x", AsksCode: true},
 			[]string{"等你登录…", "重新打开登录页", "提交", "换一个 Agent"}, []string{"重试"}},
-		{"start", firstrun.Snapshot{Step: firstrun.Start, Agent: firstrun.Codex, Running: true, Line: "→ 启动 ai.pal.daemon"},
-			[]string{"正在启动 Heya，第一次要多等一会儿…", "→ 启动 ai.pal.daemon", "macOS 会提示 Heya 可以在后台运行（可能还有一项叫「env」）：那是 Heya 和它干活用的终端，留着别关。"}, nil},
+		{"start", firstrun.Snapshot{Step: firstrun.Start, Agent: firstrun.Codex, Running: true, Line: "→ 启动 ai.heya.daemon"},
+			[]string{"正在启动 Heya，第一次要多等一会儿…", "→ 启动 ai.heya.daemon", "macOS 会提示 Heya 可以在后台运行（可能还有一项叫「env」）：那是 Heya 和它干活用的终端，留着别关。"}, nil},
 		// The free source: its card, the wait for 小浣熊, then the real try.
 		{"free-card", firstrun.Snapshot{Step: firstrun.Choose, Have: have}, []string{"没有模型？先用免费的", "免费", "国产模型的密钥"}, nil},
 		{"free-install", firstrun.Snapshot{Step: firstrun.Login, Agent: firstrun.Claude, Free: true, Have: have, Running: true},

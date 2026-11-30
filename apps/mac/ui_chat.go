@@ -2,16 +2,16 @@ package main
 
 import (
 	"fmt"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // chatKind is how one row of the chat reads: a day, text on the page, the
@@ -21,7 +21,7 @@ type chatKind int
 
 const (
 	chatDay chatKind = iota
-	chatPal
+	chatHeya
 	chatOwner
 	chatSystem
 	chatCard
@@ -35,7 +35,7 @@ type chatRow struct {
 	kind  chatKind
 	key   any
 	label string
-	event palapi.Event
+	event heyaapi.Event
 	out   appstate.Outgoing
 	tasks []int64   // chatTaskReply: the tasks the line is about
 	items []chatRow // chatTasks: its lines
@@ -47,7 +47,7 @@ type chatRow struct {
 func (a *App) chatPane(c *ui.Context, snapshot appstate.Snapshot) {
 	rows := a.chatRows(snapshot)
 	p := kit.Colors(c.Theme().Dark)
-	// What pal said since the owner last spoke offers the replies written
+	// What heya said since the owner last spoke offers the replies written
 	// for the owner while no round runs; a click is a message from the box
 	//.
 	offerFrom := 0
@@ -63,7 +63,7 @@ func (a *App) chatPane(c *ui.Context, snapshot appstate.Snapshot) {
 	}
 	var pics []galleryPic
 	for _, row := range rows {
-		if row.kind == chatOwner || row.kind == chatPal {
+		if row.kind == chatOwner || row.kind == chatHeya {
 			pics = messagePics(pics, row.event.Attachments)
 		}
 	}
@@ -192,7 +192,7 @@ func (a *App) chatRows(snapshot appstate.Snapshot) []chatRow {
 		case event.Kind == "in":
 			rows = append(rows, chatRow{kind: chatOwner, key: event.ID, event: event})
 		case event.Kind == "out" && len(event.Tasks) > 0:
-			// pal's reply to task reports is read in the task;
+			// heya's reply to task reports is read in the task;
 			// the chat keeps what it says about each, and lines in a row are one block.
 			for _, line := range taskReplyRows(event, snapshot.Tasks) {
 				if n := len(rows); n > 0 && rows[n-1].kind == chatTasks {
@@ -204,7 +204,7 @@ func (a *App) chatRows(snapshot appstate.Snapshot) []chatRow {
 		case chatIsCard(event):
 			rows = append(rows, chatRow{kind: chatCard, key: event.ID, event: event, label: cardOutcome(event, outcomes)})
 		default:
-			rows = append(rows, chatRow{kind: chatPal, key: event.ID, event: event})
+			rows = append(rows, chatRow{kind: chatHeya, key: event.ID, event: event})
 		}
 	}
 	for _, message := range snapshot.Outgoing {
@@ -216,7 +216,7 @@ func (a *App) chatRows(snapshot appstate.Snapshot) []chatRow {
 
 // chatIsCard is an approval or question the left column can answer. The chat
 // shows it as one line with a jump, never as a second set of buttons.
-func chatIsCard(event palapi.Event) bool {
+func chatIsCard(event heyaapi.Event) bool {
 	if event.Kind != "out" {
 		return false
 	}
@@ -229,7 +229,7 @@ func chatIsCard(event palapi.Event) bool {
 	return false
 }
 
-// chatRowView draws one row; offer, when set, lets pal's reply offer the
+// chatRowView draws one row; offer, when set, lets heya's reply offer the
 // replies written in it.
 func (a *App) chatRowView(c *ui.Context, row chatRow, snapshot appstate.Snapshot, offer *replyOffer) {
 	p := kit.Colors(c.Theme().Dark)
@@ -272,7 +272,7 @@ func (a *App) chatRowView(c *ui.Context, row chatRow, snapshot appstate.Snapshot
 	default:
 		// A reply jumped to rings as the owner's words do, in a soft band.
 		ringed(ui.Column(c).FillWidth(), p, a.focusEventID != 0 && a.focusEventID == row.event.ID).Children(func() {
-			a.palRow(c, row.event, offer)
+			a.heyaRow(c, row.event, offer)
 		})
 	}
 }
@@ -289,12 +289,12 @@ func (a *App) systemLine(c *ui.Context, text, at string) {
 	})
 }
 
-// palRow is what pal said: Markdown straight on the page under its time and
+// heyaRow is what heya said: Markdown straight on the page under its time and
 // how long its turn took, and its images. Where it was sent is left out: nearly all of it goes to the
 // owner's channel, and a tag on each was noise.
 // A long reply to scheduled jobs shows its start until opened.
 // The replies it offers are buttons under it, from the whole text even while folded.
-func (a *App) palRow(c *ui.Context, event palapi.Event, offer *replyOffer) {
+func (a *App) heyaRow(c *ui.Context, event heyaapi.Event, offer *replyOffer) {
 	p := kit.Colors(c.Theme().Dark)
 	key := fmt.Sprintf("reply/%d", event.ID)
 	text, folded := event.Text, event.Excerpt != "" && !a.previewOpen[key]
@@ -309,7 +309,7 @@ func (a *App) palRow(c *ui.Context, event palapi.Event, offer *replyOffer) {
 			if event.Took > 0 {
 				ui.Text(c, locales.ChatTook(m1Duration(event.Took, true))).FontSize(kit.FontCaption).TextColor(p.Ink3).SingleLine()
 			}
-			if note, shown := palNote(event); shown {
+			if note, shown := heyaNote(event); shown {
 				ui.Text(c, note).FontSize(kit.FontCaption).TextColor(p.Ink2)
 			}
 		})
@@ -334,8 +334,8 @@ func (a *App) palRow(c *ui.Context, event palapi.Event, offer *replyOffer) {
 	})
 }
 
-// palNote is the kind of an out event when it is not a plain reply.
-func palNote(event palapi.Event) (string, bool) {
+// heyaNote is the kind of an out event when it is not a plain reply.
+func heyaNote(event heyaapi.Event) (string, bool) {
 	if event.Type == "notice" {
 		return locales.ChatNotice(), true
 	}
@@ -344,7 +344,7 @@ func palNote(event palapi.Event) (string, bool) {
 
 // cardRow is a card in the chat: the card itself while it waits, answered
 // right here, and one line with its outcome once settled.
-func (a *App) cardRow(c *ui.Context, event palapi.Event, outcome string, snapshot appstate.Snapshot) {
+func (a *App) cardRow(c *ui.Context, event heyaapi.Event, outcome string, snapshot appstate.Snapshot) {
 	if pending := pendingForCard(snapshot, event); pending != nil {
 		// A task's card is answered in the task; the chat only points there.
 		if task := cardTask(*pending); task != 0 {
@@ -385,7 +385,7 @@ func (a *App) taskJumpRow(c *ui.Context, text, at string, task int64) {
 	}
 }
 
-// taskBlock is lines about tasks in a row, one block: each says what pal's
+// taskBlock is lines about tasks in a row, one block: each says what heya's
 // reply said about its tasks and opens the first of them.
 func (a *App) taskBlock(c *ui.Context, lines []chatRow) {
 	p := kit.Colors(c.Theme().Dark)
@@ -409,10 +409,10 @@ func (a *App) taskBlock(c *ui.Context, lines []chatRow) {
 	})
 }
 
-// latestReplies are the tasks of a reply line that pal has not replied about
+// latestReplies are the tasks of a reply line that heya has not replied about
 // since, so a task is one line in the chat, at its newest report, and the
 // earlier replies are read in the task.
-func latestReplies(event palapi.Event, lastReply map[int64]int64) []int64 {
+func latestReplies(event heyaapi.Event, lastReply map[int64]int64) []int64 {
 	var tasks []int64
 	for _, task := range event.Tasks {
 		if lastReply[task] == event.ID {
@@ -422,10 +422,10 @@ func latestReplies(event palapi.Event, lastReply map[int64]int64) []int64 {
 	return tasks
 }
 
-// taskReplyRows are the chat's lines from pal's reply about tasks: what it
+// taskReplyRows are the chat's lines from heya's reply about tasks: what it
 // says about each, with the tasks it says the same of on one line
 // (「这批回报我核对完了：、、 都已完成。」).
-func taskReplyRows(event palapi.Event, tasks []palapi.Task) []chatRow {
+func taskReplyRows(event heyaapi.Event, tasks []heyaapi.Task) []chatRow {
 	var rows []chatRow
 	for _, task := range event.Tasks {
 		label := taskLine(event, task, tasks)
@@ -438,10 +438,10 @@ func taskReplyRows(event palapi.Event, tasks []palapi.Task) []chatRow {
 	return rows
 }
 
-// taskLine is what pal's reply says about a task, in the sentence pal sent
+// taskLine is what heya's reply says about a task, in the sentence heya sent
 // (: 「有新回报」 said nothing), or,
-// from a pal that sends none, which task has news.
-func taskLine(event palapi.Event, task int64, tasks []palapi.Task) string {
+// from a heya that sends none, which task has news.
+func taskLine(event heyaapi.Event, task int64, tasks []heyaapi.Task) string {
 	for _, line := range event.TaskLines {
 		if line.Task == task && strings.TrimSpace(line.Line) != "" {
 			return strings.TrimSpace(line.Line)
@@ -488,7 +488,7 @@ func withTask(line string, task int64) string {
 
 // scheduleLine is the chat's line for a scheduled job's run: its name, not
 // its prompt, which is the owner's config rather than their words.
-func scheduleLine(event palapi.Event) string {
+func scheduleLine(event heyaapi.Event) string {
 	if name := strings.TrimSpace(event.Schedule); name != "" {
 		return locales.ChatScheduleName(name)
 	}
@@ -496,8 +496,8 @@ func scheduleLine(event palapi.Event) string {
 }
 
 // waitingLine is the chat's line for a task's card that waits on the owner:
-// what it asks, with its task, rather than only 「pal 等你批准」.
-func waitingLine(event palapi.Event, task int64) string {
+// what it asks, with its task, rather than only 「heya 等你批准」.
+func waitingLine(event heyaapi.Event, task int64) string {
 	what := strings.TrimPrefix(cardLine(event), "Heya ")
 	line := settledLine(event)
 	if line == cardLine(event) {
@@ -507,8 +507,8 @@ func waitingLine(event palapi.Event, task int64) string {
 }
 
 // cardKind names a settled card that says nothing of what it was about, as
-// the iOS App does: 「 的审批」 rather than 「pal 等你批准 · 已批准」.
-func cardKind(event palapi.Event) string {
+// the iOS App does: 「 的审批」 rather than 「heya 等你批准 · 已批准」.
+func cardKind(event heyaapi.Event) string {
 	who := assistantNameText()
 	if event.Approval != nil && event.Approval.Task != nil {
 		who = fmt.Sprintf("#%d", *event.Approval.Task)
@@ -542,7 +542,7 @@ func (a *App) unlistedChatCards(snapshot appstate.Snapshot) []appstate.Card {
 }
 
 // pendingForCard finds the left-column card this event made.
-func pendingForCard(snapshot appstate.Snapshot, event palapi.Event) *appstate.Card {
+func pendingForCard(snapshot appstate.Snapshot, event heyaapi.Event) *appstate.Card {
 	for i, card := range snapshot.Pending {
 		if card.EventID == event.ID {
 			return &snapshot.Pending[i]
@@ -552,7 +552,7 @@ func pendingForCard(snapshot appstate.Snapshot, event palapi.Event) *appstate.Ca
 }
 
 // ownerRow is the owner's message: a sand bubble on the right.
-func (a *App) ownerRow(c *ui.Context, key string, tags []string, text, at, status string, p kit.Palette, images ...palapi.Attachment) {
+func (a *App) ownerRow(c *ui.Context, key string, tags []string, text, at, status string, p kit.Palette, images ...heyaapi.Attachment) {
 	ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
 		ui.Column(c).Gap(3).MaxWidth(520).AlignItems(ui.End).Children(func() {
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
@@ -573,7 +573,7 @@ func (a *App) ownerRow(c *ui.Context, key string, tags []string, text, at, statu
 }
 
 // chatTags names where a message came from, when that was not this App.
-func chatTags(event palapi.Event) []string {
+func chatTags(event heyaapi.Event) []string {
 	var tags []string
 	switch event.Outlet {
 	case "discord-dm":
@@ -589,7 +589,7 @@ func chatTags(event palapi.Event) []string {
 
 // decisionOutcomes maps each card to the last decision event about it, so a
 // card answered on Discord reads as settled here too.
-func decisionOutcomes(events []palapi.Event) map[string]string {
+func decisionOutcomes(events []heyaapi.Event) map[string]string {
 	outcomes := map[string]string{}
 	for _, event := range events {
 		decision := event.Decision()
@@ -605,7 +605,7 @@ func decisionOutcomes(events []palapi.Event) map[string]string {
 	return outcomes
 }
 
-func decisionKey(decision palapi.Decision, whole bool) string {
+func decisionKey(decision heyaapi.Decision, whole bool) string {
 	if decision.Target != "question" || decision.Index == nil || whole {
 		return fmt.Sprintf("%s:%s", decision.Target, decision.TargetID)
 	}
@@ -613,7 +613,7 @@ func decisionKey(decision palapi.Decision, whole bool) string {
 }
 
 // cardOutcome is the settled word after a card's line, "" while it waits.
-func cardOutcome(event palapi.Event, outcomes map[string]string) string {
+func cardOutcome(event heyaapi.Event, outcomes map[string]string) string {
 	if event.Kind != "out" {
 		return ""
 	}
@@ -622,7 +622,7 @@ func cardOutcome(event palapi.Event, outcomes map[string]string) string {
 		if event.Approval == nil {
 			return ""
 		}
-		return outcomes[decisionKey(palapi.Decision{Target: "approval", TargetID: event.Approval.ID}, false)]
+		return outcomes[decisionKey(heyaapi.Decision{Target: "approval", TargetID: event.Approval.ID}, false)]
 	case "question":
 		if event.Question == nil {
 			return ""
@@ -631,7 +631,7 @@ func cardOutcome(event palapi.Event, outcomes map[string]string) string {
 		if text, ok := outcomes[key]; ok {
 			return text
 		}
-		return outcomes[decisionKey(palapi.Decision{Target: "question", TargetID: event.Question.ID}, false)]
+		return outcomes[decisionKey(heyaapi.Decision{Target: "question", TargetID: event.Question.ID}, false)]
 	}
 	return ""
 }

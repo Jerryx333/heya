@@ -1,9 +1,9 @@
-// This pal opening a session to another of the account's pals through the relay's
+// This heya opening a session to another of the account's heyas through the relay's
 // /v3/peer (heya-relay docs/protocol.md「电脑对电脑」). The relay layers are the
 // client half of what channels/app/relay.ts does as a host: challenge and signed hello,
-// the NK-style handshake against the other pal's X25519 key, then HTTP frames.
-// Every request is also signed by this pal's cloud device key with its own prefix
-// (`pal-computer-v1`), so a computer's signature never passes as a Heya device's.
+// the NK-style handshake against the other heya's X25519 key, then HTTP frames.
+// Every request is also signed by this heya's cloud device key with its own prefix
+// (`heya-computer-v1`), so a computer's signature never passes as a Heya device's.
 import { createCipheriv, createDecipheriv, createHash, createPublicKey, diffieHellman, generateKeyPairSync, hkdfSync, randomBytes, verify, type KeyObject } from 'node:crypto';
 import { FRAME, frame, rawPublic } from '../channels/app/relay.ts';
 
@@ -11,7 +11,7 @@ const LABEL = 'heya-relay-v1', KEY_INFO = 'heya-relay-v1 keys', CONFIRM = 'heya-
 const CLIENT_HELLO = 0x01, HOST_HELLO = 0x02, CIPHER = 0x03;
 const MAX_CHUNK = 64 * 1024;
 export const MAX_RESPONSE = 32 * 1024 * 1024;
-export const SIGN_PREFIX = 'pal-computer-v1';
+export const SIGN_PREFIX = 'heya-computer-v1';
 export const CLOCK_SKEW_MS = 60_000;
 
 const nonce = (n: bigint) => { const b = Buffer.alloc(12); b.writeBigUInt64BE(n, 4); return b; };
@@ -27,7 +27,7 @@ export const signingString = (method: string, path: string, timestamp: string, n
 export function signedHeaders(signer: Signer, method: string, path: string, body: Buffer, now: number): [string, string][] {
   const timestamp = String(now), nonceText = randomBytes(18).toString('base64url');
   const signature = signer.sign(Buffer.from(signingString(method, path, timestamp, nonceText, body))).toString('base64');
-  return [['X-Pal-Computer', signer.device], ['X-Pal-Timestamp', timestamp], ['X-Pal-Nonce', nonceText], ['X-Pal-Signature', signature]];
+  return [['X-Heya-Computer', signer.device], ['X-Heya-Timestamp', timestamp], ['X-Heya-Nonce', nonceText], ['X-Heya-Signature', signature]];
 }
 
 // The 65-byte X9.63 public key (standard base64, as the roster carries it) as a KeyObject.
@@ -56,7 +56,7 @@ export class NonceBook {
 // Who is calling, or why not. `lookup` answers from the account roster: host devices only.
 export function verifyPeer(headers: (name: string) => string | undefined, method: string, path: string, body: Buffer, now: number,
   lookup: (device: string) => PeerKey | undefined, nonces: NonceBook): { device: string } | { error: 'unsigned' | 'clock' | 'unknown' | 'revoked' | 'signature' | 'replay' } {
-  const device = headers('x-pal-computer'), timestamp = headers('x-pal-timestamp'), nonceText = headers('x-pal-nonce'), signature = headers('x-pal-signature');
+  const device = headers('x-heya-computer'), timestamp = headers('x-heya-timestamp'), nonceText = headers('x-heya-nonce'), signature = headers('x-heya-signature');
   if (!device || !timestamp || !nonceText || !signature || !/^\d{1,16}$/.test(timestamp) || !/^[A-Za-z0-9_-]{16,64}$/.test(nonceText)) return { error: 'unsigned' };
   if (Math.abs(now - Number(timestamp)) > CLOCK_SKEW_MS) return { error: 'clock' };
   const entry = lookup(device);
@@ -94,7 +94,7 @@ export class PeerSession {
   private nextStream = 1;
   private readonly pending = new Map<number, Pending>();
   private closedWith?: PeerError;
-  // The other pal's X25519 key: given, or as the relay listed it (pinned by the caller).
+  // The other heya's X25519 key: given, or as the relay listed it (pinned by the caller).
   hostKey?: Buffer;
   private readonly ws: Socket;
   private readonly signer: Signer;

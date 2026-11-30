@@ -5,9 +5,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"os"
-	"pal/apps/mac/internal/pages/checkup"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/report"
+	"heya/apps/mac/internal/pages/checkup"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/report"
 	"time"
 )
 
@@ -27,7 +27,7 @@ func (h checkupHost) OpenLogs() {
 }
 func (h checkupHost) RunDoctor()            { h.a.runDoctor(false) }
 func (h checkupHost) Spinner(c *ui.Context) { h.a.spinner(c) }
-func (h checkupHost) DoctorAction(c *ui.Context, check palapi.DoctorCheck) {
+func (h checkupHost) DoctorAction(c *ui.Context, check heyaapi.DoctorCheck) {
 	h.a.doctorActionButton(c, check)
 }
 func (h checkupHost) Toolbox(c *ui.Context) {
@@ -51,14 +51,14 @@ func (checkupHost) FeedbackLimit() int      { return report.MaxMessage }
 func (checkupHost) FeedbackTooLong() string { return deferredText("reportTooLong", nil) }
 func (h checkupHost) Now() time.Time        { return h.a.now() }
 
-func (h checkupHost) ReadDiagnostics(done func(string, []palapi.DoctorCheck, string)) {
+func (h checkupHost) ReadDiagnostics(done func(string, []heyaapi.DoctorCheck, string)) {
 	a := h.a
 	ctx := a.context()
 	a.run(func() {
 		rep, err := a.callDoctor(ctx, false)
 		text := ""
 		if err == nil {
-			// pal answers with the engine's version; the file also says which
+			// heya answers with the engine's version; the file also says which
 			// Heya App the friend runs.
 			rep.AppVersion = appVersion
 			var raw []byte

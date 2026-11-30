@@ -7,12 +7,12 @@ import { Store, type NewReviewDay } from '../src/store/index.ts';
 
 const day = 86_400_000, now = Date.parse('2026-10-23T05:00:00Z');
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-review-store-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const path = join(home, 'pal.db'), store = new Store(path);
+  const home = mkdtempSync(join(tmpdir(), 'heya-review-store-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const path = join(home, 'heya.db'), store = new Store(path);
   t.after(() => {
     store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
   });
   return { store, path };
 }

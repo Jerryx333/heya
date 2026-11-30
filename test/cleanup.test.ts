@@ -14,10 +14,10 @@ const now = new Date('2026-10-12T00:30:00+07:00');
 
 function fixture(t: { after(fn: () => void): void }) {
   const home = homeWithConfig();
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  t.after(() => { if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
-  const store = new Store(join(home, 'pal.db'));
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  t.after(() => { if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   return { home, store };
 }
@@ -57,10 +57,10 @@ test('cleanup deletes only complete old reply groups and preserves retention bou
 });
 
 for (const legacy of [false, true]) test(`cleanup migrates old outbox timestamps (legacy statuses=${legacy})`, t => {
-  const home = homeWithConfig(), path = join(home, 'pal.db');
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  t.after(() => { if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome; });
+  const home = homeWithConfig(), path = join(home, 'heya.db');
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  t.after(() => { if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome; });
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const db = new DatabaseSync(path);
   db.exec(`CREATE TABLE outbox (
@@ -107,13 +107,13 @@ test('cleanup tombstones and fragment deletion roll back together', t => {
 
 test('cleaned sent and dropped faux replies stay deduplicated across reconcile, store reopen and daemon restarts', { timeout: 60_000 }, async () => {
   const home = homeWithConfig({ model: { provider: 'faux', responses: ['sent reply', 'dropped reply', 'recent reply', 'new reply'], tokensPerSecond: 0 } });
-  const previousHome = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const previousHome = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   let store: Store | undefined, core: Core | undefined;
   let running: ReturnType<typeof start> | undefined;
   const config = readConfig(home);
   const open = async () => {
-    store = new Store(join(home, 'pal.db'));
+    store = new Store(join(home, 'heya.db'));
     core = await Core.open(join(home, 'state.db'), config.model, undefined, store);
   };
   const close = async () => {
@@ -167,7 +167,7 @@ test('cleaned sent and dropped faux replies stay deduplicated across reconcile, 
       running = start(home);
       await waitFor(() => {
         assert.equal(running!.child.exitCode, null, running!.stderr());
-        const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+        const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
         try {
           db.exec('PRAGMA busy_timeout=5000');
           return !!db.prepare("SELECT value FROM metadata WHERE key='storage'").get()
@@ -177,7 +177,7 @@ test('cleaned sent and dropped faux replies stay deduplicated across reconcile, 
       running.child.kill('SIGTERM');
       assert.equal((await running.exited).code, 0, running.stderr());
       running = undefined;
-      store = new Store(join(home, 'pal.db'));
+      store = new Store(join(home, 'heya.db'));
       assert.deepEqual(store.list(), expected);
       assert.deepEqual(store.db.prepare('SELECT sourceReplyId FROM reply_tombstones ORDER BY sourceReplyId').all(), tombstones);
       // Require the next daemon to finish its own startup reconcile before stopping it.
@@ -188,7 +188,7 @@ test('cleaned sent and dropped faux replies stay deduplicated across reconcile, 
   } finally {
     if (running && running.child.exitCode === null) { running.child.kill('SIGKILL'); await running.exited; }
     await close();
-    if (previousHome === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previousHome;
     rmSync(home, { recursive: true, force: true });
   }
 });

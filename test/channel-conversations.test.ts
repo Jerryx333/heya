@@ -48,7 +48,7 @@ test('guild admission is explicit, owner-only, nonempty and ignores automation; 
 });
 
 test('config accepts exact channel IDs and rejects duplicates, owner ID and malformed values', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-channel-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-channel-config-'));
   try {
     const config = { model: { provider: 'faux', responses: [] }, discord: { transport: 'discord', ownerUserId: a, tokenEnv: 'FAKE_TOKEN', allowedChannelIds: [] as unknown } };
     for (const bad of [[a], [b, b], [''], ['channel:' + b], [123], b, ['0'.repeat(18)]]) {
@@ -65,8 +65,8 @@ test('config accepts exact channel IDs and rejects duplicates, owner ID and malf
 });
 
 test('channel histories, faux baselines and durable destinations stay separate across restart/removal/re-add', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-channel-core-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-channel-core-'));
+  const store = new Store(join(home, 'heya.db'));
   let core: Core | undefined;
   const open = async (ids: string[]) => {
     core = await Core.open(join(home, 'state.db'), { provider: 'faux', responses: ['first', 'second', 'third'], tokensPerSecond: 0 },
@@ -126,8 +126,8 @@ test('channel histories, faux baselines and durable destinations stay separate a
 
 
 test('corrupt persistent channel routes fail startup instead of falling back to private history', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-channel-corrupt-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-channel-corrupt-'));
+  const store = new Store(join(home, 'heya.db'));
   const open = () => Core.open(join(home, 'state.db'), { provider: 'faux', responses: [], tokensPerSecond: 0 },
     undefined, store, {}, undefined, undefined, [a, b]);
   try {
@@ -146,8 +146,8 @@ test('corrupt persistent channel routes fail startup instead of falling back to 
 });
 
 test('channel danger tool asks owner DM for approval and answers the originating channel', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-channel-approval-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-channel-approval-'));
+  const store = new Store(join(home, 'heya.db'));
   let core: Core | undefined;
   try {
     core = await Core.open(join(home, 'state.db'), { provider: 'faux', tokensPerSecond: 0,

@@ -2,22 +2,22 @@ package firstrun
 
 // A free source (docs/proposals/free-sources.md): for a friend with no AI
 // of their own. They install 商汤小浣熊 and sign in there with their own
-// account; pal's bridge then gives Claude Code its free model (src/free). The
+// account; heya's bridge then gives Claude Code its free model (src/free). The
 // guide only looks whether the app is there and signed in, never sends the
-// sign-in anywhere; `pal free probe` then has Claude Code really change a file,
+// sign-in anywhere; `heya free probe` then has Claude Code really change a file,
 // which is when the guide is done.
 
 import (
 	"context"
 	"encoding/json"
 	"os"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"strings"
 	"time"
 )
 
-// FreeSource is what the page names and opens. Its ID is pal's (src/free/sources.ts).
+// FreeSource is what the page names and opens. Its ID is heya's (src/free/sources.ts).
 type FreeSource struct {
 	ID, Label, App, Download, auth string
 }
@@ -52,7 +52,7 @@ func freeSigned(home string) bool {
 }
 
 // ChooseFree sets Claude Code up on the free source and runs the rest: install,
-// wait for the sign-in in 小浣熊, start pal, try a real task.
+// wait for the sign-in in 小浣熊, start heya, try a real task.
 func (g *Guide) ChooseFree(ctx context.Context) { g.choose(ctx, Claude, nil, true) }
 
 // waitFree waits until 小浣熊 is installed and signed in, the page showing which
@@ -72,7 +72,7 @@ func (g *Guide) waitFree(ctx context.Context) error {
 	}
 }
 
-// tryFree runs `pal free probe` and reads its one line of JSON: the bridge's
+// tryFree runs `heya free probe` and reads its one line of JSON: the bridge's
 // own words when the source said no (signed out, limited), never a paid model.
 func (g *Guide) tryFree(ctx context.Context) error {
 	engine, ok := g.o.Where.Bundled()
@@ -104,7 +104,7 @@ func (g *Guide) tryFree(ctx context.Context) error {
 	return nil
 }
 
-// configFree: pal's config runs its agent on a free source (its account's free).
+// configFree: heya's config runs its agent on a free source (its account's free).
 func configFree(home string) bool {
 	config := readConfig(home)
 	return config.Agent != nil && config.Agent.Account != "" && config.Accounts[config.Agent.Account].Free != ""

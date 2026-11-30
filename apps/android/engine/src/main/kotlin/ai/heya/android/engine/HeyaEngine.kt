@@ -37,7 +37,7 @@ class HeyaEngine private constructor(
             val signer = RequestSigner(keys)
             val accounts = CloudAccounts(CloudClient(order, UrlConnectionCloudHttp(), signer), keys, store)
             lateinit var session: SessionController
-            val api = SignedPalApi(accounts::currentIdentity, { session.transport(it) }, signer, {
+            val api = SignedHeyaApi(accounts::currentIdentity, { session.transport(it) }, signer, {
                 when (language()) { UiLanguage.ZH_HANS -> "zh-Hans"; UiLanguage.EN -> "en"; UiLanguage.SYSTEM -> if (Locale.getDefault().language == "zh") "zh-Hans" else "en" }
             }, { scope, failure -> session.macFailure(scope, failure) }, trace = MessageLog::event)
             val sync = EventSynchronizer(api, store)

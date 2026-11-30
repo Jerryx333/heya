@@ -22,16 +22,16 @@ import type { AppHandler, AppResponse } from '../src/channels/app/http.ts';
 import { deviceKey, signedHeaders } from './app-helpers.ts';
 
 function pair(t: TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-outputs-')), ah = join(root, 'a'), bh = join(root, 'b');
+  const root = mkdtempSync(join(tmpdir(), 'heya-outputs-')), ah = join(root, 'a'), bh = join(root, 'b');
   mkdirSync(ah); mkdirSync(bh);
-  const a = new Store(join(ah, 'pal.db')), b = new Store(join(bh, 'pal.db'));
+  const a = new Store(join(ah, 'heya.db')), b = new Store(join(bh, 'heya.db'));
   for (const store of [a, b]) store.setEventOutlets({ ownerUserId: 'owner' });
   const logs: string[] = [];
   const base = { now: () => 1000, kinds: ['claude'], log: (line: string) => logs.push(line), outlet: () => 'app', poke: () => {}, taskAction: async () => {},
     policy: () => buildGuard({}, [], 60_000), send: async () => [] };
-  const ha = new Handoff({ ...base, store: a, palHome: ah, taskDir: () => ah, nameOf: () => 'Work Mac' });
-  const palHome = join(bh, '.pal-peer'); mkdirSync(palHome);
-  const hb = new Handoff({ ...base, store: b, palHome, home: bh, taskDir: () => bh });
+  const ha = new Handoff({ ...base, store: a, heyaHome: ah, taskDir: () => ah, nameOf: () => 'Work Mac' });
+  const heyaHome = join(bh, '.heya-peer'); mkdirSync(heyaHome);
+  const hb = new Handoff({ ...base, store: b, heyaHome, home: bh, taskDir: () => bh });
   b.taskReportRelays.add(hb.relay.bind(hb));
   const task = a.createAgentTask({ title: '成果', cwd: ah, kind: 'claude', model: null, effort: null, outlet: 'app', machine: 'peer:B' }, () => '写文件', 1000);
   ha.forward(task);
@@ -63,7 +63,7 @@ function pair(t: TestContext) {
   };
   t.after(async () => { await ha.tick(); await hb.tick(); channel.stop(); a.close(); b.close(); rmSync(root, { recursive: true, force: true }); });
   const apply = (e: Envelope) => { assert.ok((ha.inbox('B', { envelopes: [e] }).body as { stored: string[] }).stored.includes(e.id)); };
-  return { a, b, ha, ah, bh, palHome, logs, task, hosted, relay, apply, fetch, agent: join(ah, 'agent') };
+  return { a, b, ha, ah, bh, heyaHome, logs, task, hosted, relay, apply, fetch, agent: join(ah, 'agent') };
 }
 function file(path: string, text = '原内容\n') { mkdirSync(join(path, '..'), { recursive: true }); writeFileSync(path, text); return path; }
 function largeFile(path: string, size: number) { file(path, ''); truncateSync(path, size); return path; }
@@ -323,18 +323,18 @@ test('review 4: links, too many entries, and failed/timeout packing keep unsuppo
   assert.equal(item?.reason, 'unsupported'); assert.equal(item.data, undefined);
 });
 
-test('review 5: real PAL_HOME is private except task artifacts; aliases and image outputs cannot expose state', t => {
-  const f = pair(t), secret = file(join(f.palHome, 'config.json'), 'fake-secret');
-  const picture = file(join(f.palHome, 'config.png'), 'fake-secret');
-  const alias = join(f.bh, 'alias'); symlinkSync(f.palHome, alias);
-  for (const path of [secret, picture, join(alias, 'config.json'), join(f.palHome, 'agent', 'tasks')]) {
+test('review 5: real HEYA_HOME is private except task artifacts; aliases and image outputs cannot expose state', t => {
+  const f = pair(t), secret = file(join(f.heyaHome, 'config.json'), 'fake-secret');
+  const picture = file(join(f.heyaHome, 'config.png'), 'fake-secret');
+  const alias = join(f.bh, 'alias'); symlinkSync(f.heyaHome, alias);
+  for (const path of [secret, picture, join(alias, 'config.json'), join(f.heyaHome, 'agent', 'tasks')]) {
     const e = f.relay(`成果：${path}`);
     assert.deepEqual(e.outputs, []); assert.deepEqual(e.images, []);
     assert.ok(!JSON.stringify(e).includes(Buffer.from('fake-secret').toString('base64')));
   }
-  const taskFile = file(join(f.palHome, 'agent', 'tasks', 'task-1', 'result.txt'), 'public');
+  const taskFile = file(join(f.heyaHome, 'agent', 'tasks', 'task-1', 'result.txt'), 'public');
   assert.ok((f.relay(`成果：${taskFile}`).outputs as any[])[0]?.data);
-  const nestedSecret = join(f.palHome, 'agent', 'tasks', 'task-1', 'secret'); symlinkSync(secret, nestedSecret);
+  const nestedSecret = join(f.heyaHome, 'agent', 'tasks', 'task-1', 'secret'); symlinkSync(secret, nestedSecret);
   assert.deepEqual(f.relay(`成果：${nestedSecret}`).outputs, []);
 });
 
@@ -346,14 +346,14 @@ test('review 6: exact declared limit fits; over-limit and budget-exhausted files
   });
   syncBuiltinESMExports();
   try {
-    const one = reportOutputs(f.hosted.id, `成果：${exact}`, { text: 'report' }, f.bh, f.palHome);
+    const one = reportOutputs(f.hosted.id, `成果：${exact}`, { text: 'report' }, f.bh, f.heyaHome);
     assert.ok(one[0]?.data); assert.ok(fits({ text: 'report', outputs: one }));
     assert.ok(reads.length > 0); reads.length = 0;
     const over = largeFile(join(f.bh, 'over.bin'), OUTPUT_BYTES + 1);
-    assert.equal(reportOutputs(f.hosted.id, `成果：${over}`, {}, f.bh, f.palHome)[0]?.reason, 'too-large');
+    assert.equal(reportOutputs(f.hosted.id, `成果：${over}`, {}, f.bh, f.heyaHome)[0]?.reason, 'too-large');
     assert.equal(reads.length, 0);
     const paths = Array.from({ length: 20 }, (_, i) => largeFile(join(f.bh, `m${i}.bin`), 17 * 1024 * 1024));
-    const result = reportOutputs(f.hosted.id, paths.map(p => `成果：${p}`).join('\n'), {}, f.bh, f.palHome);
+    const result = reportOutputs(f.hosted.id, paths.map(p => `成果：${p}`).join('\n'), {}, f.bh, f.heyaHome);
     assert.equal(result.filter(o => o.data).length, 1);
     assert.equal(reads.length, 1);
     assert.ok(fits({ outputs: result }));

@@ -33,7 +33,7 @@
     "activeCodexTasks": 6,
     "heyaFootprintMB": 69,
     "heyaCpuMsPer60s": 60,
-    "palDbMB": 21.8,
+    "heyaDbMB": 21.8,
     "stateDbMB": 4.5
   },
   "detail": {

@@ -30,14 +30,14 @@ export type ProviderAccount = {
   agents: { id: string; label: string }[];
   // Its catalog entries (agent/account), the first first; the App's switch pauses them all.
   entries: string[];
-  // A Codex sign-in: whether its auth file is there (never read); null where pal cannot tell.
+  // A Codex sign-in: whether its auth file is there (never read); null where heya cannot tell.
   signedIn: boolean | null;
   paused: boolean;
   quota?: QuotaWindow[]; quotaAt?: number;
   models: { id: string; label: string }[];
   // Its seats whose last job failed (state error), for the App to say why from /api/seats/status.
   failedSeats: string[];
-  // The last fault pal met using it, until it answers again or 24 hours pass: 「…· 上次使用时发现」.
+  // The last fault heya met using it, until it answers again or 24 hours pass: 「…· 上次使用时发现」.
   fault?: SeatFault;
 };
 

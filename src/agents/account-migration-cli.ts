@@ -1,5 +1,5 @@
 const knownErrors = new Set(['stop-daemon-before-migration', 'live-home-requires---live',
-  'directory-required: use --home or PAL_HOME', 'usage: --home DIRECTORY [--dry-run] [--live]',
+  'directory-required: use --home or HEYA_HOME', 'usage: --home DIRECTORY [--dry-run] [--live]',
   'account-identity-requires-active-catalog', 'account-identity-source-changed', 'account-identity-migration-pending', 'Invalid config: agents',
   'runtime-capability-missing', 'runtime-invalid-pick', 'runtime-template-missing', 'runtime-runner-mismatch',
   'runtime-no-readonly', 'runtime-credential-missing', 'runtime-credential-mismatch', 'runtime-transport-collision',
@@ -23,6 +23,6 @@ export function migrationArgs(args: string[], fallback?: string) {
     else throw new Error('usage: --home DIRECTORY [--dry-run] [--live]');
   }
   home ??= fallback;
-  if (!home) throw new Error('directory-required: use --home or PAL_HOME');
+  if (!home) throw new Error('directory-required: use --home or HEYA_HOME');
   return { home, dryRun, live };
 }

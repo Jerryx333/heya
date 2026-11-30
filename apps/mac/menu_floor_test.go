@@ -8,9 +8,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // TestTaskModelMenuStaysOffColumn: the task's model menu (600 wide, from a
@@ -19,10 +19,10 @@ import (
 func TestTaskModelMenuStaysOffColumn(t *testing.T) {
 	str := func(s string) *string { return &s }
 	seat, effort, model := "claude-opus", "medium", "claude-opus-5-5"
-	task := palapi.Task{ID: 9, Title: "换个模型做", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/report", Seat: &seat, Model: &model, Effort: &effort}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}, seats: palapi.SeatsResponse{
-		Seats:  []palapi.Seat{{Name: "claude-opus", Label: "Opus 5.5", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("medium"), CanLead: true}},
-		Models: palapi.SeatModels{Claude: []palapi.ModelOption{{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: []string{"low", "medium"}}}},
+	task := heyaapi.Task{ID: 9, Title: "换个模型做", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/report", Seat: &seat, Model: &model, Effort: &effort}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}, seats: heyaapi.SeatsResponse{
+		Seats:  []heyaapi.Seat{{Name: "claude-opus", Label: "Opus 5.5", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("medium"), CanLead: true}},
+		Models: heyaapi.SeatModels{Claude: []heyaapi.ModelOption{{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: []string{"low", "medium"}}}},
 	}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)

@@ -8,9 +8,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 func TestSkillErrorsHaveHumanWords(t *testing.T) {
@@ -43,12 +43,12 @@ func TestUnknownSkillErrorAndUse(t *testing.T) {
 
 func TestSkillPublisherNotesAndShortCommit(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
-		skillUses(c, palapi.SkillUses{Network: "no", Secrets: "no", Notes: []string{"发布者声明"}}, true)
+		skillUses(c, heyaapi.SkillUses{Network: "no", Secrets: "no", Notes: []string{"发布者声明"}}, true)
 	}, 700, 400)
 	mustLabel(t, tt, "使用时联网：不会")
 	mustLabel(t, tt, "使用时要密钥：不会")
 	mustLabel(t, tt, "发布者说明：\n发布者声明")
-	origin := palapi.SkillOrigin{Kind: "github", Source: &palapi.SkillGithubSource{Owner: "sample", Repo: "repo", Commit: "1234567890"}}
+	origin := heyaapi.SkillOrigin{Kind: "github", Source: &heyaapi.SkillGithubSource{Owner: "sample", Repo: "repo", Commit: "1234567890"}}
 	if skillOriginText(origin, false) != "GitHub · sample/repo · 1234567" {
 		t.Fatal("commit not shortened")
 	}
@@ -71,12 +71,12 @@ func mustLabel(t *testing.T, tt *ui.Tester, label string) {
 
 type fakeHost struct {
 	Host
-	request palapi.CreateTaskRequest
+	request heyaapi.CreateTaskRequest
 	done    func(error)
 	starter string
 }
 
-func (h *fakeHost) OpenTask(req palapi.CreateTaskRequest, done func(error)) {
+func (h *fakeHost) OpenTask(req heyaapi.CreateTaskRequest, done func(error)) {
 	h.request, h.done = req, done
 }
 
@@ -85,12 +85,12 @@ func (h *fakeHost) StartStarter(prompt string) { h.starter = prompt }
 func TestAskTracksTaskCreation(t *testing.T) {
 	h := &fakeHost{}
 	page := New(h)
-	skill := palapi.InstalledSkill{Name: "sample", Dir: "/tmp/sample"}
+	skill := heyaapi.InstalledSkill{Name: "sample", Dir: "/tmp/sample"}
 	page.askSkill(skill)
 	if !page.form.asking || h.request.Prompt != locales.SkillsAskPrompt(skill.Name, skill.Dir) {
 		t.Fatalf("task not started: %+v", h.request)
 	}
-	page.askSkill(palapi.InstalledSkill{Name: "second"})
+	page.askSkill(heyaapi.InstalledSkill{Name: "second"})
 	if h.request.Prompt != locales.SkillsAskPrompt(skill.Name, skill.Dir) {
 		t.Fatal("a second task started while the first was pending")
 	}
@@ -109,7 +109,7 @@ func TestAddByAIStartsDraft(t *testing.T) {
 	h := &fakeHost{}
 	page := New(h)
 	page.form.installed = true
-	view := appstate.SkillsView{List: &palapi.SkillsResponse{Managed: true}}
+	view := appstate.SkillsView{List: &heyaapi.SkillsResponse{Managed: true}}
 	tt := ui.NewTester(func(c *ui.Context) { page.View(c, view) }, 800, 500)
 	for _, label := range []string{locales.SkillsAdd(), locales.SkillsAddByAI()} {
 		if err := tt.Click(label); err != nil {

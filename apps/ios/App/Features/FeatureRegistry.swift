@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A feature module built into Heya (docs/design/app.md「功能模块」): its name in pal's `app.plugins`, its row on the
+/// A feature module built into Heya (docs/design/app.md「功能模块」): its name in heya's `app.plugins`, its row on the
 /// home page or its tab, and its page. Its code lives in `Features/<Name>/` and reaches the Mac only through the context.
 struct HeyaFeature: Identifiable {
     /// Where the shell puts it: a row in the home page's Apps group, or a tab of
@@ -32,7 +32,7 @@ struct HeyaFeature: Identifiable {
 enum FeatureRegistry {
     static let all: [HeyaFeature] = [EnglishFeature.feature]
 
-    /// Built in and served by pal, in this order.
+    /// Built in and served by heya, in this order.
     static func shown(_ names: [String], in list: [HeyaFeature] = all) -> [HeyaFeature] { list.filter { names.contains($0.name) } }
 
     /// Those served that sit in the home page's Apps group.

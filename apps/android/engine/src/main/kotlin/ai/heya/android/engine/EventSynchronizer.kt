@@ -14,7 +14,7 @@ internal data class ServerProjection(
     val progress: Map<String, Any?> = emptyMap()
 )
 /** 唯一服务器投影写入者。游标和投影先原子提交，再发布 StateFlow。 */
-internal class EventSynchronizer(private val api: PalApi, private val store: LocalStore,
+internal class EventSynchronizer(private val api: HeyaApi, private val store: LocalStore,
     private val taskDiagnostics: (TaskDecodeIssue) -> Unit = TaskDecodeLog::report) {
     private val lock = Any()
     private var scope: HostScope? = null

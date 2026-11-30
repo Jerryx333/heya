@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // route answers one request under s.mu: its status, the value to send (nil
@@ -44,7 +44,7 @@ func (s *Server) route(q req) (int, any, bool) {
 	case (get || q.Method == "PUT") && (q.Path == "/api/settings/call-name" || q.Path == "/api/settings/habits"):
 		w.personal.Base = fmt.Sprintf("%x", sha256.Sum256([]byte(w.personal.Text)))
 		if q.Method == "PUT" {
-			var value palapi.PersonalSettings
+			var value heyaapi.PersonalSettings
 			if !q.decode(&value) {
 				return 400, map[string]string{"error": "invalid"}, false
 			}
@@ -60,30 +60,30 @@ func (s *Server) route(q req) (int, any, bool) {
 		}
 		return 200, w.personal, false
 	case get && q.Path == "/api/status":
-		return 200, map[string]any{"apiMajor": palapi.APIMajor}, false
+		return 200, map[string]any{"apiMajor": heyaapi.APIMajor}, false
 	case get && q.Path == "/api/me":
-		return 200, palapi.MeResponse{DeviceID: "demo-device", Name: demoDevice, Fingerprint: "demo", Status: "active"}, false
+		return 200, heyaapi.MeResponse{DeviceID: "demo-device", Name: demoDevice, Fingerprint: "demo", Status: "active"}, false
 	case get && q.Path == "/api/pending":
 		return 200, w.pending(), false
 	case get && q.Path == "/api/history":
-		return 200, palapi.HistoryPage{Events: append([]palapi.Event{}, w.events...), Watermark: w.lastEvent()}, false
+		return 200, heyaapi.HistoryPage{Events: append([]heyaapi.Event{}, w.events...), Watermark: w.lastEvent()}, false
 	case get && q.Path == "/api/tasks":
 		return 200, w.list(), false
 	case post && q.Path == "/api/tasks":
-		var r palapi.CreateTaskRequest
+		var r heyaapi.CreateTaskRequest
 		if !q.decode(&r) || strings.TrimSpace(r.Prompt) == "" {
 			return 400, map[string]string{"error": "invalid"}, false
 		}
 		t := w.start(now, r)
-		return 200, palapi.CreateTaskResponse{ID: t.t.ID}, true
+		return 200, heyaapi.CreateTaskResponse{ID: t.t.ID}, true
 	case get && q.Path == "/api/tasks/dirs":
-		return 200, palapi.TaskDirsResponse{Dirs: []string{demoHome + "/Documents", demoHome + "/Downloads"}}, false
+		return 200, heyaapi.TaskDirsResponse{Dirs: []string{demoHome + "/Documents", demoHome + "/Downloads"}}, false
 	case get && q.Path == "/api/tasks/lock":
-		return 200, palapi.TaskLockOptions{Makers: []palapi.TaskLockChoice{}, Notice: []string{}}, false
+		return 200, heyaapi.TaskLockOptions{Makers: []heyaapi.TaskLockChoice{}, Notice: []string{}}, false
 	case strings.HasPrefix(q.Path, "/api/tasks/"):
 		return s.taskRoute(q)
 	case post && strings.HasPrefix(q.Path, "/api/questions/"):
-		var a palapi.QuestionAnswer
+		var a heyaapi.QuestionAnswer
 		if !q.decode(&a) {
 			return 400, map[string]string{"error": "invalid"}, false
 		}
@@ -98,13 +98,13 @@ func (s *Server) route(q req) (int, any, bool) {
 		}
 		q.decode(&m)
 		w.chat(now, m.ClientID, m.Text)
-		return 200, palapi.SendResponse{RequestID: "m" + strconv.FormatInt(w.lastEvent(), 10)}, true
+		return 200, heyaapi.SendResponse{RequestID: "m" + strconv.FormatInt(w.lastEvent(), 10)}, true
 	case post && q.Path == "/api/doctor":
 		var body struct {
 			Answer bool `json:"answer"`
 		}
 		q.decode(&body)
-		return 200, palapi.DoctorReport{At: now.UTC().Format(time.RFC3339Nano), Version: "0.3.25", Checks: demoDoctor(now, body.Answer)}, false
+		return 200, heyaapi.DoctorReport{At: now.UTC().Format(time.RFC3339Nano), Version: "0.3.25", Checks: demoDoctor(now, body.Answer)}, false
 	case get && q.Path == "/api/outputs":
 		return 200, map[string]any{"outputs": w.outputs()}, false
 	case get && q.Path == "/api/outputs/file":
@@ -148,7 +148,7 @@ func (s *Server) taskRoute(q req) (int, any, bool) {
 			return 400, map[string]string{"error": "invalid"}, false
 		}
 		w.follow(now, t, m.Text)
-		return 200, palapi.SendResponse{RequestID: "t" + strconv.Itoa(len(t.timeline))}, true
+		return 200, heyaapi.SendResponse{RequestID: "t" + strconv.Itoa(len(t.timeline))}, true
 	case q.Method == "POST" && (action == "stop" || action == "interrupt"):
 		if t.t.Status != "running" {
 			return 409, map[string]string{"error": "task-state", "status": t.t.Status}, false
@@ -156,13 +156,13 @@ func (s *Server) taskRoute(q req) (int, any, bool) {
 		t.newTurn()
 		t.t.Status = "idle"
 		t.t.Step = nil
-		t.say(now, "pal", texts.stopped)
+		t.say(now, "heya", texts.stopped)
 		return 200, map[string]string{"status": "idle"}, true
 	case q.Method == "POST" && action == "done":
 		if t.t.Activity == nil || t.t.Activity.Reason != "halfway" {
 			return 409, map[string]string{"error": "task-state", "status": t.t.Status}, false
 		}
-		t.t.Activity = &palapi.TaskActivity{Kind: "done"}
+		t.t.Activity = &heyaapi.TaskActivity{Kind: "done"}
 		t.t.Column, t.t.ColumnReason, t.t.DisplayState = "done", "done", "done"
 		return 200, map[string]string{"status": t.t.Status}, true
 	case q.Method == "POST" && action == "close":

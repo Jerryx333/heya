@@ -1,6 +1,6 @@
 package appstate
 
-import "pal/apps/mac/internal/palapi"
+import "heya/apps/mac/internal/heyaapi"
 
 // FirstChime is whether a task in Needs you may ring now: the first time only,
 // until the owner opens it or it leaves Needs you. A
@@ -21,7 +21,7 @@ func (s *State) FirstChime(id int64) bool {
 
 // forgetChimes drops the tasks no longer in Needs you, so coming back rings;
 // called with s.mu held. One missing from the list keeps its mark.
-func (s *State) forgetChimes(tasks []palapi.Task) {
+func (s *State) forgetChimes(tasks []heyaapi.Task) {
 	for _, task := range tasks {
 		if !needsOwner(task) {
 			delete(s.taskRung, task.ID)
@@ -29,9 +29,9 @@ func (s *State) forgetChimes(tasks []palapi.Task) {
 	}
 }
 
-// needsOwner is the task in Needs you: pal's column, or before pal sent one,
+// needsOwner is the task in Needs you: heya's column, or before heya sent one,
 // a report that asks or a turn that errored (the app's taskChimes).
-func needsOwner(task palapi.Task) bool {
+func needsOwner(task heyaapi.Task) bool {
 	if task.Column != "" {
 		return task.Column == "you"
 	}

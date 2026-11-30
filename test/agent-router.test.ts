@@ -29,11 +29,11 @@ function deferred() {
 }
 
 function fixture(t: TestContext, homeChannelId: string | null = CHANNEL, kind: 'claude' | 'codex' = 'claude') {
-  const home = mkdtempSync(join(tmpdir(), 'pal-agent-router-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
-  const session = store.createAgentSession({ logical: 'main', kind, agentName: 'pal-main',
+  const home = mkdtempSync(join(tmpdir(), 'heya-agent-router-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
+  const session = store.createAgentSession({ logical: 'main', kind, agentName: 'heya-main',
     cwd: home, tokenHash: hashAgentToken(TOKEN) }, 1);
   store.updateAgentSessionIds(session.id, { sessionId: 'session-1', paneId: 'pane-1' });
   store.setAgentSessionStatus(session.id, 'active', 2);
@@ -73,17 +73,17 @@ function fixture(t: TestContext, homeChannelId: string | null = CHANNEL, kind: '
   const router = new AgentRouter(deps);
   const spool = join(home, 'agent', 'spool');
   // Body without the delivery marker and its note.
-  const body = (text: string) => text.replace(/\n(?:（下一行是传输记号，不用回应，也不要复述）\n)?\[pal-delivery:v1:[0-9a-f]{32}\]$/, '');
+  const body = (text: string) => text.replace(/\n(?:（下一行是传输记号，不用回应，也不要复述）\n)?\[heya-delivery:v1:[0-9a-f]{32}\]$/, '');
   let turns = 0, pendingTurn: string | undefined;
   const event = (event: 'Stop' | 'StopFailure' | 'UserPromptSubmit' | 'SessionStart', payload: Record<string, unknown>, gen?: number, token = TOKEN, receivedAt = clock) => {
-    // A real TUI submits what pal typed, marker included, and reports the turn's
+    // A real TUI submits what heya typed, marker included, and reports the turn's
     // prompt ID on the Stop. `markerless: true` / an explicit empty `prompt_id`
     // keep a test able to send a submission that is not the batch's.
     const batch = store.inFlightAgentRequests('main')[0];
     const markers = batch?.batchId ? store.agentDeliveryMarkers(batch.batchId) : [];
     if (event === 'UserPromptSubmit') {
       const prompt = String(payload.prompt ?? '');
-      const withMarker = payload.markerless !== true && markers.length && !prompt.includes('[pal-delivery:')
+      const withMarker = payload.markerless !== true && markers.length && !prompt.includes('[heya-delivery:')
         ? `${prompt}\n\n${markers.at(-1)}` : prompt;
       const id = 'prompt_id' in payload ? payload.prompt_id : `turn-${++turns}`;
       if (typeof id === 'string' && id) pendingTurn = id;
@@ -108,7 +108,7 @@ function fixture(t: TestContext, homeChannelId: string | null = CHANNEL, kind: '
         ['event', 'logical', 'count', 'length', 'result', 'waitedMs', 'batchId', 'sessionRow', 'startGen', 'at', 'stage', 'reason'].includes(key)));
     } finally {
       store.close();
-      if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+      if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
       rmSync(home, { recursive: true, force: true });
     }
   });
@@ -178,7 +178,7 @@ test('router: ready dispatch preserves the entire prompt and remains sending unt
   assert.deepEqual(f.ensures, []);
   f.router.admit(message('one', content));
   await f.router.pump();
-  assert.deepEqual(f.prompts.map(prompt => ({ ...prompt, text: f.body(prompt.text) })), [{ name: 'pal-main', text: content }]);
+  assert.deepEqual(f.prompts.map(prompt => ({ ...prompt, text: f.body(prompt.text) })), [{ name: 'heya-main', text: content }]);
   assert.equal(f.request('one').status, 'sending');
   assert.equal(f.request('one').sessionRow, f.session.id);
   assert.ok(f.request('one').batchId);
@@ -204,7 +204,7 @@ test('router: a new session takes the first batch as its start prompt, claimed o
   assert.deepEqual(f.prompts, [], 'nothing typed: the words went in at the start');
   assert.equal(f.request('one').status, 'sending');
   assert.ok(carried!.includes(SECRET));
-  const marker = /\[pal-delivery:v1:[0-9a-f]{32}\]/.exec(carried!)![0];
+  const marker = /\[heya-delivery:v1:[0-9a-f]{32}\]/.exec(carried!)![0];
   const receipt = f.store.agentDeliveryReceipt(marker)!;
   assert.deepEqual([receipt.status, receipt.sessionRow, receipt.startGen, receipt.logical], ['pending', f.session.id, gen, 'main']);
   assert.ok(f.logs.some(line => JSON.parse(line).result === 'sending:start'));
@@ -227,7 +227,7 @@ test('router: a start that exits at once takes the batch back, and the next send
     const row = f.store.currentAgentSession('main')!;
     const gen = f.store.beginAgentStart(row.id, f.deps.now());
     const text = await first?.({ ...row, startGen: gen });
-    oldMarker = /\[pal-delivery:v1:[0-9a-f]{32}\]/.exec(text!)![0];
+    oldMarker = /\[heya-delivery:v1:[0-9a-f]{32}\]/.exec(text!)![0];
     oldBatch = f.store.inFlightAgentRequests('main')[0]!.batchId!;
     return { state: 'exited' };
   });
@@ -320,7 +320,7 @@ test('router: a restart closes the waiting start\'s terminal before the batch go
     const row = f.store.currentAgentSession('main')!;
     const gen = f.store.beginAgentStart(row.id, f.deps.now());
     const text = await first?.({ ...row, startGen: gen }) ?? '';
-    marker = /\[pal-delivery:v1:[0-9a-f]{32}\]/.exec(text)![0];
+    marker = /\[heya-delivery:v1:[0-9a-f]{32}\]/.exec(text)![0];
     batchId = f.store.inFlightAgentRequests('main')[0]!.batchId!;
     return { state: 'starting' };
   });
@@ -551,7 +551,7 @@ test('router: a task start batch that cannot be closed is uncertain at its own l
     if (started === 'main') return { state: 'ready', session: f.store.currentAgentSession('main')!, agentName: f.session.agentName };
     let row = f.store.currentAgentSession(started);
     if (!row) {
-      row = f.store.createAgentSession({ logical: started, kind: 'claude', agentName: 'pal-task-1', cwd: f.home, tokenHash: taskToken }, f.deps.now());
+      row = f.store.createAgentSession({ logical: started, kind: 'claude', agentName: 'heya-task-1', cwd: f.home, tokenHash: taskToken }, f.deps.now());
       f.store.updateAgentSessionIds(row.id, { sessionId: 'task-session', paneId: 'task-pane', workspaceId: 'task-ws' });
     }
     // The first start carries the words and stays starting, as one on a login shell would.
@@ -582,7 +582,7 @@ test('router: a task start batch that cannot be closed is uncertain at its own l
   assert.equal(f.store.sendAgentTask(task.id, '再来一句', f.deps.now()), true);
   await f.router.pump();
   assert.equal(f.store.agentRequest(`${logical}:2`)!.status, 'sending');
-  assert.ok(f.prompts.some(prompt => prompt.name === 'pal-task-1' && prompt.text.includes('再来一句')));
+  assert.ok(f.prompts.some(prompt => prompt.name === 'heya-task-1' && prompt.text.includes('再来一句')));
 });
 
 // review: a session row's terminal name is the same for every generation. After a new
@@ -593,7 +593,7 @@ test('router: a replaced start generation is not closed by name', async t => {
   const f = fixture(t);
   const row = f.store.currentAgentSession('main')!;
   noteStartPrompt(f.store, 'batch-replaced', row.id, row.startGen, f.deps.now(), false,
-    { workspaceId: 'pal-main', paneId: 'pal-main' });
+    { workspaceId: 'heya-main', paneId: 'heya-main' });
   // The next pass closed that start's terminal and began generation 2, which is up now.
   f.store.beginAgentStart(row.id, f.deps.now());
   assert.equal(await closeStartTerminal(f.store, f.deps.herdr, 'batch-replaced'), false);
@@ -775,7 +775,7 @@ for (const present of [false, true]) {
     await restarted.recover();
     await restarted.recover();
     assert.deepEqual(f.statuses('one', 'two'), present ? ['sent', 'sent'] : ['uncertain', 'uncertain']);
-    assert.ok(f.gets.every(name => name === 'pal-main'));
+    assert.ok(f.gets.every(name => name === 'heya-main'));
     if (present) {
       assert.deepEqual(f.rows(), []);
       await restarted.pump();
@@ -787,7 +787,7 @@ for (const present of [false, true]) {
     } else {
       assert.equal(f.rows().length, 1);
       assert.equal(f.rows()[0].sourceReplyId, `agent-notice:interrupted:${f.request('one').batchId}`);
-      assert.equal(f.rows()[0].content, 'pal 上一轮被中断，结果未知，没有自动重做');
+      assert.equal(f.rows()[0].content, 'heya 上一轮被中断，结果未知，没有自动重做');
       assert.equal(f.rows()[0].toUser, `channel:${CHANNEL}`);
     }
   });
@@ -1007,14 +1007,14 @@ test('router: sending watchdog waits 120 seconds from the newest update, notices
   assert.deepEqual(f.rows(), []);
   // The first Enter look, at about 10 s: a look, not a verdict (still sending a second
   // before 120 s), and the working agent's box is not touched.
-  assert.deepEqual(f.gets, ['pal-main']);
+  assert.deepEqual(f.gets, ['heya-main']);
   assert.deepEqual(f.keys, []);
   // A second later the batch is exactly at its 120 s (119 s since its newest update
   // so far): still sending, so the second look runs, and the clock alone decides.
   f.advance(1000);
   await f.router.pump();
   assert.deepEqual(f.statuses('one', 'two'), ['uncertain', 'uncertain']);
-  assert.deepEqual(f.gets, ['pal-main', 'pal-main'], 'looked again exactly at 120 s');
+  assert.deepEqual(f.gets, ['heya-main', 'heya-main'], 'looked again exactly at 120 s');
   assert.equal(f.rows().length, 1);
   assert.deepEqual([f.rows()[0].sourceReplyId, f.rows()[0].toUser, f.rows()[0].content], [
     `agent-notice:uncertain:${f.request('one').batchId}`, `channel:${CHANNEL}`,
@@ -1025,7 +1025,7 @@ test('router: sending watchdog waits 120 seconds from the newest update, notices
   assert.deepEqual(f.prompts.map(prompt => f.body(prompt.text)), [`${SECRET}\n\nlast channel`, 'next work']);
   assert.equal(f.request('next').status, 'sending');
   assert.equal(f.rows().length, 1);
-  assert.deepEqual(f.gets, ['pal-main', 'pal-main'], 'exactly the two Enter looks, nothing else');
+  assert.deepEqual(f.gets, ['heya-main', 'heya-main'], 'exactly the two Enter looks, nothing else');
   assert.deepEqual(f.keys, [], 'no Enter was pressed at any point');
 });
 
@@ -1038,7 +1038,7 @@ test('router: sent watchdog checks at most every 30 seconds and notices an absen
   f.event('UserPromptSubmit', { prompt: f.prompts[0].text });
   await f.router.pump();
   assert.deepEqual(f.statuses('one', 'two'), ['sent', 'sent']);
-  assert.deepEqual(f.gets, ['pal-main']);
+  assert.deepEqual(f.gets, ['heya-main']);
   assert.deepEqual(f.rows(), []);
   f.setAgent(undefined);
   for (let i = 0; i < 100; i++) { f.advance(299); await f.router.pump(); }
@@ -1050,7 +1050,7 @@ test('router: sent watchdog checks at most every 30 seconds and notices an absen
   assert.deepEqual(f.statuses('one', 'two'), ['uncertain', 'uncertain']);
   assert.deepEqual(f.rows().map(row => [row.sourceReplyId, row.toUser, row.content]), [[
     `agent-notice:interrupted:${f.request('one').batchId}`, `channel:${CHANNEL}`,
-    'pal 上一轮被中断，结果未知，没有自动重做',
+    'heya 上一轮被中断，结果未知，没有自动重做',
   ]]);
   f.router.admit(message('next', 'next work'));
   await f.router.pump();
@@ -1089,15 +1089,15 @@ for (const replaced of [false, true]) {
     f.event('UserPromptSubmit', { prompt: SECRET });
     await f.router.pump();
     f.store.setAgentSessionStatus(f.session.id, 'ended', f.deps.now());
-    if (replaced) f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-new',
+    if (replaced) f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-new',
       cwd: f.home, tokenHash: hashAgentToken('replacement-token') }, f.deps.now());
     f.advance(30_000);
     await f.router.pump();
     assert.equal(f.request('one').status, 'uncertain');
-    assert.deepEqual(f.gets, ['pal-main']);
+    assert.deepEqual(f.gets, ['heya-main']);
     assert.equal(f.rows().length, 1);
     assert.equal(f.rows()[0].sourceReplyId, `agent-notice:interrupted:${f.request('one').batchId}`);
-    assert.equal(f.rows()[0].content, 'pal 上一轮被中断，结果未知，没有自动重做');
+    assert.equal(f.rows()[0].content, 'heya 上一轮被中断，结果未知，没有自动重做');
     assert.equal(f.rows()[0].toUser, OWNER);
   });
 }
@@ -1214,12 +1214,12 @@ test('router: words to a task go through attachments (another Mac\'s paths, #327
   assert.deepEqual(seen, []);
   const task = f.store.createAgentTask({ title: 't', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: `channel:${CHANNEL}`, machine: 'mac-b' },
     () => 'look at [老板发来的图片] /local/inbox/x', 3);
-  const session = f.store.createAgentSession({ logical: taskLogical(task.id), kind: 'claude', agentName: 'pal-task', cwd: f.home, tokenHash: hashAgentToken('task-token') }, 3);
+  const session = f.store.createAgentSession({ logical: taskLogical(task.id), kind: 'claude', agentName: 'heya-task', cwd: f.home, tokenHash: hashAgentToken('task-token') }, 3);
   f.store.setAgentSessionStatus(session.id, 'active', 3);
-  f.setResult({ state: 'ready', session: f.store.currentAgentSession(taskLogical(task.id))!, agentName: 'pal-task' });
+  f.setResult({ state: 'ready', session: f.store.currentAgentSession(taskLogical(task.id))!, agentName: 'heya-task' });
   await f.router.pump();
   assert.deepEqual(seen, [taskLogical(task.id)]);
-  const sent = f.prompts.find(p => p.name === 'pal-task')!;
+  const sent = f.prompts.find(p => p.name === 'heya-task')!;
   assert.match(sent.text, /\[老板发来的图片\] \/remote\/inbox\/x/);
   assert.doesNotMatch(sent.text, /\/local\/inbox/);
 });
@@ -1229,11 +1229,11 @@ test('router: attachments that cannot reach the other Mac send nothing there, an
   f.deps.attachments = async () => { throw new HerdrError('machine copy', 'machine_unavailable', 'attachments copy to machine failed'); };
   const task = f.store.createAgentTask({ title: 't', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: `channel:${CHANNEL}`, machine: 'mac-b' },
     () => 'look at [老板发来的图片] /local/inbox/x', 3);
-  const session = f.store.createAgentSession({ logical: taskLogical(task.id), kind: 'claude', agentName: 'pal-task', cwd: f.home, tokenHash: hashAgentToken('task-token') }, 3);
+  const session = f.store.createAgentSession({ logical: taskLogical(task.id), kind: 'claude', agentName: 'heya-task', cwd: f.home, tokenHash: hashAgentToken('task-token') }, 3);
   f.store.setAgentSessionStatus(session.id, 'active', 3);
-  f.setResult({ state: 'ready', session: f.store.currentAgentSession(taskLogical(task.id))!, agentName: 'pal-task' });
+  f.setResult({ state: 'ready', session: f.store.currentAgentSession(taskLogical(task.id))!, agentName: 'heya-task' });
   await f.router.pump();
-  assert.equal(f.prompts.filter(p => p.name === 'pal-task').length, 0);
+  assert.equal(f.prompts.filter(p => p.name === 'heya-task').length, 0);
   assert.equal(f.store.agentRequest(`${taskLogical(task.id)}:1`)!.status, 'uncertain');
 });
 
@@ -1324,12 +1324,12 @@ test('router: a submission carrying the batch marker settles the wait', async t 
   assert.equal(f.request('one').status, 'sent', 'a confirmed submission is not reported unknown');
 });
 
-// review: the one screen action pal takes. A typed Claude batch still sending whose
+// review: the one screen action heya takes. A typed Claude batch still sending whose
 // words are recognizably in the input box gets a single Enter; the marker-bearing
 // UserPromptSubmit alone still claims it, and nothing is ever typed again.
 const inputBox = (...lines: string[]) =>
   ['────────────────', ...lines, '────────────────', '  ⏵⏵ bypass permissions on (shift+tab to cycle)'].join('\n');
-const markerOf = (text: string) => /\[pal-delivery:v1:[0-9a-f]{32}\]/.exec(text)![0];
+const markerOf = (text: string) => /\[heya-delivery:v1:[0-9a-f]{32}\]/.exec(text)![0];
 
 test('router: a typed batch left in the input box gets one Enter, then its marker claims it', async t => {
   const f = fixture(t);
@@ -1602,7 +1602,7 @@ for (const scenario of ['marker', 'history', 'claimed', 'different marker', 'lon
       f.store.recordPromptEnter('older-batch', marker, 3, session.id, session.startGen, f.deps.now!() - 1000,
         prompt.length, prompt + 'older suffix');
     }
-    const screen = `› ${SECRET}\n  ${DELIVERY_NOTE}\n  ${scenario === 'different marker' ? '[pal-delivery:v1:other]' : marker}`;
+    const screen = `› ${SECRET}\n  ${DELIVERY_NOTE}\n  ${scenario === 'different marker' ? '[heya-delivery:v1:other]' : marker}`;
     const pasteChars = 600 * 3 + [...f.prompts[0]!.text.slice(prompt.length)].length;
     f.setScreen(scenario === 'long paste' ? `› [Pasted Content ${pasteChars} chars]`
       : scenario === 'history' ? `${screen}\n\n› Try fixing a bug`
@@ -1692,7 +1692,7 @@ for (const arrival of ['after rotate', 'during rotate']) {
     f.onStart(async (_first, logical) => {
       let session = f.store.currentAgentSession(logical);
       if (!session) {
-        session = f.store.createAgentSession({ logical, kind: 'codex', agentName: 'pal-new', cwd: f.home,
+        session = f.store.createAgentSession({ logical, kind: 'codex', agentName: 'heya-new', cwd: f.home,
           tokenHash: hashAgentToken(newToken) }, f.deps.now!());
         f.store.beginAgentStart(session.id, f.deps.now!());
         f.store.setAgentSessionStatus(session.id, 'active', f.deps.now!());
@@ -1701,7 +1701,7 @@ for (const arrival of ['after rotate', 'during rotate']) {
       return { state: 'ready', session, agentName: session.agentName };
     });
     f.onPrompt(async (name, text) => {
-      assert.equal(name, 'pal-new');
+      assert.equal(name, 'heya-new');
       f.setScreen(`› ${SECRET}\n  ${DELIVERY_NOTE}\n  ${markerOf(text)}`);
       throw new HerdrError('agent prompt', 'paste_unconfirmed', 'transport closed after paste');
     });
@@ -1766,7 +1766,7 @@ for (const scenario of ['same-length draft', 'different marker', 'visible batch 
     const typed = f.prompts[0]!.text;
     const marker = markerOf(typed);
     const content = scenario === 'same-length draft' ? `[Pasted text #2 +${typed.split('\n').length} lines]`
-      : scenario === 'different marker' ? '[pal-delivery:v1:different]' : marker;
+      : scenario === 'different marker' ? '[heya-delivery:v1:different]' : marker;
     f.setScreen(`────────────\n❯ ${content}\n────────────\n  bypass permissions on (shift+tab to cycle)`);
     f.event('UserPromptSubmit', { prompt: 'unrelated', prompt_id: 'local-1', markerless: true });
     f.router.ingest();

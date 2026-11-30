@@ -1,7 +1,7 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
-/// `pal://approval/<id>` and `pal://question/<id>` from Bark reminders: which links count, and where they lead.
+/// `heya://approval/<id>` and `heya://question/<id>` from Bark reminders: which links count, and where they lead.
 @MainActor
 final class DeepLinkTests: XCTestCase {
     private var models: [ChatModel] = []
@@ -15,23 +15,23 @@ final class DeepLinkTests: XCTestCase {
 
     func testWhichLinksCount() {
         func parse(_ text: String) -> DeepLink? { URL(string: text).flatMap(DeepLink.parse) }
-        XCTAssertEqual(parse("pal://approval/" + a1), .approval(a1))
-        XCTAssertEqual(parse("pal://question/" + q1), .question(q1))
-        XCTAssertEqual(parse("PAL://Approval/" + a1), .approval(a1), "scheme and host in any case")
-        XCTAssertEqual(parse("pal://question/" + q1 + "/"), .question(q1), "one trailing slash")
-        for odd in ["pal://approval/", "pal://approval", "pal://task/13", "https://approval/" + a1, "pal://approval/a/b",
-                    "pal://approval/" + a1 + "?x=1", "pal://approval/" + a1 + "#top", "pal://approval/%2E%2E", "pal://approval/a%20b",
-                    "pal://user@approval/" + a1, "pal://approval:80/" + a1, "pal:approval/" + a1] {
+        XCTAssertEqual(parse("heya://approval/" + a1), .approval(a1))
+        XCTAssertEqual(parse("heya://question/" + q1), .question(q1))
+        XCTAssertEqual(parse("HEYA://Approval/" + a1), .approval(a1), "scheme and host in any case")
+        XCTAssertEqual(parse("heya://question/" + q1 + "/"), .question(q1), "one trailing slash")
+        for odd in ["heya://approval/", "heya://approval", "heya://task/13", "https://approval/" + a1, "heya://approval/a/b",
+                    "heya://approval/" + a1 + "?x=1", "heya://approval/" + a1 + "#top", "heya://approval/%2E%2E", "heya://approval/a%20b",
+                    "heya://user@approval/" + a1, "heya://approval:80/" + a1, "heya:approval/" + a1] {
             XCTAssertNil(parse(odd), odd)
         }
     }
 
     func testBarkPagesUseOnlyKnownRoutes() {
-        XCTAssertEqual(DeepLink.page(URL(string: "pal://highlights")!), .highlights)
-        XCTAssertEqual(DeepLink.page(URL(string: "pal://toolkit")!), .toolkit)
-        XCTAssertEqual(DeepLink.page(URL(string: "pal://circle")!), .circle)
-        XCTAssertEqual(WidgetLink.task(URL(string: "pal://task/217")!), 217)
-        for odd in ["pal://toolkit/settings", "pal://circle?x=1", "https://highlights", "pal://home"] {
+        XCTAssertEqual(DeepLink.page(URL(string: "heya://highlights")!), .highlights)
+        XCTAssertEqual(DeepLink.page(URL(string: "heya://toolkit")!), .toolkit)
+        XCTAssertEqual(DeepLink.page(URL(string: "heya://circle")!), .circle)
+        XCTAssertEqual(WidgetLink.task(URL(string: "heya://task/217")!), 217)
+        for odd in ["heya://toolkit/settings", "heya://circle?x=1", "https://highlights", "heya://home"] {
             XCTAssertNil(DeepLink.page(URL(string: odd)!), odd)
         }
     }
@@ -76,7 +76,7 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(model.jumpRequest?.eventId, 12)
     }
 
-    /// A task entry pal added because of something the owner said: the chat comes up and goes to that message.
+    /// A task entry heya added because of something the owner said: the chat comes up and goes to that message.
     func testShowMessageJumpsToTheOwnersMessage() async {
         let (model, _) = makeModel(history: [eventJSON(1), eventJSON(7, kind: "in", text: "按第二张图改", via: "app")],
                                    pending: pendingJSON([]), sleep: SleepRecorder(.immediate))

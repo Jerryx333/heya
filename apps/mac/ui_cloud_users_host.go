@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type cloudUsersHost struct{ a *App }
@@ -18,11 +18,11 @@ func (h cloudUsersHost) Update(apply func()) {
 	h.a.stateChanged()
 }
 
-func (h cloudUsersHost) Users(ctx context.Context, fresh bool) (palapi.CloudUsers, error) {
+func (h cloudUsersHost) Users(ctx context.Context, fresh bool) (heyaapi.CloudUsers, error) {
 	return h.a.state.CloudUsers(ctx, fresh)
 }
 
-func (h cloudUsersHost) LastUsers(ctx context.Context) (palapi.CloudUsers, error) {
+func (h cloudUsersHost) LastUsers(ctx context.Context) (heyaapi.CloudUsers, error) {
 	return h.a.state.CloudUsersLast(ctx)
 }
 
@@ -32,7 +32,7 @@ func (h cloudUsersHost) SignedIn() (string, []string) {
 		return "", nil
 	}
 	session := h.a.cloud.session
-	return session.Account, []string{session.Device, session.PalDevice}
+	return session.Account, []string{session.Device, session.HeyaDevice}
 }
 
 func (h cloudUsersHost) Spinner(c *ui.Context) { h.a.spinner(c) }

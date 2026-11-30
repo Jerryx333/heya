@@ -9,47 +9,47 @@ import (
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 func agentsShotFixture() *testAPI {
 	api := agentsFixture()
 	yes, no := true, false
-	model := func(id, label, effort string, on bool) palapi.AgentModel {
-		return palapi.AgentModel{ID: id, Label: label, DefaultEffort: effort, On: on, Efforts: []string{"low", "medium", "high", "xhigh", "max"}}
+	model := func(id, label, effort string, on bool) heyaapi.AgentModel {
+		return heyaapi.AgentModel{ID: id, Label: label, DefaultEffort: effort, On: on, Efforts: []string{"low", "medium", "high", "xhigh", "max"}}
 	}
 	opus := model("claude-opus-5-5", "Opus 5.5", "low", true)
 	sonnet := model("claude-sonnet-5-5", "Sonnet 5.5", "low", true)
 	alias := model("opus", "opus", "low", true)
 	alias.AliasOf = opus.ID
-	sub := palapi.AgentAccount{ID: "sub", Credential: "claude-sub", Label: "Claude 订阅", Cost: "subscription", On: true, Private: true, Default: "opus@low",
-		Models: []palapi.AgentModel{opus, alias, model("claude-fable-5-2", "Fable 5.2", "medium", true), sonnet, model("claude-haiku-5-5", "Haiku 5.5", "low", false)}}
+	sub := heyaapi.AgentAccount{ID: "sub", Credential: "claude-sub", Label: "Claude 订阅", Cost: "subscription", On: true, Private: true, Default: "opus@low",
+		Models: []heyaapi.AgentModel{opus, alias, model("claude-fable-5-2", "Fable 5.2", "medium", true), sonnet, model("claude-haiku-5-5", "Haiku 5.5", "low", false)}}
 	paidOpus := opus
 	paidOpus.DefaultEffort = "medium"
-	paid := palapi.AgentAccount{ID: "api", Credential: "claude-api", Label: "Claude 官方 API", Cost: "metered", APIHost: "api.anthropic.com", On: true, Default: opus.ID + "@medium", Models: []palapi.AgentModel{paidOpus, sonnet}}
-	account := func(id, label, modelID, modelLabel string) palapi.AgentAccount {
-		return palapi.AgentAccount{ID: id, Label: label, On: true, Cost: "subscription", Default: modelID, Models: []palapi.AgentModel{model(modelID, modelLabel, "high", true)}}
+	paid := heyaapi.AgentAccount{ID: "api", Credential: "claude-api", Label: "Claude 官方 API", Cost: "metered", APIHost: "api.anthropic.com", On: true, Default: opus.ID + "@medium", Models: []heyaapi.AgentModel{paidOpus, sonnet}}
+	account := func(id, label, modelID, modelLabel string) heyaapi.AgentAccount {
+		return heyaapi.AgentAccount{ID: id, Label: label, On: true, Cost: "subscription", Default: modelID, Models: []heyaapi.AgentModel{model(modelID, modelLabel, "high", true)}}
 	}
 	d := api.agentsData()
-	d.page.Agents = []palapi.AgentRow{
-		{ID: "claude-code", Label: "Claude Code", On: true, Installed: &yes, Accounts: []palapi.AgentAccount{sub, paid}},
-		{ID: "pi", Label: "pi", On: true, Installed: &yes, SignedIn: &yes, Accounts: []palapi.AgentAccount{account("deepseek", "DeepSeek 官方接口", "deepseek-v4-1", "DeepSeek V4.1"), account("xhz", "小浣熊", "sn-sensenova-6-8-flash", "SenseNova 6.8 Flash")}},
-		{ID: "codex", Label: "Codex", On: true, Installed: &yes, SignedIn: &yes, Accounts: []palapi.AgentAccount{account("chatgpt", "ChatGPT 订阅", "gpt-6.1", "GPT 6.1")}},
-		{ID: "opencode", Label: "OpenCode", On: false, Installed: &yes, Accounts: []palapi.AgentAccount{account("api", "OpenAI API", "gpt-6.1", "GPT 6.1")}},
-		{ID: "qwen-code", Label: "Qwen Code", On: true, Installed: &no, Accounts: []palapi.AgentAccount{account("free", "Qwen 免费账号", "qwen", "Qwen")}},
-		{ID: "gemini", Label: "Gemini CLI", On: true, Installed: &yes, SignedIn: &yes, Accounts: []palapi.AgentAccount{account("sub", "Google 订阅", "gemini", "Gemini")}},
+	d.page.Agents = []heyaapi.AgentRow{
+		{ID: "claude-code", Label: "Claude Code", On: true, Installed: &yes, Accounts: []heyaapi.AgentAccount{sub, paid}},
+		{ID: "pi", Label: "pi", On: true, Installed: &yes, SignedIn: &yes, Accounts: []heyaapi.AgentAccount{account("deepseek", "DeepSeek 官方接口", "deepseek-v4-1", "DeepSeek V4.1"), account("xhz", "小浣熊", "sn-sensenova-6-8-flash", "SenseNova 6.8 Flash")}},
+		{ID: "codex", Label: "Codex", On: true, Installed: &yes, SignedIn: &yes, Accounts: []heyaapi.AgentAccount{account("chatgpt", "ChatGPT 订阅", "gpt-6.1", "GPT 6.1")}},
+		{ID: "opencode", Label: "OpenCode", On: false, Installed: &yes, Accounts: []heyaapi.AgentAccount{account("api", "OpenAI API", "gpt-6.1", "GPT 6.1")}},
+		{ID: "qwen-code", Label: "Qwen Code", On: true, Installed: &no, Accounts: []heyaapi.AgentAccount{account("free", "Qwen 免费账号", "qwen", "Qwen")}},
+		{ID: "gemini", Label: "Gemini CLI", On: true, Installed: &yes, SignedIn: &yes, Accounts: []heyaapi.AgentAccount{account("sub", "Google 订阅", "gemini", "Gemini")}},
 	}
 	d.page.Agents[1].Accounts[0].Cost = "metered"
 	d.page.Agents[1].Accounts[1].Cost = "credits"
-	main := palapi.AgentPick{Agent: "claude-code", Account: "sub", Model: "opus", Effort: "low"}
-	write := palapi.AgentPick{Agent: "claude-code", Account: "sub", Model: sonnet.ID, Effort: "low"}
+	main := heyaapi.AgentPick{Agent: "claude-code", Account: "sub", Model: "opus", Effort: "low"}
+	write := heyaapi.AgentPick{Agent: "claude-code", Account: "sub", Model: sonnet.ID, Effort: "low"}
 	d.page.Team.Main = main
-	d.page.Team.Hand = map[string]palapi.AgentLane{
-		"change":   {Primary: palapi.AgentAssignment{Kind: "pick", Pick: &write}},
-		"check":    {Primary: palapi.AgentAssignment{Kind: "self"}},
-		"research": {Primary: palapi.AgentAssignment{Kind: "self"}},
+	d.page.Team.Hand = map[string]heyaapi.AgentLane{
+		"change":   {Primary: heyaapi.AgentAssignment{Kind: "pick", Pick: &write}},
+		"check":    {Primary: heyaapi.AgentAssignment{Kind: "self"}},
+		"research": {Primary: heyaapi.AgentAssignment{Kind: "self"}},
 	}
-	api.accounts().list = palapi.AccountsResponse{Accounts: []palapi.Account{
+	api.accounts().list = heyaapi.AccountsResponse{Accounts: []heyaapi.Account{
 		{Name: "claude-sub", Kind: "claude", Label: sub.Label},
 		{Name: "claude-api", Kind: "api", Agent: "claude", Label: paid.Label, BaseURL: "https://api.anthropic.com", SignedIn: &yes},
 	}}
@@ -57,13 +57,13 @@ func agentsShotFixture() *testAPI {
 	fiveReset := time.Date(2026, 11, 17, 12, 0, 0, 0, time.FixedZone("WIB", 7*3600)).UnixMilli()
 	cost := "subscription"
 	m := opus.ID
-	api.teamData().ais = &palapi.AIs{Sources: []palapi.AISource{
-		{ID: "claude-code/sub", Kind: "account", Label: sub.Label, QuotaAt: time.Date(2026, 11, 17, 9, 0, 0, 0, time.Local).UnixMilli(), Quota: []palapi.QuotaWindow{{Window: "week", Used: 28, ResetsAt: &reset}, {Window: "5h", Used: 12, ResetsAt: &fiveReset}}, Models: []palapi.AIModel{{Seat: "claude-opus", Label: opus.Label, Cost: &cost}}},
-		{ID: "gemini/sub", Kind: "account", Quota: []palapi.QuotaWindow{{Window: "week", Used: 100}}},
+	api.teamData().ais = &heyaapi.AIs{Sources: []heyaapi.AISource{
+		{ID: "claude-code/sub", Kind: "account", Label: sub.Label, QuotaAt: time.Date(2026, 11, 17, 9, 0, 0, 0, time.Local).UnixMilli(), Quota: []heyaapi.QuotaWindow{{Window: "week", Used: 28, ResetsAt: &reset}, {Window: "5h", Used: 12, ResetsAt: &fiveReset}}, Models: []heyaapi.AIModel{{Seat: "claude-opus", Label: opus.Label, Cost: &cost}}},
+		{ID: "gemini/sub", Kind: "account", Quota: []heyaapi.QuotaWindow{{Window: "week", Used: 100}}},
 	}}
-	api.seats.Seats = append(api.seats.Seats, palapi.Seat{Name: "claude-opus", Model: &m, CanMain: true, CanLead: true})
-	api.seatStatus.Seats = append(api.seatStatus.Seats, palapi.SeatStatus{Name: "claude-opus", Working: 2})
-	api.switchesValue = palapi.SettingsSwitches{Machine: "Studio Mac", PrivacyMask: true}
+	api.seats.Seats = append(api.seats.Seats, heyaapi.Seat{Name: "claude-opus", Model: &m, CanMain: true, CanLead: true})
+	api.seatStatus.Seats = append(api.seatStatus.Seats, heyaapi.SeatStatus{Name: "claude-opus", Working: 2})
+	api.switchesValue = heyaapi.SettingsSwitches{Machine: "Studio Mac", PrivacyMask: true}
 	return api
 }
 
@@ -184,14 +184,14 @@ func TestAgyAgentsShot(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	api := agentsFixture()
 	yes := true
-	api.agentsData().page.Agents = append(api.agentsData().page.Agents, palapi.AgentRow{
+	api.agentsData().page.Agents = append(api.agentsData().page.Agents, heyaapi.AgentRow{
 		ID: "agy", Label: "Antigravity", On: true, Installed: &yes, SignedIn: &yes,
-		Accounts: []palapi.AgentAccount{{
+		Accounts: []heyaapi.AgentAccount{{
 			ID: "google", Label: "Google", Cost: "subscription", On: true,
-			Models: []palapi.AgentModel{{ID: "claude-opus-4-6-thinking", Label: "Claude Opus 4.6", On: true}},
+			Models: []heyaapi.AgentModel{{ID: "claude-opus-4-6-thinking", Label: "Claude Opus 4.6", On: true}},
 		}},
 	})
-	var usage palapi.AppUsage
+	var usage heyaapi.AppUsage
 	if err := json.Unmarshal([]byte(`{"accounts":[{"account":"google","kind":"agy","label":"Antigravity","at":1795660000000,"windows":[
 		{"window":"week","model":"gemini-weekly","used":20,"remaining":0.8,"resetsAt":null},
 		{"window":"week","model":"3p-weekly","used":35,"remaining":0.65,"resetsAt":1796000400000},

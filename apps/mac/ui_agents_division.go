@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"pal/apps/mac/internal/pages/usage"
+	"heya/apps/mac/internal/pages/usage"
 	"path/filepath"
 	"strings"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -30,7 +30,7 @@ func (a *App) divisionPreferencePath() string {
 	return filepath.Join(filepath.Dir(a.themeFile), "division.json")
 }
 
-func (a *App) divisionReminder(c *ui.Context, page palapi.AgentsPage) {
+func (a *App) divisionReminder(c *ui.Context, page heyaapi.AgentsPage) {
 	for _, issue := range page.DivisionSyncIssues {
 		text := locales.AisDivisionUnavailable(issue.Computer, strings.Join(issue.Labels, locales.CommonListSeparator()))
 		ui.Text(c, text).FontSize(kit.FontBody).TextColor(kit.Colors(c.Theme().Dark).Ink2).Pretty()
@@ -116,7 +116,7 @@ func (a *App) dismissDivisionReminder() bool {
 
 // Only explicit catalog makers can supplement the server's same-maker list.
 // Unknown names and model IDs are never parsed to invent a company.
-func divisionMaker(page palapi.AgentsPage, pick palapi.AgentPick) string {
+func divisionMaker(page heyaapi.AgentsPage, pick heyaapi.AgentPick) string {
 	account := agentAccountOf(page, pick.Agent+"/"+pick.Account)
 	if account == nil {
 		return ""
@@ -129,7 +129,7 @@ func divisionMaker(page palapi.AgentsPage, pick palapi.AgentPick) string {
 	return ""
 }
 
-func divisionSameMaker(page palapi.AgentsPage, snapshot appstate.Snapshot, pick palapi.AgentPick) bool {
+func divisionSameMaker(page heyaapi.AgentsPage, snapshot appstate.Snapshot, pick heyaapi.AgentPick) bool {
 	policy := snapshot.Team.Policy
 	if policy == nil || !policy.Guards["cross-vendor-review"] {
 		return false
@@ -150,7 +150,7 @@ func divisionSameMaker(page palapi.AgentsPage, snapshot appstate.Snapshot, pick 
 
 // /app/usage identifies Claude by credential, Codex by catalog account ID.
 // Neither the account label nor the model name is an identity link.
-func (a *App) divisionUsage(page palapi.AgentsPage, pick palapi.AgentPick) string {
+func (a *App) divisionUsage(page heyaapi.AgentsPage, pick heyaapi.AgentPick) string {
 	account := agentAccountOf(page, pick.Agent+"/"+pick.Account)
 	if account == nil || account.Cost != "subscription" || account.APIHost != "" {
 		return ""
@@ -178,13 +178,13 @@ func (a *App) divisionUsage(page palapi.AgentsPage, pick palapi.AgentPick) strin
 	return ""
 }
 
-func (a *App) divisionMainChosen(page palapi.AgentsPage) bool {
+func (a *App) divisionMainChosen(page heyaapi.AgentsPage) bool {
 	agent := agentByID(&page, page.Team.Main.Agent)
 	account := agentAccountOf(page, page.Team.Main.Agent+"/"+page.Team.Main.Account)
 	return agent != nil && account != nil && a.agentAccountConnected(*agent, *account)
 }
 
-func (a *App) divisionHasConnections(page palapi.AgentsPage) bool {
+func (a *App) divisionHasConnections(page heyaapi.AgentsPage) bool {
 	for _, agent := range page.Agents {
 		for _, account := range agent.Accounts {
 			if len(account.Models) > 0 && a.agentAccountConnected(agent, account) {

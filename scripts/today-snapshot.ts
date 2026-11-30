@@ -1,5 +1,5 @@
 // 用途：只读计算本机今天总览，打印聚合数字及冷/热读开销，不打印内容或路径。
-// 运行：PAL_HOME=<实例目录> node scripts/today-snapshot.ts --aiw-state <状态目录> [--at <ISO时间>]
+// 运行：HEYA_HOME=<实例目录> node scripts/today-snapshot.ts --aiw-state <状态目录> [--at <ISO时间>]
 // 依赖：项目依赖和支持 node:sqlite、TypeScript 的 Node；不启动 daemon、不写库。
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ for (let i = 0; i < args.length; i += 2) {
   if (args[i] === '--aiw-state') state = resolve(value); else now = Date.parse(value);
 }
 if (!Number.isFinite(now)) throw new Error('无效时间');
-const home = process.env.PAL_HOME ?? join(homedir(), '.pal'), path = join(home, 'pal.db');
+const home = process.env.HEYA_HOME ?? join(homedir(), '.heya'), path = join(home, 'heya.db');
 const db = existsSync(path) ? new DatabaseSync(path, { readOnly: true }) : undefined;
 const configPath = join(home, 'config.json');
 const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) as { aiwConfig?: string; seats?: Record<string, { label: string }> } : {};

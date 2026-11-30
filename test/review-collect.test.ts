@@ -11,11 +11,11 @@ import { readArchive } from '../src/review/archive.ts';
 const now = Date.parse('2026-10-23T05:30:00Z');
 const ok = (): ExecResult => ({ code: 0, signal: null, stdout: '', stderr: '' });
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-collect-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'heya-collect-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const calls: { file: string; args: string[]; options: { timeoutMs: number; stdoutFile?: string } }[] = [];
   const deps: CollectDeps = { homeDir: join(home, 'fake-home'), now: () => now, sleep: async () => {}, exec: async (file, args, options) => { calls.push({ file, args, options }); return ok(); } };
   const config = { timezone: 'Asia/Jakarta', review: { at: '04:30', staleDays: 7, backfillDays: 30, sources: [{ name: 'local', kind: 'local' as const }] } };
-  const open = () => new Store(join(home, 'pal.db'));
+  const open = () => new Store(join(home, 'heya.db'));
   return { home, calls, deps, config, open };
 }
 function put(base: string, day = '2026-10-22') {
@@ -160,7 +160,7 @@ test('held lock rejects and leaves staging untouched', async t => {
 });
 test('SSH complete command, empty tar, mirror ordering and lag retry', async t => {
   const f = fixture(t), empty = join(f.home, 'empty'); mkdirSync(empty);
-  const config = { ...f.config, review: { ...f.config.review, sources: [{ name: 'remote', kind: 'ssh' as const, host: 'fake-host' }], mirror: { host: 'mirror-host', path: '.pal-mirror' } } };
+  const config = { ...f.config, review: { ...f.config.review, sources: [{ name: 'remote', kind: 'ssh' as const, host: 'fake-host' }], mirror: { host: 'mirror-host', path: '.heya-mirror' } } };
   const record = f.deps.exec;
   f.deps.exec = async (file, args, options) => {
     await record(file, args, options);
@@ -176,9 +176,9 @@ test('SSH complete command, empty tar, mirror ordering and lag retry', async t =
   assert.deepEqual(f.calls[1].args, ['-xf', join(f.home, 'review', 'staging', 'remote.tar'), '-C', join(f.home, 'review', 'staging', 'remote')]);
   const db = f.open(); t.after(() => db.close()); db.metadata('reviewChangedAt', now); db.metadata('reviewMirroredAt', now - 1);
   assert.equal((await collect(f.home, config, f.deps)).mirror, 'ok');
-  assert.deepEqual(f.calls[2].args, ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', 'mirror-host', 'mkdir', '-p', '-m', '700', '.pal-mirror']);
+  assert.deepEqual(f.calls[2].args, ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', 'mirror-host', 'mkdir', '-p', '-m', '700', '.heya-mirror']);
   assert.equal(f.calls[3].file, '/usr/bin/rsync');
-  assert.deepEqual(f.calls[3].args, ['-a', '-e', '/usr/bin/ssh -o BatchMode=yes -o ConnectTimeout=15', join(f.home, 'review', 'digests'), join(f.home, 'review', 'archive'), 'mirror-host:.pal-mirror/']);
+  assert.deepEqual(f.calls[3].args, ['-a', '-e', '/usr/bin/ssh -o BatchMode=yes -o ConnectTimeout=15', join(f.home, 'review', 'digests'), join(f.home, 'review', 'archive'), 'mirror-host:.heya-mirror/']);
   assert.equal(db.readMetadata('reviewMirroredAt'), now); assert.equal(db.readMetadata('reviewMirrorFailure'), null);
   assert.equal((await collect(f.home, config, f.deps)).mirror, 'skipped');
 });

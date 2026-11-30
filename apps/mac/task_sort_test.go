@@ -9,8 +9,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestTaskSort: Running, Done and Closed list by what moved last until Date
@@ -18,7 +18,7 @@ import (
 // still first; New reports stays by what moved last; the choice is kept for
 // the next start.
 func TestTaskSort(t *testing.T) {
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 40, Title: "新开的在跑", Status: "running", CreatedAt: at(-5), TurnAt: at(-5)},
 		{ID: 12, Title: "早开的在跑", Status: "running", CreatedAt: at(-900), ReportedAt: at(-1), TurnAt: at(-1)},
 		{ID: 30, Title: "新开的做完", Status: "idle", DisplayState: "done", CreatedAt: at(-60), ReportedAt: at(-50)},
@@ -117,14 +117,14 @@ func TestTaskSort(t *testing.T) {
 // Closed order is independent of reports; old tasks and created order keep their fallback.
 func TestClosedTaskOrder(t *testing.T) {
 	closeAt := int64(600)
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 1, Status: "closed", CreatedAt: 100, ReportedAt: 500, ClosedAt: &closeAt},
 		{ID: 2, Status: "stopped", CreatedAt: 200, ReportedAt: 300, ClosedAt: &closeAt},
 		{ID: 3, Status: "closed", CreatedAt: 400, ReportedAt: 700},
 		{ID: 4, Status: "closed", CreatedAt: 550, ReportedAt: 400},
 		{ID: 5, Status: "idle", CreatedAt: 800, ReportedAt: 900, ClosedAt: &closeAt},
 	}
-	ids := func(tasks []palapi.Task) []int64 {
+	ids := func(tasks []heyaapi.Task) []int64 {
 		out := []int64{}
 		for _, task := range tasks {
 			out = append(out, task.ID)

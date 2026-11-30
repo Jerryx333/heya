@@ -1,6 +1,6 @@
 import Foundation
 
-/// This phone signed in to the Heya account. The key signs the cloud API, the v2 relay hello and pal's App API alike.
+/// This phone signed in to the Heya account. The key signs the cloud API, the v2 relay hello and heya's App API alike.
 struct CloudSession: Codable, Equatable {
     /// The account it signed in to; after a merge, the account it is now.
     var account: String
@@ -16,7 +16,7 @@ struct CloudSession: Codable, Equatable {
     let key: StoredDeviceKey
 }
 
-/// A Mac whose host key this phone checked (the six digits, and pal said active): from then on the relay handshake
+/// A Mac whose host key this phone checked (the six digits, and heya said active): from then on the relay handshake
 /// accepts that key alone.
 struct HostPin: Codable, Equatable {
     let hostKey: Data

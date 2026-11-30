@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 )
 
 // TestComposerBarOneLineInThreeColumns: with the board open in a 1100 window
@@ -61,10 +61,10 @@ func TestComposerRepliesBackWhenChipsShrink(t *testing.T) {
 		t.Fatal("the long folder should send the quick replies away at this width (the test's own setting)")
 	}
 	h.api.mu.Lock()
-	h.api.task.Task.Dir = "pal"
+	h.api.task.Task.Dir = "heya"
 	h.api.mu.Unlock()
 	h.a.state.OpenTask(context.Background(), 893)
-	h.waitUntil(t, "短目录", func(s appstate.Snapshot) bool { return s.Task != nil && s.Task.Task.Dir == "pal" })
+	h.waitUntil(t, "短目录", func(s appstate.Snapshot) bool { return s.Task != nil && s.Task.Task.Dir == "heya" })
 	for i := 0; i < 5; i++ {
 		tt.Frame()
 	}

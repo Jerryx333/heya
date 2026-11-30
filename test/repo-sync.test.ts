@@ -13,11 +13,11 @@ const newFiles = (n: number) => `同步检查：repo 这台有 ${n} 个新文件
 
 function fixture(t: TestContext) {
   // Real path: git reports /private/var/…, and check only asks peers about repositories under $HOME.
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-repo-sync-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-repo-sync-')));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const remote = join(home, 'remote.git'), repo = join(home, 'repo'), writer = join(home, 'writer');
   const env = {
-    PATH: '/usr/bin:/bin:/usr/sbin:/sbin', HOME: home, PAL_HOME: join(home, '.pal'),
+    PATH: '/usr/bin:/bin:/usr/sbin:/sbin', HOME: home, HEYA_HOME: join(home, '.heya'),
     GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_ALLOW_PROTOCOL: 'file',
     GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.invalid',
     GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.invalid',
@@ -252,10 +252,10 @@ ${call}
   assert.equal(readFileSync(seen, 'utf8'), '30\n');
 });
 
-test('pal 导出文件不算未跟踪新文件，其他文件仍报告', t => {
+test('heya 导出文件不算未跟踪新文件，其他文件仍报告', t => {
   const f = fixture(t);
   mkdirSync(join(f.repo, 'nested'));
-  for (const file of ['.pal-order-1-run-1.md', 'nested/.pal-order-2-run-2.md']) writeFileSync(join(f.repo, file), '输出');
+  for (const file of ['.heya-order-1-run-1.md', 'nested/.heya-order-2-run-2.md']) writeFileSync(join(f.repo, file), '输出');
   assert.equal(f.sync('check', f.repo), clean);
   assert.equal(f.sync('peer-state', 'repo'), '0 0 0\n');
   writeFileSync(join(f.repo, 'real-change'), '修改');

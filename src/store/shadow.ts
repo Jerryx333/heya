@@ -1,7 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 
 // 派单新流程第一步：影子判断的记录，每次工具调用一行。只有这张表，首次用到时建；
-// 旧代码不认识它也不受影响，回退时 `pal shadow drop` 删掉即可。不存命令和内容，只存类别和一行脱敏过的摘要。
+// 旧代码不认识它也不受影响，回退时 `heya shadow drop` 删掉即可。不存命令和内容，只存类别和一行脱敏过的摘要。
 export type ShadowCall = {
   id: number; at: number; logical: string; taskId: number | null; sessionRow: number | null; toolUseId: string;
   who: string; via: string; tool: string; act: string; acts: string; verdict: string; said: string;

@@ -1,14 +1,14 @@
-// Heya for friends stops working without its account: pal in
+// Heya for friends stops working without its account: heya in
 // the engine inside Heya.app refuses the App's requests, starts no agent work and fires no
 // schedules while
 //   removed: this Mac was removed from its account (the owner switched the account off, or
 //            it was kicked; cloud.json says revoked), or it had joined and cloud.json is gone
 //            (signed out);
 //   offline: it has not heard from any cloud node for three days;
-//   unjoined: it never joined an account. Heya pairs with it and has it join (the pal CLI
+//   unjoined: it never joined an account. Heya pairs with it and has it join (the heya CLI
 //            and pairing work while locked), and that lifts it; without an account (an
 //            invite code makes one) the engine does nothing.
-// pal run from a checkout (the owner's Macs) is never locked.
+// heya run from a checkout (the owner's Macs) is never locked.
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENGINE_FILE } from '../daemon/engine.ts';
@@ -37,7 +37,7 @@ export function noteCloudContact(home: string, now: number): void {
   try { writeFileSync(cloudSeenPath(home), `${JSON.stringify({ at: now })}\n`, { mode: 0o600 }); noted = now; } catch {}
 }
 
-// Why this pal is locked now, or undefined. engine says whether it runs inside Heya.app.
+// Why this heya is locked now, or undefined. engine says whether it runs inside Heya.app.
 export function cloudLock(home: string, now: number, engine = existsSync(ENGINE_FILE)): CloudLock | undefined {
   if (!engine) return undefined;
   const path = join(home, 'cloud.json'), seen = seenAt(home);

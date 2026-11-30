@@ -1,15 +1,15 @@
 import { callName } from './personal.ts';
 import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-// Skills on Heya for friends (decided). The owner's pal whitelists skills of
+// Skills on Heya for friends (decided). The owner's heya whitelists skills of
 // ~/.claude/skills by name (agent.skills); a friend has neither that directory's worth of
 // skills nor a way to edit the config. So the daemon that runs from Heya's engine gives its
 // sessions two more sources, and tells the agent where they are:
 // - Heya's own, shipped in the engine beside src/ (skills/heya-use: how to use Heya, and
 //   how to make a skill or a tool here; skills/english-course: building an English course);
-// - whatever is under <PAL_HOME>/skills: the agent writes a folder with a SKILL.md there
+// - whatever is under <HEYA_HOME>/skills: the agent writes a folder with a SKILL.md there
 //   when the friend asks, and the next session has it. No whitelist, no restart.
-// The owner's pal took neither until 2026-11-12; since then it takes
+// The owner's heya took neither until 2026-11-12; since then it takes
 // the second too, and its whitelisted skills are handed over there (adoptedNames).
 
 // Heya's own, by name: only these are taken from the engine's skills directory.
@@ -47,7 +47,7 @@ export function adoptedNames(own: string): Set<string> {
 
 // Name → real directory of the skills a session gets from the skills page: the ones under
 // own (in name order, the first MOST of those not switched off; Heya's names are not
-// theirs to take, nor count), then Heya's built-in ones (builtin null on the owner's pal:
+// theirs to take, nor count), then Heya's built-in ones (builtin null on the owner's heya:
 // none).
 export function heyaSkills(own: string, builtin: string | null): Map<string, string> {
   const found = new Map<string, string>();
@@ -66,8 +66,8 @@ export function heyaSkills(own: string, builtin: string | null): Map<string, str
   return found;
 }
 
-// Where the sessions' skills are linked (<PAL_HOME>/agent/plugin/skills) once the daemon
-// runs from Heya's engine; null on the owner's pal, whose agent hears nothing of this.
+// Where the sessions' skills are linked (<HEYA_HOME>/agent/plugin/skills) once the daemon
+// runs from Heya's engine; null on the owner's heya, whose agent hears nothing of this.
 let linked: string | null = null;
 export function setHeyaSkills(pluginSkills: string | null): void { linked = pluginSkills; }
 export const heyaSkillsOn = (): boolean => linked !== null;

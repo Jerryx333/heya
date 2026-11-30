@@ -1,7 +1,7 @@
 import { callName } from '../agent/personal.ts';
-// `pal skills …`: Heya's skills page as commands (: whatever the page does, a
+// `heya skills …`: Heya's skills page as commands (: whatever the page does, a
 // task's AI can do with one command). Parsing and plain words only: everything is
-// src/skills/home.ts's, the functions the App's routes call, straight on <PAL_HOME>/skills,
+// src/skills/home.ts's, the functions the App's routes call, straight on <HEYA_HOME>/skills,
 // so the daemon need not be running; the App sees it through settings_rev. A skill that
 // needs the person's go-ahead (program files, replacing one of their own) is not installed
 // by `add`: it prints what was found and the `apply … --confirm` to run, which the guard
@@ -13,7 +13,7 @@ import { SkillError, type SkillErrorCode, type Uses } from './bundle.ts';
 import { httpFetch, type Fetch } from './catalog.ts';
 import { CONFIRMS, apply, borrow, plan, planUpdates, readPlan, refresh, remove, setEnabled, unborrow, view, type Confirm, type ElsewhereRoot, type Home, type Installed, type Plan } from './home.ts';
 export type CliIo = { out(line: string): void; err(line: string): void };
-export const SKILLS_USAGE = 'pal skills [--json] | add <商店里的名字|文件夹|GitHub 链接> | apply <预览编号> [--confirm scripts,unsigned,replace-own,replace-changed] | update [<名字>|--all] | on|off <名字> | borrow|unborrow <名字> | remove <名字> | refresh';
+export const SKILLS_USAGE = 'heya skills [--json] | add <商店里的名字|文件夹|GitHub 链接> | apply <预览编号> [--confirm scripts,unsigned,replace-own,replace-changed] | update [<名字>|--all] | on|off <名字> | borrow|unborrow <名字> | remove <名字> | refresh';
 const SAY: Record<SkillErrorCode, string> = {
   invalid: '这不是一个能装的技能', 'unsafe-path': '里面有不安全的文件（链接、特殊文件或越界的路径），没有安装', 'too-large': '太大了，没有安装',
   signature: '商店目录的签名不对，没有安装', integrity: '安装包和商店登记的不一致，没有安装', rollback: '商店目录比这台 Mac 见过的旧，先不用',
@@ -49,7 +49,7 @@ function settle(h: Home, made: Plan, io: CliIo): boolean {
   if (made.confirm.length === 0) { apply(h, made.id, []); io.out(`已安装 ${made.name}，下一个新任务起可用。`); return true; }
   io.out(`还没有安装：${made.confirm.map(item => CONFIRM_WORDS[item]).join('、')}，要${callName()}点头。`);
   io.out('安装时不会运行里面的代码；用的时候，AI 可能照技能说的跑命令。上面写的不是权限限制。');
-  io.out(`把上面的内容告诉${callName()}，他同意后跑（会弹卡让他确认）：pal skills apply ${made.id} --confirm ${made.confirm.join(',')}`);
+  io.out(`把上面的内容告诉${callName()}，他同意后跑（会弹卡让他确认）：heya skills apply ${made.id} --confirm ${made.confirm.join(',')}`);
   return false;
 }
 
@@ -70,9 +70,9 @@ export async function skillsCli(home: string, args: string[], io: CliIo, options
       io.out(`从商店装的（${store.length}）`); store.forEach(skill => io.out(row(skill)));
       if (seen.elsewhere.length) {
         io.out(`没给 Heya 用的（${seen.elsewhere.length}）`);
-        seen.elsewhere.forEach(item => io.out(`  ${item.name}（${elsewhereWord(item.program)}）：${item.description.slice(0, 80)}　给 Heya 用：pal skills borrow ${item.name}`));
+        seen.elsewhere.forEach(item => io.out(`  ${item.name}（${elsewhereWord(item.program)}）：${item.description.slice(0, 80)}　给 Heya 用：heya skills borrow ${item.name}`));
       }
-      io.out(`可安装（${seen.available.length}）${seen.catalog.error ? `　暂时连不上技能商店（${seen.catalog.error}）` : seen.catalog.fetchedAt ? '' : '　还没取过商店目录：pal skills refresh'}`);
+      io.out(`可安装（${seen.available.length}）${seen.catalog.error ? `　暂时连不上技能商店（${seen.catalog.error}）` : seen.catalog.fetchedAt ? '' : '　还没取过商店目录：heya skills refresh'}`);
       seen.available.forEach(entry => io.out(`  ${entry.name} v${entry.version}：${entry.description.slice(0, 80)}${entry.uses.scripts.length ? '（带程序文件）' : ''}`));
       return 0;
     }

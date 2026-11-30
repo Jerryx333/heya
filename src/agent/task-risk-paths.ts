@@ -6,8 +6,8 @@ import { dirname, relative, resolve } from 'node:path';
 const riskyWord = /^(?:auth|authn|authz|authentication|authorization|login|logins|oauth\d*|secrets?|keychain|credentials?|dispatch|guards?|permissions?|permits?|privacy|sync|backups?|migrat(?:e|es|ed|ing|ion|ions)?|hand(?:off|soff)s?|takeovers?|pairs?|pairing|accounts?|relay|crypto|trash|delet(?:e|es|ed|ing|ion|ions))$/;
 
 // These trees implement cross-computer custody, privacy, and dispatch selection.
-const palRiskTrees = ['src/computers/', 'src/security/', 'src/team/', 'src/seats/', 'src/relay/', 'src/cloud/'];
-const palRiskFiles = new Set([
+const heyaRiskTrees = ['src/computers/', 'src/security/', 'src/team/', 'src/seats/', 'src/relay/', 'src/cloud/'];
+const heyaRiskFiles = new Set([
   // Command and hook entry points, ownership gates, and task handoff.
   'src/cli.ts', 'src/agent/approval-card.ts', 'src/agent/dir-lock.ts', 'src/agent/handsoff.ts',
   'src/agent/handsoff-flag.ts', 'src/agent/hook-cli.ts', 'src/agent/hook-server.ts', 'src/agent/hook-socket.ts',
@@ -30,11 +30,11 @@ const palRiskFiles = new Set([
   'src/agent/habits-permits.ts', 'src/store/outbox.ts',
 ]);
 
-export const isPalRiskRepo = (root: string): boolean => existsSync(resolve(root, 'src/agent/task-risk-paths.ts'));
+export const isHeyaRiskRepo = (root: string): boolean => existsSync(resolve(root, 'src/agent/task-risk-paths.ts'));
 
-export function highRiskTaskPath(path: string, palRepo = false): boolean {
+export function highRiskTaskPath(path: string, heyaRepo = false): boolean {
   const normalized = path.replace(/\\/g, '/').replace(/^\.\//, '');
-  if (palRepo && (palRiskFiles.has(normalized) || palRiskTrees.some(tree => normalized.startsWith(tree)) || /^src\/agent\/aiw-[^/]+\.ts$/.test(normalized))) return true;
+  if (heyaRepo && (heyaRiskFiles.has(normalized) || heyaRiskTrees.some(tree => normalized.startsWith(tree)) || /^src\/agent\/aiw-[^/]+\.ts$/.test(normalized))) return true;
   if (/^docs\/|\.md$|(?:^|\/)(?:l10n|locales)\//i.test(normalized)) return false;
   const words = normalized.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase().split(/[/._-]+/);
   return words.some(word => riskyWord.test(word)) ||

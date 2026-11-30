@@ -18,14 +18,14 @@ import { StreamTranslator, Unsupported, fromOpenAI, toOpenAI, upstreamError, typ
 export const BRIDGE_PORT_OFFSET = 7;
 const MAX_BODY = 32 * 1024 * 1024;
 
-export const bridgeKeyPath = (palHome: string) => join(palHome, 'free', 'bridge-key');
+export const bridgeKeyPath = (heyaHome: string) => join(heyaHome, 'free', 'bridge-key');
 export const bridgeBase = (port: number, id: FreeSourceId) => `http://127.0.0.1:${port}/free/${id}`;
 
 // The bridge's own key (not the source's sign-in): made once, kept, so sessions still
 // running reach a restarted daemon. Made exclusively: two makers cannot both win.
-export function bridgeKey(palHome: string): string {
-  const path = bridgeKeyPath(palHome);
-  mkdirSync(join(palHome, 'free'), { recursive: true, mode: 0o700 });
+export function bridgeKey(heyaHome: string): string {
+  const path = bridgeKeyPath(heyaHome);
+  mkdirSync(join(heyaHome, 'free'), { recursive: true, mode: 0o700 });
   try {
     const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
     try { writeSync(fd, randomBytes(32).toString('base64url') + '\n'); } finally { closeSync(fd); }
@@ -37,7 +37,7 @@ export function bridgeKey(palHome: string): string {
   return key;
 }
 
-export type BridgeOptions = { port: number; home: string; palHome: string; fetch?: typeof fetch; log(line: string): void;
+export type BridgeOptions = { port: number; home: string; heyaHome: string; fetch?: typeof fetch; log(line: string): void;
   sources?: Readonly<Record<string, FreeSource>> };
 export type Bridge = { port: number; close(): Promise<void>; active(): number };
 
@@ -90,7 +90,7 @@ async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string
 }
 
 export async function startFreeBridge(options: BridgeOptions): Promise<Bridge> {
-  const key = bridgeKey(options.palHome);
+  const key = bridgeKey(options.heyaHome);
   const sources = options.sources ?? FREE_SOURCES;
   const doFetch = options.fetch ?? fetch;
   const queues = new Map<string, Promise<void>>();

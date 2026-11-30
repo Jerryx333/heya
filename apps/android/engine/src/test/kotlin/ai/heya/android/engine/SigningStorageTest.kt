@@ -13,14 +13,14 @@ class SigningStorageTest {
         val identity = CloudIdentity("a", "device", alias)
         val body = "{\"text\":\"你好\"}".toByteArray()
         val request = HttpRequest("POST", "/api/tasks/1/messages?q=%2F", body = Bytes(body))
-        val signed = RequestSigner(keys, { 123L }, { "nonce_nonce_nonce_123" }).pal(identity, request, "zh-Hans")
+        val signed = RequestSigner(keys, { 123L }, { "nonce_nonce_nonce_123" }).heya(identity, request, "zh-Hans")
         body.fill(0)
         val headers = signed.headers.toMap()
-        val message = SigningStrings.pal("POST", request.path, "123", "nonce_nonce_nonce_123", signed.body.copy())
-        val signature = unb64(headers.getValue("X-Pal-Signature"))
+        val message = SigningStrings.heya("POST", request.path, "123", "nonce_nonce_nonce_123", signed.body.copy())
+        val signature = unb64(headers.getValue("X-Heya-Signature"))
         assertEquals(0x30, signature[0].toInt())
         assertTrue(Signature.getInstance("SHA256withECDSA").run { initVerify(keys.pairs.getValue(alias).public); update(message); verify(signature) })
-        assertEquals("zh-Hans", headers["X-Pal-Lang"])
+        assertEquals("zh-Hans", headers["X-Heya-Lang"])
         assertFalse(signed.body.toString().contains("你好"))
     }
     @Test fun envelopeAuthenticatesTypeScopeObjectVersionAndRandomNonce() {

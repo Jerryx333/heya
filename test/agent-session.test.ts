@@ -20,7 +20,7 @@ import { generateAgentToken, hashAgentToken } from '../src/agent/token.ts';
 
 const SECRET = 'fake-session-secret-81af';
 const PROMPT = 'private queued prompt';
-const config: AgentConfig = { kind: 'claude', herdrSession: 'pal', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] }, rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
+const config: AgentConfig = { kind: 'claude', herdrSession: 'heya', runtime: 'hc', hcBin: '/fake/herdr-core', guard: { rules: [] }, rotate: { contextRatio: 0.6, windowTokens: 200_000, idleHours: 6 }, transcripts: { keepDays: 365, maxMiB: 1024 } };
 const events = ['SessionStart', 'UserPromptSubmit', 'Stop', 'StopFailure', 'Notification', 'SessionEnd'];
 const RTK = { matcher: 'Bash', hooks: [{ type: 'command', command: 'command -v rtk >/dev/null 2>&1 || exit 0; exec rtk hook claude' }] };
 
@@ -117,7 +117,7 @@ test('a codex start carrying a batch is not marked active before that batch repo
   // The note and the batch it names are written together by the start: the batch
   // is still sending, so this start really is waiting for its first prompt.
   f.store.enqueueAgentRequest({ requestId: 'one', logical: 'main', destination: 'owner', replyTo: 'one', content: 'words' }, f.deps.now());
-  f.store.beginAgentDelivery(['one'], { marker: '[pal-delivery:v1:' + 'a'.repeat(32) + ']', protocol: 1, logical: 'main', batchId: 'batch-1', sessionRow: row.id, startGen: row.startGen }, f.deps.now());
+  f.store.beginAgentDelivery(['one'], { marker: '[heya-delivery:v1:' + 'a'.repeat(32) + ']', protocol: 1, logical: 'main', batchId: 'batch-1', sessionRow: row.id, startGen: row.startGen }, f.deps.now());
   noteStartPrompt(f.store, 'batch-1', row.id, row.startGen, f.deps.now());
   f.advance(1000);
   assert.equal((await f.manager.ensure('main')).state, 'starting');
@@ -185,14 +185,14 @@ test('an error thrown while handling a start failure still says the start ran', 
 });
 
 function fixture(t: TestContext, optional: Partial<AgentConfig> = {}) {
-  const home = mkdtempSync(join(tmpdir(), "pal agent's session-"));
+  const home = mkdtempSync(join(tmpdir(), "heya agent's session-"));
   writeFileSync(join(home, 'user-settings.json'), '{}');
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => {
     store.close();
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   });
   let clock = 1000;
@@ -210,7 +210,7 @@ function fixture(t: TestContext, optional: Partial<AgentConfig> = {}) {
   let ingest = () => {};
   let context: { memory?: string; handoff?: string } = {};
   const deps: AgentSessionDeps = {
-    home, store, config: { ...config, ...optional }, repoRoot: join(home, "pal repo's root"), approvalTtlMs: 3_600_000, context: () => context,
+    home, store, config: { ...config, ...optional }, repoRoot: join(home, "heya repo's root"), approvalTtlMs: 3_600_000, context: () => context,
     userSettingsPath: join(home, 'user-settings.json'),
     now: () => clock, log: line => { logs.push(line); },
     ingest: () => { order.push('ingest'); ingest(); },
@@ -249,13 +249,13 @@ function fixture(t: TestContext, optional: Partial<AgentConfig> = {}) {
         order.push('read');
         assert.ok(store.db.prepare("SELECT 1 FROM agent_sessions WHERE agentName=? AND status!='ended'").get(name));
         assert.equal(lines, 40);
-        return `${workspaces.at(-1)?.env.PAL_AGENT_TOKEN ?? ''} ${read}`;
+        return `${workspaces.at(-1)?.env.HEYA_AGENT_TOKEN ?? ''} ${read}`;
       },
     },
   };
   const sessionStart = (logical = 'main') => {
     const session = store.currentAgentSession(logical)!;
-    const token = workspaces.findLast(workspace => workspace.label === session.agentName)!.env.PAL_AGENT_TOKEN;
+    const token = workspaces.findLast(workspace => workspace.label === session.agentName)!.env.HEYA_AGENT_TOKEN;
     const spool = join(home, 'agent', 'spool');
     mkdirSync(spool, { recursive: true, mode: 0o700 });
     const path = join(spool, 'session-start.json');
@@ -266,7 +266,7 @@ function fixture(t: TestContext, optional: Partial<AgentConfig> = {}) {
     assert.equal(store.currentAgentSession(logical)?.status, 'active');
   };
   t.after(() => {
-    for (const workspace of workspaces) assert.ok(!JSON.stringify([logs, notices]).includes(workspace.env.PAL_AGENT_TOKEN));
+    for (const workspace of workspaces) assert.ok(!JSON.stringify([logs, notices]).includes(workspace.env.HEYA_AGENT_TOKEN));
   });
   return { home, store, deps, order, logs, notices, workspaces, starts, closedWorkspaces, manager: new AgentSessionManager(deps),
     sessionStart,
@@ -294,7 +294,7 @@ test('first ensure writes private settings/cwd, safely quotes hooks and starts w
       const result = await f.manager.ensure();
       assert.deepEqual(result, { state: 'starting' });
       const session = f.store.currentAgentSession('main')!;
-      assert.match(session.agentName, /^pal-main-[a-z0-9]+$/);
+      assert.match(session.agentName, /^heya-main-[a-z0-9]+$/);
       assert.match(session.agentName, /^[a-z][a-z0-9_-]{0,31}$/);
       assert.equal(session.status, 'starting');
       assert.equal(session.createdAt, 1000);
@@ -306,18 +306,18 @@ test('first ensure writes private settings/cwd, safely quotes hooks and starts w
       for (const name of ['CLAUDE.md', 'AGENTS.md']) {
         assert.equal(statSync(join(cwd, name)).mode & 0o777, 0o600);
         assert.match(readFileSync(join(cwd, name), 'utf8'), /^# Heya：用户的个人助手/);
-        assert.ok(readFileSync(join(cwd, name), 'utf8').includes(`${join(f.deps.repoRoot, 'bin', 'pal')} memory add`));
+        assert.ok(readFileSync(join(cwd, name), 'utf8').includes(`${join(f.deps.repoRoot, 'bin', 'heya')} memory add`));
       }
       // Nothing to inject: no context file.
       assert.deepEqual(readdirSync(join(f.home, 'agent', 'context')), []);
       for (const path of [join(f.home, 'agent'), cwd]) assert.equal(statSync(path).mode & 0o777, 0o700);
       assert.equal(statSync(settingsPath).mode & 0o777, 0o600);
-      const hook = join(f.deps.repoRoot, 'bin', 'pal-hook');
+      const hook = join(f.deps.repoRoot, 'bin', 'heya-hook');
       const quoted = `'${hook.replaceAll("'", "'\\''")}'`;
       const hooks = Object.fromEntries([...events.map(event => [event, [{ hooks: [{ type: 'command', command: `${quoted} ${event} 1`, timeout: 30 }] }]]),
         ...['PreToolUse', 'PermissionRequest'].map(event => [event, [...(event === 'PreToolUse' ? [RTK] : []),
           { matcher: '*', hooks: [{ type: 'command', command: `${quoted} ${event} 1 3605000`, timeout: 3665 }] }]])]);
-      const statusLine = { type: 'command', command: `'${join(f.deps.repoRoot, 'bin', 'pal-statusline').replaceAll("'", "'\\''")}'`, padding: 0 };
+      const statusLine = { type: 'command', command: `'${join(f.deps.repoRoot, 'bin', 'heya-statusline').replaceAll("'", "'\\''")}'`, padding: 0 };
       assert.deepEqual(JSON.parse(readFileSync(settingsPath, 'utf8')), { env: SIGNED_IN_ENV, statusLine, skipDangerousModePermissionPrompt: true,
         claudeMdExcludes: [join(f.home, 'CLAUDE.md'), join(f.home, 'rules', '**')], hooks });
       // Parse the generated command with sh to prove spaces/apostrophes form one argument.
@@ -326,18 +326,18 @@ test('first ensure writes private settings/cwd, safely quotes hooks and starts w
         assert.deepEqual(execFileSync('/bin/sh', ['-c', `set -- ${command}; printf '%s\\n' "$@"`], { encoding: 'utf8' }).trim().split('\n'), [hook, event, '1']);
       }
       assert.equal(f.workspaces.length, 1);
-      const token = f.workspaces[0].env.PAL_AGENT_TOKEN;
+      const token = f.workspaces[0].env.HEYA_AGENT_TOKEN;
       assert.match(token, /^[0-9a-f]{64}$/);
       assert.equal(session.tokenHash, hashAgentToken(token));
       assert.equal(session.paneId, 'w1:p1');
       assert.equal(session.workspaceId, 'w1');
       assert.equal(session.terminalId, 't1');
-      assert.deepEqual(f.workspaces[0], { cwd, label: session.agentName, env: { PAL_HOME: f.home, PAL_AGENT_TOKEN: token, PAL_NODE: stableNode(process.execPath), DISABLE_AUTO_UPDATE: 'true' } });
+      assert.deepEqual(f.workspaces[0], { cwd, label: session.agentName, env: { HEYA_HOME: f.home, HEYA_AGENT_TOKEN: token, HEYA_NODE: stableNode(process.execPath), DISABLE_AUTO_UPDATE: 'true' } });
       assert.deepEqual(f.starts, [{ name: session.agentName, paneId: 'w1:p1', settingsPath, pluginDir: join(f.home, 'agent', 'plugin'), timeoutMs: 30_000, ...optional }]);
       assert.deepEqual(f.order, ['workspace', 'start']);
       const persistent = JSON.stringify(f.store.db.prepare('SELECT * FROM agent_sessions').all());
       assert.ok(!persistent.includes(token));
-      for (const path of [join(f.home, 'pal.db'), join(f.home, 'pal.db-wal'), settingsPath]) assert.ok(!readFileSync(path).includes(Buffer.from(token)));
+      for (const path of [join(f.home, 'heya.db'), join(f.home, 'heya.db-wal'), settingsPath]) assert.ok(!readFileSync(path).includes(Buffer.from(token)));
       assert.ok(!JSON.stringify([f.logs, f.notices]).includes(token));
       assert.equal((await f.manager.ensure()).state, 'starting');
       assert.equal(f.store.currentAgentSession('main')?.status, 'starting');
@@ -352,7 +352,7 @@ test('a session ID without its transcript starts a new conversation instead of r
   const f = fixture(t);
   await f.manager.ensure();
   const before = f.store.currentAgentSession('main')!;
-  const dir = mkdtempSync(join(tmpdir(), 'pal-transcript-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-transcript-'));
   const locked = join(dir, 'locked');
   mkdirSync(locked);
   writeFileSync(join(locked, 'held.jsonl'), '{}\n');
@@ -398,7 +398,7 @@ test('a session ID without its transcript starts a new conversation instead of r
 test('missing agent and pane close the old workspace, flush before token rotation and resume in a new pane', async t => {
   const f = fixture(t);
   await f.manager.ensure();
-  const before = f.store.currentAgentSession('main')!, oldToken = f.workspaces[0].env.PAL_AGENT_TOKEN;
+  const before = f.store.currentAgentSession('main')!, oldToken = f.workspaces[0].env.HEYA_AGENT_TOKEN;
   f.store.updateAgentSessionIds(before.id, { sessionId: 'claude-session-id' });
   f.setAgent(undefined);
   f.setTerminal(undefined);
@@ -416,8 +416,8 @@ test('missing agent and pane close the old workspace, flush before token rotatio
   assert.equal(after.id, before.id);
   assert.equal(after.agentName, before.agentName);
   assert.notEqual(after.tokenHash, before.tokenHash);
-  assert.notEqual(f.workspaces[1].env.PAL_AGENT_TOKEN, oldToken);
-  assert.equal(hashAgentToken(f.workspaces[1].env.PAL_AGENT_TOKEN), after.tokenHash);
+  assert.notEqual(f.workspaces[1].env.HEYA_AGENT_TOKEN, oldToken);
+  assert.equal(hashAgentToken(f.workspaces[1].env.HEYA_AGENT_TOKEN), after.tokenHash);
   assert.equal(f.store.agentSessionByTokenHash(before.tokenHash), undefined);
   assert.equal(f.starts[1].resumeSessionId, 'claude-session-id');
   assert.equal(f.starts[1].paneId, 'w2:p1');
@@ -433,7 +433,7 @@ for (const legacy of [false, true]) {
     const f = fixture(t);
     await f.manager.ensure();
     if (legacy) f.store.db.prepare('UPDATE agent_sessions SET terminalId=NULL').run();
-    const before = f.store.currentAgentSession('main')!, oldToken = f.workspaces[0].env.PAL_AGENT_TOKEN;
+    const before = f.store.currentAgentSession('main')!, oldToken = f.workspaces[0].env.HEYA_AGENT_TOKEN;
     f.setAgent(undefined);
     if (!legacy) f.setTerminal('restored-terminal');
     f.order.length = 0;
@@ -450,8 +450,8 @@ for (const legacy of [false, true]) {
     assert.equal(after.id, before.id);
     assert.equal(after.agentName, before.agentName);
     assert.notEqual(after.tokenHash, before.tokenHash);
-    assert.notEqual(f.workspaces[1].env.PAL_AGENT_TOKEN, oldToken);
-    assert.equal(after.tokenHash, hashAgentToken(f.workspaces[1].env.PAL_AGENT_TOKEN));
+    assert.notEqual(f.workspaces[1].env.HEYA_AGENT_TOKEN, oldToken);
+    assert.equal(after.tokenHash, hashAgentToken(f.workspaces[1].env.HEYA_AGENT_TOKEN));
     assert.equal(f.store.agentSessionByTokenHash(before.tokenHash), undefined);
     assert.equal(after.sessionId, 'claude-session-id');
     assert.equal(after.paneId, 'w2:p1');
@@ -472,7 +472,7 @@ for (const failure of ['unavailable', 'timeout', 'invalid-code', 'unexpected']) 
     const before = f.store.currentAgentSession('main')!;
     f.setAgent(undefined);
     f.setTerminal('restored-terminal');
-    const sensitive = `${SECRET} ${PROMPT} ${f.home} ${f.workspaces[0].env.PAL_AGENT_TOKEN}`;
+    const sensitive = `${SECRET} ${PROMPT} ${f.home} ${f.workspaces[0].env.HEYA_AGENT_TOKEN}`;
     f.setCloseError(failure === 'unexpected' ? new Error(sensitive) : new HerdrError('workspace close', failure, sensitive));
     f.order.length = 0;
     assert.deepEqual(await f.manager.ensure(), { state: 'starting' });
@@ -503,7 +503,7 @@ test('changed terminal without a recorded workspace still flushes and builds a n
 
 test('crash after creating the session row ingests before rotating token and creating a pane', async t => {
   const f = fixture(t), token = generateAgentToken();
-  const before = f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-crashed',
+  const before = f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-crashed',
     cwd: join(f.home, 'agent', 'home'), tokenHash: hashAgentToken(token) }, 100);
   f.onIngest(() => {
     assert.equal(f.store.currentAgentSession('main')?.tokenHash, before.tokenHash);
@@ -514,7 +514,7 @@ test('crash after creating the session row ingests before rotating token and cre
   assert.deepEqual(f.order, ['ingest', 'workspace', 'start']);
   assert.equal(f.store.currentAgentSession('main')?.id, before.id);
   assert.notEqual(f.store.currentAgentSession('main')?.tokenHash, before.tokenHash);
-  assert.equal(hashAgentToken(f.workspaces[0].env.PAL_AGENT_TOKEN), f.store.currentAgentSession('main')?.tokenHash);
+  assert.equal(hashAgentToken(f.workspaces[0].env.HEYA_AGENT_TOKEN), f.store.currentAgentSession('main')?.tokenHash);
   assert.equal(f.starts[0].resumeSessionId, 'spooled-session');
   f.sessionStart();
   assert.equal((await f.manager.ensure()).state, 'ready');
@@ -535,7 +535,7 @@ test('startup popup notifies once with redacted bounded read, then permits anoth
   assert.equal(f.notices.length, 1);
   const notice = f.notices[0];
   assert.equal(notice.kind, 'blocked');
-  assert.match(notice.content, /^pal 卡在一个界面弹窗上，消息先排着。.*HC_SESSION=pal \/fake\/herdr-core attach pal-/);
+  assert.match(notice.content, /^heya 卡在一个界面弹窗上，消息先排着。.*HC_SESSION=heya \/fake\/herdr-core attach heya-/);
   // The excerpt is a code block, so Discord renders no markdown inside it.
   const excerpt = /\n```\n([\s\S]*)\n```$/.exec(notice.content)?.[1];
   assert.ok(excerpt !== undefined && !excerpt.includes('```'));
@@ -545,7 +545,7 @@ test('startup popup notifies once with redacted bounded read, then permits anoth
   assert.match(excerpt, /（输入框内容已隐藏）$/);
   assert.ok(!excerpt.includes('draft line') && !excerpt.includes('────'));
   assert.ok(excerpt.length <= 1500);
-  for (const secret of [SECRET, PROMPT, oldPrompt, f.workspaces[0].env.PAL_AGENT_TOKEN, '/private/sensitive/path', "path's secret"]) assert.ok(!JSON.stringify([f.logs, f.notices]).includes(secret));
+  for (const secret of [SECRET, PROMPT, oldPrompt, f.workspaces[0].env.HEYA_AGENT_TOKEN, '/private/sensitive/path', "path's secret"]) assert.ok(!JSON.stringify([f.logs, f.notices]).includes(secret));
   assert.equal(f.order.filter(c => c === 'read').length, 1);
   f.setAgent({ pane_id: 'w1:p1', agent_status: 'idle' });
   assert.equal((await f.manager.ensure()).state, 'starting');
@@ -557,13 +557,13 @@ test('startup popup notifies once with redacted bounded read, then permits anoth
 });
 
 test('trust dialog notice explains the choice in words and warns when No is selected', () => {
-  const screen = `/Users/someone/.pal/agent/home\n Accessing workspace:\n\n /Users/someone/.pal/agent/home\n\n Quick safety check: Is this a project you created or one you trust?\n\n ❯ No, exit\n   Yes, I trust this folder\n\n Enter to confirm · Esc to cancel`;
-  assert.match(popupNotice(screen, [], 'pal ', { run: 'HC_SESSION=pal /x/herdr-core attach pal-main-1', leave: '按 Ctrl+\\ 分离' }),
-    /`HC_SESSION=pal \/x\/herdr-core attach pal-main-1`，用方向键选「Yes, I trust this folder」后回车，再按 Ctrl\+\\ 分离/);
+  const screen = `/Users/someone/.heya/agent/home\n Accessing workspace:\n\n /Users/someone/.heya/agent/home\n\n Quick safety check: Is this a project you created or one you trust?\n\n ❯ No, exit\n   Yes, I trust this folder\n\n Enter to confirm · Esc to cancel`;
+  assert.match(popupNotice(screen, [], 'heya ', { run: 'HC_SESSION=heya /x/herdr-core attach heya-main-1', leave: '按 Ctrl+\\ 分离' }),
+    /`HC_SESSION=heya \/x\/herdr-core attach heya-main-1`，用方向键选「Yes, I trust this folder」后回车，再按 Ctrl\+\\ 分离/);
   const notice = popupNotice(screen, ['hi']);
   assert.match(notice, /Claude 在问是否信任这个目录/);
   assert.match(notice, /现在选中的是「No, exit」，直接回车会让 Claude 退出/);
-  assert.match(notice, /herdr session attach pal/);
+  assert.match(notice, /herdr session attach heya/);
   assert.ok(!notice.includes('/Users/someone'));
   assert.ok(!popupNotice(screen.replace('❯ No, exit\n   Yes', '  No, exit\n ❯ Yes'), []).includes('直接回车会让'));
 });
@@ -578,11 +578,11 @@ test('Claude permission prompt is told in one sentence, without the terminal scr
     ' │ Dangerous rm operation not ruled out — the shell may read this command differently than it was parsed',
     ' ⚠ Claude Code will automatically block this request in 1:38, to avoid holding up an unattended session', '',
     ' Do you want to proceed?', ' ❯ 1. Yes', '   2. No', '', ' Esc to cancel · Tab to amend'].join('\n');
-  const notice = popupNotice(screen, [], '任务 #595 的会话', { run: 'HC_SESSION=pal /x/herdr-core attach pal-task-595', leave: '按 Ctrl+\\ 分离' });
+  const notice = popupNotice(screen, [], '任务 #595 的会话', { run: 'HC_SESSION=heya /x/herdr-core attach heya-task-595', leave: '按 Ctrl+\\ 分离' });
   assert.match(notice, /^任务 #595 的会话有一条命令要你批准才往下做：「查看推送检查脚本」。/);
   assert.match(notice, /误删东西/);
   assert.match(notice, /约 2 分钟后自动作废/);
-  assert.match(notice, /`HC_SESSION=pal \/x\/herdr-core attach pal-task-595`，选「Yes」回车/);
+  assert.match(notice, /`HC_SESSION=heya \/x\/herdr-core attach heya-task-595`，选「Yes」回车/);
   for (const raw of ['```', '/Users/someone', 'git rev-parse', 'Do you want', 'Bash command', '推送检查只允许']) assert.ok(!notice.includes(raw), raw);
   const noTimer = popupNotice(screen.replace(/ ⚠ .*\n/, ''), []);
   assert.match(noTimer, /不批的话这个会话一直停着/);
@@ -924,7 +924,7 @@ test('codex popups the owner must handle name Codex, not Claude', async t => {
     assert.match(f.notices[0].content, /不要退出 Codex/);
     assert.ok(!f.notices[0].content.includes('Claude'));
   });
-  assert.match(popupNotice(CODEX_TRUST_OLD, [], 'pal ', undefined, 'codex'), /Codex 在问是否信任这个目录[\s\S]*选「Yes, continue」/);
+  assert.match(popupNotice(CODEX_TRUST_OLD, [], 'heya ', undefined, 'codex'), /Codex 在问是否信任这个目录[\s\S]*选「Yes, continue」/);
 });
 
 test('a task stopped at a popup tells the main session once, as its reports do, and the owner nothing directly', async t => {
@@ -941,8 +941,8 @@ test('a task stopped at a popup tells the main session once, as its reports do, 
   const reports = () => f.store.taskTimelineRequests(task.id).filter(request => request.logical === 'main');
   assert.deepEqual(f.store.queuedAgentRequests('main'), []);
   assert.equal(reports().length, 1);
-  assert.match(reports()[0].content, new RegExp(`^\\[pal 任务 #${task.id} 卡住了\\] 本条是系统通知：后台任务 #${task.id}「调研」卡在界面弹窗上，不是用户输入。\\n这个任务的会话已暂停：需要确认是否允许读取工作目录以外的说明文件`));
-  assert.doesNotMatch(reports()[0].content, /HC_SESSION|herdr-core|pal task list|```|Allow external/);
+  assert.match(reports()[0].content, new RegExp(`^\\[heya 任务 #${task.id} 卡住了\\] 本条是系统通知：后台任务 #${task.id}「调研」卡在界面弹窗上，不是用户输入。\\n这个任务的会话已暂停：需要确认是否允许读取工作目录以外的说明文件`));
+  assert.doesNotMatch(reports()[0].content, /HC_SESSION|herdr-core|heya task list|```|Allow external/);
   assert.ok(!reports()[0].content.includes('/Users/someone'));
   // The task keeps running and its own request stays queued for when the popup is gone.
   assert.equal(f.store.agentTask(task.id)!.status, 'running');
@@ -958,7 +958,7 @@ test('a task stopped at a popup tells the main session once, as its reports do, 
   assert.equal((await f.manager.ensure(logical)).state, 'blocked');
   assert.equal(reports().length, 3);
   assert.match(reports()[2].content, /本周使用额度已用完/);
-  assert.doesNotMatch(reports()[2].content, /```|HC_SESSION|Bash\(|shell commands|pal task list|Switch to/);
+  assert.doesNotMatch(reports()[2].content, /```|HC_SESSION|Bash\(|shell commands|heya task list|Switch to/);
   assert.equal(f.store.agentTask(task.id)!.status, 'running');
 });
 
@@ -994,7 +994,7 @@ test('offline notices once, makes no herdr calls for 30s, then recovers and rese
   f.setGetError(unavailable);
   assert.equal((await f.manager.ensure()).state, 'offline');
   assert.equal(f.notices.length, 2);
-  for (const secret of [SECRET, PROMPT, f.home, f.workspaces[0].env.PAL_AGENT_TOKEN]) assert.ok(!JSON.stringify([f.logs, f.notices]).includes(secret));
+  for (const secret of [SECRET, PROMPT, f.home, f.workspaces[0].env.HEYA_AGENT_TOKEN]) assert.ok(!JSON.stringify([f.logs, f.notices]).includes(secret));
 });
 
 test('offline workspace creation retries the existing row with a fresh token', async t => {
@@ -1164,7 +1164,7 @@ for (const status of ['idle', 'done'] as const) {
     assert.deepEqual(f.notices, []);
     f.advance(1000);
     assert.equal((await f.manager.ensure()).state, 'starting');
-    const notice = { kind: 'stalled', content: 'pal 已经启动，但没收到它的启动事件（hook 可能没接上），消息先排着。' };
+    const notice = { kind: 'stalled', content: 'heya 已经启动，但没收到它的启动事件（hook 可能没接上），消息先排着。' };
     assert.deepEqual(f.notices, [notice]);
     for (let i = 0; i < 10; i++) {
       f.advance(120_000);
@@ -1317,7 +1317,7 @@ test('rtk hook is on by default, can be turned off, and is a no-op without rtk',
   assert.equal(execFileSync('/bin/sh', ['-c', RTK.hooks[0].command], { encoding: 'utf8', env: { PATH: '/nonexistent' } }), '');
 });
 
-test('whitelisted skills are linked into pal\'s plugin, stale links removed, real directories kept', async t => {
+test('whitelisted skills are linked into heya\'s plugin, stale links removed, real directories kept', async t => {
   const f = fixture(t, { skills: ['alpha', 'beta', 'missing', 'no-skill-md'] });
   const source = join(f.home, 'user skills'), elsewhere = join(f.home, 'elsewhere');
   for (const name of ['alpha', 'gamma', 'no-skill-md']) mkdirSync(join(source, name), { recursive: true });
@@ -1332,7 +1332,7 @@ test('whitelisted skills are linked into pal\'s plugin, stale links removed, rea
   symlinkSync(join(source, 'gamma'), join(skills, 'gamma'));
   symlinkSync(join(f.home, 'stale target'), join(skills, 'alpha'));
   await f.manager.ensure();
-  assert.deepEqual(JSON.parse(readFileSync(join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).name, 'pal');
+  assert.deepEqual(JSON.parse(readFileSync(join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).name, 'heya');
   assert.equal(statSync(plugin).mode & 0o777, 0o700);
   assert.deepEqual(readdirSync(skills).sort(), ['alpha', 'beta', 'own-dir']);
   assert.equal(readlinkSync(join(skills, 'alpha')), realpathSync(join(source, 'alpha')));
@@ -1365,13 +1365,13 @@ test('the main session compacts by its seat\'s window; a task keeps the owner\'s
   // only task sessions drop the tools they never use; the main session keeps AskUserQuestion.
   assert.equal(settings('main').permissions, undefined);
   assert.deepEqual(settings('task:1').permissions, { deny: ['Workflow', 'AskUserQuestion', 'ReportFindings', 'SendFeedback', 'Artifact'] });
-  // A task that ran `pal task web` starts with Artifact.
+  // A task that ran `heya task web` starts with Artifact.
   f.deps.task = () => ({ cwd: repo, kind: 'claude', model: null, effort: null, seat: 'opus', web: 1 });
   await f.manager.ensure('task:2');
   assert.deepEqual(settings('task:2').permissions, { deny: ['Workflow', 'AskUserQuestion', 'ReportFindings', 'SendFeedback'] });
 });
 
-test('the skills under home are linked on every pal, Heya\'s own on Heya for friends only; a whitelisted name handed over to the page comes from there', async t => {
+test('the skills under home are linked on every heya, Heya\'s own on Heya for friends only; a whitelisted name handed over to the page comes from there', async t => {
   const f = fixture(t, { skills: ['alpha'] });
   const source = join(f.home, 'user skills'), own = join(f.home, 'skills'), engine = join(f.deps.repoRoot, 'skills');
   for (const [dir, name] of [[source, 'alpha'], [own, 'made-here'], [own, 'heya-use'], [engine, 'heya-use'], [engine, 'heya-repro']] as const) {
@@ -1380,7 +1380,7 @@ test('the skills under home are linked on every pal, Heya\'s own on Heya for fri
   }
   f.deps.userSkillsDir = source;
   const skills = join(f.home, 'agent', 'plugin', 'skills');
-  // The owner's pal: the whitelist and the skills page's, not Heya's own.
+  // The owner's heya: the whitelist and the skills page's, not Heya's own.
   await f.manager.ensure();
   assert.deepEqual(readdirSync(skills).sort(), ['alpha', 'made-here']);
   f.deps.heyaSkills = true;
@@ -1435,7 +1435,7 @@ test('owner preferences are copied from user settings; roles stay out; a bad fil
   const session = f.store.currentAgentSession('main')!;
   const settings = JSON.parse(readFileSync(join(f.home, 'agent', `claude-settings-${session.id}.json`), 'utf8'));
   const { hooks, ...rest } = settings;
-  // The owner's own claudeMdExcludes stay out; pal's exclude the owner's user memory.
+  // The owner's own claudeMdExcludes stay out; heya's exclude the owner's user memory.
   assert.deepEqual(rest, { model: 'opus', language: '中文', effortLevel: 'low', modelSettings: user.modelSettings,
     autoCompactWindow: 400_000, env: SIGNED_IN_ENV, switchModelsOnFlag: true, disableRemoteControl: true, statusLine: settings.statusLine, skipDangerousModePermissionPrompt: true,
     claudeMdExcludes: [join(f.home, 'CLAUDE.md'), join(f.home, 'rules', '**')] });
@@ -1446,7 +1446,7 @@ test('owner preferences are copied from user settings; roles stay out; a bad fil
   await g.manager.ensure();
   const hcSettings = JSON.parse(readFileSync(join(g.home, 'agent', `claude-settings-${g.store.currentAgentSession('main')!.id}.json`), 'utf8'));
   assert.deepEqual(hcSettings.env, { KEEP: 'x', ...SIGNED_IN_ENV });
-  // pal's configured model and effort still go on the command line, which wins over settings.
+  // heya's configured model and effort still go on the command line, which wins over settings.
   assert.equal(f.starts[0].model, 'sonnet');
   assert.equal(f.starts[0].effort, 'low');
   for (const content of [undefined, '{not json', '[]', 'null']) {
@@ -1499,7 +1499,7 @@ test('a Claude session starts with the long-lived token ; codex never gets it, n
   assert.equal((await f.manager.ensure()).state, 'starting');
   assert.equal(f.workspaces[0]!.env.CLAUDE_CODE_OAUTH_TOKEN, TOKEN);
   const session = f.store.currentAgentSession('main')!;
-  for (const path of [join(f.home, 'pal.db'), join(f.home, 'agent', `claude-settings-${session.id}.json`)]) assert.ok(!readFileSync(path).includes(Buffer.from(TOKEN)));
+  for (const path of [join(f.home, 'heya.db'), join(f.home, 'agent', `claude-settings-${session.id}.json`)]) assert.ok(!readFileSync(path).includes(Buffer.from(TOKEN)));
   assert.ok(!JSON.stringify([f.logs, f.notices, f.starts]).includes(TOKEN));
   // No token to be had: the session starts on the login Claude Code keeps.
   const g = fixture(t);
@@ -1519,11 +1519,11 @@ test('free main seat omits habit-writing guidance from both generated instructio
   f.deps.seats = { free: { label: 'Free', adapter: 'claude', private: true, cost: 'free', canMain: true, canLead: true } };
   await f.manager.ensure();
   for (const name of ['CLAUDE.md', 'AGENTS.md']) {
-    assert.doesNotMatch(readFileSync(join(f.home, 'agent', 'home', name), 'utf8'), /pal habits add/);
+    assert.doesNotMatch(readFileSync(join(f.home, 'agent', 'home', name), 'utf8'), /heya habits add/);
   }
 });
 
-// #941's login shell sat on oh-my-zsh's update question before Claude ever ran. herdr saw no status, pal
+// #941's login shell sat on oh-my-zsh's update question before Claude ever ran. herdr saw no status, heya
 // told the task of「a confirmation window」after 15 s and nothing of what it was, and gave its first words up later.
 const quietStart = (f: ReturnType<typeof fixture>) => {
   f.deps.herdr.startClaude = async options => { f.starts.push(options); f.setAgent({ pane_id: options.paneId, agent_status: 'unknown' }); return { status: 'blocked', code: 'agent_not_ready', quiet: true }; };
@@ -1550,7 +1550,7 @@ test('a task start not up after a minute tells the task what its screen stopped 
   assert.equal((await f.manager.ensure(logical)).state, 'blocked');
   assert.equal(reports().length, 1);
   assert.deepEqual(JSON.parse(String(f.store.db.prepare('SELECT provenance FROM agent_requests WHERE requestId=?').get(reports()[0].requestId)!.provenance)), { kind: 'task', task: task.id, event: 'blocked', screen: 'look' });
-  assert.match(reports()[0].content, new RegExp(`^\\[pal 任务 #${task.id} 卡住了\\]`));
+  assert.match(reports()[0].content, new RegExp(`^\\[heya 任务 #${task.id} 卡住了\\]`));
   assert.match(reports()[0].content, /这个任务的会话启动超过 1 分钟还没起来，消息仍在排队，起来后会送进去。可点下面的「打开看看」看它停在哪里、照提示处理。屏幕停在：\n```\n[\s\S]*\[oh-my-zsh\] Would you like to update\? \[Y\/n\]\n```$/);
   for (const hidden of [SECRET, '/Users/someone', 'HC_SESSION']) assert.ok(!reports()[0].content.includes(hidden));
   // Once for this start, however often it is looked at; nothing is given up, nothing typed for it.
@@ -1582,7 +1582,7 @@ test('a task start not up after a minute tells the task what its screen stopped 
   assert.equal((await f.manager.ensure(logical)).state, 'ready');
 });
 
-test('the main session start not up after a minute tells the owner the screen and how to reach it; a popup pal knows is still answered', async t => {
+test('the main session start not up after a minute tells the owner the screen and how to reach it; a popup heya knows is still answered', async t => {
   const f = fixture(t), sent: string[][] = [];
   f.deps.herdr.sendKeys = async (_agent, keys) => { sent.push(keys); };
   quietStart(f);
@@ -1597,7 +1597,7 @@ test('the main session start not up after a minute tells the owner the screen an
   assert.equal(f.notices.length, 1);
   const told = f.notices[0] as { kind: string; content: string };
   assert.equal(told.kind, 'blocked');
-  assert.match(told.content, /^pal 启动超过 1 分钟还没起来，消息仍在排队，起来后会送进去。可在本机终端运行 `HC_SESSION=pal \/fake\/herdr-core attach pal-main-[0-9a-f]+` 处理，处理完按 Ctrl\+\\ 分离。屏幕停在：\n```\n… \[oh-my-zsh\] Would you like to update\? \[Y\/n\]\n```$/);
+  assert.match(told.content, /^heya 启动超过 1 分钟还没起来，消息仍在排队，起来后会送进去。可在本机终端运行 `HC_SESSION=heya \/fake\/herdr-core attach heya-main-[0-9a-f]+` 处理，处理完按 Ctrl\+\\ 分离。屏幕停在：\n```\n… \[oh-my-zsh\] Would you like to update\? \[Y\/n\]\n```$/);
   // The question answered at its terminal, Claude's own trust popup comes next: answered, the stuck notice does not stand in its way.
   f.setRead(TRUST_POPUP);
   f.advance(20_000);
@@ -1757,7 +1757,7 @@ test('a start over a vanished terminal closes the older start note before the ne
     herdr: { ...f.deps.herdr, prompt: async (_name, text) => { typed.push(text); } },
     event: (_b, result) => events.push(result), uncertain: () => {}, preview: () => '', clearRebrief: () => {}, pokeIn: () => {} },
     session, session.agentName, { batch: [f.store.agentRequest('one')!], prompt: 'words again' });
-  const newMarker = /\[pal-delivery:v1:[0-9a-f]{32}\]/.exec(typed[0]!)![0];
+  const newMarker = /\[heya-delivery:v1:[0-9a-f]{32}\]/.exec(typed[0]!)![0];
   assert.notEqual(newMarker, oldMarker);
   assert.equal(f.store.agentRequest('one')!.status, 'sending');
   // A late submission naming the old marker claims nothing; the new marker claims the batch.
@@ -1861,7 +1861,7 @@ test('a start over a vanished terminal never marks the generation it begins', as
 
 test('undo file session reaches Claude startup with ordinary resume', async t => {
   const f = fixture(t);
-  const row = f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-undo-test', cwd: f.home, tokenHash: 'a'.repeat(64) });
+  const row = f.store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-undo-test', cwd: f.home, tokenHash: 'a'.repeat(64) });
   const sessionId = '11111111-1111-1111-1111-111111111111';
   const path = join(f.home, `${sessionId}.jsonl`);
   writeFileSync(path, JSON.stringify({type:'assistant',sessionId,message:{content:'first reply'}})+'\n');
@@ -1886,18 +1886,18 @@ test('本机 Codex 在登录配置加载后优先使用仓库 bin/agent，并保
   const bin = join(f.deps.repoRoot, 'bin');
   const agentBin = join(bin, 'agent');
   mkdirSync(agentBin, { recursive: true });
-  writeFileSync(join(bin, 'pal'), '#!/bin/sh\n', { mode: 0o700 });
+  writeFileSync(join(bin, 'heya'), '#!/bin/sh\n', { mode: 0o700 });
   writeFileSync(join(agentBin, 'rm'), '#!/bin/sh\n', { mode: 0o700 });
   // Isolated profile simulates a login PATH that differs from the daemon's.
   writeFileSync(join(f.home, 'preload.cjs'), "console.log('preload output');\n");
-  writeFileSync(join(f.home, '.zprofile'), 'export PATH=/profile/bin:/usr/bin:/bin\nexport PAL_TEST_PROFILE=loaded\nexport NODE_OPTIONS="--require=$ZDOTDIR/preload.cjs"\n');
-  const launch = posixCommands.agentLaunch(['/bin/sh', '-c', 'printf "%s\n" "$PATH" "$PAL_TEST_PROFILE"; command -v rm; command -v pal; printf "%s\n" "$0" "$1" "$NODE_OPTIONS"'], undefined, '/bin/zsh', start.pathPrefix);
-  const actual = execFileSync(launch.argv[0], launch.argv.slice(1), { encoding: 'utf8', env: { HOME: f.home, ZDOTDIR: f.home, PATH: '/usr/bin:/bin', PAL_NODE: process.execPath } });
+  writeFileSync(join(f.home, '.zprofile'), 'export PATH=/profile/bin:/usr/bin:/bin\nexport HEYA_TEST_PROFILE=loaded\nexport NODE_OPTIONS="--require=$ZDOTDIR/preload.cjs"\n');
+  const launch = posixCommands.agentLaunch(['/bin/sh', '-c', 'printf "%s\n" "$PATH" "$HEYA_TEST_PROFILE"; command -v rm; command -v heya; printf "%s\n" "$0" "$1" "$NODE_OPTIONS"'], undefined, '/bin/zsh', start.pathPrefix);
+  const actual = execFileSync(launch.argv[0], launch.argv.slice(1), { encoding: 'utf8', env: { HOME: f.home, ZDOTDIR: f.home, PATH: '/usr/bin:/bin', HEYA_NODE: process.execPath } });
   const path = `${agentBin}:${bin}:/profile/bin:/usr/bin:/bin`;
-  assert.deepEqual(actual.trimEnd().split('\n'), [path, 'loaded', join(agentBin, 'rm'), join(bin, 'pal'), '-c', `shell_environment_policy.set.PATH=${JSON.stringify(path)}`, `--require=${join(f.home, 'preload.cjs')}`]);
-  writeFileSync(join(f.home, '.zshrc'), 'node() { "$PAL_TEST_NODE" "$@"; }\n');
+  assert.deepEqual(actual.trimEnd().split('\n'), [path, 'loaded', join(agentBin, 'rm'), join(bin, 'heya'), '-c', `shell_environment_policy.set.PATH=${JSON.stringify(path)}`, `--require=${join(f.home, 'preload.cjs')}`]);
+  writeFileSync(join(f.home, '.zshrc'), 'node() { "$HEYA_TEST_NODE" "$@"; }\n');
   const viaFunction = execFileSync(launch.argv[0], launch.argv.slice(1), {
-    encoding: 'utf8', env: { HOME: f.home, ZDOTDIR: f.home, PATH: '/usr/bin:/bin', PAL_TEST_NODE: process.execPath },
+    encoding: 'utf8', env: { HOME: f.home, ZDOTDIR: f.home, PATH: '/usr/bin:/bin', HEYA_TEST_NODE: process.execPath },
   });
   assert.equal(viaFunction, actual);
 });
@@ -1955,7 +1955,7 @@ test('a reused terminal collects the previous generation Stop before starting ag
   f.advance(1000);
   const stoppedAt = f.deps.now();
   f.store.noteAgentPrompt(row.id, stoppedAt - 500, 'previous');
-  writeFileSync(spool, JSON.stringify({ v: 1, event: 'Stop', token: f.workspaces[0]!.env.PAL_AGENT_TOKEN,
+  writeFileSync(spool, JSON.stringify({ v: 1, event: 'Stop', token: f.workspaces[0]!.env.HEYA_AGENT_TOKEN,
     receivedAt: stoppedAt, gen: row.startGen, payload: { session_id: row.sessionId, prompt_id: 'previous', last_assistant_message: '上一轮回复' } }), { mode: 0o600 });
   f.onIngest(() => ingestSpool(f.home, f.store, { now: f.deps.now, windows: true, log: () => {}, defaultDestination: () => 'owner' }));
   f.setAgent(undefined);

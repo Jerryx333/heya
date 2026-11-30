@@ -177,7 +177,7 @@ test('mainAutoMetered: a fresh install defaulted to an account billed by use, un
   const self = { primary: { kind: 'self' as const }, backups: [] };
   const f = catalogFixture(t, { catalog: metered, main: other, aliases: { other }, lanes: { change: self, check: self, research: self }, tools });
   f.store.prepare('DELETE FROM agent_choice').run();
-  initializeAgentChoices(f.palHome, JSON.parse(readFileSync(join(f.palHome, 'config.json'), 'utf8')));
+  initializeAgentChoices(f.heyaHome, JSON.parse(readFileSync(join(f.heyaHome, 'config.json'), 'utf8')));
   assert.ok(f.store.prepare("SELECT 1 FROM agent_choice WHERE key='main'").get(), 'setup stored main');
   let page = activePage(f.store, f.config);
   assert.deepEqual(page.team.main, other);
@@ -195,7 +195,7 @@ test('mainAutoMetered: a fresh install defaulted to an account billed by use, un
   // A subscription to default to: not metered.
   const g = setup(t);
   g.store.prepare('DELETE FROM agent_choice').run();
-  initializeAgentChoices(g.palHome, JSON.parse(readFileSync(join(g.palHome, 'config.json'), 'utf8')));
+  initializeAgentChoices(g.heyaHome, JSON.parse(readFileSync(join(g.heyaHome, 'config.json'), 'utf8')));
   assert.equal(activePage(g.store, g.config).mainAutoMetered, false);
 });
 

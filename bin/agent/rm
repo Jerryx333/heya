@@ -13,7 +13,7 @@ done
 (( ${#operands} )) || exec /bin/rm "$@"
 
 home=${HOME:A}
-bin=${${PAL_HOME:-$HOME/.pal}:A}/trash
+bin=${${HEYA_HOME:-$HOME/.heya}:A}/trash
 temporary=(/private/tmp /private/var/folders "$bin")
 [[ $TMPDIR == /?* ]] && temporary+=("${TMPDIR:A}")
 
@@ -74,7 +74,7 @@ for a in "${trash[@]}"; do
     continue
   fi
   entry=$bin/$stamp-$$-$((n++))
-  if mkdir -m 700 "$entry" && touch "$entry/.pending" && mkdir -m 700 "$entry/data" && print -r -- "$a" > "$entry/origin" && print -r -- "$(/bin/date +%s)" > "$entry/deleted-at" && print -r -- "${PAL_TASK:-${PAL_TASK_ID:-}}" > "$entry/task" && /bin/mv -- "$a" "$entry/data/${a:t}"; then
+  if mkdir -m 700 "$entry" && touch "$entry/.pending" && mkdir -m 700 "$entry/data" && print -r -- "$a" > "$entry/origin" && print -r -- "$(/bin/date +%s)" > "$entry/deleted-at" && print -r -- "${HEYA_TASK:-${HEYA_TASK_ID:-}}" > "$entry/task" && /bin/mv -- "$a" "$entry/data/${a:t}"; then
     print -r -- "$(/usr/bin/du -sk "$entry/data/${a:t}" | cut -f1)" > "$entry/size"
     /bin/rm -f -- "$entry/.pending"
     kept+=("$entry")
@@ -83,11 +83,11 @@ for a in "${trash[@]}"; do
     /bin/rmdir -- "$entry/data" 2>/dev/null
     /bin/rm -f -- "$entry/origin" "$entry/deleted-at" "$entry/task" "$entry/.pending"
     /bin/rmdir -- "$entry" 2>/dev/null
-    print -u2 -r -- "rm: 移进 pal 回收站失败，没有删除：$a"
+    print -u2 -r -- "rm: 移进 heya 回收站失败，没有删除：$a"
     code=1
   fi
 done
 
 # Keep entries staged by this call; failed moves to macOS Trash stay recoverable.
-PAL_TRASH_KEEP="${(j:|:)kept}" /bin/zsh -f "${0:A:h}/trash-cleanup"
+HEYA_TRASH_KEEP="${(j:|:)kept}" /bin/zsh -f "${0:A:h}/trash-cleanup"
 exit $code

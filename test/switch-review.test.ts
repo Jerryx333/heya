@@ -13,7 +13,7 @@ import { handsoffEvents } from '../src/store/task-handsoff.ts';
 import { SETTINGS } from '../src/settings/items.ts';
 
 function fixture(t: TestContext, logical = 'main') {
-  const home = mkdtempSync('/tmp/pal-switch-review-'), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync('/tmp/heya-switch-review-'), store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: 'owner' });
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const token = 'c'.repeat(64);
@@ -70,9 +70,9 @@ for (const logical of ['main', 'task:1']) test(`P2-a：${logical} 同毫秒后�
 
 test('P1-a：真实 admit 不传 origin，主聊天老板原话直接发许可', async t => {
   const f = fixture(t), id = f.owner('打开主导不动手');
-  assert.equal(f.store.agentRequest(id)!.origin, 'pal');
+  assert.equal(f.store.agentRequest(id)!.origin, 'heya');
   assert.equal(f.approved(), true);
-  assert.equal((await f.pre('Bash', { command: 'pal handsoff on' })).decision, 'allow');
+  assert.equal((await f.pre('Bash', { command: 'heya handsoff on' })).decision, 'allow');
 });
 
 for (const logical of ['main', 'task:1']) {
@@ -115,22 +115,22 @@ for (const logical of ['main', 'task:1']) {
 test('路径保护：只拒绝标记写入和祖先目录破坏', t => {
   const f = fixture(t);
   const wire = (command: string, cwd = f.home) => shadowWire({ tool_name: 'Bash', tool_input: { command } }, { cwd, handsoffHome: f.home });
-  for (const path of [`${f.home}/agent/handsoff-on`, '${PAL_HOME}/agent/privacy-mask-on',
-    '$PAL_HOME/agent/handsoff-sessions/token', '~/.pal/agent/handsoff-on', '$HOME/.pal/agent/privacy-mask-on',
-    '${HOME}/.pal/agent/handsoff-on', 'agent/handsoff-on', '$PAL_HOME/agent/handsoff-*']) {
+  for (const path of [`${f.home}/agent/handsoff-on`, '${HEYA_HOME}/agent/privacy-mask-on',
+    '$HEYA_HOME/agent/handsoff-sessions/token', '~/.heya/agent/handsoff-on', '$HOME/.heya/agent/privacy-mask-on',
+    '${HOME}/.heya/agent/handsoff-on', 'agent/handsoff-on', '$HEYA_HOME/agent/handsoff-*']) {
     for (const command of [`rm ${path}`, `unlink ${path}`, `mv ${path} /tmp/moved`, `touch ${path}`,
       `mkdir ${path}`, `ln -sf /dev/null ${path}`, `cp /tmp/source ${path}`, `echo on > ${path}`, `tee ${path}`]) {
       assert.equal(wire(command).protected, true, command);
     }
   }
-  for (const path of ['$PAL_HOME/agent', '$PAL_HOME', '~/.pal', '${HOME}/.pal', 'agent', '.', '$PAL_HOME/agent/*']) {
+  for (const path of ['$HEYA_HOME/agent', '$HEYA_HOME', '~/.heya', '${HOME}/.heya', 'agent', '.', '$HEYA_HOME/agent/*']) {
     for (const command of [`rm -rf ${path}`, `mv ${path} /tmp/moved`, `rmdir ${path}`, `unlink ${path}`])
       assert.equal(wire(command).protected, true, command);
   }
   assert.equal(wire('cd agent; unlink handsoff-on').protected, true);
-  for (const command of ['ln -sf /tmp/handsoff-on $PAL_HOME/agent', 'cp -t $PAL_HOME/agent /tmp/handsoff-on',
-    'mv --target-directory=$PAL_HOME/agent /tmp/privacy-mask-on', 'env -u PAL_AGENT_TOKEN unlink $PAL_HOME/agent/handsoff-on',
-    'bash -c "echo on > $PAL_HOME/agent/privacy-mask-on"']) assert.equal(wire(command).protected, true, command);
+  for (const command of ['ln -sf /tmp/handsoff-on $HEYA_HOME/agent', 'cp -t $HEYA_HOME/agent /tmp/handsoff-on',
+    'mv --target-directory=$HEYA_HOME/agent /tmp/privacy-mask-on', 'env -u HEYA_AGENT_TOKEN unlink $HEYA_HOME/agent/handsoff-on',
+    'bash -c "echo on > $HEYA_HOME/agent/privacy-mask-on"']) assert.equal(wire(command).protected, true, command);
   const spaced = `${f.home}/space home`;
   assert.equal(shadowWire({ tool_name: 'Bash', tool_input: { command: `mv "${spaced}/agent" /tmp/moved` } }, { handsoffHome: spaced }).protected, true);
   for (const tool_name of ['Write', 'Edit']) {
@@ -138,27 +138,27 @@ test('路径保护：只拒绝标记写入和祖先目录破坏', t => {
   }
 });
 
-test('路径保护：读、普通 pal 命令和其他文件读写照常', t => {
+test('路径保护：读、普通 heya 命令和其他文件读写照常', t => {
   const f = fixture(t);
-  for (const command of ['ls ~/.pal', 'cat ~/.pal/agent/x.log', 'cat $PAL_HOME/agent/handsoff-on',
-    'grep handsoff-on $PAL_HOME/agent/x.log', 'ls $PAL_HOME/agent/*', 'mkdir -p $PAL_HOME/agent',
-    'echo on > $PAL_HOME/agent/x.log', 'touch $PAL_HOME/agent/other-*', 'rm $PAL_HOME/agent/other-*',
-    'cp $PAL_HOME/agent/handsoff-on /tmp/backup', 'ln -s $PAL_HOME/agent/handsoff-on /tmp/link',
-    'mv /tmp/x.log $PAL_HOME/agent', 'pal task list', 'pal task close 1 完成',
-    `${new URL('../bin/pal', import.meta.url).pathname} task close 1 完成`]) {
+  for (const command of ['ls ~/.heya', 'cat ~/.heya/agent/x.log', 'cat $HEYA_HOME/agent/handsoff-on',
+    'grep handsoff-on $HEYA_HOME/agent/x.log', 'ls $HEYA_HOME/agent/*', 'mkdir -p $HEYA_HOME/agent',
+    'echo on > $HEYA_HOME/agent/x.log', 'touch $HEYA_HOME/agent/other-*', 'rm $HEYA_HOME/agent/other-*',
+    'cp $HEYA_HOME/agent/handsoff-on /tmp/backup', 'ln -s $HEYA_HOME/agent/handsoff-on /tmp/link',
+    'mv /tmp/x.log $HEYA_HOME/agent', 'heya task list', 'heya task close 1 完成',
+    `${new URL('../bin/heya', import.meta.url).pathname} task close 1 完成`]) {
     assert.notEqual(shadowWire({ tool_name: 'Bash', tool_input: { command } }, { handsoffHome: f.home }).protected, true, command);
   }
   for (const tool_name of ['Write', 'Edit']) {
-    assert.notEqual(shadowWire({ tool_name, tool_input: { file_path: `${f.home}/agent/x.log`, content: 'unlink $PAL_HOME/agent/handsoff-on', new_string: '~/.pal' } }, { handsoffHome: f.home }).protected, true);
+    assert.notEqual(shadowWire({ tool_name, tool_input: { file_path: `${f.home}/agent/x.log`, content: 'unlink $HEYA_HOME/agent/handsoff-on', new_string: '~/.heya' } }, { handsoffHome: f.home }).protected, true);
   }
-  assert.notEqual(shadowWire({ tool_name: 'apply_patch', tool_input: { patch: `*** Begin Patch\n*** Add File: ${f.home}/notes.md\n+rm $PAL_HOME/agent/handsoff-on\n*** End Patch` } }, { handsoffHome: f.home }).protected, true);
+  assert.notEqual(shadowWire({ tool_name: 'apply_patch', tool_input: { patch: `*** Begin Patch\n*** Add File: ${f.home}/notes.md\n+rm $HEYA_HOME/agent/handsoff-on\n*** End Patch` } }, { handsoffHome: f.home }).protected, true);
 });
 
 test('路径保护：不读取脚本，未知脚本仍标 unknown', t => {
   const f = fixture(t);
   for (const name of ['change.sh', 'change', 'large.sh']) {
     const script = join(f.home, name);
-    writeFileSync(script, '#!/bin/sh\n' + '#'.repeat(300 * 1024) + '\nunlink "$PAL_HOME/agent/handsoff-on"');
+    writeFileSync(script, '#!/bin/sh\n' + '#'.repeat(300 * 1024) + '\nunlink "$HEYA_HOME/agent/handsoff-on"');
     for (const command of [`bash ${script}`, script, `node ${script}`]) {
       const wire = shadowWire({ tool_name: 'Bash', tool_input: { command } }, { handsoffHome: f.home });
       assert.notEqual(wire.protected, true, command);
@@ -173,10 +173,10 @@ test('路径保护：未参加 handsoff 的会话仍拒绝标记删除并记事�
   assert.ok(handsoffEvents(f.store.db).some(e => e.reason === 'protected'));
 });
 
-test('路径保护：真实 bin/pal task close 仍产生审批卡', async t => {
+test('路径保护：真实 bin/heya task close 仍产生审批卡', async t => {
   const f = fixture(t);
   const task = f.store.createAgentTask({ title: '正常任务', cwd: f.home, kind: 'claude', model: 'opus', effort: null, outlet: 'owner' }, () => '做完后关闭', 900);
-  const command = `${new URL('../bin/pal', import.meta.url).pathname} task close ${task.id} 完成`;
+  const command = `${new URL('../bin/heya', import.meta.url).pathname} task close ${task.id} 完成`;
   const held = f.pre('Bash', { command });
   const card = f.store.list().find(row => row.approvalId);
   assert.ok(card, '开关路径检查不能抢先拒绝正常关闭审批');
@@ -190,14 +190,14 @@ test('路径保护：真实 bin/pal task close 仍产生审批卡', async t => {
 test('P2-c：唯一设置清单允许批准后代拨，没有 personOnly', () => {
   const item = SETTINGS.find(item => item.id === 'switches')!;
   assert.equal(item.personOnly, undefined);
-  assert.match(item.command!, /pal handsoff.*pal privacy-mask/);
+  assert.match(item.command!, /heya handsoff.*heya privacy-mask/);
   assert.match(item.command!, /AI 要你批准才代拨/);
 });
 
 test('P3-a：审批卡按开关显示标题', async t => {
   const f = fixture(t);
   for (const [name, label] of [['handsoff', '主导不动手'], ['privacy-mask', '隐私遮罩']]) {
-    const held = f.pre('Bash', { command: `pal ${name} on` });
+    const held = f.pre('Bash', { command: `heya ${name} on` });
     const row = f.store.prepare("SELECT * FROM approvals WHERE status='pending' LIMIT 1").get()!;
     f.store.decideApproval(String(row.id), 'reject', 'owner', 'owner');
     await held;

@@ -12,8 +12,8 @@ import { backupDates, dailyBackup, tidyHome } from '../src/backup/index.ts';
 import { status } from '../src/daemon/status.ts';
 
 test('手动目录按 mtime 和名字倒序保留，独立于每日 keep 且不触碰文件和符号链接', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-backup-manual-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-backup-manual-'));
+  const store = new Store(join(home, 'heya.db'));
   const root = join(home, 'backups');
   const config = { at: '04:00', keep: 2, keepManual: 3 };
   const run = (time: string) => dailyBackup(home, config, 'Asia/Jakarta', new Date(`2026-10-15T${time}+07:00`),
@@ -29,7 +29,7 @@ test('手动目录按 mtime 和名字倒序保留，独立于每日 keep 且不�
     }
     for (const date of ['2026-10-12', '2026-10-13']) {
       const dir = join(root, date); mkdirSync(dir);
-      for (const name of ['state.db', 'pal.db']) store.backup(join(dir, name));
+      for (const name of ['state.db', 'heya.db']) store.backup(join(dir, name));
     }
     const temp = join(root, '2026-10-14.tmp'); mkdirSync(temp);
     const incomplete = join(root, '2026-10-14'); mkdirSync(incomplete);
@@ -54,8 +54,8 @@ test('手动目录按 mtime 和名字倒序保留，独立于每日 keep 且不�
 });
 
 test('每三天备份的间隔日仍清理手动目录，缺省保留 3 个且同日 tick 会再次清理', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-backup-manual-interval-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-backup-manual-interval-'));
+  const store = new Store(join(home, 'heya.db'));
   const root = join(home, 'backups');
   let backups = 0;
   const run = (date: string) => dailyBackup(home, { at: '04:00', everyDays: 3, keep: 5 },
@@ -81,8 +81,8 @@ test('每三天备份的间隔日仍清理手动目录，缺省保留 3 个且�
 });
 
 for (const failBackup of [false, true]) test(`手动清理失败只记固定文本且不阻止备份与记录清理 (${failBackup})`, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-backup-manual-failure-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-backup-manual-failure-'));
+  const store = new Store(join(home, 'heya.db'));
   const secret = 'fake-manual-secret-f813', root = join(home, 'backups');
   const logs: string[] = [], events: string[] = [];
   mkdirSync(root);
@@ -117,8 +117,8 @@ for (const failBackup of [false, true]) test(`手动清理失败只记固定文�
 });
 
 test('H7 拥有的连接在线备份、当天补做一次、临时目录恢复、保留最新 keep 份和只读 status', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-backup-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-backup-'));
+  const store = new Store(join(home, 'heya.db'));
   const core = await Core.open(join(home, 'state.db'), { provider: 'faux', responses: ['ok'], tokensPerSecond: 0 }, undefined, store);
   const config = { at: '04:00', keep: 2 };
   const run = (date: string, time = '12:00:00') => dailyBackup(home, config, 'Asia/Shanghai', new Date(`${date}T${time}+08:00`), core, store);
@@ -133,15 +133,15 @@ test('H7 拥有的连接在线备份、当天补做一次、临时目录恢复�
     // Same-day call must leave the original snapshot untouched.
     store.metadata('afterBackup', true);
     await run('2026-10-10');
-    for (const name of ['pal.db', 'state.db']) {
+    for (const name of ['heya.db', 'state.db']) {
       const dir = join(home, 'backups', '2026-10-10');
-      assert.deepEqual(readdirSync(dir).sort(), ['pal.db.gz', 'state.db.gz']);
+      assert.deepEqual(readdirSync(dir).sort(), ['heya.db.gz', 'state.db.gz']);
       const restored = join(home, 'restored-' + name);
       writeFileSync(restored, gunzipSync(readFileSync(join(dir, name + '.gz'))));
       const db = new DatabaseSync(restored, { readOnly: true });
       try {
         assert.equal(db.prepare('PRAGMA integrity_check').get()!.integrity_check, 'ok');
-        if (name === 'pal.db') assert.equal(db.prepare("SELECT value FROM metadata WHERE key='afterBackup'").get(), undefined);
+        if (name === 'heya.db') assert.equal(db.prepare("SELECT value FROM metadata WHERE key='afterBackup'").get(), undefined);
       } finally { db.close(); }
     }
     await run('2026-10-11'); await run('2026-10-12');
@@ -152,8 +152,8 @@ test('H7 拥有的连接在线备份、当天补做一次、临时目录恢复�
   } finally { await core.close(); store.close(); rmSync(home, { recursive: true, force: true }); }
 });
 test('H7 失败只记录脱敏的一行，未完成目录不公开且可以重试', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-backup-failure-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-backup-failure-'));
+  const store = new Store(join(home, 'heya.db'));
   const secret = 'fake-backup-secret-a82f', logs: string[] = [];
   const config = { at: '04:00', keep: 14 }, now = new Date('2026-10-12T12:00:00+08:00');
   try {
@@ -168,8 +168,8 @@ test('H7 失败只记录脱敏的一行，未完成目录不公开且可以重�
 
 
 test('everyDays=3 按本地日历间隔备份，跳过日仍清理且清除旧临时目录', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-backup-interval-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-backup-interval-'));
+  const store = new Store(join(home, 'heya.db'));
   const run = (date: string) => dailyBackup(home, { at: '04:00', everyDays: 3, keep: 5 },
     'Asia/Jakarta', new Date(`${date}T04:00:00+07:00`), { backup: async path => { store.backup(path); } }, store);
   try {
@@ -189,14 +189,14 @@ test('everyDays=3 按本地日历间隔备份，跳过日仍清理且清除旧�
 });
 
 test('新旧完整目录混存参与间隔、status 和 keep，混合或缺库目录不算备份', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-backup-legacy-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-backup-legacy-'));
+  const store = new Store(join(home, 'heya.db'));
   const root = join(home, 'backups');
   try {
     for (const [date, names] of [
-      ['2026-10-08', ['state.db', 'pal.db']],
-      ['2026-10-10', ['state.db.gz', 'pal.db.gz']],
-      ['2026-10-11', ['state.db', 'pal.db.gz']],
+      ['2026-10-08', ['state.db', 'heya.db']],
+      ['2026-10-10', ['state.db.gz', 'heya.db.gz']],
+      ['2026-10-11', ['state.db', 'heya.db.gz']],
       ['2026-10-12', ['state.db.gz']],
     ] as const) {
       const dir = join(root, date); mkdirSync(dir, { recursive: true });
@@ -219,11 +219,11 @@ for (const [from, to, offset] of [
   ['2026-03-07', '2026-03-10', '-04:00'],
   ['2026-10-31', '2026-11-03', '-05:00'],
 ] as const) test(`备份间隔跨 DST 仍按日历日计算 ${from}`, async () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-backup-dst-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-backup-dst-'));
+  const store = new Store(join(home, 'heya.db'));
   try {
     const dir = join(home, 'backups', from); mkdirSync(dir, { recursive: true });
-    for (const name of ['state.db', 'pal.db']) store.backup(join(dir, name));
+    for (const name of ['state.db', 'heya.db']) store.backup(join(dir, name));
     await dailyBackup(home, { at: '04:00', everyDays: 3, keep: 5 }, 'America/New_York',
       new Date(`${to}T04:00:00${offset}`), { backup: async path => { store.backup(path); } }, store);
     assert.deepEqual(backupDates(home), [from, to]);
@@ -231,12 +231,12 @@ for (const [from, to, offset] of [
 });
 
 test('tidyHome: 结束满一周的会话设置文件删掉，旧配置副本只留最新 5 份、其余挪进 config-history', () => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-tidy-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-tidy-'));
+  const store = new Store(join(home, 'heya.db'));
   const day = 86_400_000, now = Date.UTC(2026, 10, 2);
   try {
     mkdirSync(join(home, 'agent'));
-    const session = (n: number) => store.createAgentSession({ logical: `task:${n}`, kind: 'claude', agentName: `pal-t${n}`, cwd: home, tokenHash: String(n).repeat(64) }, now - 30 * day);
+    const session = (n: number) => store.createAgentSession({ logical: `task:${n}`, kind: 'claude', agentName: `heya-t${n}`, cwd: home, tokenHash: String(n).repeat(64) }, now - 30 * day);
     const old = session(1), recent = session(2), live = session(3);
     store.setAgentSessionStatus(old.id, 'ended', now - 8 * day);
     store.setAgentSessionStatus(recent.id, 'ended', now - day);

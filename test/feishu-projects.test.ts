@@ -403,7 +403,7 @@ test('feishu projects : with autoSend a sourced reply owning up goes out directl
 });
 
 test('feishu projects : every picture in a group with protoDir is kept before judging, then labelled; a failed labelling loses nothing and is tried again', async t => {
-  const protoDir = mkdtempSync(join(tmpdir(), 'pal-proto-dir-'));
+  const protoDir = mkdtempSync(join(tmpdir(), 'heya-proto-dir-'));
   const f = fixture(t, validateFeishu({ ...shared, projects: [h5, { ...admin, protoDir }], askChats: [other] })!);
   await f.round();
   let keptBeforeJudging = false, fail = true;

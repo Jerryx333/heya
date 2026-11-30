@@ -5,7 +5,7 @@ package main
 import (
 	"context"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/appstate"
 )
 
 type windowsSetup struct{}

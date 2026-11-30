@@ -10,8 +10,8 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BEGIN = '# BEGIN pal line-limit';
-const END = '# END pal line-limit';
+const BEGIN = '# BEGIN heya line-limit';
+const END = '# END heya line-limit';
 export const BLOCK = `${BEGIN}（scripts/install-hooks.ts 装的；只查这次提交改到的业务代码行数，和设置项都配了命令和技能说明）
 top=$(git rev-parse --show-toplevel)
 node=/opt/homebrew/bin/node; [ -x "$node" ] || node=node
@@ -23,14 +23,14 @@ if [ -f "$top/scripts/settings-check.ts" ]; then
 fi
 ${END}`;
 // The commit-msg hook: a commit touching Heya's screens but not its feature map needs a word for it.
-export const MAP_BLOCK = `# BEGIN pal feature-map（scripts/install-hooks.ts 装的；改了 Heya 界面没改功能地图时要在提交说明里说一句）
+export const MAP_BLOCK = `# BEGIN heya feature-map（scripts/install-hooks.ts 装的；改了 Heya 界面没改功能地图时要在提交说明里说一句）
 top=$(git rev-parse --show-toplevel)
 if grep -q -- '--commit-msg' "$top/scripts/feature-map.ts" 2>/dev/null; then
   node=/opt/homebrew/bin/node; [ -x "$node" ] || node=node
   amend=; ps -o args= -p $PPID 2>/dev/null | grep -q -- '--amend' && amend=--amend
   "$node" "$top/scripts/feature-map.ts" --commit-msg "$1" $amend || exit 1
 fi
-# END pal feature-map`;
+# END heya feature-map`;
 const SECRET_SCAN = '# secret-scan wrapper (trufflehog)';
 
 // The hook text with the block in it: replaced where it already is, else right after the shebang.

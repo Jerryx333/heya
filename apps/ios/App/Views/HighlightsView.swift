@@ -12,7 +12,7 @@ struct HighlightsView: View {
     private var model: HighlightsModel { chat.highlights }
 
     #if DEBUG
-    private static let demoBottom = DesignDemoView.argument("-PalDemoScroll") == "bottom"
+    private static let demoBottom = DesignDemoView.argument("-HeyaDemoScroll") == "bottom"
     #else
     private static let demoBottom = false
     #endif
@@ -42,7 +42,7 @@ struct HighlightsView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
-        // Screenshots of the lower parts start at the bottom (`-PalDemoScroll bottom`, debug builds only).
+        // Screenshots of the lower parts start at the bottom (`-HeyaDemoScroll bottom`, debug builds only).
         .defaultScrollAnchor(Self.demoBottom ? .bottom : nil)
         .sheet(isPresented: $autopilotOpen) {
             AutopilotReportView(client: chat.client) { path.append(.task($0)) }

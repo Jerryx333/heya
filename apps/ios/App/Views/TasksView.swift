@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A task, as on the Mac: title and state on top, Close at the
 /// right; the timeline (the owner's words on the right with what the turn did with them, reports with how long
-/// they took and the replies they offer, pal's notes as muted lines); then what waits on the owner, what it does
+/// they took and the replies they offer, heya's notes as muted lines); then what waits on the owner, what it does
 /// now and left running, the queue, the box and the seat line.
 struct TaskDetailView: View {
     let chat: ChatModel
@@ -43,7 +43,7 @@ struct TaskDetailView: View {
     @State private var lit: FindSpot?
     /// Each task whose 后台在跑 lines the owner folded with a tap (as the Mac).
     @State private var backgroundFolded: Set<Int> = []
-    /// The page has waited on pal long enough to say so under a kept record; a quick answer says nothing.
+    /// The page has waited on heya long enough to say so under a kept record; a quick answer says nothing.
     @State private var patient = false
     @FocusState private var focused: Bool
     @Environment(\.scenePhase) private var scenePhase
@@ -73,7 +73,7 @@ struct TaskDetailView: View {
         get { held.editing }
         nonmutating set { held.editing = newValue }
     }
-    /// The report (or pal's word on one) the words in the box answer.
+    /// The report (or heya's word on one) the words in the box answer.
     private var replying: TaskReply? {
         get { held.replying }
         nonmutating set { held.replying = newValue }
@@ -108,7 +108,7 @@ struct TaskDetailView: View {
                         if let detail = model.detail {
                             TaskAutopilotControls.section(detail.autopilot, id: model.id, client: chat.client, stale: model.stale, refresh: model.refresh)
                             timeline(detail)
-                            // A kept record shows while pal is read; once it takes a while, a stand-in for
+                            // A kept record shows while heya is read; once it takes a while, a stand-in for
                             // what may come, where it would come.
                             if patient, model.updating { TaskSkeleton(shape: .tail).transition(.opacity) }
                         }
@@ -131,7 +131,7 @@ struct TaskDetailView: View {
                 .scrollDismissesKeyboard(.interactively)
                 // A tap in the timeline puts the keyboard away, as on New task; alongside the rows' own taps.
                 .simultaneousGesture(TapGesture().onEnded { focused = false })
-                // Under a child's record the page holds its place (as the Mac): the pal's note of what was
+                // Under a child's record the page holds its place (as the Mac): the heya's note of what was
                 // said to the child arrives here meanwhile.
                 .onChange(of: model.detail?.timeline.count) { _, _ in if childRecord == nil, !goToSpot(proxy) { toEnd(proxy) } }
                 // A child has no page of its own: opened from anywhere, it is its parent's, on its board.
@@ -230,7 +230,7 @@ struct TaskDetailView: View {
         // A locked task's model menu needs each maker's seats; read once, as the new-task page does.
         .task { if chat.seats.lockOptions == nil { await chat.seats.loadLockOptions() } }
         #if DEBUG
-        .task { if DesignDemoView.argument("-PalDemoFocus") != nil { try? await Task.sleep(for: .seconds(4)); focused = true } }
+        .task { if DesignDemoView.argument("-HeyaDemoFocus") != nil { try? await Task.sleep(for: .seconds(4)); focused = true } }
         .task { if DesignDemoView.page == "closesheet" { try? await Task.sleep(for: .seconds(1)); closeTarget = TaskActivityWho(id: model.id, title: task?.title ?? "") } }
         #endif
         // A child opened from elsewhere (聊天里的任务块、通知、查找) is its parent's page, on its board;
@@ -299,7 +299,7 @@ struct TaskDetailView: View {
     /// none for this task.
     private func goToSpot(_ proxy: ScrollViewProxy) -> Bool {
         guard let spot = chat.findSpot, spot.task == model.id, let detail = model.detail else { return false }
-        // One pal found, older than the timeline read: read from it on, and come back when it is in.
+        // One heya found, older than the timeline read: read from it on, and come back when it is in.
         if let at = spot.at, spot.index(in: detail.timeline) == nil, model.from.map({ $0 > at }) ?? true {
             model.from = at
             Task { await model.refresh() }
@@ -437,7 +437,7 @@ struct TaskDetailView: View {
             if let message = note?.value ?? model.alert {
                 Text(verbatim: message).font(.geist(13)).foregroundStyle(Palette.danger)
             }
-            // pal not answering over a kept record, said quietly; reading it shows in the timeline.
+            // heya not answering over a kept record, said quietly; reading it shows in the timeline.
             if patient, !model.updating, let line = model.staleLine { Text(verbatim: line).font(.geist(13)).foregroundStyle(Palette.ink2) }
             if !queue.items.isEmpty { queueBar }
             // The tasks it started: one line over the box, turning to their board.

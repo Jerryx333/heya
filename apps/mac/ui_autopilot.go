@@ -5,22 +5,22 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 const selAutopilot = "autopilot"
 
 type autopilotViewState struct {
-	report   *palapi.AutopilotReport
+	report   *heyaapi.AutopilotReport
 	selected map[int64]*bool
-	results  []palapi.AutopilotCloseResult
+	results  []heyaapi.AutopilotCloseResult
 	err      string
 	busy     bool
 }
 
-func (a *App) taskAutopilot(c *ui.Context, detail *palapi.TaskDetail, kept bool) {
+func (a *App) taskAutopilot(c *ui.Context, detail *heyaapi.TaskDetail, kept bool) {
 	auto := detail.Autopilot
 	if auto == nil {
 		return
@@ -135,7 +135,7 @@ func (a *App) autopilotReportSections(c *ui.Context, view *autopilotViewState) {
 	}
 	for _, section := range []struct {
 		title string
-		items []palapi.AutopilotItem
+		items []heyaapi.AutopilotItem
 	}{{locales.AutopilotHeld(), report.Held}, {locales.AutopilotFailed(), report.Failed}} {
 		ui.Text(c, section.title).Bold()
 		for _, item := range section.items {

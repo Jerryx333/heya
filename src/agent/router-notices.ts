@@ -23,7 +23,7 @@ const { store } = deps;
   const state = dispatch?.off ? `off:${dispatch.until ?? 'forever'}` : 'on';
   if (dispatch && store.dispatchNoticeState(session.id) !== state) {
     const setting = settingLine(dispatch.off
-      ? `${callName()}关了派单（${untilText(dispatch.until, deps.timezone, deps.now())}）：自己做，不要主动派单；${callName()}点名派给某个座位时照做。新开的任务默认不派单，要让哪个任务派单，开任务时用 --allow 写上座位，正在跑的用 pal task allow。`
+      ? `${callName()}关了派单（${untilText(dispatch.until, deps.timezone, deps.now())}）：自己做，不要主动派单；${callName()}点名派给某个座位时照做。新开的任务默认不派单，要让哪个任务派单，开任务时用 --allow 写上座位，正在跑的用 heya task allow。`
       : `${callName()}打开了派单：照派单顺序点名座位，新开的任务也照派单顺序放行。`);
     if (store.attachDispatchNotice(batch[0].requestId, session.id, state, setting)) {
       batch = batch.map(request => store.agentRequest(request.requestId)!);

@@ -7,10 +7,10 @@ import (
 	"time"
 )
 
-// A few seconds without pal are not news: a daemon restart, or a daemon
+// A few seconds without heya are not news: a daemon restart, or a daemon
 // slow under load, drops the link for a moment. Until quietFor has passed since
 // the link dropped, the snapshot still says Connected and leaves out the
-// "can't reach pal" of what Heya read on its own (the open task, the history,
+// "can't reach heya" of what Heya read on its own (the open task, the history,
 // the sessions); the stream retries meanwhile, and once it is back the frames
 // it sends read the open task again. Past quietFor the drop shows as before:
 // Reconnecting, and those errors. What the owner clicked still says it failed.
@@ -22,8 +22,8 @@ type quietState struct {
 	// quietEnd redraws when quietFor ends, so the drop shows without another change.
 	quietEnd *time.Timer
 	// loadFailedAt: per read ("task", "history", "sessions"), when it first failed for
-	// want of pal and has not worked since: before the stream noticed the drop, or with
-	// the stream up while pal is slow under load. A failure again does not move it.
+	// want of heya and has not worked since: before the stream noticed the drop, or with
+	// the stream up while heya is slow under load. A failure again does not move it.
 	loadFailedAt map[string]time.Time
 }
 
@@ -79,7 +79,7 @@ func (s *State) quietLocked() bool {
 	return s.connection == Reconnecting && !s.lostAt.IsZero() && s.now().Sub(s.lostAt) < s.quietWindow()
 }
 
-// loadQuietLocked: the snapshot leaves out the read key's failure for want of pal: in a
+// loadQuietLocked: the snapshot leaves out the read key's failure for want of heya: in a
 // quiet drop, or online less than quietFor after it first failed. s.mu is held.
 func (s *State) loadQuietLocked(quiet bool, key string) bool {
 	at, failed := s.loadFailedAt[key]
@@ -97,7 +97,7 @@ func (s *State) online() bool {
 func loadError(err error) string { return keepError("load", err) }
 
 // loadErrorLocked is loadError for the read key, whose last result was current: it notes
-// when the read first failed for want of pal, and keeps that time while it goes on
+// when the read first failed for want of heya, and keeps that time while it goes on
 // failing (current says so); a read that worked cleared current. s.mu is held.
 func (s *State) loadErrorLocked(key, current string, err error) string {
 	value := loadError(err)

@@ -14,7 +14,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"strconv"
 	"sync"
@@ -310,7 +310,7 @@ func (c *Client) Methods(ctx context.Context) ([]string, Node, error) {
 // Device is one device of the account (GET /v1/devices).
 type Device struct {
 	ID   string `json:"id"`
-	Kind string `json:"kind"` // host (a Mac's pal) | client (Heya on a Mac or iPhone)
+	Kind string `json:"kind"` // host (a Mac's heya) | client (Heya on a Mac or iPhone)
 	// Platform: clients that said what they run on at sign-in, "ios" | "android" | "mac" | "windows"; empty for older ones.
 	Platform string `json:"platform,omitempty"`
 	Name     string `json:"name"`
@@ -359,8 +359,8 @@ func (c *Client) Revoke(ctx context.Context, s Signer, id string) error {
 	return err
 }
 
-// Enroll asks for a one-time code that brings this Mac's pal into the
-// account (five minutes, on the node that answered: pal must claim it
+// Enroll asks for a one-time code that brings this Mac's heya into the
+// account (five minutes, on the node that answered: heya must claim it
 // there).
 func (c *Client) Enroll(ctx context.Context, s Signer) (string, Node, error) {
 	var out struct {

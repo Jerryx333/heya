@@ -21,7 +21,7 @@ export async function triageCli(home: string, args: string[]): Promise<number> {
   const [op, ...rest] = args;
   const print = (value: unknown) => console.log(redact(JSON.stringify(value)));
   if (op === 'propose') {
-    const token = process.env.PAL_AGENT_TOKEN, [kind, ...flags] = rest;
+    const token = process.env.HEYA_AGENT_TOKEN, [kind, ...flags] = rest;
     const payload: Record<string, unknown> = { kind };
     if (!token || !['merge', 'review', 'reply'].includes(kind)) throw new Error('需要来源任务会话和有效提议类型');
     for (let i = 0; i < flags.length; i++) {
@@ -45,17 +45,17 @@ export async function triageCli(home: string, args: string[]): Promise<number> {
     writeFileSync(op === 'poll' ? files.poll : files.pause, JSON.stringify({ paused: op === 'pause', at: Date.now() }), { mode: 0o600 });
     return 0;
   }
-  if (!['status', 'log', 'try', 'duty'].includes(op)) throw new Error('Usage: pal triage status|log|pause|resume|try|poll|propose|duty');
+  if (!['status', 'log', 'try', 'duty'].includes(op)) throw new Error('Usage: heya triage status|log|pause|resume|try|poll|propose|duty');
   const config = readConfig(home), settings = config.triage;
   if (!settings) { print({ enabled: false }); return op === 'try' || op === 'duty' ? 1 : 0; }
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   const now = Date.now, timezone = config.timezone ?? 'UTC';
   const outlet = config.app ? 'app' : defaultOutlet(config.discord);
   store.setEventOutlets(config.discord);
   try {
     if (op === 'duty') {
       const [name] = rest;
-      if (rest.length !== 1 || !name.trim() || name.length > 256) throw new Error('Usage: pal triage duty <电脑名>');
+      if (rest.length !== 1 || !name.trim() || name.length > 256) throw new Error('Usage: heya triage duty <电脑名>');
       if (config.agent?.runtime !== 'hc' || !readCloudIdentity(join(home, 'cloud.json'))) throw new Error('换班需要已连接账号的 hc 后台');
       const id = requestDutyChange(store, name, outlet, now());
       console.log('换班请求已发给老板审批。');
@@ -92,7 +92,7 @@ export async function triageCli(home: string, args: string[]): Promise<number> {
       for (const { url, category, confidence, jevMs, outcome, state } of store.triageRecent(n))
         print({ url, category, confidence, jevMs, outcome, state });
     } else {
-      if (!rest[0] || rest.length !== 1) throw new Error('Usage: pal triage try <GitHub 链接>');
+      if (!rest[0] || rest.length !== 1) throw new Error('Usage: heya triage try <GitHub 链接>');
       const name = hostname().replace(/\.local$/, '');
       const identity = readCloudIdentity(join(home, 'cloud.json'));
       const self = identity?.device ?? name;

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // scriptAPI answers each read with the next step: an error or a list of that label, a held step waiting for its gate.
@@ -24,7 +24,7 @@ type scriptStep struct {
 	gate  chan struct{}
 }
 
-func (f *scriptAPI) Accounts(context.Context) (palapi.AccountsResponse, error) {
+func (f *scriptAPI) Accounts(context.Context) (heyaapi.AccountsResponse, error) {
 	f.mu.Lock()
 	step := scriptStep{label: "last"}
 	if f.reads < len(f.steps) {
@@ -36,15 +36,15 @@ func (f *scriptAPI) Accounts(context.Context) (palapi.AccountsResponse, error) {
 		<-step.gate
 	}
 	if step.err != nil {
-		return palapi.AccountsResponse{}, step.err
+		return heyaapi.AccountsResponse{}, step.err
 	}
-	list := palapi.AccountsResponse{Configured: true, Accounts: []palapi.Account{{Name: step.label}}}
+	list := heyaapi.AccountsResponse{Configured: true, Accounts: []heyaapi.Account{{Name: step.label}}}
 	if step.login != "" {
-		list.Login = &palapi.AccountLogin{Name: "chatgpt", State: step.login}
+		list.Login = &heyaapi.AccountLogin{Name: "chatgpt", State: step.login}
 	}
 	return list, nil
 }
-func (f *scriptAPI) AddAccount(context.Context, palapi.NewAccount) (string, error) { return "", nil }
+func (f *scriptAPI) AddAccount(context.Context, heyaapi.NewAccount) (string, error) { return "", nil }
 func (f *scriptAPI) AccountAction(context.Context, string, string) error           { return nil }
 func (f *scriptAPI) RenameAccount(context.Context, string, string) error           { return nil }
 func (f *scriptAPI) InstallDispatch(context.Context) error                         { return nil }

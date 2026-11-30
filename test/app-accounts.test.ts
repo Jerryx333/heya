@@ -18,7 +18,7 @@ const KEY = 'sk-app-accounts-test-0123456789';
 const seat = (adapter: string, extra: Record<string, unknown> = {}) => ({ adapter, label: `${adapter} 座位`, private: true, cost: 'paid', ...extra });
 
 function fixture(t: TestContext, accounts?: Record<string, unknown>, install?: AccountsDeps['install'], installed?: () => void) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-app-accounts-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-app-accounts-')));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['x'] }, app: { port: 18790 },
     seats: { cc: seat('claude'), cx: seat('codex') }, seatRoles: { write: [], review: [], draft: [] },
@@ -32,7 +32,7 @@ function fixture(t: TestContext, accounts?: Record<string, unknown>, install?: A
     return code;
   };
   const detect = localCliDetector(async () => ({ code: 127, stdout: '' }));
-  const api = new AccountsApi({ detect, palHome: home, repoRoot: join(home, 'no-engine', 'pal'), changed: () => { changed++; }, restarting: () => changed > 0, log: line => logs.push(line), now: () => 1000, login, ...(install ? { install } : {}), ...(installed ? { installed } : {}) });
+  const api = new AccountsApi({ detect, heyaHome: home, repoRoot: join(home, 'no-engine', 'heya'), changed: () => { changed++; }, restarting: () => changed > 0, log: line => logs.push(line), now: () => 1000, login, ...(install ? { install } : {}), ...(installed ? { installed } : {}) });
   const call = async (method: string, pathname: string, body?: Record<string, unknown>) => {
     let status = 0, value: unknown;
     const response = { json(s: number, v: unknown) { status = s; value = v; }, error(s: number, error: string) { status = s; value = { error }; } } as AppResponse;
@@ -110,7 +110,7 @@ test('one sign-in at a time; one Claude; a relay\'s key into its file, never sen
   for (const text of [list, JSON.stringify(relay), f.logs.join('\n')]) assert.ok(!text.includes(KEY) && !text.includes('agent-api-key'));
 });
 
-test('stop, start, remove: the main seat\'s account stays, one in use is not removed, the rest go with what pal made', async t => {
+test('stop, start, remove: the main seat\'s account stays, one in use is not removed, the rest go with what heya made', async t => {
   const f = fixture(t);
   // Stopping an account needs the Agent catalog, so this Mac is a switched one: the chat runs on
   // Claude Code's account `me`, and 改东西 goes to Codex on `work`, which is what keeps `work` in use.
@@ -210,7 +210,7 @@ test('names: a second ChatGPT account is numbered, not alike; one can be renamed
   assert.equal(f.api.signingIn(), false);
 });
 
-test('two seats from one Claude subscription ask for the dispatch component; installing it restarts pal (decisions #478/#479)', async t => {
+test('two seats from one Claude subscription ask for the dispatch component; installing it restarts heya (decisions #478/#479)', async t => {
   let finish!: () => void, fail!: (error: Error) => void, restarted = 0;
   const runs: number[] = [];
   const f = fixture(t, undefined, async deps => {
@@ -224,7 +224,7 @@ test('two seats from one Claude subscription ask for the dispatch component; ins
   assert.deepEqual(before.value.dispatch, { needed: true, ready: false, state: 'idle', done: 0, total: 0 });
   assert.deepEqual(await f.call('POST', '/api/dispatch/install'), { status: 202, value: {} });
   assert.deepEqual((await f.call('GET', '/api/accounts')).value.dispatch, { needed: true, ready: false, state: 'running', done: 5, total: 10 });
-  assert.equal(f.api.signingIn(), true, 'pal waits for it before restarting');
+  assert.equal(f.api.signingIn(), true, 'heya waits for it before restarting');
   assert.equal((await f.call('POST', '/api/dispatch/install')).status, 409);
   // Changing an account meanwhile is not cut short by the download (codex-sol #490).
   assert.equal((await f.call('POST', '/api/accounts/main/disable')).status, 400);

@@ -19,13 +19,13 @@ test('owner words: plain in the main session, under the marker in a task; header
   assert.equal(ownerWords('main', '[任务 #3 回报] 又错了'), undefined);
   assert.equal(ownerWords('task:3', '[用户直接发来]\n怎么又全量跑了'), '怎么又全量跑了');
   // A task brief quotes these phrases to explain them; it is not the owner speaking.
-  assert.equal(ownerWords('task:3', '[pal 任务 #3] 用户说「我之前说过」「又错了」这类话时先查记忆'), undefined);
+  assert.equal(ownerWords('task:3', '[heya 任务 #3] 用户说「我之前说过」「又错了」这类话时先查记忆'), undefined);
   // Found on the first live run: Claude Code's notices in main, the marker named inside a brief.
   assert.equal(ownerWords('main', '<task-notification> <task-id>a1</task-id> 又没'), undefined);
   assert.equal(ownerWords('main', 'This session is being continued from a previous conversation. 又错了'), undefined);
-  assert.equal(ownerWords('task:3', '[pal 任务 #3] 用户也可能直接发话（标着「[用户直接发来]」），又错了时先查'), undefined);
+  assert.equal(ownerWords('task:3', '[heya 任务 #3] 用户也可能直接发话（标着「[用户直接发来]」），又错了时先查'), undefined);
   // Review #517: the reflection counts a waiver exactly when the hook lets it through.
-  const quoted = 'echo "PAL_LESSON_OK=typecheck-wrapped"; tsc --noEmit';
+  const quoted = 'echo "HEYA_LESSON_OK=typecheck-wrapped"; tsc --noEmit';
   assert.equal(lessonFor('Bash', { command: quoted }, '/x', '/tmp', {}), undefined);
   assert.deepEqual(waivers(quoted), ['typecheck-wrapped']);
   for (const text of ['又错了', '不是说过了吗', '我之前说过', '说了多少次', '别再弹窗了', '怎么又卡住了']) assert.match(text, CORRECTION, text);
@@ -33,18 +33,18 @@ test('owner words: plain in the main session, under the marker in a task; header
 });
 
 test('the weekly evidence: this week\'s corrections, corrected cards, lesson hits and waivers, nothing changed', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-reflect-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-reflect-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const secret = 'sk-ant-api03-reflectfakesecret0123456789abcdef';
   rememberSecret(secret);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => store.close());
   // An older main session that ended before the week: not read.
-  const old = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-old', cwd: home, tokenHash: 'c'.repeat(64) }, NOW - 30 * DAY);
+  const old = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-old', cwd: home, tokenHash: 'c'.repeat(64) }, NOW - 30 * DAY);
   store.setAgentSessionStatus(old.id, 'ended', NOW - 20 * DAY);
-  const main = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main', cwd: home, tokenHash: 'a'.repeat(64) }, NOW - 3 * DAY);
+  const main = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main', cwd: home, tokenHash: 'a'.repeat(64) }, NOW - 3 * DAY);
   const task = store.createAgentTask({ title: '修测试', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'owner' }, id => `做任务 #${id}`, NOW - 2 * DAY);
-  const taskSession = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'pal-task', cwd: home, tokenHash: 'b'.repeat(64) }, NOW - 2 * DAY);
+  const taskSession = store.createAgentSession({ logical: `task:${task.id}`, kind: 'claude', agentName: 'heya-task', cwd: home, tokenHash: 'b'.repeat(64) }, NOW - 2 * DAY);
   const files = join(home, 'transcripts'); mkdirSync(files);
   const write = (name: string, lines: string[]) => { const path = join(files, name); writeFileSync(path, lines.join('\n') + '\n'); return path; };
   store.setAgentTranscript(main.id, write('main.jsonl', [
@@ -55,12 +55,12 @@ test('the weekly evidence: this week\'s corrections, corrected cards, lesson hit
     user(NOW - DAY + 3, '按你的建议做\n\n[用户用的设备] iPhone'),
     user(NOW - DAY + 3, '把圆角收小一点'),
     user(NOW - DAY + 4, '怎么样了？'),
-    user(NOW - DAY + 5, '我在 Heya 点了任务 #1 回报下的「交给 pal」：别再问了'),
-    bash(NOW - DAY + 3, 'PAL_LESSON_OK=full-test npm test'),
+    user(NOW - DAY + 5, '我在 Heya 点了任务 #1 回报下的「交给 heya」：别再问了'),
+    bash(NOW - DAY + 3, 'HEYA_LESSON_OK=full-test npm test'),
   ]));
   store.setAgentTranscript(old.id, write('old.jsonl', [user(NOW - 25 * DAY, '又错了，上个月的')]));
   store.setAgentTranscript(taskSession.id, write('task.jsonl', [
-    user(NOW - 2 * DAY, '[pal 任务 #1] 用户说「又错了」时先查记忆'),
+    user(NOW - 2 * DAY, '[heya 任务 #1] 用户说「又错了」时先查记忆'),
     user(NOW - DAY, '[用户直接发来]\n怎么又卡在弹窗上了'),
   ]));
   const card = store.addCard('preference', '只跑相关测试', '用户说过两次：只跑核心和相关测试', NOW - DAY);
@@ -79,7 +79,7 @@ test('the weekly evidence: this week\'s corrections, corrected cards, lesson hit
   assert.match(text, /- full-test：1 \/ 2\n/);
   assert.match(text, /- sudo-probe：0 \/ 0（从没命中）/);
   assert.match(text, /- retired-rule：1 \/ 1（规则已删）/);
-  assert.match(text, /- full-test：1 次\n  - 主会话：PAL_LESSON_OK=full-test npm test/);
+  assert.match(text, /- full-test：1 次\n  - 主会话：HEYA_LESSON_OK=full-test npm test/);
   assert.doesNotMatch(text, /reflectfakesecret/);
   assert.deepEqual([store.db.prepare('SELECT count(*) AS n FROM memory_cards').get(), schema(), store.db.prepare('PRAGMA data_version').get()], before);
   // Before #500 there is no tag table: still read only, no card listed (review #517: it used to create one).

@@ -9,10 +9,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The task groups of the column fold under their headings ( 第 1 批,
@@ -223,7 +223,7 @@ func (a *App) navNearest(snapshot appstate.Snapshot, order []string, step int) i
 }
 
 // taskSels are the tasks' row ids.
-func taskSels(tasks []palapi.Task) []string {
+func taskSels(tasks []heyaapi.Task) []string {
 	ids := make([]string, len(tasks))
 	for i, task := range tasks {
 		ids[i] = taskSel(task.ID)

@@ -9,7 +9,7 @@ import { pluginList } from '../src/channels/app/plugins.ts';
 import type { AppResponse } from '../src/channels/app/http.ts';
 
 function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-runtime-'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-runtime-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   return home;
 }
@@ -21,7 +21,7 @@ function fixture(home: string, code = '') {
   const dir = join(home, 'plugins', 'notes'); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'notes', title: '笔记', port: 8772, entry: 'main.js' }));
   writeFileSync(join(dir, 'main.js'), `const fs = require('node:fs');
-fs.appendFileSync(process.env.PLUGIN_DATA + '/starts', JSON.stringify({ pid: process.pid, token: process.env.PAL_PLUGIN_TOKEN, port: process.env.PLUGIN_PORT, ai: process.env.PAL_AI_URL, courses: process.env.PAL_COURSES_URL, data: process.env.PLUGIN_DATA }) + '\\n');
+fs.appendFileSync(process.env.PLUGIN_DATA + '/starts', JSON.stringify({ pid: process.pid, token: process.env.HEYA_PLUGIN_TOKEN, port: process.env.PLUGIN_PORT, ai: process.env.HEYA_AI_URL, courses: process.env.HEYA_COURSES_URL, data: process.env.PLUGIN_DATA }) + '\\n');
 ${code || 'setInterval(() => {}, 1000);'}\n`);
 }
 const starts = (home: string): { pid: number; token: string; port: string; ai: string; courses: string; data: string }[] => {
@@ -66,7 +66,7 @@ test('start passes generic environment; token works only while running; stop rea
 test('the read-only address list is what the App proxies: configured first, bundled by its manifest port', t => {
   const home = setup(t); fixture(home);
   const configured = [{ name: 'english', title: '练英语', url: 'http://127.0.0.1:8771' }];
-  // Same shape as the runtime's own list, which a session asks for with `pal plugins --json`.
+  // Same shape as the runtime's own list, which a session asks for with `heya plugins --json`.
   assert.deepEqual(pluginAddresses(home, configured), [
     { name: 'english', title: '练英语', url: 'http://127.0.0.1:8771' },
     { name: 'notes', title: '笔记', url: 'http://127.0.0.1:8772' },

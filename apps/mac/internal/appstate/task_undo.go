@@ -3,16 +3,16 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
-func (s *State) UndoTask(ctx context.Context, id int64, offer palapi.TaskUndo) (palapi.Withdrawn, error) {
+func (s *State) UndoTask(ctx context.Context, id int64, offer heyaapi.TaskUndo) (heyaapi.Withdrawn, error) {
 	api, ok := s.currentAPI().(interface {
-		UndoTask(context.Context, int64, palapi.TaskUndo) (palapi.Withdrawn, error)
+		UndoTask(context.Context, int64, heyaapi.TaskUndo) (heyaapi.Withdrawn, error)
 	})
 	if !ok {
-		return palapi.Withdrawn{}, errors.New(locales.TasksUndoUnavailable())
+		return heyaapi.Withdrawn{}, errors.New(locales.TasksUndoUnavailable())
 	}
 	result, err := api.UndoTask(ctx, id, offer)
 	s.mu.Lock()

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-//: what stops pal shows over the window, reason and fix, until pal takes it down.
+//: what stops heya shows over the window, reason and fix, until heya takes it down.
 func TestAlertBarsOverTheWindow(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)

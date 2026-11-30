@@ -10,33 +10,33 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 func friendAccountFixture() *testAPI {
 	api := agentsFixture()
-	model := func(id, label string) palapi.AgentModel { return palapi.AgentModel{ID: id, Label: label, On: true} }
+	model := func(id, label string) heyaapi.AgentModel { return heyaapi.AgentModel{ID: id, Label: label, On: true} }
 	sub := pairAccount("sub", model("@default", "工具默认"))
 	sub.Label, sub.Cost = "订阅", "subscription"
 	pi := pairAccount("api", model("claude-opus-5", "Opus 5"))
 	pi.Label, pi.APIHost = "中转", "relay.example.com"
 	wrong := pairAccount("wrong-pi", model("@default", "工具默认"))
 	wrong.Label, wrong.Credential, wrong.APIHost = "pi", "wrong-pi", "relay.example.com"
-	api.agentsData().page.Agents = []palapi.AgentRow{
-		{ID: "claude-code", Label: "Claude Code", On: true, Accounts: []palapi.AgentAccount{sub}},
-		{ID: "pi", Label: "pi", On: true, Accounts: []palapi.AgentAccount{pi}},
-		{ID: "codex", Label: "Codex", On: false, Accounts: []palapi.AgentAccount{wrong}},
+	api.agentsData().page.Agents = []heyaapi.AgentRow{
+		{ID: "claude-code", Label: "Claude Code", On: true, Accounts: []heyaapi.AgentAccount{sub}},
+		{ID: "pi", Label: "pi", On: true, Accounts: []heyaapi.AgentAccount{pi}},
+		{ID: "codex", Label: "Codex", On: false, Accounts: []heyaapi.AgentAccount{wrong}},
 	}
-	main := palapi.AgentPick{Agent: "claude-code", Account: "sub", Model: "@default"}
+	main := heyaapi.AgentPick{Agent: "claude-code", Account: "sub", Model: "@default"}
 	api.agentsData().page.Labels = map[string]string{main.Key(): "Claude Code · 订阅 · 工具默认"}
-	api.agentsData().page.Team = palapi.AgentTeam{Rev: "rev", Main: main, Hand: map[string]palapi.AgentLane{
-		"change":   {Primary: palapi.AgentAssignment{Kind: "self"}},
-		"check":    {Primary: palapi.AgentAssignment{Kind: "self"}},
-		"research": {Primary: palapi.AgentAssignment{Kind: "self"}},
+	api.agentsData().page.Team = heyaapi.AgentTeam{Rev: "rev", Main: main, Hand: map[string]heyaapi.AgentLane{
+		"change":   {Primary: heyaapi.AgentAssignment{Kind: "self"}},
+		"check":    {Primary: heyaapi.AgentAssignment{Kind: "self"}},
+		"research": {Primary: heyaapi.AgentAssignment{Kind: "self"}},
 	}}
-	api.accounts().list = palapi.AccountsResponse{Accounts: []palapi.Account{{Name: "wrong-pi", Label: "pi", Kind: "api", Agent: "codex", Disabled: true}}}
+	api.accounts().list = heyaapi.AccountsResponse{Accounts: []heyaapi.Account{{Name: "wrong-pi", Label: "pi", Kind: "api", Agent: "codex", Disabled: true}}}
 	return api
 }
 
@@ -70,10 +70,10 @@ func TestAgentPausedAccountDeleteAndReasons(t *testing.T) {
 		t.Run(map[bool]string{false: "unused", true: "used"}[used], func(t *testing.T) {
 			api := friendAccountFixture()
 			if used {
-				api.accounts().list.Accounts[0].Seats = []palapi.AccountSeat{{Name: "lane:check", Label: "lane:check"}}
+				api.accounts().list.Accounts[0].Seats = []heyaapi.AccountSeat{{Name: "lane:check", Label: "lane:check"}}
 				for id := 1; id <= 130; id++ {
 					name := "task:" + strconv.Itoa(id)
-					api.accounts().list.Accounts[0].Seats = append(api.accounts().list.Accounts[0].Seats, palapi.AccountSeat{Name: name, Label: name})
+					api.accounts().list.Accounts[0].Seats = append(api.accounts().list.Accounts[0].Seats, heyaapi.AccountSeat{Name: name, Label: name})
 				}
 				api.accounts().list.Accounts[0].Main = true
 			}
@@ -112,7 +112,7 @@ func TestAgentPausedAccountDeleteAndReasons(t *testing.T) {
 				// The server drops the empty tool; its refreshed page leaves the detail view.
 				d := api.agentsData()
 				d.mu.Lock()
-				d.page.Agents = slices.DeleteFunc(d.page.Agents, func(agent palapi.AgentRow) bool { return agent.ID == "codex" })
+				d.page.Agents = slices.DeleteFunc(d.page.Agents, func(agent heyaapi.AgentRow) bool { return agent.ID == "codex" })
 				d.mu.Unlock()
 				h.a.state.RefreshAgents(context.Background())
 				tt.Frame()
@@ -167,16 +167,16 @@ func TestAgentAccountReferenceLabels(t *testing.T) {
 			showLanguage(t, ui.NewTester(func(c *ui.Context) {}, 100, 100), lang)
 			for _, tc := range []struct {
 				name    string
-				account palapi.Account
+				account heyaapi.Account
 				zh, en  string
 			}{
-				{"empty", palapi.Account{}, "", ""},
-				{"singular", palapi.Account{Seats: []palapi.AccountSeat{{Name: "task:148"}, {Name: "rule:7"}}}, "1 个任务 · 1 条规则", "1 task · 1 rule"},
-				{"plural-and-duplicates", palapi.Account{Seats: []palapi.AccountSeat{{Name: "task:148"}, {Name: "rule:7"}, {Name: "task:149"}, {Name: "rule:8"}, {Name: "task:148"}, {Name: "rule:7"}}}, "2 个任务 · 2 条规则", "2 tasks · 2 rules"},
-				{"five", palapi.Account{Main: true, Seats: []palapi.AccountSeat{{Name: "main"}, {Name: "lane:change"}, {Name: "lane:check"}, {Name: "lane:research"}, {Name: "old-seat", Label: "Legacy"}}},
+				{"empty", heyaapi.Account{}, "", ""},
+				{"singular", heyaapi.Account{Seats: []heyaapi.AccountSeat{{Name: "task:148"}, {Name: "rule:7"}}}, "1 个任务 · 1 条规则", "1 task · 1 rule"},
+				{"plural-and-duplicates", heyaapi.Account{Seats: []heyaapi.AccountSeat{{Name: "task:148"}, {Name: "rule:7"}, {Name: "task:149"}, {Name: "rule:8"}, {Name: "task:148"}, {Name: "rule:7"}}}, "2 个任务 · 2 条规则", "2 tasks · 2 rules"},
+				{"five", heyaapi.Account{Main: true, Seats: []heyaapi.AccountSeat{{Name: "main"}, {Name: "lane:change"}, {Name: "lane:check"}, {Name: "lane:research"}, {Name: "old-seat", Label: "Legacy"}}},
 					locales.AgentsUsageMain() + " · " + locales.AgentsChange() + " · " + locales.AgentsCheck() + " · " + locales.AgentsResearch() + " · Legacy",
 					locales.AgentsUsageMain() + " · " + locales.AgentsChange() + " · " + locales.AgentsCheck() + " · " + locales.AgentsResearch() + " · Legacy"},
-				{"overflow", palapi.Account{Seats: []palapi.AccountSeat{{Name: "a"}, {Name: "task:148"}, {Name: "b", Label: "Bee"}, {Name: "rule:7"}, {Name: "c"}, {Name: "d"}, {Name: "e"}}}, "a · 1 个任务 · Bee · 1 条规则 · c 等 7 处", "a · 1 task · Bee · 1 rule · c (7 uses total)"},
+				{"overflow", heyaapi.Account{Seats: []heyaapi.AccountSeat{{Name: "a"}, {Name: "task:148"}, {Name: "b", Label: "Bee"}, {Name: "rule:7"}, {Name: "c"}, {Name: "d"}, {Name: "e"}}}, "a · 1 个任务 · Bee · 1 条规则 · c 等 7 处", "a · 1 task · Bee · 1 rule · c (7 uses total)"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					want := tc.zh

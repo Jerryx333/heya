@@ -2,7 +2,7 @@ import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// Test pictures drawn with Core Graphics.
 enum Pictures {
@@ -187,7 +187,7 @@ final class ImageSendTests: XCTestCase {
     }
 
     private func folder(_ name: String) -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pal-test-\(name)-\(UUID().uuidString)", isDirectory: true)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("heya-test-\(name)-\(UUID().uuidString)", isDirectory: true)
         folders.append(url)
         return url
     }
@@ -366,7 +366,7 @@ final class ImageSendTests: XCTestCase {
     func testQueuedPicturesSurviveARestart() async throws {
         let store = FileOutboxStore(url: folder("store").appendingPathComponent("outbox.json"))
         let outbox = folder("outbox")
-        // First run: the picture goes up, the message waits (pal busy, the retry never comes).
+        // First run: the picture goes up, the message waits (heya busy, the retry never comes).
         let first = server(messages: { _ in .error(503, "busy") })
         let before = makeModel(first, store: store, outbox: outbox).model
         before.start()
@@ -451,7 +451,7 @@ final class AttachmentCacheTests: XCTestCase {
     }
 
     private func folder() -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pal-test-cache-\(UUID().uuidString)", isDirectory: true)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("heya-test-cache-\(UUID().uuidString)", isDirectory: true)
         folders.append(url)
         return url
     }
@@ -600,15 +600,15 @@ final class PictureRowTests: XCTestCase {
         XCTAssertEqual(owner.attachments.first?.size, 1234)
         XCTAssertEqual(EventDisplay.of(owner)?.pictures, [.attachment(hexId(1)), .attachment(hexId(2))])
 
-        let pal = decodeEvent(jsonText(["id": 8, "kind": "out", "outlet": "app", "type": "image", "text": "登录二维码",
+        let heya = decodeEvent(jsonText(["id": 8, "kind": "out", "outlet": "app", "type": "image", "text": "登录二维码",
                                         "createdAt": 1_792_690_000_000,
                                         "attachments": [["id": hexId(3), "mime": "image/png", "size": 99, "name": "image.png"]]]
                                        as [String: Any]))
-        let shown = EventDisplay.of(pal)
+        let shown = EventDisplay.of(heya)
         XCTAssertEqual(shown?.pictures, [.attachment(hexId(3))])
         XCTAssertNil(shown?.note)
         XCTAssertEqual(shown?.text, "登录二维码")
-        XCTAssertEqual(pal.attachments.first?.name, "image.png")
+        XCTAssertEqual(heya.attachments.first?.name, "image.png")
 
         let older = decodeEvent(eventJSON(9, text: "截图", type: "image"))
         XCTAssertEqual(EventDisplay.of(older)?.pictures, [])
@@ -619,14 +619,14 @@ final class PictureRowTests: XCTestCase {
     }
 
     func testQueuedPicturesShowFromTheirFilesUntilUploaded() {
-        let files = OutboxFiles(directory: URL(fileURLWithPath: "/tmp/pal-outbox"))
+        let files = OutboxFiles(directory: URL(fileURLWithPath: "/tmp/heya-outbox"))
         let message = OutgoingMessage(clientId: "c1", text: "", createdAt: Date(), failure: nil,
                                       images: [OutgoingImage(file: "a.jpg", mime: "image/jpeg", size: 10, width: 4, height: 3,
                                                              uploadedId: hexId(4)),
                                                OutgoingImage(file: "b.jpg", mime: "image/jpeg", size: 10, width: 3, height: 4),
                                                OutgoingImage(file: "../c.jpg", mime: "image/jpeg", size: 10, width: 3, height: 4)])
         XCTAssertEqual(ChatPicture.of(message, files: files),
-                       [.attachment(hexId(4)), .file(URL(fileURLWithPath: "/tmp/pal-outbox/b.jpg"), width: 3, height: 4)])
+                       [.attachment(hexId(4)), .file(URL(fileURLWithPath: "/tmp/heya-outbox/b.jpg"), width: 3, height: 4)])
     }
 
     /// Picked pictures open in the viewer before they are sent: the ready ones, in order, read from their own

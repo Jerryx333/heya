@@ -13,62 +13,62 @@ import { launchMode } from '../src/setup/launch-mode.ts';
 import { doctor, EMPTY_MANIFEST, type Machine } from '../src/setup/index.ts';
 
 function temp(t: { after(fn: () => void): void }): string {
-  const root = mkdtempSync(join(tmpdir(), 'pal-1367-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-1367-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
-const plist = (palHome: string) => `<?xml version="1.0"?>\n<plist version="1.0"><dict>\n  <key>Label</key><string>x</string>\n` +
-  `  <key>EnvironmentVariables</key><dict><key>PAL_HOME</key><string>${palHome}</string><key>PATH</key><string>/usr/bin</string></dict>\n</dict></plist>\n`;
+const plist = (heyaHome: string) => `<?xml version="1.0"?>\n<plist version="1.0"><dict>\n  <key>Label</key><string>x</string>\n` +
+  `  <key>EnvironmentVariables</key><dict><key>HEYA_HOME</key><string>${heyaHome}</string><key>PATH</key><string>/usr/bin</string></dict>\n</dict></plist>\n`;
 
-test('launch mode: a peer or standby plist naming this PAL_HOME picks its jobs; another PAL_HOME or none is the main Mac', t => {
-  const root = temp(t), agents = join(root, 'LaunchAgents'), peerHome = join(root, '.pal-peer');
+test('launch mode: a peer or standby plist naming this HEYA_HOME picks its jobs; another HEYA_HOME or none is the main Mac', t => {
+  const root = temp(t), agents = join(root, 'LaunchAgents'), peerHome = join(root, '.heya-peer');
   mkdirSync(agents); mkdirSync(peerHome);
-  assert.deepEqual(launchMode(peerHome, agents, root), { mode: 'main', daemon: 'ai.pal.daemon', hc: 'ai.pal.hc', dir: agents });
-  writeFileSync(join(agents, 'ai.pal.peer-daemon.plist'), plist(peerHome));
-  assert.deepEqual(launchMode(peerHome, agents, root), { mode: 'peer', daemon: 'ai.pal.peer-daemon', hc: 'ai.pal.peer-hc', dir: agents });
-  assert.equal(launchMode(join(root, '.pal'), agents, root).mode, 'main');
-  // standby.sh keeps its plists in ~/.pal-standby/launchd and bootstraps them from there (DeepSeek review).
-  const standby = join(root, '.pal-standby', 'launchd');
+  assert.deepEqual(launchMode(peerHome, agents, root), { mode: 'main', daemon: 'ai.heya.daemon', hc: 'ai.heya.hc', dir: agents });
+  writeFileSync(join(agents, 'ai.heya.peer-daemon.plist'), plist(peerHome));
+  assert.deepEqual(launchMode(peerHome, agents, root), { mode: 'peer', daemon: 'ai.heya.peer-daemon', hc: 'ai.heya.peer-hc', dir: agents });
+  assert.equal(launchMode(join(root, '.heya'), agents, root).mode, 'main');
+  // standby.sh keeps its plists in ~/.heya-standby/launchd and bootstraps them from there (DeepSeek review).
+  const standby = join(root, '.heya-standby', 'launchd');
   mkdirSync(standby, { recursive: true });
-  writeFileSync(join(standby, 'ai.pal.standby-daemon.plist'), plist(join(root, '.pal')));
-  assert.deepEqual(launchMode(join(root, '.pal'), agents, root), { mode: 'standby', daemon: 'ai.pal.standby-daemon', hc: 'ai.pal.standby-hc', dir: standby });
-  // An empty PAL_HOME is a broken plist, not this PAL_HOME.
-  writeFileSync(join(agents, 'ai.pal.peer-daemon.plist'), plist(''));
+  writeFileSync(join(standby, 'ai.heya.standby-daemon.plist'), plist(join(root, '.heya')));
+  assert.deepEqual(launchMode(join(root, '.heya'), agents, root), { mode: 'standby', daemon: 'ai.heya.standby-daemon', hc: 'ai.heya.standby-hc', dir: standby });
+  // An empty HEYA_HOME is a broken plist, not this HEYA_HOME.
+  writeFileSync(join(agents, 'ai.heya.peer-daemon.plist'), plist(''));
   assert.equal(launchMode(process.cwd(), agents, root).mode, 'main');
 });
 
-test('Heya checkup startup item: a peer runs as ai.pal.peer-daemon; without that plist it is still missing', t => {
-  const root = temp(t), home = join(root, 'home'), palHome = join(home, '.pal-peer'), agents = join(home, 'Library', 'LaunchAgents');
-  mkdirSync(agents, { recursive: true }); mkdirSync(palHome);
+test('Heya checkup startup item: a peer runs as ai.heya.peer-daemon; without that plist it is still missing', t => {
+  const root = temp(t), home = join(root, 'home'), heyaHome = join(home, '.heya-peer'), agents = join(home, 'Library', 'LaunchAgents');
+  mkdirSync(agents, { recursive: true }); mkdirSync(heyaHome);
   const asked: string[] = [];
-  const machine: Machine = { home, palHome, manifest: EMPTY_MANIFEST, uid: 501, user: 'me', run: argv => { asked.push(argv.join(' ')); return { status: 0, stdout: '' }; } };
+  const machine: Machine = { home, heyaHome, manifest: EMPTY_MANIFEST, uid: 501, user: 'me', run: argv => { asked.push(argv.join(' ')); return { status: 0, stdout: '' }; } };
   // A peer whose job was never installed: nothing here is the peer's, and it says missing.
-  assert.equal(launchAgentState(palHome, machine), 'missing');
-  writeFileSync(join(agents, 'ai.pal.peer-daemon.plist'), plist(palHome));
-  assert.equal(launchAgentState(palHome, machine), 'loaded');
-  assert.deepEqual(asked, ['launchctl print gui/501/ai.pal.peer-daemon']);
-  assert.equal(launchAgentState(palHome, { ...machine, run: () => ({ status: 113, stdout: '' }) }), 'installed');
+  assert.equal(launchAgentState(heyaHome, machine), 'missing');
+  writeFileSync(join(agents, 'ai.heya.peer-daemon.plist'), plist(heyaHome));
+  assert.equal(launchAgentState(heyaHome, machine), 'loaded');
+  assert.deepEqual(asked, ['launchctl print gui/501/ai.heya.peer-daemon']);
+  assert.equal(launchAgentState(heyaHome, { ...machine, run: () => ({ status: 113, stdout: '' }) }), 'installed');
 });
 
 test('system checkup: a peer passes with its own daemon and hc, no relay asked; one missing or not loaded is reported', t => {
-  const root = temp(t), home = join(root, 'home'), palHome = join(home, '.pal-peer'), agents = join(home, 'LaunchAgents');
-  mkdirSync(agents, { recursive: true }); mkdirSync(palHome);
-  writeFileSync(join(palHome, 'config.json'), JSON.stringify({ model: { provider: 'openai-responses', modelId: 'm', apiKeyCommand: ['/bin/echo', 'k'] },
+  const root = temp(t), home = join(root, 'home'), heyaHome = join(home, '.heya-peer'), agents = join(home, 'LaunchAgents');
+  mkdirSync(agents, { recursive: true }); mkdirSync(heyaHome);
+  writeFileSync(join(heyaHome, 'config.json'), JSON.stringify({ model: { provider: 'openai-responses', modelId: 'm', apiKeyCommand: ['/bin/echo', 'k'] },
     agent: { kind: 'claude', runtime: 'hc', hcBin: '/bin/ls' },
     app: { relay: { url: 'wss://relay.example.com' } } }));
-  writeFileSync(join(palHome, 'pal.db'), '');
-  let loaded = new Set(['ai.pal.peer-daemon', 'ai.pal.peer-hc']);
-  const machine: Machine = { home, palHome, manifest: EMPTY_MANIFEST, uid: 501, user: 'me', launchAgents: agents, nodeVersion: '24.0.0',
+  writeFileSync(join(heyaHome, 'heya.db'), '');
+  let loaded = new Set(['ai.heya.peer-daemon', 'ai.heya.peer-hc']);
+  const machine: Machine = { home, heyaHome, manifest: EMPTY_MANIFEST, uid: 501, user: 'me', launchAgents: agents, nodeVersion: '24.0.0',
     run: argv => ({ status: argv[0] === 'launchctl' && loaded.has(argv[2]!.split('/').pop()!) ? 0 : 1, stdout: '' }) };
   const launch = () => doctor(machine).filter(check => check.name.startsWith('LaunchAgent '));
-  writeFileSync(join(agents, 'ai.pal.peer-daemon.plist'), plist(palHome));
+  writeFileSync(join(agents, 'ai.heya.peer-daemon.plist'), plist(heyaHome));
   // The hc job's plist is not there yet: reported, by the peer's name.
-  assert.deepEqual(launch().map(c => [c.name, c.ok]), [['LaunchAgent ai.pal.peer-daemon', true], ['LaunchAgent ai.pal.peer-hc', false]]);
-  assert.match(launch()[1]!.fix ?? '', /peer-pal\.sh/);
-  writeFileSync(join(agents, 'ai.pal.peer-hc.plist'), plist(palHome));
-  assert.deepEqual(launch().map(c => [c.name, c.ok]), [['LaunchAgent ai.pal.peer-daemon', true], ['LaunchAgent ai.pal.peer-hc', true]]);
-  loaded = new Set(['ai.pal.peer-hc']);
-  assert.deepEqual(launch().map(c => [c.name, c.ok]), [['LaunchAgent ai.pal.peer-daemon', false], ['LaunchAgent ai.pal.peer-hc', true]]);
+  assert.deepEqual(launch().map(c => [c.name, c.ok]), [['LaunchAgent ai.heya.peer-daemon', true], ['LaunchAgent ai.heya.peer-hc', false]]);
+  assert.match(launch()[1]!.fix ?? '', /peer-heya\.sh/);
+  writeFileSync(join(agents, 'ai.heya.peer-hc.plist'), plist(heyaHome));
+  assert.deepEqual(launch().map(c => [c.name, c.ok]), [['LaunchAgent ai.heya.peer-daemon', true], ['LaunchAgent ai.heya.peer-hc', true]]);
+  loaded = new Set(['ai.heya.peer-hc']);
+  assert.deepEqual(launch().map(c => [c.name, c.ok]), [['LaunchAgent ai.heya.peer-daemon', false], ['LaunchAgent ai.heya.peer-hc', true]]);
 });
 
 const TRUST = ['Quick safety check: Is this a project you created or one you trust?', '', '❯ 1. Yes, I trust this folder', '  2. No, exit', '', 'Enter to confirm · Esc to cancel'].join('\n');
@@ -127,44 +127,44 @@ test('real start: keys that do nothing, or a popup no Task answers, stay blocked
 });
 
 test('real start folder: a new one each run under agent/doctor-start, removed after; settings carry only the start keys; ~/.claude.json untouched', t => {
-  const root = temp(t), palHome = join(root, 'pal'), claudeJson = join(root, '.claude.json');
+  const root = temp(t), heyaHome = join(root, 'heya'), claudeJson = join(root, '.claude.json');
   writeFileSync(claudeJson, '{"projects":{}}');
-  const a = prepareDoctorStart('claude', palHome, join(root, '.claude')), b = prepareDoctorStart('claude', palHome, join(root, '.claude'));
+  const a = prepareDoctorStart('claude', heyaHome, join(root, '.claude')), b = prepareDoctorStart('claude', heyaHome, join(root, '.claude'));
   assert.notEqual(a.cwd, b.cwd);
-  assert.equal(a.cwd.startsWith(join(palHome, 'agent', 'doctor-start', 'run-')), true);
+  assert.equal(a.cwd.startsWith(join(heyaHome, 'agent', 'doctor-start', 'run-')), true);
   assert.deepEqual(JSON.parse(readFileSync(a.settings!, 'utf8')), claudeStartSettings(join(root, '.claude')));
   assert.deepEqual(claudeStartSettings('/u/.claude'), { skipDangerousModePermissionPrompt: true, claudeMdExcludes: ['/u/.claude/CLAUDE.md', '/u/.claude/rules/**'] });
   a.cleanup(); b.cleanup();
   assert.equal(existsSync(a.cwd) || existsSync(b.cwd), false);
   assert.equal(existsSync(a.settings!), true);
-  assert.equal(prepareDoctorStart('codex', palHome, join(root, '.claude')).settings, undefined);
+  assert.equal(prepareDoctorStart('codex', heyaHome, join(root, '.claude')).settings, undefined);
   assert.equal(readFileSync(claudeJson, 'utf8'), '{"projects":{}}');
 });
 
 test('real start check: starts in the prepared folder with its settings, cleans it up, reports answered popups and a blocked start', async () => {
   const started: string[] = [], cleaned: string[] = [];
   const base = {
-    home: '/Users/me', palHome: '/tmp/pal-doctor', uid: 501, user: 'me', execPath: '/usr/local/bin/node', now: () => 0, version: '0',
+    home: '/Users/me', heyaHome: '/tmp/heya-doctor', uid: 501, user: 'me', execPath: '/usr/local/bin/node', now: () => 0, version: '0',
     config: () => undefined, agentKind: () => 'claude', engine: false,
   } as unknown as DoctorDeps;
   const run = (status: 'ready' | 'blocked') => checkAgentStart({ ...base,
-    prepareStart: () => ({ cwd: '/tmp/pal-doctor/agent/doctor-start/run-x', settings: '/tmp/pal-doctor/agent/doctor-start/settings.json', cleanup: () => { cleaned.push(status); } }),
+    prepareStart: () => ({ cwd: '/tmp/heya-doctor/agent/doctor-start/run-x', settings: '/tmp/heya-doctor/agent/doctor-start/settings.json', cleanup: () => { cleaned.push(status); } }),
     hc: { sessionRunning: async () => true, startDoctor: async (_kind, options) => { started.push(`${options.cwd} ${options.settings}`);
       return status === 'ready' ? { status, screen: '', answered: ['trust'] } : { status, screen: 'Do you trust this folder?' }; } } });
   const ok = await run('ready');
   assert.equal(ok.status, 'ok');
   assert.deepEqual(ok.data?.answered, ['trust']);
-  assert.equal(ok.data?.launchCwd, '/tmp/pal-doctor/agent/doctor-start');
-  assert.match(String(ok.data?.launch), /'--settings' '\/tmp\/pal-doctor\/agent\/doctor-start\/settings\.json'/);
+  assert.equal(ok.data?.launchCwd, '/tmp/heya-doctor/agent/doctor-start');
+  assert.match(String(ok.data?.launch), /'--settings' '\/tmp\/heya-doctor\/agent\/doctor-start\/settings\.json'/);
   const blocked = await run('blocked');
   assert.equal(blocked.status, 'fail');
   assert.match(blocked.detail, /确认框/);
-  assert.deepEqual(started, Array(2).fill('/tmp/pal-doctor/agent/doctor-start/run-x /tmp/pal-doctor/agent/doctor-start/settings.json'));
+  assert.deepEqual(started, Array(2).fill('/tmp/heya-doctor/agent/doctor-start/run-x /tmp/heya-doctor/agent/doctor-start/settings.json'));
   assert.deepEqual(cleaned, ['ready', 'blocked']);
   const failed = await checkAgentStart({ ...base, prepareStart: () => { throw new Error('EACCES'); },
     hc: { sessionRunning: async () => true, startDoctor: async (_kind, options) => { started.push(options.cwd); return { status: 'blocked', screen: '' }; } } });
   assert.equal(failed.data?.prepare, 'failed');
-  assert.equal(started.at(-1), '/tmp/pal-doctor/agent/doctor-start');
+  assert.equal(started.at(-1), '/tmp/heya-doctor/agent/doctor-start');
 });
 
 test('real start: a blocked screen with no popup it knows is waited on, then stays blocked with no keys', async () => {

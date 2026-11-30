@@ -31,8 +31,8 @@
 
 ## 今天总览
 
-- 文件：`ui_highlights_frame.go`、`internal/palapi/today.go`、`internal/appstate/today.go`、`testdata/today-c1.json`、`internal/demo/today.go`、`internal/pages/today/clock.go`、`internal/pages/today/page.go`、`internal/pages/today/state.go`、`ui_today_host.go`。
-- 测试：`today_test.go`、`internal/palapi/today_test.go`（`TestTodayNavigationAndFailedRefresh`、`TestTodayShots`、`TestTodayPolarHit`、`TestTodayTooltipAndKeyboard`、`TestTodayRefreshLifecycle`、`TestTodayDurationLevelsAndEmpty`、`TestTodayRequest`、`TestTodayFailedRefreshSharesPendingBudget`、`TestTodayPendingRefreshBounded`）。
+- 文件：`ui_highlights_frame.go`、`internal/heyaapi/today.go`、`internal/appstate/today.go`、`testdata/today-c1.json`、`internal/demo/today.go`、`internal/pages/today/clock.go`、`internal/pages/today/page.go`、`internal/pages/today/state.go`、`ui_today_host.go`。
+- 测试：`today_test.go`、`internal/heyaapi/today_test.go`（`TestTodayNavigationAndFailedRefresh`、`TestTodayShots`、`TestTodayPolarHit`、`TestTodayTooltipAndKeyboard`、`TestTodayRefreshLifecycle`、`TestTodayDurationLevelsAndEmpty`、`TestTodayRequest`、`TestTodayFailedRefreshSharesPendingBudget`、`TestTodayPendingRefreshBounded`）。
 - 怎么点到：是「要事」页头的第二段「今天 ⌘2」；ui_highlights_frame.go 的 highlightsFrame 调用 todayPane。
 
 ## 读取时的骨架屏
@@ -57,7 +57,7 @@
 
 - 文件：`ui_highlights.go`、`ui_alerts.go`、`internal/pages/highlights/page.go`。
 - 测试：`alerts_test.go`（`TestAlertBarsOverTheWindow`）。
-- 怎么点到：pal 推来就出现；登录失效和额度故障可点「知道了」只关闭本机横幅，同一 key + since 的故障在重连、重启后不再弹；「知道了」按钮及告警文字。
+- 怎么点到：heya 推来就出现；登录失效和额度故障可点「知道了」只关闭本机横幅，同一 key + since 的故障在重连、重启后不再弹；「知道了」按钮及告警文字。
 
 ## 要事页（Highlights，界面写「要事」）
 
@@ -101,13 +101,13 @@
 ## 任务页（Task）
 
 - 文件：`ui_tasks.go`、`ui_task_handoff.go`、`ui_format.go`、`ui_task_background.go`、`ui_attach.go`、`ui_replies.go`、`ui_advice_log.go`、`internal/appstate/task_kept.go`。
-- 测试：`internal/appstate/task_kept_test.go`、`skeleton_test.go`、`main_test.go`、`task_tiles_test.go`、`task_background_test.go`、`pal_note_test.go`、`replies_test.go`（`TestReopenedTaskShowsTheKeptRecordQuietly`、`TestTaskReadingShowsSkeleton`、`TestTaskDetailShowsTheStepAndTimeline`、`TestAdviceButtonSendsTheOwnersWords`、`TestTaskDetailKeepsTheLatestAtTheBottom`、`TestTaskReportCopiesAfterAConversation`、`TestTaskDetailShowsTurnTimes`、`TestTaskDetailIdleWithBackgroundRunning`、`TestReportImagesKeepTheirShape`、`TestTaskBackgroundLines`、`TestTaskBackgroundFolds`、`TestReplyButtonsSendToTheTask`、`TestHandoffButtonSendsToPal`）。
+- 测试：`internal/appstate/task_kept_test.go`、`skeleton_test.go`、`main_test.go`、`task_tiles_test.go`、`task_background_test.go`、`heya_note_test.go`、`replies_test.go`（`TestReopenedTaskShowsTheKeptRecordQuietly`、`TestTaskReadingShowsSkeleton`、`TestTaskDetailShowsTheStepAndTimeline`、`TestAdviceButtonSendsTheOwnersWords`、`TestTaskDetailKeepsTheLatestAtTheBottom`、`TestTaskReportCopiesAfterAConversation`、`TestTaskDetailShowsTurnTimes`、`TestTaskDetailIdleWithBackgroundRunning`、`TestReportImagesKeepTheirShape`、`TestTaskBackgroundLines`、`TestTaskBackgroundFolds`、`TestReplyButtonsSendToTheTask`、`TestHandoffButtonSendsToHeya`）。
 - 怎么点到：点左栏任务行、Needs you 行、通知、查找结果、在任务 #N、Outputs 里的 Open the task；Loading…、Nothing yet、按建议做、Message this task…、Show the report these words answer、Show it in the main chat、Fold background／Show background。
 
 ## 任务卡：为什么挑它、Heya 问要不要记住习惯
 
-- 文件：`ui_ais.go`、`ui_pick_steps.go`、`ui_task_team.go`、`ui_team_rule.go`、`internal/palapi/team.go`、`internal/palapi/models.go`、`internal/appstate/team.go`。
-- 测试：`team_test.go`、`internal/palapi/team_test.go`（`TestSeatOffNoteTellsSwitchedOffFromPaused`、`TestTaskModelMenuOpensOnAliasSeat`、`TestTaskPickAndRuleOffer`、`TestRuleOfferFailureKeepsQuestion`、`TestTeamConflictRefreshesWithoutOverwrite`、`TestTaskPickDecodesWithoutInventingOldReasons`、`TestTeamSignedContractAndConflict`）。
+- 文件：`ui_ais.go`、`ui_pick_steps.go`、`ui_task_team.go`、`ui_team_rule.go`、`internal/heyaapi/team.go`、`internal/heyaapi/models.go`、`internal/appstate/team.go`。
+- 测试：`team_test.go`、`internal/heyaapi/team_test.go`（`TestSeatOffNoteTellsSwitchedOffFromPaused`、`TestTaskModelMenuOpensOnAliasSeat`、`TestTaskPickAndRuleOffer`、`TestRuleOfferFailureKeepsQuestion`、`TestTeamConflictRefreshesWithoutOverwrite`、`TestTaskPickDecodesWithoutInventingOldReasons`、`TestTeamSignedContractAndConflict`）。
 - 怎么点到：打开任务，在页底看分工理由或「以后…都交给…？」卡。
 
 ## 任务页：顶部收起
@@ -118,28 +118,28 @@
 
 ## 任务页：计划清单（Plan）
 
-- 文件：`ui_task_plan.go`、`ui_task_reopen.go`、`internal/palapi/plan.go`。
+- 文件：`ui_task_plan.go`、`ui_task_reopen.go`、`internal/heyaapi/plan.go`。
 - 测试：`task_plan_test.go`、`task_plan_shot_test.go`（`TestTaskPlanAcceptance`、`TestTaskPlanUnverifiedStaysChecked`、`TestTaskPlanFolds`、`TestTaskPlanDroppedAndEarlier`、`TestTaskPlanAsksAndAnswerPictures`、`TestHeyaStep2Shots`）。
 - 怎么点到：任务页标题下；左栏行上的 2/5 是同一数据；卡片 Label Fold plan/ Show plan；文字 Plan。
 
 ## 任务页：子任务
 
-- 文件：`ui_nav.go`、`ui_dispatch_activity.go`、`ui_task_board.go`、`ui_task_child_record.go`、`internal/palapi/dispatch.go`、`ui_board_width.go`、`main.go`、`ui_main.go`、`ui_task_header.go`、`ui_task_plan.go`、`ui_task_reopen.go`、`ui_tasks.go`、`ui_task_children.go`、`internal/appstate/actions.go`、`internal/palapi/task_message.go`（安全拦截拒绝时在发送失败处显示原因）、`ui_card_owner.go`、`ui_nav_select.go`、`ui_task_groups.go`。
+- 文件：`ui_nav.go`、`ui_dispatch_activity.go`、`ui_task_board.go`、`ui_task_child_record.go`、`internal/heyaapi/dispatch.go`、`ui_board_width.go`、`main.go`、`ui_main.go`、`ui_task_header.go`、`ui_task_plan.go`、`ui_task_reopen.go`、`ui_tasks.go`、`ui_task_children.go`、`internal/appstate/actions.go`、`internal/heyaapi/task_message.go`（安全拦截拒绝时在发送失败处显示原因）、`ui_card_owner.go`、`ui_nav_select.go`、`ui_task_groups.go`。
 - 「轮到你」一行由 `taskNowLine` 和 `taskNowActions` 绘制，打开子任务完整记录沿用 `openChildRecord`。 没说清去向时只提供「关掉」。 消息未送达时可以重发、撤回到目标任务输入框或关闭任务。 通过任务输入框读取操作错误，子任务的未送达消息不到时限时仍显示「在等别的」。
-- 测试：`task_columns_test.go`、`task_children_test.go`、`internal/palapi/dispatch_test.go`、`dispatch_activity_test.go`、`board_width_test.go`（`TestClosedParentUsesColumn`、`TestPromotedClosedTaskRowAt`、`TestDispatchActivityOptionalContract`、`TestDispatchActivityLine`、`TestRunningDispatches`、`TestChildBoardDispatchActivity`、`TestDispatchActivityEnglish`、`TestChildRecordScrollStaysInTheLayer`、`TestTaskChildrenWords`、`TestTaskChildrenOnPage`、`TestCardOnFoldsSubtaskIntoParent`、`TestChildCardOpensParentPage`、`TestTaskWaitingOnChildCardStaysShown`、`TestSplitChildCards`、`TestNoChildrenNoList`、`TestChildRowShowsStepsReportAndRecord`、`TestTaskBoardShutsAndOpensNarrow`、`TestTaskBoardOpenShutOnTaskSwitch`、`TestTaskBoardIgnoresOldBoardOpenByOwner`、`TestTaskPageSaveDropsBoardOpenByOwner`、`TestTaskBoardNewChildCardKeepsShut`、`TestTaskBoardQuietAges`、`TestTaskBoardRowCounts`、`TestTaskBoardChildAsksParent`、`TestTaskBoardBackground`、`TestTaskBoardShots`、`TestBoardWidthDragsKeepsAndRestores`、`TestBoardWidthNarrowWindowKeepsMiddle`）。
+- 测试：`task_columns_test.go`、`task_children_test.go`、`internal/heyaapi/dispatch_test.go`、`dispatch_activity_test.go`、`board_width_test.go`（`TestClosedParentUsesColumn`、`TestPromotedClosedTaskRowAt`、`TestDispatchActivityOptionalContract`、`TestDispatchActivityLine`、`TestRunningDispatches`、`TestChildBoardDispatchActivity`、`TestDispatchActivityEnglish`、`TestChildRecordScrollStaysInTheLayer`、`TestTaskChildrenWords`、`TestTaskChildrenOnPage`、`TestCardOnFoldsSubtaskIntoParent`、`TestChildCardOpensParentPage`、`TestTaskWaitingOnChildCardStaysShown`、`TestSplitChildCards`、`TestNoChildrenNoList`、`TestChildRowShowsStepsReportAndRecord`、`TestTaskBoardShutsAndOpensNarrow`、`TestTaskBoardOpenShutOnTaskSwitch`、`TestTaskBoardIgnoresOldBoardOpenByOwner`、`TestTaskPageSaveDropsBoardOpenByOwner`、`TestTaskBoardNewChildCardKeepsShut`、`TestTaskBoardQuietAges`、`TestTaskBoardRowCounts`、`TestTaskBoardChildAsksParent`、`TestTaskBoardBackground`、`TestTaskBoardShots`、`TestBoardWidthDragsKeepsAndRestores`、`TestBoardWidthNarrowWindowKeepsMiddle`）。
 - `runningDispatches` 排序，`childDispatchCardActivity` 显示前三个座位和剩余数，`childDispatchActivity` 在卡片展开区和完整记录里逐行展开各自最近 5 步。
 - 怎么点到：主任务页右侧 340 宽的子任务看板；不管窗口多宽、有没有新卡，都默认收起。
 
 ## 任务页：回复某条与发送
 
 - 文件：`ui_task_send.go`、`ui_conversation.go`、`ui_tasks.go`。
-- 测试：`pal_note_test.go`、`task_reply_menu_test.go`、`conversation_test.go`、`fixes_test.go`（`TestPalAutoContinueNote`、`TestReplyToAReportFromItsMenu`、`TestSelectingCopies`、`TestSelectingCopiesInChatAndTasks`、`TestTaskWordsLeaveTheBoxAtOnce`、`TestTaskWordsThatCannotGoStay`、`TestTaskSendOutcomeStaysWithItsTask`）。
+- 测试：`heya_note_test.go`、`task_reply_menu_test.go`、`conversation_test.go`、`fixes_test.go`（`TestHeyaAutoContinueNote`、`TestReplyToAReportFromItsMenu`、`TestSelectingCopies`、`TestSelectingCopiesInChatAndTasks`、`TestTaskWordsLeaveTheBoxAtOnce`、`TestTaskWordsThatCannotGoStay`、`TestTaskSendOutcomeStaysWithItsTask`）。
 - 怎么点到：在回报上右键 Reply，选中一段后右键 Reply to Selection；回报下方的回复建议按钮直接发；右键菜单 Reply、Reply to Selection、Copy、Copy All；Cancel；Put back。任务因安全拦截停住时，点击回复建议按钮会显示一般安全或网络安全拦截提示。
 
 ## 任务页：排队与打断
 
 - 文件：`ui_tasks.go`、`ui_queue.go`。
-- 测试：`queue_test.go`、`attach_test.go`、`internal/palapi/queue_test.go`（`TestTypingWakesTheTask`、`TestQueueBarListsWhatWaits`、`TestQueueEditPutsTheWordsBack`、`TestQueueDeleteAndPaused`、`TestTaskStopOnlyInterrupts`、`TestTimelineShowsWhatWentIn`、`TestQueueWordsSayWhatItWaitsOn`、`TestQueueEditBringsAttachmentsBack`）。
+- 测试：`queue_test.go`、`attach_test.go`、`internal/heyaapi/queue_test.go`（`TestTypingWakesTheTask`、`TestQueueBarListsWhatWaits`、`TestQueueEditPutsTheWordsBack`、`TestQueueDeleteAndPaused`、`TestTaskStopOnlyInterrupts`、`TestTimelineShowsWhatWentIn`、`TestQueueWordsSayWhatItWaitsOn`、`TestQueueEditBringsAttachmentsBack`）。
 - 怎么点到：任务在跑时在输入框里发话；框空时点 ■；Send now、Edit、Delete、Paused、Interrupt。
 
 ## 任务页：终端（Open in Terminal）
@@ -158,13 +158,13 @@
 ## 任务页：模型与锁
 
 - 文件：`ui_pick_steps.go`、`ui_task_team.go`、`internal/appstate/task_preview.go`、`ui_tasks.go`、`ui_task_lock.go`、`ui_composer.go`、`ui_model_names.go`、`ui_task_options.go`。
-- 测试：`task_switch_preview_test.go`、`task_handed_only_test.go`、`queue_test.go`、`metered_switch_test.go`、`recent_test.go`、`internal/palapi/queue_test.go`（`TestTaskSwitchPreviewAndSameProvider`、`TestMeteredModelNameNotClipped`、`TestTaskModelMenuListsHandedOnlyGreyed`、`TestTaskModelChipSwitches`、`TestTaskModelChipPicksModel`、`TestPeerTaskSelectionMeteredAsksFirst`、`TestTaskModelChipMeteredSeatAsksFirst`、`TestModelName`、`TestMainChatShowsItsDirAndModel`）。
+- 测试：`task_switch_preview_test.go`、`task_handed_only_test.go`、`queue_test.go`、`metered_switch_test.go`、`recent_test.go`、`internal/heyaapi/queue_test.go`（`TestTaskSwitchPreviewAndSameProvider`、`TestMeteredModelNameNotClipped`、`TestTaskModelMenuListsHandedOnlyGreyed`、`TestTaskModelChipSwitches`、`TestTaskModelChipPicksModel`、`TestPeerTaskSelectionMeteredAsksFirst`、`TestTaskModelChipMeteredSeatAsksFirst`、`TestModelName`、`TestMainChatShowsItsDirAndModel`）。
 - 怎么点到：任务页输入框下的模型 chip（ 起和新任务页同一套「厂家 → 模型 → 强度」三列：列能主导的座位，Claude Code、Codex 座位列全部模型，别的只列自己的；点模型就换，只换强度不带模型；任务的座位是名录里没列出的全名时，按同一账号那一行亮着；锁定任务只列锁里厂商的座位）；锁只能在新任务时加，任务页只显示；菜单标题「模型」「思考强度」「换 Agent」；chip Locked · …。
 
 ## 任务页：重开与关闭
 
 - 文件：`ui_task_menu.go`、`ui_task_reopen.go`、`ui_tasks.go`。
-- 测试：`task_menu_test.go`、`task_menu_shots_test.go`、`task_reopen_test.go`、`dialog_test.go`、`internal/palapi/task_reopen_test.go`（`TestTaskMenu`、`TestTaskMenuShots`、`TestReopenClosedTask`、`TestCloseTaskAsksFirst`、`TestCloseTaskShortcut`）。
+- 测试：`task_menu_test.go`、`task_menu_shots_test.go`、`task_reopen_test.go`、`dialog_test.go`、`internal/heyaapi/task_reopen_test.go`（`TestTaskMenu`、`TestTaskMenuShots`、`TestReopenClosedTask`、`TestCloseTaskAsksFirst`、`TestCloseTaskShortcut`）。
 - 怎么点到：关闭在任务页右上 ⋯菜单最后一项「关闭任务 ⌘⇧W」，上面一条分隔线，不用红；重新打开仍是右上按钮，旁边同样有 ⋯；开着的任务按 ⌘⇧W 等同点关闭任务，同样先弹确认框；Close、Reopen。
 
 ## 任务页：用量（Usage）
@@ -182,32 +182,32 @@
 ## 完整记录（主聊天，Main chat）
 
 - 文件：`ui_settings_nav.go`、`ui_chat.go`、`ui_chat_progress.go`、`ui_highlights.go`。
-- 测试：`highlights_test.go`、`main_test.go`、`chat_view_test.go`、`conversation_test.go`、`queue_test.go`、`internal/appstate/highlights_test.go`、`internal/palapi/queue_test.go`（`TestFullRecordAtSidebarFoot`、`TestChatShowsPalReply`、`TestChatSendsAndConfirms`、`TestChatShowsTheRound`、`TestChatFoldsTaskReplies`、`TestChatKeepsOneLinePerTask`、`TestProgressWording`、`TestFullRecordOutsideSettings`、`TestMainChatOpensAtItsEnd`、`TestAskProgressSendsTheQuestion`）。
+- 测试：`highlights_test.go`、`main_test.go`、`chat_view_test.go`、`conversation_test.go`、`queue_test.go`、`internal/appstate/highlights_test.go`、`internal/heyaapi/queue_test.go`（`TestFullRecordAtSidebarFoot`、`TestChatShowsHeyaReply`、`TestChatSendsAndConfirms`、`TestChatShowsTheRound`、`TestChatFoldsTaskReplies`、`TestChatKeepsOneLinePerTask`、`TestProgressWording`、`TestFullRecordOutsideSettings`、`TestMainChatOpensAtItsEnd`、`TestAskProgressSendsTheQuestion`）。
 - 怎么点到：主窗口左下角固定栏 完整记录；Settings 窗口不再保留此入口；完整记录、Load earlier、Open ›、Retry、重试；提示 Open the task。
 
 ## Sessions（只读会话记录）
 
 - 文件：`ui_sessions.go`、`ui_conversation.go`、`session_files.go`。
-- 测试：`sessions_test.go`、`conversation_test.go`、`internal/palapi/sessions_test.go`（`TestSessionsNavigationAndDetails`、`TestSessionsListIsCompact`、`TestDoneNotificationOpensItsSession`、`TestNoSessionsGroup`、`TestSessionPaneIsAConversation`、`TestThinkingFoldsAndOpens`、`TestPastedImagesShowInTheBubble`、`TestSelectingCopies`）。
+- 测试：`sessions_test.go`、`conversation_test.go`、`internal/heyaapi/sessions_test.go`（`TestSessionsNavigationAndDetails`、`TestSessionsListIsCompact`、`TestDoneNotificationOpensItsSession`、`TestNoSessionsGroup`、`TestSessionPaneIsAConversation`、`TestThinkingFoldsAndOpens`、`TestPastedImagesShowInTheBubble`、`TestSelectingCopies`）。
 - 怎么点到：等你里的会话、完成通知；启用的 Sessions 组；Sessions、Retry sessions、Thought process、会话标题与摘要。
 
 ## Review 组：To-do、Projects
 
 - 文件：`ui_highlights_frame.go`、`ui_review.go`、`internal/pages/projects/page.go`、`internal/pages/projects/state.go`、`internal/pages/todos/page.go`、`ui_projects_host.go`、`ui_todos_host.go`。
-- 测试：`review_test.go`、`review_pages_test.go`（`TestReviewHiddenThroughTheTunnel`、`TestReviewTodos`、`TestReviewProjectsPage`、`TestReviewProjectsAdd`、`TestReviewPagesPalHas`）。
+- 测试：`review_test.go`、`review_pages_test.go`（`TestReviewHiddenThroughTheTunnel`、`TestReviewTodos`、`TestReviewProjectsPage`、`TestReviewProjectsAdd`、`TestReviewPagesHeyaHas`）。
 - 怎么点到：左栏 Review 组；To-do、Projects、Mark done、Done、Find、Add、Save、Describe again、Delete、Back to projects。
 
 ## Heya 账号
 
-- 文件：`ui_cloud.go`、`cloud_account.go`、`cloud_approve.go`、`internal/cloud/devicecode.go`、`ui_onboarding.go`、`internal/palcli/cloud.go`、`ui_cloud_link.go`、`cloud_link.go`、`internal/cloud/link.go`。
+- 文件：`ui_cloud.go`、`cloud_account.go`、`cloud_approve.go`、`internal/cloud/devicecode.go`、`ui_onboarding.go`、`internal/heyacli/cloud.go`、`ui_cloud_link.go`、`cloud_link.go`、`internal/cloud/link.go`。
 - 测试：`cloud_two_heya_test.go`、`cloud_test.go`、`cloud_review_test.go`、`internal/cloud/client_test.go`、`internal/cloud/integration_test.go`、`cloud_link_test.go`、`internal/appstate/integration_test.go`（`TestTwoHeyasOneKeepsOtherRemoves`、`TestTwoHeyasAnsweredNoticeCloses`、`TestCloudPendingOlderListCannotCloseNewerNotice`、`TestCloudAccountTab`、`TestCloudSignInFailsOverAndGitHub`、`TestCloudAllowNewDevice`、`TestGuideSignInStep`、`TestCloudApproveDevice`、`TestCloudSignInByApproval`、`TestCloudJoinedNoticeWaitsForSignIn`、`TestCloudSettingsWindowSignedOut`、`TestCloudKeyRevokedPairsAgain`、`TestCloudOAuthCancelDuringFinish`、`TestCloudForeignErrorLink`、`TestCloudLinkGitHubOffersMerge`、`TestCloudSignInOffersMergeAndNoKeepsApart`、`TestCloudLinkEmail`、`TestCloudMergeNeedsMailedCode`、`TestCloudSuggestedEmail`、`TestCloudLinkEmailOldNode`）。
-- 怎么点到：⌘, → 设备 → Heya 账号；没登录时打开 Heya 就是登录页，设置窗口也只有登录页；首次引导「欢迎使用 Heya」下第一屏；弹窗由每 2 秒的 cloudTick 查本机 pal 的 /api/cloud/pending 弹出；Heya 账号、发验证码、登录、用 GitHub 登录、重试、退出登录、改名、移除、知道了、不是我的，移除、用已登录的 Mac 批准、查看、批准、不批准。
+- 怎么点到：⌘, → 设备 → Heya 账号；没登录时打开 Heya 就是登录页，设置窗口也只有登录页；首次引导「欢迎使用 Heya」下第一屏；弹窗由每 2 秒的 cloudTick 查本机 heya 的 /api/cloud/pending 弹出；Heya 账号、发验证码、登录、用 GitHub 登录、重试、退出登录、改名、移除、知道了、不是我的，移除、用已登录的 Mac 批准、查看、批准、不批准。
 
 ## 所有用户
 
-- 文件：`ui_settings.go`、`ui_settings_nav.go`、`internal/palapi/cloud_users.go`、`internal/appstate/cloud_users.go`、`cloud_invites.go`、`ui_invites.go`、`internal/cloud/admin.go`、`internal/palapi/cloud.go`、`internal/pages/cloudusers/page.go`、`internal/ui/kit/time.go`、`ui_cloud_users_host.go`、`ui_pages.go`。
+- 文件：`ui_settings.go`、`ui_settings_nav.go`、`internal/heyaapi/cloud_users.go`、`internal/appstate/cloud_users.go`、`cloud_invites.go`、`ui_invites.go`、`internal/cloud/admin.go`、`internal/heyaapi/cloud.go`、`internal/pages/cloudusers/page.go`、`internal/ui/kit/time.go`、`ui_cloud_users_host.go`、`ui_pages.go`。
 - 测试：`cloud_android_test.go`、`cloud_invites_test.go`、`cloud_users_test.go`（`TestAndroidDevicePresentation`、`TestAndroidSortsWithPhones`、`TestInvitesHiddenForOthers`、`TestInvitesMakeAndList`、`TestCloudUsersTab`、`TestCloudUserRowsSelf`、`TestCloudUsersTabBeforeTheRead`）。
-- 怎么点到：⌘, 打开设置时 selectSettings 先用 ?last=1 拿 pal 上次的名单，再慢读一次；页底 刷新 让 pal 跳过一分钟缓存、重新去两台服务器读；所有用户、刷新、重试、生成邀请码、复制。
+- 怎么点到：⌘, 打开设置时 selectSettings 先用 ?last=1 拿 heya 上次的名单，再慢读一次；页底 刷新 让 heya 跳过一分钟缓存、重新去两台服务器读；所有用户、刷新、重试、生成邀请码、复制。
 
 ## Research 页
 
@@ -236,7 +236,7 @@
 ## Apps 组与 English 右栏
 
 - 文件：`ui_side_window.go`、`ui_side_zoom.go`、`ui_apps.go`、`ui_side.go`。
-- 测试：`internal/features/english/apostrophe_test.go`、`apps_test.go`、`side_test.go`、`internal/features/english/wide_test.go`（`TestApostropheSlots`、`TestApostrophePageKeys`、`TestOmittedApostrophes`、`TestMisplacedApostrophesAndFeedback`、`TestAppsEnglish`、`TestAppsOldPal`、`TestAppsHidden`、`TestAppsAskedAgainOnReconnect`、`TestEnglishPackSource`、`TestSidePaneOpensBesideTheTask`、`TestSidePaneOverlaysWhenNarrow`、`TestSideGrowsTheWindow`、`TestSideShortcut`、`TestSideCloseButtonShuts`、`TestSidePanePopsOutToAWindow`、`TestSidePaneRemembersWindowOrColumn`、`TestSideWindowGoesBackToTheColumn`、`TestSideWindowCloseTurnsEnglishOff`、`TestSideWindowRowDoesNotOpenTheColumn`、`TestSideWindowZooms`、`TestSideWindowFitsItsSize`、`TestSideWindowShortcutCycles`、`TestSideZoomKeepsRoomInASmallWindow`、`TestSideZoomSmallWindowSaysWhatItShows`、`TestWideLayout`、`TestGameScale`、`TestWideMemoryCardFits`、`TestSideWindowShots`）。
+- 测试：`internal/features/english/apostrophe_test.go`、`apps_test.go`、`side_test.go`、`internal/features/english/wide_test.go`（`TestApostropheSlots`、`TestApostrophePageKeys`、`TestOmittedApostrophes`、`TestMisplacedApostrophesAndFeedback`、`TestAppsEnglish`、`TestAppsOldHeya`、`TestAppsHidden`、`TestAppsAskedAgainOnReconnect`、`TestEnglishPackSource`、`TestSidePaneOpensBesideTheTask`、`TestSidePaneOverlaysWhenNarrow`、`TestSideGrowsTheWindow`、`TestSideShortcut`、`TestSideCloseButtonShuts`、`TestSidePanePopsOutToAWindow`、`TestSidePaneRemembersWindowOrColumn`、`TestSideWindowGoesBackToTheColumn`、`TestSideWindowCloseTurnsEnglishOff`、`TestSideWindowRowDoesNotOpenTheColumn`、`TestSideWindowZooms`、`TestSideWindowFitsItsSize`、`TestSideWindowShortcutCycles`、`TestSideZoomKeepsRoomInASmallWindow`、`TestSideZoomSmallWindowSaysWhatItShows`、`TestWideLayout`、`TestGameScale`、`TestWideMemoryCardFits`、`TestSideWindowShots`）。
 - 怎么点到：左栏 English 行；⌘E 或 File 菜单 English；English。
 
 ## 查找（Search ⌘K / Find in Conversation ⌘F）
@@ -253,14 +253,14 @@
 
 ## 设置 · AI · 分工与规则
 
-- 文件：`ui_agents.go`、`ui_agents_backups.go`、`ui_agents_detail.go`、`ui_team.go`、`ui_team_rule.go`、`ui_seats.go`、`ui_switches.go`、`internal/appstate/team.go`、`internal/palapi/team.go`。
-- 测试：`agents_paused_backup_test.go`、`agents_backup_chain_test.go`、`team_test.go`、`seats_test.go`、`agents_test.go`、`ai_page_test.go`、`ai_wrapup_test.go`、`rule_switches_test.go`、`language_m4_test.go`、`main_backups_test.go`、`agents_shot_test.go`、`internal/appstate/team_test.go`、`internal/palapi/team_test.go`（`TestAgentsCheckSameMakerNote`、`TestAgentsCheckSameMakerNoteMainWrites`、`TestTeamPageWithAndWithoutRules`、`TestFriendSingleSubscriptionHidesRulesAndGuard`、`TestTeamConflictRefreshesWithoutOverwrite`、`TestTeamDraftConfirmationAndRuleActions`、`TestRecentAssignmentsAreOneLineEach`、`TestRecentHiddenWhenAllFollowDefault`、`TestRuleEntryHiddenWithoutSmallModel`、`TestAgentsSegmentsAndToolDrilldown`、`TestAIPageRulesUnderDivision`、`TestDivisionRulesBlockMenuAndGuardSwitch`、`TestRuleSwitchesOnDivision`、`TestRuleSwitchesFailedRead`、`TestTeamPageEnglishM4`、`TestAgentsMainBackupsAddOrderRemove`、`TestAgentsMainFromBackupLeavesBackups`、`TestAgentsMainBackupMeteredNote`、`TestAgentsMainBackupNotPrivateNote`、`TestAgentsPausedBackupIsTaggedOnItsRow`、`TestAgentsRefusalClearsAndTierSaves`、`TestAgentsEnglishAndShots`、`TestAgentsMainBackupsShot`、`TestTeamRefreshesOnFrameAndWriteNotSessionPolling`、`TestRuleOffersSignedContract`、`TestRuleOfferShots`）。
+- 文件：`ui_agents.go`、`ui_agents_backups.go`、`ui_agents_detail.go`、`ui_team.go`、`ui_team_rule.go`、`ui_seats.go`、`ui_switches.go`、`internal/appstate/team.go`、`internal/heyaapi/team.go`。
+- 测试：`agents_paused_backup_test.go`、`agents_backup_chain_test.go`、`team_test.go`、`seats_test.go`、`agents_test.go`、`ai_page_test.go`、`ai_wrapup_test.go`、`rule_switches_test.go`、`language_m4_test.go`、`main_backups_test.go`、`agents_shot_test.go`、`internal/appstate/team_test.go`、`internal/heyaapi/team_test.go`（`TestAgentsCheckSameMakerNote`、`TestAgentsCheckSameMakerNoteMainWrites`、`TestTeamPageWithAndWithoutRules`、`TestFriendSingleSubscriptionHidesRulesAndGuard`、`TestTeamConflictRefreshesWithoutOverwrite`、`TestTeamDraftConfirmationAndRuleActions`、`TestRecentAssignmentsAreOneLineEach`、`TestRecentHiddenWhenAllFollowDefault`、`TestRuleEntryHiddenWithoutSmallModel`、`TestAgentsSegmentsAndToolDrilldown`、`TestAIPageRulesUnderDivision`、`TestDivisionRulesBlockMenuAndGuardSwitch`、`TestRuleSwitchesOnDivision`、`TestRuleSwitchesFailedRead`、`TestTeamPageEnglishM4`、`TestAgentsMainBackupsAddOrderRemove`、`TestAgentsMainFromBackupLeavesBackups`、`TestAgentsMainBackupMeteredNote`、`TestAgentsMainBackupNotPrivateNote`、`TestAgentsPausedBackupIsTaggedOnItsRow`、`TestAgentsRefusalClearsAndTierSaves`、`TestAgentsEnglishAndShots`、`TestAgentsMainBackupsShot`、`TestTeamRefreshesOnFrameAndWriteNotSessionPolling`、`TestRuleOffersSignedContract`、`TestRuleOfferShots`）。
 - 怎么点到：设置 → AI 直接显示分工；右上和底部数量卡进入账号和 Agent 管理页；看Agent、看分工。
 
 ## 设置 · AI
 
-- 文件：`ui_settings.go`、`ui_ai_page.go`、`ui_settings_nav.go`、`ui_agents.go`、`ui_ai_providers.go`、`ui_ai_provider_accounts.go`、`ui_ai_add.go`、`internal/palapi/provider_add.go`、`internal/appstate/provider_add.go`、`internal/demo/pages.go`、`ui_ai_provider_detail.go`、`internal/palapi/provider_detail.go`、`internal/appstate/provider_detail.go`、`ui_ai_subscription_detail.go`、`internal/palapi/usage.go`、`internal/appstate/usage.go`、`internal/appstate/providers.go`、`internal/palapi/providers.go`、`internal/pages/providers/page.go`、`internal/pages/usage/page.go`、`ui_ai_usage_host.go`、`ui_providers_host.go`。
-- 测试：`ai_main_metered_test.go`、`ai_page_test.go`、`ai_add_subscriptions_test.go`、`internal/appstate/accounts_order_test.go`、`ai_add_test.go`、`internal/palapi/provider_add_test.go`、`ai_provider_detail_test.go`、`internal/palapi/provider_detail_test.go`、`ai_subscription_detail_test.go`、`ai_usage_test.go`、`internal/palapi/usage_test.go`、`ai_wrapup_test.go`、`ai_providers_test.go`、`ai_providers_scale_test.go`、`ai_providers_free_test.go`、`ai_accounts_fake_test.go`、`internal/palapi/providers_test.go`（`TestAIPageHidesLegacySyncDiagnostics`、`TestAIPageSaysMainWillBeMetered`、`TestAIPageSegmentsAndHeading`、`TestAIPageNoCardsUnderTheBody`、`TestAIAddSubscriptionGroup`、`TestAIAddSubscriptionClaude`、`TestAIAddCodexClosesToolDetails`、`TestAIAddSubscriptionAccountsReadFails`、`TestAccountsLateAnswerDoesNotWin`、`TestAccountsRetryWhileReading`、`TestAccountsWatchClearsReadFailed`、`TestAccountsReadAcrossClear`、`TestAccountsWatchAcrossClear`、`TestAccountsChangeAcrossClear`、`TestAccountsClearBeforeRead`、`TestAIAddSubscriptionRetryOnce`、`TestProvidersRoutesAnswer`、`TestAIAddOpensSearchesAndPicks`、`TestAIAddSucceeds`、`TestAIAddFailures`、`TestAIAddNeedsNoMagpie`、`TestAIProviderMigrationRetry`、`TestAIAddCustom`、`TestAIPresetsContract`、`TestAddAIProviderContract`、`TestAIProviderDetailOpensAndGoesBack`、`TestAIProviderDetailChangesKey`、`TestAIProviderDetailFetchesModels`、`TestAIProviderDetailAgents`、`TestAIProviderDetailEndpoints`、`TestAIProviderDetailKeyErrorOnlyInKeyBlock`、`TestAIProviderDetailDeletes`、`TestChangeAIProviderKeyContract`、`TestRefreshAIProviderModelsContract`、`TestSetAIProviderAgentsContract`、`TestDeleteAIProviderContract`、`TestProviderDetailInvalidHasNoMessage`、`TestAISubscriptionDetailOpensAndGoesBack`、`TestAISubscriptionDetailQuota`、`TestAISubscriptionDetailSignIn`、`TestAISubscriptionDetailModelsAndAgents`、`TestAISubscriptionDetailUses`、`TestAISubscriptionDetailDeletes`、`TestAIUsageEmpty`、`TestAIUsageAccountsAndBalances`、`TestAIUsageOnlyWindowsGiven`、`TestAIUsageFailed`、`TestAIUsageBalancesReading`、`TestUsageContract`、`TestAIProviderNoNextOrNowCards`、`TestAIBillingFromPalFirst`、`TestAIProviderSignInStates`、`TestAIMeteredKeyUnderClaudeListedOnce`、`TestAIProvidersListKindsAndOrder`、`TestAIProvidersLockedSwitchSaysWhy`、`TestAIProvidersSwitchAndOffInPlace`、`TestAIProvidersUnreadable`、`TestAIProvidersEmpty`、`TestAIProvidersAtRealScale`、`TestAIProvidersWithoutAccounts`、`TestAIProvidersFreeSources`、`TestAIProvidersContract`、`TestSetAIProviderDisabledContract`、`TestAIProvidersLocalOnly`）。
+- 文件：`ui_settings.go`、`ui_ai_page.go`、`ui_settings_nav.go`、`ui_agents.go`、`ui_ai_providers.go`、`ui_ai_provider_accounts.go`、`ui_ai_add.go`、`internal/heyaapi/provider_add.go`、`internal/appstate/provider_add.go`、`internal/demo/pages.go`、`ui_ai_provider_detail.go`、`internal/heyaapi/provider_detail.go`、`internal/appstate/provider_detail.go`、`ui_ai_subscription_detail.go`、`internal/heyaapi/usage.go`、`internal/appstate/usage.go`、`internal/appstate/providers.go`、`internal/heyaapi/providers.go`、`internal/pages/providers/page.go`、`internal/pages/usage/page.go`、`ui_ai_usage_host.go`、`ui_providers_host.go`。
+- 测试：`ai_main_metered_test.go`、`ai_page_test.go`、`ai_add_subscriptions_test.go`、`internal/appstate/accounts_order_test.go`、`ai_add_test.go`、`internal/heyaapi/provider_add_test.go`、`ai_provider_detail_test.go`、`internal/heyaapi/provider_detail_test.go`、`ai_subscription_detail_test.go`、`ai_usage_test.go`、`internal/heyaapi/usage_test.go`、`ai_wrapup_test.go`、`ai_providers_test.go`、`ai_providers_scale_test.go`、`ai_providers_free_test.go`、`ai_accounts_fake_test.go`、`internal/heyaapi/providers_test.go`（`TestAIPageHidesLegacySyncDiagnostics`、`TestAIPageSaysMainWillBeMetered`、`TestAIPageSegmentsAndHeading`、`TestAIPageNoCardsUnderTheBody`、`TestAIAddSubscriptionGroup`、`TestAIAddSubscriptionClaude`、`TestAIAddCodexClosesToolDetails`、`TestAIAddSubscriptionAccountsReadFails`、`TestAccountsLateAnswerDoesNotWin`、`TestAccountsRetryWhileReading`、`TestAccountsWatchClearsReadFailed`、`TestAccountsReadAcrossClear`、`TestAccountsWatchAcrossClear`、`TestAccountsChangeAcrossClear`、`TestAccountsClearBeforeRead`、`TestAIAddSubscriptionRetryOnce`、`TestProvidersRoutesAnswer`、`TestAIAddOpensSearchesAndPicks`、`TestAIAddSucceeds`、`TestAIAddFailures`、`TestAIAddNeedsNoMagpie`、`TestAIProviderMigrationRetry`、`TestAIAddCustom`、`TestAIPresetsContract`、`TestAddAIProviderContract`、`TestAIProviderDetailOpensAndGoesBack`、`TestAIProviderDetailChangesKey`、`TestAIProviderDetailFetchesModels`、`TestAIProviderDetailAgents`、`TestAIProviderDetailEndpoints`、`TestAIProviderDetailKeyErrorOnlyInKeyBlock`、`TestAIProviderDetailDeletes`、`TestChangeAIProviderKeyContract`、`TestRefreshAIProviderModelsContract`、`TestSetAIProviderAgentsContract`、`TestDeleteAIProviderContract`、`TestProviderDetailInvalidHasNoMessage`、`TestAISubscriptionDetailOpensAndGoesBack`、`TestAISubscriptionDetailQuota`、`TestAISubscriptionDetailSignIn`、`TestAISubscriptionDetailModelsAndAgents`、`TestAISubscriptionDetailUses`、`TestAISubscriptionDetailDeletes`、`TestAIUsageEmpty`、`TestAIUsageAccountsAndBalances`、`TestAIUsageOnlyWindowsGiven`、`TestAIUsageFailed`、`TestAIUsageBalancesReading`、`TestUsageContract`、`TestAIProviderNoNextOrNowCards`、`TestAIBillingFromHeyaFirst`、`TestAIProviderSignInStates`、`TestAIMeteredKeyUnderClaudeListedOnce`、`TestAIProvidersListKindsAndOrder`、`TestAIProvidersLockedSwitchSaysWhy`、`TestAIProvidersSwitchAndOffInPlace`、`TestAIProvidersUnreadable`、`TestAIProvidersEmpty`、`TestAIProvidersAtRealScale`、`TestAIProvidersWithoutAccounts`、`TestAIProvidersFreeSources`、`TestAIProvidersContract`、`TestSetAIProviderDisabledContract`、`TestAIProvidersLocalOnly`）。
 - 怎么点到：设置左栏第一项「AI」；分工页隐藏旧后台的同步诊断字段，避免显示内部标识和路径；详情 <名字>、回到供应商列表、启用 <名字>、<名字> 的更多操作、换密钥、新的 API 密钥、验一下并换、取消、拉一次模型清单、给 Claude Code 用 / 给 Codex 用 / 给 Heya 直连 用、删除 <名字>（确认后显示「正在删除…」）；详情 <名字>、回到供应商列表、启用 <名字>、<名字> 的更多操作、重新登录 <名字>、删除 <名字>、开关 <模型名>。
 
 ## 设置 · AI · Agent 段
@@ -268,16 +268,16 @@
 - Windows 朋友版隐藏 Agent 页的派单组件卡、Qwen Code 等工具接入（`agentConnectTools`）、AI 分工的派单设置、通用的主导不动手开关、新任务的派单选项及任务详情中的派单工作单和规则建议；主导 Agent 仍可选。测试 `TestAccountsTabHidesUnsupportedDispatch`。
 - Qwen Code、OpenCode：设置 → AI → Agent → 添加，或分工选择器的「连接」。`ui_agents_connect.go` 的 `agentConnectTools` 提供安装命令复制、版本提示与添加，Qwen Code 另有终端登录提示；`ui_agents_list.go` 显示入口，`ui_agents_pick.go` 按用途过滤，`ui_agents_detail.go` 的 `agentAccountCard` 显示只能派活的说明与删除入口。测试 `agents_qwen_test.go` 的 `TestAgentsConnectQwenStates`（没装、没登录、版本不支持、可添加、只能派活五种界面；`HEYA_SHOT=<目录>` 存截图）及 `TestAgentsConnectOpenCode`（版本提示和直接添加）。
 - WorkBuddy AI、Qoder、豆包：macOS 朋友版从同一个 `agentConnectTools` 添加入口发起测试，显示安装提示、测试进度和失败原因；`agentAccountCard` 显示 App 的能力说明。`ui_agents_pick.go` 允许豆包选作纯文字查资料。后端标了 `unsupported` 的工具（Windows 上的 OpenCode、Qwen Code 等）只显示「Windows 上暂不支持」。测试 `agents_qwen_test.go` 的 `TestAgentsConnectApps`（没装、可添加、只能派活、豆包只出文字、测通失败显示原因；`HEYA_SHOT=<目录>` 存截图）。
-- Antigravity：分工的「连接」菜单通过 `ui_agents_connect.go` 的 `agentConnectOptions` 和 `agentConnectPanel` 打开终端登录；设置 → AI → Agent → Antigravity，可在 Google 账号下看周额度和 5 小时额度（`agentAgyQuota`、`internal/palapi/usage.go`、`TestAgyAgentsShot`）。
+- Antigravity：分工的「连接」菜单通过 `ui_agents_connect.go` 的 `agentConnectOptions` 和 `agentConnectPanel` 打开终端登录；设置 → AI → Agent → Antigravity，可在 Google 账号下看周额度和 5 小时额度（`agentAgyQuota`、`internal/heyaapi/usage.go`、`TestAgyAgentsShot`）。
 
-- 文件：`ui_agents_meta.go`、`ui_agents_pick.go`、`ui_agents.go`、`ui_agents_list.go`、`ui_agents_model.go`、`ui_agents_detail.go`、`ui_ais.go`、`ui_accounts.go`、`ui_accounts_local.go`、`ui_seats.go`、`ui_main_mac.go`、`ui_settings.go`、`internal/palapi/agents.go`、`internal/appstate/agents.go`、`internal/demo/agents.go`。
-- 测试：`ai_page_test.go`、`agents_claude_button_test.go`、`agents_fixture_test.go`、`agents_test.go`、`agents_shot_test.go`、`agents_layout_test.go`、`agents_pairing_test.go`、`team_test.go`、`accounts_test.go`、`accounts_local_test.go`、`seats_test.go`、`main_mac_test.go`、`internal/palapi/agents_test.go`、`internal/appstate/agents_test.go`、`internal/appstate/accounts_test.go`（`TestAgentsSyncNoteNamesOtherComputers`、`TestAIPageAgentSegmentNoRepeats`、`TestAgentsClaudeButtonFollowsSignIn`、`TestAgentsAccountsReadFails`、`TestAgentsEnglishAndShots`、`TestAgentsDetailShot`、`TestAgentsModelMenusAreConsistent`、`TestAgentsToolAndAccountDisableTheirChildren`、`TestAgentsLeadOnlyStaysOutOfLanes`、`TestAgentPickChoicesLeavesOutReadOnlyForChange`、`testAccountAPI`、`TestAgentsReadFailureKeepsIndependentEntries`、`TestAgentsPage`、`TestAgentsSegmentsAndToolDrilldown`、`TestAgentsAddPanelOpensAndCloses`、`TestAgentsDetailRowsAndSwitches`、`TestAgentsPrimarySendsOnlyChangedLane`、`TestAgentsMainAndSelf`、`TestAgentsBackupsOrderRemoveAdd`、`TestAgentsConflictAndValidation`、`TestAgents404`、`TestAgentsSingleToolAndSettingsEntry`、`TestAgentsRefreshFromTeamAndFailedConflictRead`、`TestAgentsEffortOrderAndSave`、`TestAgentsInactiveToolsExpandAndKeepOrder`、`TestAgentsUsageIsAccountAndModelSpecific`、`TestAgentsLoginHintOnlyWhenSignedOut`、`TestOldAccountForUsesTheCredentialNameOnly`、`TestAgentAccountWithoutCredentialHasNoAccountActions`、`TestAgentSourceForUsesTheAccountsOwnSource`、`TestAgentSourceForLeavesUnpairedAccountAlone`、`TestAgentSeatForTakesOnlyThePairsOwnSeat`、`TestPausedSourceDisablesModelsAndChat`、`TestSourceCostAndQuotaAreNeverGuessed`、`TestSourceQuotaShowsReadingTime`、`TestLocalCLIStates`、`TestLocalCLIAddAndTerminalLogin`、`TestLocalCLIAddRefusal`、`TestLocalCLIShots`、`TestRaccoonSeatListedAndSwitch`、`TestAgentModelRowsShowModelAndEffort`、`TestAgentModelMenuHasNoModelSwap`、`TestQuotaText`、`TestSeatSessionActionsRespectCapabilities`、`TestXhzPoolSwitch`、`TestXhzPoolUnderItsSource`、`TestAgentsSignedContract`、`TestAgentsErrorsPreserveOnlyError`、`TestAgentPickKeyEncoding`、`TestChangeAgentsPauseRefreshesSeatStatus`）。
+- 文件：`ui_agents_meta.go`、`ui_agents_pick.go`、`ui_agents.go`、`ui_agents_list.go`、`ui_agents_model.go`、`ui_agents_detail.go`、`ui_ais.go`、`ui_accounts.go`、`ui_accounts_local.go`、`ui_seats.go`、`ui_main_mac.go`、`ui_settings.go`、`internal/heyaapi/agents.go`、`internal/appstate/agents.go`、`internal/demo/agents.go`。
+- 测试：`ai_page_test.go`、`agents_claude_button_test.go`、`agents_fixture_test.go`、`agents_test.go`、`agents_shot_test.go`、`agents_layout_test.go`、`agents_pairing_test.go`、`team_test.go`、`accounts_test.go`、`accounts_local_test.go`、`seats_test.go`、`main_mac_test.go`、`internal/heyaapi/agents_test.go`、`internal/appstate/agents_test.go`、`internal/appstate/accounts_test.go`（`TestAgentsSyncNoteNamesOtherComputers`、`TestAIPageAgentSegmentNoRepeats`、`TestAgentsClaudeButtonFollowsSignIn`、`TestAgentsAccountsReadFails`、`TestAgentsEnglishAndShots`、`TestAgentsDetailShot`、`TestAgentsModelMenusAreConsistent`、`TestAgentsToolAndAccountDisableTheirChildren`、`TestAgentsLeadOnlyStaysOutOfLanes`、`TestAgentPickChoicesLeavesOutReadOnlyForChange`、`testAccountAPI`、`TestAgentsReadFailureKeepsIndependentEntries`、`TestAgentsPage`、`TestAgentsSegmentsAndToolDrilldown`、`TestAgentsAddPanelOpensAndCloses`、`TestAgentsDetailRowsAndSwitches`、`TestAgentsPrimarySendsOnlyChangedLane`、`TestAgentsMainAndSelf`、`TestAgentsBackupsOrderRemoveAdd`、`TestAgentsConflictAndValidation`、`TestAgents404`、`TestAgentsSingleToolAndSettingsEntry`、`TestAgentsRefreshFromTeamAndFailedConflictRead`、`TestAgentsEffortOrderAndSave`、`TestAgentsInactiveToolsExpandAndKeepOrder`、`TestAgentsUsageIsAccountAndModelSpecific`、`TestAgentsLoginHintOnlyWhenSignedOut`、`TestOldAccountForUsesTheCredentialNameOnly`、`TestAgentAccountWithoutCredentialHasNoAccountActions`、`TestAgentSourceForUsesTheAccountsOwnSource`、`TestAgentSourceForLeavesUnpairedAccountAlone`、`TestAgentSeatForTakesOnlyThePairsOwnSeat`、`TestPausedSourceDisablesModelsAndChat`、`TestSourceCostAndQuotaAreNeverGuessed`、`TestSourceQuotaShowsReadingTime`、`TestLocalCLIStates`、`TestLocalCLIAddAndTerminalLogin`、`TestLocalCLIAddRefusal`、`TestLocalCLIShots`、`TestRaccoonSeatListedAndSwitch`、`TestAgentModelRowsShowModelAndEffort`、`TestAgentModelMenuHasNoModelSwap`、`TestQuotaText`、`TestSeatSessionActionsRespectCapabilities`、`TestXhzPoolSwitch`、`TestXhzPoolUnderItsSource`、`TestAgentsSignedContract`、`TestAgentsErrorsPreserveOnlyError`、`TestAgentPickKeyEncoding`、`TestChangeAgentsPauseRefreshesSeatStatus`）。
 - 怎么点到：看Agent、看分工。加自定义中转账号时须填模型，预设可用自带模型。
 
 ## 设置 · 技能
 
 - 文件：`internal/appstate/skills.go`、`internal/pages/skills/ask.go`、`internal/pages/skills/confirm.go`、`internal/pages/skills/detail.go`、`internal/pages/skills/skills.go`、`ui_skills_host.go`。
-- 测试：`skills_test.go`、`internal/palapi/skills_test.go`、`internal/appstate/skills_test.go`（`TestSkillsRowFeaturedFirstAndInstalledBehindItsButton`、`TestSkillTextInstallAndScriptConsent`、`TestSkillToggleRemoveUpdateAndStatuses`、`TestSkillAddPrefillGithubAndFolderPlan`、`TestSkillsOneListWithSourcesAndBuiltinIsNotRemovable`、`TestSkillsElsewhereFoldsAndGivesToHeya`、`TestSkillsSearchCoversBothParts`、`TestSkillInstalledShots`）。
+- 测试：`skills_test.go`、`internal/heyaapi/skills_test.go`、`internal/appstate/skills_test.go`（`TestSkillsRowFeaturedFirstAndInstalledBehindItsButton`、`TestSkillTextInstallAndScriptConsent`、`TestSkillToggleRemoveUpdateAndStatuses`、`TestSkillAddPrefillGithubAndFolderPlan`、`TestSkillsOneListWithSourcesAndBuiltinIsNotRemovable`、`TestSkillsElsewhereFoldsAndGivesToHeya`、`TestSkillsSearchCoversBothParts`、`TestSkillInstalledShots`）。
 - 怎么点到：左栏齿轮或 ⌘, →「技能」；技能、在用、精选、过滤技能、Heya 在用的 N、＋ 添加技能、这台电脑上还有 n 个技能没给 Heya 用、给 Heya 用、＋ 添加技能、让 Agent 写、从文件夹导入…、从 GitHub 导入…。
 
 ## 设置 · 设备和账号
@@ -339,7 +339,7 @@
 
 ## 许可协议、邀请码和停用
 
-- 文件：`cloud_account.go`、`agreement.go`、`ui_locked.go`、`internal/appstate/connection.go`、`internal/appstate/stream.go`、`internal/palapi/sse.go`、`ui_cloud.go`、`internal/cloud/login.go`。Windows 登录页用词条 `CloudIntroWindows`，由 `TestWindowsCloudIntroUsesComputerWording` 检查。
+- 文件：`cloud_account.go`、`agreement.go`、`ui_locked.go`、`internal/appstate/connection.go`、`internal/appstate/stream.go`、`internal/heyaapi/sse.go`、`ui_cloud.go`、`internal/cloud/login.go`。Windows 登录页用词条 `CloudIntroWindows`，由 `TestWindowsCloudIntroUsesComputerWording` 检查。
 - 测试：`agreement_test.go`、`internal/appstate/locked_test.go`、`internal/cloud/client_test.go`（`TestAgreementAsksOnceAVersion`、`TestInviteSentAndDescribed`）。
 - 怎么点到：许可协议只在朋友版构建出现，同意过这一版就不再问，记在 ~/.config/heya/agreement.json；协议原文 agreement.txt 也由 build-dist.sh 放进磁盘映像；同意并继续、不同意，退出、邀请码、重新登录。
 
@@ -347,12 +347,12 @@
 
 - 文件：`ui_report.go`、`ui_feedback_card.go`、`internal/report/send.go`、`internal/pages/checkup/feedback.go`。
 - 测试：`report_ui_test.go`、`feedback_card_test.go`（`TestTheCrashQuestionIsAskedOnceAndRemembered`、`TestDontSendIsRememberedAndEscapeIsNot`、`TestTheCrashQuestionShowsBeforePairing`、`TestFeedbackGoesWithWhatTheUserChose`、`TestReportsAreHeyaForFriendsOnly`）。
-- 怎么点到：启动时发现没报过的崩溃就问一次；Help 菜单；设置 → 体检和反馈；pal 起草了反馈时卡片自动弹出；弹窗 Label Heya 意外退出了、Send Feedback、给 Heya 作者的反馈、反馈已发出；输入框 Label Feedback；开关 Label「发送崩溃报告」；按钮 发送、不发送、发给开发者、不发。
+- 怎么点到：启动时发现没报过的崩溃就问一次；Help 菜单；设置 → 体检和反馈；heya 起草了反馈时卡片自动弹出；弹窗 Label Heya 意外退出了、Send Feedback、给 Heya 作者的反馈、反馈已发出；输入框 Label Feedback；开关 Label「发送崩溃报告」；按钮 发送、不发送、发给开发者、不发。
 
 ## 体检和反馈
 
-- 文件：`ui_doctor.go`、`ui_report.go`、`internal/palapi/doctor.go`、`internal/appstate/doctor.go`、`internal/report/diagnostics.go`、`internal/pages/checkup/page.go`、`internal/pages/checkup/state.go`、`internal/pages/toolkit/local.go`、`ui_checkup_host.go`。
-- 测试：`doctor_test.go`、`report_ui_test.go`、`toolkit_test.go`、`internal/palapi/doctor_test.go`、`internal/report/diagnostics_test.go`、`internal/appstate/toolkit_test.go`（`TestDoctorSectionRunsAndShowsFixes`、`TestFeedbackCarriesTheCheckUp`、`TestFeedbackDialogFitsWindowWithCheckUp`、`TestSettingsFeedbackScrollsToTheLastCheck`、`TestTaskStartExitOffersCheckUpAndFeedback`、`TestDoctorActionLabelsAreExact`、`TestDoctorActionOpensHeyaPages`、`TestDoctorActionTasksPicksNeedsYou`、`TestDoctorLoginAndInstallCommands`、`TestFeedbackGoesWithWhatTheUserChose`）。
+- 文件：`ui_doctor.go`、`ui_report.go`、`internal/heyaapi/doctor.go`、`internal/appstate/doctor.go`、`internal/report/diagnostics.go`、`internal/pages/checkup/page.go`、`internal/pages/checkup/state.go`、`internal/pages/toolkit/local.go`、`ui_checkup_host.go`。
+- 测试：`doctor_test.go`、`report_ui_test.go`、`toolkit_test.go`、`internal/heyaapi/doctor_test.go`、`internal/report/diagnostics_test.go`、`internal/appstate/toolkit_test.go`（`TestDoctorSectionRunsAndShowsFixes`、`TestFeedbackCarriesTheCheckUp`、`TestFeedbackDialogFitsWindowWithCheckUp`、`TestSettingsFeedbackScrollsToTheLastCheck`、`TestTaskStartExitOffersCheckUpAndFeedback`、`TestDoctorActionLabelsAreExact`、`TestDoctorActionOpensHeyaPages`、`TestDoctorActionTasksPicksNeedsYou`、`TestDoctorLoginAndInstallCommands`、`TestFeedbackGoesWithWhatTheUserChose`）。
 - 怎么点到：体检、重新体检、工具箱、更新、反馈、附上体检结果、看会一起发出去的内容、发送、已发送 ✓、崩溃报告；体检项按钮 去登录、打开设备页、打开权限设置、重新安装、打开 Agent 设置、打开任务页、打开终端看看。
 
 ## 更新（朋友版）
@@ -393,7 +393,7 @@
 
 ## English 扔东西
 
-- 文件：`internal/features/english/throw.go`、`internal/features/english/throw_items.go`、`internal/features/english/throw_fx.go`、`internal/features/english/throw_card.go`、`internal/features/english/throw_texts.go`、`internal/features/english/throw_sound.go`、`internal/features/features.go`、`internal/ui/presence.go`、`ui_apps.go`、`ui_main.go`、`internal/appstate/stream.go`、`internal/palapi/plugins.go`。
+- 文件：`internal/features/english/throw.go`、`internal/features/english/throw_items.go`、`internal/features/english/throw_fx.go`、`internal/features/english/throw_card.go`、`internal/features/english/throw_texts.go`、`internal/features/english/throw_sound.go`、`internal/features/features.go`、`internal/ui/presence.go`、`ui_apps.go`、`ui_main.go`、`internal/appstate/stream.go`、`internal/heyaapi/plugins.go`。
 - 测试：`internal/features/english/throw_test.go`、`internal/features/english/throw_v2_test.go`、`internal/ui/presence_test.go`、`internal/features/english/throw_807_test.go`（`TestThrowReceiptExpiresAfterRefresh`、`TestEnglishBasketMenuRepeatsSelectedRecipient`、`TestEnglishCircleHistoryLink`）。
 - 怎么点到：English → 一起练卡。
 
@@ -405,25 +405,25 @@
 
 ## 设置与首次引导 · 关于你
 
-- 文件：`ui_personal.go`、`ui_settings.go`、`ui_setup.go`、`main.go`、`internal/appstate/personal.go`、`internal/palapi/personal.go`、`internal/demo/routes.go`、`internal/demo/world.go`、`ui_task_send.go`。
-- 测试：`personal_test.go`、`internal/palapi/personal_test.go`（`TestPersonalGuideCanSkipAndShowsUnicodeLimit`、`TestPersonalSettingsSignedContract`、`TestPersonalManagedAndSpecificErrors`、`TestPersonalReloadsOnEntrySettingsRevisionAndConflict`、`TestPersonalDraftSurvivesNameSaveAndSettingsRevision`、`TestPersonalExternalRevisionPreservesBothDraftsAndPromptsBeforeSave`、`TestPersonalBrokenHabitsLeaveNameEditableAndCanReset`、`TestPersonalNameDraftSurvivesHabitsSaveAndUnrelatedRevision`）。
+- 文件：`ui_personal.go`、`ui_settings.go`、`ui_setup.go`、`main.go`、`internal/appstate/personal.go`、`internal/heyaapi/personal.go`、`internal/demo/routes.go`、`internal/demo/world.go`、`ui_task_send.go`。
+- 测试：`personal_test.go`、`internal/heyaapi/personal_test.go`（`TestPersonalGuideCanSkipAndShowsUnicodeLimit`、`TestPersonalSettingsSignedContract`、`TestPersonalManagedAndSpecificErrors`、`TestPersonalReloadsOnEntrySettingsRevisionAndConflict`、`TestPersonalDraftSurvivesNameSaveAndSettingsRevision`、`TestPersonalExternalRevisionPreservesBothDraftsAndPromptsBeforeSave`、`TestPersonalBrokenHabitsLeaveNameEditableAndCanReset`、`TestPersonalNameDraftSurvivesHabitsSaveAndUnrelatedRevision`）。
 - 怎么点到：⌘, → 通用，页头是「关于你」；朋友首次引导完成连接后，同一表单在配置卡内。
 
 ## 工作单
 
-- 文件：`ui_task_orders.go`、`ui_task_header.go`、`internal/palapi/orders.go`。
+- 文件：`ui_task_orders.go`、`ui_task_header.go`、`internal/heyaapi/orders.go`。
 - 测试：`task_orders_test.go`（`TestTaskOrdersDecodeAndFold`、`TestTaskOrdersSummaryAndFold`、`TestTaskOrderScreenshots`）。
 - 怎么点到：测试：task_orders_test.go 的 TestTaskOrdersDecodeAndFold、TestTaskOrdersSummaryAndFold 验证解码、收起只有一行汇总、展开列表、再点开正文与 unknown 放行不显示；TestTaskOrderScreenshots 出收起/展开两张离线 PNG。
 
 ## 派单总开关
 
-- 文件：`ui_switches.go`、`ui_settings.go`、`internal/appstate/switches.go`、`internal/palapi/switches.go`、`internal/demo/routes.go`。
-- 测试：`switches_test.go`、`internal/palapi/switches_test.go`（`TestSwitchesSettings`、`TestSettingsSwitchesSignedContract`）。
+- 文件：`ui_switches.go`、`ui_settings.go`、`internal/appstate/switches.go`、`internal/heyaapi/switches.go`、`internal/demo/routes.go`。
+- 测试：`switches_test.go`、`internal/heyaapi/switches_test.go`（`TestSwitchesSettings`、`TestSettingsSwitchesSignedContract`）。
 - 怎么点到：设置 → 通用 → 派单；显示这台电脑名称、主导不动手、隐私遮罩、新任务默认开自动驾驶及范围说明。
 
 ## 新建任务模型与运行设备格子
 
-- 文件：`ui_task_options.go`、`ui_model_picker.go`、`ui_task_picker.go`、`ui_task_computer.go`、`internal/palapi/task_options.go`、`internal/appstate/computers.go`。
+- 文件：`ui_task_options.go`、`ui_model_picker.go`、`ui_task_picker.go`、`ui_task_computer.go`、`internal/heyaapi/task_options.go`、`internal/appstate/computers.go`。
 - 测试：`task_here_only_test.go`、`task_options_ui_test.go`（`TestHereOnlyNewTaskCells`、`TestTaskOptionsMenus`、`TestAutoPicksMeteredPinsComputer`、`TestTaskModelMenuThreeColumns`、`TestEmptyTaskOptionsUseLegacySeats`）。
 - 怎么点到：新任务 → 模型、运行设备。
 
@@ -447,7 +447,7 @@
 
 ## English 读取中能回首页
 
-- 文件：`internal/features/english/page.go`、`internal/features/english/model.go`、`internal/features/english/lessons.go`、`internal/features/english/texts.go`、`ui_task_undo.go`、`ui_tasks.go`、`internal/palapi/task_undo.go`、`internal/appstate/task_undo.go`。
+- 文件：`internal/features/english/page.go`、`internal/features/english/model.go`、`internal/features/english/lessons.go`、`internal/features/english/texts.go`、`ui_task_undo.go`、`ui_tasks.go`、`internal/heyaapi/task_undo.go`、`internal/appstate/task_undo.go`。
 - 测试：`internal/features/english/loading_exit_test.go`、`task_undo_test.go`（`TestTaskUndoButtonAndDraft`）。
 - 怎么点到：English 右栏在「读取中…」时，下方多一个小按钮「回到首页」（英文 Back to Home，small 样式）；Esc 同样能退出。
 
@@ -501,9 +501,9 @@
 
 ## 确认框规范
 
-- 文件：`ui_dialog.go`、`internal/appstate/stream.go`、`internal/palapi/sse.go`、`ui_setup.go`。
-- 测试：`dialog_variants_test.go`、`setup_test.go`、`internal/appstate/api_version_test.go`、`internal/palapi/api_version_test.go`（`TestQuestionVariants`、`TestDangerQuestionLocalized`、`TestCloseTaskReturnClosesTask`、`TestSetupShowsUnsupportedBackend`、`TestOpenSessionReadsAgainAfterVersionAgreed`、`TestNewerBackendSaysUpdateTheApp`）。
-- 怎么点到：接口版本提示：internal/appstate/stream.go 首次载入与 internal/palapi/sse.go 重连前核对 /api/status 的 apiMajor，版本不兼容直接显示 Note，不进入断线静默窗口；已知不兼容时关闭状态层业务 API，连接循环继续检查更新后的后台。
+- 文件：`ui_dialog.go`、`internal/appstate/stream.go`、`internal/heyaapi/sse.go`、`ui_setup.go`。
+- 测试：`dialog_variants_test.go`、`setup_test.go`、`internal/appstate/api_version_test.go`、`internal/heyaapi/api_version_test.go`（`TestQuestionVariants`、`TestDangerQuestionLocalized`、`TestCloseTaskReturnClosesTask`、`TestSetupShowsUnsupportedBackend`、`TestOpenSessionReadsAgainAfterVersionAgreed`、`TestNewerBackendSaysUpdateTheApp`）。
+- 怎么点到：接口版本提示：internal/appstate/stream.go 首次载入与 internal/heyaapi/sse.go 重连前核对 /api/status 的 apiMajor，版本不兼容直接显示 Note，不进入断线静默窗口；已知不兼容时关闭状态层业务 API，连接循环继续检查更新后的后台。
 
 ## Heya 预览 · 设置隔离
 
@@ -532,13 +532,13 @@
 ## 供应商去重
 
 - 文件：`ui_ai_provider_faults.go`、`ui_ai_provider_legacy.go`、`internal/appstate/provider_legacy.go`。
-- 测试：`ai_provider_faults_test.go`、`ai_provider_dupes_test.go`（`TestAIProviderLastFault`、`TestAIProviderNoFaultFromOlderPal`、`TestAIProvidersGroupedLegacy`、`TestAIProvidersGroupedAgentPausesAndFailure`、`TestAIProvidersGroupedOldAccountsFailure`、`TestAIProvidersLegacyWaitsForBothSources`、`TestAIProvidersGroupedMissingMemberStillToggles`）。
+- 测试：`ai_provider_faults_test.go`、`ai_provider_dupes_test.go`（`TestAIProviderLastFault`、`TestAIProviderNoFaultFromOlderHeya`、`TestAIProvidersGroupedLegacy`、`TestAIProvidersGroupedAgentPausesAndFailure`、`TestAIProvidersGroupedOldAccountsFailure`、`TestAIProvidersLegacyWaitsForBothSources`、`TestAIProvidersGroupedMissingMemberStillToggles`）。
 - 怎么点到：设置 → AI → 供应商的「…· 上次使用时发现」：ui_ai_provider_faults.go 的 aiFaultFor 按名录条目找号的 fault。
 
 ## 分工第一层
 
-- 文件：`ui_ai_page.go`、`ui_agents_connect.go`、`ui_agents_division.go`、`ui_ai_add.go`、`ui_ai_providers.go`、`internal/appstate/providers.go`、`internal/palapi/providers.go`、`ui_ai_provider_sync.go`、`ui_ai_provider_accounts.go`、`ui_ai_provider_detail.go`、`locales/zh-Hans.json`、`locales/en.json`、`locales/catalog_gen.go`、`ui_ai_provider_migration.go`、`internal/pages/division/page.go`、`ui_division_host.go`。
-- 测试：`agents_connect_test.go`、`agents_division_test.go`、`agents_division_regression_test.go`、`ai_main_metered_test.go`、`ai_provider_migration_test.go`、`internal/palapi/providers_test.go`、`type_tiers_test.go`、`ai_provider_sync_test.go`、`internal/palapi/provider_sync_test.go`（`TestDivisionConnectKeyInPlace`、`TestDivisionConnectBackClearsSecret`、`TestDivisionFirstChoiceAndReminderPersists`、`TestDivisionShowsCheckSuggestion`、`TestDivisionMakerWarningAndUsageIdentity`、`TestDivisionAPIAccountSurvivesLocalSignOut`、`TestDivisionConnectionIgnoresUnrelatedCredential`、`TestDivisionBackupConnectKeepsPrimary`、`TestDivisionCorruptPreferences`、`TestDivisionNoPreferencePath`、`TestDivisionSummaryPluralEnglish`、`TestDivisionInheritedReviewSameMaker`、`TestAIPageSaysMainWillBeMetered`、`TestAIProviderMigrationRetry`、`TestAIUsageUnsupported`、`TestAIAddNeedsNoMagpie`、`TestProviderMigrationContract`、`TestTypeTiers`、`TestAIProviderSyncStates`、`TestAIProviderSyncConfirmationActions`、`TestAIProviderSyncArchivesUnboundDeletionAcrossRestart`、`TestAIProviderSyncRetry`、`TestAIProviderSyncRetryFailure`、`TestAIProviderElsewhereLogin`、`TestAIProviderSyncBlockedAndOldBackend`、`TestAIProviderSyncEnglishAndUnknownReasons`、`TestProviderSyncContract`、`TestProviderSyncRetryContract`）。
+- 文件：`ui_ai_page.go`、`ui_agents_connect.go`、`ui_agents_division.go`、`ui_ai_add.go`、`ui_ai_providers.go`、`internal/appstate/providers.go`、`internal/heyaapi/providers.go`、`ui_ai_provider_sync.go`、`ui_ai_provider_accounts.go`、`ui_ai_provider_detail.go`、`locales/zh-Hans.json`、`locales/en.json`、`locales/catalog_gen.go`、`ui_ai_provider_migration.go`、`internal/pages/division/page.go`、`ui_division_host.go`。
+- 测试：`agents_connect_test.go`、`agents_division_test.go`、`agents_division_regression_test.go`、`ai_main_metered_test.go`、`ai_provider_migration_test.go`、`internal/heyaapi/providers_test.go`、`type_tiers_test.go`、`ai_provider_sync_test.go`、`internal/heyaapi/provider_sync_test.go`（`TestDivisionConnectKeyInPlace`、`TestDivisionConnectBackClearsSecret`、`TestDivisionFirstChoiceAndReminderPersists`、`TestDivisionShowsCheckSuggestion`、`TestDivisionMakerWarningAndUsageIdentity`、`TestDivisionAPIAccountSurvivesLocalSignOut`、`TestDivisionConnectionIgnoresUnrelatedCredential`、`TestDivisionBackupConnectKeepsPrimary`、`TestDivisionCorruptPreferences`、`TestDivisionNoPreferencePath`、`TestDivisionSummaryPluralEnglish`、`TestDivisionInheritedReviewSameMaker`、`TestAIPageSaysMainWillBeMetered`、`TestAIProviderMigrationRetry`、`TestAIUsageUnsupported`、`TestAIAddNeedsNoMagpie`、`TestProviderMigrationContract`、`TestTypeTiers`、`TestAIProviderSyncStates`、`TestAIProviderSyncConfirmationActions`、`TestAIProviderSyncArchivesUnboundDeletionAcrossRestart`、`TestAIProviderSyncRetry`、`TestAIProviderSyncRetryFailure`、`TestAIProviderElsewhereLogin`、`TestAIProviderSyncBlockedAndOldBackend`、`TestAIProviderSyncEnglishAndUnknownReasons`、`TestProviderSyncContract`、`TestProviderSyncRetryContract`）。
 - 怎么点到：设置 → AI 直接显示 agentsDivisionSegment，没有四个平级分段。异厂商把关建议在分工上方，可点「好」或「不用」。供应商列表的「待确认」行可点「删除这条」确认删除本机副本，或点「保留隔离」处理仅有远端记录的条目。无法确认本机绑定或世代的旧删除显示原 UID，可点「保留本机账户并归档这条旧删除」。
 
 ## 细节普查第 3 批（对齐、挤压、折行）
@@ -569,7 +569,7 @@
 
 - 文件：`ui_find.go`、`internal/appstate/review.go`、`ui_find_modal.go`、`main.go`。
 - 测试：`find_records_test.go`。
-- 怎么点到：⌘K，只在 pal 本机的 Mac 上有；工作记录、工作记录 · N、只有工作记录命中、只能在这里看。
+- 怎么点到：⌘K，只在 heya 本机的 Mac 上有；工作记录、工作记录 · N、只有工作记录命中、只能在这里看。
 
 ## Windows 朋友版安装与卸载
 
@@ -590,5 +590,5 @@
 
 ## 任务自动驾驶与日报
 
-- 文件：`ui_autopilot.go`、`ui_tasks.go`、`ui_task_options.go`、`ui_main.go`、`ui_highlights_frame.go`、`ui_task_columns.go`、`ui_task_groups.go`、`internal/palapi/autopilot.go`、`internal/appstate/autopilot.go`。
+- 文件：`ui_autopilot.go`、`ui_tasks.go`、`ui_task_options.go`、`ui_main.go`、`ui_highlights_frame.go`、`ui_task_columns.go`、`ui_task_groups.go`、`internal/heyaapi/autopilot.go`、`internal/appstate/autopilot.go`。
 - 怎么点到：新任务选项勾选「自动驾驶」，任务页切换开关并查看「自动放行」。要事页头点描边按钮「自动驾驶日报」。在「做完的」点证据按钮查看该任务的成果，或勾选任务后点「关闭所选」；点「卡住」或「失败」栏的描边任务按钮可打开任务。

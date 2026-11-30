@@ -4,18 +4,18 @@ import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { DEFAULT_LAUNCHD_PATH } from '../config/index.ts';
 
-// pal's side of lark-cli, the Feishu bot. The bot's own credentials stay
-// with lark-cli; pal passes no secret and reads none.
+// heya's side of lark-cli, the Feishu bot. The bot's own credentials stay
+// with lark-cli; heya passes no secret and reads none.
 export type FeishuMessage = {
   id: string; position: number; at: string; sender: string; name: string;
-  // 'user' for people, 'app' for bots (pal's among them).
+  // 'user' for people, 'app' for bots (heya's among them).
   senderType: string; type: string; content: string; replyTo?: string;
-  // Where pal downloaded the message's image for the judging turn to look at.
+  // Where heya downloaded the message's image for the judging turn to look at.
   image?: string;
   // Who the message @-mentions.
   mentions?: { id: string; name: string }[];
 };
-// What the event stream says: a group message only wakes pal, which then reads
+// What the event stream says: a group message only wakes heya, which then reads
 // the group by position; a direct message to the bot is the owner's switch.
 export type FeishuEvent = { chatId: string; chatType: string; sender: string; id: string; content: string };
 export type MessageTarget = { chatId: string; sender: string; name: string; senderType: string };
@@ -34,7 +34,7 @@ export type Lark = {
 };
 
 const env = (bin: string): NodeJS.ProcessEnv => ({ HOME: process.env.HOME, LANG: process.env.LANG ?? 'en_US.UTF-8',
-  // lark-cli is a node script: the node pal runs on comes first.
+  // lark-cli is a node script: the node heya runs on comes first.
   PATH: [dirname(process.execPath), dirname(bin), process.env.PATH ?? DEFAULT_LAUNCHD_PATH].join(':') });
 
 export function parseMessage(raw: unknown): FeishuMessage | undefined {

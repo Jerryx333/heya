@@ -295,8 +295,8 @@ final class CloudClient: @unchecked Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         if let s = r.signer {
-            let ts = PalSignature.timestamp(s.now())
-            let nonce = PalSignature.makeNonce()
+            let ts = HeyaSignature.timestamp(s.now())
+            let nonce = HeyaSignature.makeNonce()
             let sig = try s.key.signature(for: Self.signedString(node: node.id, method: r.method, path: r.path, timestamp: ts, nonce: nonce, body: body))
             request.setValue(s.device, forHTTPHeaderField: "X-Heya-Device")
             request.setValue(ts, forHTTPHeaderField: "X-Heya-Timestamp")

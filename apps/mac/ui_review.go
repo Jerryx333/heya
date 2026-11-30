@@ -1,21 +1,21 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
-// The review page (docs/design.md「Mac App 的复盘页」): pal's open items,
+// The review page (docs/design.md「Mac App 的复盘页」): heya's open items,
 // the project cards and the research
 // reports (internal/pages/research). Only the Mac on
-// pal's own machine gets it; the group stays hidden until the to-do list has
+// heya's own machine gets it; the group stays hidden until the to-do list has
 // been read once, and for good after a 403 local-only.
 const (
 	selTodos    = "review:todos"
@@ -67,7 +67,7 @@ func (a *App) selectReview(page string) {
 }
 
 // reviewPages is the Review group's rows in order: the files tasks made once
-// there are some, the core's own, then the pages beside them that pal
+// there are some, the core's own, then the pages beside them that heya
 // has.
 func reviewPages(s appstate.Snapshot) []string {
 	var pages []string
@@ -123,9 +123,9 @@ func reviewTitle(c *ui.Context, title, note string) {
 }
 
 // searchHint says what Search covers, under the search row until the first
-// search: the Macs and the collection time pal gives, or in general before it
+// search: the Macs and the collection time heya gives, or in general before it
 // has (or when it is too old to).
-func searchHint(info palapi.ReviewInfo) string {
+func searchHint(info heyaapi.ReviewInfo) string {
 	where, when := locales.ReviewMacs(), locales.ReviewMorning()
 	if n := len(info.Machines); n == 1 {
 		where = info.Machines[0]

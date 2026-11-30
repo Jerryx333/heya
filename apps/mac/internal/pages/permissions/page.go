@@ -7,9 +7,9 @@ import (
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // Host connects the permissions page to the app and its native guide window.
@@ -46,7 +46,7 @@ func New(h Host) *Page { return &Page{host: h} }
 func (*Page) Left() {}
 
 // Settings → Permissions (「需要的权限可以做到设置里面展示，已经授权的和
-// 未授权的」): what macOS grants each of pal's long-running processes, as each
+// 未授权的」): what macOS grants each of heya's long-running processes, as each
 // last recorded it. Granting is the owner's call, so a missing one gets a
 // button to its System Settings pane, and a panel over that pane with the
 // process to drag into its list:
@@ -92,7 +92,7 @@ func privacyWord(status string) string {
 	return locales.PermissionsUnreadable()
 }
 
-// privacyGroups is the two processes pal always has, read or not, so a probe
+// privacyGroups is the two processes heya always has, read or not, so a probe
 // that failed shows as「还没读到」rather than as nothing. Records of other
 // programs (the probe's own Python, sshd-session for commands over ssh) are
 // left out: nothing of Heya's needs them
@@ -299,7 +299,7 @@ func (page *Page) PermissionsBanner(c *ui.Context, missing, unread int, readAt i
 }
 
 // privacyGuideView is the panel: the process as a thing to drag, where to
-// drop it, and a way out. A drop asks pal to check again, and the panel goes
+// drop it, and a way out. A drop asks heya to check again, and the panel goes
 // once the permission reads granted.
 func (page *Page) GuideView(c *ui.Context, records []appstate.Privacy, responsible, key, path string) {
 	kit.UsePalette(c)

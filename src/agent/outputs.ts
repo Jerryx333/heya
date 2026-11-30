@@ -2,7 +2,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 // The files a task made for the owner (老板在  同意：Heya 朋友版先做开箱例子和成果页).
-// The task names each on a line of its own, 「成果：<绝对路径>」, at the end of its report; pal
+// The task names each on a line of its own, 「成果：<绝对路径>」, at the end of its report; heya
 // takes the lines off the report the screen shows and Heya's Outputs page lists the files.
 // Only top-level lines count: one in a code block or quoted is someone's words.
 

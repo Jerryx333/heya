@@ -42,7 +42,7 @@ export class OwnerSessions {
   private pending?: Promise<OwnerSessionsJson>;
   constructor(options: OwnerSessionsOptions = {}) {
     this.options = options;
-    this.root = join(options.home ?? homedir(), '.pal', 'owner-sessions');
+    this.root = join(options.home ?? homedir(), '.heya', 'owner-sessions');
     this.host = options.host ?? hostname().replace(/\.local$/, '');
   }
   private now() { return this.options.now?.() ?? Date.now(); }
@@ -77,7 +77,7 @@ export class OwnerSessions {
   }
   private remote(host: string, since?: number) {
     return this.run(localProgram('/usr/bin/ssh'), ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', '--', host,
-      '/bin/sh', '~/.pal/owner-sessions/hook.sh', 'dump', ...(since === undefined ? [] : [String(since)])]);
+      '/bin/sh', '~/.heya/owner-sessions/hook.sh', 'dump', ...(since === undefined ? [] : [String(since)])]);
   }
   // A local session's title, from the transcript the hook recorded or one
   // found before; never searched for here, the list stays cheap.

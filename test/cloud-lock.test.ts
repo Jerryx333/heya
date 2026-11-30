@@ -12,7 +12,7 @@ import { newKeys, writeCloudIdentity } from '../src/cloud/identity.ts';
 import { deviceKey, signedHeaders, call, stream, until } from './app-helpers.ts';
 
 function home(t: import('node:test').TestContext): string {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-lock-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-lock-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -45,8 +45,8 @@ test('cloud lock: never in a checkout; never joined, removed, signed out and thr
   assert.equal(cloudLock(dir, now, true), 'offline', 'an unreadable cloud-seen.json counts as never heard');
 });
 
-test('a locked pal answers only /api/me (with why) and closes event streams', async t => {
-  const dir = home(t), store = new Store(join(dir, 'pal.db')), now = Date.now();
+test('a locked heya answers only /api/me (with why) and closes event streams', async t => {
+  const dir = home(t), store = new Store(join(dir, 'heya.db')), now = Date.now();
   t.after(() => store.close());
   let lock: CloudLock | undefined;
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, startedAt: now - 120_000, log: () => {}, cloudLock: () => lock, statusMs: 50 });
@@ -86,7 +86,7 @@ test('a locked pal answers only /api/me (with why) and closes event streams', as
 // changes) is not offline (codex-sol #3): a ready link counts as contact.
 test('a ready cloud link counts as contact, not only a roster', async t => {
   const dir = home(t), t0 = Date.now() - OFFLINE_LIMIT_MS - 60_000;
-  const store = new Store(join(dir, 'pal.db'));
+  const store = new Store(join(dir, 'heya.db'));
   t.after(() => store.close());
   join_(dir, t0);
   const { CloudConnector } = await import('../src/cloud/connector.ts');
@@ -100,7 +100,7 @@ test('a ready cloud link counts as contact, not only a roster', async t => {
 
 // Locked, the terminal streams stop too, not only the event streams (codex-sol #4).
 test('a lock closes terminal streams as well', async t => {
-  const dir = home(t), store = new Store(join(dir, 'pal.db')), now = Date.now();
+  const dir = home(t), store = new Store(join(dir, 'heya.db')), now = Date.now();
   t.after(() => store.close());
   let lock: CloudLock | undefined;
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, startedAt: now - 120_000, log: () => {}, cloudLock: () => lock, statusMs: 3_600_000 });

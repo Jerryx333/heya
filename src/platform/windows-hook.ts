@@ -16,7 +16,7 @@ export const isHookNonce = (value: string) => /^[a-f0-9]{64}$/.test(value);
 // Direction labels keep a proof for one part of the exchange from authenticating another.
 export function hookProof(token: string, client: string, server: string, kind: 'server' | 'request' | 'response', line = ''): string {
   return createHmac('sha256', Buffer.from(token, 'hex'))
-    .update(`pal-hook-v2 ${client} ${server} ${kind} ${line}`).digest('hex');
+    .update(`heya-hook-v2 ${client} ${server} ${kind} ${line}`).digest('hex');
 }
 
 export function validHookProof(received: string, expected: string): boolean {

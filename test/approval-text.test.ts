@@ -11,8 +11,8 @@ import { Store } from '../src/store/index.ts';
 const OWNER = '111', HOME = '999', OUTLET = `channel:${HOME}`;
 
 function fixture(t: TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'pal-approval-text-'));
-  const store = new Store(join(root, 'pal.db'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-approval-text-'));
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   let n = 0;
   // An approval as delivered: the outbox row carries the platform message ID.
@@ -167,7 +167,7 @@ test('a quoted 「批准」 that decides no approval (expired or already handled
   // Each brings the approval it quotes, which the main session could not see.
   assert.deepEqual(f.store.queuedAgentRequests('main').map(request => [request.requestId, request.content.split('\n\n[用户引用] ')[0]]),
     [['discord:1', '批准'], ['discord:2', '拒绝']]);
-  assert.ok(f.store.queuedAgentRequests('main').every(request => request.content.includes('\n\n[用户引用] 用户在 Discord 上引用回复的是 pal 之前发的这条：\n> 审批请求：Bash\n')));
+  assert.ok(f.store.queuedAgentRequests('main').every(request => request.content.includes('\n\n[用户引用] 用户在 Discord 上引用回复的是 heya 之前发的这条：\n> 审批请求：Bash\n')));
   assert.equal(f.store.agentQuestion(plan.id)!.status, 'pending');
   assert.deepEqual([f.store.approval(expired.id)!.status, f.store.approval(handled.id)!.status], ['expired', 'approved']);
   assert.ok(!f.store.list().some(r => /已按你的回复|已把你这句话/.test(r.content)), 'nothing was decided or answered');

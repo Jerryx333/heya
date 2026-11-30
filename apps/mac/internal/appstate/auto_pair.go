@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 )
 
 // AutoPair claims using the exact key whose fingerprint the local CLI confirms.
@@ -18,7 +18,7 @@ import (
 func (s *State) AutoPair(ctx context.Context, deviceName string) error {
 	// Retry buttons also enter here: a read failure must never reach the
 	// pairing cleanup that deletes pending credentials.
-	if _, err := s.deps.Store.Load(); err != nil && !errors.Is(err, palapi.ErrNoCredentials) {
+	if _, err := s.deps.Store.Load(); err != nil && !errors.Is(err, heyaapi.ErrNoCredentials) {
 		s.mu.Lock()
 		s.pairingError = locales.Message("startCredentialsUnreadable")
 		s.mu.Unlock()
@@ -58,7 +58,7 @@ func (s *State) AutoPair(ctx context.Context, deviceName string) error {
 			message := locales.Message("stateMacUnconfirmed")
 			if runtime.GOOS == "windows" {
 				message = keepError("describePairing", err)
-			} else if !strings.Contains(err.Error(), "palapp:") {
+			} else if !strings.Contains(err.Error(), "heyaapp:") {
 				message = locales.Message("stateMacUnconfirmedDetail", err.Error())
 			}
 			s.pairingError = message
@@ -91,7 +91,7 @@ func (s *State) AutoPair(ctx context.Context, deviceName string) error {
 	fail := func(err error) error {
 		cancel()
 		safe := errors.New(locales.StateConnectionFailed())
-		if !strings.Contains(err.Error(), "palapp:") {
+		if !strings.Contains(err.Error(), "heyaapp:") {
 			safe = errors.New(err.Error())
 		}
 		if runtime.GOOS == "windows" {
@@ -109,12 +109,12 @@ func (s *State) AutoPair(ctx context.Context, deviceName string) error {
 		return fail(err)
 	}
 	err = s.autoPairClaim(child, deviceName, key, "", complete)
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if s.deps.CloudPairDevice != nil && errors.As(err, &failure) &&
 		((failure.Status == 410 && failure.Code == "pairing-invalid") ||
 			(failure.Status == 403 && failure.Code == "revoked")) {
 		if cloudDevice := s.deps.CloudPairDevice(key); cloudDevice != "" && child.Err() == nil {
-			key, err = palapi.GenerateKey()
+			key, err = heyaapi.GenerateKey()
 			if err == nil {
 				s.deps.Log.Info("windows local pairing key", "result", "replaced", "status", failure.Status)
 				err = s.autoPairClaim(child, deviceName, key, cloudDevice, complete)
@@ -131,7 +131,7 @@ func (s *State) AutoPair(ctx context.Context, deviceName string) error {
 
 // Each key gets its own CLI invitation and fingerprint confirmation.
 func (s *State) autoPairClaim(ctx context.Context, deviceName string, key *ecdsa.PrivateKey, recoveryCloudDevice string, finish func(error)) error {
-	fingerprint, err := palapi.Fingerprint(&key.PublicKey)
+	fingerprint, err := heyaapi.Fingerprint(&key.PublicKey)
 	if err != nil {
 		return err
 	}
@@ -142,9 +142,9 @@ func (s *State) autoPairClaim(ctx context.Context, deviceName string, key *ecdsa
 		return err
 	}
 	rosterDevice := false
-	pairing, err := palapi.ParsePairing(process.PairingString(), s.now())
+	pairing, err := heyaapi.ParsePairing(process.PairingString(), s.now())
 	if err == nil {
-		var response palapi.PairResponse
+		var response heyaapi.PairResponse
 		response, rosterDevice, err = s.claimPairing(child, &pairing, deviceName, key, s.deps.CloudPairDevice)
 		if err == nil {
 			err = s.usePairing(child, pairing, deviceName, key, response, recoveryCloudDevice)

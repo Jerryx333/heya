@@ -8,7 +8,7 @@ import { accountCli, addAccount, accountsView, removeAccount, AccountError } fro
 import { codexHome } from '../src/config/accounts.ts';
 
 function fixture(t: TestContext) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pal-local-cli-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'heya-local-cli-')));
   const before = process.env.CODEX_HOME;
   process.env.CODEX_HOME = join(home, '.codex');
   t.after(() => { rmSync(home, { recursive: true, force: true }); if (before === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = before; });

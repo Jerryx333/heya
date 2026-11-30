@@ -13,69 +13,69 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"sync"
 	"time"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/palcli"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/heyacli"
 )
 
-// API is the part of *palapi.Client the state uses. Tests replace it.
+// API is the part of *heyaapi.Client the state uses. Tests replace it.
 type API interface {
 	CheckAPIVersion(context.Context) error
-	Sessions(context.Context) (palapi.SessionsResponse, error)
-	SessionMessages(context.Context, string, string) (palapi.SessionMessages, error)
+	Sessions(context.Context) (heyaapi.SessionsResponse, error)
+	SessionMessages(context.Context, string, string) (heyaapi.SessionMessages, error)
 	SessionImage(ctx context.Context, id, ref string, n int) ([]byte, error)
 	MarkSessionSeen(context.Context, string, int64) error
 	Suggest(ctx context.Context, text string, taskId int64) (string, error)
-	Pair(ctx context.Context, code, name string) (palapi.PairResponse, error)
-	Me(ctx context.Context) (palapi.MeResponse, error)
-	Pending(ctx context.Context) (palapi.PendingList, error)
-	History(ctx context.Context, before int64, limit int) (palapi.HistoryPage, error)
-	SendMessage(ctx context.Context, clientID, text string, attachments ...string) (palapi.SendResponse, error)
-	SendHandoff(ctx context.Context, clientID, text string, taskID int64, ref string) (palapi.SendResponse, error)
-	Approve(ctx context.Context, id string) (palapi.CardResult, error)
-	Reject(ctx context.Context, id, reason string) (palapi.CardResult, error)
-	AnswerQuestion(ctx context.Context, id string, answer palapi.QuestionAnswer) (palapi.CardResult, error)
+	Pair(ctx context.Context, code, name string) (heyaapi.PairResponse, error)
+	Me(ctx context.Context) (heyaapi.MeResponse, error)
+	Pending(ctx context.Context) (heyaapi.PendingList, error)
+	History(ctx context.Context, before int64, limit int) (heyaapi.HistoryPage, error)
+	SendMessage(ctx context.Context, clientID, text string, attachments ...string) (heyaapi.SendResponse, error)
+	SendHandoff(ctx context.Context, clientID, text string, taskID int64, ref string) (heyaapi.SendResponse, error)
+	Approve(ctx context.Context, id string) (heyaapi.CardResult, error)
+	Reject(ctx context.Context, id, reason string) (heyaapi.CardResult, error)
+	AnswerQuestion(ctx context.Context, id string, answer heyaapi.QuestionAnswer) (heyaapi.CardResult, error)
 	MarkTaskSeen(ctx context.Context, id int64, report string) error
-	Tasks(ctx context.Context) (palapi.TaskList, error)
-	Task(ctx context.Context, id int64) (palapi.TaskDetail, error)
-	TaskTerminal(ctx context.Context, id int64) (palapi.TaskTerminal, error)
-	TaskFrom(ctx context.Context, id, from int64) (palapi.TaskDetail, error)
-	Search(ctx context.Context, query string) (palapi.AppSearch, error)
-	SendTaskMessage(ctx context.Context, taskID int64, clientID, text, reply, quote, source string, attachments ...string) (palapi.TaskMutation, error)
-	UploadFile(ctx context.Context, path, name string) (palapi.Attachment, error)
-	UploadBytes(ctx context.Context, name string, data []byte) (palapi.Attachment, error)
+	Tasks(ctx context.Context) (heyaapi.TaskList, error)
+	Task(ctx context.Context, id int64) (heyaapi.TaskDetail, error)
+	TaskTerminal(ctx context.Context, id int64) (heyaapi.TaskTerminal, error)
+	TaskFrom(ctx context.Context, id, from int64) (heyaapi.TaskDetail, error)
+	Search(ctx context.Context, query string) (heyaapi.AppSearch, error)
+	SendTaskMessage(ctx context.Context, taskID int64, clientID, text, reply, quote, source string, attachments ...string) (heyaapi.TaskMutation, error)
+	UploadFile(ctx context.Context, path, name string) (heyaapi.Attachment, error)
+	UploadBytes(ctx context.Context, name string, data []byte) (heyaapi.Attachment, error)
 	DownloadAttachment(ctx context.Context, id string) ([]byte, error)
-	StopTask(ctx context.Context, id int64) (palapi.TaskMutation, error)
-	CloseTask(ctx context.Context, id int64) (palapi.TaskMutation, error)
-	TaskAction(ctx context.Context, id int64, action string) (palapi.TaskMutation, error) // interrupt or go
-	SwitchTaskSeat(ctx context.Context, id int64, seat, effort, model string, meteredOK bool) (palapi.TaskSeatSwitched, error)
-	SwitchTaskSelection(ctx context.Context, id int64, selection palapi.Selection, meteredOK bool) (palapi.TaskSelectionSwitched, error)
-	Withdraw(ctx context.Context, id int64) (palapi.Withdrawn, error)
+	StopTask(ctx context.Context, id int64) (heyaapi.TaskMutation, error)
+	CloseTask(ctx context.Context, id int64) (heyaapi.TaskMutation, error)
+	TaskAction(ctx context.Context, id int64, action string) (heyaapi.TaskMutation, error) // interrupt or go
+	SwitchTaskSeat(ctx context.Context, id int64, seat, effort, model string, meteredOK bool) (heyaapi.TaskSeatSwitched, error)
+	SwitchTaskSelection(ctx context.Context, id int64, selection heyaapi.Selection, meteredOK bool) (heyaapi.TaskSelectionSwitched, error)
+	Withdraw(ctx context.Context, id int64) (heyaapi.Withdrawn, error)
 	SendNow(ctx context.Context, id int64) error
-	CreateTask(ctx context.Context, request palapi.CreateTaskRequest) (palapi.CreateTaskResponse, error)
-	Seats(ctx context.Context) (palapi.SeatsResponse, error)
-	SeatStatus(ctx context.Context) (palapi.SeatStatusResponse, error)
-	SetSeatModel(ctx context.Context, name, model, effort string) (palapi.SeatModelResponse, error)
-	SetSeatRoles(ctx context.Context, roles palapi.SeatRoles) error
-	SetDispatch(ctx context.Context, off bool, span string) (palapi.DispatchState, error)
-	TaskDirs(ctx context.Context) (palapi.TaskDirsResponse, error)
+	CreateTask(ctx context.Context, request heyaapi.CreateTaskRequest) (heyaapi.CreateTaskResponse, error)
+	Seats(ctx context.Context) (heyaapi.SeatsResponse, error)
+	SeatStatus(ctx context.Context) (heyaapi.SeatStatusResponse, error)
+	SetSeatModel(ctx context.Context, name, model, effort string) (heyaapi.SeatModelResponse, error)
+	SetSeatRoles(ctx context.Context, roles heyaapi.SeatRoles) error
+	SetDispatch(ctx context.Context, off bool, span string) (heyaapi.DispatchState, error)
+	TaskDirs(ctx context.Context) (heyaapi.TaskDirsResponse, error)
 	ReviewAPI
-	ResearchReports(ctx context.Context) ([]palapi.ResearchReport, error)
-	ResearchReport(ctx context.Context, slug string) (palapi.ResearchReport, error)
-	SaveResearch(ctx context.Context, slug, title, question, body string) (palapi.ResearchSaved, error)
-	DeleteResearch(ctx context.Context, slug string) (palapi.ResearchTakedown, error)
-	PublishResearch(ctx context.Context, slug string) (palapi.ResearchPublished, error)
-	UnpublishResearch(ctx context.Context, slug string) (palapi.ResearchTakedown, error)
+	ResearchReports(ctx context.Context) ([]heyaapi.ResearchReport, error)
+	ResearchReport(ctx context.Context, slug string) (heyaapi.ResearchReport, error)
+	SaveResearch(ctx context.Context, slug, title, question, body string) (heyaapi.ResearchSaved, error)
+	DeleteResearch(ctx context.Context, slug string) (heyaapi.ResearchTakedown, error)
+	PublishResearch(ctx context.Context, slug string) (heyaapi.ResearchPublished, error)
+	UnpublishResearch(ctx context.Context, slug string) (heyaapi.ResearchTakedown, error)
 	StartResearch(ctx context.Context, question string) (int64, error)
 	pagesAPI
-	Events(ctx context.Context, handlers palapi.EventHandlers) error
+	Events(ctx context.Context, handlers heyaapi.EventHandlers) error
 }
 
-var _ API = (*palapi.Client)(nil)
+var _ API = (*heyaapi.Client)(nil)
 
 // Notice is a card that just appeared and is worth a desktop notification.
 type Notice struct {
@@ -83,7 +83,7 @@ type Notice struct {
 }
 
 // Deps is what the state needs from the app.
-type PairProcess = palcli.PairProcess
+type PairProcess = heyacli.PairProcess
 
 type Deps struct {
 	SessionsInterval time.Duration
@@ -95,10 +95,10 @@ type Deps struct {
 	// roster has already registered its key before local pairing can claim it.
 	CloudPairDevice func(*ecdsa.PrivateKey) string
 	// Store keeps the credentials: the login keychain in the app.
-	Store palapi.Store
+	Store heyaapi.Store
 	// NewClient builds the client for an origin and a signer. nil uses
-	// palapi.NewClient.
-	NewClient func(baseURL string, signer *palapi.Signer) (API, error)
+	// heyaapi.NewClient.
+	NewClient func(baseURL string, signer *heyaapi.Signer) (API, error)
 	// OnChange runs after every state change, from the goroutine that made
 	// it. It must be quick and must not read the state synchronously.
 	OnChange func()
@@ -109,13 +109,13 @@ type Deps struct {
 	FeatureEvent func(name string, data []byte)        // a frame for the feature pages (circle-throw)
 	// NotifyDone gets a session that finished a turn since the last list
 	// read, unseen; never for the first list after connecting.
-	NotifyDone func(palapi.OwnerSession)
+	NotifyDone func(heyaapi.OwnerSession)
 	// NotifyChat gets a completed reply newer than the current hello watermark, once per ID.
-	NotifyChat   func(palapi.Event)
-	NotifyAlert  func(palapi.Event)
-	NotifyClaude func(palapi.Alert)
+	NotifyChat   func(heyaapi.Event)
+	NotifyAlert  func(heyaapi.Event)
+	NotifyClaude func(heyaapi.Alert)
 	// NotifyTask gets a new unseen report or a transition to error, after the first list.
-	NotifyTask func(palapi.Task)
+	NotifyTask func(heyaapi.Task)
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 	// FrameGap is the least time between two reads of one thing that frames
@@ -132,9 +132,9 @@ type Deps struct {
 	// Log gets the connection's changes and the requests that failed or
 	// were slow; nil logs nothing.
 	Log        *slog.Logger
-	Standby    StandbyRun // runs ~/.local/bin/pal-standby; nil runs it.
+	Standby    StandbyRun // runs ~/.local/bin/heya-standby; nil runs it.
 	XhzPool    XhzPoolRun // runs ~/.local/bin/xhz-pool; nil runs it.
-	PrivacyDir string     // pal's permission records; "" is each daemon's PAL_HOME/privacy (privacyPlaces).
+	PrivacyDir string     // heya's permission records; "" is each daemon's HEYA_HOME/privacy (privacyPlaces).
 	// LaunchAgents is where the daemons' LaunchAgents are; "" is ~/Library/LaunchAgents,
 	// or none looked at when PrivacyDir is set (tests).
 	LaunchAgents string
@@ -142,7 +142,7 @@ type Deps struct {
 
 // Card is one item of GET /api/pending, plus what the App has done to it.
 type Card struct {
-	palapi.PendingItem
+	heyaapi.PendingItem
 	// Status is the outcome once the card is decided, "" while open. It is
 	// the server's status: approved, rejected, answered, expired, voided,
 	// ended, or one this App does not know (treated as decided).
@@ -183,7 +183,7 @@ type Outgoing struct {
 	Sending     bool
 	Failed      bool
 	Error       string
-	// Held is pal taking it after the current session is swapped: the
+	// Held is heya taking it after the current session is swapped: the
 	// contract says a message sent while rotating waits, so the chat marks it.
 	Held bool
 }
@@ -193,7 +193,7 @@ type Progress struct {
 	Outlet      string           `json:"outlet"`
 	StartedAt   int64            `json:"startedAt"`
 	Phase       string           `json:"phase"`
-	Step        *palapi.TaskStep `json:"step"`
+	Step        *heyaapi.TaskStep `json:"step"`
 	Waiting     *Waiting         `json:"waiting"`
 	Relays      Relays           `json:"relays"`
 	EndedAt     int64            `json:"endedAt"`
@@ -230,7 +230,7 @@ type Snapshot struct {
 	SettingsRev   int64
 	Team          TeamView
 	Skills        SkillsView
-	OwnerSessions []palapi.OwnerSession
+	OwnerSessions []heyaapi.OwnerSession
 	Unreachable   []string
 	// SessionsLoaded is false until the first list arrives; SessionsError is
 	// why the last refresh failed (the list shown is then the older one).
@@ -243,7 +243,7 @@ type Snapshot struct {
 	DeviceName  string
 	Fingerprint string
 	BaseURL     string
-	// RelayKnown: pal's relay details are stored; ViaRelay: requests go through it.
+	// RelayKnown: heya's relay details are stored; ViaRelay: requests go through it.
 	RelayKnown bool
 	ViaRelay   bool
 
@@ -251,14 +251,14 @@ type Snapshot struct {
 	PendingCount int
 	PendingReady bool
 
-	Tasks       []palapi.Task
+	Tasks       []heyaapi.Task
 	TaskUnread  map[int64]bool // derived from the persisted server report marker
-	Task        *palapi.TaskDetail
+	Task        *heyaapi.TaskDetail
 	TaskID      int64
 	TaskLoading bool
 	TaskError   string
 
-	Events        []palapi.Event
+	Events        []heyaapi.Event
 	HasOlder      bool
 	HistoryLoaded bool
 	HistoryError  string
@@ -266,24 +266,24 @@ type Snapshot struct {
 	Progress Progress
 	Session  Session
 	// Alerts are the bars over the window (the `alerts` frame).
-	Alerts   []palapi.Alert
-	Seats    []palapi.Seat
-	MainSeat *palapi.MainSeat
+	Alerts   []heyaapi.Alert
+	Seats    []heyaapi.Seat
+	MainSeat *heyaapi.MainSeat
 	// SeatRoles retains the default orders used by the new-task overrides.
-	SeatRoles  palapi.SeatRoles
-	SeatPlan   palapi.SeatPlan // a friend's recommended order
-	SeatModels palapi.SeatModels
+	SeatRoles  heyaapi.SeatRoles
+	SeatPlan   heyaapi.SeatPlan // a friend's recommended order
+	SeatModels heyaapi.SeatModels
 	// SeatStatus is the live status and dispatch switch; nil before the first read.
-	SeatStatus *palapi.SeatStatusResponse
+	SeatStatus *heyaapi.SeatStatusResponse
 	// SeatSwitching/SeatError track model and dispatch changes.
 	SeatSwitching string
 	SeatError     string
 	TaskDirs      []string
 	// Queue is what waits to go into the main chat and the tasks.
-	Queue palapi.Queue
-	// Review is the review page, for the Mac on pal's own machine only.
+	Queue heyaapi.Queue
+	// Review is the review page, for the Mac on heya's own machine only.
 	Review ReviewView
-	// Find is pal's answer to the ⌘K box.
+	// Find is heya's answer to the ⌘K box.
 	Find FindView
 	// Highlights is the 要事 page, read once it has been opened.
 	Highlights HighlightsView
@@ -292,10 +292,10 @@ type Snapshot struct {
 
 	Pairing      bool
 	PairingError string
-	Standby      StandbyView // which Mac runs pal (Settings → Macs).
+	Standby      StandbyView // which Mac runs heya (Settings → Macs).
 	XhzPool      XhzPoolView // where the 小浣熊 account pool runs (Settings → Macs).
-	Privacy      []Privacy   // what macOS grants pal's processes (Settings → Permissions).
-	// PrivacyNoDaemon is set once the records were read and no pal daemon is
+	Privacy      []Privacy   // what macOS grants heya's processes (Settings → Permissions).
+	// PrivacyNoDaemon is set once the records were read and no heya daemon is
 	// set up on this Mac: with no records either, it runs no tasks.
 	PrivacyNoDaemon bool
 }
@@ -306,7 +306,7 @@ type State struct {
 	skillsState
 	team               TeamView
 	teamRead           sync.Mutex
-	ownerSessions      []palapi.OwnerSession
+	ownerSessions      []heyaapi.OwnerSession
 	unreachable        []string
 	sessionsLoaded     bool
 	sessionsAt         int64 // when the last list was read, Unix ms
@@ -352,9 +352,9 @@ type State struct {
 	chatReady    bool
 	chatBoundary int64
 	chatNotified map[int64]bool
-	tasks        []palapi.Task
+	tasks        []heyaapi.Task
 	taskUnread   map[int64]bool
-	task         *palapi.TaskDetail
+	task         *heyaapi.TaskDetail
 	// taskRead: the read task shows; taskReads counts reads, never reset ( actions.go readTask).
 	taskRead, taskReads int64
 	// kept: lately opened tasks' last records, shown at once on reopening.
@@ -363,7 +363,7 @@ type State struct {
 	taskLoading bool
 	taskError   string
 
-	events        []palapi.Event
+	events        []heyaapi.Event
 	oldest        int64
 	hasOlder      bool
 	historyLoaded bool
@@ -372,14 +372,14 @@ type State struct {
 
 	progress                 Progress
 	session                  Session
-	alerts                   []palapi.Alert
-	feedback                 []palapi.FeedbackDraft // the `feedback` frame
-	seats                    []palapi.Seat
-	mainSeat                 *palapi.MainSeat
-	seatRoles                palapi.SeatRoles
-	seatPlan                 palapi.SeatPlan
-	seatModels               palapi.SeatModels
-	seatStatus               *palapi.SeatStatusResponse
+	alerts                   []heyaapi.Alert
+	feedback                 []heyaapi.FeedbackDraft // the `feedback` frame
+	seats                    []heyaapi.Seat
+	mainSeat                 *heyaapi.MainSeat
+	seatRoles                heyaapi.SeatRoles
+	seatPlan                 heyaapi.SeatPlan
+	seatModels               heyaapi.SeatModels
+	seatStatus               *heyaapi.SeatStatusResponse
 	accounts                 accountsState // Settings' AI 账号, accounts.go
 	seatSwitching, seatError string
 	standby                  StandbyView
@@ -387,7 +387,7 @@ type State struct {
 	privacy                  []Privacy
 	privacyNoDaemon          bool
 	taskDirs                 []string
-	queue                    palapi.Queue
+	queue                    heyaapi.Queue
 	review                   reviewState
 	highlights               highlightsState
 	find                     FindView
@@ -412,16 +412,16 @@ type State struct {
 	// taskMessages are the owner's words to tasks from the moment they
 	// leave a box until a task's page has them, each with its clientId.
 	taskMessages []taskMessage
-	taskSends    int64 // how many of them pal took, to tell a page asked for after one
+	taskSends    int64 // how many of them heya took, to tell a page asked for after one
 }
 
 // New returns an empty state.
 func New(deps Deps) *State {
 	if deps.RunPairCLI == nil {
-		deps.RunPairCLI = palcli.RunPairCLI
+		deps.RunPairCLI = heyacli.RunPairCLI
 	}
 	if deps.GenerateKey == nil {
-		deps.GenerateKey = palapi.GenerateKey
+		deps.GenerateKey = heyaapi.GenerateKey
 	}
 	if deps.DeviceName == nil {
 		deps.DeviceName = func() string { return locales.StateThisMac() }
@@ -440,8 +440,8 @@ func New(deps Deps) *State {
 	}
 	if deps.NewClient == nil {
 		log := deps.Log
-		deps.NewClient = func(baseURL string, signer *palapi.Signer) (API, error) {
-			client, err := palapi.NewClient(baseURL, signer)
+		deps.NewClient = func(baseURL string, signer *heyaapi.Signer) (API, error) {
+			client, err := heyaapi.NewClient(baseURL, signer)
 			if err != nil {
 				return nil, err
 			}
@@ -490,7 +490,7 @@ func (s *State) currentAPI() API {
 	return s.api
 }
 
-// rotating reports whether pal is swapping its main session right now, which
+// rotating reports whether heya is swapping its main session right now, which
 // is when a message sent waits to be handled.
 func (s *State) rotating() bool {
 	s.mu.Lock()
@@ -501,15 +501,15 @@ func (s *State) rotating() bool {
 // Snapshot returns the state a view draws.
 // Pair consumes a pairing string: it generates the device key, pairs, saves
 // the credentials and starts waiting for the terminal's confirmation. It
-// returns once pal has accepted the code, not when the owner confirms.
+// returns once heya has accepted the code, not when the owner confirms.
 // The app pairs through AutoPair now; this stays for the tests and the
-// PAL_MAC_IT integration run, which pair with a code (deadcode lists it;
+// HEYA_MAC_IT integration run, which pair with a code (deadcode lists it;
 // kept on purpose).
 func (s *State) Pair(ctx context.Context, raw, deviceName string) error {
 	if utf8.RuneCountInString(deviceName) < 1 || utf8.RuneCountInString(deviceName) > 40 {
 		return s.failPairing(errors.New(locales.StateDeviceNameInvalid()))
 	}
-	pairing, err := palapi.ParsePairing(raw, s.now())
+	pairing, err := heyaapi.ParsePairing(raw, s.now())
 	if err != nil {
 		return s.failPairing(err)
 	}
@@ -524,26 +524,26 @@ func (s *State) Pair(ctx context.Context, raw, deviceName string) error {
 	return s.usePairing(ctx, pairing, deviceName, key, response, "")
 }
 
-func (s *State) claimPairing(ctx context.Context, pairing *palapi.Pairing, deviceName string, key *ecdsa.PrivateKey, cloudDevice func(*ecdsa.PrivateKey) string) (palapi.PairResponse, bool, error) {
-	temporary, err := s.deps.NewClient(pairing.URL, palapi.NewSigner(key))
+func (s *State) claimPairing(ctx context.Context, pairing *heyaapi.Pairing, deviceName string, key *ecdsa.PrivateKey, cloudDevice func(*ecdsa.PrivateKey) string) (heyaapi.PairResponse, bool, error) {
+	temporary, err := s.deps.NewClient(pairing.URL, heyaapi.NewSigner(key))
 	if err != nil {
-		return palapi.PairResponse{}, false, err
+		return heyaapi.PairResponse{}, false, err
 	}
 	if err := prepareLocalPairing(ctx, temporary, pairing); err != nil {
-		return palapi.PairResponse{}, false, err
+		return heyaapi.PairResponse{}, false, err
 	}
 	response, err := temporary.Pair(ctx, pairing.Code, deviceName)
-	var failure *palapi.Error
+	var failure *heyaapi.Error
 	if cloudDevice != nil && errors.As(err, &failure) && failure.Status == 410 && failure.Code == "pairing-invalid" {
 		if id := cloudDevice(key); id != "" {
 			// The same-account roster can win the race. An authenticated
 			// active record is already authorized. Never revive a revoked key.
-			signer := palapi.NewSigner(key)
+			signer := heyaapi.NewSigner(key)
 			signer.DeviceID, signer.Access = id, pairing.Access
 			if api, clientErr := s.deps.NewClient(pairing.URL, signer); clientErr == nil {
-				fingerprint, fingerErr := palapi.Fingerprint(&key.PublicKey)
+				fingerprint, fingerErr := heyaapi.Fingerprint(&key.PublicKey)
 				if me, meErr := api.Me(ctx); meErr == nil && fingerErr == nil && me.DeviceID == id && me.Status == "active" && me.Fingerprint == fingerprint {
-					return palapi.PairResponse{DeviceID: id, Fingerprint: me.Fingerprint}, true, nil
+					return heyaapi.PairResponse{DeviceID: id, Fingerprint: me.Fingerprint}, true, nil
 				}
 			}
 		}
@@ -551,12 +551,12 @@ func (s *State) claimPairing(ctx context.Context, pairing *palapi.Pairing, devic
 	return response, false, err
 }
 
-func (s *State) usePairing(ctx context.Context, pairing palapi.Pairing, deviceName string, key *ecdsa.PrivateKey, response palapi.PairResponse, recoveryCloudDevice string) error {
-	der, err := palapi.MarshalPrivateKey(key)
+func (s *State) usePairing(ctx context.Context, pairing heyaapi.Pairing, deviceName string, key *ecdsa.PrivateKey, response heyaapi.PairResponse, recoveryCloudDevice string) error {
+	der, err := heyaapi.MarshalPrivateKey(key)
 	if err != nil {
 		return s.failPairing(err)
 	}
-	credentials := palapi.Credentials{URL: pairing.URL, Socket: pairing.Socket, Instance: pairing.Instance, DeviceID: response.DeviceID, PrivateKey: der, Access: pairing.Access, Relay: pairing.Relay, RecoveryCloudDevice: recoveryCloudDevice}
+	credentials := heyaapi.Credentials{URL: pairing.URL, Socket: pairing.Socket, Instance: pairing.Instance, DeviceID: response.DeviceID, PrivateKey: der, Access: pairing.Access, Relay: pairing.Relay, RecoveryCloudDevice: recoveryCloudDevice}
 	if ctx.Err() != nil {
 		return s.failPairing(errors.New(locales.StateConnectionCanceled()))
 	}
@@ -602,7 +602,7 @@ func (s *State) failPairing(err error) error {
 }
 
 // Unpair forgets the device: it stops the stream and deletes the stored
-// credentials. pal keeps the device until `pal app revoke`.
+// credentials. heya keeps the device until `heya app revoke`.
 func (s *State) Unpair() error {
 	s.mu.Lock()
 	if s.cancel != nil {
@@ -641,7 +641,7 @@ func (s *State) Unpair() error {
 	}
 	s.terminalGeneration++
 	s.terminal = TerminalView{}
-	s.queue = palapi.Queue{}
+	s.queue = heyaapi.Queue{}
 	s.task = nil
 	s.kept = keptTasks{}
 	s.taskID = 0
@@ -653,7 +653,7 @@ func (s *State) Unpair() error {
 	s.historyError = ""
 	s.progress, s.session = Progress{}, Session{}
 	s.seats, s.mainSeat = nil, nil
-	s.seatRoles, s.seatPlan, s.seatModels = palapi.SeatRoles{}, palapi.SeatPlan{}, palapi.SeatModels{}
+	s.seatRoles, s.seatPlan, s.seatModels = heyaapi.SeatRoles{}, heyaapi.SeatPlan{}, heyaapi.SeatModels{}
 	s.seatStatus, s.accounts = nil, accountsState{gen: s.accounts.gen + 1} // reads begun before answer into nothing
 	s.team = TeamView{}
 	s.agents, s.agentsOpened, s.providers = AgentsView{}, false, ProvidersView{}

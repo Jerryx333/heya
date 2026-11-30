@@ -28,7 +28,7 @@ func TestReadPrivacy(t *testing.T) {
 }
 
 // TestPrivacyPlaces: the records are read where this Mac's daemons
-// keep them. A second Mac's daemon has its own PAL_HOME (~/.pal-peer), and
+// keep them. A second Mac's daemon has its own HEYA_HOME (~/.heya-peer), and
 // reading only the default showed it 「还没读到」; a Mac with no daemon says
 // so and gets no directory made for it.
 func TestPrivacyPlaces(t *testing.T) {
@@ -46,13 +46,13 @@ func TestPrivacyPlaces(t *testing.T) {
 		t.Fatal("读过了、没有后台，该标出来")
 	}
 
-	plist := `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>Label</key><string>ai.pal.peer-daemon</string>
-<key>EnvironmentVariables</key><dict><key>PAL_HOME</key><string>` + peer + `</string><key>PATH</key><string>/usr/bin</string></dict></dict></plist>`
-	if err := os.WriteFile(filepath.Join(agents, "ai.pal.peer-daemon.plist"), []byte(plist), 0o600); err != nil {
+	plist := `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>Label</key><string>ai.heya.peer-daemon</string>
+<key>EnvironmentVariables</key><dict><key>HEYA_HOME</key><string>` + peer + `</string><key>PATH</key><string>/usr/bin</string></dict></dict></plist>`
+	if err := os.WriteFile(filepath.Join(agents, "ai.heya.peer-daemon.plist"), []byte(plist), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	// The main daemon's plist names no PAL_HOME: the default place.
-	if err := os.WriteFile(filepath.Join(agents, "ai.pal.daemon.plist"), []byte(`<plist><dict><key>Label</key><string>ai.pal.daemon</string></dict></plist>`), 0o600); err != nil {
+	// The main daemon's plist names no HEYA_HOME: the default place.
+	if err := os.WriteFile(filepath.Join(agents, "ai.heya.daemon.plist"), []byte(`<plist><dict><key>Label</key><string>ai.heya.daemon</string></dict></plist>`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	dirs, daemon := privacyPlaces(deps)
@@ -87,7 +87,7 @@ func canceled() context.Context {
 }
 
 // TestPrivacyOfADaemonStartedByHand: no LaunchAgent, but records
-// are there: that daemon is still asked to check again; and only the PAL_HOME
+// are there: that daemon is still asked to check again; and only the HEYA_HOME
 // under EnvironmentVariables counts.
 func TestPrivacyOfADaemonStartedByHand(t *testing.T) {
 	fallback := filepath.Join(t.TempDir(), "privacy")
@@ -102,12 +102,12 @@ func TestPrivacyOfADaemonStartedByHand(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(fallback, ".refresh")); err != nil {
 		t.Fatal("手动起的后台有记录，也该请它重查")
 	}
-	plist := `<plist><dict><key>Other</key><dict><key>PAL_HOME</key><string>/wrong</string></dict>
-<key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/bin</string><key>PAL_HOME</key><string>/right</string></dict></dict></plist>`
-	if got := plistPalHome([]byte(plist)); got != "/right" {
-		t.Fatalf("只认 EnvironmentVariables 里的 PAL_HOME：%q", got)
+	plist := `<plist><dict><key>Other</key><dict><key>HEYA_HOME</key><string>/wrong</string></dict>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/bin</string><key>HEYA_HOME</key><string>/right</string></dict></dict></plist>`
+	if got := plistHeyaHome([]byte(plist)); got != "/right" {
+		t.Fatalf("只认 EnvironmentVariables 里的 HEYA_HOME：%q", got)
 	}
-	if got := plistPalHome([]byte(`<plist><dict><key>Other</key><dict><key>PAL_HOME</key><string>/wrong</string></dict></dict></plist>`)); got != "" {
+	if got := plistHeyaHome([]byte(`<plist><dict><key>Other</key><dict><key>HEYA_HOME</key><string>/wrong</string></dict></dict></plist>`)); got != "" {
 		t.Fatalf("别的字典里的不算：%q", got)
 	}
 }

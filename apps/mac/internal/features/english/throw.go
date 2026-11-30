@@ -6,16 +6,16 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/features"
+	"heya/apps/mac/internal/features"
 )
 
-// 扔东西 (; pal docs/design/english-throw.md): each screen
+// 扔东西 (; heya docs/design/english-throw.md): each screen
 // typed right (a word, a phrase, the sentence;) is one thing
-// to throw, ten at most, counted by pal; a companion
+// to throw, ten at most, counted by heya; a companion
 // gets it on whichever page of Heya, hitting the whole window.
 
 // ThrowItems is the Mac's one list of what can be thrown, in the picker's
-// order; pal and the cloud say the same five.
+// order; heya and the cloud say the same five.
 var ThrowItems = []string{"egg", "leaf", "tomato", "flower", "coffee"}
 
 const (
@@ -64,7 +64,7 @@ type throws struct {
 	gainAt      time.Time // the last +1
 }
 
-// Ammo is what can be thrown now, and whether pal counts it (an older pal does not).
+// Ammo is what can be thrown now, and whether heya counts it (an older heya does not).
 func (m *Model) Ammo() (int, bool) {
 	if m.Circle == nil || m.Circle.Ammo == nil {
 		return 0, false
@@ -72,7 +72,7 @@ func (m *Model) Ammo() (int, bool) {
 	return *m.Circle.Ammo, true
 }
 
-// canThrow says the throw buttons show: pal counts ammo, I am named and seen.
+// canThrow says the throw buttons show: heya counts ammo, I am named and seen.
 func (m *Model) canThrow() bool {
 	_, ok := m.Ammo()
 	return ok && m.Circle.Me != nil && m.Circle.Me.Named && !m.Circle.Me.Hidden
@@ -138,7 +138,7 @@ func (m *Model) ThrowN(key, name, item string, count int) {
 	})
 }
 
-// earn is one more for a screen typed right: pal counts it, and the
+// earn is one more for a screen typed right: heya counts it, and the
 // count it answers is shown, with a light +1 at the top when it went up.
 func (m *Model) earn() {
 	if _, ok := m.Ammo(); !ok {
@@ -226,7 +226,7 @@ func (m *Model) throwItem() string {
 	return ThrowItems[0]
 }
 
-// Event takes pal's circle-throw frame (features.Overlay): what was thrown at me.
+// Event takes heya's circle-throw frame (features.Overlay): what was thrown at me.
 func (p *page) Event(name string, data []byte) {
 	if name == "connected" {
 		th := &p.m.Throws

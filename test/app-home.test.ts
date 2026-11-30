@@ -26,14 +26,14 @@ const NOW = Date.parse('2026-10-27T12:00:00+07:00');
 const iso = (ms: number) => new Date(ms).toISOString();
 
 function aiwState(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-aiw-state-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-aiw-state-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'inflight'));
   const ledger = (rows: Record<string, unknown>[]) => writeFileSync(join(dir, 'seat-ledger.jsonl'), rows.map(row => JSON.stringify(row)).join('\n') + '\n');
   return { dir, ledger, write: (name: string, value: unknown) => writeFileSync(join(dir, name), JSON.stringify(value)) };
 }
 
-test('seat status: pal sessions, aiw dispatches, breaker, dispatch switch and failures, with nothing private', t => {
+test('seat status: heya sessions, aiw dispatches, breaker, dispatch switch and failures, with nothing private', t => {
   const aiw = aiwState(t), secret = 'seat-status-fake-secret-123456789';
   aiw.write('inflight/1.json', { pid: 101, host: 'mac', seat: 'write', actual: 'codex', workdir: '/private/repo', prompt: secret });
   aiw.write('inflight/2.json', { pid: 102, host: 'mac', seat: 'workbuddy' });
@@ -65,7 +65,7 @@ test('seat status: pal sessions, aiw dispatches, breaker, dispatch switch and fa
   ] });
   assert.doesNotMatch(JSON.stringify(result), new RegExp(`${secret}|private|workdir|prompt`));
 
-  // aiw off pauses every seat pal dispatches to, until the switch's end; a later success clears a failure.
+  // aiw off pauses every seat heya dispatches to, until the switch's end; a later success clears a failure.
   aiw.write('dispatch.json', { off: true, until: (NOW + 600_000) / 1000 });
   aiw.ledger([{ ts: iso(NOW - 3600_000), actual: 'qoder', kind: 'quota' }, { ts: iso(NOW - 60_000), actual: 'qoder', kind: 'ok' }]);
   const off = seatStatus({ seats, roles, now: NOW, tasks: [], aiwState: aiw.dir, host: 'mac', alive: () => false });
@@ -81,7 +81,7 @@ test('seat status: pal sessions, aiw dispatches, breaker, dispatch switch and fa
   writeFileSync(join(aiw.dir, 'dispatch.json'), 'not json');
   assert.equal(seatStatus({ seats, roles, now: NOW, tasks: [], aiwState: aiw.dir }).dispatch.off, false);
 
-  // Without aiw's directory (or with a missing one) only pal's own sessions count.
+  // Without aiw's directory (or with a missing one) only heya's own sessions count.
   for (const dir of [undefined, join(aiw.dir, 'missing')])
     assert.deepEqual(seatStatus({ seats, roles, now: NOW, tasks, aiwState: dir }).seats.map(seat => [seat.state, seat.working]),
       [['working', 1], ['idle', 0], ['idle', 0], ['idle', 0], ['idle', 0]]);
@@ -91,9 +91,9 @@ test('seat status: pal sessions, aiw dispatches, breaker, dispatch switch and fa
 });
 
 test('seat status: the signed route, the main session only while its turn runs, and config validation', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-home-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), aiw = aiwState(t);
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-home-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), aiw = aiwState(t);
   aiw.write('breaker.json', { workbuddy: { until: (NOW + 60_000) / 1000 } });
   let phase: 'working' | 'done' = 'working';
   const options: AppChannelOptions = { store, config: { port: 0 }, now: () => NOW, seats, seatRoles: roles, mainSeat: 'claude-opus', aiwState: aiw.dir,
@@ -107,7 +107,7 @@ test('seat status: the signed route, the main session only while its turn runs, 
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => NOW, startedAt: 0 });
   t.after(() => { channel.stop(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const call = async (path: string, signed = true) => {
     let result!: { status: number; body: any };
     const response = { json: (status: number, body: unknown) => { result = { status, body }; },
@@ -133,15 +133,15 @@ test('seat status: the signed route, the main session only while its turn runs, 
   const bare = new AppChannel({ ...options, seats: undefined }) as unknown as { seatStatusJson(): unknown };
   assert.deepEqual(bare.seatStatusJson(), { seats: [], dispatches: [], dispatchToday: [], dispatch: { off: false, until: null }, quota: [] });
 
-  const configHome = mkdtempSync(join(tmpdir(), 'pal-app-home-config-'));
+  const configHome = mkdtempSync(join(tmpdir(), 'heya-app-home-config-'));
   t.after(() => rmSync(configHome, { recursive: true, force: true }));
   const config = (app: unknown, more: Record<string, unknown> = {}) => {
     writeFileSync(join(configHome, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['hello'] },
       discord: { transport: 'file', ownerUserId: 'owner', inbox: '/tmp/in', outbox: '/tmp/out' },
-      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'pal' }, app, ...more }));
+      agent: { kind: 'claude', runtime: 'hc', herdrSession: 'heya' }, app, ...more }));
     return readConfig(configHome);
   };
-  const seat = (short?: unknown) => ({ agent: { seat: 'codex', runtime: 'hc', herdrSession: 'pal' }, seats: { codex: { adapter: 'codex', label: 'Codex · gpt-6.1-sol', short, private: true, cost: 'paid' } } });
+  const seat = (short?: unknown) => ({ agent: { seat: 'codex', runtime: 'hc', herdrSession: 'heya' }, seats: { codex: { adapter: 'codex', label: 'Codex · gpt-6.1-sol', short, private: true, cost: 'paid' } } });
   assert.equal(config({ port: 8790 }, seat('Codex')).seats?.codex?.short, 'Codex');
   assert.equal(config({ port: 8790 }, seat()).seats?.codex?.short, undefined);
   for (const short of ['', '  ', 'x'.repeat(13), 'a\nb', 3]) assert.throws(() => config({ port: 8790 }, seat(short)), /seats\.short/);
@@ -151,11 +151,11 @@ test('seat status: the signed route, the main session only while its turn runs, 
 });
 
 test('home data: task steps in the list, the asking task on pending items, and the checked changes after a report', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-home-data-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-home-data-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   store.setEventOutlets({ ownerUserId: 'owner' });
   const create = (title: string) => store.createAgentTask({ title, cwd: join(home, 'repo'), kind: 'claude', model: null, effort: null, outlet: 'app' },
     id => taskPrompt(id, '说明'), NOW);
@@ -174,7 +174,7 @@ test('home data: task steps in the list, the asking task on pending items, and t
   assert.deepEqual(turns, [`task:${running.id}`]);
   assert.equal('turnAt' in taskData(store.agentTasksSince(0), step)[0]!, false, 'only when asked for');
 
-  // An approval from the task's session and a question from the task carry its number; pal's own do not.
+  // An approval from the task's session and a question from the task carry its number; heya's own do not.
   const session = store.createAgentSession({ logical: `task:${running.id}`, kind: 'claude', agentName: 'task', cwd: home, tokenHash: 'b'.repeat(64) }, NOW);
   store.createApproval(`agent:${session.id}:call`, 'Bash', {}, 'owner', 60_000, NOW - 3);
   store.createAgentQuestion({ callId: 'tq', logical: `task:${running.id}`, destination: 'owner', kind: 'ask',
@@ -184,8 +184,8 @@ test('home data: task steps in the list, the asking task on pending items, and t
   assert.deepEqual(store.appPending(NOW).map(item => [item.target, item.task]),
     [['question', undefined], ['approval', running.id], ['question', running.id]]);
 
-  // The changes pal checked come after the report's end, outside its text.
-  const changes = 'pal 核对的改动（repo，从任务开始到现在；同期别的会话或老板在这个仓库里的改动也会算进来）：2 个文件，+3 −1\n- a.ts +2 −1\n- b.ts +1 −0';
+  // The changes heya checked come after the report's end, outside its text.
+  const changes = 'heya 核对的改动（repo，从任务开始到现在；同期别的会话或老板在这个仓库里的改动也会算进来）：2 个文件，+3 −1\n- a.ts +2 −1\n- b.ts +1 −0';
   store.reportAgentTask('r1', [], running.id, taskReportText(running, 'report', '做完了，测试都过了。', [], undefined, changes), 'answered', NOW + 1);
   store.reportAgentTask('r2', [], running.id, taskReportText(running, 'report', '再看了一遍'), 'answered', NOW + 2);
   const detail = taskDetail(store, running.id) as { timeline: { kind: string; text: string; changes?: string }[] };
@@ -200,8 +200,8 @@ test('approval cards in the App: no command , plain lines for what a step delete
   const bash = approvalCard('Bash', { description: '推送分支', command: `\n  git push origin ios-home --token ${secret}\n` });
   assert.equal('command' in bash, false);
   assert.equal(bash.detail, '', 'nothing else to say');
-  const rm = approvalCard('Bash', { command: 'rm -rf /tmp/pal-old' }, undefined, { deletionHit: true });
-  assert.equal(rm.detail, '要删除（删了找不回来）：\n- /tmp/pal-old');
+  const rm = approvalCard('Bash', { command: 'rm -rf /tmp/heya-old' }, undefined, { deletionHit: true });
+  assert.equal(rm.detail, '要删除（删了找不回来）：\n- /tmp/heya-old');
   assert.equal(approvalCard('Bash', { command: `message-use send --to Bob --text "到了 ${secret}" --yes` }).detail, '发给：Bob\n内容：到了 ***', 'redacted');
   assert.equal(approvalCard('Write', { file_path: '/repo/a.ts', content: 'a\nb\n' }).detail, '写入 /repo/a.ts（共 2 行）');
   assert.equal(approvalCard('MultiEdit', { file_path: '/repo/a.ts', edits: [{ old_string: 'a', new_string: 'b' }] }).detail, '修改 /repo/a.ts（1 处）');
@@ -209,11 +209,11 @@ test('approval cards in the App: no command , plain lines for what a step delete
   assert.deepEqual(tool.detail.split('\n'), ['url：https://example.com/a', 'options：{"wait":true}', 'k0：v0', 'k1：v1', 'k2：v2', 'k3：v3', '…另有 2 项']);
 
   // The store passes them on to the App; a light-mode call with no laid-out preview gets its command and one line per other argument.
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-approval-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-approval-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   store.setEventOutlets({ ownerUserId: 'owner' });
   store.createApproval('c1', 'Bash', { command: 'git push' }, 'owner', 60_000, NOW, () => '允许吗？', { summary: '推送', preview: bash.preview, detail: bash.detail });
   store.createApproval('c2', 'send_mail', { to: 'a@example.com', body: `你好\n  ${secret}` }, 'owner', 60_000, NOW + 1);

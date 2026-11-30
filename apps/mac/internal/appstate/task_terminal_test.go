@@ -5,22 +5,22 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // TestTaskTerminalReadsOnlyWhenAsked: the task's terminal is never read in
 // the background, only one GET when the owner opens it.
 func TestTaskTerminalReadsOnlyWhenAsked(t *testing.T) {
-	api := &fakeAPI{taskTerminal: palapi.TaskTerminal{State: "live", Terminal: "pal-task-3-ab", Text: "画面"}}
+	api := &fakeAPI{taskTerminal: heyaapi.TaskTerminal{State: "live", Terminal: "heya-task-3-ab", Text: "画面"}}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	store := palapi.NewMemoryStore()
-	key, _ := palapi.GenerateKey()
-	der, _ := palapi.MarshalPrivateKey(key)
-	if err := store.Save(palapi.Credentials{URL: "http://127.0.0.1:8790", DeviceID: "device", PrivateKey: der}); err != nil {
+	store := heyaapi.NewMemoryStore()
+	key, _ := heyaapi.GenerateKey()
+	der, _ := heyaapi.MarshalPrivateKey(key)
+	if err := store.Save(heyaapi.Credentials{URL: "http://127.0.0.1:8790", DeviceID: "device", PrivateKey: der}); err != nil {
 		t.Fatal(err)
 	}
-	s := New(Deps{Store: store, NewClient: func(string, *palapi.Signer) (API, error) { return api, nil }, PollInterval: time.Hour})
+	s := New(Deps{Store: store, NewClient: func(string, *heyaapi.Signer) (API, error) { return api, nil }, PollInterval: time.Hour})
 	s.Start(ctx)
 	gets := func() []int64 {
 		api.mu.Lock()
@@ -36,7 +36,7 @@ func TestTaskTerminalReadsOnlyWhenAsked(t *testing.T) {
 		t.Fatalf("read before asked: %d", n)
 	}
 	screen, err := s.ReadTaskTerminal(ctx, 3)
-	if err != nil || screen.Terminal != "pal-task-3-ab" {
+	if err != nil || screen.Terminal != "heya-task-3-ab" {
 		t.Fatalf("read %+v %v", screen, err)
 	}
 	time.Sleep(40 * time.Millisecond)

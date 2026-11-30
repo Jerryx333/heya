@@ -14,12 +14,12 @@ import { rememberSecret } from '../src/security/redact.ts';
 
 const SECRET = 'fake-browser-review-key-812';
 function fixture(t: TestContext, logical = 'main') {
-  const home = mkdtempSync('/tmp/pal-review-');
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync('/tmp/heya-review-');
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   const token = generateAgentToken();
-  const created = store.createAgentSession({ logical, kind: 'claude', agentName: 'pal-review', cwd: home, tokenHash: hashAgentToken(token) });
+  const created = store.createAgentSession({ logical, kind: 'claude', agentName: 'heya-review', cwd: home, tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(created.id, { sessionId: 'sess' });
   const session = store.currentAgentSession(logical)!;
   const now = Date.parse('2026-10-24T12:00:00+07:00');
@@ -28,7 +28,7 @@ function fixture(t: TestContext, logical = 'main') {
   const batch = (id: string) => store.db.prepare("UPDATE agent_requests SET status='sent',batchId='batch',sessionRow=? WHERE requestId=?").run(session.id, id);
   t.after(() => {
     store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
   });
   return { home, store, token, session, now, enqueue, batch };
 }
@@ -51,7 +51,7 @@ test('browser review config: opt in, default deadline, same model schema and san
   }
   for (const review of [null, [], SECRET, true, { rules: [] }, ...[null, 999, 30001, 1.5, '8000', SECRET].map(timeoutMs => ({ timeoutMs }))])
     assert.throws(() => read(review), (e: Error) => { assert.match(e.message, /^Invalid config: agent.review/); assert.ok(!e.message.includes(SECRET)); return true; });
-  const real = read({ model: { provider: 'openai-responses', modelId: 'offline', baseUrl: 'https://example.invalid', apiKeyEnv: 'PAL_REVIEW_TEST_KEY' } });
+  const real = read({ model: { provider: 'openai-responses', modelId: 'offline', baseUrl: 'https://example.invalid', apiKeyEnv: 'HEYA_REVIEW_TEST_KEY' } });
   assert.equal(real.agent?.review?.model?.provider, 'openai-responses');
 });
 
@@ -175,7 +175,7 @@ test('browser review tasks: no owner words and medium always goes to approval ev
   f.enqueue('discord:main', 'owner main words', f.now, 'main');
   const waiting = f.call(); const row = await f.pending();
   const prompt = JSON.parse(f.prompts[0]);
-  assert.deepEqual(prompt.用户原话, []); assert.match(prompt.当前在途批次, /没有用户原话.*只是 pal 的转述.*中风险一律 deny/);
+  assert.deepEqual(prompt.用户原话, []); assert.match(prompt.当前在途批次, /没有用户原话.*只是 heya 的转述.*中风险一律 deny/);
   assert.match(row.content, /任务 #7 请求执行（模型复核：后台任务没有用户原话/);
   f.store.decideApproval(row.approvalId!, 'approve', 'owner', 'owner', f.now);
   assert.deepEqual(await waiting, { decision: 'allow', via: 'discord' });
@@ -185,10 +185,10 @@ test('browser review tasks: no owner words and medium always goes to approval ev
 
 test('browser review failures: thrown model and missing key escalate without exposing errors or invoking network', async t => {
   rememberSecret(SECRET);
-  const previous = process.env.PAL_REVIEW_MISSING_TEST_KEY; delete process.env.PAL_REVIEW_MISSING_TEST_KEY;
-  t.after(() => { if (previous !== undefined) process.env.PAL_REVIEW_MISSING_TEST_KEY = previous; });
+  const previous = process.env.HEYA_REVIEW_MISSING_TEST_KEY; delete process.env.HEYA_REVIEW_MISSING_TEST_KEY;
+  t.after(() => { if (previous !== undefined) process.env.HEYA_REVIEW_MISSING_TEST_KEY = previous; });
   for (const model of [async () => { throw new Error(SECRET); }, createReviewModel({ provider: 'openai-responses', modelId: 'offline',
-    baseUrl: 'https://example.invalid', apiKeyEnv: 'PAL_REVIEW_MISSING_TEST_KEY', contextWindow: 10000, maxTokens: 200, reasoning: false })]) {
+    baseUrl: 'https://example.invalid', apiKeyEnv: 'HEYA_REVIEW_MISSING_TEST_KEY', contextWindow: 10000, maxTokens: 200, reasoning: false })]) {
     const f = directServer(t, { model }); const waiting = f.call(); const row = await f.pending();
     assert.match(row.content, /模型复核失败，请用户确认/);
     f.store.decideApproval(row.approvalId!, 'reject', 'owner', 'owner', f.now); await waiting;
@@ -225,8 +225,8 @@ test('browser review: interrupt during model call holds the call and suppresses 
 
 test('browser review model: faux exhaustion fails, abort is bounded and key is resolved before rendering prompt', async t => {
   const f = fixture(t);
-  const prior = process.env.PAL_REVIEW_TEST_KEY; process.env.PAL_REVIEW_TEST_KEY = SECRET;
-  t.after(() => { if (prior === undefined) delete process.env.PAL_REVIEW_TEST_KEY; else process.env.PAL_REVIEW_TEST_KEY = prior; });
+  const prior = process.env.HEYA_REVIEW_TEST_KEY; process.env.HEYA_REVIEW_TEST_KEY = SECRET;
+  t.after(() => { if (prior === undefined) delete process.env.HEYA_REVIEW_TEST_KEY; else process.env.HEYA_REVIEW_TEST_KEY = prior; });
   const model = createReviewModel({ provider: 'faux', responses: ['{"risk":"low","decision":"allow"}'], tokensPerSecond: 0 });
   assert.deepEqual(await reviewOperation(model, 1000, () => 'test', false, new AbortController().signal), { risk: 'low', decision: 'allow' });
   assert.deepEqual(await reviewOperation(model, 1000, () => 'test', false, new AbortController().signal), { failed: 'error' });
@@ -235,7 +235,7 @@ test('browser review model: faux exhaustion fails, abort is bounded and key is r
   // Key resolution is local; abort at prompt rendering prevents any network call.
   const keyController = new AbortController();
   const keyed = createReviewModel({ provider: 'openai-responses', modelId: 'offline', baseUrl: 'https://example.invalid',
-    apiKeyEnv: 'PAL_REVIEW_TEST_KEY', contextWindow: 10000, maxTokens: 200, reasoning: false });
+    apiKeyEnv: 'HEYA_REVIEW_TEST_KEY', contextWindow: 10000, maxTokens: 200, reasoning: false });
   f.enqueue('discord:secret', SECRET);
   await assert.rejects(() => keyed(REVIEW_POLICY, () => {
     const prompt = reviewPrompt(f.store, f.session, `chrome-use type ${SECRET}`, f.now);

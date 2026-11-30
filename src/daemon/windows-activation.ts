@@ -3,10 +3,10 @@ import { readPrivateFile } from '../platform/private-read.ts';
 import { fileURLToPath } from 'node:url';
 import { windowsHostLayout } from '../platform/windows-task.ts';
 
-const bootstrap = fileURLToPath(new URL('../../bin/pal-bootstrap.mjs', import.meta.url));
+const bootstrap = fileURLToPath(new URL('../../bin/heya-bootstrap.mjs', import.meta.url));
 
 export function hostedWindowsActivation(home: string) {
-  if (process.env.PAL_HEYA_HOST !== '1' || !windowsHostLayout(bootstrap, process.env.LOCALAPPDATA)) return undefined;
+  if (process.env.HEYA_HEYA_HOST !== '1' || !windowsHostLayout(bootstrap, process.env.LOCALAPPDATA)) return undefined;
   return windowsActivationChecks(home, win32.basename(win32.resolve(bootstrap, '../../../..')));
 }
 

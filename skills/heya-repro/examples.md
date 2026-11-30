@@ -20,7 +20,7 @@
 
 - 认功能：竖屏、状态栏 → iPhone 地图「任务页」里自己消息下的操作，代码 `App/Views/ChatRowView.swift` 的 `OwnerActions`、`CopyButton`，演示页 `task`。
 - 已修没有：`git log` 这个文件，有「Heya iOS: copy button shows a tick and taps on success」。
-- 复现：编译模拟器版，`simrun run --headless --mute -p repro592 Pal.app -PalDesignDemo task`，点读屏里名为「Copy」的按钮（`id="doc.on.doc"`），马上截图：图标变成对勾（截图存在当时的临时目录）。旧版代码里那个按钮只写剪贴板，没有任何反馈（推断，看的是修复前的代码，没在旧版上编译）。
+- 复现：编译模拟器版，`simrun run --headless --mute -p repro592 Heya.app -HeyaDesignDemo task`，点读屏里名为「Copy」的按钮（`id="doc.on.doc"`），马上截图：图标变成对勾（截图存在当时的临时目录）。旧版代码里那个按钮只写剪贴板，没有任何反馈（推断，看的是修复前的代码，没在旧版上编译）。
 
 回报：
 

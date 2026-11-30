@@ -11,15 +11,15 @@ import { APP_OUTLET } from '../src/channels/outlet.ts';
 import { retryPrompt } from '../src/agent/approval-retry.ts';
 import { Store } from '../src/store/index.ts';
 
-const cli = new URL('../bin/pal-hook', import.meta.url).pathname;
+const cli = new URL('../bin/heya-hook', import.meta.url).pathname;
 const OWNER = '111';
 
 for (const rotate of [false, true]) test(`Bash retry ignores presentation arguments (rotation=${rotate})`, async t => {
-  const root = mkdtempSync('/tmp/pal-rv-');
+  const root = mkdtempSync('/tmp/heya-rv-');
   const home = join(root, 'home');
-  const store = new Store(join(root, 'pal.db'));
+  const store = new Store(join(root, 'heya.db'));
   let token = generateAgentToken(), runtime = 'sess-1';
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-x', cwd: home, tokenHash: hashAgentToken(token) });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-x', cwd: home, tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(session.id, { sessionId: 'sess-1' });
   store.setEventOutlets({ ownerUserId: OWNER });
   const guard = buildGuard({}, [], 60_000);
@@ -28,7 +28,7 @@ for (const rotate of [false, true]) test(`Bash retry ignores presentation argume
   const listener = await listenHookSocket(home, () => {}, server.handle);
   t.after(async () => { await listener.close().catch(() => {}); store.close(); rmSync(root, { recursive: true, force: true }); });
   const hook = (id: string, input: Record<string, unknown>) => new Promise<unknown>(resolve => {
-    const child = spawn(cli, ['PreToolUse'], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root, PAL_HOME: home, PAL_AGENT_TOKEN: token, PAL_TEST_PRETOOL_RESTART_MS: '0', TMPDIR: '/tmp/' } });
+    const child = spawn(cli, ['PreToolUse'], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, HOME: root, HEYA_HOME: home, HEYA_AGENT_TOKEN: token, HEYA_TEST_PRETOOL_RESTART_MS: '0', TMPDIR: '/tmp/' } });
     let out = ''; child.stdout.on('data', c => { out += c; });
     child.stdin.end(JSON.stringify({ session_id: runtime, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_use_id: id, tool_input: input }));
     child.on('close', () => resolve(out ? (JSON.parse(out) as { hookSpecificOutput: { permissionDecision: string } }).hookSpecificOutput.permissionDecision : undefined));
@@ -44,7 +44,7 @@ for (const rotate of [false, true]) test(`Bash retry ignores presentation argume
     store.setAgentSessionStatus(session.id, 'ended', Date.now());
     token = generateAgentToken();
     runtime = 'sess-2';
-    const next = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-new', cwd: home, tokenHash: hashAgentToken(token) });
+    const next = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-new', cwd: home, tokenHash: hashAgentToken(token) });
     store.updateAgentSessionIds(next.id, { sessionId: runtime });
     assert.ok(store.approval(id)?.callId.startsWith(`agent:${next.id}:`));
     assert.ok(store.approval(pending.id)?.callId.startsWith(`agent:${next.id}:`));
@@ -62,8 +62,8 @@ for (const rotate of [false, true]) test(`Bash retry ignores presentation argume
 });
 
 test('wake messages include question and plan arguments and summarize large writes', t => {
-  const root = mkdtempSync('/tmp/pal-rv-');
-  const store = new Store(join(root, 'pal.db'));
+  const root = mkdtempSync('/tmp/heya-rv-');
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   for (const kind of ['ask', 'plan'] as const) {
     const questions = [{ question: '逐字内容\n第二行', options: [], multiSelect: false }];
@@ -82,8 +82,8 @@ test('wake messages include question and plan arguments and summarize large writ
 });
 
 test('cleanup drops answered and approved grants plus their metadata after 90 days', t => {
-  const root = mkdtempSync('/tmp/pal-rv-');
-  const store = new Store(join(root, 'pal.db'));
+  const root = mkdtempSync('/tmp/heya-rv-');
+  const store = new Store(join(root, 'heya.db'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   const now = Date.UTC(2026, 10, 29), old = now - 90 * 86_400_000 - 1;
   const grant = store.createApproval('agent:1:s:retry:approved', 'Bash', {}, APP_OUTLET, 60_000, old, undefined,

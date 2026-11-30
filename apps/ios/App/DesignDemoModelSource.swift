@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The New task model-source panel on its own, for design shots: `-PalDesignDemo model-source`.
+/// The New task model-source panel on its own, for design shots: `-HeyaDesignDemo model-source`.
 struct DemoModelSource: View {
     @State private var choice = "anthropic/claude-opus-5-5"
     @State private var effort = "medium"

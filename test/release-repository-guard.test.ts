@@ -10,14 +10,14 @@ const hit = (command: string) => matchGuard(ordinary, 'Bash', { command })?.id;
 
 test('上线和发布经本地、包装与远程 shell 命中审批', () => {
   for (const command of [
-    'pal launchd render', 'pal daemon restart', 'launchctl bootstrap gui/123 ~/Library/LaunchAgents/ai.pal.daemon.plist',
+    'heya launchd render', 'heya daemon restart', 'launchctl bootstrap gui/123 ~/Library/LaunchAgents/ai.heya.daemon.plist',
     'HEYA_SKIP_UI=1 /opt/project/scripts/update-local.sh', 'sh ./publish-dist.sh', './publish-runtime.sh', './publish-skills.sh', './update-peer.sh', './build-dist.sh', './publish-dist-windows.sh --publish',
     'vercel', 'vercel --prod', 'vercel deploy', 'npx --yes wrangler deploy', 'npx wrangler@4 pages deploy', 'bunx wrangler pages deploy',
     'wrangler publish', 'echo start && npm publish', 'echo start; pnpm publish', 'echo start | yarn npm publish',
     'gh release create v1', 'gh release upload v1 asset.zip', 'podman image push example/image',
     'pnpm dlx vercel --prod', 'pnpm exec -- vercel --prod', 'yarn dlx wrangler@4 deploy', 'yarn exec vercel --prod',
     'npm exec --package wrangler -- wrangler deploy', 'npm x -- vercel --prod', 'npm exec -c "vercel --prod"',
-    "ssh host -- 'pal daemon restart'", "ssh host -p 22 -i identity -o BatchMode=yes -l user -J gateway -F config 'vercel --prod'",
+    "ssh host -- 'heya daemon restart'", "ssh host -p 22 -i identity -o BatchMode=yes -l user -J gateway -F config 'vercel --prod'",
     "ssh -vp22 host -vF config -P tag -- 'podman push example/image'",
      'docker image push example/image', 'docker buildx build --push .',
     'xcrun altool --upload-app', 'xcrun notarytool submit artifact.zip', 'fastlane ios beta',

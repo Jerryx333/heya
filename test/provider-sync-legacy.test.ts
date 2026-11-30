@@ -50,7 +50,7 @@ test('服务的迁移重试包含旧钥匙串纳入结果，并安排一次空�
   const raw = f.raw(); raw.accounts = { mistral: { kind: 'api', agent: 'codex', label: 'Mistral', baseUrl: 'https://api.example.test/v1',
     apiKeyCommand: ['/usr/bin/security', 'find-generic-password', '-s', 'old-service', '-w'] } };
   writeFileSync(join(f.home, 'config.json'), JSON.stringify(raw));
-  const service = new ApiProviders({ palHome: f.home, keychain: f.keys, changed: () => { changed++; },
+  const service = new ApiProviders({ heyaHome: f.home, keychain: f.keys, changed: () => { changed++; },
     migration: { home: f.home, applications: join(f.home, 'apps') }, legacyRead: async () => { reads++; return { status: 0, stdout: key }; } });
   const result = await service.migrate();
   assert.equal(result.migrated.length, 1); assert.equal(changed, 1); assert.equal(reads, 1);

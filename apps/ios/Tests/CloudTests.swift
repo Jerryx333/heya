@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The Heya account path: the cloud API and its two nodes, the v2 relay hello, the six digits, and the
 /// sign-in → check → chat → out flow. All offline: nodes are `StubServer`s, the relay a `FakeRelay`.
@@ -177,7 +177,7 @@ final class CloudTests: XCTestCase {
 
     func testV2HelloSignsTheChallengeForItsNodeAndTheTunnelIsSigned() async throws {
         let relay = FakeRelay { r in
-            r.recorded.signatureValid(publicKey: Fixture.key().publicKeyX963) && r.header("X-Pal-Device") == "d_phone"
+            r.recorded.signatureValid(publicKey: Fixture.key().publicKeyX963) && r.header("X-Heya-Device") == "d_phone"
                 ? .json(Self.pendingMe) : .json("{\"error\":\"unauthorized\"}", status: 401)
         }
         let answer = try await me(relay, dialer(relay))
@@ -410,7 +410,7 @@ final class CloudTests: XCTestCase {
         // The Mac's key as the account lists it is pinned the first time.
         XCTAssertEqual(CloudStore(secrets: w.secrets).loadHosts().pins["d_mac"]?.hostKey, hex(RelayVectors.hostPublic))
         await eventually { w.relay.requests.contains { $0.path.hasPrefix("/api/history") } }
-        XCTAssertTrue(w.relay.requests.allSatisfy { $0.header("X-Pal-Device") == "d_phone" })
+        XCTAssertTrue(w.relay.requests.allSatisfy { $0.header("X-Heya-Device") == "d_phone" })
 
         // Opened again: straight to that Mac.
         let again = app(w)
@@ -673,7 +673,7 @@ final class CloudTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 2)
     }
 
-    /// Review 4: pal says revoked and the account cannot be asked: the pin is not thrown away on a guess.
+    /// Review 4: heya says revoked and the account cannot be asked: the pin is not thrown away on a guess.
     func testUnknownAccountKeepsThePin() async throws {
         let w = world()
         let model = app(w)
@@ -681,7 +681,7 @@ final class CloudTests: XCTestCase {
         await eventually { w.relay.requests.contains { $0.path.hasPrefix("/api/history") } }
         w.cn.setHandler { _ in .offline() }
         w.intl.setHandler { _ in .offline() }
-        model.cloud.handle(.palRefused("d_mac"))
+        model.cloud.handle(.heyaRefused("d_mac"))
         await eventually { model.cloud.stage == .hosts }
         XCTAssertNotNil(CloudStore(secrets: w.secrets).loadHosts().pins["d_mac"])
         XCTAssertNotNil(model.cloud.session)
@@ -693,7 +693,7 @@ final class CloudTests: XCTestCase {
         let model = app(w)
         await signIn(model)
         w.cn.setHandler { r in r.target == "/v1/account" ? StubResponse.json("{\"account\":\"u_acc\",\"device\":\"d_phone\"}").delayed(0.5) : .json("{}") }
-        model.cloud.handle(.palRefused("d_mac"))
+        model.cloud.handle(.heyaRefused("d_mac"))
         model.cloud.handle(.revoked)
         XCTAssertEqual(model.cloud.stage, .login)
         try await Task.sleep(nanoseconds: 900_000_000)

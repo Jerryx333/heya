@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type loginAPI struct {
@@ -16,13 +16,13 @@ type loginAPI struct {
 	reads int
 }
 
-func (f *loginAPI) Accounts(context.Context) (palapi.AccountsResponse, error) {
+func (f *loginAPI) Accounts(context.Context) (heyaapi.AccountsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.reads++
-	return palapi.AccountsResponse{Configured: true, Accounts: []palapi.Account{}, Login: &palapi.AccountLogin{Name: "chatgpt", State: f.state}}, nil
+	return heyaapi.AccountsResponse{Configured: true, Accounts: []heyaapi.Account{}, Login: &heyaapi.AccountLogin{Name: "chatgpt", State: f.state}}, nil
 }
-func (f *loginAPI) AddAccount(context.Context, palapi.NewAccount) (string, error) { return "", nil }
+func (f *loginAPI) AddAccount(context.Context, heyaapi.NewAccount) (string, error) { return "", nil }
 func (f *loginAPI) AccountAction(context.Context, string, string) error           { return nil }
 func (f *loginAPI) RenameAccount(context.Context, string, string) error           { return nil }
 func (f *loginAPI) InstallDispatch(context.Context) error                         { return nil }
@@ -72,11 +72,11 @@ func TestAccountsFollowASignInGoingOn(t *testing.T) {
 
 type dispatchAPI struct{ loginAPI }
 
-func (f *dispatchAPI) Accounts(context.Context) (palapi.AccountsResponse, error) {
+func (f *dispatchAPI) Accounts(context.Context) (heyaapi.AccountsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.reads++
-	return palapi.AccountsResponse{Configured: true, Accounts: []palapi.Account{}, Dispatch: &palapi.AccountDispatch{Needed: true, State: f.state}}, nil
+	return heyaapi.AccountsResponse{Configured: true, Accounts: []heyaapi.Account{}, Dispatch: &heyaapi.AccountDispatch{Needed: true, State: f.state}}, nil
 }
 
 // The dispatch component's download is followed as a sign-in is.

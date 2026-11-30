@@ -2,12 +2,12 @@ package main
 
 import (
 	"os"
-	"pal/apps/mac/internal/flavor"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/flavor"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"strings"
 
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -125,7 +125,7 @@ func (a *App) sideOverlays(windowWidth float32) bool {
 	return windowWidth-a.navWidth()-sideWidth < sideMinContent
 }
 
-// sideShown is the feature whose column shows now: open, served by pal, and
+// sideShown is the feature whose column shows now: open, served by heya, and
 // not in a window of its own.
 func (a *App) sideShown() (string, bool) {
 	if a.apps.side == "" || a.apps.sideWindow {

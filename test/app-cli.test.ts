@@ -17,10 +17,10 @@ const PUBLIC_KEY = 'BFAKE-app-cli-public-key-SECRET-6d1e', FINGERPRINT = '3F2A-9
 
 // app: null leaves the app section out.
 function home(t: TestContext, app: Record<string, unknown> | null = { port: 8790 }, extra: Record<string, unknown> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'pal-app-cli-'));
+  const dir = mkdtempSync(join(tmpdir(), 'heya-app-cli-'));
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['ok'] }, agent: { kind: 'claude', runtime: 'hc' },
     discord: { transport: 'file', ownerUserId: '111', inbox: join(dir, 'in'), outbox: join(dir, 'out') }, ...(app ? { app } : {}), ...extra }));
-  const store = new Store(join(dir, 'pal.db'));
+  const store = new Store(join(dir, 'heya.db'));
   t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
   return { dir, store };
 }
@@ -36,7 +36,7 @@ async function until<T>(check: () => T | undefined, what: string, ms = 10_000): 
 }
 
 function run(t: TestContext, dir: string, ...args: string[]) {
-  const child: ChildProcessWithoutNullStreams = spawn(process.execPath, [CLI, 'app', ...args], { env: { ...process.env, PAL_HOME: dir } });
+  const child: ChildProcessWithoutNullStreams = spawn(process.execPath, [CLI, 'app', ...args], { env: { ...process.env, HEYA_HOME: dir } });
   // A stuck child must not outlive its test.
   t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); });
   const output = { stdout: '', stderr: '' };
@@ -44,7 +44,7 @@ function run(t: TestContext, dir: string, ...args: string[]) {
   child.stderr.on('data', chunk => { output.stderr += chunk; });
   const exited = new Promise<number | null>(resolve => child.on('close', code => resolve(code)));
   const pairing = async () => {
-    const match = await until(() => /palapp:1:([A-Za-z0-9_-]+)\n/.exec(output.stdout) ?? undefined, 'the pairing string');
+    const match = await until(() => /heyaapp:1:([A-Za-z0-9_-]+)\n/.exec(output.stdout) ?? undefined, 'the pairing string');
     return JSON.parse(Buffer.from(match[1], 'base64url').toString('utf8')) as { url: string; code: string; exp: number; access?: { id: string; secret: string } };
   };
   const asked = () => until(() => /和手机上显示的一致吗？输入 y 确认：/.test(output.stdout) || undefined, 'the question');
@@ -65,7 +65,7 @@ const clean = (cli: { output: { stdout: string; stderr: string } }, code: string
   }
 };
 
-test('pal app pair: the owner confirms with y; input typed before the question is ignored', { timeout: 60_000 }, async t => {
+test('heya app pair: the owner confirms with y; input typed before the question is ignored', { timeout: 60_000 }, async t => {
   const { dir, store } = home(t);
   const before = Date.now();
   const cli = run(t, dir, 'pair', '--local');
@@ -80,7 +80,7 @@ test('pal app pair: the owner confirms with y; input typed before the question i
   assert.equal(store.db.prepare('SELECT codeHash FROM app_pairings').get()!.codeHash, appCodeHash(code));
   assert.ok(!JSON.stringify(store.db.prepare('SELECT * FROM app_pairings').all()).includes(code));
   cli.child.stdin.write('y\n');
-  // The pal app pair process read the early y and dropped it.
+  // The heya app pair process read the early y and dropped it.
   await until(() => cli.output.stdout.includes(`${EARLY_INPUT}\n`) || undefined, 'the early-input notice');
   assert.ok(claim(store, code));
   await cli.asked();
@@ -95,7 +95,7 @@ test('pal app pair: the owner confirms with y; input typed before the question i
   clean(cli, code);
 });
 
-test('pal app pair: any other answer revokes the device', { timeout: 60_000 }, async t => {
+test('heya app pair: any other answer revokes the device', { timeout: 60_000 }, async t => {
   const { dir, store } = home(t);
   const cli = run(t, dir, 'pair', '--local');
   const { code } = await cli.pairing();
@@ -108,7 +108,7 @@ test('pal app pair: any other answer revokes the device', { timeout: 60_000 }, a
   clean(cli, code);
 });
 
-test('pal app pair: a code nobody claimed in time expires', { timeout: 60_000 }, async t => {
+test('heya app pair: a code nobody claimed in time expires', { timeout: 60_000 }, async t => {
   const { dir, store } = home(t);
   const cli = run(t, dir, 'pair', '--local');
   const { code } = await cli.pairing();
@@ -121,7 +121,7 @@ test('pal app pair: a code nobody claimed in time expires', { timeout: 60_000 },
   clean(cli, code);
 });
 
-test('pal app pair: Ctrl-C revokes a device waiting for confirmation, or ends an unused code', { timeout: 60_000 }, async t => {
+test('heya app pair: Ctrl-C revokes a device waiting for confirmation, or ends an unused code', { timeout: 60_000 }, async t => {
   const { dir, store } = home(t);
   const asking = run(t, dir, 'pair', '--local');
   const first = await asking.pairing();
@@ -140,7 +140,7 @@ test('pal app pair: Ctrl-C revokes a device waiting for confirmation, or ends an
   clean(waiting, second.code);
 });
 
-test('pal app pair without --local: iPhone signs in to the Heya account, no code is made', { timeout: 60_000 }, async t => {
+test('heya app pair without --local: iPhone signs in to the Heya account, no code is made', { timeout: 60_000 }, async t => {
   const { dir, store } = home(t);
   const result = await done(t, dir, 'pair');
   assert.equal(result.code, 1);
@@ -149,7 +149,7 @@ test('pal app pair without --local: iPhone signs in to the Heya account, no code
   assert.equal(store.db.prepare('SELECT count(*) AS n FROM app_pairings').get()!.n, 0);
 });
 
-test('pal app pair: needs the app section, and the app section needs agent mode', { timeout: 60_000 }, async t => {
+test('heya app pair: needs the app section, and the app section needs agent mode', { timeout: 60_000 }, async t => {
   const without = home(t, null);
   const result = await done(t, without.dir, 'pair', '--local');
   assert.equal(result.code, 1);
@@ -161,7 +161,7 @@ test('pal app pair: needs the app section, and the app section needs agent mode'
   assert.match(refused.stderr, /Invalid config: app requires agent mode/);
 });
 
-test('pal app devices lists every device; revoke finds one by ID or by a unique live name', { timeout: 60_000 }, async t => {
+test('heya app devices lists every device; revoke finds one by ID or by a unique live name', { timeout: 60_000 }, async t => {
   const { dir, store } = home(t, { port: 8790 }, { timezone: 'Asia/Tokyo' });
   assert.deepEqual(await done(t, dir, 'devices'), { code: 0, stdout: '还没有配对过设备。\n', stderr: '' });
   const at = Date.UTC(2026, 9, 23, 0, 30);
@@ -203,7 +203,7 @@ test('pal app devices lists every device; revoke finds one by ID or by a unique 
   for (const args of [['revoke'], ['pair', 'now'], ['pair', '--local', 'now'], ['pair', '--local', '--local'], ['pair', '--text', '--text'], ['devices', 'all'], ['list']]) {
     const usage = await done(t, dir, ...args);
     assert.equal(usage.code, 1);
-    assert.match(usage.stderr, /app: 用法 pal app pair --local \| pal app devices \| pal app revoke <设备 ID 或名字>；/);
+    assert.match(usage.stderr, /app: 用法 heya app pair --local \| heya app devices \| heya app revoke <设备 ID 或名字>；/);
   }
   const outputs = [listed, twins, byId, gone, again].map(result => result.stdout + result.stderr).join('');
   assert.ok(!outputs.includes(PUBLIC_KEY));
@@ -218,7 +218,7 @@ function streams(t: TestContext) {
   return { input, output, signal: controller.signal, text: () => text };
 }
 async function claimed(store: Store, io: ReturnType<typeof streams>) {
-  const match = await until(() => /palapp:1:([A-Za-z0-9_-]+)\n/.exec(io.text()) ?? undefined, 'the pairing string');
+  const match = await until(() => /heyaapp:1:([A-Za-z0-9_-]+)\n/.exec(io.text()) ?? undefined, 'the pairing string');
   const { code } = JSON.parse(Buffer.from(match[1], 'base64url').toString('utf8')) as { code: string };
   return claim(store, code)!;
 }
@@ -248,7 +248,7 @@ test('pairDevice: names cannot rewrite the terminal around the fingerprint', { t
   const { store } = home(t);
   const io = streams(t);
   const result = pairDevice(store, { url: 'http://127.0.0.1:8790', input: io.input, output: io.output, signal: io.signal, pollMs: 10 });
-  const match = await until(() => /palapp:1:([A-Za-z0-9_-]+)\n/.exec(io.text()) ?? undefined, 'the pairing string');
+  const match = await until(() => /heyaapp:1:([A-Za-z0-9_-]+)\n/.exec(io.text()) ?? undefined, 'the pairing string');
   const { code } = JSON.parse(Buffer.from(match[1], 'base64url').toString('utf8')) as { code: string };
   claim(store, code, 'dev-x', 'Evil\r\x1b[2K‮指纹 0000\n');
   await until(() => /输入 y 确认：/.test(io.text()) || undefined, 'the question');
@@ -271,12 +271,12 @@ function homeConfig(dir: string, access: Record<string, unknown>, publicUrl?: st
 }
 
 for (const flags of [['--local']]) {
-  test(`pal app pair ${flags.join(' ')}: pairs locally without resolving Access or displaying a QR code`, { timeout: 60_000 }, async t => {
+  test(`heya app pair ${flags.join(' ')}: pairs locally without resolving Access or displaying a QR code`, { timeout: 60_000 }, async t => {
     const { dir, store } = home(t);
     const access = accessCommands(dir);
     const marker = join(dir, 'access-command-ran');
     writeFileSync(join(dir, 'token.cjs'), `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran'); process.stdout.write(process.argv[2] + "\\n");`);
-    homeConfig(dir, access.config, 'https://pal.example.test/base');
+    homeConfig(dir, access.config, 'https://heya.example.test/base');
     const before = Date.now();
     const cli = run(t, dir, 'pair', ...flags);
     const payload = await cli.pairing();
@@ -296,7 +296,7 @@ for (const flags of [['--local']]) {
     assert.match(cli.output.stdout, /已配对/);
     assert.match(cli.output.stdout, /把这串粘贴到 Mac App，5 分钟内有效，只能用一次，不要发给别人。/);
     assert.doesNotMatch(cli.output.stdout, /入口令牌|[▀▄█]/u);
-    assert.equal(cli.output.stdout.match(/palapp:1:/g)?.length, 1);
+    assert.equal(cli.output.stdout.match(/heyaapp:1:/g)?.length, 1);
     assert.equal(existsSync(marker), false, 'neither Access command ran');
     for (const value of [access.id, access.secret]) assert.ok(!(cli.output.stdout + cli.output.stderr).includes(value));
     clean(cli, payload.code);
@@ -308,7 +308,7 @@ for (const scenario of [
   { flags: ['--confirm-fingerprint', FINGERPRINT, '--local'], closeInput: true, matches: true },
   { flags: ['--local', '--confirm-fingerprint', '0000-0000-0000-0000-0000'], closeInput: false, matches: false },
 ]) {
-  test(`pal app pair ${scenario.flags.join(' ')}: automatic confirmation with stdin ${scenario.closeInput ? 'closed' : 'open'}`, { timeout: 60_000 }, async t => {
+  test(`heya app pair ${scenario.flags.join(' ')}: automatic confirmation with stdin ${scenario.closeInput ? 'closed' : 'open'}`, { timeout: 60_000 }, async t => {
     const { dir, store } = home(t);
     const cli = run(t, dir, 'pair', ...scenario.flags);
     if (scenario.closeInput) cli.child.stdin.end();
@@ -321,12 +321,12 @@ for (const scenario of [
     assert.ok(cli.output.stdout.includes(`设备「Alice 的 iPhone」请求配对，指纹 ${FINGERPRINT}\n`));
     assert.ok(cli.output.stdout.includes(scenario.matches ? '已配对：设备「Alice 的 iPhone」可以用了。\n' : '指纹不一致，设备「Alice 的 iPhone」不能用。\n'));
     assert.doesNotMatch(cli.output.stdout, /输入 y|[▀▄█]/u);
-    assert.equal(cli.output.stdout.match(/palapp:1:/g)?.length, 1);
+    assert.equal(cli.output.stdout.match(/heyaapp:1:/g)?.length, 1);
     clean(cli, payload.code);
   });
 }
 
-test('pal app pair: invalid fingerprint options fail before creating a pairing', { timeout: 60_000 }, async t => {
+test('heya app pair: invalid fingerprint options fail before creating a pairing', { timeout: 60_000 }, async t => {
   const { dir, store } = home(t);
   for (const flags of [
     ['--local', '--confirm-fingerprint'],

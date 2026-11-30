@@ -1,6 +1,6 @@
 import Foundation
 
-/// Failures of a call to the pal daemon, keeping what the contract says about each one.
+/// Failures of a call to the heya daemon, keeping what the contract says about each one.
 enum APIError: Error, Equatable {
     /// A non-200 answer; `code` is the `error` field of the JSON body, `retryAfter` the `Retry-After` seconds.
     case http(status: Int, code: String?, retryAfter: TimeInterval?)
@@ -84,8 +84,8 @@ enum APIError: Error, Equatable {
     }
 }
 
-/// Signed calls to the pal daemon, over the Heya account's relay (`RelayURLProtocol`). Every request carries the
-/// `X-Pal-*` headers.
+/// Signed calls to the heya daemon, over the Heya account's relay (`RelayURLProtocol`). Every request carries the
+/// `X-Heya-*` headers.
 final class APIClient {
     let baseURL: URL
     let signer: RequestSigner
@@ -202,7 +202,7 @@ final class APIClient {
         try Self.decode(TaskDirsResponse.self, try await perform(try makeRequest(method: "GET", path: "/api/tasks/dirs", body: nil)))
     }
 
-    /// `GET /api/computers`: the account's other computers, for New task's 电脑. A pal from before it answers 404.
+    /// `GET /api/computers`: the account's other computers, for New task's 电脑. A heya from before it answers 404.
     func taskOptions(cwd: String = "", attachments: Bool = false, privateWork: Bool = false, lockMaker: String? = nil) async throws -> TaskOptions {
         var parts = URLComponents()
         parts.queryItems = [URLQueryItem(name: "attachments", value: attachments ? "true" : "false")]
@@ -249,16 +249,16 @@ final class APIClient {
         try await taskRecord(id: id, from: from).detail
     }
 
-    /// The same, with the bytes as pal sent them, for the phone to keep (`TaskRecords`).
+    /// The same, with the bytes as heya sent them, for the phone to keep (`TaskRecords`).
     func taskRecord(id: Int, from: Int64? = nil) async throws -> (detail: TaskDetail, data: Data) {
         let path = "/api/tasks/\(id)" + (from.map { "?from=\(max(0, $0))" } ?? "")
         var request = try makeRequest(method: "GET", path: path, body: nil)
-        request.setValue("ios", forHTTPHeaderField: "X-Pal-Task-Actions")
+        request.setValue("ios", forHTTPHeaderField: "X-Heya-Task-Actions")
         let data = try await perform(request)
         return (try Self.decode(TaskDetail.self, data), data)
     }
 
-    /// `GET /api/search`: the main chat as far back as pal keeps it and every task's whole timeline.
+    /// `GET /api/search`: the main chat as far back as heya keeps it and every task's whole timeline.
     func search(_ query: String) async throws -> SearchResult {
         var allowed = CharacterSet.urlQueryAllowed
         allowed.remove(charactersIn: "&+=?#")
@@ -273,7 +273,7 @@ final class APIClient {
     }
 
     /// `PUT /api/tasks/<id>/pin`: pins the task to the top of the list, or unpins it, for every device. 204;
-    /// a pal from before it answers 404.
+    /// a heya from before it answers 404.
     func pinTask(id: Int, pinned: Bool) async throws {
         let body = try Self.encode(["pinned": pinned])
         _ = try await perform(try makeRequest(method: "PUT", path: "/api/tasks/\(id)/pin", body: body), accepting: [204])
@@ -286,7 +286,7 @@ final class APIClient {
         _ = try await perform(try makeRequest(method: "PUT", path: "/api/tasks/\(id)/later", body: body), accepting: [204])
     }
 
-    /// `GET /api/highlights`: the 要事 page; a pal from before it answers 404.
+    /// `GET /api/highlights`: the 要事 page; a heya from before it answers 404.
     func highlights() async throws -> Highlights {
         try Self.decode(Highlights.self, try await perform(try makeRequest(method: "GET", path: "/api/highlights", body: nil)))
     }
@@ -350,7 +350,7 @@ final class APIClient {
         return action == "drop" ? try Self.decode(Withdrawn.self, data) : nil
     }
 
-    /// The daily review's to-dos; 403 `local-only` from a pal older than 2026-11-02.
+    /// The daily review's to-dos; 403 `local-only` from a heya older than 2026-11-02.
     func todos() async throws -> TodoList {
         try Self.decode(TodoList.self, try await perform(try makeRequest(method: "GET", path: "/api/todos", body: nil)))
     }
@@ -361,13 +361,13 @@ final class APIClient {
         return try Self.decode(TodoClosed.self, try await perform(try makeRequest(method: "POST", path: "/api/todos/\(id)/close", body: body))).item
     }
 
-    /// The feature modules pal has a service for (docs/design/app.md「功能模块」); [] from a pal without any,
+    /// The feature modules heya has a service for (docs/design/app.md「功能模块」); [] from a heya without any,
     /// 404 from one older than 2026-11-04.
     func pluginNames() async throws -> [String] {
         try Self.decode(PluginList.self, try await perform(try makeRequest(method: "GET", path: "/api/plugins", body: nil))).plugins.map(\.name)
     }
 
-    /// A feature's own service on the Mac, through pal: `path` is the service's ("/api/practice?limit=20").
+    /// A feature's own service on the Mac, through heya: `path` is the service's ("/api/practice?limit=20").
     func plugin(_ name: String, method: String, path: String, body: Data?) async throws -> Data {
         guard path.hasPrefix("/") else { throw APIError.badRequest }
         let circle = (method == "GET" && path == "/api/circle?app=" + name) || (method == "POST" && ["/api/circle/profile", "/api/circle/prefs", "/api/circle/throw", "/api/circle/earn"].contains(path))
@@ -380,7 +380,7 @@ final class APIClient {
         try Self.decode(ResearchList.self, try await perform(try makeRequest(method: "GET", path: "/api/research", body: nil))).reports
     }
 
-    /// The last daily check of the tool family on each Mac; 404 from a pal without it.
+    /// The last daily check of the tool family on each Mac; 404 from a heya without it.
     func toolkit() async throws -> Toolkit {
         try Self.decode(Toolkit.self, try await perform(try makeRequest(method: "GET", path: "/api/toolkit", body: nil)))
     }
@@ -417,7 +417,7 @@ final class APIClient {
         try Self.decode(ResearchTakedown.self, try await perform(Self.slow(try makeRequest(method: "DELETE", path: "/api/research/\(slug)", body: nil))))
     }
 
-    /// The research writes can deploy the site and check it for minutes; pal gives up at 4 min 40 s.
+    /// The research writes can deploy the site and check it for minutes; heya gives up at 4 min 40 s.
     private static func slow(_ request: URLRequest) -> URLRequest {
         var request = request
         request.timeoutInterval = 300
@@ -545,8 +545,8 @@ final class APIClient {
         let headers = try signer.headers(method: method, path: path, body: body, deviceId: asDevice ? deviceId : nil)
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         if let network = NetworkHint.current() { request.setValue(network, forHTTPHeaderField: NetworkHint.header) }
-        // The language Heya shows here: pal writes what it sends to be shown as it is in it. Not signed.
-        request.setValue(L.language.rawValue, forHTTPHeaderField: "X-Pal-Lang")
+        // The language Heya shows here: heya writes what it sends to be shown as it is in it. Not signed.
+        request.setValue(L.language.rawValue, forHTTPHeaderField: "X-Heya-Lang")
         return request
     }
 
@@ -557,8 +557,8 @@ final class APIClient {
         do {
             (data, response) = try await session.data(for: request, delegate: NoRedirects.shared)
         } catch let error as URLError where error.code == .networkConnectionLost && request.httpMethod == "GET" {
-            // The connection went before the answer (: pal restarting ends the relay session). A read goes once
-            // more, signed afresh: pal may have taken the first nonce, and a second use of it is refused.
+            // The connection went before the answer (: heya restarting ends the relay session). A read goes once
+            // more, signed afresh: heya may have taken the first nonce, and a second use of it is refused.
             guard let again = try? resigned(request) else { throw Self.mapTransport(error) }
             try await authorize(again)
             do {
@@ -577,7 +577,7 @@ final class APIClient {
     /// `request` with new signature headers (timestamp, nonce), as `makeRequest` signs it.
     func resigned(_ request: URLRequest) throws -> URLRequest {
         guard let url = request.url, let method = request.httpMethod else { throw APIError.badRequest }
-        let device = request.value(forHTTPHeaderField: PalSignature.Header.device)
+        let device = request.value(forHTTPHeaderField: HeyaSignature.Header.device)
         var again = request
         let headers = try signer.headers(method: method, path: RelayURLProtocol.target(of: url), body: request.httpBody, deviceId: device)
         for (name, value) in headers { again.setValue(value, forHTTPHeaderField: name) }
@@ -637,7 +637,7 @@ struct MessageRequest: Encodable {
     var quote: MessageQuote?
     /// Uploaded image IDs, in order; omitted when there are none.
     var attachments: [String]?
-    /// The task report whose 「交给 pal」 command this click sends; pal reads the command from it.
+    /// The task report whose 「交给 heya」 command this click sends; heya reads the command from it.
     var handoff: MessageHandoff?
 }
 

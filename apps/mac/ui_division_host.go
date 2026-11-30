@@ -2,17 +2,17 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/pages/division"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/pages/division"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 type divisionHost struct{ a *App }
 
 func (h divisionHost) DispatchUnsupported() bool { return h.a.dispatchUnsupported() }
 
-func (h divisionHost) Reminder(c *ui.Context, p palapi.AgentsPage)   { h.a.divisionReminder(c, p) }
-func (h divisionHost) HasConnections(p palapi.AgentsPage) bool       { return h.a.divisionHasConnections(p) }
+func (h divisionHost) Reminder(c *ui.Context, p heyaapi.AgentsPage)   { h.a.divisionReminder(c, p) }
+func (h divisionHost) HasConnections(p heyaapi.AgentsPage) bool       { return h.a.divisionHasConnections(p) }
 func (h divisionHost) LoadUsage()                                    { h.a.aiUsage.Wanted(false) }
 func (divisionHost) Section(c *ui.Context, t, n string, body func()) { seatSection(c, t, n, body) }
 func (divisionHost) Lanes() []division.Lane {
@@ -35,7 +35,7 @@ func (h divisionHost) Rules(c *ui.Context, t appstate.TeamView) { h.a.agentsRule
 func (h divisionHost) MainMenu() *bool                          { return h.a.agentMenu("primary:main") }
 func (h divisionHost) MainMenuClosed(open bool)                 { h.a.closeAgentBrowse("primary:main", open) }
 func (h divisionHost) PickMain(c *ui.Context, view appstate.AgentsView, s appstate.Snapshot, open *bool) {
-	h.a.agentPickSteps(c, *view.Page, s, "primary:main", palapi.AgentPick{}, open, nil, view.Busy, func(pick palapi.AgentPick) {
-		h.a.saveAgents(palapi.AgentsChange{Rev: view.Page.Rev, Main: &pick})
+	h.a.agentPickSteps(c, *view.Page, s, "primary:main", heyaapi.AgentPick{}, open, nil, view.Busy, func(pick heyaapi.AgentPick) {
+		h.a.saveAgents(heyaapi.AgentsChange{Rev: view.Page.Rev, Main: &pick})
 	})
 }

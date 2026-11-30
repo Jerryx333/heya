@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // A task's ⋯ on its page and the right-click on its row give the same list
@@ -15,13 +15,13 @@ import (
 func TestTaskMenu(t *testing.T) {
 	folder := t.TempDir()
 	// The list has the folder's last name; the detail its whole path.
-	here := palapi.Task{ID: 41, Title: "本机的任务", Status: "running", CreatedAt: at(-5), Dir: filepath.Base(folder)}
-	away := palapi.Task{ID: 42, Title: "别的电脑上的任务", Status: "running", CreatedAt: at(-6), Dir: "dir",
-		Computer: &palapi.TaskComputer{Name: "example-mac-a"}}
+	here := heyaapi.Task{ID: 41, Title: "本机的任务", Status: "running", CreatedAt: at(-5), Dir: filepath.Base(folder)}
+	away := heyaapi.Task{ID: 42, Title: "别的电脑上的任务", Status: "running", CreatedAt: at(-6), Dir: "dir",
+		Computer: &heyaapi.TaskComputer{Name: "example-mac-a"}}
 	detail := here
 	detail.Cwd = folder
-	// pal on this Mac: its local-only pages answer (review.local).
-	api := &testAPI{tasks: []palapi.Task{here, away}, task: palapi.TaskDetail{Task: detail}, review: testReview{local: true, pages: []string{}}}
+	// heya on this Mac: its local-only pages answer (review.local).
+	api := &testAPI{tasks: []heyaapi.Task{here, away}, task: heyaapi.TaskDetail{Task: detail}, review: testReview{local: true, pages: []string{}}}
 	h := newTestApp(t, api, true)
 	var revealed []string
 	h.a.reveal = func(dir string) { revealed = append(revealed, dir) }
@@ -63,8 +63,8 @@ func TestTaskMenu(t *testing.T) {
 
 	// Elsewhere its folder is not here: Finder is greyed for a task moved to
 	// another computer, one on another Mac, one whose page is not loaded,
-	// and while pal is on another Mac; ⌘⇧W is only written for the open task.
-	finder := func(task palapi.Task) taskAction {
+	// and while heya is on another Mac; ⌘⇧W is only written for the open task.
+	finder := func(task heyaapi.Task) taskAction {
 		t.Helper()
 		actions := h.a.taskActions(task, 0)
 		i := slices.IndexFunc(actions, func(a taskAction) bool { return a.label == "在访达中打开目录" })
@@ -75,7 +75,7 @@ func TestTaskMenu(t *testing.T) {
 	}
 	onMac := detail
 	onMac.Machine = "example-mac-a"
-	for name, task := range map[string]palapi.Task{"computer": away, "machine": onMac} {
+	for name, task := range map[string]heyaapi.Task{"computer": away, "machine": onMac} {
 		if !finder(task).disabled {
 			t.Fatalf("Finder for a task on %s", name)
 		}
@@ -89,7 +89,7 @@ func TestTaskMenu(t *testing.T) {
 		t.Fatal("another row's 关闭任务 says ⌘⇧W")
 	}
 	if dirHere(folder, true) != "" || dirHere(filepath.Base(folder), false) != "" || dirHere(folder, false) != folder {
-		t.Fatal("dirHere: pal away, a bare name, or the folder itself")
+		t.Fatal("dirHere: heya away, a bare name, or the folder itself")
 	}
 	// A closed task: no pin, no close; later, copy and Finder stay.
 	closed := here

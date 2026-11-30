@@ -119,7 +119,7 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
   try {
     const cleanEnv = { ...env, GIT_EDITOR: 'true', GIT_SEQUENCE_EDITOR: 'true' };
     const gitConfig = ['-c', 'core.hooksPath=/dev/null', '-c', 'rerere.enabled=false',
-      '-c', 'user.name=pal merge', '-c', 'user.email=pal-merge@localhost'];
+      '-c', 'user.name=heya merge', '-c', 'user.email=heya-merge@localhost'];
     const git = async (...args: string[]) => (await checked('git', [...gitConfig, ...args],
       { cwd: root, env: cleanEnv, signal, processGroup: true, timeout: 600_000 })).trimEnd();
 
@@ -133,8 +133,8 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
     }
     let candidate = base;
     if (input) {
-      await git('fetch', '--no-tags', 'origin', `${input.staging}:refs/pal/merge-input`);
-      const submitted = await git('rev-parse', 'refs/pal/merge-input');
+      await git('fetch', '--no-tags', 'origin', `${input.staging}:refs/heya/merge-input`);
+      const submitted = await git('rev-parse', 'refs/heya/merge-input');
       if (submitted !== head) throw new Error('中转分支提交已变化');
       await git('checkout', '--detach', submitted);
       const rebased = await command('git', [...gitConfig, 'rebase', '--no-autostash', '--no-autosquash', base],
@@ -149,7 +149,7 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
       candidate = await git('rev-parse', 'HEAD');
     }
     options.synced?.(base);
-    const gateEnv = { ...env, PAL_HOME: undefined, NODE_COMPILE_CACHE: undefined, NODE_TEST_CONTEXT: undefined, NODE_PATH: undefined, GOWORK: 'off',
+    const gateEnv = { ...env, HEYA_HOME: undefined, NODE_COMPILE_CACHE: undefined, NODE_TEST_CONTEXT: undefined, NODE_PATH: undefined, GOWORK: 'off',
       PATH: `/opt/homebrew/bin:${env.PATH ?? ''}` };
     let baselineGates = options.gates ?? mergeGates(await git('show', `${base}:package.json`));
     let candidateGates = options.gates ?? mergeGates(await git('show', `${candidate}:package.json`));
@@ -173,7 +173,7 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
         env: { ...gateEnv, GOROOT: undefined }, signal, processGroup: true })).trim();
     }
     let installed: 'baseline' | 'candidate' | undefined;
-    const db = new DatabaseSync(join(home, 'pal.db'), { timeout: 5000 });
+    const db = new DatabaseSync(join(home, 'heya.db'), { timeout: 5000 });
     try {
       const check: Parameters<typeof compareGates>[4] = async (revision, gates, phase) => {
         if (installed !== phase) {

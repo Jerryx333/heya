@@ -73,25 +73,25 @@ function world(body: (w: {
 }
 
 test('ensure: registered stays as it is, a missing job is bootstrapped and checked', () => world(w => {
-  const file = w.plist('ai.pal.daemon');
-  let r = w.run('ensure', 'ai.pal.daemon', file);
+  const file = w.plist('ai.heya.daemon');
+  let r = w.run('ensure', 'ai.heya.daemon', file);
   assert.deepEqual([r.code, r.out], [0, 'started']);
-  assert.ok(w.registered('ai.pal.daemon'));
-  r = w.run('ensure', 'ai.pal.daemon', file);
+  assert.ok(w.registered('ai.heya.daemon'));
+  r = w.run('ensure', 'ai.heya.daemon', file);
   assert.deepEqual([r.code, r.out], [0, 'running']);
   assert.ok(!r.calls.some(call => call.startsWith('bootstrap')), 'nothing loaded twice');
 }));
 
 test('ensure: "5: Input/output error" while the old job winds down is retried until it loads', () => world(w => {
-  const file = w.plist('ai.pal.peer-daemon');
-  writeFileSync(join(w.state, 'fail', 'ai.pal.peer-daemon'), '2');
-  const r = w.run('ensure', 'ai.pal.peer-daemon', file);
+  const file = w.plist('ai.heya.peer-daemon');
+  writeFileSync(join(w.state, 'fail', 'ai.heya.peer-daemon'), '2');
+  const r = w.run('ensure', 'ai.heya.peer-daemon', file);
   assert.deepEqual([r.code, r.out], [0, 'started']);
   assert.equal(r.calls.filter(call => call.startsWith('bootstrap')).length, 3);
 }));
 
 test('ensure waits for a live previous PID with the real ps start time', () => world(w => {
-  const label = 'ai.pal.daemon', file = w.plist(label), state = join(w.home, '.pal');
+  const label = 'ai.heya.daemon', file = w.plist(label), state = join(w.home, '.heya');
   const ps = spawnSync('/bin/ps', ['-p', String(process.pid), '-o', 'lstart='], {
     encoding: 'utf8', env: { LC_ALL: 'C', TZ: 'UTC' },
   });
@@ -106,96 +106,96 @@ test('ensure waits for a live previous PID with the real ps start time', () => w
 }));
 
 test('ensure: one that never loads says failed and exits non-zero', () => world(w => {
-  const file = w.plist('ai.pal.daemon');
-  writeFileSync(join(w.state, 'fail', 'ai.pal.daemon'), 'always');
-  const r = w.run('ensure', 'ai.pal.daemon', file);
+  const file = w.plist('ai.heya.daemon');
+  writeFileSync(join(w.state, 'fail', 'ai.heya.daemon'), 'always');
+  const r = w.run('ensure', 'ai.heya.daemon', file);
   assert.deepEqual([r.code, r.out], [1, 'failed']);
   assert.match(r.err, /装不上/);
 }));
 
-test('ensure skips: no plist, stopped on purpose, a standby running this Mac\'s pal', () => world(w => {
-  assert.equal(w.run('ensure', 'ai.pal.daemon', join(w.agents, 'ai.pal.daemon.plist')).out, 'skipped:no-plist');
-  const file = w.plist('ai.pal.peer-daemon');
-  writeFileSync(join(w.state, 'disabled', 'ai.pal.peer-daemon'), '');
-  assert.equal(w.run('ensure', 'ai.pal.peer-daemon', file).out, 'skipped:disabled');
-  rmSync(join(w.state, 'disabled', 'ai.pal.peer-daemon'));
-  mkdirSync(join(w.home, '.pal-standby')); writeFileSync(join(w.home, '.pal-standby', 'ACTIVE'), '');
-  const r = w.run('ensure', 'ai.pal.peer-daemon', file);
+test('ensure skips: no plist, stopped on purpose, a standby running this Mac\'s heya', () => world(w => {
+  assert.equal(w.run('ensure', 'ai.heya.daemon', join(w.agents, 'ai.heya.daemon.plist')).out, 'skipped:no-plist');
+  const file = w.plist('ai.heya.peer-daemon');
+  writeFileSync(join(w.state, 'disabled', 'ai.heya.peer-daemon'), '');
+  assert.equal(w.run('ensure', 'ai.heya.peer-daemon', file).out, 'skipped:disabled');
+  rmSync(join(w.state, 'disabled', 'ai.heya.peer-daemon'));
+  mkdirSync(join(w.home, '.heya-standby')); writeFileSync(join(w.home, '.heya-standby', 'ACTIVE'), '');
+  const r = w.run('ensure', 'ai.heya.peer-daemon', file);
   assert.deepEqual([r.code, r.out], [0, 'skipped:standby-active']);
-  assert.ok(!w.registered('ai.pal.peer-daemon'));
+  assert.ok(!w.registered('ai.heya.peer-daemon'));
 }));
 
 test('reload: the new plist replaces the old and loads; the backup is cleaned up', () => world(w => {
-  const file = w.plist('ai.pal.peer-daemon', '<plist>old</plist>');
-  writeFileSync(join(w.state, 'reg', 'ai.pal.peer-daemon'), '');
-  const next = join(w.agents, '.next'); writeFileSync(next, '<plist>pal-live</plist>');
-  writeFileSync(join(w.state, 'fail', 'ai.pal.peer-daemon'), '1');
-  const r = w.run('reload', 'ai.pal.peer-daemon', file, next);
+  const file = w.plist('ai.heya.peer-daemon', '<plist>old</plist>');
+  writeFileSync(join(w.state, 'reg', 'ai.heya.peer-daemon'), '');
+  const next = join(w.agents, '.next'); writeFileSync(next, '<plist>heya-live</plist>');
+  writeFileSync(join(w.state, 'fail', 'ai.heya.peer-daemon'), '1');
+  const r = w.run('reload', 'ai.heya.peer-daemon', file, next);
   assert.deepEqual([r.code, r.out], [0, 'reloaded'], r.err);
-  assert.equal(readFileSync(file, 'utf8'), '<plist>pal-live</plist>');
-  assert.ok(w.registered('ai.pal.peer-daemon'));
-  assert.deepEqual(readdirSync(w.agents).sort(), ['ai.pal.peer-daemon.plist']);
+  assert.equal(readFileSync(file, 'utf8'), '<plist>heya-live</plist>');
+  assert.ok(w.registered('ai.heya.peer-daemon'));
+  assert.deepEqual(readdirSync(w.agents).sort(), ['ai.heya.peer-daemon.plist']);
 }));
 
 test('reload: waits for a job that lingers after bootout before loading again', () => world(w => {
-  const file = w.plist('ai.pal.relay');
-  writeFileSync(join(w.state, 'reg', 'ai.pal.relay'), '');
-  writeFileSync(join(w.state, 'linger', 'ai.pal.relay'), '2');
+  const file = w.plist('ai.heya.relay');
+  writeFileSync(join(w.state, 'reg', 'ai.heya.relay'), '');
+  writeFileSync(join(w.state, 'linger', 'ai.heya.relay'), '2');
   const next = join(w.agents, '.next'); writeFileSync(next, '<plist>new</plist>');
-  const r = w.run('reload', 'ai.pal.relay', file, next);
+  const r = w.run('reload', 'ai.heya.relay', file, next);
   assert.deepEqual([r.code, r.out], [0, 'reloaded'], r.err);
   // Loaded once, after the old job was gone: no "5: Input/output error" to begin with.
   assert.equal(r.calls.filter(call => call.startsWith('bootstrap')).length, 1);
-  assert.ok(w.registered('ai.pal.relay'));
+  assert.ok(w.registered('ai.heya.relay'));
 }));
 
 test('reload: a new plist that will not load puts the old one back and loads it', () => world(w => {
-  const file = w.plist('ai.pal.peer-daemon', '<plist>old</plist>');
-  writeFileSync(join(w.state, 'reg', 'ai.pal.peer-daemon'), '');
+  const file = w.plist('ai.heya.peer-daemon', '<plist>old</plist>');
+  writeFileSync(join(w.state, 'reg', 'ai.heya.peer-daemon'), '');
   const next = join(w.agents, '.next'); writeFileSync(next, '<plist>BAD</plist>');
-  const r = w.run('reload', 'ai.pal.peer-daemon', file, next);
+  const r = w.run('reload', 'ai.heya.peer-daemon', file, next);
   assert.equal(r.code, 1);
   assert.match(r.err, /换回原配置/);
   assert.match(r.err, /已按原配置装回/);
   assert.equal(readFileSync(file, 'utf8'), '<plist>old</plist>');
-  assert.ok(w.registered('ai.pal.peer-daemon'), 'running on the old plist');
+  assert.ok(w.registered('ai.heya.peer-daemon'), 'running on the old plist');
 }));
 
 test('reload: an invalid plist changes nothing', () => world(w => {
-  const file = w.plist('ai.pal.daemon', '<plist>old</plist>');
-  writeFileSync(join(w.state, 'reg', 'ai.pal.daemon'), '');
+  const file = w.plist('ai.heya.daemon', '<plist>old</plist>');
+  writeFileSync(join(w.state, 'reg', 'ai.heya.daemon'), '');
   const next = join(w.agents, '.next'); writeFileSync(next, 'INVALID');
-  const r = w.run('reload', 'ai.pal.daemon', file, next);
+  const r = w.run('reload', 'ai.heya.daemon', file, next);
   assert.equal(r.code, 1);
   assert.deepEqual(r.calls.filter(call => /^boot/.test(call)), []);
   assert.equal(readFileSync(file, 'utf8'), '<plist>old</plist>');
 }));
 
 test('stop lasts: ensure leaves it off until start', () => world(w => {
-  const file = w.plist('ai.pal.peer-daemon');
-  writeFileSync(join(w.state, 'reg', 'ai.pal.peer-daemon'), '');
-  assert.equal(w.run('stop', 'ai.pal.peer-daemon').code, 0);
-  assert.ok(!w.registered('ai.pal.peer-daemon'));
-  assert.equal(w.run('ensure', 'ai.pal.peer-daemon', file).out, 'skipped:disabled');
-  assert.deepEqual([w.run('start', 'ai.pal.peer-daemon', file).out], ['started']);
-  assert.ok(w.registered('ai.pal.peer-daemon'));
+  const file = w.plist('ai.heya.peer-daemon');
+  writeFileSync(join(w.state, 'reg', 'ai.heya.peer-daemon'), '');
+  assert.equal(w.run('stop', 'ai.heya.peer-daemon').code, 0);
+  assert.ok(!w.registered('ai.heya.peer-daemon'));
+  assert.equal(w.run('ensure', 'ai.heya.peer-daemon', file).out, 'skipped:disabled');
+  assert.deepEqual([w.run('start', 'ai.heya.peer-daemon', file).out], ['started']);
+  assert.ok(w.registered('ai.heya.peer-daemon'));
 }));
 
 test('ensure-all: the daemons whose plists are here, each on its own line', () => world(w => {
-  w.plist('ai.pal.peer-daemon');
-  w.plist('ai.pal.hc');
+  w.plist('ai.heya.peer-daemon');
+  w.plist('ai.heya.hc');
   const r = w.run('ensure-all');
-  assert.deepEqual([r.code, r.out], [0, 'ai.pal.peer-daemon started']);
-  writeFileSync(join(w.state, 'fail', 'ai.pal.daemon'), 'always');
-  w.plist('ai.pal.daemon');
+  assert.deepEqual([r.code, r.out], [0, 'ai.heya.peer-daemon started']);
+  writeFileSync(join(w.state, 'fail', 'ai.heya.daemon'), 'always');
+  w.plist('ai.heya.daemon');
   const again = w.run('ensure-all');
   assert.equal(again.code, 1);
-  assert.equal(again.out, 'ai.pal.daemon failed\nai.pal.peer-daemon running');
+  assert.equal(again.out, 'ai.heya.daemon failed\nai.heya.peer-daemon running');
 }));
 
 test('deploy pause blocks reload and automatic ensure', () => world(w => {
-  const label = 'ai.pal.daemon', file = w.plist(label);
-  const state = join(w.home, '.pal');
+  const label = 'ai.heya.daemon', file = w.plist(label);
+  const state = join(w.home, '.heya');
   const next = join(w.agents, '.next');
   mkdirSync(state);
   writeFileSync(next, '<plist>new</plist>');
@@ -209,7 +209,7 @@ test('deploy pause blocks reload and automatic ensure', () => world(w => {
 }));
 
 test('reload --if-loaded replaces an unloaded plist without starting it', () => world(w => {
-  const label = 'ai.pal.daemon', file = w.plist(label);
+  const label = 'ai.heya.daemon', file = w.plist(label);
   const next = join(w.agents, '.next');
   writeFileSync(next, '<plist>new</plist>');
   const result = w.run('reload', label, file, next, '--if-loaded');
@@ -219,7 +219,7 @@ test('reload --if-loaded replaces an unloaded plist without starting it', () => 
 }));
 
 test('handback during deploy pause clears the yield marker and reports a retryable start', () => world(w => {
-  const label = 'ai.pal.daemon', file = w.plist(label), state = join(w.home, '.pal');
+  const label = 'ai.heya.daemon', file = w.plist(label), state = join(w.home, '.heya');
   const marker = join(state, 'standby.yielded'), pause = join(state, 'watchdog.pause');
   mkdirSync(state);
   writeFileSync(join(state, 'standby.json'), '{}');
@@ -250,7 +250,7 @@ test('handback during deploy pause clears the yield marker and reports a retryab
 }));
 
 test('handback ensures an unregistered daemon and clears the yield marker', () => world(w => {
-  const label = 'ai.pal.daemon', file = w.plist(label), state = join(w.home, '.pal');
+  const label = 'ai.heya.daemon', file = w.plist(label), state = join(w.home, '.heya');
   const marker = join(state, 'standby.yielded');
   mkdirSync(state);
   writeFileSync(join(state, 'standby.json'), '{}');
@@ -266,7 +266,7 @@ test('handback ensures an unregistered daemon and clears the yield marker', () =
 }));
 
 test('start re-enables a disabled daemon that still has a PID during a pause', () => world(w => {
-  const label = 'ai.pal.daemon', file = w.plist(label), state = join(w.home, '.pal');
+  const label = 'ai.heya.daemon', file = w.plist(label), state = join(w.home, '.heya');
   mkdirSync(state);
   writeFileSync(join(w.state, 'reg', label), 'pid = 123\n');
   const disabled = join(w.state, 'disabled', label);
@@ -279,7 +279,7 @@ test('start re-enables a disabled daemon that still has a PID during a pause', (
 }));
 
 test('malformed pause is logged and returns a configuration error', () => world(w => {
-  const label = 'ai.pal.daemon', file = w.plist(label), state = join(w.home, '.pal');
+  const label = 'ai.heya.daemon', file = w.plist(label), state = join(w.home, '.heya');
   mkdirSync(state);
   writeFileSync(join(state, 'watchdog.pause'), 'invalid');
   const next = join(w.agents, '.next');

@@ -3,15 +3,15 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // The buttons at the top of a task's page. An open task can be attached to
-// in Terminal and closed; a closed or stopped one can be opened again (// 老板): on its old conversation when pal can go on with it, else
+// in Terminal and closed; a closed or stopped one can be opened again (// 老板): on its old conversation when heya can go on with it, else
 // on a new one told what the task did, which the note under the title says.
-func (a *App) taskHeaderButtons(c *ui.Context, id int64, task palapi.Task, listed bool, queued int, board bool) {
+func (a *App) taskHeaderButtons(c *ui.Context, id int64, task heyaapi.Task, listed bool, queued int, board bool) {
 	if listed && (task.Status == "closed" || task.Status == "stopped") {
 		if kit.OutlineButton(c, locales.TaskHeaderReopen()).Disabled(a.taskReopening == id).
 			Tooltip(locales.TaskHeaderReopenHint()).Clicked() {
@@ -38,7 +38,7 @@ var closeTaskKey = shortcutSymbols("CmdOrCtrl+Shift+W")
 
 // taskHeaderNotes is the line under the state line and plan: why Terminal did not open,
 // or that reopening started a new conversation.
-func (a *App) taskHeaderNotes(c *ui.Context, id int64, task palapi.Task) {
+func (a *App) taskHeaderNotes(c *ui.Context, id int64, task heyaapi.Task) {
 	p := kit.Colors(c.Theme().Dark)
 	if a.taskTermErrID == id && a.taskTermErr != "" {
 		kit.ErrorRow(c, displayText(a.taskTermErr))
@@ -48,7 +48,7 @@ func (a *App) taskHeaderNotes(c *ui.Context, id int64, task palapi.Task) {
 	}
 }
 
-// reopenTask asks pal to open task id again; no confirmation, it ends nothing.
+// reopenTask asks heya to open task id again; no confirmation, it ends nothing.
 func (a *App) reopenTask(id int64) {
 	a.taskReopening, a.taskReopenNoteID, a.taskReopenNote = id, 0, ""
 	ctx := a.context()

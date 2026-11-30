@@ -1,13 +1,13 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // A friend's Heya opens on the main window (; like
@@ -45,7 +45,7 @@ func setupNeeded(g firstrun.Snapshot, connection appstate.Connection) bool {
 	return g.Step != firstrun.Done || !answered(connection)
 }
 
-// answered: Heya answered. Locked is an answer too: a new install's pal waits to
+// answered: Heya answered. Locked is an answer too: a new install's heya waits to
 // join the account, and the locked page says so, with its error and buttons (codex-sol).
 func answered(connection appstate.Connection) bool {
 	return connection == appstate.Connected || connection == appstate.Locked

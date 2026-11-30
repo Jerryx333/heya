@@ -80,7 +80,7 @@ extension TaskChild {
         return L.task.boardBackground(item.label, elapsed)
     }
 
-    /// The card's quiet time (: only 在做, never 在等别的) or none for a child from an older pal;
+    /// The card's quiet time (: only 在做, never 在等别的) or none for a child from an older heya;
     /// gray from 15 minutes, the accent and 「卡住」 from 30, in whole hours once it is an hour or more.
     /// Nothing running: background work says what runs instead, and a turn under way is
     /// not quiet.

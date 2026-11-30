@@ -119,17 +119,17 @@ class ImageDownloadTest {
                 }
             }
         }
-        val api = SignedPalApi({ identity }, { transport }, RequestSigner(keys, { 123 }, { "image-download-nonce" }), { "zh-Hans" })
+        val api = SignedHeyaApi({ identity }, { transport }, RequestSigner(keys, { 123 }, { "image-download-nonce" }), { "zh-Hans" })
         val path = "/api/attachments/$id"
         assertContentEquals(payload, api.raw(testScope, "GET", path).body.copy())
         assertTrue(last!!.closed)
         val sent = request!!; val signed = sent.headers.toMap()
         assertEquals(path, sent.path); assertEquals("image/*", signed["Accept"])
-        assertEquals("zh-Hans", signed["X-Pal-Lang"])
+        assertEquals("zh-Hans", signed["X-Heya-Lang"])
         assertTrue(Signature.getInstance("SHA256withECDSA").run {
             initVerify(keys.pairs.getValue(identity.signingKeyAlias).public)
-            update(SigningStrings.pal("GET", path, "123", "image-download-nonce", byteArrayOf()))
-            verify(unb64(signed.getValue("X-Pal-Signature")))
+            update(SigningStrings.heya("GET", path, "123", "image-download-nonce", byteArrayOf()))
+            verify(unb64(signed.getValue("X-Heya-Signature")))
         })
         assertEquals(FailureKind.TOO_LARGE, assertIs<Outcome.Failed>(outcome { api.raw(testScope, "GET", "/api/tasks") }).failure.kind)
         payload = png(MAX_IMAGE_BYTES)

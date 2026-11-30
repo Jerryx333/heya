@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 //: a task on a seat alias ('claude-opus') whose menu rows are the catalog's
@@ -13,14 +13,14 @@ func TestTaskModelMenuOpensOnAliasSeat(t *testing.T) {
 	str := func(s string) *string { return &s }
 	tiers := []string{"low", "medium", "high"}
 	seat, effort, model, pick := "claude-opus", "medium", "claude-opus-5-5", "claude-code/claude-93cd71a3:claude-opus-5-5@medium"
-	task := palapi.Task{ID: 9, Title: "别名座位的任务", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/report", Seat: &seat, Model: &model, Effort: &effort, LeadPick: &pick}
-	api := &testAPI{tasks: []palapi.Task{task}, task: palapi.TaskDetail{Task: task}, seats: palapi.SeatsResponse{
-		Seats: []palapi.Seat{
+	task := heyaapi.Task{ID: 9, Title: "别名座位的任务", Status: "idle", CreatedAt: at(-30), Dir: "/tmp/report", Seat: &seat, Model: &model, Effort: &effort, LeadPick: &pick}
+	api := &testAPI{tasks: []heyaapi.Task{task}, task: heyaapi.TaskDetail{Task: task}, seats: heyaapi.SeatsResponse{
+		Seats: []heyaapi.Seat{
 			{Name: "claude-code/claude-93cd71a3:claude-opus-5-5", Label: "Claude Code · Claude", Adapter: "claude", Model: str("claude-opus-5-5"), Effort: str("medium"), CanLead: true},
 			{Name: "codex", Label: "Codex · GPT-6-Astra", Adapter: "codex", Model: str("gpt-6-astra"), Effort: str("high"), CanLead: true},
 		},
-		Models: palapi.SeatModels{
-			Claude: []palapi.ModelOption{{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: tiers}, {ID: "claude-fable-5-2", Label: "Fable 5.2", Efforts: tiers}},
+		Models: heyaapi.SeatModels{
+			Claude: []heyaapi.ModelOption{{ID: "claude-opus-5-5", Label: "Opus 5.5", Efforts: tiers}, {ID: "claude-fable-5-2", Label: "Fable 5.2", Efforts: tiers}},
 		},
 	}}
 	h := newTestApp(t, api, true)
@@ -43,7 +43,7 @@ func TestTaskModelMenuOpensOnAliasSeat(t *testing.T) {
 	}
 	// The other way round (老板's second screenshot,  itself): the task on the full name, the account's
 	// row the main chat's alias, which says its own full name in Pick.
-	rows := []palapi.Seat{{Name: "claude-code/claude:opus"}, {Name: "claude-opus", Pick: "claude-code/claude-93cd71a3:claude-fable-5-2@medium"}}
+	rows := []heyaapi.Seat{{Name: "claude-code/claude:opus"}, {Name: "claude-opus", Pick: "claude-code/claude-93cd71a3:claude-fable-5-2@medium"}}
 	if got := taskMenuRow(rows, "claude-code/claude-93cd71a3:claude-opus-5-5@medium", ""); got != "claude-opus" {
 		t.Fatalf("alias row = %q", got)
 	}

@@ -3,16 +3,16 @@ package main
 import (
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
 var iconUndo = kit.Svg(`<path d="M9 14 4 9l5-5M4 9h10a5 5 0 0 1 0 10h-3"/>`)
 
-func (a *App) taskUndoButton(c *ui.Context, detail *palapi.TaskDetail, draft *string, sending bool) {
+func (a *App) taskUndoButton(c *ui.Context, detail *heyaapi.TaskDetail, draft *string, sending bool) {
 	offer := detail.Undo
 	hint := locales.TasksUndoHint()
 	if !offer.Supported {
@@ -32,7 +32,7 @@ func (a *App) taskUndoButton(c *ui.Context, detail *palapi.TaskDetail, draft *st
 		p := kit.Colors(c.Theme().Dark)
 		panel.Padding(5).Radius(kit.RadiusBox).Background(p.Card).Border(1, p.Line).MinWidth(300)
 		ui.Column(c).Children(func() {
-			step := palapi.TaskUndo{}
+			step := heyaapi.TaskUndo{}
 			if offer.Step != nil {
 				step = *offer.Step
 			}
@@ -44,7 +44,7 @@ func (a *App) taskUndoButton(c *ui.Context, detail *palapi.TaskDetail, draft *st
 			turn.Mode = "turn"
 			for _, choice := range []struct {
 				title, hint string
-				offer       palapi.TaskUndo
+				offer       heyaapi.TaskUndo
 			}{
 				{locales.TasksUndoStep(), locales.TasksUndoStepHint(), step},
 				{locales.TasksUndoTurn(), locales.TasksUndoTurnHint(), turn},
@@ -62,7 +62,7 @@ func (a *App) taskUndoButton(c *ui.Context, detail *palapi.TaskDetail, draft *st
 	})
 }
 
-func (a *App) undoTaskChoice(detail *palapi.TaskDetail, draft *string, offer palapi.TaskUndo) {
+func (a *App) undoTaskChoice(detail *heyaapi.TaskDetail, draft *string, offer heyaapi.TaskUndo) {
 	a.undoing = true
 	a.run(func() {
 		defer a.uiUpdate(func() { a.undoing = false })

@@ -12,7 +12,7 @@ import { redact } from '../../security/redact.ts';
 export type SessionMessage = { seq: number; at: number | null; role: 'owner' | 'agent' | 'command' | 'note' | 'thinking'; text: string; ref?: string; images?: number };
 export type SessionMessages = { messages: SessionMessage[] } | { messages: []; unavailable: 'no-transcript' | 'unreadable' };
 
-// As much as pal reads of a transcript for context (docs/design.md): pasted
+// As much as heya reads of a transcript for context (docs/design.md): pasted
 // screenshots sit in it as base64, and 1 MiB often held no owner message.
 export const TAIL_BYTES = 4 * 1024 * 1024;
 export const MAX_MESSAGES = 60;

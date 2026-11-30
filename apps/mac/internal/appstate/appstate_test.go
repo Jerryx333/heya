@@ -10,18 +10,18 @@ import (
 	"testing"
 	"time"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // fakeAPI records calls and answers them from fields the test sets.
 type fakeAPI struct {
 	mu sync.Mutex
 
-	pending    []palapi.PendingItem
+	pending    []heyaapi.PendingItem
 	pendingErr error
 	pendingGet int
 
-	history     []palapi.HistoryPage
+	history     []heyaapi.HistoryPage
 	historyErr  error
 	historyFrom []int64
 
@@ -31,24 +31,24 @@ type fakeAPI struct {
 
 	modelSwitchErr error // a model switch's failure (工作单 228)
 
-	approve      palapi.CardResult
+	approve      heyaapi.CardResult
 	approveErr   error
 	approveCalls []string
 	rejectCalls  []rejectCall
 
-	answer      palapi.CardResult
+	answer      heyaapi.CardResult
 	answerErr   error
-	answerCalls []palapi.QuestionAnswer
+	answerCalls []heyaapi.QuestionAnswer
 
-	tasks     []palapi.Task
+	tasks     []heyaapi.Task
 	taskLists int
 
-	task        palapi.TaskDetail
+	task        heyaapi.TaskDetail
 	taskErr     error
 	taskSeenErr error
 	taskGets    []int64
 
-	taskTerminal     palapi.TaskTerminal
+	taskTerminal     heyaapi.TaskTerminal
 	taskTerminalGets []int64
 
 	taskSendErr   error
@@ -56,23 +56,23 @@ type fakeAPI struct {
 	stopCalls     []int64
 	closeCalls    []int64
 
-	createResponse palapi.CreateTaskResponse
+	createResponse heyaapi.CreateTaskResponse
 	createErr      error
-	createCalls    []palapi.CreateTaskRequest
+	createCalls    []heyaapi.CreateTaskRequest
 
-	seats palapi.SeatsResponse
+	seats heyaapi.SeatsResponse
 	dirs  []string
 	// The seats page: the status it reads, the switches it asked for
 	// ("codex off", "dispatch off 2h", "dispatch on") and their error.
-	seatStatus palapi.SeatStatusResponse
+	seatStatus heyaapi.SeatStatusResponse
 	switches   []string
 	switchErr  error
 
 	meStatus  string
-	meLocked  string // pal locked without its account
+	meLocked  string // heya locked without its account
 	meErr     error
 	meCalls   int
-	pairReply palapi.PairResponse
+	pairReply heyaapi.PairResponse
 	pairErr   error
 
 	review     fakeReview
@@ -92,13 +92,13 @@ type rejectCall struct {
 	Reason string
 }
 
-func (f *fakeAPI) Pair(context.Context, string, string) (palapi.PairResponse, error) {
+func (f *fakeAPI) Pair(context.Context, string, string) (heyaapi.PairResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.pairReply, f.pairErr
 }
 
-func (f *fakeAPI) Me(context.Context) (palapi.MeResponse, error) {
+func (f *fakeAPI) Me(context.Context) (heyaapi.MeResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.meCalls++
@@ -106,22 +106,22 @@ func (f *fakeAPI) Me(context.Context) (palapi.MeResponse, error) {
 	if status == "" {
 		status = "pending"
 	}
-	return palapi.MeResponse{DeviceID: "device", Name: "mac-a", Fingerprint: "3F2A-9C10-77B4-0E21-A5D3", Status: status, Locked: f.meLocked}, f.meErr
+	return heyaapi.MeResponse{DeviceID: "device", Name: "mac-a", Fingerprint: "3F2A-9C10-77B4-0E21-A5D3", Status: status, Locked: f.meLocked}, f.meErr
 }
 
-func (f *fakeAPI) Pending(context.Context) (palapi.PendingList, error) {
+func (f *fakeAPI) Pending(context.Context) (heyaapi.PendingList, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.pendingGet++
-	return palapi.PendingList{Items: append([]palapi.PendingItem(nil), f.pending...)}, f.pendingErr
+	return heyaapi.PendingList{Items: append([]heyaapi.PendingItem(nil), f.pending...)}, f.pendingErr
 }
 
-func (f *fakeAPI) History(_ context.Context, before int64, _ int) (palapi.HistoryPage, error) {
+func (f *fakeAPI) History(_ context.Context, before int64, _ int) (heyaapi.HistoryPage, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.historyFrom = append(f.historyFrom, before)
 	if f.historyErr != nil {
-		return palapi.HistoryPage{}, f.historyErr
+		return heyaapi.HistoryPage{}, f.historyErr
 	}
 	for _, page := range f.history {
 		if before == 0 {
@@ -131,14 +131,14 @@ func (f *fakeAPI) History(_ context.Context, before int64, _ int) (palapi.Histor
 			return page, nil
 		}
 	}
-	return palapi.HistoryPage{}, nil
+	return heyaapi.HistoryPage{}, nil
 }
 
-func (f *fakeAPI) SendHandoff(_ context.Context, id, text string, _ int64, _ string) (palapi.SendResponse, error) {
-	return palapi.SendResponse{RequestID: "app:" + id}, nil
+func (f *fakeAPI) SendHandoff(_ context.Context, id, text string, _ int64, _ string) (heyaapi.SendResponse, error) {
+	return heyaapi.SendResponse{RequestID: "app:" + id}, nil
 }
 
-func (f *fakeAPI) SendMessage(_ context.Context, id, text string, attachments ...string) (palapi.SendResponse, error) {
+func (f *fakeAPI) SendMessage(_ context.Context, id, text string, attachments ...string) (heyaapi.SendResponse, error) {
 	f.mu.Lock()
 	block := f.sendBlock
 	f.sendCalls = append(f.sendCalls, sendCall{ID: id, Text: text})
@@ -147,144 +147,144 @@ func (f *fakeAPI) SendMessage(_ context.Context, id, text string, attachments ..
 	if block != nil {
 		<-block
 	}
-	return palapi.SendResponse{RequestID: "app:" + id}, err
+	return heyaapi.SendResponse{RequestID: "app:" + id}, err
 }
 
-func (f *fakeAPI) Approve(_ context.Context, id string) (palapi.CardResult, error) {
+func (f *fakeAPI) Approve(_ context.Context, id string) (heyaapi.CardResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.approveCalls = append(f.approveCalls, id)
 	return f.approve, f.approveErr
 }
 
-func (f *fakeAPI) Reject(_ context.Context, id, reason string) (palapi.CardResult, error) {
+func (f *fakeAPI) Reject(_ context.Context, id, reason string) (heyaapi.CardResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.rejectCalls = append(f.rejectCalls, rejectCall{ID: id, Reason: reason})
 	return f.approve, f.approveErr
 }
 
-func (f *fakeAPI) AnswerQuestion(_ context.Context, _ string, answer palapi.QuestionAnswer) (palapi.CardResult, error) {
+func (f *fakeAPI) AnswerQuestion(_ context.Context, _ string, answer heyaapi.QuestionAnswer) (heyaapi.CardResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.answerCalls = append(f.answerCalls, answer)
 	return f.answer, f.answerErr
 }
 
-func (f *fakeAPI) Tasks(context.Context) (palapi.TaskList, error) {
+func (f *fakeAPI) Tasks(context.Context) (heyaapi.TaskList, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.taskLists++
-	return palapi.TaskList{Tasks: append([]palapi.Task(nil), f.tasks...)}, nil
+	return heyaapi.TaskList{Tasks: append([]heyaapi.Task(nil), f.tasks...)}, nil
 }
 
-func (f *fakeAPI) Task(_ context.Context, id int64) (palapi.TaskDetail, error) {
+func (f *fakeAPI) Task(_ context.Context, id int64) (heyaapi.TaskDetail, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.taskGets = append(f.taskGets, id)
 	return f.task, f.taskErr
 }
 
-func (f *fakeAPI) TaskTerminal(_ context.Context, id int64) (palapi.TaskTerminal, error) {
+func (f *fakeAPI) TaskTerminal(_ context.Context, id int64) (heyaapi.TaskTerminal, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.taskTerminalGets = append(f.taskTerminalGets, id)
 	return f.taskTerminal, nil
 }
 
-func (f *fakeAPI) TaskFrom(ctx context.Context, id, _ int64) (palapi.TaskDetail, error) {
+func (f *fakeAPI) TaskFrom(ctx context.Context, id, _ int64) (heyaapi.TaskDetail, error) {
 	return f.Task(ctx, id)
 }
 
-func (f *fakeAPI) Search(context.Context, string) (palapi.AppSearch, error) {
-	return palapi.AppSearch{}, errors.New("no search here")
+func (f *fakeAPI) Search(context.Context, string) (heyaapi.AppSearch, error) {
+	return heyaapi.AppSearch{}, errors.New("no search here")
 }
 
-func (f *fakeAPI) UploadFile(context.Context, string, string) (palapi.Attachment, error) {
-	return palapi.Attachment{}, errors.New("no uploads here")
+func (f *fakeAPI) UploadFile(context.Context, string, string) (heyaapi.Attachment, error) {
+	return heyaapi.Attachment{}, errors.New("no uploads here")
 }
-func (f *fakeAPI) UploadBytes(context.Context, string, []byte) (palapi.Attachment, error) {
-	return palapi.Attachment{}, errors.New("no uploads here")
+func (f *fakeAPI) UploadBytes(context.Context, string, []byte) (heyaapi.Attachment, error) {
+	return heyaapi.Attachment{}, errors.New("no uploads here")
 }
 func (f *fakeAPI) DownloadAttachment(context.Context, string) ([]byte, error) {
 	return nil, errors.New("none")
 }
-func (f *fakeAPI) SendTaskMessage(_ context.Context, _ int64, id, text, _, _, _ string, _ ...string) (palapi.TaskMutation, error) {
+func (f *fakeAPI) SendTaskMessage(_ context.Context, _ int64, id, text, _, _, _ string, _ ...string) (heyaapi.TaskMutation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.taskSendCalls = append(f.taskSendCalls, sendCall{ID: id, Text: text})
-	return palapi.TaskMutation{RequestID: "app:" + id}, f.taskSendErr
+	return heyaapi.TaskMutation{RequestID: "app:" + id}, f.taskSendErr
 }
 
-func (f *fakeAPI) StopTask(_ context.Context, id int64) (palapi.TaskMutation, error) {
+func (f *fakeAPI) StopTask(_ context.Context, id int64) (heyaapi.TaskMutation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.stopCalls = append(f.stopCalls, id)
-	return palapi.TaskMutation{Status: "stopped"}, nil
+	return heyaapi.TaskMutation{Status: "stopped"}, nil
 }
 
-func (f *fakeAPI) TaskAction(context.Context, int64, string) (palapi.TaskMutation, error) {
-	return palapi.TaskMutation{Status: "idle"}, nil
+func (f *fakeAPI) TaskAction(context.Context, int64, string) (heyaapi.TaskMutation, error) {
+	return heyaapi.TaskMutation{Status: "idle"}, nil
 }
 
-func (f *fakeAPI) SwitchTaskSeat(context.Context, int64, string, string, string, bool) (palapi.TaskSeatSwitched, error) {
+func (f *fakeAPI) SwitchTaskSeat(context.Context, int64, string, string, string, bool) (heyaapi.TaskSeatSwitched, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.modelSwitchErr != nil {
-		return palapi.TaskSeatSwitched{}, f.modelSwitchErr
+		return heyaapi.TaskSeatSwitched{}, f.modelSwitchErr
 	}
-	return palapi.TaskSeatSwitched{Changed: true}, nil
+	return heyaapi.TaskSeatSwitched{Changed: true}, nil
 }
 
-func (f *fakeAPI) SwitchTaskSelection(_ context.Context, _ int64, selection palapi.Selection, _ bool) (palapi.TaskSelectionSwitched, error) {
+func (f *fakeAPI) SwitchTaskSelection(_ context.Context, _ int64, selection heyaapi.Selection, _ bool) (heyaapi.TaskSelectionSwitched, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.modelSwitchErr != nil {
-		return palapi.TaskSelectionSwitched{}, f.modelSwitchErr
+		return heyaapi.TaskSelectionSwitched{}, f.modelSwitchErr
 	}
-	return palapi.TaskSelectionSwitched{Selection: selection, Changed: true}, nil
+	return heyaapi.TaskSelectionSwitched{Selection: selection, Changed: true}, nil
 }
 
-func (f *fakeAPI) Withdraw(context.Context, int64) (palapi.Withdrawn, error) {
-	return palapi.Withdrawn{}, palapi.ErrAlreadySent
+func (f *fakeAPI) Withdraw(context.Context, int64) (heyaapi.Withdrawn, error) {
+	return heyaapi.Withdrawn{}, heyaapi.ErrAlreadySent
 }
 
 func (f *fakeAPI) SendNow(context.Context, int64) error { return nil }
 
-func (f *fakeAPI) CloseTask(_ context.Context, id int64) (palapi.TaskMutation, error) {
+func (f *fakeAPI) CloseTask(_ context.Context, id int64) (heyaapi.TaskMutation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.closeCalls = append(f.closeCalls, id)
-	return palapi.TaskMutation{Status: "closed"}, nil
+	return heyaapi.TaskMutation{Status: "closed"}, nil
 }
 
-func (f *fakeAPI) CreateTask(_ context.Context, request palapi.CreateTaskRequest) (palapi.CreateTaskResponse, error) {
+func (f *fakeAPI) CreateTask(_ context.Context, request heyaapi.CreateTaskRequest) (heyaapi.CreateTaskResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.createCalls = append(f.createCalls, request)
 	return f.createResponse, f.createErr
 }
 
-func (f *fakeAPI) Seats(context.Context) (palapi.SeatsResponse, error) {
+func (f *fakeAPI) Seats(context.Context) (heyaapi.SeatsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.seats, nil
 }
 
-func (f *fakeAPI) SeatStatus(context.Context) (palapi.SeatStatusResponse, error) {
+func (f *fakeAPI) SeatStatus(context.Context) (heyaapi.SeatStatusResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	status := f.seatStatus
-	status.Seats = append([]palapi.SeatStatus(nil), status.Seats...)
+	status.Seats = append([]heyaapi.SeatStatus(nil), status.Seats...)
 	return status, nil
 }
 
-func (f *fakeAPI) SetSeatRoles(context.Context, palapi.SeatRoles) error { return nil }
-func (f *fakeAPI) SetSeatModel(_ context.Context, name, model, effort string) (palapi.SeatModelResponse, error) {
-	return palapi.SeatModelResponse{Name: name, Model: model, Effort: effort}, nil
+func (f *fakeAPI) SetSeatRoles(context.Context, heyaapi.SeatRoles) error { return nil }
+func (f *fakeAPI) SetSeatModel(_ context.Context, name, model, effort string) (heyaapi.SeatModelResponse, error) {
+	return heyaapi.SeatModelResponse{Name: name, Model: model, Effort: effort}, nil
 }
 
-func (f *fakeAPI) SetDispatch(_ context.Context, off bool, span string) (palapi.DispatchState, error) {
+func (f *fakeAPI) SetDispatch(_ context.Context, off bool, span string) (heyaapi.DispatchState, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	call := "dispatch on"
@@ -293,19 +293,19 @@ func (f *fakeAPI) SetDispatch(_ context.Context, off bool, span string) (palapi.
 	}
 	f.switches = append(f.switches, call)
 	if f.switchErr != nil {
-		return palapi.DispatchState{}, f.switchErr
+		return heyaapi.DispatchState{}, f.switchErr
 	}
-	f.seatStatus.Dispatch = palapi.DispatchState{Off: off}
+	f.seatStatus.Dispatch = heyaapi.DispatchState{Off: off}
 	return f.seatStatus.Dispatch, nil
 }
 
-func (f *fakeAPI) TaskDirs(context.Context) (palapi.TaskDirsResponse, error) {
+func (f *fakeAPI) TaskDirs(context.Context) (heyaapi.TaskDirsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return palapi.TaskDirsResponse{Dirs: f.dirs}, nil
+	return heyaapi.TaskDirsResponse{Dirs: f.dirs}, nil
 }
 
-func (f *fakeAPI) Events(ctx context.Context, _ palapi.EventHandlers) error {
+func (f *fakeAPI) Events(ctx context.Context, _ heyaapi.EventHandlers) error {
 	<-ctx.Done()
 	return ctx.Err()
 }
@@ -315,21 +315,21 @@ func newTestState(t *testing.T, api API) *State {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	store := palapi.NewMemoryStore()
-	key, err := palapi.GenerateKey()
+	store := heyaapi.NewMemoryStore()
+	key, err := heyaapi.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	der, err := palapi.MarshalPrivateKey(key)
+	der, err := heyaapi.MarshalPrivateKey(key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Save(palapi.Credentials{URL: "http://127.0.0.1:8790", DeviceID: "device", PrivateKey: der}); err != nil {
+	if err := store.Save(heyaapi.Credentials{URL: "http://127.0.0.1:8790", DeviceID: "device", PrivateKey: der}); err != nil {
 		t.Fatal(err)
 	}
 	state := New(Deps{
 		Store:        store,
-		NewClient:    func(string, *palapi.Signer) (API, error) { return api, nil },
+		NewClient:    func(string, *heyaapi.Signer) (API, error) { return api, nil },
 		PollInterval: time.Hour,
 	})
 	state.Start(ctx)
@@ -337,9 +337,9 @@ func newTestState(t *testing.T, api API) *State {
 }
 
 func TestPendingFrameReloadsTheList(t *testing.T) {
-	api := &fakeAPI{pending: []palapi.PendingItem{{
+	api := &fakeAPI{pending: []heyaapi.PendingItem{{
 		Target: "approval", ID: "0123456789abcdef0123456789abcdef", CreatedAt: 1000, EventID: 7,
-		Approval: &palapi.Approval{ID: "0123456789abcdef0123456789abcdef", Tool: "Bash", Summary: "运行测试"},
+		Approval: &heyaapi.Approval{ID: "0123456789abcdef0123456789abcdef", Tool: "Bash", Summary: "运行测试"},
 	}}}
 	state := newTestState(t, api)
 	state.HandleFrame(context.Background(), "pending", json.RawMessage(`{"count":1}`))
@@ -363,7 +363,7 @@ func TestPendingFrameReloadsTheList(t *testing.T) {
 func TestTasksFrameReplacesTheList(t *testing.T) {
 	state := newTestState(t, &fakeAPI{})
 	state.HandleFrame(context.Background(), "tasks",
-		json.RawMessage(`{"tasks":[{"id":3,"title":"演示任务","status":"running","createdAt":1000,"dir":"pal","kind":"claude"}]}`))
+		json.RawMessage(`{"tasks":[{"id":3,"title":"演示任务","status":"running","createdAt":1000,"dir":"heya","kind":"claude"}]}`))
 	snapshot := state.Snapshot()
 	if len(snapshot.Tasks) != 1 || snapshot.Tasks[0].Title != "演示任务" || snapshot.Tasks[0].Status != "running" {
 		t.Fatalf("tasks %+v", snapshot.Tasks)
@@ -393,13 +393,13 @@ func TestProgressAndSessionFrames(t *testing.T) {
 }
 
 func TestResetDropsEventsAndReadsHistory(t *testing.T) {
-	api := &fakeAPI{history: []palapi.HistoryPage{{
-		Events:    []palapi.Event{{ID: 4, Kind: "out", Text: "新的"}},
+	api := &fakeAPI{history: []heyaapi.HistoryPage{{
+		Events:    []heyaapi.Event{{ID: 4, Kind: "out", Text: "新的"}},
 		Oldest:    4,
 		Watermark: 4,
 	}}}
 	state := newTestState(t, api)
-	state.HandleEvent(palapi.StreamEvent{ID: 9, Event: palapi.Event{ID: 9, Kind: "out", Text: "旧的"}})
+	state.HandleEvent(heyaapi.StreamEvent{ID: 9, Event: heyaapi.Event{ID: 9, Kind: "out", Text: "旧的"}})
 	if len(state.Snapshot().Events) != 1 {
 		t.Fatalf("events %+v", state.Snapshot().Events)
 	}
@@ -411,13 +411,13 @@ func TestResetDropsEventsAndReadsHistory(t *testing.T) {
 }
 
 func TestDecisionEventUpdatesTheCard(t *testing.T) {
-	api := &fakeAPI{pending: []palapi.PendingItem{{
+	api := &fakeAPI{pending: []heyaapi.PendingItem{{
 		Target: "approval", ID: "0123456789abcdef0123456789abcdef", EventID: 7,
-		Approval: &palapi.Approval{ID: "0123456789abcdef0123456789abcdef", Tool: "Bash"},
+		Approval: &heyaapi.Approval{ID: "0123456789abcdef0123456789abcdef", Tool: "Bash"},
 	}}}
 	state := newTestState(t, api)
 	state.RefreshPending(context.Background())
-	state.HandleEvent(palapi.StreamEvent{ID: 12, Event: palapi.Event{
+	state.HandleEvent(heyaapi.StreamEvent{ID: 12, Event: heyaapi.Event{
 		ID: 12, Kind: "decision", Target: "approval", TargetID: "0123456789abcdef0123456789abcdef",
 		Status: "approved", Text: "✅ 已批准",
 	}})
@@ -430,11 +430,11 @@ func TestDecisionEventUpdatesTheCard(t *testing.T) {
 func TestAnswerConflictUpdatesTheCard(t *testing.T) {
 	id := "0123456789abcdef0123456789abcdef"
 	api := &fakeAPI{
-		pending: []palapi.PendingItem{{
+		pending: []heyaapi.PendingItem{{
 			Target: "approval", ID: id, EventID: 7,
-			Approval: &palapi.Approval{ID: id, Tool: "Bash"},
+			Approval: &heyaapi.Approval{ID: id, Tool: "Bash"},
 		}},
-		approve: palapi.CardResult{Status: "approved", Text: "✅ 已批准", Conflict: true},
+		approve: heyaapi.CardResult{Status: "approved", Text: "✅ 已批准", Conflict: true},
 	}
 	state := newTestState(t, api)
 	state.RefreshPending(context.Background())
@@ -494,7 +494,7 @@ func TestSendShowsSendingAndRetriesWithTheSameClientID(t *testing.T) {
 		t.Fatalf("outgoing after retry %+v", snapshot.Outgoing)
 	}
 	// The stream's echo removes the local row.
-	state.HandleEvent(palapi.StreamEvent{ID: 20, Event: palapi.Event{
+	state.HandleEvent(heyaapi.StreamEvent{ID: 20, Event: heyaapi.Event{
 		ID: 20, Kind: "in", Via: "app", ClientID: clientID, Text: "你好",
 	}})
 	if len(state.Snapshot().Outgoing) != 0 {
@@ -506,15 +506,15 @@ func TestPairShowsTheFingerprintWhileWaiting(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	api := &fakeAPI{
-		pairReply: palapi.PairResponse{DeviceID: "device", Fingerprint: "3F2A-9C10-77B4-0E21-A5D3", Status: "pending"},
+		pairReply: heyaapi.PairResponse{DeviceID: "device", Fingerprint: "3F2A-9C10-77B4-0E21-A5D3", Status: "pending"},
 	}
-	store := palapi.NewMemoryStore()
+	store := heyaapi.NewMemoryStore()
 	state := New(Deps{
 		Store:        store,
-		NewClient:    func(string, *palapi.Signer) (API, error) { return api, nil },
+		NewClient:    func(string, *heyaapi.Signer) (API, error) { return api, nil },
 		PollInterval: time.Hour,
 	})
-	pairing := palapi.PairingPrefix + palapi.PairingVersion + ":" + pairingPayload(t)
+	pairing := heyaapi.PairingPrefix + heyaapi.PairingVersion + ":" + pairingPayload(t)
 	if err := state.Pair(ctx, pairing, "mac-a"); err != nil {
 		t.Fatal(err)
 	}
@@ -555,22 +555,22 @@ func TestAttachmentErrorDescriptions(t *testing.T) {
 		{415, "image-type", "不支持这种图片格式，请换一张"},
 		{429, "attachment-limit", "待发送图片已达上限，请稍后再试"},
 	} {
-		if got := describe(&palapi.Error{Status: test.status, Code: test.code}); got != test.want {
+		if got := describe(&heyaapi.Error{Status: test.status, Code: test.code}); got != test.want {
 			t.Errorf("status %d: %q", test.status, got)
 		}
 	}
 }
 
-func (f *fakeAPI) Sessions(context.Context) (palapi.SessionsResponse, error) {
-	return palapi.SessionsResponse{}, nil
+func (f *fakeAPI) Sessions(context.Context) (heyaapi.SessionsResponse, error) {
+	return heyaapi.SessionsResponse{}, nil
 }
 func (f *fakeAPI) MarkSessionSeen(context.Context, string, int64) error   { return nil }
 func (f *fakeAPI) Suggest(context.Context, string, int64) (string, error) { return "", nil }
 func (f *fakeAPI) SessionImage(context.Context, string, string, int) ([]byte, error) {
-	return nil, palapi.ErrBadRequest
+	return nil, heyaapi.ErrBadRequest
 }
-func (f *fakeAPI) SessionMessages(context.Context, string, string) (palapi.SessionMessages, error) {
-	return palapi.SessionMessages{Unavailable: "no-transcript"}, nil
+func (f *fakeAPI) SessionMessages(context.Context, string, string) (heyaapi.SessionMessages, error) {
+	return heyaapi.SessionMessages{Unavailable: "no-transcript"}, nil
 }
 func (f *fakeAPI) MarkTaskSeen(_ context.Context, id int64, report string) error {
 	f.mu.Lock()
@@ -590,7 +590,7 @@ func (f *fakeAPI) MarkTaskSeen(_ context.Context, id int64, report string) error
 }
 
 func TestPromptSecretIsShown(t *testing.T) {
-	failure := &palapi.Error{Status: 400, Code: "prompt-secret", Found: "API_KEY（ghp_…，38 字符）"}
+	failure := &heyaapi.Error{Status: 400, Code: "prompt-secret", Found: "API_KEY（ghp_…，38 字符）"}
 	want := "主导这个任务的是免费座位，说明里有密钥，没有发出：API_KEY（ghp_…，38 字符）。删掉后再发，或改用私密座位"
 	if got := describeTaskCreate(failure); got != want {
 		t.Errorf("create %q", got)
@@ -598,7 +598,7 @@ func TestPromptSecretIsShown(t *testing.T) {
 	if got := describe(failure); got != want {
 		t.Errorf("message %q", got)
 	}
-	if got := describe(&palapi.Error{Status: 400, Code: "prompt-secret"}); got != "主导这个任务的是免费座位，说明里有密钥，没有发出。删掉后再发，或改用私密座位" {
+	if got := describe(&heyaapi.Error{Status: 400, Code: "prompt-secret"}); got != "主导这个任务的是免费座位，说明里有密钥，没有发出。删掉后再发，或改用私密座位" {
 		t.Errorf("no hint %q", got)
 	}
 }
@@ -625,8 +625,8 @@ func TestAlertsFrame(t *testing.T) {
 //: a friend's recommended order and the roles with a new suggestion come
 // with the seats, and again after an order is saved.
 func TestSeatSuggestions(t *testing.T) {
-	recommended := palapi.SeatRoles{Write: []string{"main", "gpt"}, Review: []string{"gpt"}, Draft: []string{"main-small"}}
-	api := &fakeAPI{seats: palapi.SeatsResponse{Roles: palapi.SeatRoles{Write: []string{"main"}}, SeatPlan: palapi.SeatPlan{Recommended: &recommended, Suggested: []string{"write"}}}}
+	recommended := heyaapi.SeatRoles{Write: []string{"main", "gpt"}, Review: []string{"gpt"}, Draft: []string{"main-small"}}
+	api := &fakeAPI{seats: heyaapi.SeatsResponse{Roles: heyaapi.SeatRoles{Write: []string{"main"}}, SeatPlan: heyaapi.SeatPlan{Recommended: &recommended, Suggested: []string{"write"}}}}
 	state := newTestState(t, api)
 	state.RefreshSeats(context.Background())
 	snapshot := state.Snapshot()

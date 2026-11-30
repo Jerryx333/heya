@@ -11,10 +11,10 @@ import { closeTurn, QUIET_REPLY } from '../src/agent/tasks.ts';
 import { AgentProgress } from '../src/agent/progress.ts';
 
 function fixture(t: TestContext, quiet: boolean[], scheduled = false) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-quiet-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-quiet-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   store.setEventOutlets({ ownerUserId: '111' });
-  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'pal-main-q', cwd: home, tokenHash: hashAgentToken('fake-quiet-token') });
+  const session = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main-q', cwd: home, tokenHash: hashAgentToken('fake-quiet-token') });
   for (const [i, q] of quiet.entries()) {
     const requestId = q || scheduled ? `cron:review${i}:2026-10-23` : `discord:${i}`;
     store.enqueueAgentRequest({ requestId, logical: 'main', destination: '111', replyTo: requestId, content: 'ask', quiet: q }, 1000);

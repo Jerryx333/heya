@@ -144,7 +144,7 @@ test('the Agents page marks it lead-only, a one-shot plugin call does not start 
 
   // This computer's main is the native runtime; the other computer names a Claude Code Agent that is not here.
   const { Handoff } = await import('../src/computers/handoff.ts'), { buildGuard } = await import('../src/agent/guard.ts'), { due } = await import('../src/computers/outbox.ts');
-  const handoff = new Handoff({ store: f.store, palHome: f.home, taskDir: () => join(f.home, 'tasks'), now: () => 1000, kinds: ['native-api', 'claude', 'codex'], log: () => {},
+  const handoff = new Handoff({ store: f.store, heyaHome: f.home, taskDir: () => join(f.home, 'tasks'), now: () => 1000, kinds: ['native-api', 'claude', 'codex'], log: () => {},
     outlet: () => 'app', policy: () => buildGuard({}, [], 60000), poke: () => {}, taskAction: async () => {}, send: async () => [] } as never);
   const start = { id: 'start-1', task: 91, epoch: 0, kind: 'start', kindOf: 'claude', seat: 'claude-code/absent:claude-example', model: null, effort: null, title: 'peer', prompt: 'offline', policy: buildGuard({}, [], 60000) };
   for (let i = 0; i < 5; i++) handoff.inbox('peer-a', { envelopes: [start] } as never);

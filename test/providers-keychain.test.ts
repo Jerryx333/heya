@@ -50,15 +50,15 @@ test('钥匙串：找不到可重复删除，其他失败不得当成不存在�
 });
 
 test('钥匙串命令正好 7 段，service 支持环境隔离', () => {
-  const old = process.env.PAL_KEYCHAIN_SERVICE;
+  const old = process.env.HEYA_KEYCHAIN_SERVICE;
   try {
-    delete process.env.PAL_KEYCHAIN_SERVICE;
+    delete process.env.HEYA_KEYCHAIN_SERVICE;
     assert.deepEqual(keyCommand('one'), ['/usr/bin/security', 'find-generic-password', '-s', 'Heya API key', '-a', 'one', '-w']);
-    process.env.PAL_KEYCHAIN_SERVICE = 'isolated test';
+    process.env.HEYA_KEYCHAIN_SERVICE = 'isolated test';
     assert.equal(keyCommand('one')[3], 'isolated test');
   } finally {
-    if (old === undefined) delete process.env.PAL_KEYCHAIN_SERVICE;
-    else process.env.PAL_KEYCHAIN_SERVICE = old;
+    if (old === undefined) delete process.env.HEYA_KEYCHAIN_SERVICE;
+    else process.env.HEYA_KEYCHAIN_SERVICE = old;
   }
 });
 

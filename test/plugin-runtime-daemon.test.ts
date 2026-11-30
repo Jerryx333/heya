@@ -10,18 +10,18 @@ test('daemon shutdown stops its bundled plugin and child token never enters daem
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const engine = join(home, 'engine'), plugin = join(engine, 'plugins/notes'), seen = join(home, 'seen');
   mkdirSync(plugin, { recursive: true }); symlinkSync(process.execPath, join(engine, 'node'));
-  writeFileSync(join(engine, 'engine.json'), JSON.stringify({ pal: { commit: 'a'.repeat(40) } }));
+  writeFileSync(join(engine, 'engine.json'), JSON.stringify({ heya: { commit: 'a'.repeat(40) } }));
   writeFileSync(join(plugin, 'plugin.json'), JSON.stringify({ name: 'notes', title: 'notes', port: 8772, entry: 'main.js' }));
-  writeFileSync(join(plugin, 'main.js'), `require('node:fs').writeFileSync(${JSON.stringify(seen)}, JSON.stringify({pid:process.pid, token:process.env.PAL_PLUGIN_TOKEN})); console.error(process.env.PAL_PLUGIN_TOKEN); setInterval(() => {}, 1000);`);
+  writeFileSync(join(plugin, 'main.js'), `require('node:fs').writeFileSync(${JSON.stringify(seen)}, JSON.stringify({pid:process.pid, token:process.env.HEYA_PLUGIN_TOKEN})); console.error(process.env.HEYA_PLUGIN_TOKEN); setInterval(() => {}, 1000);`);
   const driver = join(home, 'driver.ts');
   // Real App listener on an ephemeral port; sandbox EPERM is an acceptance failure, never skipped.
   writeFileSync(driver, `import { daemon } from ${JSON.stringify(join(process.cwd(), 'src/daemon/index.ts'))};
 import { AppChannel } from ${JSON.stringify(join(process.cwd(), 'src/channels/app/index.ts'))};
-await daemon(process.env.PAL_HOME!, {engine:{file:${JSON.stringify(join(engine, 'engine.json'))}},
+await daemon(process.env.HEYA_HOME!, {engine:{file:${JSON.stringify(join(engine, 'engine.json'))}},
 herdr: () => ({ createWorkspace: async () => ({paneId:'p',workspaceId:'w',terminalId:'t'}), paneTerminal: async () => 't', closeWorkspace: async () => {}, startClaude: async () => ({status:'ready'}), getAgent: async () => undefined, readAgent: async () => '', prompt: async () => {} }),
 appChannel: options => new AppChannel({...options, config:{...options.config, port:0}})});
 `);
-  const child = spawn(process.execPath, [driver], { env: { ...process.env, HOME: home, PAL_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [driver], { env: { ...process.env, HOME: home, HEYA_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
   let logs = ''; child.stdout.on('data', b => { logs += b; }); child.stderr.on('data', b => { logs += b; });
   const exited = new Promise(resolve => child.once('exit', (code, signal) => resolve({ code, signal })));
   t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); });

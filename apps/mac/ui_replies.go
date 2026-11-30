@@ -1,22 +1,22 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// Replies written for the owner to send back sit in what pal and the tasks
-// say: pal's 「你两分钟内能做的：回『上线』」, 「回『只拦密钥』或『保持现状』」, a
+// Replies written for the owner to send back sit in what heya and the tasks
+// say: heya's 「你两分钟内能做的：回『上线』」, 「回『只拦密钥』或『保持现状』」, a
 // report's 「直接回『按方案改』就行」. Each becomes a button in that message,
 // and a click sends the words as if typed in the box below: to the task in a
-// task, to pal in the main chat (老板 「你回复的时候，里面加一个
+// task, to heya in the main chat (老板 「你回复的时候，里面加一个
 // 按钮，点了后就类似我在会话窗口回复」).
 var (
 	// 回 (or 回一句, 回个:  under
@@ -24,7 +24,7 @@ var (
 	replyQuote = regexp.MustCompile(`回(?:一句|句|一个|个)?[：:]?[ \t]*[「『]([^「」『』\n]{1,80})[」』]`) // l10n:content 匹配服务端发来的文字
 	// One more choice right after: 「…」或「…」, 「…」、「…」.
 	replyAlso = regexp.MustCompile(`^[ \t]*(?:或者|或|、|/|／)[ \t]*[「『]([^「」『』\n]{1,80})[」』]`) // l10n:content 匹配服务端发来的文字
-	// Words before 回 that leave it the verb, as pal writes them: 你回、直接回、
+	// Words before 回 that leave it the verb, as heya writes them: 你回、直接回、
 	// 可以回、在这里回、登录完回、然后回、对的话回、21:00 前回、或者回、推荐回.
 	replyLeads = []string{"直接", "就", "你", "可以", "请", "里", "只需", "要", "再", "后", "完", "时", "前", "的话", "页面", "或者", "或", "推荐", "比如", "例如"} // l10n:content 匹配服务端发来的文字
 	// Ones that tell what was said, or not to say it: 你之前回「…」,

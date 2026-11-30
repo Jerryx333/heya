@@ -12,11 +12,11 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/applog"
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/firstrun"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/applog"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/firstrun"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // App wires the state to the windows, the tray and the notifications.
@@ -87,7 +87,7 @@ type App struct {
 	// projectsTotal is 成果 · 项目's count: all the projects at their last read of all ( 第 4 批).
 	projectsTotal int
 
-	// guide sets pal up on a Mac new to it; nil when pal is there.
+	// guide sets heya up on a Mac new to it; nil when heya is there.
 	// guideCode is the sign-in code being typed, guideAPI a relay's or a maker's
 	// address and key (main UI thread).
 	guide *firstrun.Guide
@@ -99,7 +99,7 @@ type App struct {
 	cloud *cloudState
 	// invites: 邀请码 on 所有用户, for an admin account.
 	invites   invitesView
-	credStore palapi.Store
+	credStore heyaapi.Store
 	guideCode string
 	guideAPI  guideAPIForm
 	personal  personalForm
@@ -124,7 +124,7 @@ type App struct {
 	agentsSeg                              string
 	agentsTool                             string
 	agentsAdding                           bool
-	taskRuleOffers                         map[int64]palapi.RuleOffer
+	taskRuleOffers                         map[int64]heyaapi.RuleOffer
 
 	// Main window. sel is what the right column shows (selNew,
 	// selHighlights, selChat for 完整记录, taskSel…); selCard keeps a Needs you row chosen while its card shows.
@@ -175,7 +175,7 @@ type App struct {
 	// emptied when another session opens.
 	sessionImages map[string]*sessionImage
 	// attachmentThumbs are the images messages and tasks carry, by
-	// attachment ID, fetched from pal once each.
+	// attachment ID, fetched from heya once each.
 	attachmentThumbs map[string]*sessionImage
 	// imageFrame counts the frames, for which thumbnails a frame shows.
 	imageFrame uint64
@@ -280,7 +280,7 @@ type App struct {
 	navShownSel        string          // the row showChosenGroup last looked at
 	navPeek            map[string]bool // groups open only while they show the row chosen
 	settingsTab        string
-	taskOptions        *palapi.TaskOptions
+	taskOptions        *heyaapi.TaskOptions
 	taskOptionsAt      time.Time
 	taskOptionsLoading bool
 	taskOptionsQuery   string
@@ -369,8 +369,8 @@ type App struct {
 	// taskReplying is the report each task's box answers; taskJump
 	// is a report to scroll the timeline to, from the line over the
 	// owner's words that answered it.
-	taskReplying map[int64]*palapi.TaskReply
-	// handoffs is where each report's 「交给 pal」 click stands, by its Ref.
+	taskReplying map[int64]*heyaapi.TaskReply
+	// handoffs is where each report's 「交给 heya」 click stands, by its Ref.
 	handoffs     map[string]handoffState
 	taskJump     string
 	taskCreating bool
@@ -404,7 +404,7 @@ type App struct {
 	// findDir narrows All to the tasks in one folder, picked from the
 	// folders row (empty: every folder).
 	findDir string
-	// findAsked is the words pal was last asked for, findTypedAt the last key.
+	// findAsked is the words heya was last asked for, findTypedAt the last key.
 	findAsked    string
 	findTypedAt  time.Time
 	findSpot     findSpot
@@ -486,7 +486,7 @@ func newAppWith(deps appstate.Deps) *App {
 		taskSent:         map[string]sentMessage{},
 		sendSeen:         map[string]time.Time{},
 		handoffs:         map[string]handoffState{},
-		taskReplying:     map[int64]*palapi.TaskReply{},
+		taskReplying:     map[int64]*heyaapi.TaskReply{},
 		openedHere:       map[string]int64{},
 		commandsOpen:     map[string]bool{},
 		planOpen:         map[int64]bool{},

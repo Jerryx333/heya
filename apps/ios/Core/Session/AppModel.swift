@@ -21,7 +21,7 @@ struct AppEnvironment {
     }
     /// Away this long, the relay session is presumed dead and the next request starts a new one.
     var relayStaleAfter: TimeInterval = 15
-    /// Asks pal which computers tell where the phone is (NetworkHint) and sends the circle crossings not sent yet
+    /// Asks heya which computers tell where the phone is (NetworkHint) and sends the circle crossings not sent yet
     /// (FenceOutbox),; tests set it to do nothing.
     var learnPlaces: (APIClient) -> Void = { NetworkHint.learn(from: $0); FenceOutbox.flush(using: $0) }
     /// The Heya account path.
@@ -81,7 +81,7 @@ final class AppModel {
         return name
     }
 
-    /// A `pal://` link (a Bark reminder, a widget row): shown in the chat once connected; before, it waits there.
+    /// A `heya://` link (a Bark reminder, a widget row): shown in the chat once connected; before, it waits there.
     func open(_ url: URL) {
         let task = WidgetLink.task(url), page = DeepLink.page(url), card = DeepLink.parse(url)
         guard task != nil || page != nil || card != nil else { return }
@@ -133,7 +133,7 @@ final class AppModel {
         // Revoked or pending again: the cloud model sorts out whether the account or the Mac turned it away.
         model.onFatal = { [weak self, weak model] _ in
             guard let self, let model, self.chat === model else { return }
-            self.cloud.handle(.palRefused(link.host))
+            self.cloud.handle(.heyaRefused(link.host))
         }
         model.macName = link.hostName
         chat = model

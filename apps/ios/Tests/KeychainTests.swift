@@ -1,10 +1,10 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 final class KeychainTests: XCTestCase {
     func testKeychainRoundTripOnThisDevice() throws {
         // The real keychain, under a service name of its own so nothing of the app is touched.
-        let store = KeychainStore(service: "pal.app.tests." + UUID().uuidString)
+        let store = KeychainStore(service: "heya.app.tests." + UUID().uuidString)
         defer { try? store.delete("probe") }
         do {
             _ = try store.read("probe")

@@ -10,10 +10,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // The left column only chooses what the right one shows: the new task form,
@@ -56,7 +56,7 @@ func cardTask(card appstate.Card) int64 {
 
 // showChatEvent opens the main chat at one of its messages and rings it for
 // a moment, as a card opened from Needs you is (: the owner's words a
-// task's pal note came from).
+// task's heya note came from).
 func (a *App) showChatEvent(id int64) {
 	a.selectChat()
 	a.focusEventID = id
@@ -95,10 +95,10 @@ func (a *App) navOrder(snapshot appstate.Snapshot) []string {
 		shownDone = append(shownDone, earlierTasks...)
 	}
 	// Only the open groups' rows, in the column's order ( 第 1 批).
-	var shownTasks []palapi.Task
+	var shownTasks []heyaapi.Task
 	for _, group := range []struct {
 		key   string
-		tasks []palapi.Task
+		tasks []heyaapi.Task
 	}{{foldRunning, running}, {foldDone, shownDone}, {foldLater, later}, {foldWaiting, incomplete}} { // 稍后 above 在等别的
 		if !a.folded(group.key) {
 			shownTasks = append(shownTasks, group.tasks...)
@@ -210,7 +210,7 @@ func (a *App) navChoose(snapshot appstate.Snapshot, id string) {
 	}
 }
 
-// openCards are the cards still waiting, in the order pal asked.
+// openCards are the cards still waiting, in the order heya asked.
 func openCards(snapshot appstate.Snapshot) []appstate.Card {
 	var cards []appstate.Card
 	for _, card := range snapshot.Pending {
@@ -226,12 +226,12 @@ func openCards(snapshot appstate.Snapshot) []appstate.Card {
 // until a new one comes, so the last answer is kept: copying and sorting every
 // task was a quarter of all Heya allocated while the owner moved about.
 // Its slices are full, so an append copies rather than writes into the kept.
-func (a *App) splitTasks(tasks []palapi.Task) (active, closed []palapi.Task) {
+func (a *App) splitTasks(tasks []heyaapi.Task) (active, closed []heyaapi.Task) {
 	last := &a.lastSplit
 	if len(tasks) > 0 && len(tasks) == len(last.of) && &tasks[0] == &last.of[0] {
 		return last.active, last.closed
 	}
-	sorted := append([]palapi.Task(nil), tasks...)
+	sorted := append([]heyaapi.Task(nil), tasks...)
 	sort.Slice(sorted, func(i, j int) bool { return a.taskListsBefore(sorted[i], sorted[j]) })
 	for _, task := range sorted {
 		if columnKnown(task) && task.Column != "closed" || !columnKnown(task) && taskActive(task.Status) {
@@ -256,7 +256,7 @@ func (a *App) splitTasks(tasks []palapi.Task) (active, closed []palapi.Task) {
 
 // withoutTasks is tasks less the ones in drop, in the same order. It copies
 // only when something goes, so splitTasks' kept slices are never written.
-func withoutTasks(tasks, drop []palapi.Task) []palapi.Task {
+func withoutTasks(tasks, drop []heyaapi.Task) []heyaapi.Task {
 	if len(drop) == 0 {
 		return tasks
 	}
@@ -264,11 +264,11 @@ func withoutTasks(tasks, drop []palapi.Task) []palapi.Task {
 	for _, task := range drop {
 		gone[task.ID] = true
 	}
-	var kept []palapi.Task
+	var kept []heyaapi.Task
 	for i, task := range tasks {
 		if gone[task.ID] {
 			if kept == nil {
-				kept = append(make([]palapi.Task, 0, len(tasks)), tasks[:i]...)
+				kept = append(make([]heyaapi.Task, 0, len(tasks)), tasks[:i]...)
 			}
 			continue
 		}
@@ -283,13 +283,13 @@ func withoutTasks(tasks, drop []palapi.Task) []palapi.Task {
 }
 
 // taskSplit is splitTasks' last answer and the list it parted.
-type taskSplit struct{ of, active, closed []palapi.Task }
+type taskSplit struct{ of, active, closed []heyaapi.Task }
 
 // splitEarlierTasks folds into Earlier the tasks done, read and last moved over
 // a day ago, as Sessions does with the done ones looked at.
 // The age is the one each row shows, from the last report. The pinned ones
 // never fold and come first.
-func (a *App) splitEarlierTasks(snapshot appstate.Snapshot, tasks []palapi.Task) (shown, earlier []palapi.Task) {
+func (a *App) splitEarlierTasks(snapshot appstate.Snapshot, tasks []heyaapi.Task) (shown, earlier []heyaapi.Task) {
 	waiting := map[int64]bool{}
 	for _, card := range openCards(snapshot) {
 		waiting[cardOn(card, snapshot.Tasks)] = true
@@ -307,7 +307,7 @@ func (a *App) splitEarlierTasks(snapshot appstate.Snapshot, tasks []palapi.Task)
 }
 
 // earlierTasks is Tasks' fold for the old done ones, built as Sessions' is.
-func (a *App) earlierTasks(c *ui.Context, snapshot appstate.Snapshot, earlier []palapi.Task, ruled bool) {
+func (a *App) earlierTasks(c *ui.Context, snapshot appstate.Snapshot, earlier []heyaapi.Task, ruled bool) {
 	if len(earlier) == 0 {
 		return
 	}
@@ -340,19 +340,19 @@ func (a *App) earlierTasks(c *ui.Context, snapshot appstate.Snapshot, earlier []
 
 // taskLastAt is when a task last moved: its latest report, else its start
 //.
-func taskLastAt(task palapi.Task) int64 {
+func taskLastAt(task heyaapi.Task) int64 {
 	return max(task.CreatedAt, task.ReportedAt)
 }
 
 // taskClosedAt falls back for tasks from before the server supplied closure time.
-func taskClosedAt(task palapi.Task) int64 {
+func taskClosedAt(task heyaapi.Task) int64 {
 	if task.ClosedAt != nil {
 		return *task.ClosedAt
 	}
 	return taskLastAt(task)
 }
 
-func taskRowAt(task palapi.Task) int64 {
+func taskRowAt(task heyaapi.Task) int64 {
 	if (columnKnown(task) && task.Column == "closed" || !columnKnown(task) && !taskActive(task.Status)) && !task.Later {
 		return taskClosedAt(task)
 	}
@@ -362,7 +362,7 @@ func taskRowAt(task palapi.Task) int64 {
 // taskBefore is the order tasks list in within a group: the one that moved
 // last first, so the times down a list only grow older; the number breaks a
 // tie (, as on the iPhone).
-func taskBefore(a, b palapi.Task) bool {
+func taskBefore(a, b heyaapi.Task) bool {
 	if at, bt := taskLastAt(a), taskLastAt(b); at != bt {
 		return at > bt
 	}

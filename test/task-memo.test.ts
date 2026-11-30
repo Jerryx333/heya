@@ -7,8 +7,8 @@ import { Store } from '../src/store/index.ts';
 import { memoInScope, memoOpenTasks, memoScope, memoSession, memoTask } from '../src/store/task-memo.ts';
 
 function fixture(t: { after: (fn: () => void) => void }) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-memo-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-memo-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const id = Number(store.db.prepare("INSERT INTO agent_tasks(title,cwd,kind,outlet,status,turns,createdAt,updatedAt) VALUES ('T',?,'claude','app','idle',1,1,1)").run(home).lastInsertRowid);
   return { home, store, id };
@@ -30,7 +30,7 @@ test('a kept read follows this connection\'s writes and nothing else reads twice
 test('another connection\'s commit is seen at once', t => {
   const { home, store, id } = fixture(t);
   assert.equal(memoOpenTasks(store).length, 1);
-  const other = new Store(join(home, 'pal.db'));
+  const other = new Store(join(home, 'heya.db'));
   try { other.db.prepare("UPDATE agent_tasks SET status='closed' WHERE id=?").run(id); } finally { other.close(); }
   assert.equal(memoOpenTasks(store).length, 0);
 });

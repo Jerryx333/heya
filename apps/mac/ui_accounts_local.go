@@ -1,16 +1,16 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"strings"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 
 	"github.com/egoist/mygo/ui"
 )
 
-func localCLIStatus(cli palapi.LocalCLI) (string, bool) {
+func localCLIStatus(cli heyaapi.LocalCLI) (string, bool) {
 	switch {
 	case cli.Added:
 		return locales.AccountsLocalAdded(), false
@@ -27,7 +27,7 @@ func localCLIStatus(cli palapi.LocalCLI) (string, bool) {
 	}
 }
 
-func (a *App) accountLocalCLIs(c *ui.Context, clis []palapi.LocalCLI, busy bool) {
+func (a *App) accountLocalCLIs(c *ui.Context, clis []heyaapi.LocalCLI, busy bool) {
 	found := false
 	for _, cli := range clis {
 		found = found || cli.Found
@@ -55,7 +55,7 @@ func (a *App) accountLocalCLIs(c *ui.Context, clis []palapi.LocalCLI, busy bool)
 }
 
 // addLocalCLI adds the CLI found on this Mac with the sign-in it has (加入).
-func (a *App) addLocalCLI(cli palapi.LocalCLI) {
+func (a *App) addLocalCLI(cli heyaapi.LocalCLI) {
 	ctx := a.context()
-	a.run(func() { a.state.AddAccount(ctx, palapi.NewAccount{Kind: cli.Kind, Local: true}) })
+	a.run(func() { a.state.AddAccount(ctx, heyaapi.NewAccount{Kind: cli.Kind, Local: true}) })
 }

@@ -10,7 +10,7 @@ import { refreshAgyQuota } from '../../agent/runners/agy-quota.ts';
 import { agyQuotas } from '../../store/agy-quota.ts';
 import { codexQuotas } from '../../store/codex-quota.ts';
 import { codexHome } from '../../config/accounts.ts';
-import { palHome, readConfig, type Config } from '../../config/index.ts';
+import { heyaHome, readConfig, type Config } from '../../config/index.ts';
 import { say } from '../../l10n/index.ts';
 
 export type UsageAccount = { account: string; kind: 'claude' | 'chatgpt' | 'agy'; label: string; plan: string | null; at: number; windows: UsageWindow[] };
@@ -101,7 +101,7 @@ const agyAttempt = new WeakMap<AppChannel, number>();
 export function usageJson(app: AppChannel): { accounts: UsageAccount[]; balances: UsageBalance[]; balancesReading: boolean } {
   const now = app.now();
   let config: Pick<Config, 'accounts' | 'agents'> = {};
-  try { config = readConfig(app.options.aiwConfig?.home ?? app.options.toolkitHome ?? palHome()); } catch { /* Accounts unnamed. */ }
+  try { config = readConfig(app.options.aiwConfig?.home ?? app.options.toolkitHome ?? heyaHome()); } catch { /* Accounts unnamed. */ }
   const accounts: UsageAccount[] = [];
   const claude: UsageRead | undefined = app.quota ? app.quota.claudeUsage(now) : claudeUsage(undefined, app.options.claudeLimits, now);
   if (claude) {

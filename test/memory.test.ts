@@ -24,8 +24,8 @@ function temp(prefix: string) {
 }
 
 test('memory store: cards validate, redact, search by substring, and every change bumps the version', () => {
-  const { home, cleanup } = temp('pal-memory-store-');
-  const store = new Store(join(home, 'pal.db'));
+  const { home, cleanup } = temp('heya-memory-store-');
+  const store = new Store(join(home, 'heya.db'));
   const secret = 'fake-memory-secret-553';
   rememberSecret(secret);
   try {
@@ -84,8 +84,8 @@ test('memory store: cards validate, redact, search by substring, and every chang
 });
 
 test('memory digest: groups newest-first within a whole-line budget and renders identically for equal cards', () => {
-  const { home, cleanup } = temp('pal-memory-digest-');
-  const store = new Store(join(home, 'pal.db'));
+  const { home, cleanup } = temp('heya-memory-digest-');
+  const store = new Store(join(home, 'heya.db'));
   try {
     assert.equal(store.memoryDigest(4000, dateOf), '');
     store.addCard('event', '出差', '去新加坡', now);
@@ -93,7 +93,7 @@ test('memory digest: groups newest-first within a whole-line budget and renders 
     store.addCard('fact', '猫', '家里有一只叫豆豆的猫', now + 2);
     store.addCard('preference', '回复', '先给结论', now + 3);
     const expected = [
-      '## 关于用户（长期记忆，pal_remember 记录）',
+      '## 关于用户（长期记忆，heya_remember 记录）',
       '偏好与习惯：',
       '- [回复] 先给结论（2026-10-16）',
       '- [咖啡] 早上只喝美式 不加糖（2026-10-16）',
@@ -122,8 +122,8 @@ test('memory digest: groups newest-first within a whole-line budget and renders 
 });
 
 test('memory digest: overflowing cards keep their title and recall hint, once full lines stop fitting', () => {
-  const { home, cleanup } = temp('pal-memory-index-');
-  const store = new Store(join(home, 'pal.db'));
+  const { home, cleanup } = temp('heya-memory-index-');
+  const store = new Store(join(home, 'heya.db'));
   try {
     store.addCard('preference', '回复', '先给结论', now);
     store.addCard('fact', '车', '长'.repeat(500), now + 1, ' 老板问起车牌或保养时 ');
@@ -133,7 +133,7 @@ test('memory digest: overflowing cards keep their title and recall hint, once fu
     assert.throws(() => store.addCard('fact', 'a', 'b', now, 'x'.repeat(201)), /Invalid memory recall hint/);
     assert.deepEqual(store.cards().map(c => c.recallWhen), [null, '老板问起车牌或保养时', '聊到宠物时', null]);
     assert.deepEqual(store.searchCards('保养').map(c => c.id), [2]);
-    const head = ['## 关于用户（长期记忆，pal_remember 记录）', '偏好与习惯：', '- [回复] 先给结论（2026-10-16）', '事实：',
+    const head = ['## 关于用户（长期记忆，heya_remember 记录）', '偏好与习惯：', '- [回复] 先给结论（2026-10-16）', '事实：',
       '- [猫] 家里有一只叫豆豆的猫（2026-10-16）'];
     // The long card no longer fits, so it and every later card (even one that would fit) are listed by title only.
     assert.equal(store.memoryDigest(400, dateOf), [...head,
@@ -143,8 +143,8 @@ test('memory digest: overflowing cards keep their title and recall hint, once fu
 });
 
 test('memory hits: searches count per card without touching memoryVersion, and old tables gain the columns', () => {
-  const { home, cleanup } = temp('pal-memory-hits-');
-  const path = join(home, 'pal.db');
+  const { home, cleanup } = temp('heya-memory-hits-');
+  const path = join(home, 'heya.db');
   const legacy = new DatabaseSync(path);
   legacy.exec(`CREATE TABLE memory_cards (id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('preference','fact','event')),
     subject TEXT NOT NULL, content TEXT NOT NULL, createdAt INTEGER NOT NULL, archivedAt INTEGER);
@@ -167,7 +167,7 @@ test('memory hits: searches count per card without touching memoryVersion, and o
 });
 
 test('memory config: digestChars defaults to 4000 and rejects out-of-range values', () => {
-  const { home, cleanup } = temp('pal-memory-config-');
+  const { home, cleanup } = temp('heya-memory-config-');
   try {
     const load = (memory?: unknown) => {
       writeFileSync(join(home, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: [] },
@@ -184,11 +184,11 @@ test('memory config: digestChars defaults to 4000 and rejects out-of-range value
   } finally { cleanup(); }
 });
 
-test('memory CLI: add, list, search, archive and rm round-trip through pal.db with sanitized errors', () => {
-  const { home, cleanup } = temp('pal-memory-cli-');
+test('memory CLI: add, list, search, archive and rm round-trip through heya.db with sanitized errors', () => {
+  const { home, cleanup } = temp('heya-memory-cli-');
   const run = (...args: string[]) => {
     const result = spawnSync(process.execPath, [join(process.cwd(), 'src/cli.ts'), 'memory', ...args],
-      { env: { ...process.env, PAL_HOME: home }, encoding: 'utf8' });
+      { env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8' });
     return { code: result.status, out: result.stdout.trim(), err: result.stderr.trim() };
   };
   try {
@@ -227,23 +227,23 @@ test('memory CLI: add, list, search, archive and rm round-trip through pal.db wi
     assert.equal(usage.code, 1);
     assert.match(usage.err, /^Usage: /);
     assert.ok(!usage.err.includes('only-subject'));
-    const db = new DatabaseSync(join(home, 'pal.db'), { readOnly: true });
+    const db = new DatabaseSync(join(home, 'heya.db'), { readOnly: true });
     try { assert.equal(Number(db.prepare("SELECT value FROM metadata WHERE key='memoryVersion'").get()!.value), 5); }
     finally { db.close(); }
   } finally { cleanup(); }
 });
 
 test('memory digest reaches the root prompt, refreshes between turns, skips channels and unchanged restarts', async t => {
-  const { home, cleanup } = temp('pal-memory-core-');
-  const prior = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
+  const { home, cleanup } = temp('heya-memory-core-');
+  const prior = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
   const channelId = '1559242788158181437';
   writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: ['one', 'two', 'three', 'four', 'five'] }, instructions: '旧名：基础提示',
-    discord: { transport: 'discord', ownerUserId: '111', tokenEnv: 'PAL_OFFLINE_TOKEN', allowedChannelIds: [channelId] },
+    discord: { transport: 'discord', ownerUserId: '111', tokenEnv: 'HEYA_OFFLINE_TOKEN', allowedChannelIds: [channelId] },
   }));
   const config = readConfig(home);
-  const store = new Store(join(home, 'pal.db'));
+  const store = new Store(join(home, 'heya.db'));
   const prompts: string[] = [];
   const originalOpen = Harness.open;
   t.mock.method(Harness, 'open', async (...args: Parameters<typeof Harness.open>) => {
@@ -308,7 +308,7 @@ test('memory digest reaches the root prompt, refreshes between turns, skips chan
     assert.ok(third.includes('[猫]'));
   } finally {
     await close(); store.close();
-    if (prior === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = prior;
+    if (prior === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = prior;
     cleanup();
   }
 });

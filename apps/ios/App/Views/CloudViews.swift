@@ -60,7 +60,7 @@ private struct CloudTitle: View {
     let detail: String
 
     var body: some View {
-        PalMark(size: 52).padding(.top, 40)
+        HeyaMark(size: 52).padding(.top, 40)
         Text(verbatim: title)
             .font(.geist(28, .semibold))
             .foregroundStyle(Palette.inkStrong)

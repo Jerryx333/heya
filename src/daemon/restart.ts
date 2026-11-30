@@ -31,11 +31,11 @@ export function describeBusy(b: Busy): string {
 
 export interface RestartDeps {
   now(): number;
-  // The pid launchd has for ai.pal.daemon, or null when it runs none.
+  // The pid launchd has for ai.heya.daemon, or null when it runs none.
   launchdPid(): number | null;
-  // The launchd job named in messages (launchd.ts daemonJobFor); ai.pal.daemon when not given.
+  // The launchd job named in messages (launchd.ts daemonJobFor); ai.heya.daemon when not given.
   label?: string;
-  // launchctl kickstart -k gui/<uid>/ai.pal.daemon
+  // launchctl kickstart -k gui/<uid>/ai.heya.daemon
   kickstart(): void;
   out(line: string): void;
   err(line: string): void;
@@ -54,13 +54,13 @@ function startedAt(path: string): string | null {
   try { return metadata(db, 'startedAt'); } finally { db.close(); }
 }
 
-// pal daemon restart --if-idle: restart only when nothing above would be cut off,
+// heya daemon restart --if-idle: restart only when nothing above would be cut off,
 // otherwise say what is in the way and leave the daemon alone (exit 1).
 export async function restartIfIdle(home: string, deps: RestartDeps): Promise<number> {
   if (isWindows) { deps.err(manualDaemon); return 1; }
-  const path = join(home, 'pal.db');
+  const path = join(home, 'heya.db');
   if (!lockHeld(join(home, 'daemon.lock')) || !existsSync(path)) {
-    deps.err('daemon restart: pal daemon 没在运行，不用重启');
+    deps.err('daemon restart: heya daemon 没在运行，不用重启');
     return 1;
   }
   const db = new DatabaseSync(path, { readOnly: true });
@@ -71,11 +71,11 @@ export async function restartIfIdle(home: string, deps: RestartDeps): Promise<nu
       deps.err(`daemon restart: 不空闲，没有重启：${describeBusy(b)}`);
       return 1;
     }
-    // The pal.db checked must belong to the daemon launchd restarts (PAL_HOME may
+    // The heya.db checked must belong to the daemon launchd restarts (HEYA_HOME may
     // point at a test instance while the real one has approvals waiting).
     const pid = metadata(db, 'pid'), launchd = deps.launchdPid();
     if (launchd === null || pid !== String(launchd)) {
-      deps.err(`daemon restart: ${home} 的 daemon（pid ${pid ?? '无'}）不是 launchd 的 ${deps.label ?? 'ai.pal.daemon'}（pid ${launchd ?? '无'}），没有重启`);
+      deps.err(`daemon restart: ${home} 的 daemon（pid ${pid ?? '无'}）不是 launchd 的 ${deps.label ?? 'ai.heya.daemon'}（pid ${launchd ?? '无'}），没有重启`);
       return 1;
     }
     before = metadata(db, 'startedAt');
@@ -85,9 +85,9 @@ export async function restartIfIdle(home: string, deps: RestartDeps): Promise<nu
   const pollMs = deps.pollMs ?? 500;
   for (let left = Math.ceil((deps.waitMs ?? 30_000) / pollMs); ; left--) {
     let after: string | null = null;
-    try { after = startedAt(path); } catch { /* the new daemon may still be opening pal.db */ }
+    try { after = startedAt(path); } catch { /* the new daemon may still be opening heya.db */ }
     if (after !== null && after !== before) { deps.out(`daemon restart: 已重启，startedAt ${after}`); return 0; }
-    if (left <= 0) { deps.err('daemon restart: 已发出重启，但新的 daemon 还没报到，用 pal status --json 看看'); return 1; }
+    if (left <= 0) { deps.err('daemon restart: 已发出重启，但新的 daemon 还没报到，用 heya status --json 看看'); return 1; }
     await delay(pollMs);
   }
 }

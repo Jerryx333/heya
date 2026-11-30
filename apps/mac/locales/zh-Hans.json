@@ -392,9 +392,9 @@
   "@heyaHostInstallKeyMismatch": {
     "description": "HeyaHost: The install key does not match the SID in the current Windows token"
   },
-  "heyaHostInstallRecordMismatch": "Windows 安装记录与当前 SID 或 PAL_HOME 不匹配",
+  "heyaHostInstallRecordMismatch": "Windows 安装记录与当前 SID 或 HEYA_HOME 不匹配",
   "@heyaHostInstallRecordMismatch": {
-    "description": "HeyaHost: The Windows installation record does not match the current SID or PAL_HOME"
+    "description": "HeyaHost: The Windows installation record does not match the current SID or HEYA_HOME"
   },
   "heyaHostServiceUsage": "用法 HeyaHost service <安装键>",
   "@heyaHostServiceUsage": {
@@ -524,9 +524,9 @@
   "@doctorRunning": {
     "description": "doctor：running"
   },
-  "doctorOldPal": "Heya 还没更新，更新后再体检。",
-  "@doctorOldPal": {
-    "description": "doctor：oldPal"
+  "doctorOldHeya": "Heya 还没更新，更新后再体检。",
+  "@doctorOldHeya": {
+    "description": "doctor：oldHeya"
   },
   "doctorFailed": "体检没跑成：{detail}",
   "@doctorFailed": {
@@ -2332,7 +2332,7 @@
   },
   "actionRequestRefused": "Heya 没接住（{status}：{code}）",
   "@actionRequestRefused": {
-    "description": "Heya: a request pal refused with a code this version cannot explain yet; the code says which check it was.",
+    "description": "Heya: a request heya refused with a code this version cannot explain yet; the code says which check it was.",
     "placeholders": {
       "status": {
         "type": "int"
@@ -12648,7 +12648,7 @@
   "aiUsageBalanceUnreadable": "读不到余额",
   "@aiUsageBalanceUnreadable": {"description": "设置 → AI → 用量：这个供应商的余额读不到（ 第⑤b步）"},
   "aiUsageBalancesReading": "正在读余额…",
-  "@aiUsageBalancesReading": {"description": "设置 → AI → 用量：pal 还在后台读余额、还没有余额项时（第一次打开），几秒后会再拉（ 第⑤步，评审 ）"},
+  "@aiUsageBalancesReading": {"description": "设置 → AI → 用量：heya 还在后台读余额、还没有余额项时（第一次打开），几秒后会再拉（ 第⑤步，评审 ）"},
   "aiProvidersTitle": "供应商",
   "@aiProvidersTitle": {
     "description": "设置 → AI → 供应商：列表标题，也是列表表头第一列"
@@ -13548,7 +13548,7 @@
   },
   "highlightsPartsNoOutputs": "要处理 · 今天",
   "@highlightsPartsNoOutputs": {
-    "description": "左栏要事行副标题：没有成果页的机器（不在 pal 本机）"
+    "description": "左栏要事行副标题：没有成果页的机器（不在 heya 本机）"
   },
   "modelPickerReads": "一次能读 约 {wan} 万字",
   "@modelPickerReads": {"description": "模型选择器：模型一次能读多少（上下文大小，按 1 个 token 约 0.75 个字折算，需求屏 10）", "placeholders": {"wan": {"type": "String", "example": "75"}}},
@@ -13565,7 +13565,7 @@
   "modelPickerFirstSource": "先用 {source}",
   "@modelPickerFirstSource": {"description": "新任务模型行小字：自动先挑的那个供应商（有两个以上时，docs/app-api.md models[].sources）", "placeholders": {"source": {"type": "String", "example": "Claude Code · Claude 订阅（订阅）"}}},
   "cloudAccountRemovedAnswered": "这条通知已失效，已按你的选择移除「{name}」",
-  "@cloudAccountRemovedAnswered": {"description": "新设备通知：pal 已不认这条通知（另一个 Heya 先答了，或这台 pal 不在账号里），这边点移除照样从账号移除", "placeholders": {"name": {"type": "String", "example": "Ann 的 iPhone"}}},
+  "@cloudAccountRemovedAnswered": {"description": "新设备通知：heya 已不认这条通知（另一个 Heya 先答了，或这台 heya 不在账号里），这边点移除照样从账号移除", "placeholders": {"name": {"type": "String", "example": "Ann 的 iPhone"}}},
   "cloudAccountRemoveAnsweredSignedOut": "这条通知已失效；登录后到设备列表里移除「{name}」",
   "@cloudAccountRemoveAnsweredSignedOut": {"description": "同上，但这边没登录、移不出账号", "placeholders": {"name": {"type": "String", "example": "Ann 的 iPhone"}}},
   "taskMenuMore": "任务操作",

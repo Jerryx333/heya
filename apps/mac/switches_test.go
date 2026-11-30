@@ -4,37 +4,37 @@ import (
 	"context"
 	"fmt"
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 	"testing"
 )
 
-func (api *testAPI) SettingsSwitches(context.Context) (palapi.SettingsSwitches, error) {
+func (api *testAPI) SettingsSwitches(context.Context) (heyaapi.SettingsSwitches, error) {
 	api.mu.Lock()
 	defer api.mu.Unlock()
 	if api.switchesFail {
-		return palapi.SettingsSwitches{}, &palapi.Error{Status: 503, Code: "switches-unavailable"}
+		return heyaapi.SettingsSwitches{}, &heyaapi.Error{Status: 503, Code: "switches-unavailable"}
 	}
 	return api.switchesValue, nil
 }
-func (api *testAPI) SaveSettingsSwitch(_ context.Context, key palapi.SettingsSwitch, on bool) (palapi.SettingsSwitches, error) {
+func (api *testAPI) SaveSettingsSwitch(_ context.Context, key heyaapi.SettingsSwitch, on bool) (heyaapi.SettingsSwitches, error) {
 	api.mu.Lock()
 	defer api.mu.Unlock()
 	if api.switchesFail {
-		return palapi.SettingsSwitches{}, &palapi.Error{Status: 503, Code: "switches-unavailable"}
+		return heyaapi.SettingsSwitches{}, &heyaapi.Error{Status: 503, Code: "switches-unavailable"}
 	}
 	api.switchesSaves = append(api.switchesSaves, fmt.Sprintf(`{"%s":%t}`, key, on))
 	switch key {
-	case palapi.SwitchHandsoff:
+	case heyaapi.SwitchHandsoff:
 		api.switchesValue.Handsoff = on
-	case palapi.SwitchPrivacyMask:
+	case heyaapi.SwitchPrivacyMask:
 		api.switchesValue.PrivacyMask = on
-	case palapi.SwitchAutopilotDefault:
+	case heyaapi.SwitchAutopilotDefault:
 		api.switchesValue.AutopilotDefault = on
 	}
 	return api.switchesValue, nil
 }
 func TestSwitchesSettings(t *testing.T) {
-	api := &testAPI{switchesValue: palapi.SettingsSwitches{Machine: "Test Mac"}}
+	api := &testAPI{switchesValue: heyaapi.SettingsSwitches{Machine: "Test Mac"}}
 	h := newTestApp(t, api, true)
 	h.waitReady(t)
 	a := h.a
@@ -46,18 +46,18 @@ func TestSwitchesSettings(t *testing.T) {
 			t.Fatalf("missing %s", text)
 		}
 	}
-	a.saveSwitch(palapi.SwitchAutopilotDefault, true)
+	a.saveSwitch(heyaapi.SwitchAutopilotDefault, true)
 	if !a.switches.value.AutopilotDefault || a.switches.value.Handsoff || a.switches.value.PrivacyMask {
 		t.Fatal(a.switches)
 	}
-	a.saveSwitch(palapi.SwitchHandsoff, true)
+	a.saveSwitch(heyaapi.SwitchHandsoff, true)
 	if !a.switches.value.Handsoff || a.switches.value.PrivacyMask {
 		t.Fatal(a.switches)
 	}
 	api.mu.Lock()
 	api.switchesFail = true
 	api.mu.Unlock()
-	a.saveSwitch(palapi.SwitchPrivacyMask, true)
+	a.saveSwitch(heyaapi.SwitchPrivacyMask, true)
 	if !a.switches.failed || a.switches.value.PrivacyMask {
 		t.Fatal("failed write looked successful")
 	}

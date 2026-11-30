@@ -3,13 +3,13 @@ package appstate
 import (
 	"context"
 
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // seatPreviewer is the part of the API that can say what a model switch would do; an older daemon, a demo
 // or a test double may not have it.
 type seatPreviewer interface {
-	PreviewTaskSeat(ctx context.Context, id int64, seat, effort, model string) (palapi.TaskSeatSwitched, error)
+	PreviewTaskSeat(ctx context.Context, id int64, seat, effort, model string) (heyaapi.TaskSeatSwitched, error)
 }
 
 // PreviewTaskSeat says whether switching the task to that seat carries on its conversation (resume), and whether it

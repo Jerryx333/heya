@@ -103,7 +103,7 @@ export function reflectEvidence(store: Store, home: string, options: ReflectOpti
     ...(corrected.length ? corrected.map(c => `- #${c.id}「${clip(c.subject, 60)}」${c.taggedAt >= since ? '（本周）' : ''}：${clip(c.content, 200)}`) : ['（没有）']),
     '', '## 拦截命中（本周 / 记录以来）',
     ...[...hits].map(([id, n]) => `- ${id}：${n.week} / ${n.all}${n.all === 0 ? '（从没命中）' : ''}${LESSON_IDS.includes(id) ? '' : '（规则已删）'}`),
-    '', '## 用 PAL_LESSON_OK 放行的命令（按钩子的认法：命令里任何地方写了都算，改 lessons.ts 的会话也会出现；放行多的规则可能拦得太宽）',
+    '', '## 用 HEYA_LESSON_OK 放行的命令（按钩子的认法：命令里任何地方写了都算，改 lessons.ts 的会话也会出现；放行多的规则可能拦得太宽）',
     ...(waived.size ? [...waived].flatMap(([id, list]) => [`- ${id}：${list.length} 次`, ...list.slice(0, 3).map(item => `  - ${item}`)]) : ['（没有）']),
   ];
   return redact(lines.join('\n'));

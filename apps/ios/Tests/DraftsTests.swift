@@ -1,5 +1,5 @@
 import XCTest
-@testable import Pal
+@testable import Heya
 
 /// The words in the boxes stay when their page goes and when the App does (老板 「我打的字返回就没了，
 /// 需要跟 Mac app 一样，不要没掉」).
@@ -32,7 +32,7 @@ final class DraftsTests: XCTestCase {
 
     /// What every box holds comes back in a new App: the words only, and only boxes with words in them.
     func testWordsOutliveTheApp() throws {
-        let store = FileDraftStore(url: try folder().appendingPathComponent("pal/drafts.json"))
+        let store = FileDraftStore(url: try folder().appendingPathComponent("heya/drafts.json"))
         let drafts = Drafts(store: store)
         drafts.chat = "写到一半，还没想好"
         drafts.newTask = "整理本周提交\n第二行"

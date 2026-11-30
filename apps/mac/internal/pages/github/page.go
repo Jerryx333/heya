@@ -11,13 +11,13 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
-// The GitHub page (docs/design.md「Heya 的 GitHub 页」): pal's daily GitHub
+// The GitHub page (docs/design.md「Heya 的 GitHub 页」): heya's daily GitHub
 // picks, under Research in the Review group (老板 「我不怎么看
 // Discord，希望在 heya 里加一个模块用来看每日的推送」). The days run along the
 // top, newest first; a day opens with its numbers, then its picks as cards,
@@ -49,7 +49,7 @@ func (p *Page) Left() { p.day = "" }
 
 // githubIndex is where day is in days: the newest for "" or a day no longer
 // listed, -1 when there are none.
-func githubIndex(days []palapi.GitHubDay, day string) int {
+func githubIndex(days []heyaapi.GitHubDay, day string) int {
 	for i, item := range days {
 		if item.Date == day {
 			return i
@@ -63,7 +63,7 @@ func githubIndex(days []palapi.GitHubDay, day string) int {
 
 // githubText is a day's text without its first line when that is only the
 // title (「GitHub 精选 <date>」, bold or not): the page shows the date already.
-func githubText(day palapi.GitHubDay) string {
+func githubText(day heyaapi.GitHubDay) string {
 	first, rest, _ := strings.Cut(strings.TrimLeft(day.Text, "\n"), "\n")
 	if strings.TrimSpace(strings.Trim(strings.TrimSpace(first), "*")) == "GitHub 精选 "+day.Date { // l10n:content 匹配服务端发来的文字
 		return strings.TrimLeft(rest, "\n")
@@ -74,7 +74,7 @@ func githubText(day palapi.GitHubDay) string {
 // githubBody is a day's text as Discord shows it, each line on its own:
 // Markdown would run a pick's three lines into one. For a day the cards
 // can't be read from.
-func githubBody(day palapi.GitHubDay) string {
+func githubBody(day heyaapi.GitHubDay) string {
 	lines := strings.Split(githubText(day), "\n")
 	for i := range len(lines) - 1 {
 		if strings.TrimSpace(lines[i]) != "" && strings.TrimSpace(lines[i+1]) != "" {
@@ -84,7 +84,7 @@ func githubBody(day palapi.GitHubDay) string {
 	return strings.Join(lines, "\n")
 }
 
-// githubPick is one repository as pal writes it: 「owner/repo（语言，今日 +N★）」,
+// githubPick is one repository as heya writes it: 「owner/repo（语言，今日 +N★）」,
 // a line on what it is, its link.
 type githubPick struct {
 	Repo, Lang, Stars, About, URL string
@@ -224,7 +224,7 @@ func (page *Page) View(c *ui.Context, r appstate.ReviewView, side float32) {
 }
 
 // githubDays is the row of days, newest on the left, the one shown filled.
-func (page *Page) githubDays(c *ui.Context, days []palapi.GitHubDay, shown int) {
+func (page *Page) githubDays(c *ui.Context, days []heyaapi.GitHubDay, shown int) {
 	p := kit.Colors(c.Theme().Dark)
 	ui.ScrollHorizontal(c).FillWidth().Children(func() {
 		ui.Row(c).Gap(6).Padding(0, 0, 4, 0).Children(func() {
@@ -321,9 +321,9 @@ func githubStatsRow(c *ui.Context, d githubDigest) {
 }
 
 // githubPicks is a day's numbers, then its picks as cards by group; a text
-// the cards can't be read from is shown as it came. The trend line pal ends
+// the cards can't be read from is shown as it came. The trend line heya ends
 // the day with is left out.
-func (page *Page) githubPicks(c *ui.Context, day palapi.GitHubDay) {
+func (page *Page) githubPicks(c *ui.Context, day heyaapi.GitHubDay) {
 	p := kit.Colors(c.Theme().Dark)
 	digest := parseGitHub(githubText(day))
 	ui.Column(c).FillWidth().Gap(18).Padding(2, 0, 24, 0).Children(func() {
@@ -356,7 +356,7 @@ func (page *Page) githubPicks(c *ui.Context, day palapi.GitHubDay) {
 	})
 }
 
-// githubPickRow is one repository: its name, language and stars, the line pal
+// githubPickRow is one repository: its name, language and stars, the line heya
 // wrote on it, and the few sentences on what it does when the day has them
 //.
 func (page *Page) githubPickRow(c *ui.Context, pick githubPick, intro string) {
@@ -408,6 +408,6 @@ func githubPickPrompt(pick githubPick) string {
 
 // githubDayPrompt starts a task about a whole day: its text, then the
 // owner's words.
-func githubDayPrompt(day palapi.GitHubDay) string {
+func githubDayPrompt(day heyaapi.GitHubDay) string {
 	return locales.GithubDayPrompt(day.Date, githubText(day))
 }

@@ -23,12 +23,12 @@ const usageLine = (tokens: number, extra: object = {}) => JSON.stringify({ type:
   message: { usage: { input_tokens: tokens, cache_creation_input_tokens: 10, cache_read_input_tokens: 5, output_tokens: 99 } } });
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-rotation-'));
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-rotation-'));
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   let clock = 10 * HOUR, serial = 0;
   const start = (sessionId: string | null = 'session-1') => {
-    const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: `pal-main-${++serial}`, cwd: home, tokenHash: hashAgentToken(`${TOKEN}-${serial}`) }, clock);
+    const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: `heya-main-${++serial}`, cwd: home, tokenHash: hashAgentToken(`${TOKEN}-${serial}`) }, clock);
     if (sessionId) store.updateAgentSessionIds(row.id, { sessionId, paneId: 'pane', workspaceId: 'ws' });
     store.setAgentSessionStatus(row.id, 'active', clock);
     return row;
@@ -81,7 +81,7 @@ function fixture(t: TestContext) {
 }
 
 test('contextUsage reads the last main-thread assistant usage from the transcript tail', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pal-usage-'));
+  const root = mkdtempSync(join(tmpdir(), 'heya-usage-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const path = join(root, 'session.jsonl');
   writeFileSync(path, [usageLine(100), JSON.stringify({ type: 'user', message: { content: 'usage' } }), usageLine(5000),
@@ -186,13 +186,13 @@ test('a failed handoff hands over what the transcript shows, marked as not a sum
   const transcript = join(f.home, 'session.jsonl');
   const line = (o: object) => JSON.stringify({ timestamp: '2026-10-26T02:00:00Z', ...o });
   writeFileSync(transcript, [
-    line({ type: 'user', message: { content: '把 pal-memory 的分支推上去' } }),
+    line({ type: 'user', message: { content: '把 heya-memory 的分支推上去' } }),
     line({ type: 'user', message: { content: [{ type: 'tool_result', content: `TOOL-OUTPUT ${secret}` }] } }),
     line({ type: 'assistant', message: { content: [{ type: 'text', text: `推好了，令牌 ${secret} 没写进去` }] } }),
     line({ type: 'user', message: { content: HANDOFF_PROMPT } }),
   ].join('\n') + '\n');
   f.store.setAgentTranscript(f.store.currentAgentSession('main')!.id, transcript);
-  f.store.createAgentTask({ title: '整理记忆检索', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: OWNER }, id => `[pal 任务 #${id}] 说明`, f.now());
+  f.store.createAgentTask({ title: '整理记忆检索', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: OWNER }, id => `[heya 任务 #${id}] 说明`, f.now());
   f.router.admit(message('m1', '第一条'));
   await f.turn('好的');
   const first = f.store.currentAgentSession('main')!;
@@ -206,11 +206,11 @@ test('a failed handoff hands over what the transcript shows, marked as not a sum
   assert.equal(f.archives(), 1, 'the transcript of the ended session is copied');
   const fallback = f.store.latestAgentHandoff('main')!;
   assert.ok(fallback.startsWith(FALLBACK_HEAD), fallback);
-  assert.match(fallback, /把 pal-memory 的分支推上去/);
+  assert.match(fallback, /把 heya-memory 的分支推上去/);
   assert.match(fallback, /推好了/);
   assert.match(fallback, /#1 整理记忆检索/);
-  assert.match(fallback, new RegExp(`pal history search --session ${first.id} `));
-  assert.ok(!fallback.includes('[pal 交接]') && !fallback.includes('TOOL-OUTPUT') && !fallback.includes(secret), fallback);
+  assert.match(fallback, new RegExp(`heya history search --session ${first.id} `));
+  assert.ok(!fallback.includes('[heya 交接]') && !fallback.includes('TOOL-OUTPUT') && !fallback.includes(secret), fallback);
   assert.ok(f.said().includes('交接摘要没写成，已换新会话，带上了系统从记录里摘的最近内容。'));
   const context = contextText(sessionContext(f.store, 'main', { digestChars: 0, dateOf: () => '2026-10-26' }))!;
   assert.match(context, /【系统拼的，不是摘要】/);
@@ -320,7 +320,7 @@ test('/stop that cannot send Esc leaves the batch running; restarts wait for an 
   await f.router.pump();
   assert.equal(f.store.agentRequest('discord:m1')!.status, 'sending');
   assert.equal(f.store.approval(approval.id)!.status, 'pending');
-  assert.match(f.said().at(-1)!, /没能给 pal 发出停止键/);
+  assert.match(f.said().at(-1)!, /没能给 heya 发出停止键/);
   f.setKeyError();
   f.router.answer(message('s2', '/stop'));
   await f.router.pump();
@@ -328,7 +328,7 @@ test('/stop that cannot send Esc leaves the batch running; restarts wait for an 
   f.router.answer(message('e1', '/effort max'));
   f.setStatus('working');
   await f.router.pump();
-  assert.deepEqual(f.restarted, [], 'the agent is busy with a turn pal did not start');
+  assert.deepEqual(f.restarted, [], 'the agent is busy with a turn heya did not start');
   f.setStatus('idle');
   await f.router.pump();
   assert.equal(f.restarted.length, 1);

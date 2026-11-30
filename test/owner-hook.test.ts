@@ -8,12 +8,12 @@ import { spawn, spawnSync } from 'node:child_process';
 import { ownerHook } from '../src/owner-hook.ts';
 const script = fileURLToPath(new URL('../deploy/owner-session-hook.sh', import.meta.url));
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-owner-')); t.after(() => rmSync(home, { recursive: true, force: true }));
-  const root = join(home, '.pal/owner-sessions');
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, PAL_HOME: join(home, '.pal'), PAL_OWNER_HOOK_TTY: 'ttys001', PAL_HOOK_AGENT_PID: String(process.pid) };
-  delete env.PAL_AGENT_TOKEN; delete env.AIW_NESTED; delete env.CLAUDE_PROJECT_DIR;
+  const home = mkdtempSync(join(tmpdir(), 'heya-owner-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const root = join(home, '.heya/owner-sessions');
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, HEYA_HOME: join(home, '.heya'), HEYA_OWNER_HOOK_TTY: 'ttys001', HEYA_HOOK_AGENT_PID: String(process.pid) };
+  delete env.HEYA_AGENT_TOKEN; delete env.AIW_NESTED; delete env.CLAUDE_PROJECT_DIR;
   function run(event: string, extra: Record<string, unknown> = {}, vars: NodeJS.ProcessEnv = {}) {
-    const input = JSON.stringify({ session_id: 'one', hook_event_name: event, cwd: '/repo/pal', ...extra });
+    const input = JSON.stringify({ session_id: 'one', hook_event_name: event, cwd: '/repo/heya', ...extra });
     const r = spawnSync('/bin/sh', [script, 'claude'], { env: { ...env, ...vars }, input, encoding: 'utf8' });
     assert.equal(r.status, 0); assert.equal(r.stdout, ''); assert.equal(r.stderr, ''); return r;
   }
@@ -46,13 +46,13 @@ test('all transitions, denial, metadata, body selection and byte limits; timing'
 });
 test('skip conditions, ps failure, invalid and oversized stdin, secret confinement', t => {
   const f = fixture(t);
-  for (const vars of [{ PAL_AGENT_TOKEN: 'fake' }, { AIW_NESTED: '1' }, { PAL_OWNER_HOOK_TTY: '??' }]) {
+  for (const vars of [{ HEYA_AGENT_TOKEN: 'fake' }, { AIW_NESTED: '1' }, { HEYA_OWNER_HOOK_TTY: '??' }]) {
     f.run('UserPromptSubmit', {}, vars); assert.ok(!existsSync(join(f.root, 'one/state')));
-    if (vars.PAL_OWNER_HOOK_TTY) assert.ok(existsSync(join(f.root, 'one/skip')));
+    if (vars.HEYA_OWNER_HOOK_TTY) assert.ok(existsSync(join(f.root, 'one/skip')));
   }
   rmSync(join(f.root, 'one'), { recursive: true });
   for (const agent_id of ['nested', null, {}, []]) { f.run('UserPromptSubmit', { agent_id }); assert.ok(!existsSync(join(f.root, 'one/state'))); }
-  const vars: NodeJS.ProcessEnv = { ...f.env, PAL_HOOK_AGENT_PID: '99999999' }; delete vars.PAL_OWNER_HOOK_TTY;
+  const vars: NodeJS.ProcessEnv = { ...f.env, HEYA_HOOK_AGENT_PID: '99999999' }; delete vars.HEYA_OWNER_HOOK_TTY;
   const r = spawnSync('/bin/sh', [script, 'codex'], { env: vars, input: JSON.stringify({ session_id: 'failed-ps', hook_event_name: 'UserPromptSubmit' }), encoding: 'utf8' });
   assert.equal(r.stdout + r.stderr, ''); assert.equal(r.status, 0);
   assert.ok(!existsSync(join(f.root, 'failed-ps/skip'))); assert.ok(existsSync(join(f.root, 'failed-ps/state')));
@@ -78,15 +78,15 @@ test('concurrent whole writes, log append and trim, cleanup throttle and dump li
     const child = spawn('/bin/sh', [script, 'claude'], { env: f.env });
     let output = ''; child.stdout.on('data', x => output += x); child.stderr.on('data', x => output += x);
     child.on('error', reject); child.on('close', code => { try { assert.equal(code, 0); assert.equal(output, ''); resolve(); } catch (e) { reject(e); } });
-    child.stdin.end(JSON.stringify({ session_id: 'one', hook_event_name: i % 2 ? 'Stop' : 'PostToolUse', cwd: '/repo/pal', last_assistant_message: 'complete' }));
+    child.stdin.end(JSON.stringify({ session_id: 'one', hook_event_name: i % 2 ? 'Stop' : 'PostToolUse', cwd: '/repo/heya', last_assistant_message: 'complete' }));
   })));
   t.diagnostic(`10 并发事件: ${(performance.now() - begin).toFixed(2)} ms`);
   assert.equal(f.state().length, 8); assert.ok(['done', 'working'].includes(f.state()[0]));
   assert.equal(readFileSync(join(f.root, 'done.log'), 'utf8').trim().split('\n').length, 5);
-  writeFileSync(join(f.root, 'done.log'), '1\tone\tclaude\tpal\n'.repeat(18000));
+  writeFileSync(join(f.root, 'done.log'), '1\tone\tclaude\theya\n'.repeat(18000));
   f.run('Stop'); assert.ok(statSync(join(f.root, 'done.log')).size <= 65536);
-  assert.ok(readFileSync(join(f.root, 'done.log'), 'utf8').split('\n').slice(0, -1).every(line => /^\d+\tone\tclaude\tpal$/.test(line)));
-  assert.ok(readFileSync(join(f.root, 'done.log'), 'utf8').endsWith('\tone\tclaude\tpal\n'));
+  assert.ok(readFileSync(join(f.root, 'done.log'), 'utf8').split('\n').slice(0, -1).every(line => /^\d+\tone\tclaude\theya$/.test(line)));
+  assert.ok(readFileSync(join(f.root, 'done.log'), 'utf8').endsWith('\tone\tclaude\theya\n'));
   const expired = join(f.root, 'expired'); mkdirSync(expired);
   const expiredState = f.state(); expiredState[1] = '1'; writeFileSync(join(expired, 'state'), expiredState.join('\n'));
   const dead = join(f.root, 'dead'); mkdirSync(dead); writeFileSync(join(dead, 'state'), 'working\n1\nclaude\n99999999\nwrong\n/repo\n\n');
@@ -116,15 +116,15 @@ test('install/uninstall preserve other hooks, backups, repeatability, missing sc
   const installed = readFileSync(join(f.home, '.claude/settings.json'), 'utf8'); run('install'); assert.equal(readFileSync(join(f.home, '.claude/settings.json'), 'utf8'), installed);
   const value = JSON.parse(installed); assert.deepEqual(value.hooks.PreToolUse, original.hooks.PreToolUse); assert.deepEqual(value.hooks.Stop[0], original.hooks.Stop[0]); assert.deepEqual(value.env, original.env);
   assert.equal(Object.keys(value.hooks).length, 9);
-  const hook = value.hooks.SessionStart[0].hooks[0]; assert.equal(hook.timeout, 5); assert.ok(hook.command.startsWith(': pal-owner-session-hook=1;'));
+  const hook = value.hooks.SessionStart[0].hooks[0]; assert.equal(hook.timeout, 5); assert.ok(hook.command.startsWith(': heya-owner-session-hook=1;'));
   rmSync(join(f.root, 'hook.sh'));
   const missing = spawnSync('/bin/sh', ['-c', hook.command], { env: f.env, encoding: 'utf8' }); assert.equal(missing.status, 0); assert.equal(missing.stdout + missing.stderr, '');
   run('uninstall'); run('uninstall');
   for (const [dir, file] of [['.claude', 'settings.json'], ['.codex', 'hooks.json']]) {
     const final = JSON.parse(readFileSync(join(f.home, dir, file), 'utf8'));
     assert.deepEqual(final.env, original.env); assert.deepEqual(final.hooks.PreToolUse, original.hooks.PreToolUse); assert.deepEqual(final.hooks.Stop, original.hooks.Stop);
-    assert.ok(!JSON.stringify(final).includes('pal-owner-session-hook=1'));
-    assert.ok(readdirSync(join(f.home, dir)).filter(x => x.includes('.pal-backup-')).length >= 4);
+    assert.ok(!JSON.stringify(final).includes('heya-owner-session-hook=1'));
+    assert.ok(readdirSync(join(f.home, dir)).filter(x => x.includes('.heya-backup-')).length >= 4);
   }
   // Missing configs get valid minimal structures and the copied script is private.
   rmSync(join(f.home, '.claude'), { recursive: true }); rmSync(join(f.home, '.codex'), { recursive: true }); run('install');
@@ -151,9 +151,9 @@ test('CLI local and remote argument vectors, invalid hosts never execute', async
   for (const action of ['install', 'uninstall']) {
     await ownerHook([action, '--host', 'mac-b'], exec);
     assert.deepEqual(calls.splice(0), [
-      ['/usr/bin/ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', 'mac-b', 'mkdir -p -m 700 ~/.pal/owner-sessions']],
-      ['/usr/bin/scp', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', script, 'mac-b:.pal/owner-sessions/hook.sh']],
-      ['/usr/bin/ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', 'mac-b', `/bin/sh ~/.pal/owner-sessions/hook.sh ${action}`]],
+      ['/usr/bin/ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', 'mac-b', 'mkdir -p -m 700 ~/.heya/owner-sessions']],
+      ['/usr/bin/scp', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', script, 'mac-b:.heya/owner-sessions/hook.sh']],
+      ['/usr/bin/ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', 'mac-b', `/bin/sh ~/.heya/owner-sessions/hook.sh ${action}`]],
     ]);
   }
   for (const host of ['-oProxyCommand=x', 'a;b', 'user@host', 'a b', 'a/b', '']) await assert.rejects(ownerHook(['install', '--host', host], exec), /用法/);
@@ -161,7 +161,7 @@ test('CLI local and remote argument vectors, invalid hosts never execute', async
 });
 test('transcript path: kept for the conversation view, validated, rewritten only on change, kept when absent', t => {
   const f = fixture(t), path = join(f.root, 'one/transcript');
-  const transcript = '/Users/x/.claude/projects/-repo-pal/one.jsonl';
+  const transcript = '/Users/x/.claude/projects/-repo-heya/one.jsonl';
   f.run('SessionStart', { transcript_path: transcript });
   assert.equal(readFileSync(path, 'utf8'), transcript + '\n');
   assert.equal(statSync(path).mode & 0o777, 0o600);
@@ -187,9 +187,9 @@ test('directory: where the session started, not where a cd took it; CLAUDE_PROJE
   f.run('Stop', { cwd: '/repo/heya-confirm/apps/mac' });
   assert.equal(f.state()[5], '/repo/heya-confirm');
   assert.equal(done(), 'heya-confirm');
-  f.run('UserPromptSubmit', { cwd: '/repo/heya-confirm/apps/mac' }, { CLAUDE_PROJECT_DIR: '/repo/pal' });
-  assert.equal(f.state()[5], '/repo/pal');
+  f.run('UserPromptSubmit', { cwd: '/repo/heya-confirm/apps/mac' }, { CLAUDE_PROJECT_DIR: '/repo/heya' });
+  assert.equal(f.state()[5], '/repo/heya');
   f.run('Stop', { cwd: '/elsewhere' }, { CLAUDE_PROJECT_DIR: 'relative' });
-  assert.equal(f.state()[5], '/repo/pal');
-  assert.equal(done(), 'pal');
+  assert.equal(f.state()[5], '/repo/heya');
+  assert.equal(done(), 'heya');
 });

@@ -5,7 +5,7 @@
 //   - a Mac settings tab (the tab* constants in apps/mac),
 //   - a file the Mac App keeps in ~/.config/heya, an iPhone @AppStorage / UserDefaults key,
 // and when an item has neither a command nor a reason only a person can do it, names a
-// command pal does not have, or skills/heya-use/settings.md is not what the list makes.
+// command heya does not have, or skills/heya-use/settings.md is not what the list makes.
 // `--update` writes settings.md anew (`npm run settings -- --update`).
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -29,9 +29,9 @@ export function skillTableText(): string {
 
 （由 \`src/settings/items.ts\` 生成，别手改：改了清单跑 \`npm run settings -- --update\`。）
 
-用户要改 Heya 设置时，先跑 \`pal settings\` 看现在是什么，再照下表改；改完再跑一次核对，告诉用户改了什么、在设置页哪里能看到（Heya 开着的话一两秒内就变）。
+用户要改 Heya 设置时，先跑 \`heya settings\` 看现在是什么，再照下表改；改完再跑一次核对，告诉用户改了什么、在设置页哪里能看到（Heya 开着的话一两秒内就变）。
 「要用户点头」那一格有字的命令，跑的时候 Heya 会弹卡，等用户点了才执行，不要换写法绕过；「只能用户做」的告诉用户去哪点、点完你再查。
-座位、来源、账号的名字不要猜：先 \`pal ai list\`、\`pal account list\` 看。
+座位、来源、账号的名字不要猜：先 \`heya ai list\`、\`heya account list\` 看。
 
 ${settingsTable()}
 `;
@@ -85,13 +85,13 @@ export function settingsProblems({ routes = APP_ROUTE_NAMES, items = SETTINGS }:
     if (ids.has(item.id)) problems.push(`清单里 ${item.id} 重复了`);
     ids.add(item.id);
     if (!item.command && !item.personOnly) problems.push(`${item.id}「${item.label}」没有命令，也没写为什么只能人做（personOnly）`);
-    for (const [, word, sub] of (item.command ?? '').matchAll(/(?:^|\|\s*|（也可 )pal (\w[\w-]*)(?: ([a-z][\w-]*))?/g)) {
-      if (!cli.includes(`args[0] === '${word}'`)) problems.push(`${item.id} 的命令 pal ${word} 不存在（src/cli.ts 里没有）`);
-      else if (sub && !source().includes(`'${sub}'`)) problems.push(`${item.id} 的命令 pal ${word} ${sub} 不存在（src 里没有 '${sub}'）`);
+    for (const [, word, sub] of (item.command ?? '').matchAll(/(?:^|\|\s*|（也可 )heya (\w[\w-]*)(?: ([a-z][\w-]*))?/g)) {
+      if (!cli.includes(`args[0] === '${word}'`)) problems.push(`${item.id} 的命令 heya ${word} 不存在（src/cli.ts 里没有）`);
+      else if (sub && !source().includes(`'${sub}'`)) problems.push(`${item.id} 的命令 heya ${word} ${sub} 不存在（src 里没有 '${sub}'）`);
     }
     for (const danger of item.danger ?? []) {
       try { new RegExp(danger.command); } catch { problems.push(`${item.id} 的 danger 正则写错了`); }
-      if (!danger.command.startsWith('^pal\\s+')) problems.push(`${item.id} 的 danger 要以 ^pal\\s+ 开头，对整条命令匹配`);
+      if (!danger.command.startsWith('^heya\\s+')) problems.push(`${item.id} 的 danger 要以 ^heya\\s+ 开头，对整条命令匹配`);
     }
   }
   let table = '';

@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { codexPasteChars, codexPasteText, HcAttach, localStream, type StreamOpener } from './hc-attach.ts';
 import { shellQuote } from '../security/shell.ts';
 import { readWindowsSetup, verifyWindowsBinding, windowsBoundAgentEnv } from '../platform/windows-tool-bindings.ts';
-import { authorizeHcConnection, commands, connectHc, hcTerminalEnv, invalidateHcConnection, isWindows, palStateHome } from '../platform/index.ts';
+import { authorizeHcConnection, commands, connectHc, hcTerminalEnv, invalidateHcConnection, isWindows, heyaStateHome } from '../platform/index.ts';
 import { tomlString } from './api.ts';
 import { probeWindowsCliVersion, WINDOWS_CLI_PATH_FIX } from './windows-cli-version.ts';
 import type { Commands } from '../platform/types.ts';
@@ -24,7 +24,7 @@ import {
 // single-user Mac trade-off accepted 2026-10-21, docs/design/agent.md). hc has no
 // workspaces or panes: one terminal per agent, named after it, running Claude or
 // codex. A workspace is only reserved until the agent starts. When the agent
-// exits its terminal finishes, which pal treats as a lost pane.
+// exits its terminal finishes, which heya treats as a lost pane.
 export type HcCall = (method: string, params: Record<string, unknown>, timeoutMs: number, signal?: AbortSignal) => Promise<unknown>;
 export type HcOptions = { socketPath: string; session?: string; windows?: boolean; shell?: string; timeoutMs?: number; pollMs?: number; commands?: Commands; openStream?: StreamOpener };
 
@@ -93,7 +93,7 @@ function terminalExit(record: Record<string, unknown> | undefined): HerdrExit | 
   if (typeof record.reason === 'string' && /^[a-z_]{1,32}$/.test(record.reason)) exit.reason = record.reason;
   return exit;
 }
-// hc's error kinds, as the codes pal already acts on for herdr.
+// hc's error kinds, as the codes heya already acts on for herdr.
 const CODES: Record<string, string> = { blocked: 'agent_blocked', not_found: 'agent_not_found', finished: 'agent_not_found' };
 const STATUSES: readonly string[] = ['idle', 'working', 'blocked', 'done'];
 const START_QUIET_MS = 15_000;
@@ -122,7 +122,7 @@ export function claudeStartSettings(userConfig: string): { skipDangerousModePerm
 export function claudeStartArgv(options: AgentArgvOptions): string[] {
   const argv = ['claude', '--dangerously-skip-permissions'];
   // Only project and local settings: the owner's user-level CLAUDE.md, hooks,
-  // plugins and skills stay out (pal's own come from --settings and --plugin-dir).
+  // plugins and skills stay out (heya's own come from --settings and --plugin-dir).
   argv.push('--setting-sources', 'project,local');
   if (options.settingsPath !== undefined) argv.push('--settings', options.settingsPath);
   if (options.pluginDir !== undefined) argv.push('--plugin-dir', options.pluginDir);
@@ -271,7 +271,7 @@ export class Hc {
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) throw new HerdrError(command, 'usage', 'invalid timeout');
     if (isWindows && argv[0] !== 'agy') {
       try {
-        const checked = await this.checkedWindowsCli(argv[0] as 'claude' | 'codex', reserved.cwd, reserved.env.PAL_HOME ?? palStateHome());
+        const checked = await this.checkedWindowsCli(argv[0] as 'claude' | 'codex', reserved.cwd, reserved.env.HEYA_HOME ?? heyaStateHome());
         argv[0] = checked.path;
         Object.assign(reserved.env, checked.env);
       }
@@ -286,8 +286,8 @@ export class Hc {
     // A launch that always defers the first prompt cannot have consumed it if hc disconnects.
     const mayHaveCarried = !(launch.promptDropped && launcher.alwaysDefersFirstPrompt);
     try {
-      await this.request('terminal.run', { name: options.name, cwd: reserved.cwd, env: hcTerminalEnv(this.options.socketPath, this.options.session ?? 'pal', { ...reserved.env, ...options.env }, this.options.windows), no_parent: true,
-        labels: { pal: 'agent' }, argv: launch.argv });
+      await this.request('terminal.run', { name: options.name, cwd: reserved.cwd, env: hcTerminalEnv(this.options.socketPath, this.options.session ?? 'heya', { ...reserved.env, ...options.env }, this.options.windows), no_parent: true,
+        labels: { heya: 'agent' }, argv: launch.argv });
     } catch (error) {
       // A run hc refused reserved nothing: the next start of this name must not
       // think it still has a workspace. A core refusal is also proof the
@@ -329,7 +329,7 @@ export class Hc {
   async startClaude(options: StartClaudeOptions): Promise<StartClaudeResult> {
     return this.start('agent start', options, claudeStartArgv(options), options.prompt);
   }
-  // Full access, never asking: pal's PreToolUse guard is the gate (as with Claude).
+  // Full access, never asking: heya's PreToolUse guard is the gate (as with Claude).
   async startCodex(options: StartCodexOptions): Promise<StartClaudeResult> {
     // A thread ID or model starting with `-` would be read as an option.
     if (options.resumeSessionId !== undefined && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(options.resumeSessionId)) throw new HerdrError('agent start', 'usage', 'invalid resume id');
@@ -459,7 +459,7 @@ export class Hc {
     const paste = (content: string) => `\x1b[200~${codexPasteText(content)}\x1b[201~`;
     // The Windows Claude composer folds long pastes. Give the final marker
     // its own short bracketed paste on the same attach so it stays readable.
-    const markerLine = beforePaste ? text.lastIndexOf('\n[pal-delivery:') : -1;
+    const markerLine = beforePaste ? text.lastIndexOf('\n[heya-delivery:') : -1;
     const payload = markerLine < 0 ? paste(text) : paste(text.slice(0, markerLine)) + paste(text.slice(markerLine));
     await attach.finishPaste(Buffer.from(payload));
     return address;

@@ -5,11 +5,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/pages/highlights"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/pages/highlights"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
+	"heya/apps/mac/locales"
 )
 
 // The 要事 page (docs/app-api.md「要事页」,) is where the main
@@ -74,7 +74,7 @@ func highlightsNavLine(snapshot appstate.Snapshot) string {
 	}
 	_ = h
 	if len(achievementsShown(snapshot)) == 0 {
-		return locales.HighlightsPartsNoOutputs() // 成果 only on pal's own Mac
+		return locales.HighlightsPartsNoOutputs() // 成果 only on heya's own Mac
 	}
 	return locales.HighlightsParts()
 }
@@ -116,9 +116,9 @@ func highlightCards(snapshot appstate.Snapshot) []appstate.Card {
 }
 
 // replyHighlight puts the entry over the box it is answered in.
-func (a *App) replyHighlight(item palapi.HighlightItem, title string, tasks []palapi.Task) {
+func (a *App) replyHighlight(item heyaapi.HighlightItem, title string, tasks []heyaapi.Task) {
 	if item.Task > 0 && item.Ref != "" && highlightTaskActive(tasks, item.Task) {
-		a.taskReplying[item.Task] = &palapi.TaskReply{Ref: item.Ref, Kind: "report", At: item.CreatedAt, Text: strings.Join(strings.Fields(item.Text), " ")}
+		a.taskReplying[item.Task] = &heyaapi.TaskReply{Ref: item.Ref, Kind: "report", At: item.CreatedAt, Text: strings.Join(strings.Fields(item.Text), " ")}
 		a.selectTask(item.Task)
 		return
 	}
@@ -127,8 +127,8 @@ func (a *App) replyHighlight(item palapi.HighlightItem, title string, tasks []pa
 }
 
 // highlightTaskActive says whether the task the entry ran in still takes
-// words: a closed one cannot be answered, so the reply goes to pal.
-func highlightTaskActive(tasks []palapi.Task, id int64) bool {
+// words: a closed one cannot be answered, so the reply goes to heya.
+func highlightTaskActive(tasks []heyaapi.Task, id int64) bool {
 	for _, task := range tasks {
 		if task.ID == id {
 			return taskActive(task.Status)
@@ -139,7 +139,7 @@ func highlightTaskActive(tasks []palapi.Task, id int64) bool {
 
 // highlightQuote is what a reply in 完整记录 quotes: where it is from, then
 // its text.
-func highlightQuote(item palapi.HighlightItem, title, day string) string {
+func highlightQuote(item heyaapi.HighlightItem, title, day string) string {
 	return strings.TrimSpace(locales.HighlightsQuote(title, day, kit.Fallback(strings.TrimSpace(item.Text), item.Line)))
 }
 
@@ -147,7 +147,7 @@ func highlightQuote(item palapi.HighlightItem, title, day string) string {
 // which belong on the card rather than in the chat. A task's approval is
 // no longer copied into 完整记录: it is answered in the task and in
 // Needs you.
-func chatShows(event palapi.Event) bool {
+func chatShows(event heyaapi.Event) bool {
 	switch event.Kind {
 	case "in", "session":
 		return true

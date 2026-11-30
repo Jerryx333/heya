@@ -1,14 +1,14 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"path/filepath"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
 // The open tasks in two groups under Needs you: Running, what is under way,
@@ -26,7 +26,7 @@ const staleAfter = 30 * time.Minute
 // stopping, idle with what it started still running, or waiting for
 // another to finish with its directory; a turn that waits on a card is
 // under way too, its card in Needs you.
-func taskUnderway(task palapi.Task) bool {
+func taskUnderway(task heyaapi.Task) bool {
 	switch task.Status {
 	case "running", "closing", "stopping":
 		return true
@@ -36,7 +36,7 @@ func taskUnderway(task palapi.Task) bool {
 
 // splitRunning takes the tasks under way out of the open ones, the pinned
 // first, each part in the order it came.
-func splitRunning(tasks []palapi.Task) (running, rest []palapi.Task) {
+func splitRunning(tasks []heyaapi.Task) (running, rest []heyaapi.Task) {
 	for _, task := range tasks {
 		if columnKnown(task) && task.Column == "running" || !columnKnown(task) && taskUnderway(task) {
 			running = append(running, task)
@@ -47,7 +47,7 @@ func splitRunning(tasks []palapi.Task) (running, rest []palapi.Task) {
 	return pinnedFirst(running), rest
 }
 
-func splitIncomplete(tasks []palapi.Task) (waiting, rest []palapi.Task) {
+func splitIncomplete(tasks []heyaapi.Task) (waiting, rest []heyaapi.Task) {
 	for _, task := range tasks {
 		if columnKnown(task) && task.Column == "waiting" || !columnKnown(task) && task.Incomplete && !task.Decide {
 			waiting = append(waiting, task)
@@ -58,14 +58,14 @@ func splitIncomplete(tasks []palapi.Task) (waiting, rest []palapi.Task) {
 	return waiting, rest
 }
 
-func taskWaitAccent(task palapi.Task) bool {
+func taskWaitAccent(task heyaapi.Task) bool {
 	return !task.Incomplete || task.Decide
 }
 
 // taskQuiet is how long a running turn has gone without anything new: since
 // its latest step, or since the turn began when no step is known (a restart
 // forgets them, turnAt is kept); 0 when it is not running or nothing says.
-func taskQuiet(task palapi.Task, now time.Time) time.Duration {
+func taskQuiet(task heyaapi.Task, now time.Time) time.Duration {
 	if task.Status != "running" {
 		return 0
 	}
@@ -79,7 +79,7 @@ func taskQuiet(task palapi.Task, now time.Time) time.Duration {
 	return max(0, time.Duration(now.UnixMilli()-last)*time.Millisecond)
 }
 
-func taskStale(task palapi.Task, now time.Time) bool {
+func taskStale(task heyaapi.Task, now time.Time) bool {
 	return taskQuiet(task, now) >= staleAfter
 }
 
@@ -87,7 +87,7 @@ func taskStale(task palapi.Task, now time.Time) bool {
 // keeps an idle task under way, the step the turn is on, how long nothing new
 // has happened once that is a while, what it left running, or the word for
 // closing and stopping.
-func taskUnderwayLine(task palapi.Task, now time.Time) string {
+func taskUnderwayLine(task heyaapi.Task, now time.Time) string {
 	switch task.ColumnReason {
 	case "accepted":
 		return locales.AutopilotAccepted()
@@ -142,7 +142,7 @@ type rowLook struct {
 	stuck, childTitle      string
 }
 
-func taskLook(task palapi.Task, state string, report, accent bool, now time.Time) rowLook {
+func taskLook(task heyaapi.Task, state string, report, accent bool, now time.Time) rowLook {
 	underway := !report && !accent && state == "working" && task.DirWait == nil
 	look := rowLook{underway: underway, stale: underway && taskStale(task, now), quiet: !report && !accent && state == "done"}
 	if report && state == "error" && task.Stuck != "" {
@@ -157,7 +157,7 @@ func taskLook(task palapi.Task, state string, report, accent bool, now time.Time
 
 // taskStillRunningTip is the tooltip of a task idle with what it started still
 // running: what does, on a report row; in Running the row's line says it.
-func taskStillRunningTip(task palapi.Task, report bool) string {
+func taskStillRunningTip(task heyaapi.Task, report bool) string {
 	if report {
 		return taskBackgroundSummary(task)
 	}
@@ -165,7 +165,7 @@ func taskStillRunningTip(task palapi.Task, report bool) string {
 }
 
 // taskNavStatus provides the sidebar's status text and glyph state.
-func taskNavStatus(task palapi.Task, waiting, unread, report bool) (state, label, tip, id string, accent bool) {
+func taskNavStatus(task heyaapi.Task, waiting, unread, report bool) (state, label, tip, id string, accent bool) {
 	state, accent = taskTileState(task.Status, waiting, unread)
 	if task.DisplayState != "" {
 		state = task.DisplayState
@@ -175,7 +175,7 @@ func taskNavStatus(task palapi.Task, waiting, unread, report bool) (state, label
 		state, accent = "waiting", true
 	}
 	if task.Column == "running" && !report {
-		state, accent = "working", false // pal's 进行中: the row says what runs
+		state, accent = "working", false // heya's 进行中: the row says what runs
 	}
 	label, tip = taskRowWord(task)
 	if state == "error" {
@@ -194,7 +194,7 @@ func taskNavStatus(task palapi.Task, waiting, unread, report bool) (state, label
 	}
 	id = taskSel(task.ID)
 	if task.Column == "you" {
-		// pal's reason, in a pill on the accent; the tile waits.
+		// heya's reason, in a pill on the accent; the tile waits.
 		state, label, accent = "waiting", columnWord(task), true
 		if report {
 			id = reportSel(task.ID)
@@ -229,7 +229,7 @@ func taskNavStatus(task palapi.Task, waiting, unread, report bool) (state, label
 // taskRowLabel is what follows a row's dispatch count: the line of one under
 // way, redrawn each minute so the quiet time moves on by itself; nothing for
 // one resting; else the word in a pill, in the accent when it asks for you.
-func (a *App) taskRowLabel(c *ui.Context, task palapi.Task, look rowLook, label string, accent bool) {
+func (a *App) taskRowLabel(c *ui.Context, task heyaapi.Task, look rowLook, label string, accent bool) {
 	p := kit.Colors(c.Theme().Dark)
 	if line := waitingForLine(task, a.now()); task.Column == "waiting" && line != "" {
 		planCount(c, task)
@@ -357,7 +357,7 @@ func taskTileGlyph(state string, accent, stale bool) string {
 // and the other Mac smaller and fainter still before it
 // (「在哪台电脑只需要很小很小更淡的文字」). A line under way grows to it; other
 // lines end short, and a spacer takes it to the end.
-func taskPlace(c *ui.Context, task palapi.Task, near, lineGrows bool) {
+func taskPlace(c *ui.Context, task heyaapi.Task, near, lineGrows bool) {
 	if task.Dir == "" && task.Machine == "" && task.Computer == nil {
 		return
 	}
@@ -386,7 +386,7 @@ func taskPlace(c *ui.Context, task palapi.Task, near, lineGrows bool) {
 // Incomplete plans have their own waiting group, not Done or Needs you. When it
 // heads the column (nothing running) it carries the sort button and the line of
 // a failed pin or later, as the first group always does.
-func (a *App) incompleteGroup(c *ui.Context, tasks []palapi.Task, unread map[int64]bool, first bool) {
+func (a *App) incompleteGroup(c *ui.Context, tasks []heyaapi.Task, unread map[int64]bool, first bool) {
 	if len(tasks) == 0 {
 		return
 	}

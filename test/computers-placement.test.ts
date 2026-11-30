@@ -9,7 +9,7 @@ const NOW = 1_800_000_000_000;
 function status(fields: Partial<ComputerStatus>): ComputerStatus {
   return { computer: 'mac-b', name: 'mac-b', boot: 'b1', protocol: 1, cores: 10, cpuIdle: 0.9, memTotalMiB: 65536, memFreeMiB: 40000,
     memPressure: 1, userActive: false, onBattery: false, capacity: 3, running: 0, reserved: { cpu: 0, memMiB: 0 },
-    agents: [{ kind: 'claude', ready: true }, { kind: 'codex', ready: true }], owns: [], repos: [{ name: 'ai/pal', head: 'abc' }], ...fields };
+    agents: [{ kind: 'claude', ready: true }, { kind: 'codex', ready: true }], owns: [], repos: [{ name: 'ai/heya', head: 'abc' }], ...fields };
 }
 const reading = (fields: Partial<ComputerStatus>, receivedAt = NOW): Reading => ({ status: status(fields), receivedAt });
 const busyHere = reading({ computer: 'local', name: 'example-mac-a', cpuIdle: 0.15, memFreeMiB: 3000, memPressure: 1, userActive: true });
@@ -71,8 +71,8 @@ test('nothing pins a task any more: what its home has is borrowed and charged as
   const big = { ...phone, files: [{ path: 'a.mov', bytes: 8 * 2 ** 30, sha256: 'x' }] };
   assert.equal(placeTask(big, busyHere, [idleThere], NOW).computer, 'local');
   // Code in one of the owner's repos goes to a computer that has that repo.
-  const code = needsOf({ prompt: '修一下 bug', cwd: '/Users/example/code/ai/pal', agents: ['codex'], home: 'local' });
-  assert.equal(code.repo, 'ai/pal');
+  const code = needsOf({ prompt: '修一下 bug', cwd: '/Users/example/code/ai/heya', agents: ['codex'], home: 'local' });
+  assert.equal(code.repo, 'ai/heya');
   assert.deepEqual(code.borrows, []);
   assert.equal(placeTask(code, busyHere, [idleThere], NOW).computer, 'mac-b');
   assert.equal(placeTask(code, busyHere, [reading({ repos: [] })], NOW).computer, 'local');
@@ -141,10 +141,10 @@ test('a computer the owner named takes the task or says why not', () => {
   assert.equal(pinRefusal(research, reading({ running: 3 }), NOW), 'computer-full');
   assert.equal(pinRefusal({ ...research, agents: ['codex'] }, reading({ agents: [{ kind: 'codex', ready: 'unknown' }] }), NOW), 'computer-agent');
   assert.equal(pinRefusal(needsOf({ prompt: '改一下', cwd: '/Users/x/code/ai/other', agents: ['claude'], home: 'local' }), idleThere, NOW), 'computer-repo');
-  assert.equal(pinRefusal(needsOf({ prompt: '改一下', cwd: '/Users/x/code/ai/pal', agents: ['claude'], home: 'local' }), idleThere, NOW), undefined);
+  assert.equal(pinRefusal(needsOf({ prompt: '改一下', cwd: '/Users/x/code/ai/heya', agents: ['claude'], home: 'local' }), idleThere, NOW), undefined);
   assert.equal(pinRefusal(needsOf({ prompt: '发布新版安装包并签名', agents: ['claude'], home: 'local' }), idleThere, NOW), 'computer-key');
   assert.equal(pinRefusal(research, reading({ memPressure: 4 }), NOW), 'computer-busy');
-  assert.equal(inCodeRepo('/Users/x/code/ai/pal'), true);
+  assert.equal(inCodeRepo('/Users/x/code/ai/heya'), true);
   assert.equal(inCodeRepo('/Users/x/Desktop/notes'), false);
 });
 
@@ -183,7 +183,7 @@ test('status keeps the 1-minute load, truly idle memory, swap-out speed and a fe
   let s = sampler.status();
   assert.ok(Math.abs(s.loadPerCore! - 1.37) < 1e-9);
   assert.equal(s.memIdleMiB, Math.floor((1000 + 2000 + 3000) * page / 1048576));
-  assert.equal(s.memFreeMiB, Math.floor((1000 + 500000 + 2000) * page / 1048576), 'the older field stays for older pals');
+  assert.equal(s.memFreeMiB, Math.floor((1000 + 500000 + 2000) * page / 1048576), 'the older field stays for older heyas');
   assert.equal(s.memIdleMiB! < s.memFreeMiB!, true, 'inactive pages are not counted as idle');
   assert.equal(s.swapoutPerS, null, 'the first sample has no interval');
   assert.equal(s.gpuUtil, 40);

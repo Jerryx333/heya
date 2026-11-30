@@ -1,17 +1,17 @@
 package main
 
 import (
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 	"regexp"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/internal/ui/kit"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/internal/ui/kit"
 )
 
-var handoffHeading = regexp.MustCompile(`(?i)^([\t >]*(?:\*\*)?)交给 ?pal([：:](?:\*\*)?[\t ]*)$`) // l10n:content 固定协议标题
+var handoffHeading = regexp.MustCompile(`(?i)^([\t >]*(?:\*\*)?)交给 ?heya([：:](?:\*\*)?[\t ]*)$`) // l10n:content 固定协议标题
 
 // Only relabel the protocol heading; command contents and stored reports stay intact.
 func handoffDisplayText(text string) string {
@@ -40,16 +40,16 @@ func handoffDisplayText(text string) string {
 	return strings.Join(lines, "\n")
 }
 
-// handoffState is where a 「交给 pal」 click stands: on its way, sent, or why it failed.
+// handoffState is where a 「交给 heya」 click stands: on its way, sent, or why it failed.
 type handoffState struct {
 	sending, sent bool
 	err           string
 }
 
-// handoffButton sends pal what a report hands to it (「类似的需要去主会话
+// handoffButton sends heya what a report hands to it (「类似的需要去主会话
 // 操作的，都改为按钮，直接发送过去」「主会话就不需要我再点击确认了」): the click is the
-// approval, so pal runs the command without another card. Sent, it says so and stays put.
-func (a *App) handoffButton(c *ui.Context, id int64, entry palapi.TaskTimelineEntry) {
+// approval, so heya runs the command without another card. Sent, it says so and stays put.
+func (a *App) handoffButton(c *ui.Context, id int64, entry heyaapi.TaskTimelineEntry) {
 	if entry.Handoff == "" || entry.Ref == "" || a.child.recordOnly {
 		return
 	}

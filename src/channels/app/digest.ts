@@ -71,7 +71,7 @@ export class AppDigest {
         // Name the period by its start: the noon digest covers the morning.
         const start = slots[index - 1] ?? '00:00';
         const period = start < '12:00' ? say().digestMorning : start < '18:00' ? say().digestAfternoon : say().digestToday;
-        // Only the parts that are not zero, e.g. 「上午 pal 任务回报 2 件（…），Mac 会话做完 3 件（…），1 件等你」.
+        // Only the parts that are not zero, e.g. 「上午 heya 任务回报 2 件（…），Mac 会话做完 3 件（…），1 件等你」.
         const parts = [
           ...reports.length ? [say().digestNamedReports(reports.length, names(reports))] : [],
           ...completed.length ? [say().digestNamedCompleted(completed.length, names(completed.map(row => row.repo)))] : [],

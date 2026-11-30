@@ -24,7 +24,7 @@ import { call, deviceKey, signedHeaders, stream, until, type Reply, type Stream 
 const OWNER = '480012345678901234', HOME = '480098765432109876';
 const T0 = Date.parse('2026-10-23T03:00:00Z');
 const VOIDED = '没回答，这条命令没有执行';
-const ENDED = '这轮已经结束，现在回答会作为新消息发给 pal';
+const ENDED = '这轮已经结束，现在回答会作为新消息发给 heya';
 const ASK = [{ question: '用哪个方案？', options: [{ label: 'A' }, { label: 'B' }], multiSelect: false }];
 type Json = Record<string, unknown>;
 // What the App's paired device adds under the owner's words.
@@ -37,20 +37,20 @@ const result = (reply: Reply) => [reply.status, reply.json];
 const bare = ({ id: _id, createdAt: _at, ...event }: Json) => event;
 
 async function setup(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-app-interrupt-'));
-  const previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-app-interrupt-'));
+  const previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   store.setEventOutlets({ ownerUserId: OWNER, homeChannelId: HOME });
   let clock = T0;
   const app = new AppChannel({ store, config: { port: 0 }, now: () => clock, log: () => {},
     startedAt: T0 - 120_000, heartbeatMs: 60_000, pushMs: 20, statusMs: 50 });
   const port = await app.start();
-  // Main sessions as pal starts them, each with its hook token; the first one is talking already.
+  // Main sessions as heya starts them, each with its hook token; the first one is talking already.
   const tokens = new Map<number, string>();
   const start = () => {
     const token = generateAgentToken();
-    const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: `pal-main-${tokens.size + 1}`, cwd: home,
+    const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: `heya-main-${tokens.size + 1}`, cwd: home,
       tokenHash: hashAgentToken(token) }, clock);
     tokens.set(row.id, token);
     store.setAgentSessionStatus(row.id, 'active', clock);
@@ -60,7 +60,7 @@ async function setup(t: TestContext) {
   // In order: what was queued for the main session, what reached herdr and the
   // session manager, the rotation as the store and the App were told of it.
   const timeline: string[] = [];
-  // pal types the delivery marker after what it sends; the timeline keeps the words.
+  // heya types the delivery marker after what it sends; the timeline keeps the words.
   const label = (text: string) => { const words = withoutMarker(text); return words === HANDOFF_PROMPT ? 'HANDOFF' : words; };
   const enqueue = store.enqueueAgentRequest.bind(store), begin = store.beginAppRotation.bind(store), record = store.recordRotation.bind(store);
   t.mock.method(store, 'enqueueAgentRequest', (input: NewAgentRequest, now?: number) => {
@@ -99,7 +99,7 @@ async function setup(t: TestContext) {
       await delay(5);
     }
   })();
-  // A device as `pal app pair` leaves it.
+  // A device as `heya app pair` leaves it.
   const key = deviceKey(), deviceId = randomBytes(16).toString('base64url'), code = randomBytes(24).toString('base64url');
   store.createAppPairing(appCodeHash(code), clock + 300_000, clock);
   store.claimAppPairing(appCodeHash(code), { id: deviceId, name: 'Test iPhone', publicKey: key.publicKey, fingerprint: fingerprint(key.publicKey) }, clock);
@@ -111,7 +111,7 @@ async function setup(t: TestContext) {
     for (const open of streams) open.close();
     await app.close();
     store.close();
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous;
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous;
     rmSync(home, { recursive: true, force: true });
   });
   const request = (method: string, path: string, body?: Json) => {
@@ -168,12 +168,12 @@ test('app and interrupt: the cards an interrupt ended answer 409 voided and ende
       full: { fields: [{ name: 'command', value: 'git push -f origin main' }] } } },
     { target: 'question', id: question.id, index: 0, outlet: 'app', createdAt: question.createdAt, expiresAt: question.expiresAt, eventId: 4, question: { id: question.id, index: 0, kind: 'ask', item: ASK[0], expiresAt: question.expiresAt }, answered: false },
   ] });
-  // Words typed in the Discord DM, quoting nothing, while pal waits in the App: a new message, so it interrupts.
+  // Words typed in the Discord DM, quoting nothing, while heya waits in the App: a new message, so it interrupts.
   await f.accept(dm('1300000000000000001', '先别推'));
   assert.equal(f.store.agentInterrupt(batchId)?.requestId, 'discord:1300000000000000001');
   await f.router.pump();
-  assert.deepEqual(f.timeline.filter(entry => entry.startsWith('keys:')), ['keys:pal-main-1:esc']);
-  // The App hears of it as events: the message, then what became of the two cards, decided by pal itself.
+  assert.deepEqual(f.timeline.filter(entry => entry.startsWith('keys:')), ['keys:heya-main-1:esc']);
+  // The App hears of it as events: the message, then what became of the two cards, decided by heya itself.
   await until(() => open.events().length === 3, 'the message and the two decisions');
   assert.deepEqual(open.events().map(bare), [
     { kind: 'in', outlet: 'discord-dm', text: '先别推', via: 'discord' },
@@ -183,8 +183,8 @@ test('app and interrupt: the cards an interrupt ended answer 409 voided and ende
   // Pressing either card too late: 409 with what became of it, and nothing changes.
   assert.deepEqual(result(await f.request('POST', `/api/approvals/${approval.id}`, { decision: 'approve' })), [409, { error: 'decided', status: 'voided', text: '没回答，这条命令没有执行' }]);
   assert.deepEqual(result(await f.request('POST', `/api/approvals/${approval.id}`, { decision: 'reject', reason: '不推了' })), [409, { error: 'decided', status: 'voided', text: '没回答，这条命令没有执行' }]);
-  assert.deepEqual(result(await f.request('POST', `/api/questions/${question.id}`, { index: 0, selected: [0] })), [409, { error: 'decided', status: 'ended', text: '这轮已经结束，现在回答会作为新消息发给 pal' }]);
-  assert.deepEqual(result(await f.request('POST', `/api/questions/${question.id}`, { index: 0, text: 'A 吧' })), [409, { error: 'decided', status: 'ended', text: '这轮已经结束，现在回答会作为新消息发给 pal' }]);
+  assert.deepEqual(result(await f.request('POST', `/api/questions/${question.id}`, { index: 0, selected: [0] })), [409, { error: 'decided', status: 'ended', text: '这轮已经结束，现在回答会作为新消息发给 heya' }]);
+  assert.deepEqual(result(await f.request('POST', `/api/questions/${question.id}`, { index: 0, text: 'A 吧' })), [409, { error: 'decided', status: 'ended', text: '这轮已经结束，现在回答会作为新消息发给 heya' }]);
   assert.deepEqual([f.store.approval(approval.id)!.status, f.store.agentQuestion(question.id)!.status], ['expired', 'ended']);
   // Gone from the waiting list; the stream was pushed the new count, without anything else happening.
   assert.deepEqual((await f.request('GET', '/api/pending')).json, { items: [] });
@@ -205,7 +205,7 @@ test('app and interrupt: the cards an interrupt ended answer 409 voided and ende
   await f.router.pump();
   assert.equal(f.store.agentRequest(f.store.agentInterrupt(batchId)!.requestId)!.status, 'sending');
   assert.deepEqual(f.timeline.filter(entry => entry.startsWith('prompt:') || entry.startsWith('keys:')),
-    [`prompt:pal-main-1:${onDevice('帮我推一下')}`, 'keys:pal-main-1:esc', 'prompt:pal-main-1:先别推']);
+    [`prompt:heya-main-1:${onDevice('帮我推一下')}`, 'keys:heya-main-1:esc', 'prompt:heya-main-1:先别推']);
 });
 
 test('app and interrupt: handled on in events is what the contract names: command, approval (a quoted Discord reply), question; the App\'s typed words get none', async t => {
@@ -230,7 +230,7 @@ test('app and interrupt: with /new waiting, the interrupted turn ends first; the
   const f = await setup(t);
   const batchId = await f.begin('帮我推一下', 'p1');
   const approval = f.approval('app'), question = f.question('app');
-  // /new while pal waits: a command, which interrupts nothing; the session is changed once this turn is over.
+  // /new while heya waits: a command, which interrupts nothing; the session is changed once this turn is over.
   assert.equal((await f.say('/new')).status, 200);
   assert.deepEqual([f.store.approval(approval.id)!.status, f.store.agentInterrupt(batchId)], ['pending', undefined]);
   const open = await f.events();
@@ -258,11 +258,11 @@ test('app and interrupt: with /new waiting, the interrupted turn ends first; the
   f.hook('Stop', { prompt_id: 'p2', last_assistant_message: '交接摘要：老板让先别推。' });
   await f.router.pump();
   assert.deepEqual(f.timeline, [
-    'queued:帮我推一下', `prompt:pal-main-1:${onDevice('帮我推一下')}`,
-    'queued:先别推', 'keys:pal-main-1:esc',
-    'beginAppRotation:new', 'state:rotating', 'queued:HANDOFF', 'prompt:pal-main-1:HANDOFF',
+    'queued:帮我推一下', `prompt:heya-main-1:${onDevice('帮我推一下')}`,
+    'queued:先别推', 'keys:heya-main-1:esc',
+    'beginAppRotation:new', 'state:rotating', 'queued:HANDOFF', 'prompt:heya-main-1:HANDOFF',
     'queued:还有这个',
-    'end:pal-main-1', 'recordRotation:new', 'state:ready', `prompt:pal-main-2:${onDevice('先别推')}\n\n${onDevice('还有这个')}`,
+    'end:heya-main-1', 'recordRotation:new', 'state:ready', `prompt:heya-main-2:${onDevice('先别推')}\n\n${onDevice('还有这个')}`,
   ]);
   // The App was told the same: rotating, then ready, then the rotation as a lasting event after the question ended,
   // which is how it knows the question can no longer be answered again; the store agrees.
@@ -292,5 +292,5 @@ test('app images: image message interrupts a waiting main turn and claims its im
   const event = f.store.eventsAfter(0,100).find(e => e.requestId === m.requestId)!;
   assert.equal(event.text, '再看看图'); assert.equal(JSON.stringify(event).includes(image.path), false);
   await f.router.pump();
-  assert.ok(f.timeline.some(line => line === 'keys:pal-main-1:esc'));
+  assert.ok(f.timeline.some(line => line === 'keys:heya-main-1:esc'));
 });

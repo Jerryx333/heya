@@ -1,7 +1,7 @@
-// Builds the engine Heya.app carries: Node and pal, nothing else
-// to install. pal is taken at a commit and shipped as V8 bytecode with no
-// source (scripts/engine-bytecode.ts); node_modules keeps only the files pal can load — what esbuild reaches from
-// pal's entry points, with their package.json files — so its 138 MB of production
+// Builds the engine Heya.app carries: Node and heya, nothing else
+// to install. heya is taken at a commit and shipped as V8 bytecode with no
+// source (scripts/engine-bytecode.ts); node_modules keeps only the files heya can load — what esbuild reaches from
+// heya's entry points, with their package.json files — so its 138 MB of production
 // dependencies (every model vendor's SDK, Discord, esbuild itself) come down to a few MB,
 // and the code that runs is byte for byte what npm installed. Node is the official
 // build, checked against a pinned SHA-256, its symbols stripped (140 MB → 105 MB).
@@ -9,7 +9,7 @@
 //   node scripts/engine.ts --out <dir> [--ref <commit>] [--cache <dir>] [--target darwin-arm64|win-x64]
 //
 // aiw rides along: its source at a pinned commit, without
-// its docs and tests, in engine/aiw beside engine/pal. It runs on a Python pal downloads
+// its docs and tests, in engine/aiw beside engine/heya. It runs on a Python heya downloads
 // only once there are two seats to dispatch between (src/seats/runtime.ts).
 //
 // herdr-core, Claude Code and codex are not in it: Heya's first-run guide installs
@@ -51,11 +51,11 @@ export const AIW = {
   leave: /^(docs|tests|assets|shims|state|\.github|\.claude|\.coderabbit\.yaml|\.gitignore|\.provider|README.*|CONTRIBUTING.*|SECURITY\.md|install\.sh|uninstall\.sh)$/,
 };
 // skills/heya-use and skills/english-course are Heya's own skills for a friend's agent (src/agent/skills.ts); the other skills there are the owner's.
-const PAL_FILES = ['src', 'bin', 'prompts', 'skills/heya-use', 'skills/english-course', 'deploy/owner-session-hook.sh', 'LICENSE', 'THIRD_PARTY_NOTICES', 'package.json', 'package-lock.json'];
+const HEYA_FILES = ['src', 'bin', 'prompts', 'skills/heya-use', 'skills/english-course', 'deploy/owner-session-hook.sh', 'LICENSE', 'THIRD_PARTY_NOTICES', 'package.json', 'package-lock.json'];
 // The owner's own tools that come with `bin` but are not Heya's: repo-sync keeps the owner's two Macs' copies in step.
 export const OWNER_ONLY = ['bin/repo-sync'];
-export function dropOwnerOnly(palDir: string): void {
-  for (const file of OWNER_ONLY) rmSync(join(palDir, file), { force: true });
+export function dropOwnerOnly(heyaDir: string): void {
+  for (const file of OWNER_ONLY) rmSync(join(heyaDir, file), { force: true });
 }
 
 const repo = resolve(import.meta.dirname, '..');
@@ -123,29 +123,29 @@ export function assembleAgentUse(out: string, target: EngineTarget): void {
   } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 
-// The node_modules files to keep: what pal loads (esbuild's metafile, resolved the way
+// The node_modules files to keep: what heya loads (esbuild's metafile, resolved the way
 // Node resolves: the "main" field, no "module" condition), and each package.json on
 // the way up from one to node_modules (they say "type" and "exports").
-export function keepList(palDir: string, loaded: string[]): Set<string> {
+export function keepList(heyaDir: string, loaded: string[]): Set<string> {
   const keep = new Set<string>();
-  const top = join(palDir, 'node_modules');
+  const top = join(heyaDir, 'node_modules');
   for (const file of loaded) {
-    const absolute = resolve(palDir, file);
+    const absolute = resolve(heyaDir, file);
     if (!absolute.startsWith(top + sep)) continue;
-    keep.add(relative(palDir, absolute));
+    keep.add(relative(heyaDir, absolute));
     for (let dir = dirname(absolute); dir.startsWith(top + sep); dir = dirname(dir)) {
-      if (existsSync(join(dir, 'package.json'))) keep.add(relative(palDir, join(dir, 'package.json')));
+      if (existsSync(join(dir, 'package.json'))) keep.add(relative(heyaDir, join(dir, 'package.json')));
     }
   }
   return keep;
 }
 
-export async function loadedFiles(palDir: string): Promise<string[]> {
+export async function loadedFiles(heyaDir: string): Promise<string[]> {
   let esbuild: typeof import('esbuild');
   try { esbuild = await import('esbuild'); } catch { throw new Error('engine: 找不到 esbuild（它是 @earendil-works/chord 带的依赖）；先在仓库里 npm ci'); }
   const result = await esbuild.build({
-    absWorkingDir: palDir, entryPoints: ENTRIES.map(entry => join(palDir, entry)), bundle: true, write: false, metafile: true,
-    outdir: join(palDir, '.unused'), platform: 'node', format: 'esm', target: 'node22', mainFields: ['main'], conditions: [],
+    absWorkingDir: heyaDir, entryPoints: ENTRIES.map(entry => join(heyaDir, entry)), bundle: true, write: false, metafile: true,
+    outdir: join(heyaDir, '.unused'), platform: 'node', format: 'esm', target: 'node22', mainFields: ['main'], conditions: [],
     external: OPTIONAL, logLevel: 'silent',
   });
   return Object.keys(result.metafile!.inputs);
@@ -155,27 +155,27 @@ export async function loadedFiles(palDir: string): Promise<string[]> {
 // hand; one not listed here (a dependency update) stops the build until it is.
 const DYNAMIC = /new URL\(\s*['"`][^'"`]+['"`]\s*,\s*import\.meta\.url\s*\)|require\.resolve\(|new Worker\(/g;
 export const CHECKED: Record<string, string> = {
-  // WorkerShardingStrategy's worker (its default is kept below); pal's Client shards simply.
-  'node_modules/@discordjs/ws/dist/index.js: require.resolve(': 'discord 分片 worker，pal 不用',
-  // ShardingManager runs the caller's own file; pal has none.
-  'node_modules/discord.js/src/sharding/Shard.js: new Worker(': 'discord ShardingManager，pal 不用',
+  // WorkerShardingStrategy's worker (its default is kept below); heya's Client shards simply.
+  'node_modules/@discordjs/ws/dist/index.js: require.resolve(': 'discord 分片 worker，heya 不用',
+  // ShardingManager runs the caller's own file; heya has none.
+  'node_modules/discord.js/src/sharding/Shard.js: new Worker(': 'discord ShardingManager，heya 不用',
 };
 // Kept although nothing imports them: the files the hits above would load.
 const EXTRA = ['node_modules/@discordjs/ws/dist/defaultWorker.js'];
-export function dynamicLoads(palDir: string, kept: Iterable<string>): string[] {
+export function dynamicLoads(heyaDir: string, kept: Iterable<string>): string[] {
   const hits: string[] = [];
   for (const file of kept) {
     if (!/\.(c|m)?js$/.test(file)) continue;
-    for (const match of readFileSync(join(palDir, file), 'utf8').matchAll(DYNAMIC)) hits.push(`${file}: ${match[0]}`);
+    for (const match of readFileSync(join(heyaDir, file), 'utf8').matchAll(DYNAMIC)) hits.push(`${file}: ${match[0]}`);
   }
   return hits;
 }
 
-function prune(palDir: string, keep: Set<string>): void {
-  const top = join(palDir, 'node_modules');
+function prune(heyaDir: string, keep: Set<string>): void {
+  const top = join(heyaDir, 'node_modules');
   for (const file of files(top)) {
     const path = join('node_modules', file);
-    if (!keep.has(path)) rmSync(join(palDir, path), { force: true });
+    if (!keep.has(path)) rmSync(join(heyaDir, path), { force: true });
   }
   // Empty directories go too, deepest first.
   const dirs = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).filter(entry => entry.isDirectory())
@@ -232,17 +232,17 @@ export async function installWindowsNode(cache: string, out: string): Promise<vo
   writeFileSync(join(out, 'licenses', 'node.txt'), run(['unzip', '-p', archive, `${name}/LICENSE`]));
 }
 
-export async function packageWindowsPal(palDir: string, commit: string, aiwCommit: string) {
-  await bundleEngineJs(palDir, ENTRIES, OPTIONAL);
-  const launcher = join(palDir, 'bin', 'pal.cmd');
+export async function packageWindowsHeya(heyaDir: string, commit: string, aiwCommit: string) {
+  await bundleEngineJs(heyaDir, ENTRIES, OPTIONAL);
+  const launcher = join(heyaDir, 'bin', 'heya.cmd');
   const command = readFileSync(launcher, 'utf8');
-  // Keep PAL_NODE overrides, but default to the engine's Node without relying on PATH.
-  const fallback = 'set "PAL_NODE=node.exe"';
-  if (!command.includes(fallback)) throw new Error('engine: pal.cmd 缺少 PAL_NODE 默认值');
-  writeFileSync(launcher, command.replace(fallback, 'set "PAL_NODE=%~dp0..\\..\\node.exe"'));
-  const pkg = JSON.parse(readFileSync(join(palDir, 'package.json'), 'utf8')) as { version: string };
-  const manifest = { pal: { version: pkg.version, commit }, aiw: aiwCommit, node: NODE_TARGETS['win-x64'].version, arch: 'win-x64', bytecode: false, builtAt: new Date().toISOString() };
-  writeFileSync(join(dirname(palDir), 'engine.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  // Keep HEYA_NODE overrides, but default to the engine's Node without relying on PATH.
+  const fallback = 'set "heya_boot_node=node.exe"';
+  if (!command.includes(fallback)) throw new Error('engine: heya.cmd 缺少 Node 默认值');
+  writeFileSync(launcher, command.replace(fallback, 'set "heya_boot_node=%~dp0..\\..\\node.exe"'));
+  const pkg = JSON.parse(readFileSync(join(heyaDir, 'package.json'), 'utf8')) as { version: string };
+  const manifest = { heya: { version: pkg.version, commit }, aiw: aiwCommit, node: NODE_TARGETS['win-x64'].version, arch: 'win-x64', bytecode: false, builtAt: new Date().toISOString() };
+  writeFileSync(join(dirname(heyaDir), 'engine.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
 
@@ -252,13 +252,13 @@ function smokeEngine(out: string, target: EngineTarget, version: string): void {
   const nativeWindows = target === 'win-x64' && windows && process.arch === 'x64';
   const node = target === 'darwin-arm64' ? join(out, 'node')
     : nativeWindows ? join(out, 'node.exe') : process.execPath;
-  const cli = join(out, 'pal', 'src', 'cli.ts');
-  const sandbox = mkdtempSync(join(tmpdir(), 'pal-engine-smoke-'));
+  const cli = join(out, 'heya', 'src', 'cli.ts');
+  const sandbox = mkdtempSync(join(tmpdir(), 'heya-engine-smoke-'));
   try {
     // A missing state directory stops native Windows at its private-state check.
     const home = join(sandbox, 'state');
     if (!windows) mkdirSync(home);
-    const env = { PAL_HOME: home, HOME: sandbox, USERPROFILE: sandbox, LOCALAPPDATA: sandbox,
+    const env = { HEYA_HOME: home, HOME: sandbox, USERPROFILE: sandbox, LOCALAPPDATA: sandbox,
       SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR };
     const runCli = (...args: string[]) => spawnSync(node, [cli, ...args], {
       cwd: sandbox, env, encoding: 'utf8', timeout: 15_000, windowsHide: true,
@@ -277,30 +277,30 @@ function smokeEngine(out: string, target: EngineTarget, version: string): void {
 
 export async function buildEngine(options: { out: string; ref: string; cache: string; target?: string }): Promise<Record<string, unknown>> {
   const target = engineTarget(options.target);
-  const out = resolve(options.out), palDir = join(out, 'pal');
+  const out = resolve(options.out), heyaDir = join(out, 'heya');
   if (existsSync(out) && readdirSync(out).length > 0) throw new Error(`engine: ${out} 不是空目录`);
   const commit = run(['git', '-C', repo, 'rev-parse', `${options.ref}^{commit}`]).toString().trim();
-  say(`从 ${options.ref}（${commit.slice(0, 7)}）取 pal`);
-  mkdirSync(palDir, { recursive: true });
+  say(`从 ${options.ref}（${commit.slice(0, 7)}）取 heya`);
+  mkdirSync(heyaDir, { recursive: true });
   if (process.env.HEYA_ENGINE_TEST_SOURCE === '1' && target === 'win-x64') {
-    for (const file of PAL_FILES) cpSync(join(repo, file), join(palDir, file), { recursive: true });
+    for (const file of HEYA_FILES) cpSync(join(repo, file), join(heyaDir, file), { recursive: true });
   } else {
-    run(['tar', '-x', '-C', palDir], { input: run(['git', '-C', repo, 'archive', '--format=tar', commit, ...PAL_FILES]) });
+    run(['tar', '-x', '-C', heyaDir], { input: run(['git', '-C', repo, 'archive', '--format=tar', commit, ...HEYA_FILES]) });
   }
-  dropOwnerOnly(palDir);
-  if (target === 'darwin-arm64') rmSync(join(palDir, 'bin', 'pal-bootstrap.mjs'), { force: true });
+  dropOwnerOnly(heyaDir);
+  if (target === 'darwin-arm64') rmSync(join(heyaDir, 'bin', 'heya-bootstrap.mjs'), { force: true });
 
   say('只装生产依赖');
-  const npm = spawnSync('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline'], { cwd: palDir, stdio: ['ignore', 'ignore', 'inherit'] });
+  const npm = spawnSync('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline'], { cwd: heyaDir, stdio: ['ignore', 'ignore', 'inherit'] });
   if (npm.status !== 0) throw new Error('engine: npm ci 失败');
-  const before = size(join(palDir, 'node_modules'));
-  const keep = keepList(palDir, await loadedFiles(palDir));
-  for (const file of EXTRA) if (existsSync(join(palDir, file))) keep.add(file);
-  prune(palDir, keep);
-  rmSync(join(palDir, 'package-lock.json'), { force: true });
-  const after = size(join(palDir, 'node_modules'));
+  const before = size(join(heyaDir, 'node_modules'));
+  const keep = keepList(heyaDir, await loadedFiles(heyaDir));
+  for (const file of EXTRA) if (existsSync(join(heyaDir, file))) keep.add(file);
+  prune(heyaDir, keep);
+  rmSync(join(heyaDir, 'package-lock.json'), { force: true });
+  const after = size(join(heyaDir, 'node_modules'));
   say(`依赖 ${mb(before)} → ${mb(after)}（留 ${keep.size} 个文件）`);
-  const unchecked = dynamicLoads(palDir, keep).filter(hit => !(hit in CHECKED));
+  const unchecked = dynamicLoads(heyaDir, keep).filter(hit => !(hit in CHECKED));
   if (unchecked.length) throw new Error(`engine: 这些地方按算出来的路径加载文件，剪过的依赖里可能缺文件；逐个核过再加进 CHECKED：\n${unchecked.join('\n')}`);
 
   const aiwRepo = process.env.AIW_REPO;
@@ -310,7 +310,7 @@ export async function buildEngine(options: { out: string; ref: string; cache: st
     const aiwFiles = run(['git', '-C', aiwRepo, 'ls-tree', '--name-only', aiwCommit]).toString().split('\n').filter(name => name && !AIW.leave.test(name));
     mkdirSync(join(out, 'aiw'), { recursive: true });
     run(['tar', '-x', '-C', join(out, 'aiw')], { input: run(['git', '-C', aiwRepo, 'archive', '--format=tar', aiwCommit, ...aiwFiles]) });
-    // pal trusts the aiw it carries without running it when there is no Python of its own (src/agents/capability.ts): an aiw that does not declare what the Agent catalog needs must not be packed.
+    // heya trusts the aiw it carries without running it when there is no Python of its own (src/agents/capability.ts): an aiw that does not declare what the Agent catalog needs must not be packed.
     const declared = readFileSync(join(out, 'aiw', 'capabilities.py'), 'utf8');
     const lacking = AIW_CAPABILITIES.filter(name => !declared.includes(`'${name}'`));
     if (lacking.length) throw new Error(`aiw ${aiwCommit.slice(0, 7)} 不支持 ${lacking.join('、')}，换一个更新的 AIW.commit 再打包`);
@@ -322,24 +322,24 @@ export async function buildEngine(options: { out: string; ref: string; cache: st
   else await node(options.cache, out);
   // The relay service's code, from the source while it is still here: the daemon restarts
   // the service only when this changes (src/relay/owner.ts relayCode).
-  writeFileSync(join(palDir, 'relay-code.json'), `${JSON.stringify({ code: relayClosure(palDir).code })}\n`);
+  writeFileSync(join(heyaDir, 'relay-code.json'), `${JSON.stringify({ code: relayClosure(heyaDir).code })}\n`);
   if (target === 'win-x64') {
-    say('pal 打包成 JavaScript');
-    const manifest = await packageWindowsPal(palDir, commit, aiwCommit);
-    smokeEngine(out, target, manifest.pal.version);
-    say(`引擎 ${mb(size(out))}：Node ${mb(statSync(join(out, 'node.exe')).size)}，pal ${mb(size(palDir))}`);
+    say('heya 打包成 JavaScript');
+    const manifest = await packageWindowsHeya(heyaDir, commit, aiwCommit);
+    smokeEngine(out, target, manifest.heya.version);
+    say(`引擎 ${mb(size(out))}：Node ${mb(statSync(join(out, 'node.exe')).size)}，heya ${mb(size(heyaDir))}`);
     return manifest;
   }
-  // No pal source in the engine: bytecode bundles and a stub at each entry.
-  say('pal 编成字节码');
-  await compileEngine(palDir, join(out, 'node'), ENTRIES, OPTIONAL, join(options.cache, 'maps', commit));
-  const stray = strayCode(palDir, ENTRIES);
+  // No heya source in the engine: bytecode bundles and a stub at each entry.
+  say('heya 编成字节码');
+  await compileEngine(heyaDir, join(out, 'node'), ENTRIES, OPTIONAL, join(options.cache, 'maps', commit));
+  const stray = strayCode(heyaDir, ENTRIES);
   if (stray.length) throw new Error(`engine: 编完还留着源代码：\n${stray.join('\n')}`);
-  const pkg = JSON.parse(readFileSync(join(palDir, 'package.json'), 'utf8')) as { version: string };
-  const manifest = { pal: { version: pkg.version, commit }, aiw: aiwCommit, node: NODE.version, arch: NODE.arch, builtAt: new Date().toISOString() };
+  const pkg = JSON.parse(readFileSync(join(heyaDir, 'package.json'), 'utf8')) as { version: string };
+  const manifest = { heya: { version: pkg.version, commit }, aiw: aiwCommit, node: NODE.version, arch: NODE.arch, builtAt: new Date().toISOString() };
   writeFileSync(join(out, 'engine.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   smokeEngine(out, target, pkg.version);
-  say(`引擎 ${mb(size(out))}：Node ${mb(statSync(join(out, 'node')).size)}，pal ${mb(size(palDir))}`);
+  say(`引擎 ${mb(size(out))}：Node ${mb(statSync(join(out, 'node')).size)}，heya ${mb(size(heyaDir))}`);
   return manifest;
 }
 

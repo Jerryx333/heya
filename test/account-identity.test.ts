@@ -132,11 +132,11 @@ test('identity normalizes references and login paths, isolates unknown/free/loca
   assert.ok(!identity('claude-api').includes(api.apiKeyCommand[0]!));
 });
 test('migration rewrites live choices, keeps historical rows, supports old names and old account keys', t => {
-  const home = mkdtempSync(join(tmpdir(), 'pal-identity-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-identity-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const { catalog, tools } = migrationFixture();
   const oldKeys = ['claude-code/claude-30c3d2e8:opus@medium', 'claude-code/claude-93cd71a3:claude-opus-5-5@medium', 'codex/chatgpt-e9bffd83:gpt-6.1-sol@low'];
   const mapping = {
@@ -210,10 +210,10 @@ test('config writes preserve existing duplicates and reuse only a newly added id
 });
 
 function toolLoginFixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-tool-login-')), store = new Store(join(home, 'pal.db'));
-  const previous = process.env.PAL_HOME; process.env.PAL_HOME = home;
+  const home = mkdtempSync(join(tmpdir(), 'heya-tool-login-')), store = new Store(join(home, 'heya.db'));
+  const previous = process.env.HEYA_HOME; process.env.HEYA_HOME = home;
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const account = (model: string) => ({ label: 'Login', cost: 'metered' as const, private: true, models: [{ id: model, label: model }] });
   const catalog: Catalog = {
     pi: { label: 'pi', runner: 'aiw', template: 'agent-use', accounts: {
@@ -330,7 +330,7 @@ test('old account keys create sessions, switch models and arrive through handoff
     assert.ok(!('error' in result), JSON.stringify(result));
     const session = f.store.createAgentSession({ logical: `task:${task.id}`, seat: key, kind, cwd: f.home, agentName: `example-${task.id}`, tokenHash: String(task.id).padStart(64, '0') });
     assert.equal(resolveName(f.store, session.seat!, 'main')!.pick.account, parsePickKey(lead!)!.account);
-    const host = new Handoff({ store: f.store, palHome: f.home, kinds: ['claude', 'codex'], now: () => 1000,
+    const host = new Handoff({ store: f.store, heyaHome: f.home, kinds: ['claude', 'codex'], now: () => 1000,
       taskDir: () => join(f.home, 'hosted'), log() {}, outlet: () => 'app', poke() {}, taskAction: async () => {},
       policy: () => buildGuard({}, [], 60000), send: async () => [] });
     host.inbox('A', { envelopes: [{ id: `old-${task.id}`, task: 100 + task.id, epoch: 0, kind: 'start', kindOf: kind, seat: key, prompt: 'Example', policy: buildGuard({}, [], 60000) }] });

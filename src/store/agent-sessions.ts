@@ -161,9 +161,9 @@ export function dropAgentPendingSeat(store: Store, id: number, seat: string): bo
 export function agentSessionUsed(store: Store, sessionRow: number): boolean {
   return store.prepare('SELECT 1 FROM agent_requests WHERE sessionRow=? LIMIT 1').get(sessionRow) !== undefined;
 }
-// What a logical session was first sent: for a task, its start prompt with the rules pal wraps around it.
+// What a logical session was first sent: for a task, its start prompt with the rules heya wraps around it.
 export function firstAgentRequest(store: Store, logical: string): string | undefined {
-  const row = store.prepare('SELECT pal_request_content(requestId,content,archivedAt) AS content FROM agent_requests WHERE logical=? ORDER BY rowid LIMIT 1').get(logical);
+  const row = store.prepare('SELECT heya_request_content(requestId,content,archivedAt) AS content FROM agent_requests WHERE logical=? ORDER BY rowid LIMIT 1').get(logical);
   return row ? String(row.content) : undefined;
 }
 export function setAgentTranscript(store: Store, id: number, path: string): void {
@@ -240,15 +240,15 @@ export function latestEndedAgentSession(store: Store, logical: string): Pick<Age
   return store.prepare(`SELECT id,createdAt,endedAt FROM agent_sessions WHERE logical=? AND status='ended'
     ORDER BY id DESC LIMIT 1`).get(logical) as Pick<AgentSession, 'id' | 'createdAt' | 'endedAt'> | undefined;
 }
-// Sessions and handoffs of one logical session, oldest first (`pal history`);
-// `archive` is the name of pal's copy of the transcript, while it is kept.
+// Sessions and handoffs of one logical session, oldest first (`heya history`);
+// `archive` is the name of heya's copy of the transcript, while it is kept.
 export function historySessions(store: Store, logical: string): HistorySession[] {
   const rows = store.prepare(`SELECT s.id,s.createdAt,s.endedAt,s.transcriptPath,s.kind,
     CASE WHEN a.prunedAt IS NULL THEN a.name END AS archive FROM agent_sessions s
     LEFT JOIN agent_transcript_archives a ON a.sessionRow=s.id WHERE s.logical=? ORDER BY s.id`).all(logical) as unknown as (HistorySession & { kind: string })[];
   return rows.map(({ kind, ...row }) => kind === 'native-api' ? { ...row, native: nativeHistory(store, row.id) ?? [] } : row);
 }
-// One main or task session by its row (`pal history show`); a channel's sessions are never read.
+// One main or task session by its row (`heya history show`); a channel's sessions are never read.
 export function historySession(store: Store, id: number): HistorySession | undefined {
   const row = store.prepare(`SELECT s.id,s.createdAt,s.endedAt,s.transcriptPath,s.kind,
     CASE WHEN a.prunedAt IS NULL THEN a.name END AS archive FROM agent_sessions s
@@ -257,7 +257,7 @@ export function historySession(store: Store, id: number): HistorySession | undef
   const { kind, ...result } = row;
   return kind === 'native-api' ? { ...result, native: nativeHistory(store, id) ?? [] } : result;
 }
-// Ended main sessions whose transcript is known, with what pal has copied of it.
+// Ended main sessions whose transcript is known, with what heya has copied of it.
 export function transcriptArchiveCandidates(store: Store): TranscriptArchiveCandidate[] {
   return store.prepare(`SELECT s.id AS sessionRow,s.endedAt,s.transcriptPath,a.sourcePath,a.sourceSize,a.prunedAt
     FROM agent_sessions s LEFT JOIN agent_transcript_archives a ON a.sessionRow=s.id

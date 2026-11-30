@@ -3,17 +3,17 @@ package appstate
 import (
 	"context"
 	"errors"
-	"pal/apps/mac/internal/palapi"
-	"pal/apps/mac/locales"
+	"heya/apps/mac/internal/heyaapi"
+	"heya/apps/mac/locales"
 	"sync"
 )
 
 type agentsAPI interface {
-	Agents(context.Context) (palapi.AgentsPage, error)
-	ChangeAgents(context.Context, palapi.AgentsChange) (palapi.AgentsPage, error)
+	Agents(context.Context) (heyaapi.AgentsPage, error)
+	ChangeAgents(context.Context, heyaapi.AgentsChange) (heyaapi.AgentsPage, error)
 }
 type AgentsView struct {
-	Page         *palapi.AgentsPage
+	Page         *heyaapi.AgentsPage
 	Busy         bool
 	Old          bool
 	Conflict     bool
@@ -76,7 +76,7 @@ func (s *State) readAgents(ctx context.Context, api agentsAPI) bool {
 		s.agents.Page, s.agents.Old, s.agents.Error = &page, false, ""
 		s.agents.backendError = false
 	} else {
-		var failure *palapi.Error
+		var failure *heyaapi.Error
 		s.agents.Old = errors.As(err, &failure) && failure.Status == 404
 		s.agents.backendError = false
 		s.agents.Error = locales.Message("agentsReadFailed")
@@ -88,32 +88,32 @@ func (s *State) readAgents(ctx context.Context, api agentsAPI) bool {
 	s.changed()
 	return err == nil
 }
-func (s *State) ChangeAgents(ctx context.Context, change palapi.AgentsChange) bool {
+func (s *State) ChangeAgents(ctx context.Context, change heyaapi.AgentsChange) bool {
 	api, ok := s.currentAPI().(agentsAPI)
 	if !ok {
 		return false
 	}
-	return s.writeAgents(ctx, api, len(change.Pauses) > 0, func() (palapi.AgentsPage, error) {
+	return s.writeAgents(ctx, api, len(change.Pauses) > 0, func() (heyaapi.AgentsPage, error) {
 		return api.ChangeAgents(ctx, change)
 	})
 }
 
-func (s *State) AnswerCheckSuggestion(ctx context.Context, rev string, pick palapi.AgentPick, accept bool) {
+func (s *State) AnswerCheckSuggestion(ctx context.Context, rev string, pick heyaapi.AgentPick, accept bool) {
 	api, ok := s.currentAPI().(interface {
 		agentsAPI
-		AnswerCheckSuggestion(context.Context, string, palapi.AgentPick, bool) (palapi.AgentsPage, error)
+		AnswerCheckSuggestion(context.Context, string, heyaapi.AgentPick, bool) (heyaapi.AgentsPage, error)
 	})
 	if !ok {
 		return
 	}
-	if s.writeAgents(ctx, api, false, func() (palapi.AgentsPage, error) {
+	if s.writeAgents(ctx, api, false, func() (heyaapi.AgentsPage, error) {
 		return api.AnswerCheckSuggestion(ctx, rev, pick, accept)
 	}) && accept {
 		s.RefreshTeam(ctx)
 	}
 }
 
-func (s *State) writeAgents(ctx context.Context, api agentsAPI, refreshSeats bool, write func() (palapi.AgentsPage, error)) bool {
+func (s *State) writeAgents(ctx context.Context, api agentsAPI, refreshSeats bool, write func() (heyaapi.AgentsPage, error)) bool {
 	s.mu.Lock()
 	if s.agents.Busy {
 		s.mu.Unlock()
@@ -127,7 +127,7 @@ func (s *State) writeAgents(ctx context.Context, api agentsAPI, refreshSeats boo
 	defer s.agentsRead.Unlock()
 	page, err := write()
 	if ctx.Err() == nil {
-		var failure *palapi.Error
+		var failure *heyaapi.Error
 		if errors.As(err, &failure) && failure.Status == 409 {
 			refreshed := s.readAgents(ctx, api)
 			s.mu.Lock()

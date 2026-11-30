@@ -12,7 +12,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pal/apps/mac/locales"
+	"heya/apps/mac/locales"
 )
 
 const TrialAttempts = 3
@@ -77,7 +77,7 @@ type Installation struct {
 	Node      string `json:"node"`
 	Bootstrap string `json:"bootstrap"`
 	Desktop   string `json:"desktop"`
-	PalHome   string `json:"palHome"`
+	HeyaHome   string `json:"heyaHome"`
 }
 
 func ReadSmallFile(path string) ([]byte, error) {
@@ -124,14 +124,14 @@ func LocateVersion(root string, state Activation, id string, check func(string, 
 	found := Installation{Activation: state}
 	found.Directory = filepath.Join(root, "versions", id)
 	engine := filepath.Join(found.Directory, "engine")
-	pal := filepath.Join(engine, "pal")
-	bin := filepath.Join(pal, "bin")
+	heya := filepath.Join(engine, "heya")
+	bin := filepath.Join(heya, "bin")
 	found.Node = filepath.Join(engine, "node.exe")
-	found.Bootstrap = filepath.Join(bin, "pal-bootstrap.mjs")
+	found.Bootstrap = filepath.Join(bin, "heya-bootstrap.mjs")
 	found.Desktop = filepath.Join(found.Directory, "Heya.exe")
-	found.PalHome = filepath.Join(root, "pal")
+	found.HeyaHome = filepath.Join(root, "heya")
 
-	for _, dir := range []string{found.Directory, engine, pal, bin} {
+	for _, dir := range []string{found.Directory, engine, heya, bin} {
 		if err := check(dir, true); err != nil {
 			return found, err
 		}

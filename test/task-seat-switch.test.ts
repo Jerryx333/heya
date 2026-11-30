@@ -27,9 +27,9 @@ const seats: SeatTable = {
 };
 
 function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-seat-')), previous = process.env.PAL_HOME;
-  process.env.PAL_HOME = home;
-  const store = new Store(join(home, 'pal.db')), now = 1_000_000;
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-seat-')), previous = process.env.HEYA_HOME;
+  process.env.HEYA_HOME = home;
+  const store = new Store(join(home, 'heya.db')), now = 1_000_000;
   store.setEventOutlets({ ownerUserId: 'owner' });
   const prompts: string[] = [], ended: number[] = [], restarted: number[] = [];
   let status: HerdrAgent['agent_status'] = 'idle';
@@ -37,7 +37,7 @@ function fixture(t: TestContext) {
     const session = store.currentAgentSession(logical) ?? (() => {
       const task = store.agentTask(Number(logical.slice(5)))!;
       return store.createAgentSession({ logical, seat: task.seat, kind: task.kind as 'claude' | 'codex', model: task.model, effort: task.effort,
-        agentName: `pal-new-${randomUUID().slice(0, 8)}`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, now);
+        agentName: `heya-new-${randomUUID().slice(0, 8)}`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, now);
     })();
     store.setAgentSessionStatus(session.id, 'active', now);
     return { state: 'ready' as const, session: store.agentSession(session.id)!, agentName: session.agentName };
@@ -47,7 +47,7 @@ function fixture(t: TestContext) {
     sessions: { ensure, end: async (session: AgentSession) => { ended.push(session.id); store.setAgentSessionStatus(session.id, 'ended', now); },
       restart: async (session: AgentSession) => { restarted.push(session.id); return true; } } });
   const channel = new AppChannel({ store, config: { port: 0 }, now: () => now, seats, log: () => {}, taskAction: (id, action) => router.taskAction(id, action),
-    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], palHome: home, destination: () => 'app', poke: () => {} },
+    taskStart: { defaultCwd: home, kinds: ['claude', 'codex'], heyaHome: home, destination: () => 'app', poke: () => {} },
     taskData: () => taskData(store.agentTasksSince(0)) });
   const key = deviceKey(), device = 't'.repeat(22);
   store.createAppPairing(appCodeHash('code'), now + 1000, now);
@@ -56,13 +56,13 @@ function fixture(t: TestContext) {
   const internals = channel as unknown as { verifier: RequestVerifier; handle: AppHandler };
   internals.verifier = new RequestVerifier({ now: () => now, startedAt: 0 });
   t.after(async () => { channel.stop(); await router.drain(); store.close(); rmSync(home, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.PAL_HOME; else process.env.PAL_HOME = previous; });
+    if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   // A task on codex at max whose session has run.
   const create = () => {
     const task = store.createAgentTask({ seat: 'codex', title: '修复新单', cwd: home, kind: 'codex', model: 'gpt-6-astra', effort: 'max', outlet: 'app' },
       id => taskPrompt(id, '最初说明：修好新单'), now);
     const session = store.createAgentSession({ logical: taskLogical(task.id), seat: 'codex', kind: 'codex', model: 'gpt-6-astra', effort: 'max',
-      agentName: `pal-task-${task.id}`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, now);
+      agentName: `heya-task-${task.id}`, cwd: home, tokenHash: randomBytes(32).toString('hex') }, now);
     store.setAgentSessionStatus(session.id, 'active', now);
     store.updateAgentSessionIds(session.id, { paneId: 'p', workspaceId: 'w', terminalId: 't' });
     return { task, session };
@@ -139,7 +139,7 @@ test('switch seat: another kind ends the session before the next turn; the new o
   const fresh = f.store.currentAgentSession(taskLogical(task.id))!;
   assert.deepEqual([fresh.seat, fresh.kind, fresh.model], ['claude-opus', 'claude', 'claude-opus-5-5']);
   assert.equal(f.prompts.length, 1);
-  assert.match(f.prompts[0]!, /^\[pal 换了会话\] 用户给任务 #\d+ 换了模型/);
+  assert.match(f.prompts[0]!, /^\[heya 换了会话\] 用户给任务 #\d+ 换了模型/);
   assert.match(f.prompts[0]!, /最初说明：修好新单/, 'the start prompt with its rules');
   assert.match(f.prompts[0]!, /=== 新消息 ===[\s\S]*接着修/);
   // The next turn on the new session is a plain one.
@@ -213,7 +213,7 @@ test('switch seat: another model of the same seat resumes the session on it befo
 // Heya keeps the task's tier when it moves; a model without that tier takes its default instead of a 500.
 test('switching to a model without the task\'s tier takes the model\'s default tier', async t => {
   const { switchTaskSeat } = await import('../src/agent/tasks.ts');
-  const home = mkdtempSync(join(tmpdir(), 'pal-task-tier-')), store = new Store(join(home, 'pal.db'));
+  const home = mkdtempSync(join(tmpdir(), 'heya-task-tier-')), store = new Store(join(home, 'heya.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
   const tiered: SeatTable = { ...seats,
     codex: { ...seats.codex!, models: [{ id: 'gpt-6-astra', label: 'Astra', efforts: ['high', 'ultra'] }, { id: 'gpt-6-luna', label: 'Luna', efforts: ['low', 'high'], defaultEffort: 'low' }] },

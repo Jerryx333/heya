@@ -8,7 +8,7 @@ struct TeamPolicy: Decodable {
     let fallbackOwned: [String: Bool]
     let updatedAt: Int64
     let dispatchOn: Bool
-    /// False when pal has no small model to write a rule draft; nil is a pal from before the field.
+    /// False when heya has no small model to write a rule draft; nil is a heya from before the field.
     let draftOn: Bool?
     var canDraft: Bool { draftOn != false }
     let dispatchNote: String
@@ -58,7 +58,7 @@ struct AIModel: Decodable, Identifiable {
     let cost: String?
     let state: String
     let paused: Bool
-    // Older pal omits both; pal itself still refuses such a rule at save.
+    // Older heya omits both; heya itself still refuses such a rule at save.
     let canWrite: Bool?
     let dispatchable: Bool?
     /// Whether a rule for this lane may name this AI.

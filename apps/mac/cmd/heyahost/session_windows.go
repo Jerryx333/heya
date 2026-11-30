@@ -20,7 +20,7 @@ func runSessionCommand(root string, args []string) error {
 	entry := found.Bootstrap
 	childArgs := args
 	if args[0] == "agent-hook" {
-		entry = filepath.Join(found.Directory, "engine", "pal", "src", "agent", "hook-cli.ts")
+		entry = filepath.Join(found.Directory, "engine", "heya", "src", "agent", "hook-cli.ts")
 		childArgs = args[1:]
 	} else if len(args) != 2 {
 		return fmt.Errorf("expected one %s argument", args[0])
@@ -35,7 +35,7 @@ func runSessionCommand(root string, args []string) error {
 			cmd.Env = append(cmd.Env, value)
 		}
 	}
-	cmd.Env = append(cmd.Env, "PAL_HOME="+found.PalHome)
+	cmd.Env = append(cmd.Env, "HEYA_HOME="+found.HeyaHome)
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: createNoWindow}
 	return cmd.Run()
 }

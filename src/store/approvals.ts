@@ -11,7 +11,7 @@ import { argsDigest, NO_APPROVAL_DEADLINE, OWN_APPROVAL, parseApprovalText, type
 import { fullArgs } from './full-args.ts';
 import type { Store } from './index.ts';
 // How a decision came about: the owner on Discord (a button, a quoted reply or
-// plain typing) or in the App, its time running out, or pal itself (the waiting
+// plain typing) or in the App, its time running out, or heya itself (the waiting
 // hook went away, the daemon restarted, /stop).
 export type DecisionVia = 'discord' | 'app' | 'timeout' | 'system';
 // An approval's final result. voided: its hook stopped waiting (disconnected,
@@ -65,8 +65,8 @@ export type NewAgentQuestion = Pick<AgentQuestion, 'callId' | 'logical' | 'desti
 const QUESTION_DONE = '已过期或已处理';
 function questionContent(question: Pick<AgentQuestion, 'kind' | 'questions'>, index: number, minutes: number | undefined): string {
   const item = question.questions[index];
-  if (question.kind === 'plan') return `pal 拟好了计划，等你批准（${minutes === undefined ? '不过期' : `${minutes} 分钟内有效`}）。也可以引用这条消息写下意见，让它继续规划。\n\n${item.question}`;
-  const head = question.questions.length > 1 ? `pal 提问 ${index + 1}/${question.questions.length}` : 'pal 提问';
+  if (question.kind === 'plan') return `heya 拟好了计划，等你批准（${minutes === undefined ? '不过期' : `${minutes} 分钟内有效`}）。也可以引用这条消息写下意见，让它继续规划。\n\n${item.question}`;
+  const head = question.questions.length > 1 ? `heya 提问 ${index + 1}/${question.questions.length}` : 'heya 提问';
   const lines = [`${head}${item.header ? `（${item.header}）` : ''}：${item.question}`,
     ...item.options.map((option, n) => `${n + 1}. ${option.label}${option.description ? ` — ${option.description}` : ''}`)];
   const how = !item.options.length ? '请引用这条消息用文字回答' : item.multiSelect ? '可多选，选好后按「完成」；也可以引用这条消息用文字回答'
@@ -173,7 +173,7 @@ export function taskOfCall(store: Store, callId: string): number | undefined {
 }
 export function approval(store: Store, id: string): Approval | undefined { return store.prepare('SELECT * FROM approvals WHERE id=?').get(id) as Approval | undefined; }
 export function approvalForCall(store: Store, callId: string): Approval | undefined { return store.prepare('SELECT * FROM approvals WHERE callId=?').get(callId) as Approval | undefined; }
-// Approvals asked by a logical session's agents, oldest first (`pal history trace`).
+// Approvals asked by a logical session's agents, oldest first (`heya history trace`).
 export function approvalsOf(store: Store, logical: string): Approval[] {
   return store.prepare(`SELECT * FROM approvals WHERE callId LIKE 'agent:%' AND ${OWN_APPROVAL} ORDER BY createdAt`).all(logical) as Approval[];
 }
@@ -316,7 +316,7 @@ export function decideApproval(store: Store, id: unknown, decision: unknown, aut
         ? store.readMetadata(`approval-retry:${id}`) as { logical: string; destination: string; command: string } | undefined
         : undefined;
       if (retry) store.enqueueAgentRequest({ requestId: `approval-retry:${id}`, logical: retry.logical, destination: retry.destination,
-        replyTo: retry.logical, content: `[pal 审批结果] ${decision === 'approve' ? '老板已批准，请原样重新执行' : '老板拒绝了'}：${retry.command}${why ? `\n拒绝理由：${why}` : ''}` }, now);
+        replyTo: retry.logical, content: `[heya 审批结果] ${decision === 'approve' ? '老板已批准，请原样重新执行' : '老板拒绝了'}：${retry.command}${why ? `\n拒绝理由：${why}` : ''}` }, now);
     }
     return changed;
   });
@@ -408,7 +408,7 @@ export function answerQuestion(store: Store, id: string, index: number, now: num
           ? `ExitPlanMode ${JSON.stringify({ plan: question.questions[0]?.question })}`
           : `AskUserQuestion ${JSON.stringify({ questions: question.questions })}`);
         store.enqueueAgentRequest({ requestId: `permission-answer:${id}`, logical: question.logical, destination: question.destination,
-          replyTo: question.logical, content: `[pal 审批结果] ${content}${!plan || approval ? `\n请逐字重试以下参数：${retry}` : ''}${plan && !approval && answer.text ? `\n意见：${redact(answer.text)}` : ''}` }, now);
+          replyTo: question.logical, content: `[heya 审批结果] ${content}${!plan || approval ? `\n请逐字重试以下参数：${retry}` : ''}${plan && !approval && answer.text ? `\n意见：${redact(answer.text)}` : ''}` }, now);
         if (plan && !approval) store.metadata(`permission-used:${id}`, true);
       }
     }
@@ -521,10 +521,10 @@ export function endedQuestionMessage(store: Store, platformId: string): boolean 
   return match !== null && store.agentQuestion(match[1])?.status === 'ended';
 }
 // The message a quoted reply in a Discord outlet quotes, by its platform ID: one
-// of pal's, as that outlet shows it (its last edit that went out, say a decided
+// of heya's, as that outlet shows it (its last edit that went out, say a decided
 // approval), with the tasks it is the reply to (its out event's `tasks`) and that
 // whole reply; or one of the owner's own, as written.
-export function quotedMessage(store: Store, platformId: string, outlet: string): { by: 'pal' | 'owner'; text: string; tasks: number[]; reply?: string } | undefined {
+export function quotedMessage(store: Store, platformId: string, outlet: string): { by: 'heya' | 'owner'; text: string; tasks: number[]; reply?: string } | undefined {
   const row = store.prepare('SELECT id,sourceReplyId,content FROM outbox WHERE platformId=? AND toUser=? ORDER BY id LIMIT 1').get(platformId, outlet);
   if (!row) {
     const own = store.prepare("SELECT text FROM conversation_events WHERE key=? AND kind='in' AND outlet=?").get(`in:discord:${platformId}`, outlet);
@@ -534,5 +534,5 @@ export function quotedMessage(store: Store, platformId: string, outlet: string):
   const event = store.prepare("SELECT text,data FROM conversation_events WHERE key=? AND kind='out' AND json_valid(data)").get(`out:${String(row.sourceReplyId)}`);
   const named: unknown = event ? (JSON.parse(String(event.data)) as Record<string, unknown>).tasks : undefined;
   const tasks = Array.isArray(named) ? named.filter((id): id is number => Number.isSafeInteger(id)) : [];
-  return { by: 'pal', text: redact(String((edit ?? row).content)), tasks, ...(tasks.length ? { reply: String(event!.text) } : {}) };
+  return { by: 'heya', text: redact(String((edit ?? row).content)), tasks, ...(tasks.length ? { reply: String(event!.text) } : {}) };
 }

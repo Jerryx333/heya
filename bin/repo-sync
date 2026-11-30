@@ -53,7 +53,7 @@ inspect() {
 # New files that are not ignored, into UNTRACKED. Apart from inspect: only check and peer-state
 # report them (pull-all would walk every work tree every 15 minutes for nothing), and they never
 # block a fast-forward.
-count_untracked() { UNTRACKED=$(git -C "$TOP" ls-files --others --exclude-standard --exclude='.pal-order-*' 2>/dev/null | wc -l | tr -d ' '); }
+count_untracked() { UNTRACKED=$(git -C "$TOP" ls-files --others --exclude-standard --exclude='.heya-order-*' 2>/dev/null | wc -l | tr -d ' '); }
 # Fetch the upstream's remote, killed after $1 seconds. A fetch cut off mid-download leaves its
 # half-received pack behind as objects/pack/tmp_pack_* (the index-pack child writes it; TERM
 # leaves it as well as ALRM), one per run: 23 GB in a week from a large upstream that never
@@ -133,7 +133,7 @@ check() {
   local peer state
   for peer in ${peers[@]+"${peers[@]}"}; do
     state=$(limited 40 /usr/bin/ssh -o BatchMode=yes -o ConnectTimeout=5 "$peer" \
-      "~/.pal-remote/bin/repo-sync peer-state $(sq "$rel") 2>/dev/null || ~/code/ai/pal/bin/repo-sync peer-state $(sq "$rel") 2>/dev/null" 2>/dev/null) || { say "连不上 ${peer}，没查那台的 ${name}。"; continue; }
+      "~/.heya-remote/bin/repo-sync peer-state $(sq "$rel") 2>/dev/null || ~/code/ai/heya/bin/repo-sync peer-state $(sq "$rel") 2>/dev/null" 2>/dev/null) || { say "连不上 ${peer}，没查那台的 ${name}。"; continue; }
     [ -z "$state" ] && continue
     # Older peers emit only "ahead changed"; newer ones "ahead untracked changed".
     local format='^[0-9]+ [0-9]+( [0-9]+)?$' pa pc pu
@@ -179,7 +179,7 @@ pull_all() {
   done >>"$log"
 }
 
-LABEL=com.pal.repo-sync
+LABEL=com.heya.repo-sync
 install_launchd() {
   local self plist="$HOME/Library/LaunchAgents/$LABEL.plist"
   self=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")

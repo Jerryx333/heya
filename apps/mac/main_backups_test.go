@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // Main's backups ( ④c1): the 主 Agent row adds, reorders and removes backups as a lane does, and each
@@ -48,9 +48,9 @@ func TestAgentsMainBackupsAddOrderRemove(t *testing.T) {
 	if len(d.bodies) != 4 {
 		t.Fatal(d.bodies)
 	}
-	other := palapi.AgentPick{Agent: "other", Account: "free", Model: "lookup"}
-	low := palapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "low"}
-	want := [][]palapi.AgentPick{{other}, {other, low}, {low, other}, {low}}
+	other := heyaapi.AgentPick{Agent: "other", Account: "free", Model: "lookup"}
+	low := heyaapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "low"}
+	want := [][]heyaapi.AgentPick{{other}, {other, low}, {low, other}, {low}}
 	for i, body := range d.bodies {
 		if body.Main != nil || body.Lanes != nil || body.MainBackups == nil || len(*body.MainBackups) != len(want[i]) {
 			t.Fatal(i, body)
@@ -72,9 +72,9 @@ func openBackupMenu(a *App, tt *ui.Tester, lane string) {
 // A main Agent picked from its backups leaves them, the rest in order.
 func TestAgentsMainFromBackupLeavesBackups(t *testing.T) {
 	api := agentsFixture()
-	other := palapi.AgentPick{Agent: "other", Account: "free", Model: "lookup"}
-	low := palapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "low"}
-	api.agentsData().page.Team.MainBackups = []palapi.AgentPick{low, other}
+	other := heyaapi.AgentPick{Agent: "other", Account: "free", Model: "lookup"}
+	low := heyaapi.AgentPick{Agent: "codex", Account: "sub", Model: "model", Effort: "low"}
+	api.agentsData().page.Team.MainBackups = []heyaapi.AgentPick{low, other}
 	h, tt := readyAgents(t, api)
 	showAgentSegment(h.a, tt, agentSegDivision)
 	mustClick(t, tt, "更换主 Agent首选")
@@ -163,7 +163,7 @@ func TestAgentsMainBackupNotPrivateNote(t *testing.T) {
 func TestAgentsMainBackupsShot(t *testing.T) {
 	api := agentsShotFixture()
 	d := api.agentsData()
-	d.page.Team.MainBackups = []palapi.AgentPick{
+	d.page.Team.MainBackups = []heyaapi.AgentPick{
 		{Agent: "codex", Account: "chatgpt", Model: "gpt-6.1", Effort: "high"},
 		{Agent: "claude-code", Account: "api", Model: "claude-opus-5-5", Effort: "medium"},
 	}

@@ -8,8 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"pal/apps/mac/internal/appstate"
-	"pal/apps/mac/internal/palapi"
+	"heya/apps/mac/internal/appstate"
+	"heya/apps/mac/internal/heyaapi"
 )
 
 // The column's groups fold ( 第 1 批): 需要你, 进行中, 做完了 and 稍后
@@ -18,7 +18,7 @@ import (
 // for the next start.
 func TestNavGroupsFold(t *testing.T) {
 	running, done := "running", "done"
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 31, Title: "在跑的任务", Status: running, CreatedAt: at(-30)},
 		{ID: 17, Title: "做完的任务", Status: "idle", DisplayState: done, CreatedAt: at(-60)},
 	}
@@ -104,7 +104,7 @@ func openAchievement(t *testing.T, tt *ui.Tester, tab string) {
 // while it is chosen, saving nothing; a click on that heading still folds
 // it, and the arrows go on from it.
 func TestChosenRowOpensItsGroupOnlyWhileChosen(t *testing.T) {
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 31, Title: "在跑的任务", Status: "running", CreatedAt: at(-30)},
 		{ID: 17, Title: "做完的任务", Status: "idle", DisplayState: "done", CreatedAt: at(-60)},
 		{ID: 18, Title: "另一个做完的", Status: "idle", DisplayState: "done", CreatedAt: at(-70)},
@@ -172,7 +172,7 @@ func TestOldShortcutsKeepTheirTwo(t *testing.T) {
 //. HEYA_SHOT=<dir>
 // keeps nav-fold-light, nav-fold-dark and nav-fold-hover.
 func TestNavFoldHeadingsAlign(t *testing.T) {
-	tasks := []palapi.Task{
+	tasks := []heyaapi.Task{
 		{ID: 31, Title: "在跑的任务", Status: "running", CreatedAt: at(-30)},
 		{ID: 17, Title: "做完的任务", Status: "idle", DisplayState: "done", CreatedAt: at(-60)},
 		{ID: 23, Title: "等别人的任务", Status: "idle", Column: "waiting", ColumnReason: "scheduled", CreatedAt: at(-50)},

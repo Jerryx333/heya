@@ -10,7 +10,7 @@
 # https://relay.example.com/dl/heya/skills/v1), HEYA_SKILLS_DL that directory over
 # ssh; HEYA_SKILLS_URL_CN / HEYA_SKILLS_DL_CN the mainland mirror (DL_CN=none
 # skips it). A trial names.../dl/heya-test/skills/v1 in each and starts Heya
-# with PAL_SKILL_STORE pointing there.
+# with HEYA_SKILL_STORE pointing there.
 set -euo pipefail
 
 release=${1:?用法：publish-skills.sh <skill-store.ts build 的输出目录>}

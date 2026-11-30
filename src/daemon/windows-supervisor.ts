@@ -177,12 +177,12 @@ export function windowsSupervisorDeps(home: string, executable: string, bootstra
     sleep: delay,
     now: () => performance.now(),
     generation: randomUUID,
-    error: line => write('pal service run：' + line + '\n'),
+    error: line => write('heya service run：' + line + '\n'),
     daemon(report, trial) {
       return new Promise((resolve, reject) => {
         const env = windowsDaemonEnv(process.env, home);
         // A daemon respawn after activation no longer belongs to the Host's trial.
-        if (!trial) { delete env.PAL_HEYA_TRIAL; delete env.PAL_HEYA_TRIAL_VERSION; }
+        if (!trial) { delete env.HEYA_HEYA_TRIAL; delete env.HEYA_HEYA_TRIAL_VERSION; }
         const child = spawn(executable, [bootstrap, 'daemon', '--windows-supervised'], {
           cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
           env,
