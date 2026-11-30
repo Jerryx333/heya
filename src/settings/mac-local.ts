@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { PERMISSIONS } from '../setup/privacy.ts';
-export const THEMES = { warm: '暖色', indigo: '靛蓝', mist: '雾色', slate: '岩灰', mono: '黑白', purplegold: '紫金', pumpkin: '南瓜灯', potion: '魔药', bloodmoon: '血月', abyss: '深海', christmas: '圣诞' } as const;
+export const THEMES = { warm: '暖色', indigo: '靛蓝', mist: '雾色', slate: '岩灰', mono: '黑白', orchestra: '夜紫', purplegold: '紫金', pumpkin: '南瓜灯', potion: '魔药', bloodmoon: '血月', abyss: '深海', christmas: '圣诞' } as const;
 // Themes with no light look: Heya stays dark in them whatever the mode says.
 const DARK_ONLY: readonly string[] = ['紫金', '南瓜灯', '魔药', '血月', '深海', '圣诞'];
 const shownMode = (theme: string, mode: typeof MODES[number]) => DARK_ONLY.includes(theme) ? '始终深色' : { system: '跟随系统', light: '亮色', dark: '暗色' }[mode];

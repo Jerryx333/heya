@@ -273,6 +273,7 @@ private func settingsThemeName(_ theme: HeyaTheme) -> String {
     case .mist: return L.settings.mist
     case .slate: return L.settings.slate
     case .mono: return L.settings.mono
+    case .orchestra: return L.settings.orchestra
     case .purplegold: return L.settings.purplegold
     case .pumpkin: return L.settings.pumpkin
     case .potion: return L.settings.potion

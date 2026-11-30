@@ -33,7 +33,7 @@
 | Heya 账号登录、退出（设置 → 设备和账号 → Heya 账号） | 「退出 Heya 账号」 | 只能用户做：登录要用户输密码或在浏览器里点；退出会断开这台 Mac，让用户自己点 |  |
 | 这台的连接：改走中转 / 切回原路、解除配对（设置 → 设备和账号 → 这台的连接 → 高级） | 「连不上了」 | 只能用户做：是这台 Mac 上 Heya 自己的连接，改了可能断开；连不上时先查原因，再请用户点 |  |
 | 完全磁盘访问、屏幕录制、辅助功能（设置 → 权限） | 「Heya 读不了我的文件」「截不了屏」 | `heya privacy [--json] \| heya privacy open full-disk\|screen\|accessibility`<br>只能用户做：macOS 只让用户自己在系统设置里打勾；命令只查现状、打开那一页，打完勾再查一遍 |  |
-| 跟随系统 / 亮色 / 暗色，配色（设置 → 通用） | 「换成暗色」「换个蓝色主题」 | `heya app theme [warm\|indigo\|mist\|slate\|mono\|purplegold\|pumpkin\|potion\|bloodmoon\|abyss\|christmas] [--mode system\|light\|dark]（后六套始终深色）（这台 Mac 的 Heya，当场换）` |  |
+| 跟随系统 / 亮色 / 暗色，配色（设置 → 通用） | 「换成暗色」「换个蓝色主题」 | `heya app theme [warm\|indigo\|mist\|slate\|mono\|orchestra\|purplegold\|pumpkin\|potion\|bloodmoon\|abyss\|christmas] [--mode system\|light\|dark]（后六套始终深色）（这台 Mac 的 Heya，当场换）` |  |
 | 语言：跟随 macOS / 简体中文 / English（设置 → 通用 → 语言） | 「Heya 换成英文」「界面用中文」「语言跟系统走」 | `heya app language [system\|zh-Hans\|en]（这台 Mac 的 Heya，当场换）` |  |
 | 任务页：显示 Open in Terminal（设置 → 通用 → 任务页） | 「任务页加个在终端打开的按钮」「把 Open in Terminal 藏起来」 | `heya app task-page open-in-terminal show\|hide（这台 Mac 的 Heya，当场换）` |  |
 | 崩溃报告自动发给作者（设置 → 体检和反馈） | 「崩溃了自动发报告」「别发崩溃报告」 | `heya app crash-reports on\|off\|ask` | 会弹卡：打开后 Heya 崩溃时会自动把报告发给作者，不再问你 |

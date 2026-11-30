@@ -92,7 +92,7 @@ export const SETTINGS: readonly SettingItem[] = [
     command: 'heya privacy [--json] | heya privacy open full-disk|screen|accessibility',
     get personOnly() { return `macOS 只让${callName()}自己在系统设置里打勾；命令只查现状、打开那一页，打完勾再查一遍`; } },
   { id: 'theme', page: '通用', label: '跟随系统 / 亮色 / 暗色，配色', where: '设置 → 通用', says: ['换成暗色', '换个蓝色主题'],
-    command: 'heya app theme [warm|indigo|mist|slate|mono|purplegold|pumpkin|potion|bloodmoon|abyss|christmas] [--mode system|light|dark]（后六套始终深色）（这台 Mac 的 Heya，当场换）', local: ['theme', 'appearance'] },
+    command: 'heya app theme [warm|indigo|mist|slate|mono|orchestra|purplegold|pumpkin|potion|bloodmoon|abyss|christmas] [--mode system|light|dark]（后六套始终深色）（这台 Mac 的 Heya，当场换）', local: ['theme', 'appearance'] },
   { id: 'language', page: '通用', label: '语言：跟随 macOS / 简体中文 / English', where: '设置 → 通用 → 语言', says: ['Heya 换成英文', '界面用中文', '语言跟系统走'],
     command: 'heya app language [system|zh-Hans|en]（这台 Mac 的 Heya，当场换）', local: ['language'] },
   { id: 'task-page', page: '通用', label: '任务页：显示 Open in Terminal', where: '设置 → 通用 → 任务页', says: ['任务页加个在终端打开的按钮', '把 Open in Terminal 藏起来'],

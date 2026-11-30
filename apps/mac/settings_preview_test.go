@@ -46,8 +46,8 @@ func TestSettingsPreviewEditsLikeHeya(t *testing.T) {
 			if !h.a.switches.value.Handsoff {
 				t.Fatal("the setting was not written")
 			}
-			mustClick(t, tt, "靛蓝")
-			if kit.Themes[kit.ActiveTheme()].Key != "indigo" {
+			mustClick(t, tt, "夜紫")
+			if kit.Themes[kit.ActiveTheme()].Key != "orchestra" {
 				t.Fatal("preview cannot change its own theme")
 			}
 			mustClick(t, tt, "English")

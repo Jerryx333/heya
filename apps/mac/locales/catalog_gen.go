@@ -23406,6 +23406,20 @@ func (msgs Messages) ThemeIndigo() string {
 	return Catalog.Format(msgs.locale, "themeIndigo", nil)
 }
 
+// ThemeNightViolet says "夜紫"
+// in the language the app shows.
+//
+// theme：官网玻璃稿的紫色主题名，提供浅色与深色。
+func ThemeNightViolet() string { return In(i18n.Locale()).ThemeNightViolet() }
+
+// ThemeNightViolet says "夜紫"
+// in the language of msgs.
+//
+// theme：官网玻璃稿的紫色主题名，提供浅色与深色。
+func (msgs Messages) ThemeNightViolet() string {
+	return Catalog.Format(msgs.locale, "themeNightViolet", nil)
+}
+
 // ThemeMist says "雾色"
 // in the language the app shows.
 //

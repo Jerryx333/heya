@@ -175,6 +175,12 @@ var Themes = []HeyaTheme{
 		Light: neutral(false, "#F6F6F6", "#EEEEEE", "#FFFFFF", "#EDEDED", "#1F1F21", "#141415", "#535357", "#67676C", "#000000", "#2A2A2D", "#3A3A3E", "#FFFFFF", "#4F6A8C", "#8A6416", "#A8433F", "#E6E6E6", "#DEDEDE"),
 		Dark:  neutral(true, "#1E1E20", "#1A1A1C", "#252527", "#2D2D30", "#D6D6D8", "#E8E8EA", "#ADADB1", "#95959A", "#FFFFFF", "#D9DBDF", "#E6E8EB", "#1E1E20", "#8FA8C8", "#D2AE6E", "#D98A8A", "#333336", "#39393C"),
 	},
+	{
+		// Night Violet: the website's violet graph, with a light lavender palette.
+		Key: "orchestra", Name: locales.ThemeNightViolet,
+		Light: neutral(false, "#F7F5FC", "#EFEBF7", "#FFFFFF", "#EBE6F5", "#29233A", "#1D1732", "#504763", "#605671", "#3F3A57", "#6142A3", "#503486", "#FFFFFF", "#356450", "#79551D", "#A33150", "#E4DDF1", "#DCD3EC"),
+		Dark:  neutral(true, "#151521", "#12121D", "#201E32", "#2C2942", "#DED8F2", "#DED8F2", "#BEB5D8", "#AEA5C9", "#D1C2FF", "#C5B4FF", "#DACFEF", "#1D1732", "#9DCDB7", "#DCB778", "#F19DB4", "#352F4D", "#3F3A57"),
+	},
 	// The dark-only themes after Mayoi's: a look each, no light
 	// one. Ink about 9.5:1 on the ground like Warm's dark, no green.
 	darkTheme("purplegold", locales.ThemePurpleGold,

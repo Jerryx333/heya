@@ -27,6 +27,7 @@ protocol SettingsText {
     static var mist: String { get }
     static var slate: String { get }
     static var mono: String { get }
+    static var orchestra: String { get }
     static var purplegold: String { get }
     static var pumpkin: String { get }
     static var potion: String { get }
@@ -82,6 +83,7 @@ enum SettingsZh: SettingsText {
     static let mist = "雾色"
     static let slate = "岩灰"
     static let mono = "黑白"
+    static let orchestra = "夜紫"
     static let purplegold = "紫金"
     static let pumpkin = "南瓜灯"
     static let potion = "魔药"
@@ -134,6 +136,7 @@ enum SettingsEn: SettingsText {
     static let mist = "Mist"
     static let slate = "Slate"
     static let mono = "Mono"
+    static let orchestra = "Night Violet"
     static let purplegold = "Purple Gold"
     static let pumpkin = "Pumpkin"
     static let potion = "Potion"

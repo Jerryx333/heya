@@ -8593,6 +8593,10 @@
   "@themeIndigo": {
     "description": "theme：Indigo。"
   },
+  "themeNightViolet": "夜紫",
+  "@themeNightViolet": {
+    "description": "theme：官网玻璃稿的紫色主题名，提供浅色与深色。"
+  },
   "themeMist": "雾色",
   "@themeMist": {
     "description": "theme：Mist。"

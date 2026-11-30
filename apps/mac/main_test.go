@@ -533,6 +533,11 @@ type testApp struct {
 
 func newTestApp(t *testing.T, api *testAPI, paired bool) *testApp {
 	t.Helper()
+	return newTestAppWithAPI(t, api, paired, api)
+}
+
+func newTestAppWithAPI(t *testing.T, api *testAPI, paired bool, client appstate.API) *testApp {
+	t.Helper()
 	store := heyaapi.NewMemoryStore()
 	if paired {
 		key, err := heyaapi.GenerateKey()
@@ -559,7 +564,7 @@ func newTestApp(t *testing.T, api *testAPI, paired bool) *testApp {
 		Now:          func() time.Time { return testNow },
 		PollInterval: time.Hour,
 		RetryWait:    time.Hour,
-		NewClient:    func(string, *heyaapi.Signer) (appstate.API, error) { return api, nil },
+		NewClient:    func(string, *heyaapi.Signer) (appstate.API, error) { return client, nil },
 	})
 	h.a.sessionFiles = t.TempDir() // never the real cache
 	h.a.sessionsShown = true       // the session tests click its rows; TestNoSessionsGroup checks the App's own default

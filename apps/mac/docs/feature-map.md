@@ -297,8 +297,8 @@
 ## 设置 · 主题
 
 - 文件：`ui_settings_theme.go`、`assistant_name.go`、`settings_local_watch.go`、`locales/zh-Hans.json`、`locales/en.json`、`language.go`、`ui_tray.go`、`ui_first_lang.go`、`agreement.go`、`ui_cloud.go`、`scripts/build-dist.sh`、`internal/pages/appearance/page.go`、`internal/ui/kit/theme.go`、`ui_appearance_host.go`。
-- 测试：`assistant_name_test.go`、`theme_test.go`、`language_test.go`、`first_lang_test.go`（`TestAssistantNameSaveShowsAndPersists`、`TestAssistantNameLocalRefreshAndFailedReset`、`TestThemeIsPickedAndKept`、`TestDarkOnlyThemeKeepsHeyaDark`、`TestNewThemesAreReadable`、`TestAppearanceIsPickedAndKept`、`TestLanguageIsPickedAndKept`、`TestCatalogsSayEveryMessageInEveryLanguage`、`TestFirstScreensSwitchLanguage`）。
-- 怎么点到：设置 → 通用；从上到下是深色模式、主题、语言、任务页、助手名字、派单开关、关于你、最后是快捷键块。
+- 测试：`assistant_name_test.go`、`theme_test.go`、`language_test.go`、`first_lang_test.go`（`TestAssistantNameSaveShowsAndPersists`、`TestAssistantNameLocalRefreshAndFailedReset`、`TestThemeIsPickedAndKept`、`TestDarkOnlyThemeKeepsHeyaDark`、`TestNewThemesAreReadable`、`TestNightVioletContrastInInteractiveStates`、`TestAppearanceIsPickedAndKept`、`TestLanguageIsPickedAndKept`、`TestCatalogsSayEveryMessageInEveryLanguage`、`TestFirstScreensSwitchLanguage`）。
+- 怎么点到：设置 → 通用。从上到下是深色模式、主题、语言、任务页、助手名字、派单开关、关于你、最后是快捷键块。主题可选「夜紫 / Night Violet」，支持浅色和深色。
 
 ## 设置 · 快捷键
 

@@ -3,11 +3,11 @@ package main
 import (
 	"math"
 	"os"
-	"heya/apps/mac/internal/pages/appearance"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"heya/apps/mac/internal/pages/appearance"
 	"heya/apps/mac/internal/report"
 
 	"heya/apps/mac/internal/ui/kit"
@@ -19,6 +19,7 @@ import (
 // TestThemeIsPickedAndKept: Settings lists every theme; picking one changes
 // the colors at once and is what the next start uses.
 func TestThemeIsPickedAndKept(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	h := newTestApp(t, &testAPI{}, true)
 	h.waitReady(t)
 	tt := h.settings(t)
@@ -28,23 +29,28 @@ func TestThemeIsPickedAndKept(t *testing.T) {
 	for _, theme := range kit.Themes {
 		mustLabel(t, tt, theme.Name())
 	}
-	mustClick(t, tt, "靛蓝")
+	mustClick(t, tt, "夜紫")
 	tt.Frame()
 	if dir := os.Getenv("HEYA_SHOT"); dir != "" {
 		tt.SetDark(true)
 		tt.Frame()
 		saveShot(t, tt, dir+"/settings-theme.png")
 	}
-	if kit.Themes[kit.ActiveTheme()].Key != "indigo" || kit.Colors(true).Accent != ui.Hex("#93A3DC") {
-		t.Fatalf("Indigo not in use: %q", kit.Themes[kit.ActiveTheme()].Key)
+	if kit.Themes[kit.ActiveTheme()].Key != "orchestra" || kit.Colors(true).Accent != ui.Hex("#C5B4FF") {
+		t.Fatalf("Night Violet not in use: %q", kit.Themes[kit.ActiveTheme()].Key)
 	}
+	if kit.Colors(false).Dark || kit.Colors(false).Accent != ui.Hex("#6142A3") {
+		t.Fatal("Night Violet light palette is unavailable")
+	}
+	showLanguage(t, tt, "en")
+	mustLabel(t, tt, "Night Violet")
 	data, err := os.ReadFile(h.a.themeFile)
-	if err != nil || strings.TrimSpace(string(data)) != "indigo" {
+	if err != nil || strings.TrimSpace(string(data)) != "orchestra" {
 		t.Fatalf("not kept: %q, %v", data, err)
 	}
 	kit.SetActiveTheme(0)
 	h.a.loadTheme()
-	if kit.Themes[kit.ActiveTheme()].Key != "indigo" {
+	if kit.Themes[kit.ActiveTheme()].Key != "orchestra" {
 		t.Fatalf("next start uses %q", kit.Themes[kit.ActiveTheme()].Key)
 	}
 	if err := os.WriteFile(h.a.themeFile, []byte("gone\n"), 0o600); err != nil {
@@ -113,6 +119,27 @@ func TestNewThemesAreReadable(t *testing.T) {
 			if r := contrast(p.OnAccent, p.Accent); r < 4.5 {
 				t.Errorf("%s dark=%v: text on the accent is %.2f", theme.Key, p.Dark, r)
 			}
+		}
+	}
+}
+
+func TestNightVioletContrastInInteractiveStates(t *testing.T) {
+	theme := kit.Themes[kit.ThemeIndex("orchestra")]
+	for _, p := range []kit.Palette{theme.Light, theme.Dark} {
+		for name, ink := range map[string]ui.Color{
+			"ink": p.Ink, "strong": p.InkStrong, "muted": p.Ink2, "quiet": p.Ink3,
+			"accent": p.Accent, "online": p.Online, "amber": p.Amber, "danger": p.Danger,
+		} {
+			for state, ground := range map[string]ui.Color{
+				"nav": p.Nav, "hover": p.Hover, "pressed": p.Pressed,
+			} {
+				if ratio := contrast(ink, ground); ratio < 4.5 {
+					t.Errorf("dark=%v: %s on %s is %.2f", p.Dark, name, state, ratio)
+				}
+			}
+		}
+		if ratio := contrast(p.OnAccent, p.AccentHover); ratio < 4.5 {
+			t.Errorf("dark=%v: button text on hover is %.2f", p.Dark, ratio)
 		}
 	}
 }

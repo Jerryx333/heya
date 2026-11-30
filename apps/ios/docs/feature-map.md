@@ -255,7 +255,7 @@
 
 - 文件：`App/Views/Theme.swift`、`App/Views/SettingsView.swift`、`App/Views/Typography.swift`、`App/Views/FlowLayout.swift`、`App/Views/SelectableText.swift`、`App/Views/ChatRowView.swift`、`App/Views/ReadingFold.swift`、`App/DesignDemo.swift`。
 - 测试：`Tests/FontTests.swift`、`Tests/SelectableTextTests.swift`、`Tests/SigningTests.swift`、`Tests/RelayTests.swift`、`Tests/APIClientTests.swift`。
-- 怎么点到：待核实。
+- 怎么点到：设置 → 主题可选「夜紫 / Night Violet」，支持浅色和深色。
 
 ## English 同伴
 

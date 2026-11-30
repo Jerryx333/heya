@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// One look the owner picks in Settings, each in light and dark following the system: the Mac's five themes
-/// (`apps/mac/ui_theme.go`), so both apps read the same. Text on each ground is at least 4.5:1; Warm's light
+/// One look the owner picks in Settings, each in light and dark following the system: the Mac themes
+/// (`apps/mac/internal/ui/kit/theme.go`), so both apps read the same. Text on each ground is at least 4.5:1; Warm's light
 /// secondary ink, status colors and accent text are darker than the Mac's to get there on a phone.
 enum HeyaTheme: String, CaseIterable, Identifiable {
-    case warm, indigo, mist, slate, mono
+    case warm, indigo, mist, slate, mono, orchestra
     // Always dark, after Mayoi's themes: the Mac's dark-only five, same colors.
     case purplegold, pumpkin, potion, bloodmoon, abyss, christmas
 
@@ -57,6 +57,10 @@ enum HeyaTheme: String, CaseIterable, Identifiable {
             return dark
                 ? .neutral(dark: true, 0x191E25, 0x161A20, 0x1F252D, 0x272E38, 0xCDD4DE, 0xE0E5EC, 0xA3ADBA, 0x8D98A6, 0xBED2EB, 0x7DB4C4, 0x191E25, 0x7DB4C4, 0xD2AE6E, 0xD98E9C)
                 : .neutral(dark: false, 0xF3F5F8, 0xEBEEF2, 0xFFFFFF, 0xE8ECF1, 0x1B222B, 0x12171D, 0x4C5766, 0x606B7A, 0x1E2A3A, 0x2A6A7B, 0xFFFFFF, 0x2A6A7B, 0x8A6416, 0xA93D4C)
+        case .orchestra:
+            return dark
+                ? .neutral(dark: true, 0x151521, 0x12121D, 0x201E32, 0x2C2942, 0xDED8F2, 0xDED8F2, 0xBEB5D8, 0xAEA5C9, 0xD1C2FF, 0xC5B4FF, 0x1D1732, 0x9DCDB7, 0xDCB778, 0xF19DB4)
+                : .neutral(dark: false, 0xF7F5FC, 0xEFEBF7, 0xFFFFFF, 0xEBE6F5, 0x29233A, 0x1D1732, 0x504763, 0x605671, 0x3F3A57, 0x6142A3, 0xFFFFFF, 0x356450, 0x79551D, 0xA33150)
         case .purplegold:
             return .neutral(dark: true, 0x1B1626, 0x171320, 0x221C2F, 0x2A2339, 0xC2B9D0, 0xC2B9D0, 0xA99FBB, 0x9488A8, 0xE8DCFF, 0xD6B25E, 0x1B1626, 0x8FB0D8, 0xE0A85A, 0xE08A96)
         case .pumpkin:
