@@ -190,7 +190,7 @@ test('task seat parsing and fixed errors; legacy input stays unchanged', () => {
   assert.ok(!('error' in fanned)); assert.equal(fanned.allow!.write, 'codex+qoder+doubao');
   assert.match(taskPrompt(1, 'P', fanned.allow), /这一单可以派给：写代码 codex、qoder、doubao；/);
   // 派单按风险分级定评审，新开任务的提示里看得到。
-  // 老板 2026-11-05 #346: a task pal started also starts one on the owner's words in it.
+  // A task pal started also starts one on the owner's words in it.
   for (const prompt of [taskPrompt(1, 'P'), taskPrompt(1, 'P', undefined, undefined, false, true)]) assert.match(prompt, /pal task rules <主题>.*start 开单/);
   assert.match(taskRules('start', 'pal')!, /用户在这个任务里明说要另开一个任务时[^\n]*task start --title/);
   for (const prompt of [taskPrompt(1, 'P', fanned.allow), taskPrompt(1, 'P', fanned.allow, undefined, false, true)]) { assert.match(prompt, /task tier small\|simple\|complex/); assert.match(taskRules('work', 'pal')!, /高风险必须换家评审/); }
@@ -255,7 +255,7 @@ test('a task that names no seat, kind or model is led from the main seat, with i
   };
   assert.deepEqual(await start(), ['claude-opus', 'claude', 'claude-opus-5-5', 'max']);
   assert.deepEqual(await start({ allow: 'write=none' }), ['claude-opus', 'claude', 'claude-opus-5-5', 'max'], 'an allow list alone keeps the default');
-  // A tier alone is the main seat at that tier (老板 2026-10-31, as the iPhone's 默认 seat with a tier picked).
+  // A tier alone is the main seat at that tier, matching the iPhone’s 默认 seat with a tier selected.
   assert.deepEqual(await start({ effort: 'high' }), ['claude-opus', 'claude', 'claude-opus-5-5', 'high']);
   // A kind or a model with no seat is the old way, untouched.
   assert.deepEqual(await start({ kind: 'codex' }), [null, 'codex', null, null]);

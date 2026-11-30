@@ -1349,7 +1349,7 @@ test('whitelisted skills are linked into pal\'s plugin, stale links removed, rea
 });
 
 // The main session rotates at 60% of its seat's window; Claude's own compacting
-// must not come first (老板 2026-10-31「上下文我理解可以长一点」).
+// must not come first.
 test('the main session compacts by its seat\'s window; a task keeps the owner\'s', async t => {
   const f = fixture(t, { seat: 'opus' });
   f.deps.seats = { opus: { adapter: 'claude', label: '主座', private: true, cost: 'paid', model: 'opus', canMain: true, canLead: true, contextWindow: 600_000 } };

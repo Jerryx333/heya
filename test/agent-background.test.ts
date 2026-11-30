@@ -111,7 +111,7 @@ test('processes outside an agent\'s tree carrying its hc scope are told; its own
   if (process.env.HC_SCOPE) assert.ok(me!.command.includes(` HC_SCOPE=${process.env.HC_SCOPE}`));
 });
 
-// 老板 2026-11-10 #649「这个任务到底是在干还是干完了」: what a command was said to be for no longer makes it a service.
+// What a command was said to be for no longer makes it a service.
 test('background services: never guessed from words ; the Artifact watcher by name; what was seen of a shell is kept, an old guess is not; a dispatch keeps no key', () => {
   const aiw = 'AIW_NO_FORWARD=1 aiw codex /Users/x/code/pal-wt-team 3600 /tmp/impl-1.md';
   const items = stopBackground([shell('b1', '在本机重派服务端第一段', aiw), shell('b2', '在 8090 端口重新启动开发服务', 'cd /w && PORT=8090 npm run dev'),

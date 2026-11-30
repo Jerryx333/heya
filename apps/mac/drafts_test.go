@@ -25,8 +25,7 @@ func readDrafts(t *testing.T, h *testApp) draftsSaved {
 }
 
 // TestDraftsOutliveARestart: the words typed in the main chat and a task's
-// box are back in the same boxes when the App starts again (老板 2026-10-30
-// 「我希望在这里输入的消息，不应该因为重启了就消失」).
+// box are back in the same boxes when the App starts again.
 func TestDraftsOutliveARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "heya", "drafts.json")
 	h := newTestApp(t, queueTaskAPI(), true)

@@ -57,7 +57,7 @@ function setup(t: TestContext, options: { review?: boolean; tasks?: boolean; pag
   return { store, key, channel, request, outputs, write, reviewDir, home };
 }
 
-// The to-dos reach the iPhone too (老板 2026-11-02「先放 To-do 和 Research 到手机」).
+// The to-dos reach the iPhone too.
 const PHONE_ROUTES: [string, string, unknown?][] = [['GET', '/api/todos'], ['POST', '/api/todos/1/close', { note: 'x' }]];
 const ROUTES: [string, string, unknown?][] = [['GET', '/api/review'], ['GET', '/api/review/search?q=x'], ['GET', '/api/review/recent'],
   ['GET', '/api/projects'], ['GET', '/api/projects?q=x'], ['PUT', '/api/projects', { path: '/x', name: 'x', summary: 'x' }], ['DELETE', '/api/projects?path=%2Fx'],

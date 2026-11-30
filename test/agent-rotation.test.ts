@@ -130,7 +130,7 @@ test('/new: the old session writes a handoff alone, it is stored not sent, and t
   assert.match(context, /上一会话的交接摘要[\s\S]*小红书已登录/);
 });
 
-// 老板 2026-10-31「现在已经看不懂了」: a notice each time the context filled was most of the chat.
+// A notice each time the context filled was most of the chat.
 test('context rotation: a handoff that came back says nothing to the owner', async t => {
   const f = fixture(t);
   const transcript = join(f.home, 'session.jsonl');

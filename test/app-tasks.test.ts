@@ -360,7 +360,7 @@ test('task detail: initial instruction, pal follow-up, owner words, report body,
   assert.equal(JSON.stringify(latest).includes(secret), false);
 });
 
-// 老板 2026-10-30「不知道我发得消息发出去没有」: each report follows the words it
+// Each report follows the words it
 // answers, pal's review follows its report, what the turn works on comes
 // next and what still waits last; what the owner took back is gone.
 test('task detail timeline: in the order the task took words in, each saying where it stands', async t => {
@@ -834,7 +834,7 @@ test('task advice: only a line opening with 要你定： sets it, never a passin
   const got = await advice(); assert.equal(got.advice, true, JSON.stringify(got));
 });
 
-// 老板 2026-11-08 #544「做完的任务放到done吧」：做完直接进 Done，不再有待看；要你定的照旧留在 Needs you。
+// 做完直接进 Done，不再有待看；要你定的照旧留在 Needs you。
 test('task completion: a finished report goes straight to Done; asking to decide still waits', async t => {
   const f = fixture(t), task = f.create(), logical = `task:${task.id}`;
   type Row = { gist?: string; decide: boolean; displayState: string };
@@ -854,7 +854,7 @@ test('task completion: a finished report goes straight to Done; asking to decide
   assert.equal(row.decide, true);
 });
 
-// 老板 2026-11-06 #477：只是告诉一声的做完了就自己关，不进待看；收工两个字不上屏幕。
+// 只是告诉一声的做完了就自己关，不进待看；收工两个字不上屏幕。
 test('task completion: a report ending 收工 goes to Done, and its 收工 line is never shown', async t => {
   const f = fixture(t), task = f.create();
   f.store.setAgentTaskStatus(task.id, 'idle', f.now);

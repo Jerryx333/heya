@@ -11,8 +11,7 @@ import (
 )
 
 // The words left in the boxes outlive the App: update-local.sh quits it
-// mid-typing to put a new build in place (老板 2026-10-30「我希望在这里输入的
-// 消息，不应该因为重启了就消失」). Each frame keeps what the boxes hold,
+// mid-typing to put a new build in place. Each frame keeps what the boxes hold,
 // written off the main thread when it changed; quitting writes the last of
 // it before the App goes. Attachments are not kept, only words.
 

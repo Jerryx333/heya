@@ -495,7 +495,7 @@ test('waiting selection agrees across list/page and omits stale step', t => {
   assert.equal(activity.step, undefined);
 });
 
-// 老板 2026-11-22 #1285：子任务永远只在上级会话里。
+// 子任务永远只在上级会话里。
 for (const scenario of ['open', 'closed', 'grandparent', 'error', 'card', 'running', 'waiting', 'done', 'stopped', 'middleClosed'] as const) {
   test(`children stay under the top task regardless of closure: ${scenario}`, t => {
     const f = fixture(); t.after(() => f.store.close());

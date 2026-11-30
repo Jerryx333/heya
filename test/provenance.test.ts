@@ -165,7 +165,7 @@ test('legacy rows: provenance from the request ID, as pal assigned them', () => 
   assert.deepEqual(of('task:2:4', 'task:2', 'task:2'), { kind: 'dispatch', task: 2, event: 'relay' });
 });
 
-// 老板 2026-10-31「主会话现在我都不想看了」: the App names a scheduled run rather
+// The App names a scheduled run rather
 // than show its prompt as the owner's words.
 test('scheduleName: the title a header gives, a configured job\'s first words, nothing else', () => {
   assert.equal(scheduleName(stamp({ kind: 'later', id: 2 }, '排于 2026-10-28 09:15。用户当时的原话：「安排」。\n到点要做的事：安全漏洞速报。', '安全漏洞速报')), '安全漏洞速报');

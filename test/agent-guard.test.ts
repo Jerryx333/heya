@@ -62,7 +62,7 @@ test('guard: shell parsing keeps quoted text as data and follows nested commands
 });
 
 test('guard: default rules and equivalent spellings', () => {
-  // Recursive deletes need no approval (老板 2026-10-30「都放行」); sudo still does.
+  // Recursive deletes are allowed. Sudo still requires approval.
   for (const command of ['rm -rf ~/x', 'rm -fr /Users/a', 'rm --recursive --force x', '/bin/rm -rf x', 'cd x && rm -rf build',
     'xargs -I {} rm -rf {}', 'find . -name x -delete', 'find . -exec rm -rf {} +', 'bash -c "rm -rf x"', 'eval rm -rf x', 'rm -rf "$TMPDIR/x"'])
     assert.equal(hit(command), undefined, command);

@@ -88,7 +88,7 @@ function setup(t: TestContext, options: { research?: boolean; tasks?: boolean; r
 }
 
 const EDIT = { title: '新标题', question: '新问题？', body: '\n## 摘要\n\n改过的正文\n' };
-// Every route reaches the iPhone too (老板 2026-11-02「先放 To-do 和 Research 到手机」, then「补齐操作」#189).
+// Every route reaches the iPhone too.
 const ROUTES: [string, string, unknown?][] = [['GET', '/api/research'], ['GET', '/api/research/ecc'], ['POST', '/api/research', { question: 'x' }],
   ['PUT', '/api/research/ecc', EDIT], ['DELETE', '/api/research/ecc'], ['POST', '/api/research/xuanxue-trading/publish'], ['POST', '/api/research/ecc/unpublish']];
 

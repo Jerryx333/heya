@@ -1,6 +1,5 @@
-// Package applog keeps Heya's logs where Ikaga keeps its own, in
-// ~/Library/Application Support/Heya (老板 2026-10-29「要给 heya app 做一下
-// 日志，方便排查，实现方式参考 ikaga app」):
+// Package applog stores Heya's diagnostic logs under
+// ~/Library/Application Support/Heya.
 //
 //   - crash.log: what the Go runtime writes as the app dies
 //     (debug.SetCrashOutput), under a line naming the build. A crash.log

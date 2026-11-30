@@ -159,9 +159,8 @@ test('a failure is logged once until it changes', () => {
   assert.deepEqual(lines, ['app task-column task=2 failed: bad']);
 });
 
-// 老板 2026-11-17 #1054: #949's report said「去需要你里批掉 #1047 的那两张评审卡」after those cards were
-// already approved, and the task stayed in 等你. With no card waiting, a 要你做 that only asks for card
-// approvals is nothing left to do; a real errand still is.
+// A report that only asks for approval of resolved cards leaves no pending action.
+// A separate errand still requires action.
 test('a 要你做 that only asks for card approvals does not put the task in you/do', () => {
   const store = new Store(':memory:');
   try {

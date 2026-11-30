@@ -80,7 +80,7 @@ test('cards: Discord names the rule; the App, headed by it, says only what the s
   const rm = await f.card('Bash', { command: `rm -rf ~/old-project && git push -f # token ${SECRET}` });
   const lines = rm.text.split('\n');
   assert.deepEqual(lines.slice(0, 4), ['pal 请求执行（强推）：', '要删除（删了找不回来）：', '- \\~/old-project', '为什么要批：命中「强推」，会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉']);
-  // 老板 2026-11-06 #475「车轱辘话，做小点」: the App's title is the rule, its why starts after the name.
+  // The App's title is the rule, its why starts after the name.
   assert.equal(rm.app.label, '强推');
   assert.equal(rm.app.why, '会用本地分支覆盖远端分支，远端上已有的提交可能被冲掉');
   assert.equal(rm.app.summary, 'rm -rf ~/old-project && git push -f #', 'no description: the command\'s first words, without 执行：');
@@ -110,7 +110,7 @@ test('cards: Discord names the rule; the App, headed by it, says only what the s
 
 test('cards: a guarded step that also deletes names what it deletes and keeps the why; only the message keeps the command', async t => {
   const f = fixture(t);
-  // The deletion is listed; the message still has the whole command, the App card none (老板 2026-11-06 #475「把命令那行去掉」).
+  // The deletion is listed; the message still has the whole command, the App card none.
   const pushed = await f.card('Bash', { description: '清理并推送', command: 'rm -rf /srv/old && git push --force origin main' });
   assert.match(pushed.text, /^pal：清理并推送\n要删除（删了找不回来）：\n- \/srv\/old\n为什么要批：.*\n```bash\nrm -rf \/srv\/old && git push --force origin main\n```/);
   assert.deepEqual([pushed.app.summary, pushed.app.detail, pushed.app.command], ['清理并推送', '要删除（删了找不回来）：\n- /srv/old', undefined]);

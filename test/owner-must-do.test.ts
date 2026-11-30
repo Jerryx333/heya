@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ownerMustDo, ownerParagraph } from '../src/agent/report-parts.ts';
 
-// 老板 2026-11-17 #1054: a report that only sends the owner to 需要你 to approve cards must not hold the
+// A report that only sends the owner to 需要你 to approve cards must not hold the
 // task there by itself — the pending cards are the app's own fact, and the report stays after they were
 // approved.
 test('要你做 that only sends the owner to approve cards is not something they must do', () => {

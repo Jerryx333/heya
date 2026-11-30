@@ -230,7 +230,7 @@ mv "$@" "$dir" || exit 0
 input="$dir/.input.$$"
 started=$(ps -o lstart= -p "$pid")
 cwd=$(tr '\n\r' '  ' < "$work/cwd")
-# A session belongs to the directory it started in (老板 2026-10-29), not to
+# A session belongs to the directory it started in, not to
 # wherever the agent's cd took it: Claude's CLAUDE_PROJECT_DIR is that start,
 # else the first directory recorded for the session stays.
 if [ -f "$dir/state" ]; then

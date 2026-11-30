@@ -7,8 +7,7 @@ import (
 )
 
 // Question is a yes-or-cancel question in Heya's own dialog. The system
-// alert drew macOS's blue and grey over the theme (老板 2026-10-29「优化下
-// heya app 所有弹窗，要符合主题」); answer runs on the UI thread.
+// alert drew macOS's blue and grey over the theme. The answer callback runs on the UI thread.
 type Question struct {
 	// text resolves local labels only when drawn. Legacy callers can still
 	// supply literal content; localized callers keep codes and arguments.

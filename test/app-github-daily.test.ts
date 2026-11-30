@@ -1,4 +1,4 @@
-// The App's GitHub page (老板 2026-11-03 #216「不怎么看 Discord」): GET /api/github-daily,
+// The App's GitHub page: GET /api/github-daily,
 // pal's replies to the github_daily job as Discord got them.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';

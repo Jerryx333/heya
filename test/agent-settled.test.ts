@@ -108,7 +108,7 @@ test('its own schedule, an open child, or an unticked plan is not settled', t =>
   assert.equal(notSettled(f.facts(planned)), undefined);
 });
 
-// 老板 2026-11-20 #1241：任务不再自己关，做完的子任务会一直开着；它已停稳就不再挡住上级，只有还在
+// 任务不再自己关，做完的子任务会一直开着；它已停稳就不再挡住上级，只有还在
 // 干活的子任务算「下面还有事」。
 test('a child that settled but stays open does not keep its parent from settling', t => {
   const f = fixture(); t.after(() => f.store.close());

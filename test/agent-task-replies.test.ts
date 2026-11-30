@@ -12,7 +12,7 @@ import { taskDetail } from '../src/channels/app/tasks.ts';
 import { legacyReportQueue, legacyTaskReply, replyTasks, taskReplyLine } from './legacy-task-reply.ts';
 
 // pal's replies to task reports, from before #166 stopped them, show in the tasks,
-// not the chat (老板 2026-10-30「聊天上下文的消息太多了」「discord 也一起动」).
+// not the chat.
 function fixture(t: TestContext, destination: string, replyTos: string[], jobs: { requestId: string; provenance: Provenance }[] = []) {
   const home = mkdtempSync(join(tmpdir(), 'pal-task-replies-')), store = new Store(join(home, 'pal.db'));
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
@@ -53,8 +53,7 @@ test('an earlier reply to one task report: the event names the task, Discord got
   assert.deepEqual(f.store.taskReplyEvents(2), []);
 });
 
-// 老板 2026-11-02 #161「这里面怎么还有 pal on the report？」, #166「哪里也不说，
-// 我们压根不需要 pal 插话啊」: whatever pal answers to task reports goes nowhere:
+// Whatever pal answers to task reports goes nowhere:
 // no event, no Discord, no review.
 test('an older database: task messages still queued for the main session are settled when it opens', t => {
   const home = mkdtempSync(join(tmpdir(), 'pal-old-queue-'));
@@ -79,7 +78,7 @@ test('an earlier reply to two tasks\' reports: both named; the App outlet got th
   assert.equal(f.store.taskReplyEvents(2).length, 1);
 });
 
-// 老板 2026-10-31「这个会话是 #118 但是混入了 #97」: one reply to two tasks'
+// One reply to two tasks'
 // reports shows in each only what is about it.
 const SECTIONS = [
   '#1 的备案已经提交；#2 做完了，要你定一件事。',
@@ -111,7 +110,7 @@ test('a reply to several tasks: each task\'s detail shows its own part', t => {
   assert.equal(review(2), PART_2);
 });
 
-// 老板 2026-10-31「主会话现在我都不想看了」: the chat's line about each task says
+// The chat's line about each task says
 // what the reply says about it, not 「有新回报」.
 test('the App event has a sentence per task, past a topic heading and a bare 收到', t => {
   const f = fixture(t, 'app', ['task:1', 'task:2']);
@@ -148,7 +147,7 @@ test('taskReplyPart: sections, items led by a task, lead-ins, other tasks\' sent
   const closing = '**#1 仿做网站**\n- 好了。\n\n**#2 修登录**\n- 也好了。\n\n你两分钟内能做的：等 #1 给出证书路径。';
   assert.equal(taskReplyPart(closing, [1, 2], 1), '**#1 仿做网站**\n- 好了。\n\n你两分钟内能做的：等 #1 给出证书路径。', 'a closing line about another task');
   assert.equal(taskReplyPart(closing, [1, 2], 2), '**#2 修登录**\n- 也好了。');
-  // 老板 2026-10-31「很多会话里都有不属于自己的任务回复」: outside a section, a
+  // Outside a section, a
   // sentence naming only other tasks is theirs, even in a line naming this one.
   const mixed = [
     '这批回报都核过了。#1 和 #2 都过时了，不用管；#3 要你定一件事，回「按推荐来」就行。',
@@ -189,7 +188,7 @@ test('replyTasks, firstSentence and taskReplyLine', () => {
   assert.equal(taskReplyLine(store, [1, 2], '好了。'), '#1、#2 有新回报：好了。\n（全文在 Heya 的各任务里）');
 });
 
-// 老板 2026-10-31「按你的建议做」: only replies to scheduled jobs fold in the App.
+// Only replies to scheduled jobs fold in the App.
 const DIGEST = ['**GitHub 精选 2026-10-31**', '**和你相关**',
   'lightpanda-io/browser（Zig，今日 +626★）\n给 AI 自动化用的无界面浏览器，比 Chromium 轻\nhttps://github.com/lightpanda-io/browser',
   ...Array.from({ length: 5 }, (_, i) => `x/repo-${i}（Rust）\n第 ${i} 个仓库是做什么的\nhttps://github.com/x/repo-${i}`)].join('\n\n');
@@ -249,7 +248,7 @@ test('the start of a long reply: whole paragraphs past the titles, or the first 
   assert.equal(replyExcerpt(`开头一句。\n\n${lines(5)}`), '开头一句。');
 });
 
-// 老板 2026-11-02 #170: each reply in the chat says how long its turn took.
+// Each reply in the chat says how long its turn took.
 test('a reply carries how long its turn took, from when the batch went in; a notice and an older reply do not', t => {
   const f = fixture(t, '111', ['discord:1']);
   assert.equal(closeTurn(f.store, f.home, f.batch, 'main', 'stop-took', '嘿，有什么要帮忙的？', 'answered', 12_000), true);

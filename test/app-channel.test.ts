@@ -1049,7 +1049,7 @@ test('app sessions: each rotation reason persists once; startup and a resumed se
   assert.equal(latest.kind, 'session'); assert.equal(latest.data?.reason, undefined);
 });
 
-// 老板 2026-10-31「现在已经看不懂了，主会话信息量太大」: a new session pal starts
+// A new session pal starts
 // on its own was two lines each time the context filled.
 test('app chat: a new session pal starts on its own, and the old notice of a full context, stay out of history and the stream; /new stays', async t => {
   const f = await setup(t), device = f.device();
