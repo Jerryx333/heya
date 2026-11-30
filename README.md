@@ -1,43 +1,61 @@
-# Heya
+<p align="center"><img src="apps/mac/resources/icon.png" alt="Heya" width="144"></p>
+<h1 align="center">Heya</h1>
+<p align="center"><strong>Turn your coding agents into a team.</strong><br>AI agent orchestration on your own computer.</p>
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+<p align="center">
+  <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-2563eb?style=flat"></a>
+  <img alt="macOS, Windows, iOS, Android" src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20iOS%20%7C%20Android-475569?style=flat">
+  <img alt="Node.js ≥ 22.19" src="https://img.shields.io/badge/Node.js-%E2%89%A522.19-15803d?style=flat">
+  <img alt="Claude Code and Codex" src="https://img.shields.io/badge/Agents-Claude%20Code%20%2B%20Codex-7c3aed?style=flat">
+</p>
 
-Heya is an AI agent orchestration tool that runs on your own computer. Use it to coordinate coding agents such as Claude Code and Codex, dispatch work to a suitable agent, get an independent review from another provider, approve sensitive actions, resume interrupted work, and schedule jobs. Follow progress in the Mac, Windows, iPhone, and Android apps.
+<p align="center"><a href="#quick-start">Quick Start</a> · <a href="#documentation">Docs</a> · <a href="README.zh-CN.md">中文</a> · <a href="#contributing">Contributing</a></p>
 
-## What you can orchestrate
+## Why Heya
 
-- **Connect agents and assign roles.** Use Claude Code or Codex to lead a coding task. Configure seats by tool, account, and model, then assign roles for implementation, review, and research. On macOS, additional connectors include WorkBuddy, Qoder, OpenCode, and Qwen Code. See the [agent catalog](docs/design/agent-catalog.md) and [seat configuration](docs/design/seats.md).
-- **Dispatch and cross-review.** With aiw configured, hand work to an eligible seat and ask a read-only reviewer from a different model provider to check the result. Windows supports foreground dispatch to the China edition of WorkBuddy. See [reviewer selection](src/agents/check-suggestion.ts) and [Windows dispatch](docs/design/windows.md#windows-派单2026-11-27-改定-第-4-步).
-- **Approve sensitive actions.** Configured guard rules pause matching tool calls for your approval. See [approvals](docs/design/core.md#审批).
-- **Resume after a crash.** Heya saves task state so it can resume interrupted work. herdr-core hosts agent sessions separately, so they can keep running while the backend restarts. See [persistent state and recovery](docs/design/core.md#存储与崩溃续跑).
-- **Schedule jobs.** Run a one-time job or send instructions on a recurring schedule, such as every weekday. See [scheduled tasks](docs/design/tasks.md).
-- **Work across computers and devices.** Send a task to another connected computer and receive progress there or on the originating computer. The desktop app runs on Mac and Windows. With Heya cloud relay configured, sign in on iPhone or Android to follow tasks. See [cross-computer tasks](docs/spec/computers.md), [desktop connection](apps/mac/docs/spec/connection.md), and [cloud configuration](docs/oss-configuration.md).
-
-## Requirements
-
-| macOS | Windows |
+| Highlight | What you can do |
 | --- | --- |
-| For the source setup below, use a Mac that can stay on, with Git and Node.js 22.19 or later (including npm). Install herdr-core and sign in to Claude Code or Codex. Make the CLI available on the backend's LaunchAgent PATH. See the [deployment guide](docs/deploy.md). | Use a Windows x64 PC with a local NTFS volume for Heya state. The per-user installer bundles the Node.js runtime. First-run setup provisions herdr-core and the required tools for Claude Code or Codex. See the [Windows platform notes](docs/design/windows.md) and [installer guide](apps/mac/docs/spec/connection.md#windows-朋友版安装包). |
+| **Give each agent a role** | Let Claude Code or Codex lead, and assign implementation, review, and research by tool, account, and model. [Details](docs/design/seats.md) |
+| **Dispatch and cross-review** | With aiw configured, dispatch work to an eligible agent and get a read-only review from another model provider. [Details](src/team/task-pick.ts#L95-L135) |
+| **Approve sensitive actions** | Pause tool calls that match configured guard rules until you decide whether to approve them. [Details](docs/design/core.md#审批) |
+| **Resume interrupted work** | Resume from saved task state while herdr-core hosts agent sessions independently of the backend. [Details](docs/design/core.md#存储与崩溃续跑) |
+| **Put work on a schedule** | Run a one-time job or send instructions on a recurring schedule such as every weekday. [Details](docs/spec/tasks.md) |
+| **Work across devices** | Send tasks to another connected computer and follow progress on macOS or Windows, or on iPhone or Android with cloud relay configured. [Details](docs/spec/computers.md) |
 
-On Windows, an administrator can authorize a Task Scheduler boot task (S4U) through UAC, allowing the backend to start before sign-in. Standard accounts start the backend at sign-in. Windows dispatch uses WorkBuddy in the foreground. Background dispatch and panel runs are unavailable. See [Windows startup and dispatch](docs/design/windows.md).
+## How it works
+
+```mermaid
+flowchart TD
+    Desktop["Heya Desktop (macOS / Windows)"] --> Backend["Heya backend"]
+    Mobile["Heya Mobile (iOS / Android)"] --> Backend
+    Backend --> Runtime["herdr-core"]
+    Runtime --> Lead["Lead (Claude Code / Codex)"]
+    Lead --> Dispatch["aiw"]
+    Dispatch --> Worker["Implementation agent"]
+    Dispatch --> Reviewer["Read-only review agent"]
+```
+
+Mobile apps connect through a configured Heya cloud relay. herdr-core hosts the lead agent’s session, and aiw handles dispatch to implementation and review agents.
 
 ## Quick start
 
 ### macOS
 
-1. Replace the URL below with the clone URL shown on the repository page. On the host Mac, run:
+For the source setup below, use a Mac that can stay on, with Git and Node.js 22.19 or later (including npm). Install herdr-core and sign in to Claude Code or Codex. Make the CLI available on the backend's LaunchAgent PATH. See the [deployment guide](docs/deploy.md).
+
+1. Clone the repository and copy the starter configuration.
 
    ```sh
-   git clone '<repository-clone-url>' heya
+   git clone https://github.com/Jerryx333/heya.git heya
    cd heya
    npm ci
    mkdir -p -m 700 ~/.pal
    cp -n deploy/config.app-only.example.json ~/.pal/config.json
    ```
 
-2. Open the copied configuration. It starts with Claude Code. For Codex, set `agent.kind` to `"codex"`. Set `agent.hcBin` if herdr-core is installed outside `~/.local/bin/herdr-core`. Set `launchd.path` if the agent CLI is outside the service's PATH. For an app-only setup using a signed-in CLI, you can replace the sample `model` block with `{"provider":"faux","responses":["Use the Heya app to start a task."]}`, as the built-in initializer does. For API-backed configuration, see the [deployment guide](docs/deploy.md).
+2. Configure and start the backend. It starts with Claude Code. For Codex, set `agent.kind` to `"codex"`. Set `agent.hcBin` if herdr-core is installed outside `~/.local/bin/herdr-core`. Set `launchd.path` if the agent CLI is outside the service's PATH. For an app-only setup using a signed-in CLI, you can replace the sample `model` block with `{"provider":"faux","responses":["Use the Heya app to start a task."]}`, as the built-in initializer does. For API-backed configuration, see the [deployment guide](docs/deploy.md).
 
-3. Check the host and install and start the LaunchAgents from your terminal. On a fresh install, the first check can report missing services before setup creates them.
+   Check the host and install and start the LaunchAgents from your terminal. On a fresh install, the first check can report missing services before setup creates them.
 
    ```sh
    bin/pal doctor
@@ -45,18 +63,29 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
    bin/pal doctor
    ```
 
-4. Open Heya on the same Mac, connect to the local backend, and start a task. The Mac app initiates pairing automatically. If you are running a desktop build from source, set `PAL_MAC_REPO` to this checkout when launching it. To pair manually, run `bin/pal app pair --local`, paste the one-time string into the Mac app, and confirm the matching fingerprint in the terminal. Running `bin/pal app pair` without a flag prints the phone sign-in instructions. See the [desktop connection guide](apps/mac/docs/spec/connection.md).
+3. Open Heya on the same Mac, connect to the local backend, and start a task. The Mac app initiates pairing automatically. If you are running a desktop build from source, set `PAL_MAC_REPO` to this checkout when launching it. To pair manually, run `bin/pal app pair --local`, paste the one-time string into the Mac app, and confirm the matching fingerprint in the terminal. Running `bin/pal app pair` without a flag prints the phone sign-in instructions. See the [desktop connection guide](apps/mac/docs/spec/connection.md).
 
-### Windows
+<details>
+<summary>Windows setup</summary>
+
+Use a Windows x64 PC with a local NTFS volume for Heya state. The per-user installer bundles the Node.js runtime. First-run setup provisions herdr-core and the required tools for Claude Code or Codex. See the [Windows platform notes](docs/design/windows.md) and [installer guide](apps/mac/docs/spec/connection.md#windows-朋友版安装包).
 
 1. Get the Windows x64 setup EXE, or build it from this repository using the [Windows installer guide](apps/mac/docs/spec/connection.md#windows-朋友版安装包). Run the installer and open Heya from the Start menu.
 2. Choose Claude Code or Codex in first-run setup and follow the prompts to install tools, configure an account, and send a test message. The desktop app connects and pairs with the local backend. See [Windows desktop setup](apps/mac/docs/spec/connection.md#windows-桌面首次引导).
 
-## Optional components
+On Windows, an administrator can authorize a Task Scheduler boot task (S4U) through UAC, allowing the backend to start before sign-in. Standard accounts start the backend at sign-in. Windows dispatch runs the China edition of WorkBuddy in the foreground. Background dispatch and panel runs are unavailable. See [Windows startup and dispatch](docs/design/windows.md).
 
+</details>
+
+<details>
+<summary>Optional components</summary>
+
+- **Additional macOS connectors** include WorkBuddy, Qoder, OpenCode, and Qwen Code. See the [agent catalog](docs/design/agent-catalog.md).
 - **aiw** adds dispatch to configured workers, and **agent-use** connects additional agent providers and adapters.
 - **chrome-use** can supply browser integrations, such as an optional browser-based source for work review.
 - **Cloud relay** is off in the starter configuration. Configure your HTTPS cloud nodes with `HEYA_CLOUD_NODES` on the backend and Mac client, the iOS build setting of the same name, or the Android Gradle properties `heyaCloudCN` and `heyaCloudINTL`. The phone apps use Heya account sign-in. For the separate host relay configuration using `app.relay.url`, see the [deployment guide](docs/deploy.md). See [optional configuration](docs/oss-configuration.md) for node and packaging settings.
+
+</details>
 
 ## Repository layout
 
