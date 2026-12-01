@@ -278,7 +278,7 @@ const pendingDecision = (db: DatabaseSync, now: number, logical: string): boolea
 // The step that keeps a turn from being quiet is the router's memory, so a
 // checkup reads the turn's start in the store, as taskTurnAt does.
 export function openTaskColumns(db: DatabaseSync, now: number): OpenTaskColumn[] {
-  const tasks = db.prepare("SELECT id, status, machine, updatedAt, kind FROM agent_tasks WHERE status NOT IN ('closed','stopped') ORDER BY id").all() as { id: number; status: string; machine: string | null; updatedAt: number; kind: string }[];
+  const tasks = db.prepare("SELECT id, status, machine, updatedAt, kind, via FROM agent_tasks WHERE status NOT IN ('closed','stopped') ORDER BY id").all() as { id: number; status: string; machine: string | null; updatedAt: number; kind: string; via: string | null }[];
   return tasks.map(task => {
     const logical = taskLogical(task.id);
     let report: { createdAt: number; provenance: string | null; content: string; requestId: string } | undefined;
@@ -321,7 +321,8 @@ export function openTaskColumns(db: DatabaseSync, now: number): OpenTaskColumn[]
     const heldFor = result.reason === 'autopilot-held' ? ordinaryColumn(facts).reason : undefined;
     const stuckAt = heldFor === 'quiet-stuck' ? lastActivity + QUIET_STUCK_MS
       : heldFor === 'undelivered' ? (facts.undeliveredSince ?? 0) + DELIVERY_WAIT_MS : 0;
-    const invariants = askingOverdue(facts, result.column, result.reason) ? ['asking-overdue'] : [];
+    // The origin Mac handles halfway asks for stand-ins, so an overdue ask on the executor is a false alarm.
+    const invariants = task.via !== 'peer' && askingOverdue(facts, result.column, result.reason) ? ['asking-overdue'] : [];
     return { id: task.id, result, invariants, at: Math.max(reportAt, lastActivity, stuckAt, heldFor ? facts.askedAt ?? 0 : 0), ...(heldFor ? { heldFor } : {}) };
   });
 }

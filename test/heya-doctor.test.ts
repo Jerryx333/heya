@@ -441,3 +441,24 @@ test('periodic task invariants log a missed ask once and surface it in the docto
     assert.match(check.detail, /asking-overdue/);
   } finally { store.close(); rmSync(home, { recursive: true, force: true }); }
 });
+
+test('only the origin checks for overdue halfway asks', async () => {
+  const { openTaskColumns } = await import('../src/channels/app/task-columns.ts');
+  const { setColumnsSwitchedAt } = await import('../src/store/task-destinations.ts');
+  const store = new Store(':memory:');
+  try {
+    const at = NOW - QUIET_STUCK_MS - 60_000;
+    setColumnsSwitchedAt(store.db, at - 2);
+    const columnsFor = (via: string | null) => {
+      const task = store.createAgentTask({ title: '停在半路', cwd: tmpdir(), kind: 'claude', model: null, effort: null, outlet: 'app', via }, () => '开始', at - 1);
+      store.reportAgentTask(`doctor-ask-${task.id}`, [`task:${task.id}:1`], task.id, '本轮改了一部分。', 'answered', at, 'report');
+      return openTaskColumns(store.db, NOW).find(row => row.id === task.id)!;
+    };
+    const origin = columnsFor(null);
+    const standIn = columnsFor('peer');
+    assert.deepEqual(origin.result, { column: 'waiting', reason: 'asking' });
+    assert.deepEqual(standIn.result, origin.result);
+    assert.deepEqual(origin.invariants, ['asking-overdue']);
+    assert.deepEqual(standIn.invariants, []);
+  } finally { store.close(); }
+});
