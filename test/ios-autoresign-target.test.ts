@@ -50,9 +50,10 @@ PLIST
   writeFileSync(join(state, 'target'), next + '\n');
   const alias = join(dir, 'alias');
   symlinkSync(repo, alias, 'dir');
-  const env = { ...process.env, HOME: dir, PATH: `${bin}:${process.env.PATH}`, FIXTURE_REPO: realpathSync(repo), HEYA_IOS_STATE: state,
-    HEYA_IOS_APP_DIR: join(alias, 'apps/ios'), HEYA_IOS_CONFIG: join(dir, 'missing'), HEYA_IOS_DEVICES: 'online offline',
-    HEYA_IOS_TEAM_ID: 'TESTTEAM', HEYA_IOS_BUNDLE_PREFIX: 'invalid.example', HEYA_IOS_NOTIFY_BELOW_HOURS: '0' };
+  const config = join(dir, 'legacy-ios.env');
+  writeFileSync(config, 'PAL_IOS_TEAM_ID=TESTTEAM\nPAL_IOS_DEVICES="online offline"\nPAL_IOS_BUNDLE_PREFIX=invalid.example\n');
+  const env = { HOME: dir, PATH: `${bin}:/usr/bin:/bin`, FIXTURE_REPO: realpathSync(repo), HEYA_IOS_STATE: state,
+    HEYA_IOS_APP_DIR: join(alias, 'apps/ios'), HEYA_IOS_CONFIG: config, HEYA_IOS_NOTIFY_BELOW_HOURS: '0' };
   const run = () => {
     const result = spawnSync('/bin/bash', [resolve('apps/ios/scripts/autoresign.sh')], { env, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr + (existsSync(join(state, 'autoresign.log')) ? readFileSync(join(state, 'autoresign.log'), 'utf8') : ''));

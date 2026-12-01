@@ -10,12 +10,21 @@ set -uo pipefail
 
 CONFIG="${HEYA_IOS_CONFIG:-$HOME/.config/heya/ios.env}"
 if [ -f "$CONFIG" ]; then
+  legacy_team= legacy_devices= legacy_bundle=
   while IFS= read -r line || [ -n "$line" ]; do
-    [[ "$line" =~ ^[[:space:]]*(HEYA_IOS_[A-Z_]+)=(.*)$ ]] || continue
+    [[ "$line" =~ ^[[:space:]]*(HEYA_IOS_[A-Z_]+|PAL_IOS_TEAM_ID|PAL_IOS_DEVICES|PAL_IOS_BUNDLE_PREFIX)=(.*)$ ]] || continue
     key="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
     if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"; fi
-    [ -n "${!key+x}" ] || printf -v "$key" '%s' "$value"
+    case "$key" in
+      PAL_IOS_TEAM_ID) legacy_team="$value" ;;
+      PAL_IOS_DEVICES) legacy_devices="$value" ;;
+      PAL_IOS_BUNDLE_PREFIX) legacy_bundle="$value" ;;
+      *) [ -n "${!key+x}" ] || printf -v "$key" '%s' "$value" ;;
+    esac
   done < "$CONFIG"
+  HEYA_IOS_TEAM_ID="${HEYA_IOS_TEAM_ID-$legacy_team}"
+  HEYA_IOS_DEVICES="${HEYA_IOS_DEVICES-$legacy_devices}"
+  HEYA_IOS_BUNDLE_PREFIX="${HEYA_IOS_BUNDLE_PREFIX-$legacy_bundle}"
 fi
 
 SCRIPT_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)

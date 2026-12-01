@@ -22,7 +22,8 @@ export function activeAgentConfig(raw: Record<string, unknown>, home: string): R
   raw = activeAccountConfig(raw);
   if (raw.seats !== undefined || raw.seatRoles !== undefined) throw new Error('Agent catalog cannot coexist with legacy seats');
   const cat = validateCatalog(raw.agents, raw.accounts as Config['accounts']);
-  const path = join(home, 'heya.db');
+  const current = join(home, 'heya.db');
+  const path = existsSync(current) ? current : join(home, 'pal.db');
   if (!existsSync(path)) throw new Error('Agent catalog choices missing');
   const db = new DatabaseSync(path, { readOnly: true, timeout: 5000 }); // as the store's busy_timeout
   try {

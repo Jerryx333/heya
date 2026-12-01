@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { migrateEnvironment, migrateStateHome, removeLegacyLaunchAgents, removeLegacyWindowsTasks } from '../src/platform/legacy-brand.ts';
 import { installWindowsTask } from '../src/daemon/windows-service.ts';
 import { windowsTaskDefinition, type TaskInspection, type TaskScheduler } from '../src/platform/windows-task.ts';
-import { EMPTY_MANIFEST, setup } from '../src/setup/index.ts';
+import { EMPTY_MANIFEST, launchAgents, setup } from '../src/setup/index.ts';
 
 function temporary(t: TestContext): string {
   const root = mkdtempSync(join(tmpdir(), 'heya-transition-'));
@@ -16,6 +17,43 @@ function temporary(t: TestContext): string {
 }
 
 const oldEnv = (suffix: string) => ['PAL', suffix].join('_');
+
+function fakeLaunchctl(root: string): string {
+  const bin = join(root, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'launchctl'), `#!/bin/sh
+case "$1:$2" in
+  print:gui/*/*) test -f "$HOME/${'$'}{2##*/}";;
+  print:gui/*) for file in "$HOME"/ai.pal.*; do
+      [ ! -f "$file" ] || printf '0 0 %s\n' "${'$'}{file##*/}"
+    done;;
+  *) exit 98;;
+esac
+`, { mode: 0o700 });
+  return bin;
+}
+
+test('status waits for setup while an old plist or a registered job remains', { skip: process.platform !== 'darwin' }, t => {
+  const root = temporary(t);
+  const source = join(root, '.pal'), destination = join(root, '.heya');
+  const agents = join(root, 'Library', 'LaunchAgents');
+  mkdirSync(source);
+  mkdirSync(agents, { recursive: true });
+  writeFileSync(join(source, 'pal.db'), 'legacy');
+  const path = fakeLaunchctl(root);
+  for (const entry of [join(agents, 'ai.pal.watchdog.plist'), join(root, 'ai.pal.custom')]) {
+    writeFileSync(entry, '');
+    const result = spawnSync(process.execPath, ['src/cli.ts', 'status'], {
+      env: { HOME: root, PATH: path + ':/usr/bin:/bin' }, encoding: 'utf8',
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /请运行 heya setup --start/);
+    assert.equal(readFileSync(join(source, 'pal.db'), 'utf8'), 'legacy');
+    assert.equal(existsSync(destination), false);
+    assert.ok(existsSync(entry));
+    rmSync(entry);
+  }
+});
 
 test('first CLI run moves the old home and its database files', { skip: process.platform === 'win32' }, t => {
   const root = temporary(t);
@@ -26,11 +64,10 @@ test('first CLI run moves the old home and its database files', { skip: process.
   writeFileSync(join(source, 'pal.db-wal'), 'wal');
   writeFileSync(join(source, 'pal-archive.db'), 'archive');
   writeFileSync(join(source, 'config.json'), readFileSync('deploy/config.app-only.example.json'));
-  const result = spawnSync(process.execPath, ['src/cli.ts', 'doctor', '--json'], {
-    env: { HOME: root, PATH: process.env.PATH, [oldEnv('HOME')]: source }, encoding: 'utf8',
+  const result = spawnSync(process.execPath, ['src/cli.ts', 'status', '--json'], {
+    env: { HOME: root, PATH: fakeLaunchctl(root) + ':/usr/bin:/bin', [oldEnv('HOME')]: source + '/' }, encoding: 'utf8',
   });
   assert.ok(result.status === 0 || result.status === 1, result.stderr);
-  assert.ok(Array.isArray(JSON.parse(result.stdout).checks));
   assert.match(result.stderr, /弃用.*HEYA_/);
   assert.equal(existsSync(source), false);
   for (const [file, data] of [['heya.db', 'database'], ['heya.db-wal', 'wal'], ['heya-archive.db', 'archive'], ['config.json', readFileSync('deploy/config.app-only.example.json', 'utf8')]])
@@ -47,9 +84,75 @@ test('existing new home takes precedence over an old home', t => {
   mkdirSync(target);
   writeFileSync(join(source, 'pal.db'), 'legacy');
   writeFileSync(join(target, 'heya.db'), 'current');
-  migrateStateHome(target, {}, root, false);
+  const warnings: string[] = [];
+  migrateStateHome(target + '/', {}, root, false, line => warnings.push(line));
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!, /同时存在.*正在使用.*核对并备份/);
+  assert.ok(warnings[0]!.includes(source) && warnings[0]!.includes(target));
   assert.equal(readFileSync(join(source, 'pal.db'), 'utf8'), 'legacy');
   assert.equal(readFileSync(join(target, 'heya.db'), 'utf8'), 'current');
+  const custom = join(root, 'custom');
+  migrateStateHome(custom, {}, root, false, line => warnings.push(line));
+  assert.match(warnings[1]!, /正在使用 .*custom/);
+});
+
+test('moving state rewrites both config files and keeps their original bytes', t => {
+  const root = temporary(t), old = join(root, '.pal'), current = join(root, '.heya');
+  mkdirSync(old);
+  const oldPath = realpathSync(old);
+  for (const name of ['config.json', 'standby.json']) {
+    writeFileSync(join(old, name), JSON.stringify({ tool: oldPath + '/tool', other: oldPath + '-other/tool' }, null, 2) + '\n');
+  }
+  const original = readFileSync(join(old, 'config.json'), 'utf8');
+  migrateStateHome(current + '/', {}, root, false);
+  migrateStateHome(current, {}, root, false);
+  for (const name of ['config.json', 'standby.json']) {
+    assert.equal(readFileSync(join(current, name + '.pre-heya'), 'utf8'), original);
+    assert.equal(readFileSync(join(current, name), 'utf8'), original.replace(oldPath + '/tool', realpathSync(current) + '/tool'));
+  }
+});
+
+test('moving state rewrites overlapping old path spellings once', { skip: process.platform === 'win32' }, t => {
+  const root = realpathSync(temporary(t));
+  const alias = join(root, 'alias');
+  const resolved = join(root, 'resolved', alias);
+  mkdirSync(resolved, { recursive: true });
+  symlinkSync(resolved, alias, 'dir');
+  const old = join(alias, '.pal'), current = join(alias, '.heya');
+  const resolvedOld = join(resolved, '.pal'), resolvedCurrent = join(resolved, '.heya');
+  assert.ok(resolvedOld.endsWith(old));
+  mkdirSync(old);
+  const other = join(root, 'other', old) + '/tool';
+  writeFileSync(join(old, 'config.json'), JSON.stringify({
+    short: old + '/tool',
+    long: resolvedOld + '/tool',
+    command: `run --one=${old}/tool --two "${resolvedOld}/tool"`,
+    other,
+  }));
+
+  migrateStateHome(current, {}, alias, false);
+
+  assert.deepEqual(JSON.parse(readFileSync(join(current, 'config.json'), 'utf8')), {
+    short: resolvedCurrent + '/tool',
+    long: resolvedCurrent + '/tool',
+    command: `run --one=${resolvedCurrent}/tool --two "${resolvedCurrent}/tool"`,
+    other,
+  });
+});
+
+test('home aliases compare equal and differing old and new overrides warn', { skip: process.platform === 'win32' }, t => {
+  const root = temporary(t), old = join(root, '.pal'), alias = join(root, 'alias');
+  mkdirSync(old);
+  symlinkSync(old, alias, 'dir');
+  const warnings: string[] = [];
+  const warn = (line: string) => warnings.push(line);
+  migrateEnvironment({ PAL_HOME: old + '/', HEYA_HOME: alias }, warn);
+  assert.deepEqual(warnings, []);
+  const env = { PAL_HOME: alias, HEYA_HOME: join(root, '.heya') };
+  migrateEnvironment(env, warn);
+  assert.deepEqual(env, { HEYA_HOME: join(root, '.heya') });
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!, /PAL_HOME.*HEYA_HOME.*不同目录.*使用 HEYA_HOME/);
 });
 
 test('old environment fills only missing names and warns once', () => {
@@ -67,20 +170,38 @@ test('old LaunchAgents must be stopped before setup can install the new jobs', t
   const oldLabel = ['ai', 'pal', 'daemon'].join('.');
   const old = join(root, oldLabel + '.plist');
   const current = join(root, 'ai.heya.daemon.plist');
-  const state = join(root, '.heya');
-  mkdirSync(state);
-  writeFileSync(join(state, 'config.json'), readFileSync('deploy/config.app-only.example.json'));
+  const source = join(root, '.pal'), state = join(root, '.heya');
+  mkdirSync(source);
+  writeFileSync(join(source, 'config.json'), readFileSync('deploy/config.app-only.example.json'));
   writeFileSync(old, '<plist/>');
   const mainJobs = ['watchdog', 'daemon', 'relay', 'hc', 'deploy', 'merge'].map(suffix => 'ai.heya.' + suffix);
-  const config = JSON.parse(readFileSync(join(state, 'config.json'), 'utf8'));
+  const config = JSON.parse(readFileSync(join(source, 'config.json'), 'utf8'));
   config.deploy = { host: 'primary', peer: 'peer' };
-  writeFileSync(join(state, 'config.json'), JSON.stringify(config));
+  config.agentCatalogVersion = 1;
+  config.agents = { codex: { label: 'Test', runner: 'codex', accounts: { main: {
+    label: 'Main', private: true, cost: 'subscription', models: [{ id: 'fixture', label: 'Fixture' }],
+  } } } };
+  writeFileSync(join(source, 'config.json'), JSON.stringify(config));
+  const db = new DatabaseSync(join(source, 'pal.db'));
+  db.exec(`CREATE TABLE migration_state (key TEXT, value TEXT);
+    INSERT INTO migration_state VALUES ('agent-catalog-cutover-v1', 'done');
+    CREATE TABLE agent_choice (key TEXT, value TEXT);
+    INSERT INTO agent_choice VALUES ('main', 'codex/main:fixture');
+    CREATE TABLE metadata (key TEXT, value TEXT);`);
+  db.close();
+  const machine = { home: root, heyaHome: state, launchAgents: root, manifest: EMPTY_MANIFEST, uid: 42, user: 'test' };
   writeFileSync(join(root, 'ai.pal.watchdog.plist'), '<plist/>');
   let running = true, fail = true;
   const started = new Set<string>();
   const options = {
-    directory: root, uid: 42, unloadScript: '/fixture/launchd-safe', setupLabels: mainJobs, warn: () => {},
+    directory: root, uid: 42, unloadScript: '/fixture/launchd-safe', warn: () => {},
     run(argv: string[]) {
+      if (argv[0] === '/bin/sh' && argv[2] === 'reload') {
+        assert.equal(running, false);
+        assert.equal(existsSync(source), false);
+        renameSync(argv[5]!, argv[4]!);
+        return { status: 0, stdout: '' };
+      }
       if (argv[0] === '/bin/sh' && argv[2] === 'ensure') {
         assert.equal(running, false);
         assert.equal(existsSync(old), false);
@@ -90,20 +211,27 @@ test('old LaunchAgents must be stopped before setup can install the new jobs', t
       if (argv[0] === '/bin/sh') {
         assert.deepEqual(argv.slice(0, 3), ['/bin/sh', '/fixture/launchd-safe', 'unload']);
         assert.ok([oldLabel, 'ai.pal.watchdog'].includes(argv[3]!));
+        assert.equal(existsSync(source), true);
+        assert.equal(existsSync(state), false);
         if (!fail && argv[3] === oldLabel) running = false;
         return { status: fail ? 1 : 0, stdout: '' };
       }
       return { status: argv[0] === 'plutil' || (running && argv[2] === `gui/42/${oldLabel}`) ? 0 : 1, stdout: '' };
     },
   };
-  assert.throws(() => removeLegacyLaunchAgents(options), /未停止/);
+  const setupLabels = [...launchAgents({ ...machine, heyaHome: source, run: options.run }).map(job => job.label), 'ai.heya.watchdog'];
+  assert.deepEqual(new Set(setupLabels), new Set(mainJobs));
+  const migration = { ...options, setupLabels };
+  assert.throws(() => removeLegacyLaunchAgents(migration), /未停止/);
   assert.ok(existsSync(old));
   fail = false;
-  const { watchdog } = removeLegacyLaunchAgents(options);
+  const { watchdog } = removeLegacyLaunchAgents(migration);
+  migrateStateHome(state, {}, root, false);
+  assert.ok(existsSync(join(state, 'heya.db')));
   assert.equal(running, false);
   assert.equal(existsSync(old), false);
-  removeLegacyLaunchAgents(options);
-  setup({ home: root, heyaHome: state, launchAgents: root, manifest: EMPTY_MANIFEST, run: options.run, uid: 42, user: 'test' },
+  removeLegacyLaunchAgents(migration);
+  setup({ ...machine, run: options.run },
     { start: true, restoreWatchdog: watchdog }, () => {});
   assert.match(readFileSync(current, 'utf8'), /<string>ai\.heya\.daemon<\/string>/);
   assert.deepEqual(started, new Set(mainJobs));
@@ -206,13 +334,13 @@ test('peer watchdog is reinstalled using the existing renderer when its new daem
   assert.equal(result.installFailed, false);
 });
 
-test('configured iOS renewal uses the current installer after unloading the old job', t => {
+test('iOS renewal with legacy signing keys uses the current installer after unloading the old job', t => {
   const root = temporary(t);
   const label = 'ai.pal.ios-autoresign';
   const old = join(root, label + '.plist');
   const config = join(root, '续签 config.env'), state = join(root, '续签 state');
   writeFileSync(old, '<plist/>');
-  writeFileSync(config, 'HEYA_IOS_TEAM_ID=TEST\nHEYA_IOS_DEVICES=TEST\nHEYA_IOS_BUNDLE_PREFIX=com.example.heya\n');
+  writeFileSync(config, 'PAL_IOS_TEAM_ID=TEST\nPAL_IOS_DEVICES=TEST\nPAL_IOS_BUNDLE_PREFIX=com.example.heya\n');
   let installed = false, running = true;
   const warnings: string[] = [];
   removeLegacyLaunchAgents({ directory: root, uid: 42, unloadScript: '/fixture/launchd-safe',

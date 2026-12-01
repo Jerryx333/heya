@@ -51,7 +51,7 @@ iOS App heya 另有一份：`apps/ios/docs/spec.md`。
 状态目录默认 `~/.heya/`，`HEYA_HOME` 可覆盖：`config.json`、`state.db`（durable，只有 daemon 打开）、`heya.db`、`heya-archive.db`（满 30 天的旧请求正文）、`daemon.lock`、`logs/`、`agent/`（分身会话的设置、插件、报告等）。
 
 
-首次使用需要状态的命令时，如果默认状态目录尚不存在，会原位改名旧目录并沿用数据。新目录已存在时保留两边。旧环境变量只在同名新变量未设置时生效，命令会提示弃用。macOS 默认安装用 `heya setup --start` 换装后台。换装扫描用户 LaunchAgents 目录，先输出需人工恢复的旧服务和命令，再卸载并确认旧进程退出。旧 plist 保留为 `.plist.retired`，由现有安装器按配置重装支持的服务。Windows 用 `heya service install`，按当前用户和安装目录识别旧计划任务，停止并移除后注册新任务。含签名和配对格式的协议标识随应用与后台一起升级。
+首次使用需要状态的命令时，如果默认状态目录尚不存在，会原位改名旧目录并沿用数据。新旧目录同时存在时保留两边，使用当前目录并提示核对。搬迁后改写 `config.json` 和 `standby.json` 中的旧目录绝对路径前缀，有改动的文件保留 `.pre-heya` 原件。旧环境变量只在同名新变量未设置时生效，命令会提示弃用。macOS 旧服务仍注册或旧 plist 仍在时，普通命令暂停迁移，提示用 `heya setup --start` 先停旧服务再迁移。换装扫描用户 LaunchAgents 目录，先输出需人工恢复的旧服务和命令，再卸载并确认旧进程退出。旧 plist 保留为 `.plist.retired`，由现有安装器按配置重装支持的服务。Windows 用 `heya service install`，按当前用户和安装目录识别旧计划任务，停止并移除后注册新任务。含签名和配对格式的协议标识随应用与后台一起升级。
 
 ## 已定的关键决定（摘要）
 
