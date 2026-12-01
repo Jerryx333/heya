@@ -12,6 +12,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,10 +45,14 @@ internal fun HomeScreen(model: HeyaModel) {
                         stringResource(R.string.task_number_status, it, stringResource(R.string.needs_you))
                     } ?: preview?.takeIf { it.isNotBlank() } ?: stringResource(R.string.needs_you)
                     HeyaCard(Modifier.clickable { model.navigate(need.taskId?.let { "task/$it" } ?: "cards") }.testTag("need-${need.taskId}")) {
-                        Icon(Icons.Default.Notifications, null, Modifier.size(20.dp))
+                        val rowIcon = need.rowIcon
+                        if (rowIcon != null) HomeTaskIcon(rowIcon)
+                        else Icon(Icons.Default.Notifications, null, Modifier.size(20.dp))
                         Text(title, style = MaterialTheme.typography.titleMedium)
                         preview?.takeIf { it.isNotBlank() && it != title }?.let { Text(it) }
-                        Text(stringResource(R.string.needs_you), style = MaterialTheme.typography.bodySmall)
+                        if (need.showsOwnerBadge) {
+                            Text(stringResource(R.string.needs_you), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
@@ -76,14 +81,46 @@ internal fun Heading(id: Int) { Text(stringResource(id), Modifier.padding(top = 
 private fun TaskRow(task: TaskSummary, model: HeyaModel) {
     HeyaCard(Modifier.clickable { model.navigate("task/${task.id}") }) {
         Text(taskTitle(task), style = MaterialTheme.typography.titleMedium)
-        StatusLine(task)
-        task.step?.summary?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val icon = HomeProjection.rowIcon(task)
+        if (icon == null) {
+            StatusLine(task)
+        } else {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                HomeTaskIcon(icon)
+                Text(stringResource(homeStatusText(task)), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        val detail = task.waitingTitle?.takeIf { task.column == TaskColumn.WAITING && it.isNotBlank() } ?: task.step?.summary
+        detail?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
 @Composable
+private fun HomeTaskIcon(icon: TaskRowIcon) {
+    val size = Modifier.size(18.dp)
+    when (icon) {
+        TaskRowIcon.HAND -> Icon(painterResource(R.drawable.home_task_hand), null, size)
+        TaskRowIcon.SPINNER -> CircularProgressIndicator(size, strokeWidth = 2.dp)
+        TaskRowIcon.CLOCK -> Icon(painterResource(R.drawable.home_task_clock), null, size)
+        TaskRowIcon.CHECK -> Icon(Icons.Default.CheckCircle, null, size)
+        TaskRowIcon.CLOSED -> Icon(Icons.Default.Close, null, size)
+        TaskRowIcon.UNKNOWN -> Icon(Icons.Default.Info, null, size)
+    }
+}
+
+private fun homeStatusText(task: TaskSummary): Int = when (task.column) {
+    TaskColumn.YOU -> R.string.needs_you
+    TaskColumn.RUNNING -> R.string.running
+    TaskColumn.WAITING -> R.string.waiting
+    TaskColumn.DONE -> R.string.done
+    TaskColumn.CLOSED -> R.string.closed
+    TaskColumn.UNKNOWN -> R.string.unknown_status
+    null -> statusText(task)
+}
+
+@Composable
 private fun taskTitle(task: TaskSummary): String = task.title.takeIf { it.isNotBlank() }
-    ?: stringResource(R.string.task_number_status, task.id, stringResource(statusText(task)))
+    ?: stringResource(R.string.task_number_status, task.id, stringResource(homeStatusText(task)))
 
 private fun statusText(task: TaskSummary): Int = when (task.status) {
         "closed" -> R.string.closed

@@ -26,9 +26,9 @@ import { AttachmentError, requestProvenance, taskLogical } from '../../store/ind
 import type { AppRequest, AppResponse } from './http.ts';
 import { SNAPSHOT_LINES, SNAPSHOT_MAX_LINES } from './terminal.ts';
 import type { AppChannel, Route } from './index.ts';
-import { logColumnFailure, logColumns, taskColumn, type ColumnResult, type YouReason } from './task-columns.ts';
+import { observeTaskOutput, logColumnFailure, logColumns, taskColumn, taskColumnPresentation, type ColumnResult, type YouReason } from './task-columns.ts';
 import { waitingLookup, waitingNote } from './task-waiting.ts';
-import { projectTaskWait, sharesClaudeAlert } from './task-wait-reason.ts';
+import { projectTaskWait, sharesClaudeAlert, taskWaitIsQuestion } from './task-wait-reason.ts';
 import { youSummary } from './task-you-actions.ts';
 import { cardTask, childLines, childNeeds, factsOf, descendantLines, shownParent, withChildNeeds, withChildRunning, workingChild, projectedYou, type ChildNeed, type TaskWaitView } from './task-family-view.ts';
 
@@ -121,7 +121,7 @@ export function tasksJson(app: AppChannel, pending = app.store.appPending(app.no
   let scheduled: Set<number> | undefined;
   const waits = waitingLookup(app.store, app.options.timezone ?? defaultTimezone(), now);
   const schedules = () => scheduled ??= new Set(app.store.agentSchedules().filter(row => row.task !== null && row.doneAt === null && row.cancelledAt === null).map(row => row.task!));
-  return redactValue({ tasks: memoScope(app.store, () => {
+  const response = redactValue({ tasks: memoScope(app.store, () => {
     // A child's card hangs on its top ancestor (task-family-view.ts): the parent waits on it too.
     const waiting = new Map<number | null | undefined, number>();
     for (const item of pending) if (!item.answered) {
@@ -221,12 +221,14 @@ export function tasksJson(app: AppChannel, pending = app.store.appPending(app.no
       const childRunning = column?.reason === 'child' ? working.get(row.task.id) : undefined;
       // In 在等别的 it says what for and when it looks again.
       const wait = column?.column !== 'waiting' ? undefined : column.reason === 'scheduled' ? waits(row.task.id) : waitingNote(column.reason);
-      return { ...row.value, ...(source?.best ? { waitReason: source.best.reason } : {}), ...withChildNeeds(row.shown, childNeeds), ...(row.facts?.autopilot?.current ? { unseen: false } : {}), ...(column ? { column: column.column, columnReason: column.reason } : {}), ...(childRunning ? { childRunning } : {}), ...(wait ? { waitingFor: wait } : {}),
+      return { ...row.value, ...(source?.best ? { waitReason: source.best.reason } : {}), ...withChildNeeds(row.shown, childNeeds), ...(row.facts?.autopilot?.current ? { unseen: false } : {}), ...(column ? taskColumnPresentation(column, taskWaitIsQuestion(source, childNeed?.id ?? row.task.id)) : {}), ...(childRunning ? { childRunning } : {}), ...(wait ? { waitingFor: wait } : {}),
         ...(activity ? { activity } : {}),
         ...(childCounts ? { childCounts } : {}),
         background: taskBackground(app.store, row.task, now, true, computer?.quiet ?? false), ...(computer ? { computer } : {}) };
     });
   }) });
+  observeTaskOutput(app, 'list', response.tasks);
+  return response;
 }
 
 // What the owner writes in the App for a task a free seat (`private: false`)
@@ -283,7 +285,12 @@ export async function taskRequest(app: AppChannel, route: Route, id: number, req
       target => taskWhere(target, computers, now), app.options.computers?.name?.(), capability === 'mac' || capability === 'ios' ? capability : 'legacy',
       (target, error) => logColumnFailure(app, app.log, target, `wait reason: ${(error as Error).message}`));
     if (detail && isPeerMachine(task?.machine)) (detail as { undo: unknown }).undo = app.options.computers?.undo?.cachedOffers(id, () => app.tasksChanged()) ?? { supported: false, tools: [], reason: 'remote-unreachable', step: { supported: false, tools: [], reason: 'remote-unreachable' }, turn: { supported: false, tools: [], reason: 'remote-unreachable' } };
-    if (!detail) response.error(404, 'not-found'); else response.json(200, { ...detail, autopilot: autopilotTask(app, id) }); return;
+    if (!detail) response.error(404, 'not-found');
+    else {
+      if (record(detail)) observeTaskOutput(app, 'detail', [detail.task]);
+      response.json(200, { ...detail, autopilot: autopilotTask(app, id) });
+    }
+    return;
   }
   if (route === 'task-terminal') { await taskTerminal(app, id, request, response, signal); return; }
   const body = jsonObject(request.body);

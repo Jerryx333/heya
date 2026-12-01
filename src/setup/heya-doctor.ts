@@ -46,7 +46,7 @@ export type DoctorReport = { at: string; version: string; checks: DoctorCheck[] 
 export type DoctorAgent = 'claude' | 'codex' | 'agy' | 'native-api' | 'aiw' | undefined;
 export type AccountState = { state: 'ok' | 'unjoined' | 'revoked' | 'offline' | 'invalid'; days?: number };
 export type LaunchState = 'loaded' | 'installed' | 'missing' | 'unknown';
-export type StuckData = { queued: number; stuck: number; errored: number; taskId?: number };
+export type StuckData = { queued: number; stuck: number; errored: number; taskId?: number; invariants?: { taskId: number; rule: string }[] };
 export type DoctorHc = {
   sessionRunning(): Promise<boolean>;
   startDoctor(kind: 'claude' | 'codex' | 'agy', options: { name: string; cwd: string; timeoutMs?: number; model?: string; effort?: AgentConfig['effort']; settings?: string }): Promise<DoctorStartResult>;
@@ -259,8 +259,9 @@ export function stuckFromDb(db: DatabaseSync, now: number): StuckData {
     // one, else the first still queued.
     const latest = (list: OpenTaskColumn[]): number | undefined =>
       list.length === 0 ? undefined : list.reduce((last, row) => row.at >= last.at ? row : last).id;
-    const taskId = latest(errored) ?? latest(stuck) ?? (queued[0] ? Number(queued[0].logical.slice(5)) : undefined);
-    return { queued: queued.length, stuck: stuck.length, errored: errored.length, ...(taskId === undefined ? {} : { taskId }) };
+    const invariants = columns.flatMap(column => column.invariants.map(rule => ({ taskId: column.id, rule })));
+    const taskId = latest(errored) ?? latest(stuck) ?? invariants[0]?.taskId ?? (queued[0] ? Number(queued[0].logical.slice(5)) : undefined);
+    return { queued: queued.length, stuck: stuck.length, errored: errored.length, ...(invariants.length ? { invariants } : {}), ...(taskId === undefined ? {} : { taskId }) };
   } catch { return { queued: 0, stuck: 0, errored: 0 }; }
 }
 
@@ -500,10 +501,12 @@ export function checkStuckTasks(deps: DoctorDeps): DoctorCheck {
   const now = deps.now();
   const stuck = deps.stuck(), exits = deps.recentExits(now - EXIT_WINDOW_MS);
   const last = exits.at(-1)?.code;
-  const data = { queued: stuck.queued, stuck: stuck.stuck, errored: stuck.errored, exitsLastHour: exits.length,
+  const data = { queued: stuck.queued, stuck: stuck.stuck, errored: stuck.errored, exitsLastHour: exits.length, ...(stuck.invariants ? { invariants: stuck.invariants } : {}),
     ...(last === undefined ? {} : { lastExitCode: last }), ...(stuck.taskId === undefined ? {} : { taskId: stuck.taskId }) };
-  if (stuck.queued === 0 && stuck.stuck === 0 && stuck.errored === 0 && exits.length === 0) return { id: 'tasks-stuck', status: 'ok', title, detail: say().doctorStuckOk(0), data };
-  return { id: 'tasks-stuck', status: 'warn', title, detail: say().doctorStuckSome(stuck.queued, stuck.stuck, stuck.errored, exits.length, last),
+  if (stuck.queued === 0 && stuck.stuck === 0 && stuck.errored === 0 && exits.length === 0 && !stuck.invariants?.length) return { id: 'tasks-stuck', status: 'ok', title, detail: say().doctorStuckOk(0), data };
+  const invariants = stuck.invariants?.map(({ taskId, rule }) => `#${taskId} ${rule}`).join('，');
+  const detail = say().doctorStuckSome(stuck.queued, stuck.stuck, stuck.errored, exits.length, last);
+  return { id: 'tasks-stuck', status: 'warn', title, detail: invariants ? `${detail} · ${invariants}` : detail,
     fix: say().doctorStuckFix, action: 'tasks', data };
 }
 

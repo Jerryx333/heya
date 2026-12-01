@@ -33,7 +33,7 @@ import { acceptMessage } from '../src/channels/guard.ts';
 import type { InboundMessage } from '../src/channels/types.ts';
 import type { SeatTable } from '../src/config/index.ts';
 import { redact, rememberSecret } from '../src/security/redact.ts';
-import { Store, type AgentSession, type AgentTask } from '../src/store/index.ts';
+import { requestProvenance, Store, type AgentSession, type AgentTask } from '../src/store/index.ts';
 import { StartWaits } from '../src/agent/stuck-restart.ts';
 import { legacyReportQueue, legacyTaskReply } from './legacy-task-reply.ts';
 import { markTaskPlan, setTaskPlan } from '../src/store/task-plans.ts';
@@ -2682,4 +2682,26 @@ test('Claude Stop recovers a background Agent and removes it on SubagentStop', a
   f.hook(logical, 'SubagentStop', { agent_id: 'a-research' });
   f.router.ingest();
   assert.deepEqual(background(), []);
+});
+
+test('requeue-expired uses the main relay with the current owner request as cause', async t => {
+  const f = fixture(t);
+  const { setTaskDestination } = await import('../src/store/task-destinations.ts');
+  const task = f.store.createAgentTask({ title: '补审批', cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '开始', f.now() - 100);
+  f.store.reportAgentTask('requeue-fixture', [`task:${task.id}:1`], task.id, '审批卡过期', 'answered', f.now() - 50);
+  setTaskDestination(f.store.db, task.id, 'ask', '审批卡过期', f.now() - 50, undefined, '重新审批');
+  const owner = f.owner('requeue-owner', '请补发过期审批');
+  f.router.admit(owner);
+  await f.router.pump();
+  f.confirm('main', 'requeue-cause');
+  assert.deepEqual(await f.task({ action: 'requeue-expired' }), { ok: true, tasks: [task.id], sent: [] });
+  const before = f.pokes.length;
+  assert.deepEqual(await f.task({ action: 'requeue-expired', send: true }), { ok: true, tasks: [task.id], sent: [task.id] });
+  const [request] = f.store.queuedAgentRequests(`task:${task.id}`);
+  const provenance = requestProvenance(request!);
+  assert.equal(provenance?.kind, 'dispatch');
+  assert.equal(provenance.cause, owner.requestId);
+  assert.ok(request!.content.startsWith(`[heya 任务 #${task.id}] heya 补充：\n审批卡已改为不过期。`), request!.content);
+  assert.doesNotMatch(request!.content, /Heya 自动消息|不是.*的话/);
+  assert.equal(f.pokes.length, before + 1);
 });

@@ -523,7 +523,7 @@ try {
     console.log(redact(rules));
   } else if (args[0] === 'task' && args.length === 2 && ['--help', '-h'].includes(args[1])) {
     console.log(`${taskUsage}\n${taskStartHint}`);
-  } else if (args[0] === 'task' && ['start', 'send', 'list', 'close', 'reopen', 'title', 'allow', 'web', 'plan', 'tier', 'end', 'order', 'pick', 'self', 'autopilot'].includes(args[1] ?? '')) {
+  } else if (args[0] === 'task' && ['start', 'send', 'list', 'close', 'reopen', 'title', 'allow', 'web', 'plan', 'tier', 'end', 'order', 'pick', 'self', 'autopilot', 'requeue-expired'].includes(args[1] ?? '')) {
     // Task operations authenticate with the daemon; it checks the current turn for task start.
     const token = process.env.HEYA_AGENT_TOKEN;
     if (!token) throw new Error('task: only available inside a heya agent session');
@@ -531,7 +531,10 @@ try {
     const stdin = async () => { const chunks: Buffer[] = []; for await (const chunk of process.stdin) chunks.push(chunk as Buffer); return Buffer.concat(chunks).toString('utf8'); };
     const text = async (value: string | undefined) => value === '-' ? await stdin() : value;
     let payload: Record<string, unknown> = { action: args[1] };
-    if (args[1] === 'pick') {
+    if (args[1] === 'requeue-expired') {
+      if (args.length > 3 || args.length === 3 && args[2] !== '--send') throw new Error(usage);
+      payload.send = args[2] === '--send';
+    } else if (args[1] === 'pick') {
       const pick = (await import('./team/pick-work.ts')).pickArgs(args.slice(2));
       if (!pick) throw new Error(usage);
       payload = pick;

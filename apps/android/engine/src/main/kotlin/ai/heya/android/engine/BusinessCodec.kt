@@ -32,7 +32,8 @@ internal object BusinessCodec {
         return TaskSummary(id, title, status, column, t["columnReason"] as? String,
             t["displayState"] as? String, t.number("createdAt"), t.number("reportedAt"), t["latestReport"] as? String,
             t["unseen"] == true, t["pinned"] == true, t["later"] == true, t["incomplete"] == true, t["decide"] == true, t["asks"] == true,
-            step, background, t["dirWait"] is Map<*, *>, t["column"] as? String, closedAt = t.number("closedAt"))
+            step, background, t["dirWait"] is Map<*, *>, t["column"] as? String, closedAt = t.number("closedAt"),
+            icon = t["icon"] as? String, waitingTitle = (t["waitingFor"] as? Map<*, *>)?.get("title") as? String)
     }
     fun pending(raw: Any?): PendingCard {
         val p = raw.obj(); val target = p.str("target")

@@ -419,3 +419,25 @@ test('the ten checks run in order; a failed prerequisite is skipped, not guessed
   assert.match(report.checks.find(check => check.id === 'tasks-stuck')!.detail, /先修上面那项/);
   assert.equal(report.checks.find(check => check.id === 'agent-cli')!.status, 'skip');
 });
+
+test('periodic task invariants log a missed ask once and surface it in the doctor', async () => {
+  const { checkTaskInvariants } = await import('../src/channels/app/task-columns.ts');
+  const { setColumnsSwitchedAt } = await import('../src/store/task-destinations.ts');
+  const home = mkdtempSync(join(tmpdir(), 'heya-doctor-invariants-'));
+  const path = join(home, 'heya.db'), store = new Store(path);
+  try {
+    const at = NOW - QUIET_STUCK_MS - 60_000;
+    setColumnsSwitchedAt(store.db, at - 2);
+    const task = store.createAgentTask({ title: '停在半路', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '开始', at - 1);
+    store.reportAgentTask('doctor-ask-overdue', [`task:${task.id}:1`], task.id, '本轮改了一部分。', 'answered', at, 'report');
+    const logs: string[] = [], log = (line: string) => { logs.push(line); };
+    const owner = {};
+    checkTaskInvariants(owner, path, NOW, log);
+    checkTaskInvariants(owner, path, NOW + QUIET_STUCK_MS, log);
+    assert.deepEqual(logs, [`app task-invariant task=${task.id} rule=asking-overdue`]);
+    const check = checkStuckTasks(deps({ stuck: () => stuckFromDb(store.db, NOW) }));
+    assert.equal(check.status, 'warn');
+    assert.deepEqual(check.data?.invariants, [{ taskId: task.id, rule: 'asking-overdue' }]);
+    assert.match(check.detail, /asking-overdue/);
+  } finally { store.close(); rmSync(home, { recursive: true, force: true }); }
+});

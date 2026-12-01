@@ -217,6 +217,7 @@ type Task struct {
 	// asking, background, scheduled…). Empty from a heya before them: the app
 	// groups by DisplayState as it did.
 	Column       string      `json:"column,omitempty"`
+	Icon         string      `json:"icon,omitempty"`
 	ColumnReason string      `json:"columnReason,omitempty"`
 	WaitReason   *WaitReason `json:"waitReason,omitempty"`
 	// Activity is what the task is doing now, from the detail: the line

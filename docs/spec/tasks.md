@@ -6,6 +6,7 @@
 
 ## 后台命令活动
 
+- 同一任务在同一执行机上，后台项的类型、标签、启动时间、活动时间和服务标记都相同时，发起端沿用首次观察时间。跨纪元和不适用的状态快照保留该时间。不适用的快照不显示后台项，有效的空清单重置匹配依据。
 - `agent/background-liveness.ts` 共用 `serviceSweeper` 的进程表和既有 tick，每会话 60 秒采样子孙 pid、累计 CPU（增量 ≥0.05 秒）及 Claude 输出 mtime；不加定时器或额外 ps。首轮只建基线，下一轮按基线时间或最新活动写 `activeAt`，重启首轮不改已有值，失败跳过；Stop 保留已有时间，写前重读列表。
 - `task-columns.ts` 对带 `activeAt` 的后台项用 20 分钟无活动门槛；没有的仍用 2 小时。任务 30 分钟内说话或有步骤仍不问，沿用每段一次、最多同时两单的任务自查，不恢复模型巡检。
 - `computers/handoff-liveness.ts` 按任务记最后发送时间，仅 `activeAt` 变化最多 60 秒发一次；其他字段变化即时发。App API 与 Mac 任务行透传和显示，旧对端缺字段照旧；iOS 不改。离线验收：`background-liveness`、`background-services`、`agent-background`、`app-task-columns`、`heya-step2`、`computers-handoff`、`app-tasks` 测试，Mac `TestTaskBackgroundActivitySummary`。
@@ -31,6 +32,14 @@
 - 老板在任务当轮明确要求另开新单时，任务直接用 `heya task start`，无需先查列表；`task --help` / `-h` 免认证说明用法和权限，列表等操作被拒只说明该操作的限制，不把新建任务说成禁止。
 - 同一目录同时只让一个任务改（见 design.md 同名一节）：`src/agent/dir-lock.ts` 的 `DirLock` 按工作树根加锁，任务一轮从放进去到没有排着和在途的话为止占着；同一工作树里别的任务这一轮还在做、或 aiw 在那里跑写派单时，后来的进「等目录」（`AgentRouter.dispatchTask` 里在 `send` 前问 `wait`，话留在队列、起会话期限不计时），按开始等的先后放行。记录在 `src/store/task-dir-lock.ts`（`task_dir_waits` 谁在等、`task_dir_free` 只读或自有工作树），App 列表和详情带 `dirWait`，`POST /api/tasks/<id>/go` 放行；`heya task start --ro|--worktree` 不加锁，调研和项目档案任务自动只读；跨机任务和共享任务目录不锁。
 - 同仓库被占时自动开工作树（见 design.md 同名一节）：`src/agent/task-worktree.ts` 的 `TaskWorktrees`。`DirLock.wait` 在让任务等之前问 `branch`：仓库主工作树被占时，在旁边开 `<仓库>-wt-<编号>`（分支 `heya/task-<编号>`，写时复制带上被忽略的文件），任务目录挪过去、第一条话前加「[heya 设置]」说明（已有会话的按换目录结束、新会话带 rebrief）；不在仓库里的目录、链接工作树照旧排队。线上仓库（：daemon 自己跑的那份 heya，`TaskWorktrees` 的 `live`，由 `src/daemon/index.ts` 传入）不管被不被占都开：`DirLock.liveRoot` 认出登记在线上仓库、会话还没在那里跑过的任务（只读的也算，`--worktree` 的、跨机的不算），`wait` 先让它 `branch`，开失败的照旧在原处跑。任务关闭或停止后（及 daemon 启动时）`sweep`：只看 `task_worktrees`（`src/store/task-worktree.ts`）登记的，没有未提交改动且已合进原分支（含 squash）的移进 `~/.heya/trash` 并删分支，留着的超过 10 个进要事页「待处理」（键 `heya-worktrees`）；重新打开时工作树已删的回到原目录。
+
+## 任务栏目的显示与体检
+
+- 服务端按最终栏目生成列表、实时任务帧和详情的 `column`、`columnReason`、`icon`、`badge`。字段及旧版兼容见 [App API](../app-api.md)。
+- 最新有效去向为 done 且晚于后台项的最后动静时，闲置任务分栏忽略该项。本机任务直接对比本机时间。跨机任务在发起端按任务、对端和纪元记录每项首次收到或内容变化的本机时间，用它与回报收取时间比较。相同项重传或重排不刷新时间。与 done 同毫秒收到的项仍保留。没有 `activeAt` 时，按类型、标签、启动时间和服务标记识别同一项。旧库快照没有本机观察时间时保留原项参与分栏，收到首份新快照后开始计时。原有活动时限继续使用后台项时间。
+- 跨机追问缺启动确认时，优先按收存时间、其次按转发时间，满 30 分钟才启用备用计时。正常确认、送达超时和实际回报仍按既有判断。撤回追问视为已用过本段的一次额度，释放并发名额。若仍满足升级条件，从原发出时刻满 30 分钟升级。
+- 后台只在内存保留最近一次对外任务列表及各任务详情实际输出的分栏字段。约每 30 分钟检查图标、徽标是否与栏目相符，并用只读连接检查超时仍停在 asking 的任务。异常记 `app task-invariant task=<id> rule=<名>`。留给日报允许长期等待。
+- Main chat 可运行 `heya task requeue-expired` 查看当前去向为 ask/do 且去向说明或事项提到审批卡过期、超时未批的空闲任务编号。跳过锁定、安全拦截、代其他电脑执行的任务及已有更新请求的旧去向。加 `--send` 才通过主会话的常规转告路径发送 Heya 提醒，消息用转告前缀标识来源，关联发起该操作的主会话请求，无请求时拒绝发送。同一去向成功入队后再次运行不会重复发送。
 
 ## 任务回报提醒
 

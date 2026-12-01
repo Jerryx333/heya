@@ -3,6 +3,7 @@ package ai.heya.android.contracts
 import kotlinx.coroutines.flow.StateFlow
 
 enum class TaskColumn { YOU, RUNNING, WAITING, DONE, CLOSED, UNKNOWN }
+enum class TaskRowIcon { HAND, SPINNER, CLOCK, CHECK, CLOSED, UNKNOWN }
 data class TaskStep(val summary: String, val at: Long)
 data class BackgroundItem(val kind: String, val label: String, val startedAt: Long, val service: Boolean)
 data class TaskSummary(
@@ -12,7 +13,8 @@ data class TaskSummary(
     val unseen: Boolean = false, val pinned: Boolean = false, val later: Boolean = false,
     val incomplete: Boolean = false, val decide: Boolean = false, val asks: Boolean = false,
     val step: TaskStep? = null, val background: List<BackgroundItem> = emptyList(),
-    val directoryWaiting: Boolean = false, val rawColumn: String? = null, val closedAt: Long? = null
+    val directoryWaiting: Boolean = false, val rawColumn: String? = null, val closedAt: Long? = null,
+    val icon: String? = null, val waitingTitle: String? = null
 )
 data class HomeState(
     val needs: List<NeedRow> = emptyList(), val newReports: List<TaskSummary> = emptyList(),
@@ -21,7 +23,10 @@ data class HomeState(
     val closed: List<TaskSummary> = emptyList(), val stale: Boolean = true,
     val failure: Failure? = null, val skippedTasks: Int = 0
 )
-data class NeedRow(val taskId: Long?, val cards: List<CardKey>, val task: TaskSummary? = null)
+data class NeedRow(val taskId: Long?, val cards: List<CardKey>, val task: TaskSummary? = null) {
+    val rowIcon: TaskRowIcon? get() = if (cards.isNotEmpty()) TaskRowIcon.HAND else task?.let(HomeProjection::rowIcon)
+    val showsOwnerBadge: Boolean get() = cards.isNotEmpty() || task?.let(HomeProjection::showsOwnerBadge) != false
+}
 data class Attachment(val id: String, val mime: String, val size: Long)
 data class StagedImage(val localId: String, val mime: String, val size: Long)
 data class TimelineEntry(val key: String, val kind: String, val at: Long?, val text: String, val reportRef: String?, val attachments: List<Attachment>)

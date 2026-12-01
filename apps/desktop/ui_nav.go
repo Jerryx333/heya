@@ -550,11 +550,7 @@ func (a *App) cardRowNav(c *ui.Context, card appstate.Card, snapshot appstate.Sn
 	row := a.navRow(c, cardSel(card))
 	row.Children(func() {
 		ui.Row(c).Gap(10).AlignItems(ui.Start).Grow(1).Children(func() {
-			icon := kit.IconQuestion
-			if card.Target == "approval" {
-				icon = kit.IconTerminal
-			}
-			navIcon(c, icon, true)
+			a.statusTile(c, "waiting", true)
 			ui.Column(c).Gap(2).Grow(1).Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Baseline).Children(func() {
 					ui.Text(c, cardNavTitle(card, snapshot)).FontSize(kit.FontBody).TextColor(p.Ink).SingleLine().Grow(1)
@@ -563,7 +559,10 @@ func (a *App) cardRowNav(c *ui.Context, card appstate.Card, snapshot appstate.Sn
 				if preview := cardPreview(card); preview != "" {
 					ui.Text(c, preview).FontSize(kit.FontBody).TextColor(p.Ink2).SingleLine()
 				}
-				ui.Text(c, cardOwner(card, snapshot)).FontSize(kit.FontBody).TextColor(p.Ink3).SingleLine()
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					kit.TagText(c, locales.HighlightsNeedsYou(), p.Accent, p.AccentSoft, p.AccentLine).Bold()
+					ui.Text(c, cardOwner(card, snapshot)).FontSize(kit.FontBody).TextColor(p.Ink3).SingleLine()
+				})
 			})
 		})
 	})
@@ -579,10 +578,25 @@ func (a *App) cardRowNav(c *ui.Context, card appstate.Card, snapshot appstate.Sn
 	}
 }
 
-func cardNavTitle(card appstate.Card, snapshot appstate.Snapshot) string {
+func taskForCardRow(card appstate.Card, snapshot appstate.Snapshot) (heyaapi.Task, bool) {
 	id := cardOn(card, snapshot.Tasks)
 	for _, task := range snapshot.Tasks {
-		if task.ID == id && task.Column == "you" && task.Activity != nil && task.Activity.Kind == "you" && task.Activity.Why != "" {
+		if task.ID == id {
+			return task, true
+		}
+	}
+	return heyaapi.Task{}, false
+}
+
+func cardNavTitle(card appstate.Card, snapshot appstate.Snapshot) string {
+	if task, ok := taskForCardRow(card, snapshot); ok {
+		if (columnKnown(task) || task.Icon != "") && task.Column != "you" {
+			if task.Title != "" {
+				return task.Title
+			}
+			return taskNumber(task.ID)
+		}
+		if task.Column == "you" && task.Activity != nil && task.Activity.Kind == "you" && task.Activity.Why != "" {
 			return task.Activity.Why
 		}
 	}

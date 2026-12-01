@@ -84,6 +84,8 @@
 
 - 「需要你」用 `columnWord` 和 `cardNavTitle` 显示服务端 `activity.why`（含登录电脑和过时提示）。其他栏用 `taskRowLabel` 显示 `waitReason`，定时行优先。离线截图用 `TestTaskNeedsYouRowNamesFailedChild`。
 - 文件：`ui_task_background.go`、`ui_task_groups.go`、`pins.go`、`ui_task_menu.go`、`ui_task_plan.go`、`ui_dir_wait.go`、`ui_tasks.go`、`ui_computers.go`、`ui_nav.go`。
+- 图标回退、进行中的回报和待处理卡片由 `TestUnknownTaskIconFallsBackToColumn`、`TestRunningTaskRowShowsReportLabel`、`TestNeedsCardRowKeepsHandAndBadge` 验证。
+- 等待行的时钟及操作徽标由 `TestWaitingTaskRowUsesClockAndNoOwnerBadge` 验证。
 - 测试：`task_tiles_test.go`、`task_groups_test.go`、`computers_test.go`、`pins_test.go`、`menu_look_test.go`（`TestTaskWaitReasonShots`、`TestTaskBackgroundActivitySummary`、`TestReportRowMenu`、`TestIncompletePlanPresentation`、`TestTaskGroups`、`TestTaskUnderwayLine`、`TestTaskQuietRedraw`、`TestTaskGroupsDirWait`、`TestTaskTileState`、`TestTaskTilesList`、`TestTaskRowsShowTheirDirectory`、`TestTaskDisplayStateOverridesLifecycle`、`TestTaskIdleWithBackgroundRunning`、`TestTaskOnAnotherMac`、`TestTaskOnAnotherComputer`、`TestQuietComputerBannerAfterFiveMinutes`、`TestPinTaskToTop`、`TestPinErrorShowsInTheColumn`、`TestSaveForLater`）。
 - 怎么点到：左栏；点行打开任务页；右键任务行是任务页 ⋯ 的同一份菜单：开着的 Pin to Top / Unpin，开着关着都有 Save for Later / Remove from Later，还有复制编号、在访达中打开目录、关闭任务；右键菜单项 Pin to Top、Unpin、Save for Later、Remove from Later；Dismiss pin error；行文字 、3/5。
 

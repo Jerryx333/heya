@@ -299,7 +299,7 @@ export function taskMark(store: Store, id: number, which: keyof typeof MARKS, bo
 // still running; the stored one comes back unchanged once it answers again (where.ts isQuiet).
 export function taskBackground(store: Store, task: Pick<AgentTask, 'id' | 'status' | 'updatedAt' | 'machine'>, now = Date.now(), list = false, quiet = false) {
   if (list ? task.status !== 'idle' || now - task.updatedAt >= BACKGROUND_MAX_AGE : !['running', 'idle'].includes(task.status)) return [];
-  return taskBackgroundInDb(store.db, task, now, quiet);
+  return taskBackgroundInDb(store.db, task, now, quiet).map(({ observedAt: _, ...item }) => item);
 }
 
 // The model and tier the task's session really runs on, and whether Opus's
@@ -462,9 +462,9 @@ export function taskDetail(store: Store, id: number, progress?: Pick<AgentProgre
   const shown = taskPresentation(store, task, now);
   const step = live ? progress?.taskStep(taskLogical(id)) ?? null : null;
   const turnAt = task.status === 'running' ? progress?.taskTurnAt?.(taskLogical(id)) ?? null : null;
-  const activity = taskActivity(store, task, shown, cards > 0 || memoHeld(store, taskLogical(id)), scheduled, now, { step, turnAt }, quiet, family, cards, progress, pending, where, localName, platform, view);
+  const { activity, presentation } = taskActivity(store, task, shown, cards > 0 || memoHeld(store, taskLogical(id)), scheduled, now, { step, turnAt }, quiet, family, cards, progress, pending, where, localName, platform, view);
   return { task: redactValue({ ...taskData([task])[0], cwd: task.cwd, ...shown, step, background: taskBackground(store, task, now, false, quiet),
-    activity, ...(children.length ? { children } : {}), ...(parent ? { parent } : {}),
+    ...presentation, activity, ...(children.length ? { children } : {}), ...(parent ? { parent } : {}),
     actual: taskActual(store, task, now), usage: detailUsage(store, id, aiwState, now), ...orderFields(store, id, true), ...planField(store, id, true), ...thenField(store, id) }),
     undo: undoOffers(store, id), timeline: timeline.slice(start) };
 }

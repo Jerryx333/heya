@@ -25,11 +25,11 @@ struct HomeView: View {
                     NavGroup(tint: Palette.accentSoft) {
                         ForEach(lists.needs) { need in
                             Button { open(need) } label: {
-                                HomeRow(icon: need.failed ? "exclamationmark.triangle" : need.task == nil ? "bubble.left" : "tray",
+                                HomeRow(icon: need.rowSymbol,
                                         number: need.task, title: need.title, detail: needDetail(need),
-                                        time: nil, pill: need.word ?? (need.failed ? L.home.errorStatus : need.asks ? L.chat.question : L.home.needsYouStatus),
+                                        time: nil, pill: need.rowPill,
                                         tag: chat.taskSnapshot.first(where: { $0.id == need.task })?.rowTag,
-                                        iconTint: need.failed ? Palette.danger : Palette.accentInk, place: need.place,
+                                        spinning: need.rowSpinning, iconTint: need.rowPill == nil ? nil : need.failed ? Palette.danger : Palette.accentInk, place: need.place,
                                         plan: chat.taskSnapshot.first(where: { $0.id == need.task })?.plan,
                                         pillTone: need.failed ? .danger : .filled, dot: need.unread,
                                         children: chat.taskSnapshot.first(where: { $0.id == need.task })?.childCounts.map(TaskBoardCounts.init))
@@ -528,15 +528,15 @@ struct TaskRow: View {
     }
 
     private func row(now: Date) -> some View {
-        let stale = grouped && task.stale(now: now)
-        return HomeRow(icon: stale ? "clock" : icon, number: task.id, title: task.title, detail: task.rowDetail(now: now, grouped: grouped),
-                       time: task.rowAt, pill: pill ?? (task.column == "you" ? task.youWord : nil) ?? (grouped ? groupWord : task.statusWord), tag: task.rowTag,
-                       spinning: working && !stale, iconTint: stale ? Palette.danger : iconTint, detailTint: stale ? Palette.danger : nil,
+        let stale = grouped && (!task.hasColumn || task.column == "running") && task.stale(now: now)
+        return HomeRow(icon: stale && task.rowIcon == nil ? "clock" : icon, number: task.id, title: task.title, detail: task.rowDetail(now: now, grouped: grouped),
+                       time: task.rowAt, pill: rowPill, tag: task.rowTag,
+                       spinning: working && (!stale || task.rowIcon != nil), iconTint: stale && task.rowIcon == nil ? Palette.danger : iconTint, detailTint: stale ? Palette.danger : nil,
                        place: task.place, plan: task.plan,
                        pillTone: pill != nil ? (task.hasColumn ? .plain : .accent) : Self.tone(task, grouped: grouped), dot: task.hasColumn && task.unread,
                        children: task.childCounts.map(TaskBoardCounts.init))
             // What waits on the owner stands out in the task list too.
-            .background(pill == nil && task.needsOwner ? Palette.accentSoft : .clear)
+            .background(pill == nil && task.allowsOwnerBadge && task.needsOwner ? Palette.accentSoft : .clear)
     }
 
     /// The word a grouped row keeps: only what asks something of the owner, and 「等目录」 as the Mac's.
@@ -570,12 +570,17 @@ struct TaskRow: View {
         return task.unread ? L.home.newReport : nil
     }
 
+    var rowPill: String? {
+        if let pill { return pill }
+        if !task.allowsOwnerBadge { return task.dirWait ? L.home.waitingFolder : nil }
+        return task.hasColumn || grouped ? groupWord : task.statusWord
+    }
+
     var icon: String {
-        if task.hasColumn && task.failed { return "exclamationmark.triangle" }
+        if let symbol = task.rowSymbol { return symbol }
         if task.needsOwner { return "tray" }
         if task.hasError { return "exclamationmark.triangle" }
         if working { return "circle.dotted" }
-        if task.column == "waiting" { return "clock" }
         if task.status == "stopped" { return "minus" }
         if task.planUnfinished { return "clock" }
         return task.status == "idle" ? "checkmark.circle.fill" : "checkmark"
@@ -585,7 +590,13 @@ struct TaskRow: View {
     /// 「已完成的只是个对勾区分度不够」): waiting on the owner in the accent, failed in danger, done as a filled check in
     /// the secondary ink, neither green nor black; running keeps the plain spinner and closed or stopped the plain ink.
     private var iconTint: Color? {
-        if task.hasColumn && task.failed { return Palette.danger }
+        if let icon = task.rowIcon {
+            switch icon {
+            case "hand": return Palette.accentInk
+            case "check": return Palette.ink2
+            default: return nil
+            }
+        }
         if task.needsOwner { return Palette.accentInk }
         if task.hasError { return Palette.danger }
         if working { return nil }
@@ -594,7 +605,7 @@ struct TaskRow: View {
 
     /// Shown as working, as the Mac's square: what Running lists (`underway`: running, closing, stopping, standing by
     /// with commands running, waiting for its directory), never a check that reads as done ( codex-sol 评审).
-    private var working: Bool { task.underway }
+    private var working: Bool { task.rowIcon.map { $0 == "spinner" } ?? task.underway }
 }
 
 /// The system spinner drawn in SwiftUI. The UIKit one behind `ProgressView` lost its place when a row was laid out

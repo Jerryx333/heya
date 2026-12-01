@@ -2,6 +2,24 @@ package ai.heya.android.contracts
 
 /** 移植 HomeLogic.swift 的 HomeLists.make；排序与业务列相互独立。 */
 object HomeProjection {
+    /** Null leaves icons to the legacy status line when both fields are absent. */
+    fun rowIcon(task: TaskSummary): TaskRowIcon? {
+        val icon = task.icon?.takeIf { it.isNotEmpty() }
+        TaskRowIcon.entries.firstOrNull { it != TaskRowIcon.UNKNOWN && it.name.equals(icon, ignoreCase = true) }
+            ?.let { return it }
+        return when (task.column) {
+            TaskColumn.YOU -> TaskRowIcon.HAND
+            TaskColumn.RUNNING -> TaskRowIcon.SPINNER
+            TaskColumn.WAITING -> TaskRowIcon.CLOCK
+            TaskColumn.DONE -> TaskRowIcon.CHECK
+            TaskColumn.CLOSED -> TaskRowIcon.CLOSED
+            TaskColumn.UNKNOWN -> TaskRowIcon.UNKNOWN
+            null -> if (icon == null) null else TaskRowIcon.UNKNOWN
+        }
+    }
+
+    fun showsOwnerBadge(task: TaskSummary): Boolean = task.column == TaskColumn.YOU || rowIcon(task) == null
+
     private val TaskSummary.open get() = status in setOf("running", "idle", "closing", "stopping")
     private val TaskSummary.lastAt get() = maxOf(createdAt ?: 0, reportedAt ?: 0)
     private val TaskSummary.owner get() = if (column != null) column == TaskColumn.YOU else displayState == "waiting" && !incomplete || decide

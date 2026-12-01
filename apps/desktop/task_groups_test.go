@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 
 	"heya/apps/desktop/internal/appstate"
 	"heya/apps/desktop/internal/heyaapi"
+	"heya/apps/desktop/locales"
 )
 
 func stepAt(summary string, minutes int) *heyaapi.TaskStep {
@@ -184,4 +186,86 @@ func TestTaskGroupsDirWait(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) { h.a.taskNavRow(c, waiting, false, false, false) }, 320, 80)
 	tt.Frame()
 	mustLabel(t, tt, dirWaitWord())
+}
+
+func TestWaitingTaskRowUsesClockAndNoOwnerBadge(t *testing.T) {
+	h := newTestApp(t, &testAPI{}, true)
+	for _, display := range []string{"waiting", "done", "working"} {
+		t.Run(display, func(t *testing.T) {
+			task := heyaapi.Task{ID: 42, Title: "等待中", Status: "running", Column: "waiting", DisplayState: display, Asks: true, WaitReason: &heyaapi.WaitReason{Kind: "question"}}
+			state, _, _, _, accent := taskNavStatus(task, false, false, false)
+			look := taskLook(task, state, false, accent, testNow)
+			tile, tileAccent, stale := taskNavTile(task, state, false, accent, look.stale)
+			if got := taskTileGlyph(tile, tileAccent, stale); got != "elsewhere" {
+				t.Errorf("tile = %q, want clock", got)
+			}
+			tt := ui.NewTester(func(c *ui.Context) { h.a.taskNavRow(c, task, false, false, false) }, 320, 80)
+			tt.Frame()
+			if hasLabel(tt, waitingWord(task)) || hasLabel(tt, taskWaitWord(task)) {
+				t.Errorf("waiting row shows an owner badge: %q", tt.Texts())
+			}
+		})
+	}
+}
+
+func TestTaskNavTilePrefersServerIcon(t *testing.T) {
+	task := heyaapi.Task{Column: "waiting", Icon: "spinner"}
+	state, accent, stale := taskNavTile(task, "done", false, true, true)
+	if got := taskTileGlyph(state, accent, stale); got != "working" {
+		t.Fatalf("tile = %q, want spinner", got)
+	}
+}
+
+func TestWaitingTaskRowKeepsAskingLine(t *testing.T) {
+	h := newTestApp(t, &testAPI{}, true)
+	task := heyaapi.Task{ID: 43, Title: "等待中", Status: "running", Column: "waiting", ColumnReason: "asking",
+		WaitingFor: &heyaapi.TaskWaitingFor{Title: "Heya 正在问它停在哪"}}
+	tt := ui.NewTester(func(c *ui.Context) { h.a.taskNavRow(c, task, false, false, false) }, 420, 80)
+	tt.Frame()
+	mustLabel(t, tt, "Heya 正在问它停在哪")
+}
+
+func TestUnknownTaskIconFallsBackToColumn(t *testing.T) {
+	for column, want := range map[string]string{"running": "working", "waiting": "waiting", "done": "done", "closed": "closed", "future": "unknown", "": "unknown"} {
+		got, _, _ := taskNavTile(heyaapi.Task{Column: column, Icon: "future"}, "done", false, false, false)
+		if got != want {
+			t.Errorf("column %q: tile = %q, want %q", column, got, want)
+		}
+	}
+	got, accent, _ := taskNavTile(heyaapi.Task{Column: "you", Icon: "future"}, "", false, false, false)
+	if got != "waiting" || !accent {
+		t.Errorf("you: tile = %q, accent = %t, want raised hand", got, accent)
+	}
+}
+
+func TestRunningTaskRowShowsReportLabel(t *testing.T) {
+	h := newTestApp(t, &testAPI{}, true)
+	task := heyaapi.Task{ID: 42, Title: "Task", Status: "running", Column: "running"}
+	tt := ui.NewTester(func(c *ui.Context) { h.a.taskNavRow(c, task, false, false, true) }, 420, 100)
+	tt.Frame()
+	mustLabel(t, tt, locales.TasksReport())
+}
+
+func TestNeedsCardRowKeepsHandAndBadge(t *testing.T) {
+	h := newTestApp(t, &testAPI{}, true)
+	id := int64(42)
+	card := appstate.Card{PendingItem: heyaapi.PendingItem{Target: "question", ID: "question", Task: &id}}
+	render := func(column string) *ui.Tester {
+		task := heyaapi.Task{ID: id, Title: "Task", Column: column}
+		if column == "you" {
+			task.Activity = &heyaapi.TaskActivity{Kind: "you", Why: task.Title}
+		}
+		snapshot := appstate.Snapshot{Tasks: []heyaapi.Task{task}}
+		tt := ui.NewTester(func(c *ui.Context) { h.a.cardRowNav(c, card, snapshot) }, 420, 100)
+		tt.Frame()
+		return tt
+	}
+	hand := render("you").Image().Pix
+	for _, column := range []string{"running", "waiting"} {
+		tt := render(column)
+		if !bytes.Equal(tt.Image().Pix, hand) {
+			t.Errorf("card for column %q differs from the card for column you", column)
+		}
+		mustLabel(t, tt, locales.HighlightsNeedsYou())
+	}
 }

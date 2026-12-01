@@ -2,6 +2,8 @@
 
 ## Heya Mac task status tiles
 
+普通首页任务行优先用服务端可选的已知 `icon`。图标缺省或未知时按 `column` 取图标，`you` 举手、`running` 转圈、`waiting` 时钟、`done` 打勾、`closed` 关闭标记。两字段均缺省时按旧状态取图标。提供了字段但两者都无法映射时显示未知图标。普通分栏任务行中，只有 `you` 显示要求作答或操作的徽标，只有 `done` 使用完成勾。「需要你」中的待处理卡片固定用举手并保留徽标。`waiting` 保留等待说明，包括 Heya 正在追问任务去向的行文。「新回报」里的进行中任务保留转圈图标，并显示「新回报」标签。
+
 - 任务详情的时间线是左右对话：老板的话靠右，用主聊天的
   气泡，上面是 Working on this / Queued 这类状态和时间，不标 You；回报、heya 的话
   靠左，上面是 Report / heya 和时间；条目之间没有分隔线。
@@ -22,7 +24,7 @@
   `State.Handoff` 发到主聊天（`POST /api/messages` 带 `handoff`），heya 直接执行、不再弹审批。发送中按钮写「发送中…」，
   发出后换成一行「已交给 heya，在主聊天里看结果」，失败在旁边写原因（`handoffButton`）。
 
-- Tasks / Closed 的任务行与 Sessions 共用 `statusTile`：32×32、6 点圆角、
+- 旧后台缺少 `icon` 和 `column` 时，Tasks / Closed 的任务行与 Sessions 共用 `statusTile`：32×32、6 点圆角、
   细边框、18 点图标，10 点横向间距；第一行标题和时间，第二行状态标签或
   在做的一步，字号与 Sessions 一致。目录（和另一台 Mac 的机器名）是第二行
   末尾的淡色小字，在时间正下方（`taskPlace`）：原来压在行右下角  「右下角的 heya 就很奇怪」，挪过来，同 iOS。running / closing / stopping 显示 Spinner；有待批
@@ -38,7 +40,7 @@
   idle 不显示 New。迟到的旧 ID 不改变最新已读记录，详情请求不隐式标已读。
 - 服务端 `displayState` 与任务生命周期 status 分开：待批卡片或暂停队列为
   waiting，最近一条失败回报使 idle / closing / closed 为 error；新一轮 running
-  清除错误显示，老板 stopped 显示灰色对勾。正常结束显示 done。Mac 优先用
+  清除错误显示，老板 stopped 显示灰色对勾。正常结束显示 done。旧后台的首页任务行及任务详情用
   displayState，错误显示停止方块及 Error 文字，不通过耗时猜测卡住。
 - Heya 不在前台时所有转圈停在一帧（App.spinner：同样的辐条，不动），回到前台
   接着转：转圈每 75 ms 画一帧，窗口露着就一直不能空闲、放不掉绘制缓冲。

@@ -350,6 +350,7 @@ struct TaskSummary: Equatable, Decodable {
     /// Heya's group for it, worked out by the server: you, running, waiting, done or closed, and why
     /// (`columnReason`: card, error, stuck, decide, do, halfway, asking, scheduled…). Empty from an older server: the
     /// rules here group it as before.
+    var icon: String? = nil
     var column = ""
     var columnReason = ""
     var waitReason: TaskWaitReason?
@@ -357,7 +358,7 @@ struct TaskSummary: Equatable, Decodable {
     var waitingFor: TaskWaitingFor? = nil
 
     enum CodingKeys: String, CodingKey {
-        case orders, handsoff, locked, id, title, status, createdAt, dir, kind, seat, effort, model, selection, step, turnAt, background, closedAt, reportedAt, unseen, displayState, decide, stuck, actual, usage, machine, pinned, later, dirWait, asks, advice, plan, then, incomplete, parent, children, childNeeds, childCounts, childRunning, activity, column, columnReason, waitReason, waitingFor
+        case orders, handsoff, locked, id, title, status, createdAt, dir, kind, seat, effort, model, selection, step, turnAt, background, closedAt, reportedAt, unseen, displayState, decide, stuck, actual, usage, machine, pinned, later, dirWait, asks, advice, plan, then, incomplete, parent, children, childNeeds, childCounts, childRunning, activity, icon, column, columnReason, waitReason, waitingFor
         case latestReportId = "latestReport"
     }
 
@@ -438,6 +439,7 @@ struct TaskSummary: Equatable, Decodable {
         childCounts = c.lenient(TaskChildCounts.self, .childCounts)
         childRunning = c.lenient(TaskChildRunning.self, .childRunning)
         activity = c.lenient(TaskActivity.self, .activity)
+        icon = c.lenient(String.self, .icon)
         column = c.lenient(String.self, .column) ?? ""
         columnReason = c.lenient(String.self, .columnReason) ?? ""
         waitReason = c.lenient(TaskWaitReason.self, .waitReason)

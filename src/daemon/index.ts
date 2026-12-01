@@ -5,6 +5,7 @@ import { topicClassifier } from './topic-classifier.ts';
 import { relayService, startDaemonRelay, windowsTrial } from './relay-fallback.ts';
 import { recoverTaskTopics, taskTopicRouting } from '../agent/task-topic-routing.ts';
 import { redact } from '../security/redact.ts';
+import { checkTaskInvariants } from '../channels/app/task-columns.ts';
 import { askHalfway } from '../channels/app/task-halfway.ts'; import { localSocketPath, relaySocketPath } from '../channels/app/origin.ts';
 import { prepareAgy } from './agy.ts'; import { saveCatalogModels } from '../agents/model-refresh.ts';
 import { startCatalogRefresh } from '../agents/catalog-refresh-timer.ts';
@@ -698,6 +699,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
       toolkit?.tick(at);
       services?.tick(at);
       feishu?.tick(at);
+      if (app) checkTaskInvariants(app, join(home, 'heya.db'), at, app.log);
       if (scheduledWork || lock()) return;
       scheduledWork = (async () => {
         const now = options.now?.() ?? new Date(), timezone = config.timezone!;

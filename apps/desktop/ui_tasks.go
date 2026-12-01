@@ -57,7 +57,8 @@ func (a *App) taskNavRow(c *ui.Context, task heyaapi.Task, waiting, unread, repo
 	row.Children(func() {
 		look := taskLook(task, state, report, accent, a.now()) // in Running or Done
 		ui.Row(c).Grow(1).Gap(10).AlignItems(ui.Start).Children(func() {
-			a.taskTile(c, taskRowTile(task.Status, state, report, accent), accent, look.stale)
+			tile, tileAccent, stale := taskNavTile(task, state, report, accent, look.stale)
+			a.taskTile(c, tile, tileAccent, stale)
 			ui.Column(c).Grow(1).Gap(4).Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 					// The pin and the unread dot go after the title, so every

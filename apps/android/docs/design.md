@@ -27,3 +27,5 @@ B 还补了 A 漏的：协议有 `0x13` 取消帧；`POST /api/tasks` 没有 cli
 6. **发布签名**：钥匙放 `~/.config/heya/android-release.jks`（不进仓库，0600），密码放登录钥匙串，构建脚本从钥匙串读。丢了钥匙朋友只能卸载重装，所以同时备份到老板的冷备（和 Mac 更新私钥同处）。
 
 其余（存储加密、WSS 自写、两节点赛跑、重连表、SSE 同步器、首页投影、卡片类型、生命周期）全按 B。
+
+普通首页任务行优先用服务端可选的已知 `icon`。图标缺省或未知时按 `column` 取图标，`you` 举手、`running` 转圈、`waiting` 时钟、`done` 打勾、`closed` 关闭标记。两字段均缺省时按旧状态取图标。提供了字段但两者都无法映射时显示未知图标。普通分栏任务行中，只有 `you` 显示要求作答或操作的徽标，只有 `done` 使用完成勾。「需要你」中的待处理卡片固定用举手并保留徽标。`waiting` 保留等待说明，包括 Heya 正在追问任务去向的行文。契约测试见 `HomeProjectionTest` 的 `waitingUsesClockAndNoOwnerBadge`、`unknownIconFallsBackToColumn` 和 `needsCardKeepsHandAndBadge`。

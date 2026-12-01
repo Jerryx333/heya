@@ -1213,7 +1213,7 @@ test('app data: statusData and taskData are returned with all fields intact', as
   assert.equal(expected.length, 1);
   assert.deepEqual(Object.keys(expected[0]).sort(), ['createdAt', 'dir', 'effort', 'endedAt', 'id', 'kind', 'model', 'seat', 'status', 'title']);
   // #951: the list also says which Heya group (column) the task is in and why.
-  assert.deepEqual(result(await f.request(device, 'GET', '/api/tasks')), [200, { tasks: expected.map(task => ({ ...task, latestReport: null, reportedAt: null, closedAt: null, unseen: false, displayState: 'done', decide: false, pinned: false, later: false, background: [], column: 'done', columnReason: 'done' })) }]);
+  assert.deepEqual(result(await f.request(device, 'GET', '/api/tasks')), [200, { tasks: expected.map(task => ({ ...task, latestReport: null, reportedAt: null, closedAt: null, unseen: false, displayState: 'done', decide: false, pinned: false, later: false, background: [], column: 'done', columnReason: 'done', icon: 'check', badge: 'check' })) }]);
 });
 
 test('app live: hello and five snapshots precede reset; pending is sent only when its count changes', async t => {

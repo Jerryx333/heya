@@ -143,6 +143,10 @@ export function projectTaskWait(store: Store, task: AgentTask, ownFacts: ReturnT
   return { best, byTask };
 }
 
+export function taskWaitIsQuestion(projection: ReturnType<typeof projectTaskWait> | undefined, target: number): boolean {
+  return projection?.byTask.get(target)?.reason.kind === 'question';
+}
+
 export function hostedWaitReason(store: Store, task: AgentTask, now: number, machineName: string, step: unknown) {
   const pending = store.appPending(now);
   return factsOf(store, task, taskPresentation(store, task, now, false), false,

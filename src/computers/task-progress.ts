@@ -32,6 +32,41 @@ export function cleanBackground(value: unknown, now = Date.now()): RemoteBackgro
   }
   return items;
 }
+type ReceivedBackgroundItem = RemoteBackgroundItem & { observedAt?: number };
+
+export function readTaskBackground(json: string | null, now: number): ReceivedBackgroundItem[] {
+  const raw = JSON.parse(json ?? 'null') as ReceivedBackgroundItem[] | null;
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, MAX_BACKGROUND).flatMap(item => {
+    const at = Number.isSafeInteger(item?.observedAt) && item.observedAt! >= 0 ? item.observedAt : undefined;
+    const clean = cleanBackground([item], Math.min(now, at ?? now))?.[0];
+    return clean ? [{ ...clean, ...(at === undefined ? {} : { observedAt: at }) }] : [];
+  });
+}
+
+function receivedBackground(store: Store, task: number, peer: string, background: unknown, now: number): string | null {
+  const items = cleanBackground(background, Infinity);
+  if (!items) return null;
+  const previous = store.prepare('SELECT COALESCE(background, priorBackground) AS background FROM computer_task_steps WHERE task=? AND peer=?')
+    .get(task, peer)?.background;
+  const receipts = new Map<string, number[]>();
+  if (typeof previous === 'string') {
+    try {
+      const prior = JSON.parse(previous) as ReceivedBackgroundItem[];
+      for (const item of prior) {
+        const clean = cleanBackground([item], Infinity)?.[0];
+        if (!clean || typeof item.observedAt !== 'number' || !Number.isSafeInteger(item.observedAt)) continue;
+        const key = JSON.stringify(clean);
+        const times = receipts.get(key);
+        if (times) times.push(item.observedAt);
+        else receipts.set(key, [item.observedAt]);
+      }
+    } catch { /* Treat unreadable snapshots as absent. */ }
+  }
+  return JSON.stringify(items.map(item =>
+    ({ ...item, observedAt: receipts.get(JSON.stringify(item))?.shift() ?? now })));
+}
+
 export function cleanTaskStep(value: unknown): TaskStep | null {
   if (!value || typeof value !== 'object') return null;
   const { summary, at } = value as Record<string, unknown>;
@@ -49,7 +84,7 @@ export function ensureTaskSteps(store: Store): void {
   // `external` destination counts only while it does; the origin keeps no schedule row for it).
   if (!store.prepare("SELECT 1 FROM pragma_table_info('computer_task_steps') WHERE name='scheduled'").get())
     store.db.exec('ALTER TABLE computer_task_steps ADD COLUMN scheduled INTEGER');
-  for (const [name, type] of [['waitReason', 'TEXT'], ['waitAt', 'INTEGER'], ['waitRound', 'TEXT'], ['waitStale', 'INTEGER NOT NULL DEFAULT 0']]) {
+  for (const [name, type] of [['priorBackground', 'TEXT'], ['waitReason', 'TEXT'], ['waitAt', 'INTEGER'], ['waitRound', 'TEXT'], ['waitStale', 'INTEGER NOT NULL DEFAULT 0']]) {
     if (!store.prepare("SELECT 1 FROM pragma_table_info('computer_task_steps') WHERE name=?").get(name))
       store.db.exec(`ALTER TABLE computer_task_steps ADD COLUMN ${name} ${type}`);
   }
@@ -61,8 +96,13 @@ export function ensureTaskSteps(store: Store): void {
 // `scheduled` null means an older heya that does not send it (no view of the task's schedules there).
 export function saveTaskStep(store: Store, task: number, peer: string, epoch: number, value: unknown, background: unknown = null, now = Date.now(), scheduled: unknown = null, waitReason?: unknown, waitRound: unknown = null): void {
   const reason = cleanWaitReason(waitReason);
-  store.prepare('INSERT INTO computer_task_steps(task,peer,epoch,step,background,scheduled,waitReason,waitAt,waitRound,waitStale) VALUES (?,?,?,?,?,?,?,?,?,0) ON CONFLICT(task) DO UPDATE SET peer=excluded.peer,epoch=excluded.epoch,step=excluded.step,background=excluded.background,scheduled=excluded.scheduled,waitReason=excluded.waitReason,waitAt=excluded.waitAt,waitRound=excluded.waitRound,waitStale=0')
-    .run(task, peer, epoch, JSON.stringify(cleanTaskStep(value)), background === null ? null : JSON.stringify(cleanBackground(background, now) ?? []),
+  // Preserve receipts across an inapplicable snapshot without exposing its background as live work.
+  store.prepare(`INSERT INTO computer_task_steps(task,peer,epoch,step,background,scheduled,waitReason,waitAt,waitRound,waitStale)
+    VALUES (?,?,?,?,?,?,?,?,?,0) ON CONFLICT(task) DO UPDATE SET
+      priorBackground=CASE WHEN excluded.background IS NULL AND peer=excluded.peer THEN COALESCE(background, priorBackground) END,
+      peer=excluded.peer,epoch=excluded.epoch,step=excluded.step,background=excluded.background,scheduled=excluded.scheduled,
+      waitReason=excluded.waitReason,waitAt=excluded.waitAt,waitRound=excluded.waitRound,waitStale=0`)
+    .run(task, peer, epoch, JSON.stringify(cleanTaskStep(value)), receivedBackground(store, task, peer, background, now),
       typeof scheduled === 'boolean' ? (scheduled ? 1 : 0) : null, reason ? JSON.stringify(reason) : null, waitReason === undefined ? null : now, JSON.stringify(waitRoundOf(waitRound) ?? null));
 }
 
@@ -104,5 +144,5 @@ export function remoteTaskBackground(store: Store, logical: string, now = Date.n
     .get(id) as { peer: string; background: string | null } | undefined;
   if (!row || task.machine !== peerMachine(row.peer) || row.background === null) return [];
   // Also clamps a start stored in the future by an older build.
-  try { return cleanBackground(JSON.parse(row.background), now) ?? []; } catch { return []; }
+  try { return readTaskBackground(row.background, now).map(({ observedAt: _, ...item }) => item); } catch { return []; }
 }

@@ -593,7 +593,7 @@ test('tasks SSE: snapshots shared per push, changes only, no id, recovery resend
   f.store.db.prepare('UPDATE agent_requests SET status=? WHERE logical=?').run('answered', `task:${task.id}`);
   f.store.setAgentTaskStatus(task.id, 'idle'); f.internals.push();
   assert.equal(frames[0].length, 7); assert.equal(frames[0][6].event, 'tasks'); assert.equal(frames[0][6].id, undefined);
-  assert.deepEqual(frames[0][6].data, { tasks: taskData(f.store.agentTasksSince(0)).map(task => ({ ...task, latestReport: null, reportedAt: null, closedAt: null, unseen: false, displayState: 'done', decide: false, pinned: false, later: false, column: 'done', columnReason: 'done', background: [] })) });
+  assert.deepEqual(frames[0][6].data, { tasks: taskData(f.store.agentTasksSince(0)).map(task => ({ ...task, latestReport: null, reportedAt: null, closedAt: null, unseen: false, displayState: 'done', decide: false, pinned: false, later: false, column: 'done', columnReason: 'done', icon: 'check', badge: 'check', background: [] })) });
   // What changed during a pause goes out at the drain, once, and nothing the stream already has.
   paused = true; f.store.setAgentTaskStatus(task.id, 'running'); f.internals.push(); assert.equal(frames[0].length, 7);
   paused = false; f.internals.pump(streams[0]); f.internals.pump(streams[0]);
@@ -1958,4 +1958,60 @@ test('a child wait-reason failure preserves list and detail and is evaluated onc
   assert.equal(attempts, 2);
   assert.equal((await f.call('GET', `/api/tasks/${child.id}`)).status, 200);
   assert.equal(attempts, 3);
+});
+
+test('held autopilot task shares the waiting icon and badge between list and detail', async t => {
+  const f = fixture(t), task = f.create();
+  const { setAutopilot } = await import('../src/store/autopilot.ts');
+  const { setTaskDestination } = await import('../src/store/task-destinations.ts');
+  f.store.prepare("UPDATE agent_requests SET status='answered' WHERE logical=?").run(`task:${task.id}`);
+  f.store.setAgentTaskStatus(task.id, 'idle', f.now);
+  setAutopilot(f.store.db, task.id, true, 'owner', f.now);
+  setTaskDestination(f.store.db, task.id, 'done', '', f.now);
+  const list = await f.call('GET', '/api/tasks');
+  const detail = await f.call('GET', `/api/tasks/${task.id}`);
+  assert.equal(list.status, 200);
+  assert.equal(detail.status, 200);
+  type Row = { column: string; columnReason: string; icon: string; badge: string; displayState: string };
+  for (const row of [(list.body as { tasks: Row[] }).tasks[0]!, (detail.body as { task: Row }).task]) {
+    const { column, columnReason, icon, badge, displayState } = row;
+    assert.deepEqual({ column, columnReason, icon, badge, displayState },
+      { column: 'waiting', columnReason: 'autopilot-held', icon: 'clock', badge: 'autopilot-held', displayState: 'done' });
+  }
+});
+
+test('子任务问题卡决定父任务的徽标，即使父任务自己有审批卡', async t => {
+  const f = fixture(t), parent = f.create();
+  const child = f.store.createAgentTask({ title: '子任务', parent: parent.id, cwd: f.home, kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '开始', f.now - 100);
+  for (const task of [parent, child]) {
+    f.store.prepare("UPDATE agent_requests SET status='answered' WHERE logical=?").run(`task:${task.id}`);
+    f.store.setAgentTaskStatus(task.id, 'idle', f.now - 1);
+  }
+  const parentSession = f.store.createAgentSession({ logical: `task:${parent.id}`, kind: 'claude', cwd: f.home, agentName: 'parent-badge', tokenHash: 'e'.repeat(64) }, f.now);
+  const logical = `task:${child.id}`;
+  const childSession = f.store.createAgentSession({ logical, kind: 'claude', cwd: f.home, agentName: 'child-badge', tokenHash: 'd'.repeat(64) }, f.now);
+  f.store.createApproval(`agent:${parentSession.id}:approve`, 'Bash', {}, 'app', 60_000, f.now);
+  f.store.createAgentQuestion({ callId: `agent:${childSession.id}:question`, logical, destination: 'app', kind: 'ask',
+    questions: [{ question: '继续吗？', options: [], multiSelect: false }] }, 60_000, f.now);
+  type Shown = { id: number; badge: string | null; childNeeds?: { id: number }[] };
+  const row = ((await f.call('GET', '/api/tasks')).body as { tasks: Shown[] }).tasks.find(row => row.id === parent.id)!;
+  const detail = ((await f.call('GET', `/api/tasks/${parent.id}`)).body as { task: Shown }).task;
+  assert.equal(row.childNeeds?.[0]?.id, child.id);
+  assert.deepEqual([row.badge, detail.badge], ['question', 'question']);
+});
+
+test('周期体检发现对外列表和详情中的栏目矛盾并去重', async t => {
+  const { checkTaskInvariants, observeTaskOutput, QUIET_STUCK_MS } = await import('../src/channels/app/task-columns.ts');
+  const logs: string[] = [], f = fixture(t, { logs }), task = f.create();
+  // Rows from a taskData provider with no matching store task are passed through.
+  const listRow = { id: task.id + 1, column: 'done', columnReason: 'done', icon: 'spinner', badge: 'check' };
+  f.channel.options.taskData = () => [listRow];
+  const list = await f.call('GET', '/api/tasks');
+  assert.equal((list.body as { tasks: typeof listRow[] }).tasks[0]!.icon, 'spinner');
+  observeTaskOutput(f.channel, 'detail', [{ id: task.id, column: 'done', columnReason: 'done', icon: 'check', badge: 'question' }]);
+  for (const at of [f.now, f.now + 1, f.now + QUIET_STUCK_MS]) {
+    checkTaskInvariants(f.channel, f.path, at, line => logs.push(line));
+  }
+  assert.deepEqual(logs.filter(line => line.startsWith('app task-invariant')),
+    [`app task-invariant task=${listRow.id} rule=icon-column`, `app task-invariant task=${task.id} rule=badge-column`]);
 });

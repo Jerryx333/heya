@@ -1,3 +1,4 @@
+import { taskBackgroundInDb } from '../../agent/task-background.ts';
 import type { WaitReason } from '../../agent/wait-reason.ts';
 import { DELIVERY_WAIT_MS, forwardedOutbox, forwardedRows } from '../../computers/forwarded.ts';
 import { isPeerMachine, peerOf } from '../../computers/machine.ts';
@@ -11,10 +12,10 @@ import { taskPlan, taskPlanState } from '../../store/task-plans.ts';
 import { taskSafeguard } from '../../store/task-safeguards.ts';
 import { memoTask } from '../../store/task-memo.ts';
 import { record } from './input.ts';
-import { QUIET_STUCK_MS, deliveryFacts, taskColumn, taskFacts, type ColumnReason, type ColumnResult, type TaskFacts, type YouReason } from './task-columns.ts';
+import { QUIET_STUCK_MS, deliveryFacts, taskColumn, taskColumnPresentation, taskFacts, type ColumnReason, type ColumnResult, type TaskFacts, type YouReason } from './task-columns.ts';
 import { taskBackground, taskPresentation } from './tasks.ts';
 
-import { observedPermission, ownWaitReason, projectTaskWait, type TaskWaitLocation } from './task-wait-reason.ts';
+import { observedPermission, ownWaitReason, projectTaskWait, taskWaitIsQuestion, type TaskWaitLocation } from './task-wait-reason.ts';
 import { youActivity, youReason, youSummary, YOU_REASONS, type YouActivity, type YouContext, type TaskActionClient } from './task-you-actions.ts';
 
 export type ChildNeed = { id: number; title: string; why?: string; reason: ColumnReason; column?: ColumnResult['column'] };
@@ -118,7 +119,7 @@ export type TaskWaitView = {
 // What the column rules read for a task, also what Heya's ask reads (task-halfway.ts).
 export function factsOf(store: Store, task: AgentTask, shown: ReturnType<typeof taskPresentation>,
   card: boolean, scheduled: Set<number>, now: number, value: Record<string, unknown> = {}, quiet = false, waitInput?: { pending: PendingRow[]; name: string; snapshot?: boolean; view?: TaskWaitView }): TaskFacts & WaitFacts {
-  const background = taskBackground(store, task, now, false, quiet);
+  const background = taskBackgroundInDb(store.db, task, now, quiet);
   const step = record(value.step) && typeof value.step.at === 'number' ? { at: value.step.at } : null;
   const facts = taskFacts(store, task, shown, { card: card || shown.displayState === 'waiting' && !shown.incomplete && !shown.decide,
     background, scheduled: scheduled.has(task.id), step, hostedReport: value.hostedReport as Parameters<typeof taskFacts>[3]['hostedReport'], turnAt: typeof value.turnAt === 'number' ? value.turnAt : null, now });
@@ -248,22 +249,27 @@ export function projectedYou(store: Store, task: Pick<AgentTask, 'id' | 'title'>
 export function taskActivity(store: Store, task: AgentTask,
   shown: ReturnType<typeof taskPresentation>, card: boolean, scheduled: Set<number>, now: number,
   value: Record<string, unknown> = {}, quiet = false, family: DescendantLine[] = [], cards = 0, progress?: Parameters<typeof youContext>[5],
-  pending: PendingRow[] = [], where?: TaskWaitLocation, localName = '本机', platform?: TaskActionClient, view?: TaskWaitView): TaskActivity {
+  pending: PendingRow[] = [], where?: TaskWaitLocation, localName = '本机', platform?: TaskActionClient, view?: TaskWaitView): { activity: TaskActivity; presentation: ReturnType<typeof taskColumnPresentation> } {
   // The list's judgment first: a child waiting on the owner puts its parent in 等你, a child at work keeps it running.
   // `family` is every descendant the list would group under this task (descendantLines), not only its direct children.
   const facts = factsOf(store, task, shown, card, scheduled, now, value, quiet, { pending, name: where?.(task)?.name ?? localName, view });
   const own = taskColumn(facts);
   // The board relabels a child's non-escalating owner requests as waiting; these are not waiting in taskColumn.
   const need = family.find(childNeeds), working = workingChild(store, family);
-  const column = withChildRunning(own, working?.column) ?? own;
+  const base = withChildRunning(own, working?.column) ?? own;
+  // A child waiting on the owner shows the parent in 需要你; whether the parent itself is at work stays its own fact.
+  const column = need ? { column: 'you' as const, reason: need.reason } : base;
   const background = backgroundOf(store, task, now, quiet);
   // At work is its own fact: a turn under way or work left running, whatever the line ends up saying.
-  const act = (result: ActivityBody): TaskActivity => ({ moving: column.column === 'running' || (own.reason === 'card' && facts.executing && now - facts.lastActivity < STUCK_LINE_MS), ...result });
+  const act = (result: ActivityBody, question = false) => ({
+    presentation: taskColumnPresentation(column, question),
+    activity: { moving: base.column === 'running' || (own.reason === 'card' && facts.executing && now - facts.lastActivity < STUCK_LINE_MS), ...result },
+  });
   if (need || column.column === 'you') {
     const children = family.filter(childNeeds);
     const source = projectTaskWait(store, task, facts, children, { pending, scheduled, now, localName, where, progress, quiet, view });
     const { target, reason, context, wait } = projectedYou(store, task, own, children, now, cards, progress, source, quiet, where);
-    return act(youActivity(task.id, target, reason, { ...context, moreChildren: children.length - Number(target.id !== task.id) }, wait, platform));
+    return act(youActivity(task.id, target, reason, { ...context, moreChildren: children.length - Number(target.id !== task.id) }, wait, platform), taskWaitIsQuestion(source, need?.id ?? task.id));
   }
   if (column.column === 'done' || column.column === 'closed') return act({ kind: 'done' });
   // Only a schedule is the waiting line; one Heya is asking, or whose words are on their way, has stopped.

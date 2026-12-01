@@ -63,7 +63,7 @@
   - error / stuck / reopened / halfway / verdict 未通过 → `waiting`，新理由 `autopilot-held`（进日报「卡住」或「失败」栏，不进「需要你」）；
   -  的恢复例外沿用原分栏：未送达超时、消息投递丢失导致的 stuck、quiet-stuck 和 long-command 仍进「需要你」。
   - 审批卡（硬名单）仍 `you/card`。
-  - Mac/iOS 两端识别新理由（文字：已自动验收 / 留给日报）。
+  - Mac/iOS 两端识别新理由（文字：已自动验收 / 留给日报）。服务端为 `waiting/autopilot-held` 给出时钟图标与「留给日报」徽标，体检允许该状态长期存在。
 - 任务回报沿用 App 的现行通知机制，自动驾驶任务的回报不单独推 Bark。审批卡照现状显示在 Heya/Discord。
 - Heya 自动追问（task-halfway）对自动驾驶任务照旧问任务自己（不打扰老板）。
 

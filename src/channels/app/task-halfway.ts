@@ -2,7 +2,7 @@
 // `heya task end`, and nothing its report plainly says — is asked once, plan or no plan, before it is the
 // owner's. Heya asks HALFWAY_GRACE_MS after the report (the owner may answer first), at most HALFWAY_AT_ONCE
 // at a time (each wakes a session). While that ask is queued it waits as undelivered, while it runs the task
-// is executing; only an ask that was delivered and started counts as asked (askedAt). Asked, and a later
+// is executing; a peer ask can use the forwarding clock when confirmation is missing. Asked, and a later
 // report still unclear, it is the owner's (task-columns.ts 'halfway') until something is said to it again.
 //  supersedes: the ask itself still happens at most once per stretch, which the open row
 // below keeps.
@@ -12,7 +12,7 @@ import { callName } from '../../agent/personal.ts';
 import { forwardedRow, forwardedTable } from '../../computers/forwarded.ts';
 import { taskLogical, type AgentTask, type Store } from '../../store/index.ts';
 import { factsOf } from './task-family-view.ts';
-import { backgroundNeedsAsk, longWorkCheck, needsDestinationAsk, taskColumn } from './task-columns.ts';
+import { backgroundNeedsAsk, currentBackground, longWorkCheck, QUIET_STUCK_MS, needsDestinationAsk, taskColumn } from './task-columns.ts';
 import { taskPresentation } from './tasks.ts';
 
 export const HALFWAY_GRACE_MS = 60_000;
@@ -42,17 +42,21 @@ function askRow(store: Pick<Store, 'db'>, id: number): { requestId: string; aske
 // An ask is on its way or was asked and nothing newer came: do not send a second one.
 export const halfwayRequestOpen = (store: Store, id: number): boolean => askRow(store, id) !== undefined;
 
-// When the ask was really made and started, 0 until then: a queued ask, or one sent to another
-// computer that is not known to have started there, holds a slot but does not count as asked.
-export function halfwayAskedAt(store: Pick<Store, 'db'>, id: number): number {
+// Local asks use their send clock. Peer asks use the confirmed start when present.
+// A missing peer confirmation can hold the clock for at most QUIET_STUCK_MS.
+export function halfwayAskedAt(store: Pick<Store, 'db'>, id: number, now = Date.now()): number {
   const row = askRow(store, id);
   if (!row) return 0;
   if (row.status === 'queued') return 0;
+  // A withdrawal consumes this stretch's ask without sending it again.
+  if (row.status === 'withdrawn') return row.askedAt;
   const sent = forwardedRow(store.db, id, row.requestId);
   // Here, it went into a turn. There: a state snapshot said it started, or its report answered it.
   if (!sent) return row.askedAt;
   if (sent.unsupportedAt !== null) return 0;
-  return sent.startedAt ?? (sent.answeredAt !== null ? row.askedAt : 0);
+  if (sent.startedAt !== null) return sent.startedAt;
+  const fallback = sent.deliveredAt ?? sent.forwardedAt;
+  return sent.answeredAt !== null || now - fallback >= QUIET_STUCK_MS ? fallback : 0;
 }
 export const halfwayAsked = (store: Store, id: number): boolean => halfwayAskedAt(store, id) > 0;
 
@@ -83,7 +87,7 @@ export const SLOT_HOLD_MS = 60 * 60_000;
 export function halfwaySlotsUsed(store: Pick<Store, 'db'>, now = Date.now()): number {
   table(store.db); forwardedTable(store.db);
   return Number(store.db.prepare(`SELECT COUNT(*) AS n FROM agent_task_halfway_asked h JOIN agent_requests r ON r.requestId=h.requestId
-    WHERE h.askedAt>? AND (r.status IN ('queued','sending','sent')
+    WHERE h.askedAt>? AND r.status!='withdrawn' AND (r.status IN ('queued','sending','sent')
       OR EXISTS (SELECT 1 FROM computer_forwarded f WHERE f.task=h.taskId AND f.requestId=h.requestId AND f.answeredAt IS NULL))`)
     .get(now - SLOT_HOLD_MS)!.n);
 }
@@ -113,7 +117,7 @@ export function askHalfway(store: Store, task: AgentTask, now: number): boolean 
     const facts = factsOf(store, task, shown, card, scheduled, now);
     const reason = taskColumn(facts).reason;
     const long = (reason === 'asking' || reason === 'background') && longWorkCheck(facts) === 'ask'
-      ? facts.work.filter(item => backgroundNeedsAsk(item, now)).sort((a, b) => a.startedAt - b.startedAt)[0] : undefined;
+      ? currentBackground(facts).filter(item => backgroundNeedsAsk(item, now)).sort((a, b) => a.startedAt - b.startedAt)[0] : undefined;
     if (!needsDestinationAsk(facts) && !long) return false;
     table(store.db);
     if (halfwaySlotsUsed(store, now) >= HALFWAY_AT_ONCE) { seen.delete(task.id); return false; }

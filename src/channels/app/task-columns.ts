@@ -7,14 +7,14 @@ import type { Verdict } from '../../agent/autopilot-accept.ts';
 // it is opened, out of the red count.
 import { isSafeguardReport } from '../../agent/task-safeguards.ts';
 import { taskSafeguard } from '../../store/task-safeguards.ts';
-import type { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 import { taskBackgroundInDb } from '../../agent/task-background.ts';
-import { effectiveDestination, reportSignals, type DestinationSignals } from '../../agent/task-destinations.ts';
+import { effectiveDestination, reportSignals, type DestinationSignals, type EffectiveDestination } from '../../agent/task-destinations.ts';
 import { DELIVERY_WAIT_MS, forwardedState } from '../../computers/forwarded.ts';
 import { remotePermissionInDb } from '../../computers/task-wait-state.ts';
 import { remoteTaskScheduled } from '../../computers/task-progress.ts';
 import { isPeerMachine } from '../../computers/machine.ts';
-import { halfwayAskedAt } from './task-halfway.ts';
+import { HALFWAY_GRACE_MS, halfwayAskedAt } from './task-halfway.ts';
 import { columnsSwitchedAt, type TaskDestination } from '../../store/task-destinations.ts';
 import { taskPlan } from '../../store/task-plans.ts';
 import { taskDirWait } from '../../store/task-dir-lock.ts';
@@ -27,6 +27,51 @@ type OtherReason = 'accepted' | 'autopilot-held' | 'closed' | 'running' | 'backg
 export type ColumnReason = YouReason | OtherReason;
 export type ColumnResult = { column: 'you'; reason: YouReason } | { column: Exclude<Column, 'you'>; reason: OtherReason };
 
+const columnIcons = { you: 'hand', running: 'spinner', waiting: 'clock', done: 'check', closed: 'closed' } as const;
+type TaskBadge = 'question' | 'decide' | 'do' | 'check' | 'accepted' | 'autopilot-held';
+
+export function taskColumnPresentation(result: ColumnResult, question = false) {
+  const { column, reason } = result;
+  let badge: TaskBadge | null = null;
+  if (column === 'done') badge = reason === 'accepted' ? 'accepted' : 'check';
+  if (column === 'waiting' && reason === 'autopilot-held') badge = 'autopilot-held';
+  if (column === 'you') {
+    if (reason === 'do') badge = 'do';
+    if (reason === 'decide') badge = question ? 'question' : 'decide';
+    if (reason === 'card' && question) badge = 'question';
+  }
+  return { column, columnReason: reason, icon: columnIcons[column], badge };
+}
+
+type TaskOutput = { id: number; column?: unknown; columnReason?: unknown; icon?: unknown; badge?: unknown };
+
+function presentationRules(shown: TaskOutput): string[] {
+  const { column, columnReason, icon, badge } = shown;
+  if (typeof column !== 'string' || !Object.hasOwn(columnIcons, column)) return [];
+  const rules: string[] = [];
+  if (icon !== columnIcons[column as Column]) rules.push('icon-column');
+  if (badge === 'question' || badge === 'decide' || badge === 'do') {
+    if (column !== 'you') rules.push('badge-column');
+  } else if (badge === 'check' || badge === 'accepted') {
+    if (column !== 'done') rules.push('badge-column');
+  } else if (badge === 'autopilot-held' && (column !== 'waiting' || columnReason !== 'autopilot-held')) rules.push('badge-column');
+  return rules;
+}
+
+function askingOverdue(f: TaskFacts, column: Column, columnReason: ColumnReason): boolean {
+  const work = currentBackground(f);
+  if (column === 'waiting' && columnReason === 'asking' && !(f.askedAt && f.reportAt > f.askedAt)) {
+    const latest = Math.max(f.lastActivity, f.reportAt);
+    const eligibleAt = work.length
+      ? Math.max(Math.min(...work.map(item => item.activeAt === undefined ? item.startedAt + LONG_COMMAND_MS : item.activeAt + BACKGROUND_QUIET_MS)),
+        latest + QUIET_STUCK_MS)
+      : (latest || f.updatedAt || f.now) + HALFWAY_GRACE_MS;
+    const waitingSince = f.askedAt || eligibleAt;
+    return f.now - waitingSince >= QUIET_STUCK_MS;
+  }
+  return false;
+}
+
 // Without a step for this long, with nothing under it running, a turn is stuck.
 export const QUIET_STUCK_MS = 30 * 60_000;
 // Observed background commands are checked after twenty quiet minutes.
@@ -38,6 +83,7 @@ export const LONG_COMMAND_MS = 2 * 3_600_000;
 // What the rules read, gathered once (taskFacts) so the rules stay a pure function.
 export type TaskFacts = {
   status: string;
+  updatedAt?: number;
   safeguarded?: boolean;
   autopilot?: { verdict?: Verdict; current: boolean };
   card: boolean;            // an approval or question card waits, or the queue is held for the owner
@@ -47,7 +93,7 @@ export type TaskFacts = {
   asks: boolean;            // 要你定 / 问你 in the report (read only to recognise a destination)
   does: boolean;            // 要你做 in the report, or a 交给 Heya not pressed
   incomplete: boolean;      // its plan has steps not done (the old rules still ask only then)
-  work: { startedAt: number; activeAt?: number; label?: string }[]; // what it left running for this task, services left out
+  work: { startedAt: number; activeAt?: number; observedAt?: number; label?: string }[]; // what it left running for this task, services left out
   dirWait: boolean;
   scheduled: boolean;       // a schedule of its own, not done or cancelled (where it runs, too)
   lastActivity: number;     // latest step or turn start, 0 when not known
@@ -55,6 +101,8 @@ export type TaskFacts = {
   askedAt?: number;         // when that ask was made, 0 or absent when not asked this stretch
   //: the destination that still holds (reported with `heya task end`, else read from the report).
   destination?: TaskDestination;
+  remoteBackground?: boolean;
+  doneAt?: number;           // time of the current, backed done; stale report text has no timestamp here
   executing: boolean;       // a request really went into a turn here, or a state snapshot says it runs there
   terminalPermission?: boolean;
   pendingDelivery?: boolean;
@@ -93,7 +141,21 @@ function autopilotFacts(db: DatabaseSync, taskId: number): TaskFacts['autopilot'
   return { current: true, ...(row ? { verdict: row.passed ? { passed: true } : { passed: false, missing: JSON.parse(row.missing) } } : {}) };
 }
 
+const workAt = (item: TaskFacts['work'][number]): number => Math.max(item.startedAt, item.activeAt ?? 0);
+
+export function currentBackground(f: TaskFacts): TaskFacts['work'] {
+  const at = f.doneAt ?? 0;
+  return f.destination === 'done' && at > 0 && !f.executing
+    ? f.work.filter(item => (f.remoteBackground ? item.observedAt ?? Infinity : workAt(item)) >= at) : f.work;
+}
+
+function doneAt(destination: EffectiveDestination | undefined, reportAt: number, reportSuperseded: boolean): number | undefined {
+  if (destination?.destination !== 'done' || destination.unbacked) return;
+  return destination.at ?? (reportSuperseded ? undefined : reportAt);
+}
+
 function ordinaryColumn(f: TaskFacts): ColumnResult {
+  const work = currentBackground(f);
   const r = (...[column, reason]: ['you', YouReason] | [Exclude<Column, 'you'>, OtherReason]): ColumnResult =>
     column === 'you' ? { column, reason } : { column, reason };
   const fresh = !f.ownerSpokeSince;
@@ -109,9 +171,9 @@ function ordinaryColumn(f: TaskFacts): ColumnResult {
   // or that its background work matters more: ask / do only when no turn is running here.
   if (!f.executing && fresh && f.destination === 'ask') return r('you', 'decide');
   if (!f.executing && fresh && f.destination === 'do') return r('you', 'do');
-  if (f.dirWait && !f.executing && !f.work.length) return r('waiting', 'dir');
+  if (f.dirWait && !f.executing && !work.length) return r('waiting', 'dir');
   const recentStep = f.lastActivity > 0 && f.now - f.lastActivity < QUIET_STUCK_MS;
-  const recentWork = f.work.some(item => f.now - Math.max(item.startedAt, item.activeAt ?? 0) < QUIET_STUCK_MS);
+  const recentWork = work.some(item => f.now - workAt(item) < QUIET_STUCK_MS);
   const recentProgress = recentStep || recentWork;
   if (f.undelivered && f.undeliveredSince !== undefined && f.now - f.undeliveredSince >= DELIVERY_WAIT_MS
     && (f.deliveryLost || !f.executing || !recentProgress))
@@ -119,9 +181,9 @@ function ordinaryColumn(f: TaskFacts): ColumnResult {
   if (f.executing && (recentProgress || f.starting))
     return r('running', 'running');
   if (f.redelivering && !f.executing) return r('waiting', 'undelivered');
-  if (recentWork || f.work.length && recentStep) return r('running', 'background');
-  if (f.executing) return r('you', f.work.some(item => backgroundNeedsAsk(item, f.now)) ? 'long-command' : 'quiet-stuck');
-  if (f.work.length) return longWorkCheck(f) === 'unanswered' ? r('you', 'long-command') : r('waiting', 'asking');
+  if (recentWork || work.length && recentStep) return r('running', 'background');
+  if (f.executing) return r('you', work.some(item => backgroundNeedsAsk(item, f.now)) ? 'long-command' : 'quiet-stuck');
+  if (work.length) return longWorkCheck(f) === 'unanswered' ? r('you', 'long-command') : r('waiting', 'asking');
   // A round that has not even reached its session, or the other computer, is not under way.
   if (f.undelivered) return r('waiting', 'undelivered');
   // Stored by the other computer and nothing heard of it yet: on its way, neither running nor done.
@@ -145,7 +207,7 @@ function ordinaryColumn(f: TaskFacts): ColumnResult {
 
 // Whether Heya should ask this task where it stopped (task-halfway.ts): the rules above say it waits for the ask.
 export function needsDestinationAsk(f: TaskFacts): boolean {
-  return !f.work.length && !f.halfwayAsked && taskColumn(f).reason === 'asking';
+  return !currentBackground(f).length && !f.halfwayAsked && taskColumn(f).reason === 'asking';
 }
 
 // How far the task's words have got, from heya.db alone; the list and the checkup read it the same way.
@@ -185,7 +247,7 @@ export function longWorkCheck(f: TaskFacts): LongWorkCheck {
   // may not have one yet.
   const askedAt = f.askedAt ?? 0, last = Math.max(f.lastActivity, f.reportAt, askedAt);
   if (last && f.now - last < QUIET_STUCK_MS) return 'none';
-  if (!f.work.some(item => backgroundNeedsAsk(item, f.now))) return 'none';
+  if (!currentBackground(f).some(item => backgroundNeedsAsk(item, f.now))) return 'none';
   if (!askedAt) return f.executing ? 'none' : 'ask';
   return f.reportAt > askedAt ? 'answered' : 'unanswered';
 }
@@ -194,7 +256,7 @@ export function longWorkCheck(f: TaskFacts): LongWorkCheck {
 // notice, quiet with nothing running, a command past its own limit, or overdue delivery.
 export const STUCK_COLUMN_REASONS: ReadonlySet<ColumnReason> = new Set(['stuck', 'quiet-stuck', 'long-command', 'undelivered']);
 
-export type OpenTaskColumn = { id: number; result: ColumnResult; at: number; heldFor?: ColumnReason };
+export type OpenTaskColumn = { id: number; result: ColumnResult; at: number; heldFor?: ColumnReason; invariants: string[] };
 
 const provenanceOf = (value: unknown): { kind?: string; event?: string } | undefined => {
   if (typeof value !== 'string') return undefined;
@@ -246,21 +308,73 @@ export function openTaskColumns(db: DatabaseSync, now: number): OpenTaskColumn[]
       && (task.status === 'running' || task.status === 'idle') && isPeerMachine(task.machine) && remotePermissionInDb(db, task, now);
     const facts: TaskFacts = {
       terminalPermission,
-      status: task.status, autopilot: autopilotFacts(db, task.id), safeguarded: !!taskSafeguard(db, task.id), card, lastEvent: event, reportAt, ownerSpokeSince,
+      status: task.status, updatedAt: task.updatedAt, autopilot: autopilotFacts(db, task.id), safeguarded: !!taskSafeguard(db, task.id), card, lastEvent: event, reportAt, ownerSpokeSince,
       asks: signals.asks === true, does: signals.does === true,
       // The same plan fact the page reads (taskPresentation): only an idle task's unticked steps count.
       incomplete: task.status === 'idle' && !card && planLeft(db, task.id),
-      work, dirWait: dirWaits(db, task.id), scheduled,
-      lastActivity, destination: destination?.destination, ...delivery,
+      work, remoteBackground: isPeerMachine(task.machine), dirWait: dirWaits(db, task.id), scheduled,
+      lastActivity, destination: destination?.destination, doneAt: doneAt(destination, reportAt, ownerSpokeSince), ...delivery,
       legacy: reportAt > 0 && reportAt < columnsSwitchedAt(db, now),
-      ...askFacts(halfwayAskedAt({ db }, task.id)), now,
+      ...askFacts(halfwayAskedAt({ db }, task.id, now)), now,
     };
     const result = taskColumn(facts);
     const heldFor = result.reason === 'autopilot-held' ? ordinaryColumn(facts).reason : undefined;
     const stuckAt = heldFor === 'quiet-stuck' ? lastActivity + QUIET_STUCK_MS
       : heldFor === 'undelivered' ? (facts.undeliveredSince ?? 0) + DELIVERY_WAIT_MS : 0;
-    return { id: task.id, result, at: Math.max(reportAt, lastActivity, stuckAt, heldFor ? facts.askedAt ?? 0 : 0), ...(heldFor ? { heldFor } : {}) };
+    const invariants = askingOverdue(facts, result.column, result.reason) ? ['asking-overdue'] : [];
+    return { id: task.id, result, invariants, at: Math.max(reportAt, lastActivity, stuckAt, heldFor ? facts.askedAt ?? 0 : 0), ...(heldFor ? { heldFor } : {}) };
   });
+}
+
+const observedOutputs = new WeakMap<object, { list: TaskOutput[]; details: Map<number, TaskOutput> }>();
+
+function observedOutput(value: unknown): TaskOutput[] {
+  if (!value || typeof value !== 'object' || !('id' in value) || typeof value.id !== 'number' || !('column' in value)) return [];
+  const { id, column } = value;
+  const { columnReason, icon, badge } = value as Partial<TaskOutput>;
+  return [{ id, column, columnReason, icon, badge }];
+}
+
+// Keep only the public presentation fields from the last real list and detail responses.
+export function observeTaskOutput(owner: object, kind: 'list' | 'detail', output: unknown[]): void {
+  let observed = observedOutputs.get(owner);
+  if (!observed) observedOutputs.set(owner, observed = { list: [], details: new Map() });
+  const rows = output.flatMap(observedOutput);
+  if (kind === 'list') observed.list = rows;
+  else for (const row of rows) observed.details.set(row.id, row);
+}
+
+const lastInvariantChecks = new WeakMap<object, { at: number; violations: Set<string> }>();
+export function checkTaskInvariants(owner: object, dbPath: string, now: number, log: (line: string) => void): void {
+  const previous = lastInvariantChecks.get(owner);
+  if (previous && now - previous.at < QUIET_STUCK_MS) return;
+  const violations = new Set<string>();
+  let db: DatabaseSync | undefined;
+  try {
+    db = new DatabaseSync(dbPath, { readOnly: true });
+    const record = (id: number, rule: string) => {
+      const line = `app task-invariant task=${id} rule=${rule}`;
+      if (!violations.has(line) && !previous?.violations.has(line)) log(line);
+      violations.add(line);
+    };
+    const columns = openTaskColumns(db, now);
+    const observed = observedOutputs.get(owner);
+    if (observed) {
+      for (const output of [...observed.list, ...observed.details.values()]) {
+        for (const rule of presentationRules(output)) record(output.id, rule);
+      }
+      const open = new Set(columns.map(column => column.id));
+      for (const id of observed.details.keys()) if (!open.has(id)) observed.details.delete(id);
+    }
+    for (const column of columns) {
+      for (const rule of column.invariants) record(column.id, rule);
+    }
+  } catch (error) {
+    log(`app task-invariant check failed: ${(error as Error).name}`);
+    lastInvariantChecks.set(owner, { at: now, violations: previous?.violations ?? violations });
+    return;
+  } finally { db?.close(); }
+  lastInvariantChecks.set(owner, { at: now, violations });
 }
 
 // Steps of its plan not done; a database that cannot be written and has no plans yet has none.
@@ -303,10 +417,10 @@ function observedTurnAt(db: DatabaseSync, task: TurnTask): number {
 
 type Presented = { decide: boolean; incomplete?: boolean; displayState: string; dirWait?: unknown };
 export function taskFacts(store: Store, task: TurnTask, shown: Presented, extra: {
-  card: boolean; background: { startedAt: number; activeAt?: number; label?: string; service?: true }[]; scheduled: boolean; step?: { at: number } | null; turnAt?: number | null; now: number; hostedReport?: { requestId: string; createdAt: number; event: string; content: string };
+  card: boolean; background: { startedAt: number; activeAt?: number; observedAt?: number; label?: string; service?: true }[]; scheduled: boolean; step?: { at: number } | null; turnAt?: number | null; now: number; hostedReport?: { requestId: string; createdAt: number; event: string; content: string };
 }): TaskFacts {
   const reportId = memoReport(store, task.id), local = reportId ? memoRequest(store, reportId) : undefined;
-  const report = extra.hostedReport ?? local;
+  const report = extra.hostedReport ?? local, reportAt = report?.createdAt ?? 0;
   const event = local ? requestProvenance(local) : undefined;
   // A safeguard stop is not the task's own last word, whichever side's report it is.
   const lastEvent = report && isSafeguardReport(task.id, report.content) ? undefined
@@ -319,18 +433,17 @@ export function taskFacts(store: Store, task: TurnTask, shown: Presented, extra:
   const destination = effectiveDestination(store.db, task.id, signals);
   const delivery = deliveryFacts(store.db, task, extra.now);
   const turnAt = extra.turnAt ?? (delivery.executing ? observedTurnAt(store.db, task) : 0);
+  // A start stopped on a screen holds the very words still queued (#987).
+  const ownerSpokeSince = !!report && (lastEvent === 'blocked' ? wordsSince(store, task.id, reportAt) : store.taskWordsAfter(task.id, reportAt));
   return {
-    status: task.status, autopilot: autopilotFacts(store.db, task.id), safeguarded: !!taskSafeguard(store.db, task.id), card: extra.card, lastEvent, reportAt: report?.createdAt ?? 0,
-    // A start stopped on a screen holds the very words still queued (: a friend's Codex not signed in sat in
-    // 进行中, its「hello」counted as words after): only words written after the notice move it on.
-    ownerSpokeSince: !!report && (lastEvent === 'blocked' ? wordsSince(store, task.id, report.createdAt) : store.taskWordsAfter(task.id, report.createdAt)),
+    status: task.status, updatedAt: task.updatedAt, autopilot: autopilotFacts(store.db, task.id), safeguarded: !!taskSafeguard(store.db, task.id), card: extra.card, lastEvent, reportAt, ownerSpokeSince,
     asks: signals.asks === true, does: signals.does === true,
     incomplete: shown.incomplete === true,
-    work: extra.background.filter(item => item.service !== true),
+    work: extra.background.filter(item => item.service !== true), remoteBackground: remote,
     dirWait: shown.dirWait !== undefined, scheduled,
-    lastActivity: Math.max(extra.step?.at ?? 0, turnAt), destination: destination?.destination, ...delivery,
+    lastActivity: Math.max(extra.step?.at ?? 0, turnAt), destination: destination?.destination, doneAt: doneAt(destination, reportAt, ownerSpokeSince), ...delivery,
     legacy: (report?.createdAt ?? 0) > 0 && (report?.createdAt ?? 0) < columnsSwitchedAt(store.db, extra.now),
-    ...askFacts(halfwayAskedAt(store, task.id)), now: extra.now,
+    ...askFacts(halfwayAskedAt(store, task.id, extra.now)), now: extra.now,
   };
 }
 

@@ -166,6 +166,24 @@ func taskStillRunningTip(task heyaapi.Task, report bool) string {
 
 // taskNavStatus provides the sidebar's status text and glyph state.
 func taskNavStatus(task heyaapi.Task, waiting, unread, report bool) (state, label, tip, id string, accent bool) {
+	id = taskSel(task.ID)
+	if (columnKnown(task) || task.Icon != "") && task.Column != "you" {
+		if report {
+			id = reportSel(task.ID)
+		}
+		label, tip = taskRowWord(task)
+		state = task.Column
+		switch task.Column {
+		case "running":
+			state = "working"
+		case "closed":
+			label = taskStatusWord("closed")
+		}
+		if report {
+			label = locales.TasksReport()
+		}
+		return state, label, tip, id, false
+	}
 	state, accent = taskTileState(task.Status, waiting, unread)
 	if task.DisplayState != "" {
 		state = task.DisplayState
@@ -173,9 +191,6 @@ func taskNavStatus(task heyaapi.Task, waiting, unread, report bool) (state, labe
 	}
 	if task.Decide && state == "done" {
 		state, accent = "waiting", true
-	}
-	if task.Column == "running" && !report {
-		state, accent = "working", false // heya's 进行中: the row says what runs
 	}
 	label, tip = taskRowWord(task)
 	if state == "error" {
@@ -192,7 +207,6 @@ func taskNavStatus(task heyaapi.Task, waiting, unread, report bool) (state, labe
 		// Done, with only a server it left up: resting on the row still says so.
 		tip = taskBackgroundSummary(task)
 	}
-	id = taskSel(task.ID)
 	if task.Column == "you" {
 		// heya's reason, in a pill on the accent; the tile waits.
 		state, label, accent = "waiting", columnWord(task), true
@@ -236,7 +250,19 @@ func (a *App) taskRowLabel(c *ui.Context, task heyaapi.Task, look rowLook, label
 		ui.Text(c, line).FontSize(kit.FontCaption).TextColor(p.Ink2).SingleLine().Grow(1)
 		return
 	}
-	if reason := taskWaitWord(task); task.Column != "you" && reason != "" {
+	if task.Column == "waiting" && task.ColumnReason == "asking" {
+		planCount(c, task)
+		ui.Text(c, taskUnderwayLine(task, a.now())).FontSize(kit.FontCaption).TextColor(p.Ink2).SingleLine().Grow(1)
+		return
+	}
+	reason := taskWaitWord(task)
+	if (columnKnown(task) || task.Icon != "") && task.Column != "you" && task.WaitReason != nil {
+		switch task.WaitReason.Kind {
+		case "approval", "question", "do":
+			reason = ""
+		}
+	}
+	if task.Column != "you" && reason != "" {
 		if accent {
 			kit.TagText(c, reason, p.Accent, p.AccentSoft, p.AccentLine).Bold()
 		} else {
@@ -274,6 +300,39 @@ func (a *App) taskRowLabel(c *ui.Context, task heyaapi.Task, look rowLook, label
 			ui.Text(c, look.stuck).FontSize(kit.FontCaption).TextColor(p.Ink2).SingleLine().Grow(1).Padding(0, 34, 0, 0)
 		}
 	}
+}
+
+// taskNavTile selects the homepage icon independently of the row text.
+func taskNavTile(task heyaapi.Task, state string, report, accent, stale bool) (string, bool, bool) {
+	switch task.Icon {
+	case "hand":
+		return "waiting", true, false
+	case "spinner":
+		return "working", false, false
+	case "clock":
+		return "waiting", false, false
+	case "check":
+		return "done", false, false
+	case "closed":
+		return "closed", false, false
+	}
+	switch task.Column {
+	case "you":
+		return "waiting", true, false
+	case "running":
+		return "working", false, false
+	case "waiting":
+		return "waiting", false, false
+	case "done":
+		return "done", false, false
+	case "closed":
+		return "closed", false, false
+	case "":
+		if task.Icon == "" {
+			return taskRowTile(task.Status, state, report, accent), accent, stale
+		}
+	}
+	return "unknown", false, false
 }
 
 // taskRowTile is the square a task's row draws: a closed or stopped task its

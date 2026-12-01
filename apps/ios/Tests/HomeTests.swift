@@ -4,6 +4,50 @@ import XCTest
 /// The home page, the task list and a task's page: new fields, grouping, the one sentence, seat states.
 @MainActor
 final class HomeTests: XCTestCase {
+    func testWaitingRowUsesClockAndNoOwnerBadge() throws {
+        for state in ["waiting", "done"] {
+            let task = try JSONDecoder().decode(TaskSummary.self, from: Data("""
+                {"id":42,"status":"running","column":"waiting","displayState":"\(state)","asks":true,"decide":true,
+                 "waitingFor":{"title":"Heya 正在问它停在哪"}}
+                """.utf8))
+            let row = TaskRow(task: task, pill: nil, grouped: true)
+            XCTAssertEqual(row.icon, "clock")
+            XCTAssertNil(row.rowPill)
+            XCTAssertEqual(task.rowDetail(now: .now, grouped: true), "Heya 正在问它停在哪")
+        }
+    }
+
+    func testTaskRowPrefersServerIconOverColumnFallback() throws {
+        let task = try JSONDecoder().decode(TaskSummary.self, from: Data(#"""
+            {"id":42,"status":"idle","column":"waiting","icon":"spinner"}
+            """#.utf8))
+        XCTAssertEqual(TaskRow(task: task, pill: nil, grouped: true).icon, "circle.dotted")
+    }
+
+    func testUnknownTaskIconFallsBackToColumn() throws {
+        for (column, symbol) in [("you", "hand.raised"), ("running", "circle.dotted"), ("waiting", "clock"),
+                                 ("done", "checkmark.circle.fill"), ("closed", "stop.circle"),
+                                 ("future", "questionmark"), ("", "questionmark")] {
+            let task = try JSONDecoder().decode(TaskSummary.self, from: Data("""
+                {"id":42,"status":"idle","column":"\(column)","icon":"future"}
+                """.utf8))
+            XCTAssertEqual(task.rowSymbol, symbol, column)
+        }
+    }
+
+    func testNeedsCardKeepsHandAndBadge() throws {
+        for column in ["running", "waiting", "you"] {
+            let task = try JSONDecoder().decode(TaskSummary.self, from: Data("""
+                {"id":42,"status":"running","column":"\(column)","icon":"spinner"}
+                """.utf8))
+            let card = PendingItem(target: .question, id: "q", task: task.id)
+            let need = try XCTUnwrap(HomeLists.make(tasks: [task], pending: [card]).needs.first)
+            XCTAssertEqual(need.rowSymbol, "hand.raised")
+            XCTAssertFalse(need.rowSpinning)
+            XCTAssertEqual(need.rowPill, L.home.needsYouStatus)
+        }
+    }
+
     func testWaitReasonOnlyChangesRowCopy() throws {
         let payload = Data(#"""
             {"tasks":[

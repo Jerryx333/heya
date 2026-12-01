@@ -42,6 +42,36 @@ extension TaskSummary {
 
     /// The server says which of the four groups it is in (等你, 进行中, 在等别的, 做完了); false from an older one.
     var hasColumn: Bool { !column.isEmpty }
+    var allowsOwnerBadge: Bool { column == "you" || rowIcon == nil }
+
+    /// Nil selects the legacy row rendering for servers without either field.
+    var rowIcon: String? {
+        switch icon {
+        case "hand", "spinner", "clock", "check", "closed": return icon
+        default: break
+        }
+        switch column {
+        case "": return (icon ?? "").isEmpty ? nil : "unknown"
+        case "you": return "hand"
+        case "running": return "spinner"
+        case "waiting": return "clock"
+        case "done": return "check"
+        case "closed": return "closed"
+        default: return "unknown"
+        }
+    }
+
+    var rowSymbol: String? {
+        guard let rowIcon else { return nil }
+        switch rowIcon {
+        case "hand": return "hand.raised"
+        case "spinner": return "circle.dotted"
+        case "clock": return "clock"
+        case "check": return "checkmark.circle.fill"
+        case "closed": return "stop.circle"
+        default: return "questionmark"
+        }
+    }
 
     var waitWord: String? {
         guard let reason = waitReason else { return nil }
@@ -153,7 +183,13 @@ extension TaskSummary {
 
     func rowDetail(now: Date, grouped: Bool) -> String? {
         if column == "waiting", let line = waitingLine(now: now) { return line }
-        if !needsOwner, let word = waitWord { return word }
+        if column == "waiting", columnReason == "asking" { return underwayLine(now: now) }
+        if !needsOwner, let word = waitWord {
+            switch (allowsOwnerBadge, waitReason?.kind) {
+            case (false, .approval), (false, .question), (false, .do): break
+            default: return word
+            }
+        }
         // Waiting for its directory says so in its word instead.
         if grouped && underway { return dirWait ? nil : underwayLine(now: now) }
         return isActive ? step?.summary : nil
@@ -416,6 +452,15 @@ struct HomeLists: Equatable {
             if task.activity?.kind == "you", task.activity?.why?.isEmpty == false { return task.youWord }
             return task.waitReason?.kind == .auth || task.waitReason?.stale == true ? task.youWord : nil
         }
+        var rowPill: String? {
+            guard pendingItem != nil || taskSummary?.allowsOwnerBadge != false else { return nil }
+            return word ?? (failed ? L.home.errorStatus : asks ? L.chat.question : L.home.needsYouStatus)
+        }
+        var rowSymbol: String {
+            if pendingItem != nil { return "hand.raised" }
+            return taskSummary?.rowSymbol ?? (failed ? "exclamationmark.triangle" : task == nil ? "bubble.left" : "tray")
+        }
+        var rowSpinning: Bool { pendingItem == nil && taskSummary?.rowIcon == "spinner" }
         /// A report not read on it: the row's dot.
         var unread: Bool { pendingItem == nil && taskSummary?.hasColumn == true && taskSummary?.unread == true }
     }

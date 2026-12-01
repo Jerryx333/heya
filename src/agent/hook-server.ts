@@ -332,13 +332,15 @@ export class AgentHookServer {
     const turn = store.inFlightAgentRequests('main');
     // What heya sends a task shows where the owner asked for it.
     const cause = turn.findLast(request => requestProvenance(request)?.kind === 'owner')?.requestId;
+    const send = (message: Record<string, unknown>, ref = cause) => safeguardReply(store, message.id) ?? (typeof message.id === 'number' && taskLock(store.db, message.id) ? { ok: false, error: 'locked' } : this.relay('main', message, ref));
+    if (action === 'requeue-expired') return (await import('./task-requeue-expired.ts')).requeueExpired(store, payload.send === true, cause ?? turn.at(-1)?.requestId, (id, text, ref) => send({ id, text }, ref).ok === true);
     if (action === 'list') {
       const locks = lockedTaskIds(store.db); // A locked task shows by number and state only.
       return { ok: true, tasks: store.agentTasksSince(now() - 86_400_000).map(task => locks.has(task.id) ? { id: task.id, title: LOCKED_TITLE, status: task.status } : ({ id: task.id, title: task.title, status: task.status,
         kind: task.kind, seat: task.seat, cwd: task.cwd, ...(task.machine ? { machine: task.machine } : {}), createdAt: new Date(task.createdAt).toISOString(), updatedAt: new Date(task.updatedAt).toISOString() })) };
     }
     if (action === 'start') return this.startTask(payload, tasks, () => this.deps.destination('main'), undefined, ownerTaskStartWords(store) !== undefined);
-    if (action === 'send') return safeguardReply(store, payload.id) ?? (typeof payload.id === 'number' && taskLock(store.db, payload.id) ? { ok: false, error: 'locked' } : this.relay('main', payload, cause));
+    if (action === 'send') return send(payload);
     const id = payload.id;
     if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) return { ok: false, error: 'id' };
     const task = store.agentTask(id);

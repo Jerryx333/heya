@@ -59,7 +59,7 @@
 ## 首页 Home
 
 - 文件：`App/Views/HomeView.swift`、`Core/Chat/HomeLogic.swift`、`App/PerfLog.swift`。
-- 测试：`Tests/HomeTests.swift`、`Tests/RedesignTests.swift`、`Tests/PinTests.swift`（`testHomeLists`、`testRunningAndDoneGroups`）。
+- 测试：`Tests/HomeTests.swift`、`Tests/RedesignTests.swift`、`Tests/PinTests.swift`（`testHomeLists`、`testRunningAndDoneGroups`、`testWaitingRowUsesClockAndNoOwnerBadge`）。
 - 怎么点到：底栏 Home；标题 Heya；行文字 要事、Closed、To-do、Research、Toolkit；组标题 Needs you、New reports、Running、Done、Later、Review、Apps；离线演示 home。
 
 
@@ -74,6 +74,7 @@
 
 - 待办审批缺少审批详情时，首页标题显示任务号，主会话审批显示审批名称。
 - 文件：`Core/Chat/HomeLogic.swift`、`App/Views/HomeView.swift`、`Core/L10n/Texts/HomeText.swift`。
+- 未知图标回退和待处理卡片的举手、徽标由 `HomeTests.testUnknownTaskIconFallsBackToColumn`、`HomeTests.testNeedsCardKeepsHandAndBadge` 验证。
 - 子任务出错的离线演示用 `-HeyaDesignDemo children-error-row` 看首页，或 `-HeyaDesignDemo children-error` 直接看详情和按钮。
 - 测试：`Tests/HomeTests.swift`、`Tests/RedesignTests.swift`、`Tests/HeyaStep2Tests.swift`（`testAskedToDecide`、`testTasksNeedingTheOwnerComeFirst`、`testHomeLinesForPendingItems`）。
 - 怎么点到：Home 顶部；没有就整组不出现；组标题 Needs you、New reports；pill 文字 Needs you、Question、Error、New report；离线演示 home / columns。
