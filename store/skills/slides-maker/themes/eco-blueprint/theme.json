@@ -1,0 +1,8 @@
+{
+  "name": "eco-blueprint",
+  "label": "蓝绿工程风",
+  "fonts": { "heading": "PingFang SC", "body": "PingFang SC" },
+  "minScale": 0.82,
+  "variants": {},
+  "sampleBadge": "示例数据"
+}

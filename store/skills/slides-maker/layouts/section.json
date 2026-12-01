@@ -1,0 +1,35 @@
+{
+  "name": "section",
+  "slots": [
+    {
+      "name": "visual",
+      "accepts": [
+        "image"
+      ],
+      "min": 0,
+      "max": 1
+    },
+    {
+      "name": "main",
+      "accepts": [
+        "text"
+      ],
+      "min": 0,
+      "max": 2
+    }
+  ],
+  "budget": {
+    "16:9": {
+      "title": 28,
+      "kicker": 48,
+      "item": 90,
+      "items": 18
+    },
+    "24:9": {
+      "title": 24,
+      "kicker": 40,
+      "item": 64,
+      "items": 14
+    }
+  }
+}

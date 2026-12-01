@@ -1,0 +1,1 @@
+The README example uses a fictional image utility. The licensing guide links to published license texts for Apache-2.0 and PolyForm Shield 1.0.0. The optional badge is a remote [Shields.io](https://shields.io/) example (service source under MIT OR Apache-2.0). The package contains no copies of those license texts or badge images.

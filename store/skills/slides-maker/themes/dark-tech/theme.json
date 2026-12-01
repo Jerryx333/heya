@@ -1,0 +1,8 @@
+{
+  "name": "dark-tech",
+  "label": "深色科技",
+  "fonts": { "heading": "PingFang SC", "body": "PingFang SC" },
+  "minScale": 0.8,
+  "variants": { "image-left": ["compact"], "stats": ["compact"], "steps": ["compact"], "compare": ["compact"], "table": ["compact"], "bullets": ["compact"] },
+  "sampleBadge": "示例数据"
+}

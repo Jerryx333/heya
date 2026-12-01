@@ -1,0 +1,8 @@
+{
+  "name": "warm-paper",
+  "label": "暖白纸面",
+  "fonts": { "heading": "Songti SC", "body": "PingFang SC" },
+  "minScale": 0.82,
+  "variants": { "bullets": ["stacked"], "agenda": ["stacked"], "stats": ["stacked"], "steps": ["stacked"], "quote": ["stacked"] },
+  "sampleBadge": "示例数据"
+}

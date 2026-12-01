@@ -1,0 +1,50 @@
+[
+  {
+    "at": "首页",
+    "records": [
+      {
+        "object": "站点 A",
+        "metric": "响应时间",
+        "unit": "ms",
+        "time": "2026-11-19T01:00:00Z",
+        "position": "KPI",
+        "display": "999 ms"
+      }
+    ],
+    "expected": [
+      {
+        "object": "站点 A",
+        "metric": "响应时间",
+        "unit": "ms",
+        "time": "2026-11-19T01:00:00Z",
+        "position": "KPI",
+        "expected": 100,
+        "tolerance": 0.01
+      }
+    ]
+  },
+  {
+    "at": "报告页",
+    "records": [
+      {
+        "object": "站点 A",
+        "metric": "响应时间",
+        "unit": "ms",
+        "time": "2026-11-19T01:00:00Z",
+        "position": "KPI",
+        "display": "999 ms"
+      }
+    ],
+    "expected": [
+      {
+        "object": "站点 A",
+        "metric": "响应时间",
+        "unit": "ms",
+        "time": "2026-11-19T01:00:00Z",
+        "position": "KPI",
+        "expected": 100,
+        "tolerance": 0.01
+      }
+    ]
+  }
+]

@@ -1,0 +1,56 @@
+/* 暖白纸面：暖白底、墨色字、赭红强调；宋体大标题、左栏标题 + 右栏内容、细线和大留白 */
+.theme-warm-paper {
+  --paper: #f5f0e6; --ink: #24262a; --muted: #6e695f; --accent: #a5482a; --accent2: #2f4d6b;
+  --pending: #b0451c; --panel: #ece4d5; --line: #d3c8b4;
+  --shade: linear-gradient(90deg, rgba(245,240,230,.97) 0%, rgba(245,240,230,.9) 40%, rgba(245,240,230,.35) 75%, rgba(245,240,230,.1) 100%);
+}
+.theme-warm-paper .slide { --t-h1: 60px; }
+.theme-warm-paper .slide[data-aspect="24:9"] { --t-h1: 50px; }
+.theme-warm-paper .title { font-weight: 900; letter-spacing: .01em; line-height: 1.3; }
+.theme-warm-paper .kicker { color: var(--accent); font-weight: 600; letter-spacing: .24em; }
+.theme-warm-paper .chrome { color: var(--muted); }
+.theme-warm-paper .decor::before {
+  position: absolute; top: calc(var(--top) * .34 + 14px); left: calc(var(--padl) - 40px); width: 22px; height: 6px; background: var(--accent); content: "";
+}
+.theme-warm-paper .slide .decor::after {
+  position: absolute; left: var(--padl); right: var(--padx); bottom: calc(var(--bottom) * .3 + 34px); height: 1px; background: var(--line); content: "";
+}
+.theme-warm-paper strong { color: var(--accent); }
+/* 左栏标题、右栏内容（要点、议程、数字、步骤、引言） */
+.theme-warm-paper :is(.L-bullets, .L-agenda, .L-stats, .L-steps, .L-quote):not(.stacked) .frame {
+  display: grid; grid-template-columns: 37% 1fr; column-gap: 64px; align-items: center;
+}
+.theme-warm-paper :is(.L-bullets, .L-agenda, .L-stats, .L-steps, .L-quote):not(.stacked) .heading {
+  align-self: stretch; display: flex; flex-direction: column; justify-content: center;
+  padding-right: 44px; border-right: 1px solid var(--line);
+}
+.theme-warm-paper :is(.L-bullets, .L-agenda, .L-stats, .L-steps, .L-quote):not(.stacked) main { height: 100%; }
+.theme-warm-paper :is(.L-agenda, .L-bullets):not(.stacked) .list { grid-template-columns: 1fr; }
+.theme-warm-paper .L-steps:not(.stacked) .step-row { grid-template-columns: 1fr; gap: 0; }
+.theme-warm-paper .L-steps:not(.stacked) .step {
+  display: grid; grid-template-columns: 72px 1fr; column-gap: 24px; padding: 22px 0; background: none; border: 0; border-bottom: 1px solid var(--line);
+}
+.theme-warm-paper .L-steps:not(.stacked) .step-no { grid-row: 1 / span 2; margin: 0; font-family: var(--heading), serif; font-size: calc(var(--t-lead) * 1.1 * var(--s)); line-height: 1.1; }
+.theme-warm-paper .L-steps:not(.stacked) .step::after { display: none; }
+.theme-warm-paper .L-stats:not(.stacked) .stat-row { grid-template-columns: 1fr; gap: 0; }
+.theme-warm-paper .L-stats:not(.stacked) .stat-card { display: grid; grid-template-columns: auto 1fr; column-gap: 40px; align-items: baseline; padding: 26px 0; }
+.theme-warm-paper .L-stats:not(.stacked) .stat-label { margin: 0; }
+/* 卡片改成线框和留白，不用底色块 */
+.theme-warm-paper .stat-card { background: none; border-top: 0; border-bottom: 1px solid var(--line); padding-left: 0; padding-right: 0; }
+.theme-warm-paper .stat-value { font-family: var(--heading), serif; font-weight: 900; color: var(--accent); }
+.theme-warm-paper .step { background: none; border-top: 2px solid var(--ink); padding-left: 0; padding-right: 16px; }
+.theme-warm-paper .step::after { border-color: var(--muted); }
+.theme-warm-paper .column { background: none; border-top: 2px solid var(--muted); padding: 28px 0 0; }
+.theme-warm-paper .column-right { border-top-color: var(--accent); }
+.theme-warm-paper .column-title { font-family: var(--heading), serif; font-weight: 900; }
+.theme-warm-paper .list li::before { top: .72em; width: .7em; height: 2px; }
+.theme-warm-paper .list li { padding-left: 1.3em; }
+.theme-warm-paper th { background: none; color: var(--accent); border-bottom: 2px solid var(--ink); }
+.theme-warm-paper .img-box { background: #ebe3d3; }
+.theme-warm-paper .sample-badge, .theme-warm-paper .image-sample { color: var(--accent); border-color: var(--accent); background: var(--paper); }
+.theme-warm-paper .quote-body { font-weight: 600; border-left-width: 4px; }
+/* 封面 / 结尾 / 章节：宋体超大标题 + 竖线 */
+.theme-warm-paper :is(.L-cover, .L-closing, .L-section) .title { font-weight: 900; }
+.theme-warm-paper :is(.L-cover, .L-closing):not(.has-bg) .frame { padding-left: 48px; border-left: 6px solid var(--accent); }
+.theme-warm-paper .L-section:not(.has-bg) .decor { background: linear-gradient(90deg, transparent 62%, var(--panel) 62%); }
+.theme-warm-paper .id-team { font-family: var(--heading), serif; }

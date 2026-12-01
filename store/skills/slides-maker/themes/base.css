@@ -1,0 +1,256 @@
+/* slides-maker 基础版式：主题无关的骨架。主题只覆盖变量、装饰和少量构图。
+   画布 1920×1080（16:9）或 1920×720（24:9）；--s 是收敛时的字号比例。 */
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #0b0d10; }
+body {
+  color: var(--ink);
+  font-family: var(--body), "PingFang SC", "Hiragino Sans GB", "Arial Unicode MS", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#stage { position: absolute; width: var(--w); height: var(--h); transform-origin: 0 0; }
+
+.slide {
+  --padx: 112px; --padl: var(--padx); --top: 104px; --bottom: 104px; --gap: 44px;
+  --t-hero: 104px; --t-h1: 64px; --t-lead: 38px; --t-body: 32px; --t-small: 24px; --t-kicker: 24px; --t-stat: 104px;
+  position: absolute; top: 0; left: 0; width: var(--w); height: var(--h); display: none; overflow: hidden;
+  background: var(--paper); line-break: strict; overflow-wrap: break-word;
+}
+.slide[data-aspect="24:9"] {
+  --padx: 104px; --top: 78px; --bottom: 68px; --gap: 26px;
+  --t-hero: 92px; --t-h1: 54px; --t-lead: 32px; --t-body: 28px; --t-small: 21px; --t-kicker: 21px; --t-stat: 84px;
+}
+.slide.active { display: block; }
+.decor, .bgimg { position: absolute; inset: 0; pointer-events: none; }
+.bgimg img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bgimg::after { position: absolute; inset: 0; background: var(--shade); content: ""; }
+
+/* ---- 顶栏、正文框、页脚 ---- */
+.chrome {
+  position: absolute; z-index: 3; top: calc(var(--top) * 0.34); left: var(--padl); right: var(--padx);
+  display: flex; align-items: center; gap: 24px; height: 36px;
+  color: var(--muted); font-size: calc(var(--t-small) * 0.8); letter-spacing: 0.06em;
+}
+.chrome .organization { flex: 1; }
+.logo { height: 40px; width: auto; max-width: 180px; margin-left: auto; object-fit: contain; }
+.sample-badge, .image-sample {
+  padding: 4px 14px; color: var(--accent2); background: var(--paper);
+  border: 1.5px solid var(--accent2); font-size: calc(var(--t-small) * 0.78); font-weight: 600;
+  letter-spacing: 0.12em; white-space: nowrap; line-height: 1.4;
+}
+.sample-badge { margin-left: auto; }
+.frame {
+  position: absolute; z-index: 2; top: var(--top); bottom: var(--bottom); left: var(--padl); right: var(--padx);
+  display: flex; flex-direction: column; gap: var(--gap);
+}
+.heading { flex: none; max-width: 1500px; }
+main {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center;
+  gap: calc(var(--gap) * 0.8); font-size: calc(var(--t-body) * var(--s));
+}
+footer {
+  position: absolute; z-index: 3; left: var(--padl); right: var(--padx); bottom: calc(var(--bottom) * 0.3);
+  display: flex; align-items: baseline; gap: 28px; color: var(--muted); font-size: calc(var(--t-small) * 0.78);
+}
+footer .spacer { flex: 1; }
+.source-line { max-width: 1300px; white-space: nowrap; overflow: hidden; }
+.page-number { font-variant-numeric: tabular-nums; letter-spacing: 0.14em; white-space: nowrap; }
+
+/* ---- 文字 ---- */
+.text { margin: 0; line-height: 1.5; white-space: pre-wrap; }
+.title {
+  font-family: var(--heading), "PingFang SC", "Hiragino Sans GB", sans-serif; font-weight: 700;
+  font-size: calc(var(--t-h1) * var(--s)); line-height: 1.24; letter-spacing: -0.005em;
+}
+.kicker {
+  margin-bottom: 16px; color: var(--accent); font-weight: 600;
+  font-size: calc(var(--t-kicker) * var(--s)); letter-spacing: 0.1em; line-height: 1.4;
+}
+strong { color: var(--accent); font-weight: 700; }
+.placeholder {
+  padding: 0 0.2em; color: var(--pending); border: 2px dashed var(--pending); border-radius: 4px;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.citation { margin-left: 2px; color: var(--accent); font-size: 0.55em; vertical-align: super; }
+.body-text { max-width: 30em; }
+main > .b-text:first-child .body-text { font-size: calc(var(--t-lead) * var(--s)); line-height: 1.45; }
+
+/* ---- 列表 ---- */
+.list { display: grid; gap: 0.75em; margin: 0; padding: 0; list-style: none; }
+.list.many { grid-template-columns: 1fr 1fr; column-gap: 64px; }
+.list li { position: relative; padding-left: 1.05em; }
+.list li::before {
+  position: absolute; top: 0.62em; left: 0; width: 0.36em; height: 0.36em; background: var(--accent); content: "";
+}
+.list .text { max-width: 30em; }
+
+/* ---- 数字卡 ---- */
+.stat-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 28px; }
+.stat-card { min-width: 0; padding: 36px 34px 32px; background: var(--panel); border-top: 3px solid var(--accent); }
+.stat-value {
+  font-family: var(--heading), "PingFang SC", sans-serif; color: var(--accent); font-weight: 700;
+  font-size: calc(var(--t-stat) * var(--s)); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.stat-label { margin-top: 18px; color: var(--muted); font-size: calc(var(--t-small) * var(--s)); line-height: 1.45; }
+
+/* ---- 步骤 ---- */
+.step-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.step { position: relative; min-width: 0; padding: 30px 28px 30px; background: var(--panel); border-top: 3px solid var(--accent); }
+.step-no {
+  display: block; margin-bottom: 18px; color: var(--accent); font-weight: 700;
+  font-size: calc(var(--t-small) * 1.1 * var(--s)); letter-spacing: 0.08em; font-variant-numeric: tabular-nums;
+}
+.step-title { margin: 0 0 12px; font-size: calc(var(--t-body) * 1.02 * var(--s)); line-height: 1.35; font-weight: 700; }
+.step-body { color: var(--muted); font-size: calc(var(--t-small) * var(--s)); line-height: 1.5; }
+.step:not(:last-child)::after {
+  position: absolute; top: 50%; right: 14px; width: 12px; height: 12px; z-index: 2;
+  border-top: 3px solid var(--accent); border-right: 3px solid var(--accent); transform: translateY(-50%) rotate(45deg); content: "";
+}
+
+/* ---- 对比 ---- */
+.compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.column { min-width: 0; padding: 38px 40px; background: var(--panel); border-top: 4px solid var(--muted); }
+.column-right { border-top-color: var(--accent); }
+.column-title { margin: 0 0 22px; font-size: calc(var(--t-body) * 1.12 * var(--s)); line-height: 1.35; }
+.column .list { font-size: calc(var(--t-body) * 0.92 * var(--s)); }
+
+/* ---- 图片 ---- */
+.figure { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; margin: 0; }
+.img-box { position: relative; flex: 1; min-height: 0; }
+.img-box img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.fit-cover .img-box img { object-fit: cover; }
+.image-sample { position: absolute; top: 14px; right: 14px; }
+.bg-sample { position: absolute; z-index: 3; top: auto; right: var(--padx); bottom: calc(var(--bottom) * 0.3 + 46px); }
+.caption { color: var(--muted); font-size: calc(var(--t-small) * 0.9 * var(--s)); }
+
+/* ---- 引言、表格 ---- */
+blockquote { margin: 0; }
+.quote-body {
+  max-width: 24em; padding-left: 44px; border-left: 6px solid var(--accent);
+  font-family: var(--heading), "Songti SC", serif; font-size: calc(var(--t-lead) * 1.3 * var(--s)); line-height: 1.55;
+}
+.quote-by { margin: 26px 0 0 50px; color: var(--muted); font-size: calc(var(--t-small) * var(--s)); }
+table { width: 100%; font-size: calc(var(--t-small) * 1.08 * var(--s)); table-layout: fixed; border-collapse: collapse; }
+th, td { padding: 20px 24px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); line-height: 1.45; }
+th { color: var(--accent); background: var(--panel); font-weight: 700; }
+
+/* ================= 版式 ================= */
+/* 封面 / 结尾：大标题，身份信息在下 */
+.L-cover .frame, .L-closing .frame { justify-content: center; }
+.L-cover main, .L-closing main { flex: none; justify-content: flex-start; }
+.L-cover .title, .L-closing .title { font-size: calc(var(--t-hero) * var(--s)); line-height: 1.16; letter-spacing: -0.01em; max-width: 13em; }
+.L-cover .body-text, .L-closing .body-text { color: var(--muted); font-size: calc(var(--t-lead) * var(--s)); }
+.identity { display: grid; justify-items: start; gap: 8px; margin-top: calc(var(--gap) * 0.6); }
+.id-team { font-size: calc(var(--t-lead) * 0.9 * var(--s)); font-weight: 700; }
+.id-line { color: var(--muted); font-size: calc(var(--t-small) * var(--s)); }
+.id-url { color: var(--accent); }
+.L-closing:not(.has-bg) main:has(.b-image) { display: grid; grid-template-columns: 1fr 340px; column-gap: 80px; align-items: center; }
+.L-closing .b-image { grid-column: 2; grid-row: 1 / span 4; height: 340px; }
+.L-closing .b-image .img-box { background: #fff; padding: 16px; }
+.L-closing.has-bg .b-image { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 320px; height: 380px; }
+.L-closing.has-bg .b-image .img-box { background: #fff; padding: 14px; }
+
+/* 章节页 */
+.L-section .frame { justify-content: center; }
+.L-section main { flex: none; }
+.L-section .title { font-size: calc(var(--t-h1) * 1.38 * var(--s)); line-height: 1.2; max-width: 14em; }
+.L-section:has(.b-image) .frame { display: grid; grid-template-columns: 1fr 1.15fr; grid-template-rows: auto 1fr; column-gap: 72px; align-content: center; }
+.L-section:has(.b-image) .heading { grid-column: 1; align-self: end; }
+.L-section:has(.b-image) main { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+.L-section .b-image { position: absolute; right: 0; top: 0; bottom: 0; width: 52%; }
+
+/* 议程 */
+.L-agenda .list { counter-reset: ag; grid-template-columns: 1fr 1fr; gap: 0 72px; font-size: calc(var(--t-lead) * 0.92 * var(--s)); }
+.L-agenda .list li { counter-increment: ag; padding: 26px 0 26px 2.4em; border-bottom: 1px solid var(--line); }
+.slide.L-agenda .list li::before {
+  content: counter(ag, decimal-leading-zero); top: 26px; width: auto; height: auto; background: none; white-space: nowrap;
+  color: var(--accent); font-weight: 700; font-size: 0.8em; line-height: 1.9;
+}
+
+/* 要点 */
+.L-bullets main { font-size: calc(var(--t-lead) * 0.92 * var(--s)); }
+.L-bullets .b-text .body-text { font-size: inherit; }
+
+/* 左图右文 */
+.L-image-left main { display: grid; grid-template-columns: 1.32fr 1fr; grid-template-rows: minmax(0, 1fr); column-gap: 64px; }
+.L-image-left .b-image { min-height: 0; height: 100%; }
+.L-image-left .side { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--gap) * 0.7); }
+.L-image-left .side .body-text { font-size: calc(var(--t-body) * var(--s)); }
+/* 右栏里的步骤：紧凑竖排，左侧色条，不用卡片 */
+.L-image-left .step-row { grid-template-columns: 1fr; gap: 14px; }
+.slide[data-aspect="24:9"] .kicker { margin-bottom: 10px; }
+.slide.L-image-left .step { padding: 2px 0 2px 22px; background: none; border: 0; border-left: 4px solid var(--accent); box-shadow: none; }
+.L-image-left .step-no { display: none; }
+.L-image-left .step-title { margin-bottom: 4px; color: var(--accent); font-size: calc(var(--t-body) * 1.05 * var(--s)); }
+.L-image-left .step-body { font-size: calc(var(--t-body) * 0.82 * var(--s)); }
+.L-image-left .step:not(:last-child)::after { display: none; }
+.L-image-left .stat-row { grid-template-columns: 1fr; gap: 14px; }
+.slide[data-aspect="24:9"].L-image-left main { grid-template-columns: 1.5fr 1fr; }
+
+/* 大图：cover 图满版，标题区上下压一条渐变底，图片中部保持清楚 */
+.L-image-full.has-bg .bgimg::after {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 94%, transparent) 0, color-mix(in srgb, var(--paper) 70%, transparent) 26%, transparent 42%, transparent 78%, color-mix(in srgb, var(--paper) 92%, transparent) 100%);
+}
+/* 大图 */
+.L-image-full main { justify-content: stretch; }
+.L-image-full .b-image { flex: 1; min-height: 0; }
+.L-image-full.has-bg .frame { justify-content: space-between; }
+.L-image-full.has-bg main { flex: none; }
+
+/* 步骤版式：卡片少时放大编号和标题（左图右文里的步骤不受影响） */
+.L-steps .step-no { font-size: calc(var(--t-h1) * 1.05 * var(--s)); line-height: 1; letter-spacing: -0.02em; margin-bottom: 20px; }
+.L-steps .step-title { font-size: calc(var(--t-lead) * 1.05 * var(--s)); }
+.L-steps .step-body { font-size: calc(var(--t-body) * 0.86 * var(--s)); }
+.L-steps .step { padding: 34px 32px 36px; }
+.L-steps main > .b-text:not(:first-child) .body-text { font-size: calc(var(--t-lead) * 0.92 * var(--s)); }
+/* 数字 / 步骤 / 对比 / 表格 / 引言 */
+.L-stats main, .L-steps main, .L-compare main, .L-table main { justify-content: center; }
+.L-stats main > .b-text .body-text, .L-steps main > .b-text .body-text { font-size: calc(var(--t-body) * var(--s)); color: var(--muted); }
+.L-quote .frame { justify-content: center; }
+.L-quote main { flex: none; }
+
+/* 收敛：收紧间距 */
+.tight { --gap: 24px; }
+.tight .list { gap: 0.5em; }
+.tight th, .tight td { padding: 14px 18px; }
+.tight .column, .tight .stat-card, .tight .step { padding: 22px 24px; }
+.compact .heading { max-width: none; }
+
+/* 24:9：横向更宽，竖向更紧 */
+.slide[data-aspect="24:9"] .stat-card { padding: 26px 30px 24px; }
+.slide[data-aspect="24:9"] .step { padding: 22px 24px; }
+.slide[data-aspect="24:9"] .column { padding: 26px 32px; }
+.slide[data-aspect="24:9"].L-agenda .list li { padding: 16px 0 16px 2.4em; }
+.slide.L-agenda[data-aspect="24:9"] .list li::before { top: 16px; }
+
+/* ---- 播放器 ---- */
+nav {
+  position: fixed; right: 0; bottom: 0; left: 0; display: flex; gap: 22px; align-items: center; justify-content: center;
+  height: 52px; color: #c9ced6; background: #111418; font: 15px "PingFang SC", sans-serif;
+}
+nav button { padding: 6px 16px; color: #e8ebef; background: #1d2228; border: 1px solid #343b44; border-radius: 6px; font: inherit; cursor: pointer; }
+nav .hint { color: #7d8590; }
+#notes {
+  position: fixed; right: 0; bottom: 52px; left: 0; height: 128px; padding: 18px 48px; overflow: auto;
+  color: #e8ebef; background: #161a1f; border-top: 1px solid #2a3038; font: 19px/1.6 "PingFang SC", sans-serif;
+}
+#notes[hidden] { display: none; }
+.capture nav, .capture #notes { display: none; }
+
+/* PPTX 背景层：隐藏文字与独立图片；满版背景图（data-bake）留在底图里 */
+.background-only .text, .background-only .text * {
+  color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important;
+}
+.background-only .placeholder { border-color: transparent !important; }
+.background-only img:not([data-bake]) { visibility: hidden !important; }
+/* 截独立图片时：盖在图上的角标只留框、不留字（字在 PPTX 里另有文本框，叠在图片上） */
+.hide-text .text, .hide-text .text * {
+  color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important;
+}
+
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: none; }
+  #stage { position: static; transform: none !important; }
+  .slide { position: relative; display: block !important; break-after: page; page-break-after: always; }
+  nav, #notes { display: none !important; }
+}

@@ -81,6 +81,313 @@
           "Instructions only, with optional links to sources."
         ]
       }
+    },
+    {
+      "name": "deep-research",
+      "title": "深度调研",
+      "description": "拆题并行查证，交付带出处的本地 Markdown 报告。",
+      "version": 2,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "只有说明文字，需要可用的联网搜索和网页读取工具，读源码时可以用 Git。",
+        "笔记和报告写到本地 research 目录。"
+      ],
+      "en": {
+        "title": "Deep Research",
+        "description": "Split a question into parallel source investigations and deliver a cited local Markdown report.",
+        "notes": [
+          "Instructions only. Requires network search and page reading tools, and can use Git to read source code.",
+          "Notes and the report are written to the local research directory."
+        ]
+      }
+    },
+    {
+      "name": "first-principles",
+      "title": "第一性原理",
+      "description": "把含糊、昂贵、受限或照惯例做的决定，从核实过的基本事实重新推一遍：分清事实和假设，给约束分类（真约束还是习惯），重新推出几个方案，再设计一个能定胜负的小试验。用于「第一性原理」「从底层 / 从零看」「重新想」「这是真约束吗」「为什么这么贵」「不要照搬行业惯例」，或重新考虑产品、策略、流程、成本、需求、架构。日常执行、查事实、正在处理的故障、已经定下的小修不用，除非你点名要。",
+      "version": 2,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "如需联网查证或使用外部协作服务，按任务授权操作。"
+      ],
+      "en": {
+        "title": "First Principles",
+        "description": "Rebuild ambiguous, costly, constrained or convention-bound decisions from verified fundamentals: separate facts from assumptions, classify constraints, reconstruct options, and design a decisive test. Use when rethinking a product, strategy, process, cost, requirement or architecture, or when asking whether a constraint is real. Not for routine execution, factual lookup, active incidents or small settled fixes unless explicitly requested.",
+        "notes": [
+          "Online verification and external collaboration depend on the task and its authorization."
+        ]
+      }
+    },
+    {
+      "name": "design-twice",
+      "title": "先比设计",
+      "version": 3,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "如需联网查证或使用外部协作服务，按任务授权操作。"
+      ],
+      "en": {
+        "title": "Design Twice",
+        "description": "Before building a large module from scratch, compare designs: you and a model from another vendor each write a design skeleton on your own (types, interfaces and module boundaries only, no implementation), score both against criteria written beforehand, pick one as the base, fold in the best of the other, and commit the skeleton before writing code. Use for new subsystems, new apps, and data structures or interfaces others will depend on. Not for small changes, bug fixes or work that follows an existing design.",
+        "notes": [
+          "Online verification and external collaboration depend on the task and its authorization."
+        ]
+      }
+    },
+    {
+      "name": "one-shot",
+      "title": "一把做出来",
+      "version": 3,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "如需联网查证或使用外部协作服务，按任务授权操作。"
+      ],
+      "en": {
+        "title": "One Shot",
+        "description": "Turn a one-line request into a spec that can be built in one go (what to do, what not to do, where every number comes from, what counts as done), hand the same spec to several coding AIs to build a version each, then check each one, verify the numbers, look at the interface and deliver the best. Use for \"one shot\" and building an app, page, tool or script from scratch. Not for changing old features of a large project or fixing bugs.",
+        "notes": [
+          "Online verification and external collaboration depend on the task and its authorization."
+        ]
+      }
+    },
+    {
+      "name": "readme-writer",
+      "title": "写 README",
+      "description": "写或重写项目的 README，先讲价值：用户的痛点、用了以后有什么不一样、坦白说出顾虑、怎么快速上手；技术细节挪到 docs/guide。默认出英文 README.md 和中文 README.zh-CN.md，用大白话；帮你选许可证（Apache-2.0 / MIT / PolyForm Shield）并写好措辞；公开仓库里不留私人信息；链接、标题和许可证由脚本检查。用于「写 / 改 / 重写 README」「README 太技术」「做中英文 README」「新项目要 README」「选 / 换许可证」。API 参考和代码里的注释文档不用。",
+      "version": 3,
+      "network": "yes",
+      "secrets": "yes",
+      "notes": [
+        "会用 gh 命令查仓库是公开还是私有（要联网，用你已登录的 GitHub）；也可以直接告诉它",
+        "带一个只读检查 README 的脚本和它的测试（测试只在临时目录里写文件）"
+      ],
+      "en": {
+        "title": "README Writer",
+        "description": "Write or rewrite a project README value-first: user pain points, what changes after adopting it, honest worries, quick start; move technical detail into docs/guide. Default English README.md plus Chinese README.zh-CN.md, plain language, license choice (Apache-2.0 / MIT / PolyForm Shield) and wording, no private info in public repos; links, headings and license checked by script. Not for API reference or in-code docs.",
+        "notes": [
+          "Uses the gh command to see whether a repository is public or private (needs the network and your signed-in GitHub); you can also just tell it",
+          "Comes with a read-only script that checks a README, and its tests (the tests write files only in a temporary folder)"
+        ]
+      }
+    },
+    {
+      "name": "slides-maker",
+      "title": "做演示稿",
+      "description": "制作离线演示稿，检查排版并导出 PDF 或可编辑 PPTX。",
+      "version": 2,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "仅支持 macOS，需要 Node.js、npm 和 Chromium；导入 PDF 需要 Poppler 的 pdftotext；预览 PPTX 用 macOS 自带的 Quick Look（qlmanage）。",
+        "首次运行会联网把依赖下载到用户缓存。",
+        "成功的构建会重建 build/，成功的预览会重建 build/pptx-preview/ 和对照图；失败时保留上次成功的产物。同一工作目录同时只允许一个会写 build/ 的命令；遇到上次中途退出留下的锁会停下，告诉你锁文件在哪，由你确认后手动删。",
+        "把校对交给别的模型或别人时，要发出整份演示稿文字、引用的来源材料，可能还有页面截图；每次发之前都会先告诉你发给谁、具体发哪些文件、要直接贴出哪些文字和提示词，你同意才发。"
+      ],
+      "en": {
+        "title": "Slides Maker",
+        "description": "Create an offline deck, check its layout, and export PDF or editable PPTX.",
+        "notes": [
+          "Requires macOS, Node.js, npm and Chromium. PDF import requires Poppler pdftotext. PPTX previews use the built-in macOS Quick Look (qlmanage).",
+          "The first run downloads dependencies into the user cache.",
+          "A successful build replaces build/; a successful preview replaces build/pptx-preview/ and the comparison image; failures keep the last good output. One command writing build/ at a time per folder; a lock left by an interrupted run stops it and names the lock file for you to delete after checking.",
+          "Handing proofreading to another model or person means sending the full deck text and the quoted source material, and possibly page screenshots. Each time, you are first told the recipient and every file, text and prompt to be sent, and nothing goes out without your OK."
+        ]
+      }
+    },
+    {
+      "name": "promo-poster",
+      "title": "做宣传海报",
+      "description": "从文案、数字出处到印刷版式做一张宣传海报。",
+      "version": 2,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "校对脚本需要 Python 3，读 PDF 需要 pdftotext，生成联系表需要 ImageMagick。",
+        "导出 PDF 和预览需要 Node.js、Chromium 和项目中安装的 puppeteer-core 或 playwright-core。",
+        "调研热点时会联网，制作图片需要可用的出图工具。",
+        "如果用本地 mflux 出图，模型尚未预装时可能联网下载。",
+        "导出前如果缺少依赖，需要在你的海报项目里联网安装 puppeteer-core 或 playwright-core。",
+        "若页面引用 Google Fonts 等远程字体、图片或脚本，导出时会联网加载。",
+        "可选抠图工具需要 macOS 14 或更新版本、Swift 和系统 Vision。",
+        "可选拼豆图案脚本需要 NumPy 和 Pillow。"
+      ],
+      "en": {
+        "title": "Promo Poster",
+        "description": "Create a promotional poster, from copy and evidence for figures to print layout.",
+        "notes": [
+          "The copy checker requires Python 3. PDF input requires pdftotext, and contact sheets require ImageMagick.",
+          "PDF and preview export requires Node.js, Chromium and puppeteer-core or playwright-core installed in the project.",
+          "Trend research uses the network. Creating images requires an available image tool.",
+          "Local mflux image generation may download a model if it is missing.",
+          "Before exporting, install puppeteer-core or playwright-core over the network in your poster project if neither is installed.",
+          "Export loads any remote fonts (such as Google Fonts), images, or scripts referenced by the HTML.",
+          "The optional cutout tool requires macOS 14 or later, Swift and the system Vision framework.",
+          "The optional bead-pattern script requires NumPy and Pillow."
+        ]
+      }
+    },
+    {
+      "name": "screen-qa",
+      "title": "网页截图验收",
+      "description": "按页面和尺寸截图，检查布局、操作和业务断言。",
+      "version": 2,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "需要 Node.js 和 Chromium。",
+        "检查远端网页时会联网。",
+        "检查本地目录时，脚本在本机回环地址起一个静态服务，只提供该目录里的普通文件：按解开链接后的真实路径判断，打开文件后再核一次，命名管道等特殊文件不提供；验收期间若有别的程序同时在改目录里的链接，不作绝对保证。服务用完关闭；浏览器用临时配置目录，用完删掉。",
+        "只清理本工具在同一锁端口上一轮留下、核实过的浏览器进程。",
+        "请别的模型或别人评审时，可能要发出截图、相关源码、验收规则、数据契约、测试输出和评委提示词；每次发之前都会先告诉你发给谁、具体发哪些文件、要直接贴出哪些文字和提示词，你同意才发。"
+      ],
+      "en": {
+        "title": "Screen QA",
+        "description": "Capture pages at set sizes and check layout, interaction and domain assertions.",
+        "notes": [
+          "Requires Node.js and Chromium.",
+          "Checking remote pages requires network access.",
+          "A local directory is served on loopback only, limited to regular files inside it (real path checked, then the opened file re-checked; pipes and devices refused); not guaranteed if links in it change during the run. The service then closes; the browser uses a temporary profile, deleted afterwards.",
+          "Cleanup only targets verified browser processes left by the previous run on the same lock port.",
+          "Asking another model or person to review may mean sending screenshots, relevant source code, acceptance rules, data contracts, test output and the reviewer prompt. Each time, you are first told the recipient and every file, text and prompt to be sent, and nothing goes out without your OK."
+        ]
+      }
+    },
+    {
+      "name": "web-delivery",
+      "title": "网页交付",
+      "description": "把网页从需求做到验收，保留截图和可核对的证据。",
+      "version": 2,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "验收网页要用 Node.js 和 Chromium，访问外部页面时会联网。",
+        "网页验收需要先安装 screen-qa 技能。",
+        "改前改后逐图比较可选用 ImageMagick。",
+        "请别的模型或别人评审时，可能要发出页面截图、相关源码、验收清单、测试输出和评委提示词；每次发之前都会先告诉你发给谁、具体发哪些文件、要直接贴出哪些文字和提示词，你同意才发。"
+      ],
+      "en": {
+        "title": "Web Delivery",
+        "description": "Take a web project from requirements to delivery with screenshots and verifiable acceptance evidence.",
+        "notes": [
+          "Web checks use Node.js and Chromium. External pages require network access.",
+          "Install the screen-qa skill before running acceptance checks.",
+          "ImageMagick is optional for before-and-after image comparisons.",
+          "Asking another model or person to review may mean sending page screenshots, relevant source code, the acceptance checklist, test output and the reviewer prompt. Each time, you are first told the recipient and every file, text and prompt to be sent, and nothing goes out without your OK."
+        ]
+      }
+    },
+    {
+      "name": "code-checkup",
+      "title": "代码体检",
+      "version": 3,
+      "network": "yes",
+      "secrets": "no",
+      "notes": [
+        "如需联网查证或使用外部协作服务，按任务授权操作。"
+      ],
+      "en": {
+        "title": "Code Checkup",
+        "description": "A health check for a code repository: read it first without changing anything, look for problems along several lines (bugs, security, performance, tests, what can be deleted or simplified, implicit state machines, dependencies, developer experience, direction), re-check each finding to drop false alarms, and lay them out in one table for you to choose from. What you choose is written up as self-contained work orders for a coding AI and checked against the order when it comes back. Not for fixing one known bug or building one known feature.",
+        "notes": [
+          "Online verification and external collaboration depend on the task and its authorization."
+        ]
+      }
+    },
+    {
+      "name": "commit-push",
+      "title": "提交并推送",
+      "description": "检查暂存改动后提交，经授权才推送到指定远端分支。",
+      "version": 2,
+      "network": "yes",
+      "secrets": "yes",
+      "notes": [
+        "本地提交需要 Git。推送会联网并使用已配置的 Git 凭据。",
+        "仅在用户授权范围内推送，保留项目检查。"
+      ],
+      "en": {
+        "title": "Commit and Push",
+        "description": "Review staged changes, create a commit and push to an authorized remote branch.",
+        "notes": [
+          "Local commits require Git. Pushing uses the network and configured Git credentials.",
+          "Push within the authorization granted by the user and keep project checks enabled."
+        ]
+      }
+    },
+    {
+      "name": "task-worktree",
+      "title": "管理工作树",
+      "description": "用独立 Git 工作树隔开并行任务，核实后按需清理。",
+      "version": 2,
+      "network": "no",
+      "secrets": "no",
+      "notes": [
+        "只有说明文字，需要 Git。依赖按项目文档安装。"
+      ],
+      "en": {
+        "title": "Manage Worktrees",
+        "description": "Isolate parallel tasks in Git worktrees and clean up after verification.",
+        "notes": [
+          "Instructions only. Requires Git. Install dependencies as documented by the project."
+        ]
+      }
+    },
+    {
+      "name": "gate-first-development",
+      "title": "验收先行开发",
+      "description": "验收先行的开发方法，哪个项目都能用：先写或更新一份小规格，动手前把需求变成能自动跑的检查（关卡），复核这些检查有没有盖全需求，再让 AI 对着检查结果一轮轮做。用于规划写代码的任务、写规格或 issue、判断一个任务能不能开工、带着 AI 按可检查的验收标准实现。",
+      "version": 2,
+      "network": "no",
+      "secrets": "no",
+      "notes": [
+        "只有说明文字：先把需求写成能自动跑的检查，再动手"
+      ],
+      "en": {
+        "title": "Gate-first Development",
+        "description": "Cross-project docs-first, gate-first development: write or update a small spec or PRD, turn requirements into executable gates before implementation, review gate coverage, and drive agent loops with gate evidence. Use when planning coding tasks, writing specs or issues, reviewing task readiness, or guiding agents to implement against checkable acceptance criteria.",
+        "notes": [
+          "Instructions only: turn requirements into checks that run by themselves before writing code"
+        ]
+      }
+    },
+    {
+      "name": "work-rules",
+      "title": "干活的规矩",
+      "version": 2,
+      "network": "no",
+      "secrets": "no",
+      "notes": [
+        "附可选的项目协作规则模板，可复制后删改。"
+      ],
+      "en": {
+        "title": "Work Rules",
+        "description": "Agree on acceptance criteria, review by risk, and report conclusions with evidence.",
+        "notes": [
+          "Includes an optional project collaboration template you can copy and edit."
+        ]
+      },
+      "description": "开工先定验收，按风险复核，用证据写清结论。"
+    },
+    {
+      "name": "github-radar",
+      "title": "GitHub 热榜雷达",
+      "description": "给热门仓库按自选主题和热度打分，逐项解释。",
+      "version": 1,
+      "network": "yes",
+      "secrets": "no",
+      "en": {
+        "title": "GitHub Radar",
+        "description": "Rank trending repositories by interest and popularity with an explanation of every score.",
+        "notes": [
+          "Uses Python 3 standard library only. Reads public daily and weekly trends and includes an offline fixture, scoring rules, and a scheduling example."
+        ]
+      },
+      "notes": [
+        "只需 Python 3 标准库。在线读取公开日榜和周榜，附离线数据、评分配置和定时示例。"
+      ]
     }
   ],
   "withdrawn": []

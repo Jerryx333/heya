@@ -1,0 +1,61 @@
+/* 大色块：左侧深蓝色带 + 超大页码，整块色面分区，粗黑标题；砖红 / 深蓝 / 琥珀，不用绿色 */
+.theme-bold-block {
+  --paper: #f4f1ec; --ink: #191b2a; --muted: #5d5f6e; --accent: #c8323f; --accent2: #1f2b5c; --amber: #e39a2d;
+  --pending: #b5470e; --panel: #e8e3dc; --line: #cfc8be;
+  --shade: linear-gradient(90deg, rgba(31,43,92,.95) 0%, rgba(31,43,92,.82) 42%, rgba(31,43,92,.25) 80%, rgba(31,43,92,.05) 100%);
+}
+.theme-bold-block .slide { --padl: 300px; --t-h1: 66px; }
+.theme-bold-block .slide[data-aspect="24:9"] { --padl: 260px; --t-h1: 54px; }
+.theme-bold-block .decor { background: linear-gradient(90deg, var(--accent2) 0 196px, transparent 196px); }
+.theme-bold-block .slide[data-aspect="24:9"] .decor { background: linear-gradient(90deg, var(--accent2) 0 170px, transparent 170px); }
+.theme-bold-block .decor::after { position: absolute; left: 196px; top: 0; bottom: 0; width: 14px; background: var(--accent); content: ""; }
+.theme-bold-block .slide[data-aspect="24:9"] .decor::after { left: 170px; }
+/* 页码挪到色带里，做成超大数字：页脚撑满整页高度，页码在页脚内绝对定位 */
+.theme-bold-block footer { top: 0; align-items: flex-end; pointer-events: none; }
+.theme-bold-block .page-number {
+  position: absolute; left: calc(-1 * var(--padl)); top: calc(var(--top) - 8px); width: 196px; text-align: center;
+  color: #fff; font-size: 44px; font-weight: 900; letter-spacing: -.02em; line-height: 1; white-space: nowrap;
+}
+.theme-bold-block .slide[data-aspect="24:9"] .page-number { width: 170px; font-size: 38px; }
+.theme-bold-block .title { font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
+.theme-bold-block .kicker {
+  display: inline-block; margin-bottom: 20px; padding: 6px 16px; color: #fff; background: var(--accent);
+  font-weight: 700; letter-spacing: .08em;
+}
+.theme-bold-block .chrome .organization { color: var(--accent2); font-weight: 700; }
+.theme-bold-block strong { color: var(--accent); }
+/* 数字卡：三种实色块 */
+.theme-bold-block .stat-card { color: #fff; background: var(--accent2); border: 0; }
+.theme-bold-block .stat-card:nth-child(3n+2) { background: var(--accent); }
+.theme-bold-block .stat-card:nth-child(3n) { background: var(--amber); color: var(--ink); }
+.theme-bold-block .stat-value { color: inherit; font-weight: 900; }
+.theme-bold-block .stat-label { color: inherit; opacity: .85; }
+.theme-bold-block .step { background: #fff; border-top: 0; border-left: 10px solid var(--accent2); }
+.theme-bold-block .step:nth-child(even) { border-left-color: var(--accent); }
+.theme-bold-block .step-no { font-size: calc(var(--t-h1) * .9 * var(--s)); font-weight: 900; color: var(--accent2); letter-spacing: -.03em; line-height: 1; }
+.theme-bold-block .step:nth-child(even) .step-no { color: var(--accent); }
+.theme-bold-block .step::after { border-color: var(--muted); }
+.theme-bold-block .column { background: #fff; border-top: 14px solid var(--accent2); }
+.theme-bold-block .column-right { border-top-color: var(--accent); }
+.theme-bold-block .column-title { font-weight: 900; }
+.theme-bold-block th { color: #fff; background: var(--accent2); }
+.theme-bold-block tbody tr:nth-child(even) td { background: #ebe6df; }
+.theme-bold-block .list li::before { width: .5em; height: .5em; top: .55em; }
+.theme-bold-block .quote-body { border-left: 14px solid var(--accent); font-weight: 700; font-family: var(--heading), sans-serif; }
+.theme-bold-block .slide.L-agenda .list li::before { color: var(--accent); font-weight: 900; font-size: 1.1em; line-height: 1.4; }
+/* 封面 / 结尾 / 章节：整块深蓝色面，白字 */
+.theme-bold-block :is(.L-cover, .L-closing, .L-section) { --padl: 150px; color: #fff; }
+.theme-bold-block :is(.L-cover, .L-closing, .L-section) .decor { background: var(--accent2); }
+.theme-bold-block .L-section .decor { background: var(--accent); }
+.theme-bold-block :is(.L-cover, .L-closing) .decor::after { left: auto; right: 0; width: 34%; background: linear-gradient(180deg, var(--accent) 0 58%, var(--amber) 58%); }
+.theme-bold-block .L-section .decor::after { left: auto; right: 0; width: 22%; background: var(--accent2); }
+.theme-bold-block :is(.L-cover, .L-closing).has-bg .decor::after, .theme-bold-block .L-section.has-bg .decor::after { display: none; }
+.theme-bold-block :is(.L-cover, .L-closing, .L-section) :is(.chrome, .chrome .organization, .id-line, .body-text, footer) { color: rgba(255,255,255,.78); }
+.theme-bold-block :is(.L-cover, .L-closing, .L-section) .kicker { background: #fff; color: var(--accent2); }
+.theme-bold-block :is(.L-cover, .L-closing, .L-section) strong { color: var(--amber); }
+.theme-bold-block :is(.L-cover, .L-closing, .L-section) .page-number { display: none; }
+.theme-bold-block :is(.L-cover, .L-closing):not(.has-bg) .frame { right: calc(34% + 60px); }
+.theme-bold-block .L-section:not(.has-bg) .frame { right: calc(22% + 60px); }
+.theme-bold-block :is(.L-cover, .L-closing, .L-section) .placeholder { color: #ffd59a; border-color: #ffd59a; }
+.theme-bold-block .L-closing:not(.has-bg) main:has(.b-image) { grid-template-columns: 1fr 300px; }
+.theme-bold-block .sample-badge, .theme-bold-block .image-sample { color: var(--accent); border-color: var(--accent); background: #fff; }

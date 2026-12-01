@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "rev": 0,
+  "theme": "dark-tech",
+  "aspect": "16:9",
+  "lang": "zh-CN",
+  "sources": [],
+  "slides": [
+    {
+      "id": "s01-cover",
+      "layout": "cover",
+      "kicker": "门店运营 / 从观察到行动",
+      "title": "让客流成为\n可行动的经营线索",
+      "blocks": [
+        {
+          "kind": "text",
+          "body": "门店客流统计方案\n{{team}}"
+        }
+      ],
+      "note": "开场说明：这是一份示意方案，不承诺业务收益。"
+    },
+    {
+      "id": "s02-agenda",
+      "layout": "agenda",
+      "kicker": "今天的讨论",
+      "title": "围绕一个门店决策闭环",
+      "blocks": [
+        {
+          "kind": "bullets",
+          "items": [
+            "明确观察边界",
+            "看懂客流分布",
+            "安排试点与验收",
+            "形成下一步行动"
+          ]
+        }
+      ],
+      "note": "先确认听众希望解决的问题。"
+    },
+    {
+      "id": "s03-problem",
+      "layout": "bullets",
+      "kicker": "业务问题",
+      "title": "只看成交，难以解释未成交",
+      "blocks": [
+        {
+          "kind": "bullets",
+          "items": [
+            "进店人数与成交数据缺少同口径关联",
+            "高峰排班依赖经验，难以复盘",
+            "【待补：现有客流统计方式】"
+          ]
+        }
+      ],
+      "note": "请业务方补充真实门店现状，以上为待验证问题。"
+    },
+    {
+      "id": "s04-solution",
+      "layout": "section",
+      "kicker": "方案主张",
+      "title": "先统一口径，\n再讨论优化",
+      "blocks": [
+        {
+          "kind": "text",
+          "body": "从入口采集到运营复盘，\n让每次讨论都能回到同一份依据。"
+        }
+      ],
+      "note": "这一页提出方法，不代表系统已上线。"
+    },
+    {
+      "id": "s05-image",
+      "layout": "image-left",
+      "kicker": "方案示意",
+      "title": "把入口观察连接到运营复盘",
+      "blocks": [
+        {
+          "kind": "image",
+          "src": "assets/flow.svg",
+          "caption": "流程示意，非真实门店数据",
+          "sample": true,
+          "fit": "contain"
+        },
+        {
+          "kind": "text",
+          "body": "按统一口径汇总客流，\n结合排班与活动记录解释变化。"
+        }
+      ],
+      "note": "示意图不描述任何真实采集设备或客户部署。"
+    },
+    {
+      "id": "s06-stats",
+      "layout": "stats",
+      "kicker": "指标示意",
+      "title": "用同一口径观察变化",
+      "sample_data": true,
+      "blocks": [
+        {
+          "kind": "stat",
+          "items": [
+            {
+              "value": "1,280",
+              "label": "日进店人次 · 示例"
+            },
+            {
+              "value": "18%",
+              "label": "成交转化率 · 示例"
+            },
+            {
+              "value": "16:00",
+              "label": "客流高峰 · 示例"
+            }
+          ]
+        }
+      ],
+      "note": "本页所有数字仅用于展示版式，不是实测数据。"
+    },
+    {
+      "id": "s07-steps",
+      "layout": "steps",
+      "kicker": "实施路径",
+      "title": "先小范围跑通，再决定推广",
+      "blocks": [
+        {
+          "kind": "steps",
+          "items": [
+            {
+              "title": "确认口径",
+              "body": "定义进店、重复到访与统计时段。"
+            },
+            {
+              "title": "门店试点",
+              "body": "核对采集结果，记录异常情况。"
+            },
+            {
+              "title": "复盘验收",
+              "body": "【待补：试点周期与验收负责人】"
+            }
+          ]
+        }
+      ],
+      "note": "时间安排由实际负责人确认。"
+    },
+    {
+      "id": "s08-compare",
+      "layout": "compare",
+      "kicker": "方案取舍",
+      "title": "先选适合当前阶段的方式",
+      "blocks": [
+        {
+          "kind": "compare",
+          "left": {
+            "title": "人工观察",
+            "items": [
+              "适合快速了解现状",
+              "需要统一记录规则",
+              "持续记录投入较高"
+            ]
+          },
+          "right": {
+            "title": "自动汇总",
+            "items": [
+              "适合持续观察趋势",
+              "需要设备与口径校验",
+              "异常仍需人工复核"
+            ]
+          }
+        }
+      ],
+      "note": "比较为方案讨论，不预设采购结论。"
+    },
+    {
+      "id": "s09-table",
+      "layout": "table",
+      "kicker": "验收安排",
+      "title": "把交付物与责任说清楚",
+      "blocks": [
+        {
+          "kind": "table",
+          "head": [
+            "验收项",
+            "交付证据",
+            "协作角色"
+          ],
+          "rows": [
+            [
+              "口径一致",
+              "口径说明与核对记录",
+              "运营 / 门店"
+            ],
+            [
+              "数据可追溯",
+              "异常清单与复核结果",
+              "实施 / 门店"
+            ],
+            [
+              "运营可使用",
+              "复盘模板与行动记录",
+              "运营负责人"
+            ]
+          ]
+        }
+      ],
+      "note": "具体责任人确认后写入 config 或正文，不凭空指定。"
+    },
+    {
+      "id": "s10-closing",
+      "layout": "closing",
+      "kicker": "下一步",
+      "title": "从一个可复盘的\n试点开始",
+      "blocks": [
+        {
+          "kind": "text",
+          "body": "确认试点范围与负责人。\n【待补：试点门店与启动时间】"
+        }
+      ],
+      "note": "结束时请求明确的试点决定，不把待补内容当作承诺。"
+    }
+  ]
+}

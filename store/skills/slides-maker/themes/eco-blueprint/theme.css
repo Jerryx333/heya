@@ -1,0 +1,226 @@
+/* 蓝绿工程风：浅色图纸底、两级网格、侧边刻度和底部线条。
+   蓝色为主、绿色为辅，橙色只给风险标记。章节页与结尾页用深蓝整版，拉开节奏。
+   字号整体比共享骨架大一档，内容区按版式拉伸占满版心。 */
+.theme-eco-blueprint {
+  --paper: #f2f8f7; --ink: #12323c; --muted: #3f5f67;
+  --accent: #0a7aa6; --accent2: #23874f; --pending: #3f5f67;
+  --panel: #e3f0f2; --line: #9cc6cf; --risk: #c0561a;
+  --deep: #0b3f52; --water: #cfe8f1; --leaf: #dcefe1;
+  --shade: linear-gradient(90deg, rgba(242,248,247,.97), rgba(242,248,247,.88) 40%, rgba(242,248,247,0) 62%);
+}
+.theme-eco-blueprint .slide {
+  --padx: 96px; --top: 88px; --bottom: 92px; --gap: 36px;
+  --t-hero: 150px; --t-h1: 72px; --t-lead: 44px; --t-body: 36px; --t-small: 28px; --t-kicker: 27px; --t-stat: 110px;
+  --padl: 132px;
+}
+.theme-eco-blueprint .slide[data-aspect="24:9"] {
+  --padx: 92px; --top: 58px; --bottom: 58px; --gap: 22px;
+  --t-hero: 118px; --t-h1: 58px; --t-lead: 36px; --t-body: 30px; --t-small: 24px; --t-kicker: 22px; --t-stat: 86px;
+  --padl: 124px;
+}
+.theme-eco-blueprint .slide.tight { --gap: 22px; }
+.theme-eco-blueprint .slide[data-aspect="24:9"].tight { --gap: 14px; }
+
+/* ---- 底纹：两级网格 + 左侧刻度 + 底部线条 ---- */
+.theme-eco-blueprint .decor {
+  background-image:
+    linear-gradient(#0a7aa61f 1.5px, transparent 1.5px), linear-gradient(90deg, #0a7aa61f 1.5px, transparent 1.5px),
+    linear-gradient(#0a7aa60d 1px, transparent 1px), linear-gradient(90deg, #0a7aa60d 1px, transparent 1px);
+  background-size: 192px 192px, 192px 192px, 32px 32px, 32px 32px;
+  background-position: -1px -1px;
+}
+/* 侧边刻度：细刻度 16px、粗刻度 80px，竖线一条 */
+.theme-eco-blueprint .decor::before {
+  content: ""; position: absolute; left: 46px; top: var(--top); bottom: var(--bottom); width: 34px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left top / 3px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--accent) 0 3px, transparent 3px 80px) left top / 34px 100% no-repeat,
+    repeating-linear-gradient(180deg, #0a7aa699 0 2px, transparent 2px 16px) left top / 18px 100% no-repeat;
+}
+/* 底部线条：粗蓝线 + 两条渐短的细线，左端 ▽ */
+.theme-eco-blueprint .decor::after {
+  content: ""; position: absolute; left: var(--padl); right: var(--padx);
+  bottom: calc(var(--bottom) * .3 + 40px); height: 22px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 3px no-repeat,
+    linear-gradient(var(--accent2), var(--accent2)) 30px 9px / 26% 2px no-repeat,
+    linear-gradient(#0a7aa680, #0a7aa680) 52px 16px / 12% 2px no-repeat;
+}
+.theme-eco-blueprint footer::before {
+  content: ""; position: absolute; left: -2px; bottom: calc(100% + 18px); width: 26px; height: 20px;
+  background: var(--accent); clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.theme-eco-blueprint footer { font-size: calc(var(--t-small) * .72); }
+.theme-eco-blueprint .page-number { color: var(--accent); font-weight: 700; letter-spacing: .18em; }
+
+/* ---- 标题区 ---- */
+.theme-eco-blueprint .heading { position: relative; max-width: none; padding-left: 30px; }
+.theme-eco-blueprint .heading::before {
+  content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 8px;
+  background: linear-gradient(180deg, var(--accent) 0 58%, var(--accent2) 58% 100%);
+}
+.theme-eco-blueprint .title { font-weight: 700; letter-spacing: .01em; }
+.theme-eco-blueprint .kicker { margin-bottom: 10px; color: var(--accent2); font-weight: 700; letter-spacing: .16em; }
+.theme-eco-blueprint strong { color: var(--accent); }
+/* 只有明确的风险标记用橙色；一般强调和待补信息不占用风险色。 */
+.theme-eco-blueprint strong.risk { color: var(--risk); }
+.theme-eco-blueprint .text { line-height: 1.45; }
+.theme-eco-blueprint .body-text { max-width: none; }
+.theme-eco-blueprint main { justify-content: flex-start; }
+
+/* ---- 卡片通用：白底图纸框，顶部水蓝色带 ---- */
+.theme-eco-blueprint .stat-card,
+.theme-eco-blueprint .step,
+.theme-eco-blueprint .column {
+  background: #ffffffe6; border: 2px solid var(--line); border-top: 10px solid var(--accent);
+  box-shadow: 10px 10px 0 #0a7aa614;
+}
+.theme-eco-blueprint .step:nth-child(even) { border-top-color: var(--accent2); }
+.theme-eco-blueprint .column-left { border-top-color: var(--accent); }
+.theme-eco-blueprint .column-right { border-top-color: var(--accent2); }
+.theme-eco-blueprint .step-no { color: var(--accent); font-weight: 800; }
+.theme-eco-blueprint .step:nth-child(even) .step-no { color: var(--accent2); }
+.theme-eco-blueprint .step-body { color: var(--muted); }
+/* 卡间箭头画在后一张卡左侧（负方向不计入滚动溢出）；画在前一张卡右侧会让排版检查判卡片超出 */
+.theme-eco-blueprint .step:not(:last-child)::after { content: none; }
+.theme-eco-blueprint .step + .step::before {
+  content: ""; position: absolute; z-index: 2; top: 50%; left: -33px; width: 22px; height: 22px;
+  border-top: 5px solid var(--accent); border-right: 5px solid var(--accent); transform: translateY(-50%) rotate(45deg);
+}
+.theme-eco-blueprint .L-image-left .step + .step::before { content: none; }
+.theme-eco-blueprint .stat-value { color: var(--accent); }
+.theme-eco-blueprint .list li::before { top: .5em; width: .42em; height: .42em; background: var(--accent2); border-radius: 50%; }
+.theme-eco-blueprint .L-agenda .list li::before { border: 0; border-radius: 0; }
+
+/* ---- 表格：水蓝表头、斑马行、粗字 ---- */
+.theme-eco-blueprint table { font-size: calc(var(--t-body) * var(--s)); border: 2px solid var(--line); background: #fff; }
+.theme-eco-blueprint th { color: #fff; background: var(--accent); border: 0; font-size: calc(var(--t-lead) * .9 * var(--s)); padding: 26px 40px; }
+.theme-eco-blueprint th:nth-child(even) { background: var(--accent2); }
+.theme-eco-blueprint td { padding: 28px 40px; border-bottom: 2px solid var(--line); background: #fff; }
+.theme-eco-blueprint tr:nth-child(even) td { background: #f1f8f9; }
+.theme-eco-blueprint td + td, .theme-eco-blueprint th + th { border-left: 2px solid var(--line); }
+.theme-eco-blueprint .L-table main { justify-content: center; }
+.theme-eco-blueprint .L-table td { font-size: calc(var(--t-lead) * var(--s)); font-weight: 600; }
+.theme-eco-blueprint .L-table td .text { line-height: 1.75; }
+.theme-eco-blueprint .L-table .b-text .body-text {
+  padding: 22px 32px; background: var(--leaf); border-left: 8px solid var(--accent2); color: var(--ink);
+  font-size: calc(var(--t-body) * var(--s)); font-weight: 600;
+}
+
+/* ---- 图示：图纸框 + 四角定位角 ---- */
+/* 右下定位角伸出图框 6px：图组右、下各留 8px，图略缩小，定位角不再顶出正文区 */
+.theme-eco-blueprint .figure { padding: 0 8px 8px 0; }
+.theme-eco-blueprint .img-box {
+  background: #ffffffd9; border: 2px solid var(--line); padding: 14px;
+}
+.theme-eco-blueprint .fit-cover .img-box { padding: 0; }
+.theme-eco-blueprint .img-box::before, .theme-eco-blueprint .img-box::after {
+  content: ""; position: absolute; width: 30px; height: 30px; pointer-events: none;
+}
+.theme-eco-blueprint .img-box::before { left: -8px; top: -8px; border-left: 5px solid var(--accent); border-top: 5px solid var(--accent); }
+.theme-eco-blueprint .img-box::after { right: -8px; bottom: -8px; border-right: 5px solid var(--accent2); border-bottom: 5px solid var(--accent2); }
+.theme-eco-blueprint .caption { color: var(--muted); font-size: calc(var(--t-small) * var(--s)); }
+
+/* ---- 对比：两大问题，满高双栏 ---- */
+.theme-eco-blueprint .L-compare main { justify-content: stretch; }
+.theme-eco-blueprint .L-compare .b-compare { flex: 1; min-height: 0; }
+.theme-eco-blueprint .compare-row { height: 100%; gap: 48px; }
+.theme-eco-blueprint .column { display: flex; flex-direction: column; justify-content: center; padding: 48px 56px; }
+.theme-eco-blueprint .column-title { font-size: calc(var(--t-h1) * .9 * var(--s)); line-height: 1.3; margin-bottom: 30px; }
+.theme-eco-blueprint .column-left .column-title { color: var(--accent); }
+.theme-eco-blueprint .column-right .column-title { color: var(--accent2); }
+.theme-eco-blueprint .column .list { font-size: calc(var(--t-lead) * .86 * var(--s)); }
+.theme-eco-blueprint .L-compare .b-text .body-text {
+  font-size: calc(var(--t-lead) * .82 * var(--s)); color: var(--ink);
+  padding: 20px 30px; background: var(--water); border-left: 8px solid var(--accent);
+}
+
+/* ---- 步骤：三张高卡 + 底部「基础」通栏 ---- */
+.theme-eco-blueprint .L-steps main { justify-content: stretch; }
+.theme-eco-blueprint .L-steps .b-steps { flex: 1; min-height: 0; }
+.theme-eco-blueprint .L-steps .step-row { height: 100%; gap: 34px; }
+.theme-eco-blueprint .L-steps .step { display: flex; flex-direction: column; justify-content: center; padding: 40px 44px; }
+.theme-eco-blueprint .L-steps .step-no { font-size: calc(var(--t-stat) * .9 * var(--s)); margin-bottom: 18px; }
+.theme-eco-blueprint .L-steps .step-title { font-size: calc(var(--t-lead) * 1.1 * var(--s)); margin-bottom: 18px; }
+.theme-eco-blueprint .L-steps .step-body { font-size: calc(var(--t-body) * .95 * var(--s)); }
+.theme-eco-blueprint .L-steps main > .b-text .body-text {
+  padding: 26px 40px; color: #fff; background: var(--deep); border-left: 12px solid var(--accent2);
+  font-size: calc(var(--t-lead) * .92 * var(--s)); font-weight: 700; text-align: center;
+}
+
+/* ---- 要点：2×2 因素格 + 结论条 ---- */
+.theme-eco-blueprint .L-bullets main { justify-content: stretch; font-size: calc(var(--t-lead) * var(--s)); }
+.theme-eco-blueprint .L-bullets .b-bullets { flex: 1; min-height: 0; }
+.theme-eco-blueprint .L-bullets .list { height: 100%; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 30px; }
+.theme-eco-blueprint .L-bullets .list li {
+  display: flex; align-items: center; padding: 20px 40px 20px 110px; font-weight: 700;
+  background: #ffffffe6; border: 2px solid var(--line); border-left: 12px solid var(--accent);
+}
+.theme-eco-blueprint .L-bullets .list li:nth-child(4n+2), .theme-eco-blueprint .L-bullets .list li:nth-child(4n+3) { border-left-color: var(--accent2); }
+.theme-eco-blueprint .L-bullets .list li::before {
+  left: 38px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); border-radius: 50%;
+  background: none; border: 6px solid var(--accent);
+}
+.theme-eco-blueprint .L-bullets .list li:nth-child(4n+2)::before, .theme-eco-blueprint .L-bullets .list li:nth-child(4n+3)::before { border-color: var(--accent2); }
+.theme-eco-blueprint .L-bullets main > .b-text .body-text {
+  padding: 26px 40px; color: #fff; background: var(--deep); border-left: 12px solid var(--accent2);
+  font-size: calc(var(--t-lead) * .9 * var(--s)); font-weight: 700;
+}
+
+/* ---- 左图右文：图更大，右栏字更大 ---- */
+.theme-eco-blueprint .L-image-left main { grid-template-columns: 1.38fr 1fr; column-gap: 56px; }
+.theme-eco-blueprint .slide[data-aspect="24:9"].L-image-left main { grid-template-columns: 1.75fr 1fr; column-gap: 48px; }
+.theme-eco-blueprint .L-image-left .side { justify-content: center; gap: calc(var(--gap) * .9); }
+.theme-eco-blueprint .L-image-left .side .body-text { font-size: calc(var(--t-body) * var(--s)); }
+.theme-eco-blueprint .L-image-left .side .b-text:first-child .body-text { font-size: calc(var(--t-lead) * .92 * var(--s)); font-weight: 700; color: var(--ink); }
+.theme-eco-blueprint .L-image-left .side .b-text:last-child:not(:first-child) .body-text {
+  padding: 18px 26px; background: var(--water); border-left: 8px solid var(--accent); font-size: calc(var(--t-body) * .9 * var(--s));
+}
+.theme-eco-blueprint .L-image-left .side .list { font-size: calc(var(--t-body) * var(--s)); gap: .55em; }
+.theme-eco-blueprint .slide.L-image-left .step { padding: 6px 0 6px 26px; border-left: 8px solid var(--accent); }
+.theme-eco-blueprint .slide.L-image-left .step:nth-child(even) { border-left-color: var(--accent2); }
+.theme-eco-blueprint .L-image-left .step-title { font-size: calc(var(--t-lead) * .92 * var(--s)); }
+.theme-eco-blueprint .slide.L-image-left .step:nth-child(even) .step-title { color: var(--accent2); }
+.theme-eco-blueprint .L-image-left .step-body { font-size: calc(var(--t-body) * .86 * var(--s)); color: var(--muted); }
+.theme-eco-blueprint .L-image-left .step-row { gap: 26px; }
+.theme-eco-blueprint .slide[data-aspect="24:9"].L-image-left .step-row { gap: 12px; }
+
+/* ---- 大图：图占满，图注做成说明条 ---- */
+.theme-eco-blueprint .L-image-full main { gap: 18px; }
+.theme-eco-blueprint .L-image-full .b-text .body-text {
+  padding: 16px 30px; background: var(--water); border-left: 8px solid var(--accent);
+  font-size: calc(var(--t-body) * .92 * var(--s)); color: var(--ink); font-weight: 600;
+}
+
+/* ---- 封面：左侧大标题，右侧剖面线稿主视觉 ---- */
+.theme-eco-blueprint .L-cover .title { font-size: calc(var(--t-hero) * .86 * var(--s)); color: var(--deep); max-width: none; letter-spacing: -.01em; }
+.theme-eco-blueprint .L-cover .kicker { font-size: calc(var(--t-lead) * .8 * var(--s)); }
+.theme-eco-blueprint .L-cover .heading::before { width: 12px; }
+.theme-eco-blueprint .L-cover .body-text {
+  margin-top: 8px; padding-left: 30px; color: var(--accent); font-weight: 700; font-size: calc(var(--t-lead) * 1.08 * var(--s));
+}
+/* 有满版主视觉时标题让到左侧，右边留给线稿 */
+.theme-eco-blueprint .L-cover.has-bg .frame { right: 40%; }
+
+/* ---- 章节 / 结尾：深蓝整版，白字，图纸网格反白 ---- */
+.theme-eco-blueprint :is(.L-section, .L-closing) {
+  --paper: #0b3f52; --ink: #ffffff; --muted: #cfe6ee; --accent: #6fd0ef; --accent2: #7fd69b; --line: #2f6d80;
+  --pending: #ffd27a; --risk: #ffab7a; /* 对 #0b3f52 对比度 7.99 / 6.15（浅底原值 #3f5f67 / #c0561a 只有 1.65 / 2.48） */
+  --shade: linear-gradient(90deg, rgba(11,63,82,.96), rgba(11,63,82,.80) 45%, rgba(11,63,82,.15) 75%);
+  /* base.css 只在 body 上取 color: var(--ink)，页内改 --ink 不会重新继承：深底页必须自己再取一次，否则标题仍是深色字 */
+  color: var(--ink);
+}
+.theme-eco-blueprint :is(.L-section, .L-closing) .decor {
+  background-image:
+    linear-gradient(#ffffff21 1.5px, transparent 1.5px), linear-gradient(90deg, #ffffff21 1.5px, transparent 1.5px),
+    linear-gradient(#ffffff0c 1px, transparent 1px), linear-gradient(90deg, #ffffff0c 1px, transparent 1px);
+}
+.theme-eco-blueprint .L-section .title { font-size: calc(var(--t-hero) * .82 * var(--s)); max-width: 9em; }
+.theme-eco-blueprint .L-section .kicker, .theme-eco-blueprint .L-closing .kicker { color: var(--accent2); font-size: calc(var(--t-lead) * .78 * var(--s)); }
+.theme-eco-blueprint .L-section .body-text { color: var(--muted); font-size: calc(var(--t-lead) * 1.05 * var(--s)); max-width: 18em; padding-left: 30px; }
+.theme-eco-blueprint .L-closing .title { font-size: calc(var(--t-hero) * .78 * var(--s)); }
+.theme-eco-blueprint .L-closing .body-text {
+  padding-left: 30px; color: #fff; font-weight: 700; line-height: 1.75; font-size: calc(var(--t-lead) * 1.08 * var(--s));
+}
+.theme-eco-blueprint :is(.L-section, .L-closing).has-bg .frame { right: 40%; }
+.theme-eco-blueprint .slide[data-aspect="24:9"]:is(.L-section, .L-closing).has-bg .frame { right: 44%; }

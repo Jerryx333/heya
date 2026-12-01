@@ -1,0 +1,8 @@
+{
+  "name": "bold-block",
+  "label": "大色块",
+  "fonts": { "heading": "PingFang SC", "body": "PingFang SC" },
+  "minScale": 0.8,
+  "variants": { "image-left": ["compact"], "stats": ["compact"], "steps": ["compact"], "compare": ["compact"], "table": ["compact"] },
+  "sampleBadge": "示例数据"
+}

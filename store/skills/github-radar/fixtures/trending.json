@@ -1,0 +1,9 @@
+{
+  "candidates": [
+    {"repo": "sample-org/accessible-charts", "description": "Accessibility patterns for data visualization", "today": 63},
+    {"repo": "Sample-Org/Accessible-Charts", "week": 330},
+    {"repo": "sample-org/docs-lab", "description": "Documentation and examples", "today": 35, "week": 105},
+    {"repo": "sample-org/old-gallery", "description": "Archived collection of charts", "today": 107, "week": 34},
+    {"repo": "sample-org/plain-example", "description": "A minimal example"}
+  ]
+}

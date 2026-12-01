@@ -1,0 +1,12 @@
+{
+  "heat": {
+    "today": [[10, 2], [50, 6], [100, 10]],
+    "week": [[20, 1], [100, 4], [300, 8]]
+  },
+  "topics": [
+    {"label": "Accessibility", "keywords": ["accessibility", "screen reader"], "points": 12},
+    {"label": "Data visualization", "keywords": ["visualization", "charts"], "points": 10},
+    {"label": "Documentation", "keywords": ["documentation", "examples"], "points": 5},
+    {"label": "Unmaintained example", "keywords": ["archived", "unmaintained"], "points": -8}
+  ]
+}

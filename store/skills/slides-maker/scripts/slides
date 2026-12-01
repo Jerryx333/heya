@@ -1,0 +1,331 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { fileURLToPath } from "node:url";
+import { installDependencies } from "./lib/dependencies.mjs";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const help = `幻灯片制作（离线、本机字体）
+用法：node scripts/slides <命令> <工作目录> [选项]
+  init WORK --theme dark-tech --aspect 16:9 [--pages 10]  创建空壳
+  ingest WORK 文件.docx|pdf|md|txt                      导入来源
+  lint WORK                                            检查内容与来源
+  build WORK [--pptx]                                   全量构建 HTML、检查、PDF
+  render WORK                                          只生成 HTML
+  check WORK                                           排版收敛、截图和几何
+  pdf WORK / pptx WORK                                 用检查后的布局导出
+  proof-pack WORK                                      生成独立校对说明
+  proof-apply WORK proof/round-N/reply.md                 应用精确校对建议
+  pptx-preview WORK                                    PPTX 逐页渲染（Quick Look）并与网页版并排
+  compare A_SHOTS B_SHOTS -o compare.png [--left 标签 --right 标签]
+  selftest                                             四主题 × 两画幅完整构建
+默认主题 dark-tech，默认画幅 16:9；超宽屏用 --aspect 24:9。
+缺依赖时自动在用户缓存中运行 npm ci；不下载浏览器。SLIDES_CHROME 可指定本机浏览器。
+`;
+/** 全量构建到临时目录，全部成功才替换上次交付物。 */
+async function build(work, withPptx) {
+  const { paths, publishOutputs } = await import("./lib/workdir.mjs"),
+    { lint } = await import("./lib/lint.mjs");
+  const report = lint(work);
+  printLint(report);
+  if (report.errors.length)
+    throw new Error("lint 未通过，请修复上述错误后重新 build。");
+  const p = paths(work);
+  return withBuildLock(p.root, async () => {
+  const temp = fs.mkdtempSync(path.join(p.root, ".slides-build-"));
+  try {
+    const { check } = await import("./lib/check.mjs"),
+      checked = await check(work, { out: temp });
+    if (!checked.passed) {
+      const diagnostics = fs.mkdtempSync(path.join(p.root, "slides-diagnostics-"));
+      for (const name of ["check.json", "fix-requests.json"])
+        fs.copyFileSync(path.join(temp, name), path.join(diagnostics, name));
+      throw new Error(
+        `排版未通过（${checked.issues.length} 个问题；${checked.interactions.join("；")}），` +
+        `请查看 ${diagnostics} 下的 fix-requests.json 与 check.json，改稿后重新 build。`
+      );
+    }
+    await (await import("./lib/pdf.mjs")).pdf(work, { out: temp });
+    if (withPptx) await (await import("./lib/pptx.mjs")).pptx(work, { out: temp });
+    publishOutputs(temp, [[temp, p.build]]);
+    return checked;
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+  });
+}
+/** 同一工作目录同时只允许一个会写 build/ 的命令（build、render、check、pdf、pptx、pptx-preview），
+ *  否则发布 build/ 时会互相覆盖，或把旧版预览写进新版构建。 */
+async function withBuildLock(rootDir, fn) {
+  // 锁文件用 O_EXCL 原子创建，内容是本进程的 pid 和一个随机令牌；释放时只删内容仍是自己令牌的锁。
+  // 发现锁已存在就停下：持有进程还在就让人等；已经退出（上次崩溃留下的）也不自动接管，
+  // 请用户确认没有别的命令在写 build/ 后手动删掉锁文件再试。
+  const lock = path.join(rootDir, ".slides-build.lock");
+  const token = `${process.pid} ${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  try {
+    fs.writeFileSync(lock, token, { flag: "wx" });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    // 锁文件刚建好、还没写进内容时也会读到空的：读不到、为空或不是正整数 pid，都当作状态不明，
+    // 只让人稍后再试，不提示删锁。只有确认登记的 pid 已经退出，才提示手动删。
+    let held = "";
+    try { held = fs.readFileSync(lock, "utf8"); } catch {}
+    const first = held.split(" ")[0];
+    const pid = /^[1-9][0-9]*$/.test(first) ? Number(first) : NaN;
+    if (!Number.isSafeInteger(pid)) throw new Error("这个工作目录的锁状态无法确认，可能有别的命令正在写 build/，稍后再试。");
+    // 探测进程：只有 ESRCH（没有这个进程）才算已退出；EPERM 是别人的进程、仍在运行；
+    // 其他任何错误（例如超出范围的 pid）都当作状态不明。
+    let probe = null;
+    try { process.kill(pid, 0); } catch (e) { probe = e.code ?? "unknown"; }
+    if (probe === null || probe === "EPERM") throw new Error(`这个工作目录已有命令在写 build/（进程 ${pid}），等它结束再试。`);
+    if (probe !== "ESRCH") throw new Error("这个工作目录的锁状态无法确认，可能有别的命令正在写 build/，稍后再试。");
+    throw new Error(`这个工作目录留着一把锁（${lock}），登记的进程 ${pid} 已经不在了，多半是上次中途退出留下的。确认没有别的命令在写 build/ 后，手动删掉这个锁文件再试。`);
+  }
+  try {
+    return await fn();
+  } finally {
+    try { if (fs.readFileSync(lock, "utf8") === token) fs.rmSync(lock, { force: true }); } catch {}
+  }
+}
+/** 中文打印 lint 结果，待补可交付但必须明确展示。 */
+function printLint(r) {
+  for (const [label, items] of [
+    ["错误", r.errors],
+    ["警告", r.warnings],
+    ["待补", r.placeholders],
+  ])
+    for (const item of items) console.log(`${label}：${item}`);
+}
+/** 四主题两画幅同内容验收，临时目录无论成功失败都清理。 */
+async function selftest() {
+  const { readJSON, writeJSON } = await import("./lib/workdir.mjs");
+  const temp = fs.mkdtempSync(
+    path.join(process.env.TMPDIR || os.tmpdir(), "slides-selftest-")
+  );
+  let failures = 0, total = 0;
+  try {
+    for (const theme of ["dark-tech", "warm-paper", "bold-block", "eco-blueprint"])
+      for (const aspect of ["16:9", "24:9"]) {
+        const work = path.join(temp, theme + "-" + aspect.replace(":", "-"));
+        fs.cpSync(path.join(root, "references/examples/demo"), work, {
+          recursive: true,
+        });
+        const deck = readJSON(path.join(work, "deck.json"));
+        deck.theme = theme;
+        deck.aspect = aspect;
+        // demo 未含大图与引言；补齐全部版式，覆盖新增主题的两种画幅。
+        deck.slides.push(
+          {
+            id: "selftest-image-full", layout: "image-full", title: "全图版式",
+            sample_data: true,
+            blocks: [{ kind: "image", src: "assets/flow.svg", fit: "cover", sample: true }],
+          },
+          {
+            id: "selftest-quote", layout: "quote", title: "引言版式",
+            sample_data: true,
+            blocks: [{ kind: "quote", body: "普通强调：**清晰表达**\n**风险：示例风险提示**", by: "版式测试示例" }],
+          }
+        );
+        writeJSON(path.join(work, "deck.json"), deck);
+        total++;
+        try {
+          const r = await build(work, true);
+          console.log(
+            `SELFTEST ${theme} ${aspect}：${deck.slides.length} 页，${r.issues.length} 个问题，通过`
+          );
+        } catch (e) {
+          failures++;
+          console.log(
+            `SELFTEST ${theme} ${aspect}：${deck.slides.length} 页，失败：${e.message}`
+          );
+          if (fs.existsSync(path.join(work, "build/check.json"))) {
+            const report = readJSON(path.join(work, "build/check.json"));
+            console.log(
+              `问题数：${report.issues.length}；运行环境/交互阻塞：${
+                report.interactions?.length ?? 0
+              }`
+            );
+            if (report.issues.length)
+              console.log(JSON.stringify(report.issues, null, 2));
+          }
+        }
+      }
+    console.log(`SELFTEST 总计：${total - failures}/${total} 通过`);
+    if (failures) process.exitCode = 1;
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+/** 命令分发；只在首次真实执行时安装锁定依赖。 */
+async function main() {
+  const args = process.argv.slice(2);
+  if (!args.length || args.includes("--help") || args.includes("-h")) {
+    console.log(help);
+    return;
+  }
+  const cmd = args.shift(),
+    pos = [],
+    opts = {};
+  const flags = new Set([
+    "--theme",
+    "--aspect",
+    "--pages",
+    "-o",
+    "--left",
+    "--right",
+  ]);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--pptx") opts.pptx = true;
+    else if (flags.has(a)) {
+      if (!args[i + 1] || args[i + 1].startsWith("-"))
+        throw new Error(`${a} 缺少参数，请看 --help。`);
+      opts[a.replace(/^--?/, "")] = args[++i];
+    } else if (a.startsWith("-"))
+      throw new Error(`未知选项 ${a}，请看 --help。`);
+    else pos.push(a);
+  }
+  if (
+    ![
+      "init",
+      "ingest",
+      "lint",
+      "build",
+      "render",
+      "check",
+      "pdf",
+      "pptx",
+      "proof-pack",
+      "proof-apply",
+      "pptx-preview",
+      "compare",
+      "selftest",
+    ].includes(cmd)
+  )
+    throw new Error(`未知命令 ${cmd}，请运行 --help。`);
+  installDependencies();
+  if (cmd === "selftest") {
+    await selftest();
+    return;
+  }
+  if (!pos[0]) throw new Error("缺少工作目录，请看 --help。");
+  const work = path.resolve(pos[0]);
+  const { load, writeJSON } = await import("./lib/workdir.mjs");
+  if (cmd === "init") {
+    if (
+      fs.existsSync(path.join(work, "deck.json")) ||
+      fs.existsSync(path.join(work, "config.json"))
+    )
+      throw new Error("工作目录已有 deck/config，为避免覆盖请使用新目录。");
+    const theme = opts.theme ?? "dark-tech",
+      aspect = opts.aspect ?? "16:9",
+      pages = opts.pages === undefined ? 1 : Number(opts.pages);
+    if (
+      !["dark-tech", "warm-paper", "bold-block", "eco-blueprint"].includes(theme) ||
+      !["16:9", "24:9"].includes(aspect) ||
+      !Number.isInteger(pages) ||
+      pages < 1
+    )
+      throw new Error("theme/aspect/pages 无效，请看 --help。");
+    fs.mkdirSync(work, { recursive: true });
+    writeJSON(path.join(work, "config.json"), {
+      title: "",
+      organization: "",
+      team: "",
+      members: [],
+      contact: "",
+      logo: "",
+      demo_url: "",
+      date: "",
+      footer: "",
+    });
+    writeJSON(path.join(work, "deck.json"), {
+      schema: 1,
+      rev: 0,
+      theme,
+      aspect,
+      lang: "zh-CN",
+      pages_fixed: opts.pages !== undefined,
+      sources: [],
+      slides: Array.from({ length: pages }, (_, i) => ({
+        id: `s${String(i + 1).padStart(2, "0")}`,
+        layout: i === 0 ? "cover" : "bullets",
+        title: "【待补：本页标题】",
+        blocks:
+          i === 0 ? [] : [{ kind: "bullets", items: ["【待补：本页要点】"] }],
+        note: "",
+      })),
+    });
+    console.log(`已初始化 ${work}；下一步写 outline.md 和 deck.json。`);
+    return;
+  }
+  if (cmd === "compare") {
+    if (!pos[1] || !opts.o)
+      throw new Error("compare 需要左右目录和 -o 输出文件，请看 --help。");
+    await (
+      await import("./lib/compare.mjs")
+    ).compare(work, path.resolve(pos[1]), opts.o, [
+      opts.left ?? "左侧",
+      opts.right ?? "右侧",
+    ]);
+    return;
+  }
+  load(work);
+  if (cmd === "build") {
+    const r = await build(work, opts.pptx);
+    for (const h of r.hints ?? [])
+      console.log(`提示：${h.slide}.${h.path} 标题换行后末行只剩一两个字（${h.text}），建议在标题里用 \\n 自己断行`);
+    console.log(`构建完成：${work}/build（${r.issues.length} 个问题）`);
+    return;
+  }
+  if (cmd === "lint") {
+    const r = (await import("./lib/lint.mjs")).lint(work);
+    printLint(r);
+    console.log(
+      `lint：${r.errors.length} 错误，${r.warnings.length} 警告，${r.placeholders.length} 待补`
+    );
+    if (r.errors.length) process.exitCode = 1;
+    return;
+  }
+  if (cmd === "ingest") {
+    if (!pos[1]) throw new Error("缺少来源文件，请提供 docx/pdf/md/txt。");
+    console.log(
+      `已导入 ${
+        (await import("./lib/ingest.mjs")).ingest(work, pos[1]).length
+      } 段来源。`
+    );
+    return;
+  }
+  if (cmd === "pptx-preview") {
+    const r = await withBuildLock(path.resolve(work), async () => (await import("./lib/pptx-preview.mjs")).pptxPreview(work));
+    console.log(`已渲染 ${r.pages} 页：${r.dir}\n并排对比：${r.sheet}`);
+    return;
+  }
+  if (cmd === "proof-pack") {
+    console.log((await import("./lib/proof.mjs")).proofPack(work));
+    return;
+  }
+  if (cmd === "proof-apply") {
+    if (!pos[1]) throw new Error("缺少校对回复文件，请先 proof-pack。");
+    const r = (await import("./lib/proof.mjs")).proofApply(work, pos[1]);
+    console.log(JSON.stringify(r, null, 2));
+    if (r.verdict === "insufficient") process.exitCode = 1;
+    return;
+  }
+  if (["render", "check"].includes(cmd)) {
+    const r = (await import("./lib/lint.mjs")).lint(work);
+    printLint(r);
+    if (r.errors.length) throw new Error("请先修复 lint 错误。");
+  }
+  const mod = await import(`./lib/${cmd}.mjs`),
+    result = await withBuildLock(path.resolve(work), () => mod[cmd](work));
+  if (cmd === "check" && !result.passed) {
+    console.log(JSON.stringify(result, null, 2));
+    throw new Error("排版检查失败，请查看 build/fix-requests.json 后改稿。");
+  }
+  console.log(`${cmd} 完成：${work}/build`);
+}
+main().catch((e) => {
+  console.error(`错误：${e.message}`);
+  process.exitCode = 1;
+});
