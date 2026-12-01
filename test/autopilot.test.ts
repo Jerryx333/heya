@@ -15,6 +15,7 @@ import { appendFileSync, existsSync, lstatSync, mkdtempSync, mkdirSync, realpath
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { AgentHookServer, TASK_CLOSE_FROM_TASK, type AgentHookServerDeps } from '../src/agent/hook-server.ts';
+import { repositoryId } from '../src/merge/identity.ts';
 import { gitPushNeedsApproval } from '../src/agent/repository-guard.ts';
 import { lang, setLang } from '../src/l10n/index.ts';
 import { buildGuard } from '../src/agent/guard.ts';
@@ -83,8 +84,12 @@ function fixture(t: TestContext, options: Partial<AgentHookServerDeps> = {}) {
     return { id: task.id, ...session(`task:${task.id}`, kind) };
   };
   async function card<T>(pending: Promise<T>, response: 'approve' | 'reject' = 'reject') {
-    await new Promise(resolve => setImmediate(resolve));
-    const approval = store.prepare("SELECT id FROM approvals WHERE status='pending' ORDER BY rowid DESC LIMIT 1").get();
+    const query = store.prepare("SELECT id FROM approvals WHERE status='pending' ORDER BY rowid DESC LIMIT 1");
+    let approval = query.get();
+    for (let i = 0; !approval && i < 400; i++) {
+      await new Promise(resolve => setTimeout(resolve, 5));
+      approval = query.get();
+    }
     assert.ok(approval, '必须真的建审批卡');
     assert.ok(store.decideApproval(String(approval.id), response, 'owner', 'owner', now));
     return await pending;
@@ -189,34 +194,43 @@ test('总开关开启时，定时、系统、远端和锁定任务仍保持关�
 });
 
 test('自动驾驶 2 · 合入、发布、外发、付款、密码库、sudo、强推仍弹卡，后台关单硬拒绝', { timeout: 8000 }, async t => {
-  const f = fixture(t, { feishuSend: async () => assert.fail('外发不得进入原放行捷径') });
+  let serviceRepository: string;
+  const f = fixture(t, { mergeRepository: async () => serviceRepository, feishuSend: async () => assert.fail('外发不得进入原放行捷径') });
   const task = f.makeTask(true); task.owner('开始');
+  const git = (...args: string[]) => assert.equal(spawnSync('git', args, { cwd: f.home }).status, 0);
+  git('init', '-b', 'main');
+  git('init', '--bare', '-b', 'main', 'remote.git');
+  git('remote', 'add', 'origin', 'remote.git');
+  git('init', '--bare', '-b', 'trunk', 'other.git');
+  git('remote', 'add', 'other', 'other.git');
+  serviceRepository = repositoryId(realpathSync(join(f.home, 'remote.git')));
+  assert.equal((await task.rpc('pretool', { session_id: task.sid, tool_name: 'Bash', tool_use_id: 'wrapped-merge',
+    cwd: f.home, unjudged: true, tool_input: { command: 'env heya merge' } })).decision, 'allow');
   for (const command of [
     'gh pr merge 2 -R owner/private --squash',
     'gh api repos/owner/private/pulls/2/merge -X PUT',
-    'git push origin --delete main',
-    'git push origin main',
-    'git push origin HEAD:main',
     'git -C . push origin HEAD:refs/heads/master',
     'git push origin HEAD:trunk',
-    'git push origin --all',
+    'git push other --all',
     'npm publish',
     'lark-cli im +messages-send --as user',
     'chrome-use click 付款',
     'security find-generic-password -w -s test',
     'sudo ls',
-    'git push --force origin main',
   ]) {
     const result = await f.card(task.bash(command));
     assert.equal(result.decision, 'deny', command);
   }
+  for (const command of ['git push origin --delete main', 'git push origin main', 'git push origin HEAD:main', 'git push --force origin main', 'git push origin --all', 'git push origin HEAD:heads/main'])
+    assert.match(String((await task.bash(command)).reason ?? ''), /改用 heya merge/);
+  assert.equal((await f.card(task.bash('HEYA_LESSON_OK=merge-queue git push origin HEAD:main'))).decision, 'deny');
   const read = async (program: string, args: string[]) => {
     if (program === 'git') return 'https://github.com/test/repo.git';
     if (args.at(-1) === 'repos/test/repo') return JSON.stringify({ default_branch: 'default-custom' });
     const branch = args.at(-1)!.split('/').at(-1);
     return JSON.stringify({ name: branch, protected: branch === 'stable' });
   };
-  for (const [ref, needsCard] of [['HEAD:default-custom', true], ['HEAD:refs/heads/stable', true], ['HEAD:topic', false]] as const)
+  for (const [ref, needsCard] of [['HEAD:default-custom', true], ['HEAD:heads/default-custom', true], ['HEAD:refs/heads/stable', true], ['HEAD:topic', false]] as const)
     assert.equal(await gitPushNeedsApproval(['git', 'push', 'origin', ref], f.home, true, read), needsCard);
   const close = await task.bash(`heya task close ${task.id} 完成`);
   assert.equal(close.reason, TASK_CLOSE_FROM_TASK);

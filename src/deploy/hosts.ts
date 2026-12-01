@@ -14,7 +14,7 @@ import { command } from './command.ts';
 export type Host = { name: string; ssh?: string; home: '.heya' | '.heya-peer'; label: 'ai.heya.daemon' | 'ai.heya.peer-daemon' };
 export type Daemon = { pid: number; startedAt: string; commit: string | null; lastError: unknown; deployBoot?: DeployBoot | null };
 export type StepOut = Record<string, string>;
-export type Operation = 'preflight' | 'checkout' | 'restart' | 'status' | 'rollback' | 'ios-target' | 'relay-reload' | 'stage' | 'switch' | 'heal' | 'prune' | 'merge-submit' | 'merge-status' | 'merge-report';
+export type Operation = 'preflight' | 'checkout' | 'restart' | 'status' | 'rollback' | 'ios-target' | 'relay-reload' | 'stage' | 'switch' | 'heal' | 'prune' | 'merge-submit' | 'merge-receipt' | 'merge-status' | 'merge-repository' | 'merge-report';
 export class HostStepError extends Error {
   readonly code: number;
   constructor(code: number, message: string) {
@@ -26,7 +26,7 @@ export type HostStep = (h: Host, op: Operation, args?: string[], reportProgress?
 const script = ['deploy-release', 'deploy-host'].map(file => readFileSync(new URL('../../bin/' + file, import.meta.url), 'utf8')).join('\n');
 const arg = /^[a-zA-Z0-9_.-]+$/;
 const mergeBranch = /^refs\/heads\/merge\/[a-zA-Z0-9_-]{1,64}-[0-9]{1,29}$/;
-const operationTimeout = (op: Operation) => op === 'merge-status' ? 20_000 : op === 'ios-target' ? 900_000 : ['checkout', 'rollback', 'stage', 'heal', 'switch'].includes(op) ? 600_000 : 60_000;
+const operationTimeout = (op: Operation) => ['merge-repository', 'merge-receipt'].includes(op) ? 8000 : op === 'merge-status' ? 20_000 : op === 'ios-target' ? 900_000 : ['checkout', 'rollback', 'stage', 'heal', 'switch'].includes(op) ? 600_000 : 60_000;
 const snapshotPreparationTimeout = 180_000;
 const snapshotLimit = 256 * 1024 * 1024;
 const privateDiagnostics = new Set([
@@ -44,7 +44,7 @@ export function snapshotTransferTimeout(bytes: number) {
 export function makeHostStep(rawLog: (line: string) => void = () => {}): HostStep {
   async function execute(h: Host, op: Operation, args: string[], timeout = operationTimeout(op), reportProgress?: (detail: string) => void) {
     const words = [h.home, h.label, op, ...args];
-    if (!words.every((word, index) => op === 'merge-submit' && index === 3 ? mergeBranch.test(word) : arg.test(word) || /^sha256:[a-f0-9]{64}$/.test(word)) || (h.ssh && (!arg.test(h.ssh) || h.ssh.startsWith('-')))) throw new Error('无效主机参数');
+    if (!words.every((word, index) => (op === 'merge-submit' || op === 'merge-receipt') && index === 3 ? mergeBranch.test(word) : arg.test(word) || /^sha256:[a-f0-9]{64}$/.test(word)) || (h.ssh && (!arg.test(h.ssh) || h.ssh.startsWith('-')))) throw new Error('无效主机参数');
     const snapshot = op === 'status' && args[0] === 'snapshot';
     const privateOutput = snapshot || (op === 'status' && args[0] === 'migration-files');
     let headerBytes = 0, size = 0, received = 0, lastProgress = -Infinity;
@@ -89,7 +89,7 @@ export function makeHostStep(rawLog: (line: string) => void = () => {}): HostSte
       }
       return { ...result, out: result.out.slice(headerBytes) };
     }
-    if (!privateOutput && (result.code || !['status', 'preflight', 'merge-status'].includes(op))) rawLog(`${h.name} ${op}\n${result.out}${result.err}`);
+    if (!privateOutput && op !== 'merge-repository' && (result.code || !['status', 'preflight', 'merge-status'].includes(op))) rawLog(`${h.name} ${op}\n${result.out}${result.err}`);
     return result;
   }
   return async (h, op, args = [], reportProgress) => {

@@ -40,14 +40,15 @@ LaunchAgent 需要用户登录后才运行：机器开机但无人登录时不�
 | 等候安装 | 还没有这个目标的结果 | 等下一轮 |
 
 
-## 合入主线（试运行）
+## 合入主线
 
-编排机装有 `ai.heya.merge`（`heya setup --start` 或 `heya launchd render merge --checkout <上线目录>` 加 `launchd-safe ensure` 注册）时，任务可以用 `heya merge [<分支|worktree>] [--from <任务>] [--no-wait] [--json]` 合入 main，代替直接 `git push origin HEAD:main`。
+任务用 `heya merge [<分支|worktree>] [--from <任务>] [--no-wait] [--json]` 合入主线。提交时弹一张卡，列出仓库、分支、提交号和 patch-id。省略 `--from` 时，回报送回发起任务。编排机由 `heya setup --start` 注册 `ai.heya.merge`。
 
 - 发起方把已提交的分支推到 `refs/heads/merge/<名>-<n>` 中转分支，编排机排队串行处理：专用干净克隆变基到最新 main，跑门槛并与 main 基线对照（只拦新增失败），通过后用 `--force-with-lease` 只快进推送。main 在处理中被别人推动时自动重排一次。
 - `heya merge status [id]` 查看进度。冲突、新增失败、无法比对、超时都会写明原因回给发起任务；告警只进要事和 Mac 通知（不推手机，决定 #354）。
-- `heya merge --local` 只在本机干净克隆里同步和跑门槛，报告结果，不推送。
-- 试运行期间不拦直接推 main；改为强制走 `heya merge` 另行决定。设计见 [合入排队](design/merge-queue.md)。
+- `heya merge --local` 只在本机干净克隆里同步和跑门槛，报告结果，只推中转分支。
+- 无冲突且 patch-id 一致时沿用原审批。补丁变化时记录「要重批」。解决冲突或补丁变化后，发起任务同步主线并重新提交审批。
+- 守卫拦截任务直接推默认分支。服务不可用时，经老板同意可在直接推送命令前加 `HEYA_LESSON_OK=merge-queue`，仍需通过原推送审批卡。设计见 [合入排队](design/merge-queue.md)。
 
 ## 安装
 

@@ -20,12 +20,13 @@ test('t9: the actual hook preserves triage GitHub approval and guards outside re
   writeFileSync(join(home, 'gh'), `#!/bin/sh
 case "$*" in
   "api --hostname github.com user") echo '{"login":"Owner"}' ;;
-  "api --hostname github.com repos/Owner/repo") echo '{"private":true,"fork":false,"owner":{"login":"Owner","type":"User"},"full_name":"Owner/repo"}' ;;
+  "api --hostname github.com repos/Owner/repo") echo '{"private":true,"fork":false,"owner":{"login":"Owner","type":"User"},"full_name":"Owner/repo","default_branch":"main"}' ;;
   *) exit 1 ;;
 esac
 `, { mode: 0o700 });
   writeFileSync(join(home, 'git'), `#!/bin/sh
 case "$*" in
+  "symbolic-ref --short HEAD") echo topic ;;
   "remote get-url --push --all origin") echo 'https://github.com/Owner/repo.git' ;;
   "remote get-url --push --all work") echo 'https://gitlab.example/work/repo.git' ;;
   *) exit 1 ;;
@@ -38,7 +39,7 @@ esac
   const listener = await listenHookSocket(home, () => {}, server.handle);
   t.after(async () => { await listener.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
   const task = () => store.createAgentTask({ title: 'Task', kind: 'claude', cwd: home, model: null, effort: null, outlet: 'owner' }, () => 'test').id;
-  const triage = task(), ordinary = task(), outsideTask = task(), pushTask = task(), companyTask = task(), now = Date.now();
+  const triage = task(), ordinary = task(), outsideTask = task(), pushTask = task(), companyTask = task(), defaultPushTask = task(), now = Date.now();
   store.triageReceive([{ key: 'pr:owner/repo#7', source: 'github', kind: 'pr', repo: 'Owner/repo', url: 'https://github.com/Owner/repo/pull/7',
     title: 'PR', author: 'someone', authorIsBot: false, body: '', repoPrivate: true, repoFork: false, repoOwner: 'Owner', occurredAt: now }], 'search', { since: now }, now);
   const [e] = store.triageRecent(1);
@@ -73,7 +74,7 @@ esac
       if (unexpected) { store.decideApproval(String(unexpected.id), 'reject', 'owner', 'owner', Date.now()); break; }
       await delay(10);
     }
-    assert.equal(await call, '');
+    assert.equal(await call, '', logical);
   }
   const guarded = runHook(`task:${triage}`, ['--triage']);
   for (let i = 0; i < 100 && !cards().length; i++) await delay(10);
@@ -82,7 +83,8 @@ esac
   assert.match(await guarded, /"permissionDecision":"deny"/);
   assert.equal(await runHook(`task:${pushTask}`, [], 'git push origin HEAD'), '');
   assert.equal(cards().length, 0);
-  for (const [id, command] of [[outsideTask, 'gh pr merge 7 -R Other/repo'], [companyTask, 'git push work HEAD']] as const) {
+  for (const [id, command] of [[outsideTask, 'gh pr merge 7 -R Other/repo'], [companyTask, 'git push work HEAD'],
+    [defaultPushTask, 'git push origin HEAD:main']] as const) {
     const outside = runHook(`task:${id}`, [], command);
     for (let i = 0; i < 100 && !cards().length; i++) await delay(10);
     assert.equal(cards().length, 1);

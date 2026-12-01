@@ -7,7 +7,7 @@ import { say } from '../l10n/index.ts';
 import { argsDigest } from '../store/approval.ts';
 import type { AgentQuestionItem, AgentSession } from '../store/index.ts';
 import { OWNER_SILENT } from './guard.ts';
-import { INTERRUPTED, QUESTION_INVALID } from './hook-messages.ts';
+import { INTERRUPTED, INVALID, QUESTION_INVALID } from './hook-messages.ts';
 import { askItems, answerResponse } from './hook-questions.ts';
 import type { AgentHookServerDeps } from './hook-server.ts';
 import type { HookResponse } from './hook-socket.ts';
@@ -75,5 +75,17 @@ export async function permissionRequest(deps: AgentHookServerDeps, session: Agen
   } catch (error) {
     try { store.voidAgentQuestion(question.id); } catch { /* The store may be closing. */ }
     throw error;
+  }
+}
+
+// An interrupted turn cannot continue before Escape stops it.
+export async function waitForInterrupt(deps: AgentHookServerDeps, batchId: string, signal: AbortSignal) {
+  for (;;) {
+    if (signal.aborted) return { decision: 'deny' as const, reason: INVALID, result: 'disconnected' as const };
+    const interrupt = deps.store.agentInterrupt(batchId);
+    if (!interrupt?.open || deps.now() >= (interrupt.keysAt ?? interrupt.createdAt) + (deps.interruptHoldMs ?? 15_000))
+      return { decision: 'deny' as const, reason: INTERRUPTED, result: 'interrupted' as const };
+    try { await delay(deps.pollMs ?? 250, undefined, { signal }); }
+    catch { /* Aborted: handled at the top of the loop. */ }
   }
 }

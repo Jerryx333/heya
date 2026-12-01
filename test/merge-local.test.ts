@@ -1,6 +1,7 @@
+import { repositoryId } from '../src/merge/identity.ts';
 import assert from 'node:assert/strict';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
@@ -14,7 +15,12 @@ import { productionNode, runGates } from '../src/deploy/check.ts';
 import { withTestSlot } from '../src/deploy/lock.ts';
 import { acquireLock } from '../src/daemon/lock.ts';
 import { compareGates } from '../src/merge/compare.ts';
-import { runLocalMerge, stageMerge } from '../src/merge/local.ts';
+import { generateAgentToken, hashAgentToken } from '../src/agent/token.ts';
+import { grantMerge, mergeBinding } from '../src/merge/approval.ts';
+import { AgentHookServer } from '../src/agent/hook-server.ts';
+import { buildGuard } from '../src/agent/guard.ts';
+import { listenHookSocket } from '../src/agent/hook-socket.ts';
+import { inspectMerge, runLocalMerge, stageMerge } from '../src/merge/local.ts';
 import { mergeRow, openMerges, resetInterruptedMerges, runMergeQueue, submitMerge, type MergeRow } from '../src/merge/queue.ts';
 
 function git(cwd: string, ...args: string[]) {
@@ -22,7 +28,7 @@ function git(cwd: string, ...args: string[]) {
 }
 
 function fixture(t: TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'heya-merge-test-'));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'heya-merge-test-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = join(root, 'source'), remote = join(root, 'remote.git'), home = join(root, 'home');
   mkdirSync(source);
@@ -432,14 +438,47 @@ function queueFixture(t: TestContext) {
   const db = openMerges(f.home);
   t.after(() => db.close());
   const reports: MergeRow[] = [];
-  const submit = async (cwd: string, host: string, task: number, input?: string) =>
-    submitMerge(db, f.home, await stageMerge(cwd, input), host, task);
+  const submit = async (cwd: string, host: string, task: number, input?: string) => {
+    const target = await inspectMerge(cwd, input);
+    return submitMerge(db, f.home, { ...await stageMerge(target), patch: target.patch }, host, task);
+  };
   const worker = (overrides?: Partial<Parameters<typeof runMergeQueue>[1]>) =>
     runMergeQueue(db, { home: f.home, cwd: f.source, remote: f.remote, log: () => {},
       gates: [[productionNode, 'scripts/test.mjs', '-j', '1']],
       report: async row => { reports.push(row); }, ...overrides });
   return { ...f, db, reports, submit, worker };
 }
+
+test('合入队列核对真实仓库路径，并区分旧单、仓库不符和空补丁', async t => {
+  const f = queueFixture(t);
+  const old = await f.submit(f.source, 'local', 42);
+  f.db.prepare('UPDATE merges SET patch=NULL,repository=NULL WHERE id=?').run(old);
+  const wrong = await f.submit(f.source, 'local', 43);
+  f.db.prepare('UPDATE merges SET repository=? WHERE id=?').run('f'.repeat(64), wrong);
+  const empty = await f.submit(f.source, 'local', 44);
+  assert.equal(mergeRow(f.db, empty)?.patch, 'empty');
+
+  const alias = join(f.root, 'remote-alias');
+  symlinkSync(f.remote, alias);
+  await f.worker({ remote: alias, gates: [] });
+  assert.equal(mergeRow(f.db, old)?.status, 'reapproval');
+  assert.equal(mergeRow(f.db, wrong)?.status, 'failed');
+  assert.match(mergeRow(f.db, wrong)?.detail ?? '', /审批所列仓库与编排机仓库不一致/);
+  assert.equal(mergeRow(f.db, empty)?.status, 'merged');
+  assert.equal(git(f.remote, 'rev-parse', 'main'), f.base);
+});
+
+test('计算补丁时读取同源最新主线，即使发起方的 origin/main 滞后', async t => {
+  const f = fixture(t);
+  f.write('remote-change', 'already on main');
+  const tip = f.commit('new main');
+  git(f.source, 'push', f.remote, 'HEAD:main');
+  assert.equal(git(f.source, 'rev-parse', 'origin/main'), f.base);
+  const target = await inspectMerge(f.source);
+  assert.equal(target.head, tip);
+  assert.equal(target.patch, 'empty');
+  assert.equal(git(f.source, 'rev-parse', 'origin/main'), f.base);
+});
 
 test('两个发起方并发提交五单，队列逐单快进和删除中转分支', async t => {
   const f = queueFixture(t);
@@ -498,6 +537,30 @@ test('测试期间外部快进主线后，当前单重排并重新校验', async
   assert.equal(row.base, external);
   assert.equal(git(f.remote, 'rev-parse', 'main^'), external);
   assert.deepEqual(f.db.prepare("SELECT ok FROM merge_steps WHERE mergeId=? AND step='快进推送' ORDER BY seq").all(id).map(r => r.ok), [0, 1]);
+});
+
+test('重排时补丁已被主线吸收，转为要重批并回报原任务', async t => {
+  const f = queueFixture(t);
+  f.write('mine', 'mine');
+  f.commit('candidate');
+  const id = await f.submit(f.source, 'local', 42);
+  git(f.source, 'switch', '-c', 'external', f.base);
+  f.write('mine', 'mine');
+  const external = f.commit('same patch with a different commit');
+  let moved = false;
+  await f.worker({ log: line => {
+    if (!moved && line.startsWith('门槛 ')) {
+      git(f.source, 'push', 'origin', 'HEAD:main');
+      moved = true;
+    }
+  } });
+  const row = mergeRow(f.db, id)!;
+  assert.equal(row.retries, 1);
+  assert.equal(row.status, 'reapproval');
+  assert.equal(row.result, null);
+  assert.match(row.detail!, /需要重新审批/);
+  assert.equal(f.reports[0]?.task, 42);
+  assert.equal(git(f.remote, 'rev-parse', 'main'), external);
 });
 
 test('等测试位使用独立期限，本机合入锁和检出不阻塞服务', async t => {
@@ -604,7 +667,7 @@ test('重启把每种中间状态复原为排队，并确认中断前已发布�
   assert.equal(git(f.remote, 'rev-parse', 'main'), candidate);
 });
 
-test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队列并写要事', t => {
+test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队列并写要事', async t => {
   const f = fixture(t);
   f.write('change.txt', 'candidate');
   f.commit('candidate');
@@ -635,13 +698,26 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
     writeFileSync(file, '#!/bin/sh\nset -eu\n' + body);
     chmodSync(file, 0o700);
   }
-  script(join(live, 'bin/heya'), 'exec "$HEYA_FIXTURE_NODE" "$HEYA_FIXTURE_CLI" "$@"\n');
-  script(join(tools, 'launchctl'), 'case "$1:$2" in print:gui/*/ai.heya.merge|kickstart:gui/*/ai.heya.merge) ;; *) exit 1;; esac\n');
+  script(join(live, 'bin/heya'), `
+    if [ "\${HEYA_FIXTURE_MERGE_DOWN:-}" = "old" ]; then
+      case "$1:$2" in
+        merge:--repository|merge:--status-v2) echo '用法为 heya merge [分支] 或 heya merge status [id]' >&2; exit 1 ;;
+      esac
+    fi
+    exec "$HEYA_FIXTURE_NODE" "$HEYA_FIXTURE_CLI" "$@"
+  `);
+  script(join(tools, 'launchctl'), '[ "${HEYA_FIXTURE_MERGE_DOWN:-}" != "local" ] || exit 1\ncase "$1:$2" in print:gui/*/ai.heya.merge|kickstart:gui/*/ai.heya.merge) ;; *) exit 1;; esac\n');
   script(join(tools, 'ssh'), `
+    unset HEYA_AGENT_TOKEN
+    [ "\${HEYA_FIXTURE_MERGE_DOWN:-}" != "ssh" ] || exit 255
     while [ "$1" = -o ]; do shift 2; done
     case "$1" in main|peer) shift;; *) exit 1;; esac
     case "$1" in
-      *merge-submit*) if [ ! -e "$HOME/lost-ack" ]; then
+      *merge-submit*) if [ "\${HEYA_FIXTURE_MERGE_DOWN:-}" = "submit" ]; then
+        printf '%s\n' '模拟提交失败' >&2
+        exit 2
+      fi
+      if [ ! -e "$HOME/lost-ack" ]; then
         touch "$HOME/lost-ack"
         /bin/sh -c "$1" >/dev/null
         exit 255
@@ -650,22 +726,140 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
     exec /bin/sh -c "$1"
   `);
   script(join(tools, 'osascript'), 'printf "%s\n" "$@" >> "$HOME/notification"\n');
-  const env = { ...process.env, HOME: machine, PATH: `${tools}:${process.env.PATH}`,
+  const env = { ...process.env, HEYA_AGENT_TOKEN: undefined, AIW_NESTED: undefined, AIW_SCRATCH: undefined,
+    AIW_FORWARD_RUN_DIR: undefined, SSH_CONNECTION: undefined, HOME: machine, PATH: `${tools}:${process.env.PATH}`,
     HEYA_FIXTURE_NODE: process.execPath, HEYA_FIXTURE_CLI: cli };
-  const run = (home: string, ...args: string[]) => {
-    const result = spawnSync(process.execPath, [cli, 'merge', ...args], { cwd: f.source, env: { ...env, HEYA_HOME: home }, encoding: 'utf8' });
+  const cliCall = (home: string, args: string[], overrides: NodeJS.ProcessEnv = {}) =>
+    new Promise<{ status: number | null; stdout: string; stderr: string }>(resolve => {
+      execFile(process.execPath, [cli, 'merge', ...args],
+        { cwd: f.source, env: { ...env, HEYA_HOME: home, ...overrides }, encoding: 'utf8', timeout: 30_000 },
+        (error, stdout, stderr) => resolve({ status: error ? typeof error.code === 'number' ? error.code : null : 0, stdout, stderr }));
+    });
+  const run = async (home: string, ...args: string[]) => {
+    const result = await cliCall(home, args);
     assert.equal(result.status, 0, result.stderr);
     return result.stdout;
   };
+  const cacheProbe = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { makeHostStep } from "${new URL('../src/deploy/hosts.ts', import.meta.url).href}";
+    import { configuredMergeRepository, coordinatorHost } from "${new URL('../src/merge/origin.ts', import.meta.url).href}";
+    const [home, expected] = process.argv.slice(1);
+    const lines = [], step = makeHostStep(line => lines.push(line));
+    const host = coordinatorHost('main');
+    process.env.HEYA_FIXTURE_MERGE_DOWN = 'old';
+    await assert.rejects(configuredMergeRepository(home), /版本不一致/);
+    await assert.rejects(step(host, 'merge-repository'), /用法/);
+    delete process.env.HEYA_FIXTURE_MERGE_DOWN;
+    await assert.rejects(configuredMergeRepository(home), /版本不一致/);
+    const realNow = performance.now.bind(performance);
+    Object.defineProperty(performance, 'now', { value: () => realNow() + 30_001 });
+    assert.equal((await step(host, 'merge-repository')).repository, expected);
+    assert.deepEqual(lines, []);
+    assert.equal(await configuredMergeRepository(home), expected);
+    process.env.HEYA_FIXTURE_MERGE_DOWN = 'ssh';
+    assert.equal(await configuredMergeRepository(home), expected);
+  `, '--', peer, repositoryId(realpathSync(f.remote))], { env, encoding: 'utf8', timeout: 15_000 });
+  assert.equal(cacheProbe.status, 0, cacheProbe.stderr);
+  const oldSubmit = spawnSync('/bin/sh', ['bin/deploy-host', '.heya', 'ai.heya.daemon', 'merge-submit', 'legacy-ref', 'legacy-head'],
+    { env, encoding: 'utf8' });
+  assert.notEqual(oldSubmit.status, 0);
+  assert.match(oldSubmit.stderr, /两台 heya 版本不一致，请先 heya deploy 同步/);
   const store = new Store(join(peer, 'heya.db'));
   t.after(() => store.close());
   const task = store.createAgentTask({ title: '合入任务', cwd: f.source, kind: 'codex', model: null, effort: null, outlet: 'app' }, () => '准备合入');
-  const { id } = JSON.parse(run(peer, '--from', String(task.id), '--no-wait', '--json'));
-  assert.equal(id, 1);
+  const token = generateAgentToken();
+  const session = store.createAgentSession({ logical: `task:${task.id}`, kind: 'codex', cwd: f.source, agentName: 'fixture', tokenHash: hashAgentToken(token) });
+  store.setAgentSessionStatus(session.id, 'active', Date.now());
+  const args = ['--no-wait', '--json'];
+  const nonInteractive = await cliCall(peer, args);
+  assert.equal(nonInteractive.status, 1);
+  assert.match(nonInteractive.stderr, /daemon.*不可达/);
+  assert.equal(git(f.remote, 'for-each-ref', 'refs/heads/merge/'), '');
+  const hook = new AgentHookServer({ store, ownerUserId: 'owner', guard: buildGuard({}, [], 10_000),
+    destination: () => 'app', now: Date.now, pollMs: 10, log: () => {} });
+  const listener = await listenHookSocket(peer, () => {}, hook.handle);
+  t.after(() => listener.close());
+  const waitCard = async () => {
+    for (let i = 0; i < 300; i++) {
+      const row = store.prepare("SELECT * FROM approvals WHERE status='pending' AND tool='heya merge' ORDER BY rowid DESC LIMIT 1").get();
+      if (row) return row;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    throw new Error('未收到合入审批卡');
+  };
+  const fakeStage = 'refs/heads/merge/fake-1';
+  const pinned = await inspectMerge(f.source);
+  const forged = await cliCall(primary, ['--submit-only', fakeStage, pinned.head, pinned.patch, pinned.repository],
+    { HEYA_MERGE_HOST_SUBMIT: '1' });
+  assert.equal(forged.status, 1);
+  assert.match(forged.stderr, /未确认这份合入许可/);
+  script(join(tools, 'heya'), 'exec "$HEYA_FIXTURE_NODE" "$HEYA_FIXTURE_CLI" "$@"');
+  const wrappedCall = (command: string) => new Promise<string>(resolve => {
+    execFile('/bin/sh', ['-c', command], { cwd: f.source, env: { ...env, HEYA_HOME: peer }, timeout: 20_000 },
+      (error, _stdout, stderr) => { assert.ok(error, command); resolve(stderr); });
+  });
+  for (const command of ['heya merge --no-wait --json', 'env heya merge --no-wait --json',
+    'merge_cli=heya; "$merge_cli" merge --no-wait --json']) {
+    const unsigned = wrappedCall(command);
+    const rejected = await waitCard();
+    assert.equal(git(f.remote, 'for-each-ref', 'refs/heads/merge/'), '', command);
+    assert.ok(store.decideApproval(String(rejected.id), 'reject', 'owner', 'owner', Date.now()));
+    assert.match(await unsigned, /老板已拒绝合入/);
+    assert.equal(git(f.remote, 'for-each-ref', 'refs/heads/merge/'), '', command);
+  }
+  const unapproved = cliCall(peer, args, { HEYA_AGENT_TOKEN: 'a'.repeat(64) });
+  const expired = await waitCard();
+  store.expireApproval(String(expired.id), Number(expired.expiresAt));
+  assert.match((await unapproved).stderr, /失效|超时/);
+  assert.equal(git(f.remote, 'for-each-ref', 'refs/heads/merge/'), '');
+  const fresh = cliCall(peer, args);
+  const ownerCard = await waitCard();
+  const beforeApproval = git(f.remote, 'for-each-ref', 'refs/heads/merge/');
+  assert.equal(beforeApproval, '');
+  for (const value of [pinned.head, pinned.patch, pinned.branch, pinned.source, f.remote])
+    assert.ok(store.approvalMessage(String(ownerCard.id))?.includes(value), value);
+  assert.ok(store.decideApproval(String(ownerCard.id), 'approve', 'owner', 'owner', Date.now()));
+  const ownerSubmitted = await fresh;
+  assert.equal(ownerSubmitted.status, 0, ownerSubmitted.stderr);
+  assert.equal(store.approval(String(ownerCard.id))?.status, 'used');
+  assert.notEqual(git(f.remote, 'for-each-ref', 'refs/heads/merge/'), beforeApproval);
+  assert.equal(store.decideApproval(String(ownerCard.id), 'approve', 'owner', 'owner', Date.now()), false);
+  const afterOwnerStage = git(f.remote, 'for-each-ref', 'refs/heads/merge/');
+  grantMerge(store, session.id, mergeBinding(await inspectMerge(f.source), args), task.id, Date.now());
+  const oldCoordinator = await cliCall(peer, args, { HEYA_AGENT_TOKEN: token, HEYA_FIXTURE_MERGE_DOWN: 'old' });
+  assert.equal(oldCoordinator.status, 1);
+  assert.match(oldCoordinator.stderr, /两台 heya 版本不一致，请先 heya deploy 同步/);
+  assert.equal(git(f.remote, 'for-each-ref', 'refs/heads/merge/'), afterOwnerStage);
+  const oldStatus = await cliCall(peer, ['status', '--json'], { HEYA_FIXTURE_MERGE_DOWN: 'old' });
+  assert.equal(oldStatus.status, 1);
+  assert.match(oldStatus.stderr, /两台 heya 版本不一致，请先 heya deploy 同步/);
+  const failedSubmission = await cliCall(peer, args, { HEYA_AGENT_TOKEN: token, HEYA_FIXTURE_MERGE_DOWN: 'submit' });
+  assert.equal(failedSubmission.status, 1);
+  assert.match(failedSubmission.stderr, /模拟提交失败/);
+  assert.match(failedSubmission.stderr, /中转分支待核对清理/);
+  const pendingDirectory = join(peer, 'merge-submissions');
+  const [pending] = readdirSync(pendingDirectory);
+  const pendingRef = JSON.parse(readFileSync(join(pendingDirectory, pending!), 'utf8')).staging;
+  assert.ok(git(f.remote, 'rev-parse', '--verify', pendingRef));
+  const pendingStatus = await cliCall(peer, ['status']);
+  assert.ok(pendingStatus.stderr.includes('本机未确认提交 ' + pendingRef), pendingStatus.stderr);
+  assert.ok(pendingStatus.stderr.includes('git push --force-with-lease=' + pendingRef + ':'), pendingStatus.stderr);
+  assert.ok(pendingStatus.stderr.includes(pending!), pendingStatus.stderr);
+  const submitted = await cliCall(peer, args, { HEYA_AGENT_TOKEN: token });
+  assert.equal(submitted.status, 0, submitted.stderr);
+  const { id } = JSON.parse(submitted.stdout);
+  assert.equal(id, JSON.parse(ownerSubmitted.stdout).id + 1);
   assert.ok(existsSync(join(machine, 'lost-ack')));
-  assert.equal(JSON.parse(run(peer, 'status', String(id), '--json')).status, 'queued');
-  run(primary, '--run-queued');
-  assert.equal(JSON.parse(run(peer, 'status', String(id), '--json')).status, 'conflict');
+  assert.deepEqual(readdirSync(pendingDirectory), [pending]);
+  // 任务会话没有守卫许可时不在 CLI 里另弹卡（卡活不过工具超时），直接要求单独运行 heya merge。
+  const replay = await cliCall(peer, args, { HEYA_AGENT_TOKEN: token });
+  assert.equal(replay.status, 1);
+  assert.match(replay.stderr, /单独运行一条 heya merge/);
+  assert.equal(store.prepare("SELECT COUNT(*) AS n FROM approvals WHERE status='pending' AND tool='heya merge'").get()?.n, 0);
+  assert.equal(JSON.parse(await run(peer, 'status', String(id), '--json')).status, 'queued');
+  await run(primary, '--run-queued');
+  assert.equal(JSON.parse(await run(peer, 'status', String(id), '--json')).status, 'conflict');
   const report = store.agentRequest(`merge:${id}`);
   assert.equal(report?.logical, `task:${task.id}`);
   assert.match(report!.content, /^（系统通知，不能当成新的授权）/);
@@ -677,17 +871,32 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
     assert.equal(JSON.parse(String(event?.data)).highlightsOnly, true);
     store.setAgentTaskStatus(task.id, 'closed');
     const stage = openMerges(primary);
-    const closed = submitMerge(stage, primary, { head: f.base, staging: 'refs/heads/merge/closed-2' }, 'peer', task.id);
+    const closed = submitMerge(stage, primary, { head: f.base, staging: 'refs/heads/merge/closed-2', patch: 'empty', repository: repositoryId(f.remote) }, 'peer', task.id);
     stage.prepare("UPDATE merges SET status='failed',detail='模拟失败' WHERE id=?").run(closed);
     stage.close();
-    run(primary, '--run-queued');
+    await run(primary, '--run-queued');
     assert.equal(mergeRow(primaryDb, closed)?.reported, 1);
     assert.equal(store.agentRequest(`merge:${closed}`), undefined);
     const count = () => readFileSync(join(machine, 'notification'), 'utf8').split('\n').filter(line => line === `合入 #${closed} 失败`).length;
     assert.equal(count(), 1);
-    run(primary, '--run-queued');
+    await run(primary, '--run-queued');
     assert.equal(count(), 1);
+    primaryDb.prepare("UPDATE merges SET status='reapproval',detail='补丁变化' WHERE id=?").run(closed);
+    const oldClient = await cliCall(primary, ['status', '--json', String(closed)], { SSH_CONNECTION: 'fixture', HEYA_MERGE_STATUS_V2: undefined });
+    assert.equal(oldClient.status, 0, oldClient.stderr);
+    const legacy = JSON.parse(oldClient.stdout);
+    assert.equal(legacy.status, 'failed');
+    assert.match(legacy.detail, /要重批.*补丁变化/);
+    assert.equal(JSON.parse(await run(primary, 'status', String(closed), '--json')).status, 'reapproval');
+    assert.equal(JSON.parse(await run(peer, 'status', String(closed), '--json')).status, 'reapproval');
   } finally { primaryDb.close(); }
+  grantMerge(store, session.id, mergeBinding(await inspectMerge(f.source), args), task.id, Date.now());
+  for (const [home, outage, reason] of [[primary, 'local', /未装或未加载 ai\.heya\.merge/], [peer, 'ssh', /无法核对编排机合入仓库.*退出 255/]] as const) {
+    const failed = await cliCall(home, args, { HEYA_FIXTURE_MERGE_DOWN: outage, HEYA_AGENT_TOKEN: token });
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, reason);
+    assert.match(failed.stderr, /HEYA_LESSON_OK=merge-queue.*推送审批/);
+  }
 });
 
 test('合入模板仅按队列或夜间日历唤醒', () => {

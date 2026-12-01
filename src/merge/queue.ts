@@ -1,3 +1,4 @@
+import { canonicalMergeRemote, mergePatch, mergeRepo } from './identity.ts';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -17,7 +18,8 @@ export const stagingRef = /^refs\/heads\/merge\/[a-zA-Z0-9_-]{1,64}-[0-9]{1,29}$
 export const sha = /^[0-9a-f]{40}$/;
 export type MergeRow = {
   id: number; branch: string; head: string; task: number | null; host: string;
-  status: 'queued' | 'syncing' | 'testing' | 'pushing' | 'merged' | 'conflict' | 'regression' | 'timeout' | 'failed';
+  status: 'queued' | 'syncing' | 'testing' | 'pushing' | 'merged' | 'conflict' | 'regression' | 'timeout' | 'failed' | 'reapproval';
+  patch: string | null; repository: string | null;
   base: string | null; result: string | null; detail: string | null;
   created: number; updated: number; retries: number; focusedRetries: number; reported: number; cleaned: number; known: number;
 };
@@ -43,6 +45,8 @@ export function openMerges(home: string) {
     );`);
     if (!db.prepare("SELECT 1 FROM pragma_table_info('merges') WHERE name='focusedRetries'").get())
       db.exec('ALTER TABLE merges ADD COLUMN focusedRetries INTEGER NOT NULL DEFAULT 0');
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('merges') WHERE name='patch'").get())
+      db.exec('ALTER TABLE merges ADD COLUMN patch TEXT; ALTER TABLE merges ADD COLUMN repository TEXT');
     db.exec('COMMIT');
   } catch (error) { db.close(); throw error; }
   return db;
@@ -50,16 +54,17 @@ export function openMerges(home: string) {
 
 export const mergeQueue = (home: string) => join(home, 'merge-queue');
 
-export function submitMerge(db: DatabaseSync, home: string, input: MergeInput, host: string, task?: number) {
+export function submitMerge(db: DatabaseSync, home: string, input: Required<MergeInput>, host: string, task?: number) {
   if (!stagingRef.test(input.staging) || !sha.test(input.head)) throw new Error('合入中转分支或提交号不合法');
+  if (!mergePatch.test(input.patch) || !mergeRepo.test(input.repository)) throw new Error('缺少有效的合入 patch-id 或仓库');
   const queue = mergeQueue(home);
   mkdirSync(queue, { recursive: true, mode: 0o700 });
   const now = Date.now();
-  const row = db.prepare(`INSERT INTO merges(branch,head,task,host,status,created,updated)
-    VALUES (?,?,?,?,'queued',?,?) ON CONFLICT(branch) DO NOTHING RETURNING id`)
-    .get(input.staging, input.head, task ?? null, host, now, now);
-  const saved = row ?? db.prepare('SELECT id FROM merges WHERE branch=? AND head=? AND task IS ? AND host=?')
-    .get(input.staging, input.head, task ?? null, host);
+  const row = db.prepare(`INSERT INTO merges(branch,head,task,host,patch,repository,status,created,updated)
+    VALUES (?,?,?,?,?,?,'queued',?,?) ON CONFLICT(branch) DO NOTHING RETURNING id`)
+    .get(input.staging, input.head, task ?? null, host, input.patch, input.repository, now, now);
+  const saved = row ?? db.prepare('SELECT id FROM merges WHERE branch=? AND head=? AND task IS ? AND host=? AND patch=? AND repository=?')
+    .get(input.staging, input.head, task ?? null, host, input.patch, input.repository);
   if (!saved) throw new Error('中转分支已登记给另一单');
   const id = Number(saved.id);
   // Write after registration so a worker never discards a marker for a row it cannot see.
@@ -119,7 +124,7 @@ async function runOne(db: DatabaseSync, row: MergeRow, deps: WorkerOptions) {
           const execution = deadline = AbortSignal.timeout(Math.max(0, Math.ceil(remaining)));
           const signal = deps.signal ? AbortSignal.any([execution, deps.signal]) : execution;
           try {
-            return await checkStagedMerge(deps.home, deps.cwd, deps.remote, { head: row.head, staging: row.branch }, {
+            return await checkStagedMerge(deps.home, deps.cwd, deps.remote, { head: row.head, staging: row.branch, patch: row.patch ?? undefined, repository: row.repository ?? undefined }, {
               gates: deps.gates, signal, log: deps.log, focused, slowFull, service: true,
               priorResult: row.result,
               synced: base => {
@@ -153,9 +158,14 @@ async function runOne(db: DatabaseSync, row: MergeRow, deps: WorkerOptions) {
           } finally { remaining -= performance.now() - started; }
         }, deps.signal);
         if (result.status === 'baseline') throw new Error('合入单未取得候选');
-        if (result.status === 'conflict') {
+        if (result.status === 'reapproval') {
           db.prepare('UPDATE merges SET base=? WHERE id=?').run(result.base, row.id);
-          const detail = redact(`变基冲突：${JSON.stringify(result.conflicts)}`);
+          const detail = '合入补丁已变化或旧合入单缺少审批记录，需要重新审批。请同步主线并重新提交 heya merge。';
+          endStep(false, detail);
+          transition('reapproval', detail);
+        } else if (result.status === 'conflict') {
+          db.prepare('UPDATE merges SET base=? WHERE id=?').run(result.base, row.id);
+          const detail = redact(`变基冲突：${JSON.stringify(result.conflicts)}。解决冲突后重新提交 heya merge 并审批。`);
           endStep(false, detail);
           transition('conflict', detail);
         } else if (result.status === 'failed') {
@@ -233,6 +243,7 @@ type WorkerOptions = {
 };
 
 export async function runMergeQueue(db: DatabaseSync, deps: WorkerOptions) {
+  deps = { ...deps, remote: await canonicalMergeRemote(deps.remote, deps.cwd) };
   const queue = mergeQueue(deps.home);
   mkdirSync(queue, { recursive: true, mode: 0o700 });
   let release;

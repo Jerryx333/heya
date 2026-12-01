@@ -27,7 +27,7 @@ import { asksPlanLeft, leftoverReason, planLeftReason } from './stop-leftover.ts
 import { recordPrivacy } from '../setup/privacy.ts';
 import { shellQuote } from '../security/shell.ts';
 import { handsoffOn, handsoffSessionOn, logHandsoff } from './handsoff-flag.ts';
-import { shadowWire, type ShadowWire } from './shadow-act.ts';
+import { mergeGuardMatch, shadowWire, type ShadowWire } from './shadow-act.ts';
 import { inGitTree, shadowOn } from './shadow-flag.ts';
 import { statusline } from './statusline.ts';
 const PROGRESS_MS = 300;
@@ -188,7 +188,7 @@ async function guardTool(home: string | undefined, token: string | undefined, wa
     return preToolUse('deny', lesson);
   }
   const rules = hookFlags('--triage') ? guard.rules : guard.rules.filter(rule => rule.builtin !== 'github-write');
-  const match = unregisteredAgyTool(call.tool_name) ?? matchGuard({ ...guard, rules }, call.tool_name, call.tool_input);
+  const match = unregisteredAgyTool(call.tool_name) ?? mergeGuardMatch(call.tool_name, call.tool_input) ?? matchGuard({ ...guard, rules }, call.tool_name, call.tool_input);
   const unjudged = !match && guard.unjudged === true;
   const review = !match && browserReview(guard, call.tool_name, call.tool_input, typeof call.cwd === 'string' ? call.cwd : process.cwd());
   // Locked and hosted tasks send every call to the daemon; hosted tasks have no offline fallback.

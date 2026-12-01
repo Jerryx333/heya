@@ -53,7 +53,8 @@ function fixture(t: TestContext, on = true, root = tmpdir()) {
   const command = (command: string, target = server, auth = token, sessionId = 'session') => target.handle({ v: 1, op: 'pretool', token: auth, payload: { session_id: sessionId, tool_use_id: `dispatch-${++serial}`, tool_name: 'Bash', cwd: home,
     tool_input: { command } } }, AbortSignal.timeout(2000));
   const dispatch = (path: string, noFallback = true) => command(`aiw worker ${home} 30 ${path}${noFallback ? ' --no-fallback' : ''}`);
-  const pending = async () => { for (let n = 0; n < 50; n++) { const row = store.prepare("SELECT id FROM approvals WHERE status='pending'").get(); if (row) return String(row.id); await delay(1); } throw new Error('没有审批卡'); };
+  // 推送类命令先核对目标仓库（git/gh 子进程）再建卡，负载高的门槛里要多等一会儿（#1383 部署 #51）。
+  const pending = async () => { for (let n = 0; n < 500; n++) { const row = store.prepare("SELECT id FROM approvals WHERE status='pending'").get(); if (row) return String(row.id); await delay(10); } throw new Error('没有审批卡'); };
   return { home, store, task, session, server, deps, token, order, dispatch, command, pending, steps, logs };
 }
 
@@ -135,7 +136,12 @@ test('登记的 Git 评审绑定来源提交；合入、推送和上线只提醒
   };
   const artifact = (second: string, fifteenth: string) => Array.from({ length: 20 }, (_, index) =>
     index === 1 ? second : index === 14 ? fifteenth : String(index + 1)).join('\n') + '\n';
-  git('init', '-b', 'main'); commit('artifact.txt', artifact('2', '15'), 'base'); git('switch', '-c', 'topic');
+  git('init', '-b', 'main');
+  git('init', '--bare', '-b', 'main', join(f.home, 'remote.git'));
+  git('remote', 'add', 'origin', join(f.home, 'remote.git'));
+  commit('artifact.txt', artifact('2', '15'), 'base');
+  git('push', 'origin', 'main');
+  git('switch', '-c', 'topic');
   const reviewed = commit('artifact.txt', artifact('2', 'X'), 'reviewed');
   git('branch', 'reviewed', reviewed);
   const order = f.order(), session = { session_id: 'session', tool_use_id: 'artifact', tool_name: 'Bash', cwd: f.home };
@@ -153,13 +159,19 @@ test('登记的 Git 评审绑定来源提交；合入、推送和上线只提醒
   assert.equal(orderRuns(f.store.db, Number(order.id))[0]?.artifactVersion, reviewed);
   assert.equal((await progress(merge('reviewed'))).artifactContext, undefined);
   assert.equal((await progress(merge('topic'), { agent_id: 'worker' })).artifactContext, undefined);
-  for (const command of [merge('topic'), `git -C "${dir}" push`, `cd "${dir}" && ./deploy.sh`, `git -C "${dir}" cherry-pick -x topic`]) {
+  for (const command of [merge('topic'), `cd "${dir}" && heya merge topic --from 1 --no-wait --json`, `git -C "${dir}" push`, `cd "${dir}" && ./deploy.sh`, `git -C "${dir}" cherry-pick -x topic`]) {
     const answer = await progress(command);
     assert.equal(answer.decision, undefined);
     assert.match(String(answer.artifactContext), new RegExp(`评审过的不是这一版：评审 ${reviewed.slice(0, 12)}，现在 ${current.slice(0, 12)}.*多出 1 个提交`));
     assert.match(String(answer.artifactContext), /new artifact/);
     assert.ok(!String(answer.artifactContext).includes(secret));
   }
+  const mergeCard = await f.server.handle({ v: 1, op: 'pretool', token: f.token, payload: {
+    ...session, cwd: dir, tool_use_id: 'merge-card', unjudged: true, tool_input: { command: '/usr/local/bin/heya merge topic' },
+  } }, AbortSignal.timeout(4000));
+  assert.equal(mergeCard.decision, 'deny');
+  const card = f.store.list().find(item => item.approvalId);
+  assert.match(JSON.stringify(card), /评审过的不是这一版/);
   writeGuard(f.home, f.deps.guard);
   const socket = await listenHookSocket(f.home, () => {}, f.server.handle);
   try {
@@ -690,7 +702,7 @@ for (const change of ['file', 'order', 'reject'] as const) test(`高风险审批
 });
 
 const reuseEvents = (f: ReturnType<typeof fixture>) => f.store.eventsAfter(0, 1000).filter(event => event.data?.type === 'order-approval-reuse');
-for (const suffix of ['; python3 -c "print(1)"', ' && curl https://example.invalid', '; git push', ' | tail -20', ' &', ';']) {
+for (const suffix of ['; python3 -c "print(1)"', ' && curl https://example.invalid', '; git push ./fixture-remote.git HEAD:topic', ' | tail -20', ' &', ';']) {
   test(`夹带命令或 shell 操作不沿用批准 ${suffix}`, async t => {
     const f = fixture(t), high = f.order({ risk: 'high' });
     await approve(f, String(high.path));

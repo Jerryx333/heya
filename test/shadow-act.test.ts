@@ -50,6 +50,10 @@ for (const [act, { hit, miss }] of Object.entries(CASES) as [Act, { hit: string[
   });
 }
 
+test('script -F 消费文件参数，仍能识别后续程序', () => {
+  assert.ok(classifyCall('Bash', { command: 'script -q -F transcript /dev/null heya merge' }).acts.includes('merge'));
+});
+
 test('认动作：其他，一条命令几种动作，读不懂的', () => {
   assert.deepEqual(acts('npm test'), ['other']);
   assert.deepEqual(classifyCall('Read', { file_path: '/a' }).acts, ['other']);

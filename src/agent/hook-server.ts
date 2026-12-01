@@ -1,3 +1,8 @@
+import { configuredMergeRepository } from '../merge/origin.ts';
+import { mergeGuardMatch } from './shadow-act.ts';
+import { taskDefaultPush } from './merge-guard.ts';
+import { permitMerge, prepareMergeApproval, verifyMergeReceipt } from './merge-permit.ts';
+import { grantMerge } from '../merge/approval.ts';
 import { bashRetryArgs, retryPrompt } from './approval-retry.ts';
 import { rotatedPrefix } from '../store/approval-rotation.ts';
 import { auditAutopilotDispatch, autopilotAiwWrite, captureAutopilotReview, startAutopilotReviewCapture } from './autopilot-dispatch.ts';
@@ -9,7 +14,7 @@ import { markOwnerCloseFamily, openDescendants } from './task-owner-close.ts';
 import { deleteReviewPrompt, deleteReviewLabel, DELETE_POLICY } from './delete-review.ts';
 import { mergeRoundTools, roundCheckOp, roundStopReason } from './round-checks.ts';
 import { noteUnscanned } from '../security/privacy-state.ts';
-import { permissionRequest } from './hook-permission.ts';
+import { permissionRequest, waitForInterrupt } from './hook-permission.ts';
 import { checkHandsoff, handsoffActive } from './handsoff.ts';
 import { SwitchPermits, switchCommand } from './switch-control.ts';
 import { taskOrderCommand, dispatchOrders, ordersUnchanged, orderHighlights, reuseOrderApprovals } from './task-orders.ts';
@@ -82,6 +87,7 @@ export type AgentHookServerDeps = {
   // A task opened in Heya asks in Heya while it is open there (appOnline), else as above.
   destination(logical: string): string;
   appOnline?(): boolean;
+  mergeRepository?(): Promise<string>;
   // `heya borrow` (a task run here for another computer) and `heya task move` (the main session): computers/.
   computer?(op: 'borrow' | 'move', session: AgentSession, payload: Record<string, unknown>): Promise<HookResponse>;
   // A task run here for another computer: its task starts, words to other tasks and schedules are that computer's (computers/ledger.ts).
@@ -104,7 +110,6 @@ export type AgentHookServerDeps = {
   // `heya task reopen`: the router opens a closed task again.
   reopen?(id: number): Promise<ReopenResult>;
 };
-const INTERRUPT_HOLD_MS = 15_000;
 // `heya task close` asks the owner first (owner decision 2026-10-22). These are
 // refused at once, without an approval: the owner is not bothered.
 export const TASK_CLOSE_FROM_TASK = '后台任务不能关任务，需要的话写进报告。';
@@ -138,6 +143,8 @@ export class AgentHookServer {
     let result = 'invalid', session: AgentSession | undefined;
     try {
       rememberSecret(request.token);
+      if (request.op === 'merge.receipt') return verifyMergeReceipt(this.deps, request.payload);
+      if (request.op === 'merge.permit') return await permitMerge(this.deps, session = this.tokenSession(request), request.payload, signal);
       session = ['attach', 'task', 'schedule', 'borrow', 'move', 'habits', 'switch', 'triage.propose'].includes(request.op) ? this.tokenSession(request) : this.session(request);
       if (!session) { result = 'unknown-token'; return deny(INVALID); }
       if (request.op === 'triage.propose') {
@@ -192,7 +199,7 @@ export class AgentHookServer {
         result = 'noted'; return withArtifactReview(object(request.payload.round_call) && autopilotAiwWrite(this.deps, session, request.payload.round_call) ? { autopilotAiwWrite: true } : {}, request.payload.artifactCheck === true && object(request.payload.round_call) ? await artifactReviewContext(this.deps.store, session, request.payload.round_call, signal) : undefined);
       }
       if (request.op === 'permission') {
-        const response = await permissionRequest(this.deps, session, request.payload, signal, step => this.step(session!.logical, step), batchId => this.held(batchId, signal));
+        const response = await permissionRequest(this.deps, session, request.payload, signal, step => this.step(session!.logical, step), batchId => waitForInterrupt(this.deps, batchId, signal));
         result = String(response.result);
         delete response.result;
         return response;
@@ -498,23 +505,6 @@ export class AgentHookServer {
     return expiresAt !== undefined && expiresAt > this.deps.now();
   }
 
-  // The owner's new message interrupted this logical session's turn (docs/design.md
-  // 「防误操作」): a hook whose approval or question that ended, or one called
-  // meanwhile, gives the agent nothing yet, so that it cannot carry on before
-  // Esc stops it. It is let go when Esc ends it (the hook process goes and the
-  // socket closes: disconnected, nobody hears the answer), when the turn has
-  // ended, or when the hold runs out: 15 s from the first Esc, or from the
-  // interrupt while no Esc got through. Only then does it answer INTERRUPTED.
-  private async held(batchId: string, signal: AbortSignal) {
-    for (;;) {
-      if (signal.aborted) return { ...deny(INVALID), result: 'disconnected' as const };
-      const interrupt = this.deps.store.agentInterrupt(batchId);
-      if (!interrupt?.open || this.deps.now() >= (interrupt.keysAt ?? interrupt.createdAt) + (this.deps.interruptHoldMs ?? INTERRUPT_HOLD_MS)) return { ...deny(INTERRUPTED), result: 'interrupted' as const };
-      try { await delay(this.deps.pollMs ?? 250, undefined, { signal }); }
-      catch { /* Aborted: handled at the top of the loop. */ }
-    }
-  }
-
   private async pretool(session: AgentSession, payload: Record<string, unknown>, signal: AbortSignal, native = false): Promise<HookResponse> {
     const { store, ownerUserId, guard: own, now } = this.deps, extra = this.deps.policy?.(session.logical);
     const tool = payload.tool_name, toolUseId = payload.tool_use_id, input = payload.tool_input;
@@ -564,11 +554,18 @@ export class AgentHookServer {
     if (readonlySkip) noteReadonlySkip(summary => this.step(session.logical, { summary }), this.deps.log,
       session.logical, taskIdOf(session.logical), highRisk[0]!.id, readonlySkip.seat);
     const personal = scan?.action === 'approve' ? scan : undefined;
-    const match = unregisteredAgyTool(tool) ?? matchGuard({ ...guard, rules: guard.rules.filter(rule => rule.id !== 'aiw-seat') }, tool, input)
-      ?? (toggle ? { id: 'switch-change', label: `改变${toggle.name === 'handsoff' ? '主导不动手' : '隐私遮罩'}` } : undefined);
     const taskId = isTaskLogical(session.logical) ? taskIdOf(session.logical) : undefined;
     const cwd = typeof input.workdir === 'string' ? input.workdir : typeof payload.cwd === 'string' ? payload.cwd : session.cwd;
-    const auto = taskId !== undefined && autopilotOn(store.db, taskId) ? await autopilotCall(guard, tool, input, cwd, autopilotAiwWrite(this.deps, session, { tool_name: tool, tool_input: input, cwd }), payload.gitSshOverride === true) : undefined;
+    const home = this.deps.tasks?.heyaHome;
+    const pendingPush = tool !== 'Bash' || taskId === undefined ? undefined : taskDefaultPush(tool, input, cwd, async () =>
+      this.deps.mergeRepository ? this.deps.mergeRepository() : home ? configuredMergeRepository(home) : undefined);
+    const push = pendingPush && await pendingPush;
+    if (push?.reason !== undefined) return deny(push.reason);
+    const match = unregisteredAgyTool(tool) ?? mergeGuardMatch(tool, input) ?? matchGuard({ ...guard, rules: guard.rules.filter(rule => rule.id !== 'aiw-seat') }, tool, input)
+      ?? (push ? { id: 'repository-write', label: say().approvalRepositoryWriteLabel } : toggle ? { id: 'switch-change', label: `改变${toggle.name === 'handsoff' ? '主导不动手' : '隐私遮罩'}` } : undefined);
+    const merge = match?.id === 'merge-submit' ? await prepareMergeApproval(input.command, cwd, taskId, signal) : undefined;
+    if (merge?.reason !== undefined) return deny(merge.reason);
+    const auto = !push && !merge && taskId !== undefined && autopilotOn(store.db, taskId) ? await autopilotCall(guard, tool, input, cwd, autopilotAiwWrite(this.deps, session, { tool_name: tool, tool_input: input, cwd }), payload.gitSshOverride === true) : undefined;
     const allowDispatch = (details: HookResponse = {}): HookResponse => {
       auditAutopilotDispatch(this.deps, session, String(payload.session_id), toolUseId, now(), String(input.command), typeof payload.cwd === 'string' ? payload.cwd : session.cwd, admitted);
       return { ...details, decision: 'allow' };
@@ -581,13 +578,13 @@ export class AgentHookServer {
       if (payload.unjudged === true) this.step(session.logical, { summary: shownTool(tool, input) });
       return allowDispatch();
     }
-    if (!auto?.hard && !auto?.newPush && match?.id === 'repository-write' && !personal && !highOrders.length && !this.deps.remoteSession?.(session.logical) && await verifiedRepositoryCommand(input.command, typeof input.workdir === 'string' ? input.workdir : typeof payload.cwd === 'string' ? payload.cwd : session.cwd, this.deps.githubLogin, payload.gitSshOverride === true)) return allowDispatch({ verifiedRepository: true });
-    if (!auto && !personal && !lock && !highOrders.length && !review && taskId !== undefined && !this.deps.remoteSession?.(session.logical) && (isResetRule(match?.id) ? await ownWorktreeReset(guard, tool, input, cwd, ownedWorktrees(store.db, taskId, store.agentTask(taskId)?.cwd ?? '')) : match?.id === 'repository-write' && await privateBranchPush(guard, tool, input, cwd, this.deps.githubLogin, payload.gitSshOverride === true))) return allowDispatch(); // #1422 owned-steps.ts
+    if (!push && !auto?.hard && !auto?.newPush && match?.id === 'repository-write' && !personal && !highOrders.length && !this.deps.remoteSession?.(session.logical) && await verifiedRepositoryCommand(input.command, typeof input.workdir === 'string' ? input.workdir : typeof payload.cwd === 'string' ? payload.cwd : session.cwd, this.deps.githubLogin, payload.gitSshOverride === true)) return allowDispatch({ verifiedRepository: true });
+    if (!push && !auto && !personal && !lock && !highOrders.length && !review && taskId !== undefined && !this.deps.remoteSession?.(session.logical) && (isResetRule(match?.id) ? await ownWorktreeReset(guard, tool, input, cwd, ownedWorktrees(store.db, taskId, store.agentTask(taskId)?.cwd ?? '')) : match?.id === 'repository-write' && await privateBranchPush(guard, tool, input, cwd, this.deps.githubLogin, payload.gitSshOverride === true))) return allowDispatch(); // #1422 owned-steps.ts
     // Bind the approval to this exact hook call; the digest binds the arguments.
     const outlet = this.deps.destination(session.logical), taskVia = taskId === undefined ? undefined : store.agentTask(taskId)?.via;
     const deferred = !native && (outlet === APP_OUTLET || !!lock || taskVia === 'app' || taskVia === 'peer');
     const prefix = `agent:${session.id}:${payload.session_id as string}:`;
-    const binding = `${createHash('sha256').update(JSON.stringify([cwd, payload.cwd ?? session.cwd, payload.gitSshOverride === true])).digest('hex')}:`;
+    const binding = `${createHash('sha256').update(JSON.stringify([cwd, payload.cwd ?? session.cwd, payload.gitSshOverride === true, ...(merge ? [merge.binding] : [])])).digest('hex')}:`;
     const retryPrefix = prefix + 'retry:' + binding, movedPrefix = rotatedPrefix(session.id) + binding;
     const retryArgs = deferred && tool === 'Bash' ? bashRetryArgs(input) : input, digest = argsDigest(retryArgs), legacyDigest = argsDigest(input);
     const callId = `${deferred ? retryPrefix : prefix}${toolUseId}`, usedKey = `approval-retry-used:${prefix}${toolUseId}`;
@@ -612,7 +609,7 @@ export class AgentHookServer {
     if (!existing && schedule && cause!.ownerWords !== null && !auto && !personal && !lock && !highOrders.length) { this.permitSchedule(session, schedule, cause!); return allowDispatch(); }
     // The owner clicked 「交给 heya」 under a task's report for this very command (handoff.ts):
     // that click is the approval, once, in the turn it started.
-    const handed = !auto?.hard && !startAuto && !unregisteredAgyTool(tool) && session.logical === 'main' && typeof input.command === 'string'
+    const handed = !merge && !push && !auto?.hard && !startAuto && !unregisteredAgyTool(tool) && session.logical === 'main' && typeof input.command === 'string'
       ? store.useHandoff(store.inFlightAgentRequests('main').map(request => request.requestId), input.command.trim(), now()) : undefined;
     if (handed !== undefined && !highOrders.length) {
       if (toggle) return this.switches.permit(session, toggle, switchTurn, 'handoff');
@@ -626,7 +623,7 @@ export class AgentHookServer {
       ?? (review === 'delete' || review === 'both' ? say().approvalProgramDelete : review === 'script' ? say().approvalBrowserScript : review === 'review' ? (lock ? say().approvalLockedReview : say().approvalReviewFailed) : say().approvalGuardLabel);
     // Keep the old interruption path for a turn still held by a synchronous card.
     const open = store.openAgentInterrupt(session.logical);
-    if (open) return await this.held(open.batchId, signal);
+    if (open) return await waitForInterrupt(this.deps, open.batchId, signal);
     if (existing?.status === 'pending') return waiting();
     if (startAuto && !signal.aborted && ownerAskedForAutopilot(store, startAuto, cwd)) {
       this.autopilotStarts.grant(session, startAuto, this.switches.turn(session), now());
@@ -646,7 +643,7 @@ export class AgentHookServer {
       const commit = result?.ok && !signal.aborted && !interrupted ? await prepareWait() : undefined;
       if (signal.aborted) return { ...deny(INVALID), result: 'disconnected' };
       interrupted ??= store.openAgentInterrupt(session.logical) ?? store.agentInterruptSince(session.logical, checkedAt);
-      if (interrupted) return await this.held(interrupted.batchId, signal);
+      if (interrupted) return await waitForInterrupt(this.deps, interrupted.batchId, signal);
       if (result?.ok) {
         this.step(session.logical, { summary: result.summary ?? say().taskStepProjectSend(shownTool(tool, input)) });
         commit?.();
@@ -665,7 +662,7 @@ export class AgentHookServer {
       if (signal.aborted) return { ...deny(INVALID), result: 'disconnected' };
       // A new owner message may arrive while the review is awaiting the model.
       const interrupted = store.openAgentInterrupt(session.logical) ?? store.agentInterruptSince(session.logical, reviewAt);
-      if (interrupted) return await this.held(interrupted.batchId, signal);
+      if (interrupted) return await waitForInterrupt(this.deps, interrupted.batchId, signal);
       if (!('failed' in result) && result.decision === 'allow') {
         if (!auto || taskId === undefined || !autopilotOn(store.db, taskId)) {
           this.step(session.logical, { summary: say().taskStepReviewed(shownTool(tool, input)) });
@@ -678,7 +675,7 @@ export class AgentHookServer {
     if (!existing && auto && taskId !== undefined) {
       const verifyAt = now(), privateRepo = await autopilotPrivateBranch(auto, cwd, !personal && !lock && !highOrders.length && !this.deps.remoteSession?.(session.logical), this.deps.githubLogin);
       const interrupted = store.openAgentInterrupt(session.logical) ?? store.agentInterruptSince(session.logical, verifyAt);
-      if (interrupted) return await this.held(interrupted.batchId, signal);
+      if (interrupted) return await waitForInterrupt(this.deps, interrupted.batchId, signal);
       const grant = activeAutopilotGrant(store, taskId, signal, auto, review, reviewPassed, !!personal, !!lock, highOrders.length, privateRepo);
       if (grant) {
         recordGrant(store.db, { taskId, at: now(), kind: grant.kind, rule: auto.rules[0] ?? 'browser-read', summary: cardSummary(tool, input), callId });
@@ -695,6 +692,7 @@ export class AgentHookServer {
     const card = approvalCard(tool, input, rule?.input, { deletionHit: review === 'delete' || review === 'both', cwd: typeof payload.cwd === 'string' ? payload.cwd : undefined });
     // Both apps draw `detail` inline with no expand: keep the full four sections off it.
     if (highOrders.length) { card.body = orderHighlights(highOrders, typeof input.command === 'string' ? input.command : ''); card.detail = card.body; }
+    if (merge) card.detail = card.body = [merge.detail, await artifactReviewContext(store, session, payload, signal, merge.artifact), highOrders.length ? card.body : ''].filter(Boolean).join('\n');
     // Why in plain words: Discord names the rule and the App card is headed by it, so start at what the step does; work orders say the consequence and skip the summary that would repeat 做什么.
     const fallbackWhy = highOrders.length ? say().approvalOrderWhy : match?.id === 'unparseable' ? say().approvalUnparseable : undefined;
     const reason = (text: (rule: GuardRule) => string) => approvalWhy(rule ? [text(rule), feishuWhy].filter(Boolean).join('；')
@@ -773,6 +771,7 @@ export class AgentHookServer {
           if (schedule) this.permitSchedule(session, schedule, resumedSchedule ?? cause!, !!resumedSchedule);
           const via = store.approvalVia(approval.id);
           if (toggle) return this.switches.permit(session, toggle, switchTurn, via === 'app' || via === 'discord' ? via : channelOf(to));
+          if (merge) grantMerge(store, session.id, merge.binding, merge.task, now());
           commit?.();
           return allowDispatch({ via: via === 'app' || via === 'discord' ? via : channelOf(to) });
         }
@@ -786,7 +785,7 @@ export class AgentHookServer {
         if (row.status !== 'pending') {
           const interrupt = store.agentInterruptSince(session.logical, row.createdAt);
           if (!interrupt) return { ...deny(expired), result: 'expired' };
-          return await this.held(interrupt.batchId, signal);
+          return await waitForInterrupt(this.deps, interrupt.batchId, signal);
         }
         if (row.expiresAt <= now()) { store.expireApproval(approval.id, now()); continue; }
         try { await delay(this.deps.pollMs ?? 250, undefined, { signal }); }

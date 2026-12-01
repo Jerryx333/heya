@@ -1,9 +1,11 @@
+import { gitPushArgs } from './repository-guard.ts';
+import { isMergeSubmit } from '../merge/identity.ts';
 import { statSync } from 'node:fs';
 import { basename, isAbsolute, normalize, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { redact } from '../security/redact.ts';
 import { classifyAiw, SEAT_NAME } from './aiw-command.ts';
-import { remoteDispatchSeat, simpleCommands } from './guard.ts';
+import { remoteDispatchSeat, simpleCommands, singleCommand } from './guard.ts';
 import { expandSwitchPath, protectedSwitchPath as protectedPath } from './switch-paths.ts';
 
 // 派单新流程第一步（docs/design/tasks.md「派单新流程：先只记不拦」）：每次工具调用按新规矩判一次，
@@ -57,7 +59,7 @@ function gitCall(argv: readonly string[]): { sub: string; args: string[]; prefix
   let i = 1;
   while (i < argv.length) {
     const word = argv[i]!;
-    if (word === '-C' || word === '-c' || word === '--git-dir' || word === '--work-tree') { i += 2; continue; }
+    if (word === '-C' || word === '-c' || word === '--git-dir' || word === '--work-tree' || word === '--config-env' || word === '--namespace') { i += 2; continue; }
     if (word.startsWith('-')) { i++; continue; }
     return { sub: word, args: argv.slice(i + 1), prefix: argv.slice(1, i) };
   }
@@ -149,6 +151,8 @@ const WRAPPERS: Record<string, { valued: readonly string[]; plain: readonly stri
   time: { valued: [], plain: ['-p', '-l'] },
   caffeinate: { valued: ['-t', '-w'], plain: ['-d', '-i', '-m', '-s', '-u'] },
   nohup: { valued: [], plain: [] },
+  script: { valued: ['-t', '-F'], plain: ['-a', '-e', '-k', '-q', '-r'], skip: 1 },
+  unbuffer: { valued: [], plain: ['-p'] },
   builtin: { valued: [], plain: [] },
 };
 // 剥掉赋值、保留字和包装命令，剩下真正执行的那条；argv 为空 = 什么都不执行（command -v 只是查程序在哪）。
@@ -253,7 +257,7 @@ function classifyArgvs(texts: readonly (readonly string[])[], redirects: readonl
       const call = gitCall(argv);
       if (!call) return;
       const { sub, args } = call;
-      if (sub === 'push' && !has(args, '--dry-run', '-n')) versionAction('push', argv, call);
+      if (sub === 'push' && !gitPushArgs(args).dry) versionAction('push', argv, call);
       else if ((sub === 'merge' || sub === 'cherry-pick') && !has(args, '--abort', '--quit', '--skip')) {
         versionAction('merge', argv, call);
         if (sub === 'cherry-pick') editAt([], true);
@@ -280,6 +284,7 @@ function classifyArgvs(texts: readonly (readonly string[])[], redirects: readonl
     if (/\.(?:sh|py|mjs|js|ts|rb)$/.test(program)) { unknown = true; return; }
     if (program === 'heya') {
       if (['handsoff', 'privacy-mask'].includes(argv[1] ?? '') && ['on', 'off'].includes(argv[2] ?? '')) protectedWrite = true;
+      if (isMergeSubmit(argv)) versionAction('merge', argv);
       if (argv[1] === 'daemon' && argv[2] === 'restart') versionAction('deploy', argv);
       else if (argv[1] === 'send' || argv[1] === 'send-image') acts.add('send');
       const seat = remoteDispatchSeat(argv);
@@ -383,6 +388,15 @@ export function patchPaths(input: unknown): string[] {
 export function classifyCall(tool: string, input: unknown, env: ClassifyEnv = {}): CallShadow {
   return classifyTool(tool, input, env);
 }
+const mergeMatch = { id: 'merge-submit', label: '合入主线' };
+export function mergeGuardMatch(tool: string, input: unknown) {
+  if (!SHELL_TOOLS.has(tool) || !object(input) || typeof input.command !== 'string') return;
+  try {
+    const argv = singleCommand(input.command);
+    if (argv && isMergeSubmit(argv) && basename(simpleCommands(input.command)[0]?.[0] ?? '') === 'heya') return mergeMatch;
+  } catch { /* The CLI asks the daemon when the guard cannot identify a direct call. */ }
+}
+
 function classifyTool(tool: string, input: unknown, env: ClassifyEnv): CallShadow {
   const i = object(input) ? input : {};
   if (tool === 'apply_patch') {

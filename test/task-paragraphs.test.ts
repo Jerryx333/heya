@@ -22,7 +22,7 @@ test('task prompts scope authorization and reuse valid approvals', () => {
   for (const prompt of [...prompts, lockedPrompt(1, 'P', { makers: ['test'] }, [], undefined, false, [])]) {
     assert.match(prompt, /具体动作、对象和范围的授权/);
     const lines = taskRules('authorize', 'heya')!.split('\n');
-    const actionIndex = lines.findIndex(line => line.startsWith('准备合入主线、上线、发布、对外发送'));
+    const actionIndex = lines.findIndex(line => line.startsWith('合入主线用 heya merge。准备合入主线、上线、发布、对外发送'));
     assert.notEqual(actionIndex, -1);
     const action = lines[actionIndex]!;
     assert.match(action, /删除.*的文件或数据、改变对外名称或地址/);

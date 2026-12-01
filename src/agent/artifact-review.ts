@@ -1,3 +1,5 @@
+import { isMergeSubmit, parseMerge } from '../merge/identity.ts';
+import { resolveMergeSource } from '../merge/local.ts';
 import { execFile } from 'node:child_process';
 import { isAbsolute, resolve } from 'node:path';
 import { redact } from '../security/redact.ts';
@@ -44,7 +46,7 @@ function gitDirectory(cwd: string, prefix: string[]): string | undefined {
   return dir;
 }
 
-type Target = { cwd: string; ref: string } | { cwd: string; pr: string[] };
+type Target = { cwd: string; ref: string } | { cwd: string; pr: string[] } | { cwd: string; merge: string | undefined };
 function targets(call: Record<string, unknown>, fallback: string): Target[] {
   const input = call.tool_input as Record<string, unknown> | undefined;
   const baseCwd = typeof call.cwd === 'string' ? call.cwd : fallback;
@@ -60,6 +62,10 @@ function targets(call: Record<string, unknown>, fallback: string): Target[] {
       if (!refs) return;
       const sources = !refs.length && git.sub === 'merge' ? ['@{upstream}'] : refs;
       for (const ref of sources.slice(0, 5)) found.push({ cwd: base, ref });
+      return;
+    }
+    if (isMergeSubmit(argv)) {
+      try { found.push({ cwd: base, merge: parseMerge(argv.slice(2)).input }); } catch { /* Invalid CLI arguments. */ }
       return;
     }
     const words = argv.slice(1), group = words.findIndex((word, index) => word === 'pr' && words[index + 1] === 'merge');
@@ -99,10 +105,10 @@ function runner(deadline: number, signal: AbortSignal) {
   });
 }
 
-export async function artifactReviewContext(store: Store, session: AgentSession, call: Record<string, unknown>, signal: AbortSignal): Promise<string | undefined> {
+export async function artifactReviewContext(store: Store, session: AgentSession, call: Record<string, unknown>, signal: AbortSignal, pinned?: { cwd: string; ref: string }): Promise<string | undefined> {
   try {
     if (!/^task:[1-9]\d*$/.test(session.logical) || call.agent_id !== undefined || signal.aborted) return;
-    const candidates = targets(call, session.cwd);
+    const candidates = pinned ? [pinned] : targets(call, session.cwd);
     if (!candidates.length) return;
     const task = store.agentTask(Number(session.logical.slice(5)));
     if (!task || task.machine) return;
@@ -110,6 +116,10 @@ export async function artifactReviewContext(store: Store, session: AgentSession,
     if (!reviewed || !commitId.test(reviewed)) return;
     const run = runner(Date.now() + ARTIFACT_REVIEW_MS, signal);
     const notes = await Promise.all(candidates.map(async target => {
+      if ('merge' in target) {
+        const source = await resolveMergeSource(target.cwd, target.merge, AbortSignal.any([signal, AbortSignal.timeout(ARTIFACT_REVIEW_MS)]));
+        target = { cwd: source.source, ref: source.head };
+      }
       const git = (args: string[], input?: Buffer) => run(target.cwd, 'git', args, input);
       const commit = async (ref: string) => {
         const value = (await git(['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`]))?.toString().trim();

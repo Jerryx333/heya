@@ -543,7 +543,7 @@ test('interrupt: a task\'s approval is answered only on its own card; a message 
   f.store.updateAgentSessionIds(task.id, { sessionId: 'task-sess' });
   f.store.setAgentSessionStatus(task.id, 'active', f.now());
   const batchId = await f.begin(dm('m1', '看看任务进度'), 'p1');
-  const taskCall = f.hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'toolu_task', tool_input: { command: 'git push -f origin main' } },
+  const taskCall = f.hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'toolu_task', tool_input: { command: 'HEYA_LESSON_OK=merge-queue git push -f origin main' } },
     { token: taskToken, sessionId: 'task-sess' });
   const taskApproval = await until(() => f.pending('approvals'), 'the task approval');
   // The main session itself waits on nothing: its new message only queues.
@@ -586,7 +586,7 @@ test('interrupt: the owner writing to a task whose turn waits on its card voids 
   const batch = f.store.inFlightAgentRequests(logical);
   assert.deepEqual(batch.map(request => request.status), ['sent']);
   const batchId = batch[0].batchId!;
-  const call = f.hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'toolu_t', tool_input: { command: 'git push -f origin main' } }, as);
+  const call = f.hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'toolu_t', tool_input: { command: 'HEYA_LESSON_OK=merge-queue git push -f origin main' } }, as);
   const id = await until(() => f.pending('approvals'), 'the task approval');
   // heya's own follow-up does not touch the card.
   assert.ok(f.store.sendAgentTask(task.id, '主会话补充', f.now()));

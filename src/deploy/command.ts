@@ -10,10 +10,10 @@ export function terminateCommandGroups(): void {
 }
 
 export async function command(file: string, args: string[], options: {
-  cwd?: string; env?: NodeJS.ProcessEnv; input?: string; signal?: AbortSignal; timeout?: number; limit?: number; processGroup?: boolean; gracefulTimeout?: boolean;
+  cwd?: string; env?: NodeJS.ProcessEnv; input?: string | Buffer; outputEncoding?: BufferEncoding; signal?: AbortSignal; timeout?: number; limit?: number; processGroup?: boolean; gracefulTimeout?: boolean;
   onOutput?: (chunk: string) => number | undefined;
 } = {}): Promise<{ code: number; out: string; err: string }> {
-  const { input, signal, limit = 2 ** 20, timeout = 60_000, processGroup = false, gracefulTimeout = false, onOutput, ...spawnOptions } = options;
+  const { input, outputEncoding = 'utf8', signal, limit = 2 ** 20, timeout = 60_000, processGroup = false, gracefulTimeout = false, onOutput, ...spawnOptions } = options;
   signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, { ...spawnOptions, detached: processGroup, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -47,7 +47,7 @@ export async function command(file: string, args: string[], options: {
     signal?.addEventListener('abort', stop, { once: true });
     timer.unref();
     let out = '', err = '';
-    child.stdout.setEncoding('utf8').on('data', data => {
+    child.stdout.setEncoding(outputEncoding).on('data', data => {
       out += data;
       let nextTimeout: number | undefined;
       try { nextTimeout = onOutput?.(data); }

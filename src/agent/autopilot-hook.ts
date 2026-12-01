@@ -1,5 +1,6 @@
 import { refreshReviewFlags } from './autopilot-dispatch.ts';
 import { gitCommand } from './git-command-guard.ts';
+import { isMergeSubmit } from '../merge/identity.ts';
 import { reportPlan, taskPlanState } from '../store/task-plans.ts';
 import { gitPushDisposition, privateBranchTarget, verifiedRepositoryCommand, verifyPrivateBranch } from './repository-guard.ts';
 import { githubMergeCommand } from './github-write-guard.ts';
@@ -13,7 +14,12 @@ import { taskStartArgs } from './task-start-args.ts';
 import { requestProvenance, type Store, type AgentSession } from '../store/index.ts';
 
 export async function autopilotCall(guard: GuardFile, tool: string, input: Record<string, unknown>, cwd: string, aiwWrite = false, gitSshOverride = false) {
-  const acts = [...classifyCall(tool, input, { cwd }).acts];
+  let otherMerge = false;
+  const shadow = classifyCall(tool, input, { cwd, versionAction: (act, argv) => {
+    if (act === 'merge' && !isMergeSubmit(argv)) otherMerge = true;
+  } });
+  // A wrapped heya merge gets its card at the CLI. Keep the guard for other merge actions.
+  const acts = shadow.acts.filter(act => act !== 'merge' || otherMerge);
   const command = tool === 'Bash' && typeof input.command === 'string' ? input.command : undefined;
   const argv = command ? singleCommand(command) : undefined;
   const branch = argv && command?.trim().split(/[ \t]+/).join(' ') === argv.join(' ') && privateBranchTarget(argv) ? argv : undefined;

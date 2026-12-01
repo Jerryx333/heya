@@ -453,16 +453,32 @@ status_pid() {
 }
 
 case "$op" in
-  merge-submit)
-    [ "$label" = ai.heya.daemon ] && { [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && number "$3"; }; } &&
+  merge-repository)
+    [ "$label" = ai.heya.daemon ] && [ "$#" -eq 0 ] || fail '合入仓库查询参数错误'
+    repository=$("$heya" merge --repository) || exit "$?"
+    printf 'repository=%s\n' "$repository"
+    ;;
+  merge-submit|merge-receipt)
+    [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || fail '两台 heya 版本不一致，请先 heya deploy 同步'
+    { [ "$op:$label" = merge-submit:ai.heya.daemon ] || [ "$op:$label" = merge-receipt:ai.heya.peer-daemon ]; } &&
+      { [ "$#" -eq 4 ] || number "$5"; } &&
       printf '%s\n' "$1" | grep -Eq '^refs/heads/merge/[a-zA-Z0-9_-]{1,64}-[0-9]{1,29}$' || fail '合入提交参数错误'
     sha "$2" || fail '合入提交号错误'
+    sha "$3" || [ "$3" = empty ] || fail '合入 patch-id 错误'
+    printf '%s\n' "$4" | grep -Eq '^[a-f0-9]{64}$' || fail '合入仓库标识错误'
+    if [ "$op" = merge-receipt ]; then "$heya" merge --verify-receipt "$@"; exit $?; fi
     submitted=$("$heya" merge --submit-only "$@") || exit "$?"
     printf 'id=%s\n' "$(printf '%s' "$submitted" | "$HEYA_NODE" -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).id')"
     ;;
   merge-status)
+    protocol=0
+    if [ "${1:-}" = v2 ]; then protocol=1; shift; fi
     [ "$label" = ai.heya.daemon ] && { [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && number "$1"; }; } || fail '合入状态参数错误'
-    row=$("$heya" merge status --json "$@") || exit "$?"
+    if [ "$protocol" -eq 1 ]; then
+      row=$("$heya" merge --status-v2 "$@") || exit "$?"
+    else
+      row=$("$heya" merge status --json "$@") || exit "$?"
+    fi
     printf 'merge=%s\n' "$row"
     ;;
   merge-report)

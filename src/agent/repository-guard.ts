@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { isAbsolute, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { localRemotePath } from '../merge/identity.ts';
 import { githubApiPath, githubMergeCommand } from './github-write-guard.ts';
 
 type Read = (program: string, args: string[], cwd: string, body?: string) => Promise<string>;
@@ -162,6 +163,19 @@ export function privateBranchTarget(argv: readonly string[]): string | undefined
 
 export const verifyPrivateBranch = repositoryApproval(read, Date.now, { branchOnly: true });
 
+// Git can resolve an unqualified destination against refs/ as well as refs/heads/.
+function mayNameBranch(ref: string, branch?: string) {
+  if (ref === 'HEAD') return true;
+  const names = ref.startsWith('refs/') ? [ref] : [`refs/${ref}`, `refs/heads/${ref}`];
+  return names.some(name => {
+    if (!name.startsWith('refs/heads/')) return false;
+    if (!branch) return true;
+    const [start, end] = name.split('*');
+    const target = `refs/heads/${branch}`;
+    return end === undefined ? target === name : target.startsWith(start!) && target.endsWith(end);
+  });
+}
+
 // An implicit refspec or a destination we cannot inspect keeps the approval card.
 export async function gitPushDisposition(words: string[], cwd: string, literal: boolean, readCommand: Read = read): Promise<'approval' | 'existing' | 'new'> {
   let i = 1;
@@ -172,7 +186,8 @@ export async function gitPushDisposition(words: string[], cwd: string, literal: 
   if (!remote || !/^[\w.-]+$/.test(remote) || remote.startsWith('-') || specs.length !== 1) return 'approval';
   const spec = specs[0]!;
   if (!/^[\w./-]+(?::[\w./-]+)?$/.test(spec) || spec.startsWith('-')) return 'approval';
-  const branch = spec.split(':').at(-1)!.replace(/^refs\/heads\//, '');
+  const [source, destination = source] = spec.split(':');
+  const branch = destination.replace(/^refs\/heads\//, '');
   if (branch === 'HEAD' || /^(?:main|master|trunk|prod|production|release)(?:\/|$)/i.test(branch) || branch.startsWith('refs/')) return 'approval';
   try {
     const repo = githubRepo(await readCommand('git', ['remote', 'get-url', '--push', '--all', remote], cwd));
@@ -185,12 +200,11 @@ export async function gitPushDisposition(words: string[], cwd: string, literal: 
       }),
     ]);
     const { default_branch: defaultBranch } = JSON.parse(meta);
-    if (typeof defaultBranch !== 'string' || !defaultBranch || defaultBranch === branch) return 'approval';
+    if (typeof defaultBranch !== 'string' || !defaultBranch || mayNameBranch(destination, defaultBranch)) return 'approval';
     if (target !== undefined) {
       const { name, protected: protectedBranch } = JSON.parse(target);
       return name === branch && protectedBranch === false ? 'existing' : 'approval';
     }
-    const [source, destination = source] = spec.split(':');
     if (!destination.startsWith('refs/heads/')) {
       const symbolic = await readCommand('git', ['rev-parse', '--symbolic-full-name', '--verify', source], cwd);
       if (!symbolic.startsWith('refs/heads/')) return 'approval';
@@ -223,4 +237,94 @@ async function unprotectedNewBranch(readCommand: Read, repo: string, branch: str
       && !new RegExp('^' + rule.pattern.replace(/\./g, '\\.')
         .replace(/\*{2,}\//g, '\u0001').replace(/\*{2,}/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]')
         .replace(/\u0000/g, '.*').replace(/\u0001/g, '(?:.*/)?') + '$').test(branch));
+}
+
+// Parse option operands before classifying dry runs or resolving refspecs.
+export function gitPushArgs(args: readonly string[]) {
+  const operands: string[] = [];
+  let flags = true, remote: string | undefined, all = false, tags = false, dry = false, unknown = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (flags && arg === '--') { flags = false; continue; }
+    if (!flags || !arg.startsWith('-')) { operands.push(arg); continue; }
+    if (arg === '--repo') { remote = args[++i]; continue; }
+    if (arg.startsWith('--repo=')) { remote = arg.slice(7); continue; }
+    if (/^(?:--receive-pack|--exec|--push-option|-o)$/.test(arg)) { i++; continue; }
+    if (/^(?:--(?:receive-pack|exec|push-option|force-with-lease|force-if-includes|signed|recurse-submodules|porcelain)=|-o.)/.test(arg)) continue;
+    if (['--all', '--branches', '--mirror'].includes(arg)) all = true;
+    else if (arg === '--tags') tags = true;
+    else if (arg === '--dry-run' || arg === '-n') dry = true;
+    else if (arg === '--no-dry-run') dry = false;
+    else if (!/^(?:--(?:atomic|delete|follow-tags|force|force-with-lease|force-if-includes|ipv4|ipv6|no-verify|porcelain|progress|prune|quiet|set-upstream|signed|thin|verbose)|-[46dfquv])$/.test(arg)) unknown = true;
+  }
+  return { remote: remote ?? operands.shift(), operands, all, tags, dry: dry && !unknown, unknown };
+}
+
+// Return every destination that may receive its default branch. An empty
+// destination means the effective repository could not be established.
+export async function defaultPushTargets(args: readonly string[], cwd: string, prefix: readonly string[] = [], readCommand: Read = read) {
+  const parsed = gitPushArgs(args);
+  if (parsed.dry) return [];
+  const tryRead = (...argv: string[]) => readCommand('git', [...prefix, ...argv], cwd).catch(() => '');
+  const branch = await tryRead('symbolic-ref', '--short', 'HEAD');
+  const config = (...argv: string[]) => tryRead('config', ...argv);
+  const named = (await tryRead('remote')).split('\n').filter(Boolean);
+  const remote = parsed.remote ?? (branch && await config('--get', `branch.${branch}.pushRemote`) ||
+    await config('--get', 'remote.pushDefault') || branch && await config('--get', `branch.${branch}.remote`) ||
+    (named.length === 1 ? named[0]! : 'origin'));
+  if (!remote || remote.startsWith('-')) return [''];
+  const specs = parsed.operands.length ? parsed.operands : (await config('--get-all', `remote.${remote}.push`)).split('\n').filter(Boolean);
+  let all = parsed.all || specs.includes(':') || specs.includes('+:') || /^(?:true|yes|on|1)$/i.test(await config('--get', `remote.${remote}.mirror`));
+  const refs = specs.map(spec => {
+    const ref = spec.replace(/^\+/, '');
+    return ref === 'HEAD' ? branch || ref : ref.split(':').at(-1)!;
+  }).filter(Boolean);
+  let unknown = parsed.unknown;
+  if (!specs.length && !all && !parsed.tags) {
+    const mode = await config('--get', 'push.default');
+    if (mode === 'matching') all = true;
+    else if (mode === 'upstream' && branch) {
+      refs.push(...(await config('--get-all', `branch.${branch}.merge`)).split('\n').filter(Boolean));
+    } else if (mode === '' || ['simple', 'current'].includes(mode)) {
+      if (branch) refs.push(branch);
+    } else if (mode !== 'nothing') unknown = true;
+  }
+  if (!refs.length && !all && !unknown) return [];
+  const configured = await tryRead('remote', 'get-url', '--push', '--all', remote);
+  const rewrites = configured ? '' : await config('--get-regexp', '^url\\..*\\.pushinsteadof$');
+  const rewrite = rewrites.split('\n').flatMap(line => {
+    const match = /^url\.(.*)\.pushinsteadof (.+)$/.exec(line);
+    return match && remote.startsWith(match[2]!) ? [{ to: match[1]!, from: match[2]! }] : [];
+  }).sort((left, right) => right.from.length - left.from.length)[0];
+  const direct = rewrite ? rewrite.to + remote.slice(rewrite.from.length) : configured ? '' : await tryRead('ls-remote', '--get-url', '--', remote);
+  const urls = configured || direct;
+  if (!urls) return [''];
+  const directory = gitPrefixDirectory(cwd, prefix);
+  const targets = await Promise.all(urls.split('\n').map(async url => {
+    if (unknown || all) return url;
+    const repo = githubRepo(url);
+    let branchName: string | undefined;
+    if (repo) {
+      try {
+        const value = JSON.parse(await readCommand('gh', ['api', '--hostname', 'github.com', `repos/${repo}`], directory)).default_branch;
+        if (typeof value === 'string') branchName = value;
+      }
+      catch { /* A stale tracking ref cannot rule out a GitHub default branch. */ }
+    } else {
+      const local = localRemotePath(url, directory);
+      const head = local && await readCommand('git', ['-C', local, 'symbolic-ref', 'HEAD'], directory).catch(() => '');
+      if (head?.startsWith('refs/heads/')) branchName = head.slice('refs/heads/'.length);
+    }
+    return refs.some(ref => mayNameBranch(ref, branchName)) ? url : undefined;
+  }));
+  return targets.filter((url): url is string => url !== undefined);
+}
+
+export function gitPrefixDirectory(cwd: string, prefix: readonly string[]) {
+  for (let i = 0; i < prefix.length; i++) {
+    const option = prefix[i];
+    if (option === '-C' && prefix[i + 1]) cwd = resolve(cwd, prefix[++i]!);
+    else if (['-c', '--config-env', '--git-dir', '--work-tree', '--namespace'].includes(option ?? '')) i++;
+  }
+  return cwd;
 }

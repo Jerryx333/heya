@@ -1,3 +1,4 @@
+import { canonicalMergeRemote, patchId, repositoryId } from './identity.ts';
 import { randomBytes } from 'node:crypto';
 import { lstat, mkdir, mkdtemp, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
@@ -43,7 +44,7 @@ async function isDirectory(path: string) {
   }
 }
 
-export type MergeInput = { head: string; staging: string };
+export type MergeInput = { head: string; staging: string; patch?: string; repository?: string };
 type CheckOptions = {
   gates?: string[][]; signal?: AbortSignal; log(line: string): void;
   focused?: boolean;
@@ -54,7 +55,7 @@ type CheckOptions = {
   publish?(git: (...args: string[]) => Promise<string>, base: string, candidate: string, comparison: Awaited<ReturnType<typeof compareGates>>): Promise<void>;
 };
 
-export async function stageMerge(cwd: string, input?: string, signal?: AbortSignal) {
+export async function resolveMergeSource(cwd: string, input?: string, signal?: AbortSignal) {
   const env = await gitEnvironment(cwd);
   const path = input && !input.startsWith('refs/heads/') ? resolve(cwd, input) : undefined;
   const localBranch = input && path
@@ -67,25 +68,56 @@ export async function stageMerge(cwd: string, input?: string, signal?: AbortSign
       throw new MergeRefused('输入同时指向分支和工作树，请使用完整分支名或工作树绝对路径');
     }
   }
-  const source = fromWorktree && path ? path : cwd;
+  const source = await realpath(fromWorktree && path ? path : cwd);
   const requestedRef = localBranch ? `refs/heads/${input}` : input;
   const ref = !fromWorktree && requestedRef ? requestedRef : 'HEAD';
-  const sourceGit = async (...args: string[]) => (await checked('git', args, { cwd: source, env, signal })).trim();
-  const head = await sourceGit('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
-  const upstream = await sourceGit('remote', 'get-url', 'origin');
-  const pushes = await sourceGit('remote', 'get-url', '--push', '--all', 'origin');
+  const sourceGit = (...args: string[]) => checked('git', ['--no-replace-objects', ...args], { cwd: source, env, signal });
+  const head = (await sourceGit('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`)).trim();
+  const upstream = (await sourceGit('remote', 'get-url', 'origin')).trim();
+  const pushes = (await sourceGit('remote', 'get-url', '--push', '--all', 'origin')).trim();
   if (upstream !== pushes) throw new Error('origin 的拉取和推送地址必须一致');
-  const task = ref === 'HEAD' ? await sourceGit('rev-parse', '--abbrev-ref', 'HEAD') : ref;
-  const label = (task === 'HEAD' ? basename(source) : task.replace(/^refs\/heads\//, ''))
+  const branch = ref === 'HEAD' ? (await sourceGit('rev-parse', '--abbrev-ref', 'HEAD')).trim() : ref;
+  const remote = await canonicalMergeRemote(upstream, source);
+  return { head, branch, source, remote, repository: repositoryId(remote), env, sourceGit };
+}
+
+export async function inspectMerge(cwd: string, input?: string, signal?: AbortSignal) {
+  const target = await resolveMergeSource(cwd, input, signal);
+  const { sourceGit, source, head } = target;
+  const ref = 'refs/heads/main';
+  const advertised = await sourceGit('ls-remote', '--refs', '--', target.remote, ref);
+  const tip = /^([0-9a-f]{40})\trefs\/heads\/main$/.exec(advertised.trim())?.[1];
+  if (!tip) throw new MergeRefused('无法确定 origin/main 当前提交');
+  if ((await command('git', ['cat-file', '-e', `${tip}^{commit}`], { cwd: source, env: target.env, signal })).code)
+    await sourceGit('fetch', '--no-tags', '--no-recurse-submodules', '--no-write-fetch-head', '--', target.remote, tip);
+  const base = (await sourceGit('merge-base', tip, head).catch(() => {
+    signal?.throwIfAborted();
+    throw new MergeRefused('无法确定与 origin/main 的共同祖先，请先同步主线');
+  })).trim();
+  return { ...target, patch: await patchId(source, base, head, target.env, signal) };
+}
+
+export function mergeStagingRef({ branch, source }: Awaited<ReturnType<typeof resolveMergeSource>>) {
+  const label = (branch === 'HEAD' ? basename(source) : branch.replace(/^refs\/heads\//, ''))
     .replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 64) || 'local';
   const number = BigInt('0x' + randomBytes(12).toString('hex')).toString();
-  const staging = `refs/heads/merge/${label}-${number}`;
+  return `refs/heads/merge/${label}-${number}`;
+}
 
-  const localOrigin = resolve(source, upstream);
-  const remote = await isDirectory(localOrigin) ? localOrigin : upstream;
-  await checked('git', ['-c', 'push.followTags=false', '-c', 'push.recurseSubmodules=no', 'push', 'origin', `${head}:${staging}`],
+export async function stageMerge(target: Awaited<ReturnType<typeof resolveMergeSource>>, signal?: AbortSignal,
+  beforePush?: (staging: string) => void, staging = mergeStagingRef(target)) {
+  const { head, source, remote, repository, env } = target;
+  beforePush?.(staging);
+
+  await checked('git', ['--no-replace-objects', '-c', 'push.followTags=false', '-c', 'push.recurseSubmodules=no', 'push', '--', remote, `${head}:${staging}`],
     { cwd: source, env, signal, processGroup: true, timeout: 600_000 });
-  return { head, staging, remote };
+  return { head, staging, remote, repository };
+}
+
+export async function dropStagedMerge(target: Awaited<ReturnType<typeof resolveMergeSource>>, staging: string) {
+  await checked('git', ['-c', 'push.followTags=false', '-c', 'push.recurseSubmodules=no', 'push',
+    `--force-with-lease=${staging}:${target.head}`, '--', target.remote, `:${staging}`],
+  { cwd: target.source, env: target.env, timeout: 20_000, processGroup: true });
 }
 
 export async function runLocalMerge(home: string, cwd: string, input: string | undefined, options: CheckOptions) {
@@ -97,9 +129,10 @@ export async function runLocalMerge(home: string, cwd: string, input: string | u
     throw error;
   }
   try {
-    const staged = await stageMerge(cwd, input, options.signal);
+    const target = await resolveMergeSource(cwd, input, options.signal);
+    const staged = await stageMerge(target, options.signal);
     const result = await checkStagedMerge(home, cwd, staged.remote, staged, options);
-    if (result.status === 'recovered' || result.status === 'baseline') throw new Error('本机校验未取得候选结果');
+    if (result.status === 'recovered' || result.status === 'baseline' || result.status === 'reapproval') throw new Error('本机校验未取得候选结果');
     return result;
   } finally { release(); }
 }
@@ -107,6 +140,9 @@ export async function runLocalMerge(home: string, cwd: string, input: string | u
 /** Caller owns the corresponding service or local lock throughout the check. */
 export async function checkStagedMerge(home: string, cwd: string, remote: string, input: MergeInput | undefined, options: CheckOptions) {
   const { signal } = options;
+  remote = await canonicalMergeRemote(remote, cwd);
+  if (input?.repository && input.repository !== repositoryId(remote))
+    throw new MergeRefused('审批所列仓库与编排机仓库不一致');
   const env = await gitEnvironment(cwd);
   const pool = join(home, options.service ? 'merge-service-repo' : 'merge-repo');
   await mkdir(pool, { recursive: true, mode: 0o700 });
@@ -118,7 +154,7 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
   const root = await mkdtemp(join(pool, 'check-'));
   try {
     const cleanEnv = { ...env, GIT_EDITOR: 'true', GIT_SEQUENCE_EDITOR: 'true' };
-    const gitConfig = ['-c', 'core.hooksPath=/dev/null', '-c', 'rerere.enabled=false',
+    const gitConfig = ['--no-replace-objects', '-c', 'core.hooksPath=/dev/null', '-c', 'rerere.enabled=false',
       '-c', 'user.name=heya merge', '-c', 'user.email=heya-merge@localhost'];
     const git = async (...args: string[]) => (await checked('git', [...gitConfig, ...args],
       { cwd: root, env: cleanEnv, signal, processGroup: true, timeout: 600_000 })).trimEnd();
@@ -133,6 +169,7 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
     }
     let candidate = base;
     if (input) {
+      if (options.service && (!input.patch || !input.repository)) return { status: 'reapproval' as const, base, head, staging };
       await git('fetch', '--no-tags', 'origin', `${input.staging}:refs/heya/merge-input`);
       const submitted = await git('rev-parse', 'refs/heya/merge-input');
       if (submitted !== head) throw new Error('中转分支提交已变化');
@@ -147,6 +184,8 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
       }
 
       candidate = await git('rev-parse', 'HEAD');
+      if (input.patch && await patchId(root, base, candidate, cleanEnv, signal) !== input.patch)
+        return { status: 'reapproval' as const, base, head, staging };
     }
     options.synced?.(base);
     const gateEnv = { ...env, HEYA_HOME: undefined, NODE_COMPILE_CACHE: undefined, NODE_TEST_CONTEXT: undefined, NODE_PATH: undefined, GOWORK: 'off',
