@@ -5,10 +5,11 @@ import { acquireLock, AlreadyRunningError } from '../daemon/lock.ts';
 import { checked } from '../deploy/command.ts';
 import { mergeSlotWaitMs, TestSlotTimeout, withMergeTestSlot } from '../deploy/lock.ts';
 import { redact } from '../security/redact.ts';
-import { MergeTimeout } from './errors.ts';
+import { FullMergeTimeout, MergeTimeout } from './errors.ts';
 import { checkStagedMerge, mainContains, type MergeInput } from './local.ts';
 
 const hour = 60 * 60_000;
+export const focusedRetryDetail = '全量门槛超时，已改用聚焦门槛重跑';
 const active = "'queued','syncing','testing','pushing'";
 const interrupted = "'syncing','testing','pushing'";
 export const terminal = (status: MergeRow['status']) => !['queued', 'syncing', 'testing', 'pushing'].includes(status);
@@ -18,17 +19,19 @@ export type MergeRow = {
   id: number; branch: string; head: string; task: number | null; host: string;
   status: 'queued' | 'syncing' | 'testing' | 'pushing' | 'merged' | 'conflict' | 'regression' | 'timeout' | 'failed';
   base: string | null; result: string | null; detail: string | null;
-  created: number; updated: number; retries: number; reported: number; cleaned: number; known: number;
+  created: number; updated: number; retries: number; focusedRetries: number; reported: number; cleaned: number; known: number;
 };
 
 export function openMerges(home: string) {
   mkdirSync(home, { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(join(home, 'heya.db'), { timeout: 5000 });
   try {
-    db.exec(`CREATE TABLE IF NOT EXISTS merges (
+    db.exec(`BEGIN IMMEDIATE;
+    CREATE TABLE IF NOT EXISTS merges (
       id INTEGER PRIMARY KEY, branch TEXT NOT NULL UNIQUE, head TEXT NOT NULL,
       base TEXT, result TEXT, status TEXT NOT NULL, task INTEGER, host TEXT NOT NULL,
       detail TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL, retries INTEGER NOT NULL DEFAULT 0,
+      focusedRetries INTEGER NOT NULL DEFAULT 0,
       reported INTEGER NOT NULL DEFAULT 0, cleaned INTEGER NOT NULL DEFAULT 0, known INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS merge_policy (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -38,6 +41,9 @@ export function openMerges(home: string) {
       startedAt INTEGER NOT NULL, finishedAt INTEGER, ok INTEGER, detail TEXT,
       PRIMARY KEY (mergeId, seq)
     );`);
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('merges') WHERE name='focusedRetries'").get())
+      db.exec('ALTER TABLE merges ADD COLUMN focusedRetries INTEGER NOT NULL DEFAULT 0');
+    db.exec('COMMIT');
   } catch (error) { db.close(); throw error; }
   return db;
 }
@@ -80,7 +86,7 @@ export function resetInterruptedMerges(db: DatabaseSync) {
 class MainMoved extends Error {}
 
 async function runOne(db: DatabaseSync, row: MergeRow, deps: WorkerOptions) {
-  const focused = !deps.gates && Boolean(db.prepare("SELECT 1 FROM merge_policy WHERE key='focused'").get());
+  let focused = !deps.gates && (row.focusedRetries > 0 || Boolean(db.prepare("SELECT 1 FROM merge_policy WHERE key='focused'").get()));
   const slowFull = () => db.prepare("INSERT OR IGNORE INTO merge_policy VALUES ('focused','1')").run();
   let remaining = deps.timeout ?? hour;
   let waitRemaining = deps.slotWait ?? mergeSlotWaitMs;
@@ -104,6 +110,7 @@ async function runOne(db: DatabaseSync, row: MergeRow, deps: WorkerOptions) {
   try {
     for (;;) {
       try {
+        deadline = undefined;
         startStep('syncing', '同步主线');
         const waitingSince = performance.now();
         const result = await withMergeTestSlot(deps.home, Math.max(0, waitRemaining), async () => {
@@ -162,7 +169,29 @@ async function runOne(db: DatabaseSync, row: MergeRow, deps: WorkerOptions) {
         }
         return;
       } catch (error) {
-        if (!(error instanceof MainMoved) || row.retries !== 0 || remaining <= 0 || deadline?.aborted || deps.signal?.aborted) throw error;
+        const canRetry = remaining > 0 && !deadline?.aborted && !deps.signal?.aborted;
+        if (error instanceof FullMergeTimeout && !focused && row.focusedRetries === 0) {
+          if (!canRetry) { slowFull(); throw error; }
+          const failedStep = step;
+          db.exec('BEGIN IMMEDIATE');
+          try {
+            slowFull();
+            endStep(false, error.message);
+            db.prepare("UPDATE merges SET status='queued',result=NULL,focusedRetries=1,updated=?,detail=NULL WHERE id=?")
+              .run(Date.now(), row.id);
+            db.exec('COMMIT');
+          } catch (retryError) {
+            db.exec('ROLLBACK');
+            step = failedStep;
+            throw retryError;
+          }
+          row.focusedRetries++;
+          row.result = null;
+          focused = true;
+          deps.log(`合入 #${row.id} ${focusedRetryDetail}`);
+          continue;
+        }
+        if (!canRetry || !(error instanceof MainMoved) || row.retries !== 0) throw error;
         endStep(false, error.message);
         row.retries++;
         row.result = null;

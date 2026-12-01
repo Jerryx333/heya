@@ -10,7 +10,7 @@ import { Store } from '../store/index.ts';
 import { BODY_MAX, enqueueResourceAlert, privateHome } from '../store/local-alerts.ts';
 import { MergeRefused } from './errors.ts';
 import { stageMerge } from './local.ts';
-import { mergeRow, openMerges, runMergeQueue, sha, stagingRef, submitMerge, terminal, type MergeRow } from './queue.ts';
+import { focusedRetryDetail, mergeRow, openMerges, runMergeQueue, sha, stagingRef, submitMerge, terminal, type MergeRow } from './queue.ts';
 
 const usage = '用法为 heya merge [<分支|worktree>] [--from <任务号>] [--no-wait] [--json] 或 heya merge status [id] [--json]';
 const numeric = (value?: string) => /^[1-9]\d*$/.test(value ?? '') && Number.isSafeInteger(Number(value));
@@ -18,7 +18,7 @@ const print = (row: MergeRow, json: boolean) => console.log(redact(json ? JSON.s
 const format = (row: MergeRow) => {
   const label = { queued: '排队', syncing: '同步', testing: '测试', pushing: '推送', merged: '已合入',
     conflict: '冲突', regression: '新增失败', timeout: '超时', failed: '失败' }[row.status];
-  return [`合入 #${row.id} ${label} · ${row.branch} · ${row.head}`, row.result, row.detail].filter(Boolean).join('\n');
+  return [`合入 #${row.id} ${label} · ${row.branch} · ${row.head}`, row.result, row.focusedRetries ? focusedRetryDetail : null, row.detail].filter(Boolean).join('\n');
 };
 const label = () => `gui/${process.getuid?.()}/ai.heya.merge`;
 const kick = () => command('launchctl', ['kickstart', label()]);

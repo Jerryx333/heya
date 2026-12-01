@@ -83,7 +83,7 @@ export function gateFailure(file: string, result: { code: number; out: string; e
 }
 
 export async function runGates(root: string, gates: string[][], options: {
-  log(line: string): void; failFast?: boolean; env?: NodeJS.ProcessEnv; timeout?: number; signal?: AbortSignal; onTimeout?(): void; onDuration?(gate: string[], ms: number): void;
+  log(line: string): void; failFast?: boolean; env?: NodeJS.ProcessEnv; timeout?: number; signal?: AbortSignal; onTimeout?(gate: string[]): void; onDuration?(gate: string[], ms: number): void;
 }) {
   // Node reports test locations with symlinks resolved (/tmp -> /private/tmp), so match against the real path.
   root = await realpath(root);
@@ -102,9 +102,10 @@ export async function runGates(root: string, gates: string[][], options: {
       signal: options.signal, timeout: options.timeout ?? 20 * 60_000, limit: 16 * 1024 * 1024,
       ...(options.failFast ? {} : { processGroup: true, gracefulTimeout: true }),
     });
-    options.onDuration?.(gate, performance.now() - started);
+    const duration = performance.now() - started;
     options.log(redact(result.out + result.err));
-    if (result.code === 124) options.onTimeout?.();
+    if (result.code === 124) options.onTimeout?.(gate);
+    options.onDuration?.(gate, duration);
     if (result.code && options.failFast) throw new Error(gateFailure(file, result));
     let failures: GateFailure[] = [];
     if (result.code && result.code !== 124) {

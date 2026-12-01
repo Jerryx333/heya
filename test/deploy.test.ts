@@ -109,7 +109,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-test('部署等待共用测试位，取得后才解析更新的 origin/main', async t => {
+test('部署先解析目标，再等待共用测试位执行门槛', async t => {
   const f = scenario(t);
   const entered = deferred(), done = deferred();
   const held = withTestSlot(f.dir, 2000, async () => {
@@ -126,7 +126,8 @@ test('部署等待共用测试位，取得后才解析更新的 origin/main', as
   const deploying = runDeploy(id, f.deps);
   try {
     await waiting.promise;
-    assert.equal(deploy(f.db, id)?.target, null);
+    assert.equal(deploy(f.db, id)?.target, f.target);
+    assert.equal(f.checks(), 0);
     writeFileSync(join(f.repo, 'newly-merged.txt'), 'merged');
     git(f.repo, 'add', '.');
     git(f.repo, 'commit', '-m', 'newly merged');
@@ -135,7 +136,20 @@ test('部署等待共用测试位，取得后才解析更新的 origin/main', as
   }
   await held;
   assert.equal(await deploying, 0);
-  assert.equal(deploy(f.db, id)?.target, git(f.repo, 'rev-parse', 'HEAD'));
+  assert.equal(deploy(f.db, id)?.target, f.target);
+});
+
+test('两台已在目标提交，直接完成部署', async t => {
+  const f = scenario(t);
+  for (const machine of f.state.values()) {
+    machine.head = f.target;
+    machine.commit = f.target;
+  }
+  f.deps.testSlot = async () => assert.fail('无事可做的部署申请了测试位');
+  const id = addDeploy(f.db, 'fixture', 'origin/main', options);
+  assert.equal(await runDeploy(id, f.deps), 0);
+  assert.equal(deploy(f.db, id)?.status, 'done');
+  assert.equal(f.checks(), 0);
 });
 
 test('无通过记录且现场测试失败，拒绝动两台', async t => {
@@ -654,10 +668,10 @@ test('离线 dry-run 使用临时仓库和假 SSH、launchctl，拒绝有效暂�
     printf '{"running":true,"pid":%s,"startedAt":"%s","commit":"%s"}\n' "$pid" '${new Date(t0).toISOString()}' '${f.prev}'
 `);
   executable(join(bin, 'lsof'), `
-    if [ "\${HEYA_TEST_LSOF_WARNING:-}" ]; then printf 'lsof: WARNING: simulated transient warning\n' >&2; fi
+    if [ "\${HEYA_TEST_LSOF_WARNING:-}" ]; then printf 'lsof: WARNING: simulated transient warning\n      Output information may be incomplete.\n' >&2; fi
     if [ "\${HEYA_TEST_LSOF_ERROR:-}" ]; then
       printf "lsof: can't get process table: Operation not permitted\n" >&2
-      exit 1
+      exit 0
     fi
     if [ "\${HEYA_TEST_BUSY_PID:-}" ]; then
       # Real lsof reports physical paths; TMPDIR may sit behind a symlink (/var → /private/var).
@@ -683,7 +697,7 @@ test('离线 dry-run 使用临时仓库和假 SSH、launchctl，拒绝有效暂�
     assert.match(retried.stdout, /peer-mac .*预检通过/);
     for (const side of ['.heya', '.heya-peer']) assert.ok(existsSync(join(home, side, 'retry-marker')));
   });
-  await t.test('lsof 真错误拒绝预检，警告与占用同时出现仍检查占用', () => {
+  await t.test('lsof 退出 0 且有非警告诊断时拒绝预检，警告与占用同时出现仍检查占用', () => {
     const preflight = (extra: Record<string, string>) => spawnSync(process.execPath, ['src/cli.ts', 'deploy', '--dry-run'], {
       cwd: root, env: { ...env, ...extra }, encoding: 'utf8',
     });

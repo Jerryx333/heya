@@ -27,7 +27,7 @@ heya deploy status [<id>] [--json] # 看进度/结果；也会重新读手机补
 heya deploy rollback [--to <commit>] [--allow-schema]  # 两台回到上一次成功的提交
 ```
 
-- `<ref>` 默认是 `origin/main`。拿到部署锁**之后**才解析成完整 sha。这样排在后面的一单会自动带上更新的提交；如果目标已经在线上，就直接返回「无事可做」。
+- `<ref>` 默认是 `origin/main`。拿到部署锁**之后**才解析成完整 sha。这样排在后面的一单会自动带上更新的提交；两台已在目标且无需切换时直接返回「无事可做」。目标解析与此判断在申请共用测试位之前完成，门槛使用已解析的提交。
 - 目标提交必须同时满足下面三条，不满足就拒绝，退出码 2：
   1. 是 `origin/main` 的祖先或就是它本身（`git merge-base --is-ancestor C origin/main`）；
   2. 是两台当前线上提交的后代，也就是只能快进（回退只走 `rollback`）；

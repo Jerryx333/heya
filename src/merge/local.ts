@@ -8,8 +8,8 @@ import { checked, command } from '../deploy/command.ts';
 import { changedAreas } from '../deploy/target.ts';
 import { redact } from '../security/redact.ts';
 import { compareGates, measureBaseline } from './compare.ts';
-import { MergeRefused, MergeTimeout } from './errors.ts';
-import { limitMergeGates, mergeGates } from './gates.ts';
+import { FullMergeTimeout, MergeRefused, MergeTimeout } from './errors.ts';
+import { isFullNodeGate, limitMergeGates, mergeGates } from './gates.ts';
 
 async function gitEnvironment(cwd: string): Promise<NodeJS.ProcessEnv> {
   const vars = await checked('git', ['rev-parse', '--local-env-vars'], { cwd });
@@ -184,9 +184,12 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
           installed = phase;
         }
         return runGates(root, gates, { ...options, env: gateEnv,
-          onTimeout: options.publish || !input ? () => { throw new MergeTimeout('门槛超时'); } : undefined,
+          onTimeout: options.publish || !input ? gate => {
+            if (options.publish && !options.focused && !options.gates && isFullNodeGate(gate)) throw new FullMergeTimeout('全量门槛超时');
+            throw new MergeTimeout('门槛超时');
+          } : undefined,
           onDuration: (gate, ms) => {
-            if (gate[0] === productionNode && gate[1] === 'scripts/test.mjs' && gate.length === 4 && ms > 15 * 60_000)
+            if (isFullNodeGate(gate) && ms > 15 * 60_000)
               options.slowFull?.();
           } });
       };

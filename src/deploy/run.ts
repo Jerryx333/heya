@@ -215,53 +215,48 @@ export async function runDeploy(id: number, deps: DeployDeps): Promise<number> {
         daemonCommit: item.daemon.commit, daemonStartedAt: item.daemon.startedAt });
     }
     await repair(initial);
-    const planTarget = async () => {
-      await record('解析目标', '', async () => {
-        if (repo === releaseRepo()) await prepareReleaseRepo(repo);
-        else await git(repo, 'fetch', '-q', 'origin');
-        const fallback = options.rollback ? previousTarget(db) : undefined;
-        const ref = options.rollback && !requested.ref ? fallback : requested.ref;
-        if (!ref) throw new Refused('没有可手动回滚的上一次提交');
-        const resolved = await resolveTarget(repo, ref);
-        target = resolved.commit;
-        db.prepare('UPDATE deploys SET target=?,subject=? WHERE id=?').run(target, resolved.subject, id);
-        if (!options.rollback) await assertDeployable(repo, prev, target);
-        else {
-          for (const head of prev) if ((await git(repo, 'merge-base', target, head)).trim() !== target) {
-            throw new Refused('回滚目标须是两台线上提交的祖先');
-          }
+    await record('解析目标', '', async () => {
+      if (repo === releaseRepo()) await prepareReleaseRepo(repo);
+      else await git(repo, 'fetch', '-q', 'origin');
+      const fallback = options.rollback ? previousTarget(db) : undefined;
+      const ref = options.rollback && !requested.ref ? fallback : requested.ref;
+      if (!ref) throw new Refused('没有可手动回滚的上一次提交');
+      const resolved = await resolveTarget(repo, ref);
+      target = resolved.commit;
+      db.prepare('UPDATE deploys SET target=?,subject=? WHERE id=?').run(target, resolved.subject, id);
+      if (!options.rollback) await assertDeployable(repo, prev, target);
+      else {
+        for (const head of prev) if ((await git(repo, 'merge-base', target, head)).trim() !== target) {
+          throw new Refused('回滚目标须是两台线上提交的祖先');
         }
-      });
-      const versioned = (await git(repo, 'ls-tree', target, '--', 'src/release.ts')).trim() !== '';
-      // A worktree host moves onto release dirs only when this deploy names it (--migrate), one Mac at a time;
-      // every other worktree host keeps the git checkout, so an unnamed deploy never migrates anything.
-      if (options.migrate && !hosts.some(h => h.name === options.migrate)) throw new Refused(`没有名为 ${options.migrate} 的主机`);
-      if (options.migrate && !versioned) throw new Refused('目标提交还不支持版本目录，不能迁移');
-      const migrates = (item: { host: Host; state: { legacy: boolean } }) => versioned && item.state.legacy && item.host.name === options.migrate;
-      const releaseHost = (item: { host: Host; state: { legacy: boolean } }) => !item.state.legacy || migrates(item);
-      if (initial.every(item => item.head === target && item.daemon.commit === target && !item.pendingFrom && !migrates(item))) {
-        testGate = '两台已在目标提交，无事可做';
-        for (const h of hosts) save(h.name, { status: 'done' });
-        phase = 'done';
-        return undefined;
       }
-      const areas = await changedAreas(repo, prev, target);
-      const appBase = initial.flatMap(item => item.pendingFrom ? [item.pendingFrom] : []);
-      const apps = appBase.length ? await changedAreas(repo, appBase, target) : areas;
-      if (!options.rollback) {
-        testGate = await record('上线门槛', '', async () => {
-          const gates = await checkPlan(repo, target, areas);
-          if (isTested(db, target, gates)) return '已有同一提交和门槛的通过记录';
-          const check = await (deps.check ?? runCheck)(target, { repo, db, gates, log });
-          if (!check.ok) throw new Refused(`提交未通过门槛：${check.detail}`);
-          return `${check.node} 通过`;
-        }, value => value);
-      } else testGate = '人工回滚模式';
-      return { areas, apps, versioned, migrates, releaseHost };
-    };
-    const plan = !options.rollback && deps.testSlot ? await deps.testSlot(planTarget) : await planTarget();
-    if (!plan) return 0;
-    const { areas, apps, versioned, migrates, releaseHost } = plan;
+    });
+    const versioned = (await git(repo, 'ls-tree', target, '--', 'src/release.ts')).trim() !== '';
+    // A worktree host moves onto release dirs only when this deploy names it (--migrate), one Mac at a time;
+    // every other worktree host keeps the git checkout, so an unnamed deploy never migrates anything.
+    if (options.migrate && !hosts.some(h => h.name === options.migrate)) throw new Refused(`没有名为 ${options.migrate} 的主机`);
+    if (options.migrate && !versioned) throw new Refused('目标提交还不支持版本目录，不能迁移');
+    const migrates = (item: { host: Host; state: { legacy: boolean } }) => versioned && item.state.legacy && item.host.name === options.migrate;
+    const releaseHost = (item: { host: Host; state: { legacy: boolean } }) => !item.state.legacy || migrates(item);
+    if (initial.every(item => item.head === target && item.daemon.commit === target && !item.pendingFrom && !migrates(item))) {
+      testGate = '两台已在目标提交，无事可做';
+      for (const h of hosts) save(h.name, { status: 'done' });
+      phase = 'done';
+      return 0;
+    }
+    const areas = await changedAreas(repo, prev, target);
+    const appBase = initial.flatMap(item => item.pendingFrom ? [item.pendingFrom] : []);
+    const apps = appBase.length ? await changedAreas(repo, appBase, target) : areas;
+    if (!options.rollback) {
+      const runGate = () => record('上线门槛', '', async () => {
+        const gates = await checkPlan(repo, target, areas);
+        if (isTested(db, target, gates)) return '已有同一提交和门槛的通过记录';
+        const check = await (deps.check ?? runCheck)(target, { repo, db, gates, log });
+        if (!check.ok) throw new Refused(`提交未通过门槛：${check.detail}`);
+        return `${check.node} 通过`;
+      }, value => value);
+      testGate = deps.testSlot ? await deps.testSlot(runGate) : await runGate();
+    } else testGate = '人工回滚模式';
     if (areas.schema || areas.fileMigration) {
       const startupNote = areas.startupMigration ? '；独立 cutover 需另行验证' : '';
       const rollbackNote = options.rollback && areas.irreversible ? `；回滚反向差异含可能不可逆的 DDL（${areas.irreversible}）` : '';

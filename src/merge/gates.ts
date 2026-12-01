@@ -17,6 +17,10 @@ export function mergeGates(manifest: string): string[][] {
   return [...checks, [productionNode, 'scripts/test.mjs', '-j', '1'], ['go', 'test', '-json', '-count=1', '-p', '1', './...']];
 }
 
+export function isFullNodeGate(gate: string[]) {
+  return gate[0] === productionNode && gate[1] === 'scripts/test.mjs' && gate.length === 4;
+}
+
 export function limitMergeGates(gates: string[][], areas: Areas, files: string[]) {
   const [, focused] = gatesFor(areas, files);
   return gates.flatMap(gate => {

@@ -487,7 +487,11 @@ case "$op" in
       cwd=$(cd "$live" && pwd -P)
       lsof_rc=0
       busy=$(lsof -n -P -a -d cwd -c node -c git -c npm -F pn 2>&1) || lsof_rc=$?
-      busy=$(printf '%s\n' "$busy" | sed '/^lsof: WARNING:/d')
+      busy=$(printf '%s\n' "$busy" | awk '
+        /^lsof: WARNING:/ { warning = 1; next }
+        warning && /^[[:blank:]]+Output information may be incomplete[.]$/ { warning = 0; next }
+        { warning = 0; print }
+      ')
       [ "$lsof_rc" -le 1 ] || fail '无法检查线上目录是否被占用'
       printf '%s\n' "$busy" | awk 'NF && !/^(p[0-9]+$|fcwd$|n.+)/ { exit 1 }' || fail '无法检查线上目录是否被占用'
       if [ -n "$busy" ]; then

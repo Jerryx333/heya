@@ -725,6 +725,46 @@ test('第二次主线竞态终止当前单，合入单总期限同样拒绝推�
   assert.equal(git(f.remote, 'rev-parse', 'main'), external);
 });
 
+for (const focusedTimeout of [false, true]) {
+  test(focusedTimeout ? '聚焦门槛再次超时，当前单进入 timeout' : '全量门槛超时后同一单以聚焦门槛重跑并合入', async t => {
+    const f = queueFixture(t);
+    mkdirSync(join(f.source, 'apps/desktop'), { recursive: true });
+    f.write('apps/desktop/.gitkeep', '');
+    f.write('test/daemon-fixture.test.ts', '');
+    f.write('scripts/test.mjs', `
+      if (process.argv.length === 4 || ${focusedTimeout}) process.exitCode = 124;
+    `);
+    const base = f.commit('add timeout fixture');
+    git(f.source, 'push', 'origin', `${base}:main`);
+    f.write('change.txt', 'candidate');
+    f.commit('candidate');
+    const id = await f.submit(f.source, 'local', 42);
+    // Exercise the upgrade path for a queue created by the previous service.
+    if (f.db.prepare("SELECT 1 FROM pragma_table_info('merges') WHERE name='focusedRetries'").get())
+      f.db.exec('ALTER TABLE merges DROP COLUMN focusedRetries');
+    const upgraded = openMerges(f.home);
+    upgraded.close();
+    const nodeTests: string[] = [];
+    await f.worker({ gates: undefined, log: line => {
+      if (line.startsWith('门槛 ') && line.includes('scripts/test.mjs')) nodeTests.push(line.split('-j 1')[1]!);
+    } });
+    const row = mergeRow(f.db, id)!;
+    assert.equal(row.status, focusedTimeout ? 'timeout' : 'merged', row.detail ?? '');
+    assert.equal(row.focusedRetries, 1);
+    assert.equal(row.retries, 0);
+    assert.equal(f.db.prepare("SELECT value FROM merge_policy WHERE key='focused'").get()?.value, '1');
+    assert.deepEqual(nodeTests, focusedTimeout ? ['', ' test/daemon-fixture.test.ts'] : ['', ' test/daemon-fixture.test.ts', ' test/daemon-fixture.test.ts']);
+    assert.deepEqual(f.reports.map(report => report.id), [id]);
+    assert.equal(git(f.remote, 'rev-parse', 'main'), focusedTimeout ? base : row.result);
+    writeFileSync(join(f.home, 'config.json'), JSON.stringify({ deploy: { host: 'local', peer: 'peer' } }));
+    const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
+    const report = execFileSync(process.execPath, [cli, 'merge', 'status', String(id)], {
+      env: { ...process.env, HEYA_HOME: f.home }, encoding: 'utf8',
+    });
+    assert.match(report, /全量门槛超时，已改用聚焦门槛重跑/);
+  });
+}
+
 test('超过全量阈值后的选测保留分拆类型门槛，并拦截候选新增测试', async t => {
   const f = queueFixture(t);
   f.db.prepare("INSERT INTO merge_policy VALUES ('focused','1')").run();
