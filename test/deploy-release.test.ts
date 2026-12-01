@@ -78,8 +78,18 @@ test('主机版本目录只读、可重跑、自愈、清理和迁移回滚', { 
   assert.ok(existsSync(join(releases, '.quarantine')));
   assert.match(run('status', 'release'), /intact=1/);
   const inUse = versions[2]!;
-  writeFileSync(join(fake, 'lsof'), '#!/bin/sh\nprintf "n%s/src/file.ts\\n" "$HEYA_RELEASES_ROOT/' + inUse + '"\n', { mode: 0o755 });
-  run('prune', '13', b);
+  // lsof failing must not pass as "nothing in use", even after a partial listing that leaves out the
+  // in-use release: prune stops and deletes nothing.
+  writeFileSync(join(fake, 'lsof'), '#!/bin/sh\nprintf "n/elsewhere/a\\n"\nexit 1\n', { mode: 0o755 });
+  const failed = spawnSync('/bin/sh', [hostScript, '.heya', 'ai.heya.daemon', 'prune', '13', b], { env, cwd: home, encoding: 'utf8' });
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr + failed.stdout, /无法确认在用版本/);
+  assert.equal(versions.filter(sha => existsSync(join(releases, sha))).length, 7);
+  // Real listings run to megabytes; the in-use line comes last. Spaced short writes, then a burst: on the
+  // direct pipe this makes readFileSync(0, "utf8") overrun its buffer (EFAULT on example-mac-b, #36).
+  writeFileSync(join(fake, 'lsof'), '#!/bin/sh\ni=0\nwhile [ $i -lt 100 ]; do printf "n/elsewhere/%0990d\\n" $i; sleep 0.002; i=$((i+1)); done\n'
+    + 'head -c 8388608 /dev/zero | tr "\\0" x\nprintf "\\nn%s/src/file.ts\\n" "$HEYA_RELEASES_ROOT/' + inUse + '"\n', { mode: 0o755 });
+  run('prune', '14', b);
   assert.ok(existsSync(join(releases, inUse)));
   assert.ok(existsSync(join(releases, a)) && existsSync(join(releases, b)));
   assert.equal(versions.filter(sha => existsSync(join(releases, sha))).length, 6, '链接目标外留 5 个旧版本');

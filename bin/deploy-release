@@ -294,12 +294,15 @@ release_heal() (
 release_prune() (
   live_target=$(release_head) || return 1
   ios_target=$(readlink "$ios_link" 2>/dev/null || :)
-  in_use=$(lsof -n -P -F n 2>/dev/null) || fail '无法确认在用版本'
-  obsolete=$(printf '%s\n' "$in_use" | "$HEYA_NODE" -e '
+  # lsof streams straight into node; pipefail (scoped to this substitution) keeps a failed lsof
+  # from passing as "nothing in use".
+  obsolete=$(set -o pipefail || exit 2; lsof -n -P -F n 2>/dev/null | "$HEYA_NODE" -e '
 const fs = require("node:fs"), path = require("node:path");
 const [root, ...keep] = process.argv.slice(1);
 const actual = fs.realpathSync(root);
-for (const line of fs.readFileSync(0, "utf8").split("\n")) {
+// Read bytes, then decode: readFileSync(0, "utf8") (Node v24/v26 readFileUtf8) overruns its 64 KiB heap
+// buffer when a pipe delivers over 56 KiB in short reads before the first full 8 KiB one: EFAULT or a crash.
+for (const line of fs.readFileSync(0).toString("utf8").split("\n")) {
   for (const base of new Set([root, actual])) {
     if (line.startsWith("n" + base + "/")) keep.push(line.slice(base.length + 2).split("/")[0]);
   }
@@ -317,7 +320,7 @@ for (const [name] of versions) {
   if (old() < 5) protectedSet.add(name);
   else console.log(name);
 }
-  ' "$releases" "$live_target" "${ios_target##*/}" "$@") || return 1
+  ' "$releases" "$live_target" "${ios_target##*/}" "$@") || fail '无法确认在用版本'
   # Move each out of the <sha> namespace first (one rename), so a crash mid-delete never leaves a half-removed,
   # unsealed tree where stage or the link would take it for a release.
   printf '%s\n' "$obsolete" | while IFS= read -r old; do

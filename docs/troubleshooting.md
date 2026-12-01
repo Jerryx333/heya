@@ -176,6 +176,14 @@
 - 验证：下一轮续签的 `last-run` 写回滚后的提交，`heya deploy status` 手机一栏不再写目录缺失。
 
 
+### 上线的「清理版本」报 `EFAULT: bad address in system call argument, read`（#1429）
+
+- 症状：上线报告里某台的「清理版本」一步失败，详情是 `node:fs` 的 `readFileSync` 报 `EFAULT`（偶尔是 `Bus error`），整单记「部分完成」；后台和换链接都正常，只是旧版本目录没删。2026-11-30 #36 在 example-mac-b 上出现。
+- 快查：`ls ~/code/ai/heya-releases/` 看旧版本是不是比「链接目标外 5 个」多；报错栈里有 `readFileUtf8`、错误是 `EFAULT` 或进程 `Bus error`，多半是这条（`readFileUtf8` 的其他读错误也会出现这个栈帧）。
+- 根因：Node 的缺陷（本机 v24.22.2、v26.12.1 都中）。`readFileSync(0, "utf8")` 从管道读时，第一次满 8 KiB 的读之前短读累计超过 56 KiB，就会把已读内容（连同这次满读）整个拷进 64 KiB 的堆缓冲；扩容只在长度正好等于容量时发生，越界后剩余容量相减下溢，之后的 `read` 写到未分配的内存上，报 EFAULT，或在拷贝、访问内存时崩溃。清理时要读整机 `lsof` 清单（几 MB，很多短行），由写入方的节奏决定中不中，所以是偶发。不带编码的 `readFileSync(0)` 走 JS 里的分块读，不受影响。
+- 修法：清理改成 `lsof` 直接接管道给 node、按字节读再转文字，开 `pipefail`，lsof 失败照旧报「无法确认在用版本」、什么都不删。已经失败的那次不用手动处理，下次上线会再清。其他地方从标准输入读大段文字时也别用 `readFileSync(0, "utf8")`。
+- 验证：`PATH=/opt/homebrew/bin:$PATH node --test test/deploy-release.test.ts`：假 `lsof` 先间隔写 100 行短行、再写 8 MB，最后一行是在用版本，清理后它仍在；假 `lsof` 写出部分清单后失败，清理停下、一个都不删。在现在的直连管道下，只把读法换回 `readFileSync(0, "utf8")`，这条测试 3 次都失败；旧实现先把清单存进变量再转写，写入节奏会变，这条测试不保证能抓到它。
+
 ### daemon 活着但不干活：日志停写、`heya` 命令全超时、内存几秒涨到几 GB
 - 症状：`~/.heya/logs/daemon.err.log` 突然不再有新行，所有 `heya task …` 命令 30 秒超时，Heya 连不上；进程还在，CPU 一个核 100%，RSS 3–4 GB 还在涨。2026-11-17 example-mac-a 上卡死前最后几十行是连续的 `app http: POST /api/suggest closed`、`app suggest cancelled …ms`。
 - 快查：`sample <pid> 1` 看主线程，全部采样都落在 `node::http2::Http2Session::SendPendingData → CopyDataIntoOutgoing → PushOutgoingBuffer`（vector 扩容）就是这条；`/opt/homebrew/bin/node -p process.versions.undici` 看内置 undici 版本。
