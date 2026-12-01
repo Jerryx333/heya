@@ -107,7 +107,7 @@ func (a *App) narrowAfterSide() {
 // openSideToggle is the menu's English item (⌘E): opens the main window and
 // opens or shuts the right column there. While English is in a window of its
 // own, it puts it back in the column, so pressing ⌘E again shuts it
-// .
+//.
 func (a *App) openSideToggle() {
 	a.uiUpdate(func() {
 		if a.apps.sideWindow && a.apps.side != "" {

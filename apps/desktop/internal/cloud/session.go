@@ -24,6 +24,9 @@ type Session struct {
 	// HeyaDevice is that heya's device in the account: once the list no
 	// longer has it (removed), it is not joined any more.
 	HeyaDevice string `json:"heyaDevice,omitempty"`
+	// Cached trial status from the last account read, also used offline.
+	Trial     *Trial `json:"trial,omitempty"`
+	Activated *bool  `json:"activated,omitempty"`
 }
 
 // String never prints the key.

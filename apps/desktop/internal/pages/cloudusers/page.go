@@ -415,14 +415,11 @@ func cloudUserTrialStatus(account heyaapi.CloudUser, now time.Time) string {
 		return locales.CloudUsersExpired()
 	}
 	if account.TrialEndsAt == nil {
-		if account.Activated == nil {
-			return locales.CloudUsersActivated()
-		}
 		return ""
 	}
 	left := time.Unix(*account.TrialEndsAt, 0).Sub(now)
 	if left <= 0 {
 		return locales.CloudUsersExpired()
 	}
-	return locales.CloudUsersTrialDays(int((left + 24*time.Hour - 1) / (24 * time.Hour)))
+	return kit.TrialRemaining(left)
 }

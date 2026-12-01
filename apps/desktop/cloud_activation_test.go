@@ -20,6 +20,7 @@ import (
 
 	"heya/apps/desktop/internal/cloud"
 	"heya/apps/desktop/internal/relay"
+	"heya/apps/desktop/internal/ui/kit"
 )
 
 func trialShot(t *testing.T, tt *ui.Tester, name string) {
@@ -41,7 +42,12 @@ func TestCloudTrialHTTPAndActivation(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/v1/account":
-			fmt.Fprintf(w, `{"account":"u_ann","trial":{"ends_at":%d},"activated":%t,"contact_email":"support@example.com"}`, deadline, activated.Load())
+			if activated.Load() {
+				// Activation must be cached even if the follow-up account read fails.
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			fmt.Fprintf(w, `{"account":"u_ann","trial":{"ends_at":%d},"activated":false,"contact_email":"support@example.com"}`, deadline)
 		case "/v1/account/activate":
 			var in map[string]string
 			if r.Method != http.MethodPost || json.NewDecoder(r.Body).Decode(&in) != nil || in["code"] != "ABCDE-12345" {
@@ -69,7 +75,7 @@ func TestCloudTrialHTTPAndActivation(t *testing.T) {
 	tt := h.settings(t)
 	tt.Frame()
 	if cs.account.Trial == nil || cs.account.Trial.EndsAt == nil || *cs.account.Trial.EndsAt != deadline || cs.account.IsActivated() ||
-		cs.account.ContactEmail != "support@example.com" || !tt.HasText("试用还剩 1 天") || !tt.HasText("输入激活码") {
+		cs.account.ContactEmail != "support@example.com" || !tt.HasText("试用还剩 2 天") || !tt.HasText("输入激活码") {
 		t.Fatalf("试用字段或账号页不正确：%v", tt.Texts())
 	}
 	trialShot(t, tt, "试用中账号页")
@@ -109,6 +115,10 @@ func TestCloudTrialHTTPAndActivation(t *testing.T) {
 	h.a.activateCloud()
 	if !activated.Load() || h.a.trialExpired() || !cs.account.IsActivated() || cs.session != session {
 		t.Fatal("激活后没有恢复同一会话")
+	}
+	stored, err := cloud.LoadSession(cs.blob)
+	if err != nil || stored == nil || stored.Activated == nil || !*stored.Activated {
+		t.Fatal("激活状态没有保存到会话")
 	}
 	tt.Frame()
 	main.Frame()
@@ -225,10 +235,146 @@ func TestCloudUsersTrialLabels(t *testing.T) {
 	tt.Frame()
 	mustClick(t, tt, "所有用户")
 	tt.Frame()
-	for _, want := range []string{"激活码", "生成激活码", "试用中（剩 2 天）", "已过期", "已激活"} {
+	for _, want := range []string{"激活码", "生成激活码", "试用还剩 2 天", "已过期", "已激活"} {
 		if !tt.HasText(want) {
 			t.Fatalf("所有用户缺少 %s：%v", want, tt.Texts())
 		}
 	}
 	trialShot(t, tt, "所有用户与激活状态")
+}
+
+func TestCloudTrialCacheLocksOfflineStartup(t *testing.T) {
+	h := newTestApp(t, &testAPI{}, true)
+	h.waitReady(t)
+	legacy := newFakeNode(t, "cn", "email")
+	signInByEmail(t, h, legacy)
+
+	cs := h.a.cloud
+	saved, err := cloud.LoadSession(cs.blob)
+	if err != nil || saved == nil || saved.Activated != nil || h.a.trialExpired() {
+		t.Fatal("无缓存的旧会话应沿用旧版行为")
+	}
+	deadline := testNow.Unix()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/account" {
+			fmt.Fprintf(w, `{"account":"u_ann","trial":{"ends_at":%d},"activated":false}`, deadline)
+			return
+		}
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprint(w, `{"error":"activation-required"}`)
+	}))
+	t.Cleanup(srv.Close)
+	cs.client = &cloud.Client{Nodes: []cloud.Node{{ID: "cn", API: srv.URL}}}
+	h.a.refreshCloud()
+	srv.Close()
+
+	h.a.cloud = newCloudStateFor(cs.client.Nodes, cs.blob, "cn")
+	main := h.main(t)
+	if !main.HasText(locales.CloudTrialEnded()) || main.HasText(locales.NavNewTask()) {
+		t.Fatalf("离线重启时未从缓存上锁：%v", main.Texts())
+	}
+	h.a.refreshCloud()
+	main.Frame()
+	if !h.a.trialExpired() {
+		t.Fatal("联网刷新失败后丢失了缓存的截止时间")
+	}
+	h.a.cloud.client = &cloud.Client{Nodes: []cloud.Node{legacy.node()}}
+	h.a.refreshCloud()
+	if !h.a.trialExpired() {
+		t.Fatal("切换到不返回试用字段的旧节点后丢失了同一账号的截止时间")
+	}
+}
+
+func TestCloudActivationForbiddenRefreshesAndUnlocks(t *testing.T) {
+	h := newTestApp(t, &testAPI{}, true)
+	h.waitReady(t)
+	signInByEmail(t, h, newFakeNode(t, "cn", "email"))
+	cs := h.a.cloud
+	cs.activation.required = true
+	var reads atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/account/activate":
+			w.WriteHeader(http.StatusForbidden)
+			fmt.Fprint(w, `{"error":"forbidden"}`)
+		case "/v1/account":
+			reads.Add(1)
+			fmt.Fprint(w, `{"account":"u_ann","activated":true}`)
+		default:
+			fmt.Fprint(w, `{"devices":[]}`)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	cs.client = &cloud.Client{Nodes: []cloud.Node{{ID: "cn", API: srv.URL}}}
+	main := h.main(t)
+	if !main.HasText(locales.CloudTrialEnded()) {
+		t.Fatal("测试前应处于上锁状态")
+	}
+	cs.activation.code = "ABCDE-12345"
+	h.a.activateCloud()
+	main.Frame()
+	saved, err := cloud.LoadSession(cs.blob)
+	if reads.Load() == 0 || cs.activation.err != "" || h.a.trialExpired() ||
+		!main.HasText(locales.NavNewTask()) || err != nil || saved == nil || saved.Activated == nil || !*saved.Activated {
+		t.Fatalf("收到 forbidden 后未立即刷新并恢复：%v", main.Texts())
+	}
+}
+
+func TestCloudTrialRemainingRounding(t *testing.T) {
+	for _, tc := range []struct {
+		left time.Duration
+		want string
+	}{
+		{time.Nanosecond, "试用还剩 1 小时"},
+		{time.Hour + time.Minute, "试用还剩 2 小时"},
+		{24*time.Hour - time.Minute, "试用还剩 24 小时"},
+		{24 * time.Hour, "试用还剩 1 天"},
+		{24*time.Hour + time.Minute, "试用还剩 2 天"},
+	} {
+		if got := kit.TrialRemaining(tc.left); got != tc.want {
+			t.Errorf("剩余 %v 显示 %q，期望 %q", tc.left, got, tc.want)
+		}
+	}
+}
+
+func TestCloudUsersHideTrialWhenAdminAccountsFails(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+	}{
+		{"旧节点", http.StatusNotFound},
+		{"非管理员", http.StatusForbidden},
+		{"网络失败", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			node := newFakeNode(t, "cn", "email")
+			h, _ := usersPage(t, node)
+			var reads atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/v1/admin/accounts" {
+					node.serve(w, r)
+					return
+				}
+				reads.Add(1)
+				if tc.status == 0 {
+					conn, _, err := http.NewResponseController(w).Hijack()
+					if err == nil {
+						conn.Close()
+					}
+					return
+				}
+				w.WriteHeader(tc.status)
+			}))
+			t.Cleanup(srv.Close)
+			h.a.cloud.client = &cloud.Client{Nodes: []cloud.Node{{ID: "cn", API: srv.URL}}}
+			h.a.selectSettings()
+			tt := h.settings(t)
+			tt.Frame()
+			mustClick(t, tt, "所有用户")
+			tt.Frame()
+			if reads.Load() == 0 || !tt.HasText("a***@qq.com") || tt.HasText("已激活") || tt.HasText("已过期") || hasPart(tt.Texts(), "试用还剩") {
+				t.Fatalf("读取失败时显示了试用状态或丢了用户列表：%v", tt.Texts())
+			}
+		})
+	}
 }

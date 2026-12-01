@@ -13,13 +13,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"heya/apps/desktop/locales"
 	"sync"
 	"time"
 	"unicode/utf8"
 
 	"heya/apps/desktop/internal/heyaapi"
 	"heya/apps/desktop/internal/heyacli"
-	"heya/apps/desktop/locales"
 )
 
 // API is the part of *heyaapi.Client the state uses. Tests replace it.
@@ -191,14 +191,14 @@ type Outgoing struct {
 
 // Progress is the live `progress` frame.
 type Progress struct {
-	Outlet      string            `json:"outlet"`
-	StartedAt   int64             `json:"startedAt"`
-	Phase       string            `json:"phase"`
+	Outlet      string           `json:"outlet"`
+	StartedAt   int64            `json:"startedAt"`
+	Phase       string           `json:"phase"`
 	Step        *heyaapi.TaskStep `json:"step"`
-	Waiting     *Waiting          `json:"waiting"`
-	Relays      Relays            `json:"relays"`
-	EndedAt     int64             `json:"endedAt"`
-	Interrupted bool              `json:"interrupted"`
+	Waiting     *Waiting         `json:"waiting"`
+	Relays      Relays           `json:"relays"`
+	EndedAt     int64            `json:"endedAt"`
+	Interrupted bool             `json:"interrupted"`
 }
 
 // Running reports whether a round is under way.

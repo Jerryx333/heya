@@ -4408,13 +4408,13 @@ func (msgs Messages) CloudInviteHint() string {
 	return Catalog.Format(msgs.locale, "cloudInviteHint", nil)
 }
 
-// CloudInvite says "邀请码"
+// CloudInvite says "激活码"
 // in the language the app shows.
 //
 // cloud: Invite Code
 func CloudInvite() string { return In(i18n.Locale()).CloudInvite() }
 
-// CloudInvite says "邀请码"
+// CloudInvite says "激活码"
 // in the language of msgs.
 //
 // cloud: Invite Code
@@ -8048,13 +8048,13 @@ func (msgs Messages) CloudKeyRevoked() string {
 	return Catalog.Format(msgs.locale, "cloudKeyRevoked", nil)
 }
 
-// CloudInviteRequired says "第一次注册要邀请码：在最上面的「邀请码」框里填上，再登录一次。"
+// CloudInviteRequired says "第一次注册需要激活码。在最上面的「激活码」框里填上，再登录一次。"
 // in the language the app shows.
 //
 // cloud: the node wants an invite and none was entered
 func CloudInviteRequired() string { return In(i18n.Locale()).CloudInviteRequired() }
 
-// CloudInviteRequired says "第一次注册要邀请码：在最上面的「邀请码」框里填上，再登录一次。"
+// CloudInviteRequired says "第一次注册需要激活码。在最上面的「激活码」框里填上，再登录一次。"
 // in the language of msgs.
 //
 // cloud: the node wants an invite and none was entered
@@ -24580,13 +24580,13 @@ func (msgs Messages) NavRotating() string {
 	return Catalog.Format(msgs.locale, "navRotating", nil)
 }
 
-// CloudInviteTitle says "邀请码（可选）"
+// CloudInviteTitle says "激活码（可选，有就填）"
 // in the language the app shows.
 //
 // cloud: the invite field's title, which stays when it is filled
 func CloudInviteTitle() string { return In(i18n.Locale()).CloudInviteTitle() }
 
-// CloudInviteTitle says "邀请码（可选）"
+// CloudInviteTitle says "激活码（可选，有就填）"
 // in the language of msgs.
 //
 // cloud: the invite field's title, which stays when it is filled
@@ -27007,13 +27007,13 @@ func (msgs Messages) SkillsContentLink() string {
 // CloudInvitesTitle says "激活码"
 // in the language the app shows.
 //
-// Activation codes
+// Activation Codes
 func CloudInvitesTitle() string { return In(i18n.Locale()).CloudInvitesTitle() }
 
 // CloudInvitesTitle says "激活码"
 // in the language of msgs.
 //
-// Activation codes
+// Activation Codes
 func (msgs Messages) CloudInvitesTitle() string {
 	return Catalog.Format(msgs.locale, "cloudInvitesTitle", nil)
 }
@@ -38942,18 +38942,4 @@ func CloudUsersExpired() string { return In(i18n.Locale()).CloudUsersExpired() }
 // Expired
 func (msgs Messages) CloudUsersExpired() string {
 	return Catalog.Format(msgs.locale, "cloudUsersExpired", nil)
-}
-
-// CloudUsersTrialDays says "试用中（剩 {count} 天）"
-// in the language the app shows.
-//
-// Trial ({count, plural, one {# day} other {# days}} left)
-func CloudUsersTrialDays(count int) string { return In(i18n.Locale()).CloudUsersTrialDays(count) }
-
-// CloudUsersTrialDays says "试用中（剩 {count} 天）"
-// in the language of msgs.
-//
-// Trial ({count, plural, one {# day} other {# days}} left)
-func (msgs Messages) CloudUsersTrialDays(count int) string {
-	return Catalog.Format(msgs.locale, "cloudUsersTrialDays", map[string]any{"count": count})
 }

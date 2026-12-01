@@ -290,7 +290,7 @@ func TestInviteSentAndDescribed(t *testing.T) {
 	if Code(err) != "invite-required" || got.Load() != "ABCDE-FGHJK" {
 		t.Fatalf("err %v invite %q", err, got.Load())
 	}
-	if d := Describe(err); !strings.Contains(d, "邀请码") {
+	if d := Describe(err); !strings.Contains(d, "激活码") {
 		t.Fatal(d)
 	}
 	if d := Describe(&Error{Status: 403, Code: "account-disabled"}); !strings.Contains(d, "停用") {

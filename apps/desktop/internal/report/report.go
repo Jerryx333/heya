@@ -1,5 +1,5 @@
 // Package report is what Heya for friends tells the people who make it (// 2026-11-06「ikaga…似乎有上报一些东西，我们是不是可以参考做一下」, decided
-// ): after it quit unexpectedly, the crash report the user agreed to
+//): after it quit unexpectedly, the crash report the user agreed to
 // send, and the feedback they write. Both go to the relay's /v1/reports
 // (heya-relay docs/deploy.md), anonymously, as Ikaga's go to Mon:
 //
@@ -627,8 +627,8 @@ var (
 	// another, which heya may write in words, goes not.
 	heyaCodes = map[string]bool{
 		"backend-too-old": true, "api-incompatible": true,
-		"activation-required": true,
-		"task-safeguarded":    true,
+		"activation-required": true, "forbidden": true,
+		"task-safeguarded": true,
 		// the skills page (appstate/skills.go)
 		"blocked": true, "unmanaged": true, "network": true, "unknown-skill": true, "signature": true, "rollback": true, "needs-confirm": true, "integrity": true, "too-large": true, "plan-gone": true, "unsafe-path": true, "conflict": true, "incompatible": true, "builtin": true,
 		"aiw-config": true, "aiw-state": true, "allow": true, "attachment": true, "attachment-limit": true,

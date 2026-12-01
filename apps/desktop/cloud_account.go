@@ -3,11 +3,11 @@ package main
 import (
 	"context"
 	"crypto/ecdsa"
-	"heya/apps/desktop/internal/flavor"
-	"heya/apps/desktop/locales"
 	"log/slog"
 	"os"
 	"os/exec"
+	"heya/apps/desktop/internal/flavor"
+	"heya/apps/desktop/locales"
 	"runtime"
 	"slices"
 	"strings"
@@ -148,8 +148,11 @@ func newCloudStateFor(nodes []cloud.Node, blob cloud.Blob, region string, logger
 		loggers[0].Error("load cloud session", "err", err)
 	}
 	cs.session = session
-	if cs.session != nil && cs.session.Region != "" {
-		cs.region = cs.session.Region
+	if session != nil {
+		cs.account.Trial, cs.account.Activated = session.Trial, session.Activated
+		if session.Region != "" {
+			cs.region = session.Region
+		}
 	}
 	cs.client = &cloud.Client{Nodes: cloud.Order(nodes, cs.region)}
 	return cs
@@ -498,21 +501,31 @@ func (a *App) refreshCloud() {
 				return
 			}
 			if aerr == nil {
-				if err == nil && !cs.activation.busy && cs.activation.required && !cs.account.IsActivated() && account.Activated != nil && *account.Activated {
-					cs.activation = cloudActivation{recoveredAt: time.Now()}
+				// Merged with another account: store its ID with the trial status.
+				merged := account.Account != "" && account.Account != session.Account
+				if merged {
+					session.Account = account.Account
 				}
+				hasTrialStatus := account.Trial != nil || account.Activated != nil
+				if !merged && !hasTrialStatus {
+					// A legacy node cannot tell us whether a cached trial has changed.
+					account.Trial, account.Activated = session.Trial, session.Activated
+				}
+				recovered := hasTrialStatus && a.trialExpired() && account.Activated != nil && *account.Activated
 				cs.account = account
+				if merged || hasTrialStatus {
+					a.saveCloudTrial()
+				}
+				if recovered {
+					a.recoverCloudActivation()
+					a.state.RetryRelay()
+				}
 			}
 			if err != nil {
 				cs.devicesErr = cloud.Describe(err)
 				return
 			}
 			cs.devices, cs.devicesErr = devices, ""
-			if s := cs.session; account.Account != "" && account.Account != s.Account && s.Device == signer.Device {
-				// Merged with another account: this is the account it is now.
-				s.Account = account.Account
-				_ = cloud.SaveSession(cs.blob, *s)
-			}
 			if s := cs.session; s.Joined && s.HeyaDevice != "" && !slices.ContainsFunc(devices, func(d cloud.Device) bool { return d.ID == s.HeyaDevice }) {
 				// Phones may have lost this Mac: removed on another device.
 				// A list is not proof (a node behind, a join not seen yet):
@@ -642,6 +655,7 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 		return
 	}
 	now := a.now()
+	// Recheck activation and device revocation even if heya is disconnected.
 	if now.Sub(cs.checkedAt) > 10*time.Minute && !cs.loading {
 		cs.checkedAt = now
 		a.refreshCloud()
@@ -702,7 +716,7 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 
 // answerAllow answers "a device joined your account" (: signing in is enough,
 // it can use this Mac already): keep it (also what closing the notice does,
-// ), or remove it — from this Mac at once and from the
+//), or remove it — from this Mac at once and from the
 // account under its cloud ID.
 func (a *App) answerAllow(p heyaapi.CloudPending, accept *bool) {
 	cs := a.cloud

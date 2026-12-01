@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 	"time"
 
@@ -76,6 +77,20 @@ func (a *App) syncTrialGate() bool {
 	return locked
 }
 
+func (a *App) saveCloudTrial() {
+	cs := a.cloud
+	cs.session.Trial, cs.session.Activated = cs.account.Trial, cs.account.Activated
+	if err := cloud.SaveSession(cs.blob, *cs.session); err != nil {
+		a.log.Error("save cloud trial status")
+	}
+}
+
+func (a *App) recoverCloudActivation() {
+	cs := a.cloud
+	cs.activation = cloudActivation{recoveredAt: time.Now()}
+	cs.joinTry, cs.joinStop, cs.joinErr = time.Time{}, false, ""
+}
+
 func (a *App) activateCloud() {
 	cs := a.cloud
 	v := &cs.activation
@@ -98,6 +113,12 @@ func (a *App) activateCloud() {
 				return
 			}
 			v.busy = false
+			var response *cloud.Error
+			if errors.As(err, &response) && response.Status == http.StatusForbidden && response.Code == "forbidden" {
+				cs.stopRefresh()
+				a.refreshCloud()
+				return
+			}
 			switch cloud.Code(err) {
 			case "bad-code", "invalid":
 				v.err = locales.CloudActivationBadCode()
@@ -109,11 +130,11 @@ func (a *App) activateCloud() {
 					}
 					return
 				}
-				*v = cloudActivation{recoveredAt: time.Now()}
+				a.recoverCloudActivation()
 				activated := true
 				cs.account.Activated = &activated
+				a.saveCloudTrial()
 				cs.stopRefresh()
-				cs.joinTry, cs.joinStop, cs.joinErr = time.Time{}, false, ""
 				a.refreshCloud()
 				a.state.RetryRelay()
 			}

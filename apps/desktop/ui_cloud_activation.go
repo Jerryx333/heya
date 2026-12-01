@@ -25,11 +25,7 @@ func (a *App) cloudActivationSection(c *ui.Context) {
 	ui.Column(c).Gap(8).Padding(10, 14).FillWidth().Children(func() {
 		if trial := cs.account.Trial; trial != nil && trial.EndsAt != nil {
 			left := time.Unix(*trial.EndsAt, 0).Sub(a.now())
-			label := locales.CloudTrialHours(int((left + time.Hour - 1) / time.Hour))
-			if left >= 24*time.Hour {
-				label = locales.CloudTrialDays(int(left / (24 * time.Hour)))
-			}
-			ui.Text(c, label).TextColor(p.InkStrong)
+			ui.Text(c, kit.TrialRemaining(left)).TextColor(p.InkStrong)
 		}
 		if cs.activation.open {
 			a.cloudActivationForm(c)

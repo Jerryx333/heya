@@ -753,8 +753,7 @@ func TestCloudOAuthOpensAfterTheFrame(t *testing.T) {
 	}
 }
 
-//	review: with this Mac's heya in another account, the sign-in's own
-//
+//  review: with this Mac's heya in another account, the sign-in's own
 // join stops after saying so instead of trying again every minute; the
 // button still lets them try.
 func TestCloudAutoJoinStopsOnOtherAccount(t *testing.T) {
@@ -932,7 +931,7 @@ func TestCloudSignInByApproval(t *testing.T) {
 	}
 }
 
-// : the invite comes first, the approve button last; the invite error says
+//: the invite comes first, the approve button last; the invite error says
 // whether the code was missing or unusable, and goes once the code changes.
 func TestCloudSignInInvite(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
@@ -945,7 +944,7 @@ func TestCloudSignInInvite(t *testing.T) {
 	tt.Frame()
 	texts := tt.Texts()
 	at := func(s string) int { return slices.Index(texts, s) }
-	if at("邀请码（可选）") < 0 || at("邀请码（可选）") > at("用 GitHub 登录") ||
+	if at("激活码（可选，有就填）") < 0 || at("激活码（可选，有就填）") > at("用 GitHub 登录") ||
 		at("用已登录的 Mac 批准") < at("邮箱地址") || at("发验证码") < at("用已登录的 Mac 批准") || at("已有账号、加新设备：") < 0 {
 		t.Fatalf("顺序不对：%v", texts)
 	}
@@ -1038,7 +1037,7 @@ func TestCloudRemovedElsewhereSignsOut(t *testing.T) {
 	}
 }
 
-// : a session saved before (signed in, its heya removed)
+//: a session saved before (signed in, its heya removed)
 // brings the heya back by itself; and once phones can reach this Mac, its heya
 // removed on another device signs this Mac out too, its own key revoked.
 func TestCloudSignedInMeansReachable(t *testing.T) {
