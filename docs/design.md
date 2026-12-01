@@ -127,3 +127,7 @@
 供应商同步按 `(uid, agent)` 管带 `provider` 的 claude/codex API 账号的停用状态（两台账号名可不同）；`pause-sync` 沿目录账号的 `credential` 查配置，收、发和 `heya computer pauses push` 都跳过这些 `account:` 及其 `model:` 开关，已排队的旧信在发出前也剔除。供应商账号下的模型开关（含强度）只留本机；pi 账号和其余账号、工具、模型仍按名字同步，沿用。去掉 `provider` 后补发跳过期间的当前状态，配置读取失败只暂缓开关信。完整合同见 `docs/spec/providers.md`「两台 Mac 的供应商同步」。
 
 排障先看 [`docs/troubleshooting.md`](troubleshooting.md)。
+
+## 提案
+
+- [双机冷备](proposals/standby.md)

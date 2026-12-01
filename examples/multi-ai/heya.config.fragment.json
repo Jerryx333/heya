@@ -1,0 +1,13 @@
+{
+  "seats": {
+    "writer": { "adapter": "codex", "label": "Writer", "private": true, "cost": "paid", "maker": "openai" },
+    "reviewer": { "adapter": "claude", "label": "Reviewer", "private": true, "cost": "paid", "maker": "anthropic" },
+    "drafter": { "adapter": "aiw", "label": "Drafter", "private": false, "cost": "paid" },
+    "free-text": { "adapter": "aiw", "label": "Free text", "private": false, "cost": "free" }
+  },
+  "seatRoles": {
+    "write": ["writer"],
+    "review": ["reviewer"],
+    "draft": ["free-text", "drafter"]
+  }
+}

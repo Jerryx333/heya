@@ -103,6 +103,9 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
 - [System specification](docs/spec.md) and [design index](docs/design.md)
 - [Deployment guide](docs/deploy.md) and [troubleshooting](docs/troubleshooting.md)
 - [App API](docs/app-api.md)
+- [Divide work across AI providers](docs/multi-ai.md)
+- [Optional persona templates](examples/persona/README.md)
+- [Default guard pack](docs/oss-configuration.md#默认守卫规则包)
 - [Mac specification](apps/desktop/docs/spec.md), [iOS specification](apps/ios/docs/spec.md), and [Android build notes](apps/android/README.md)
 
 ## Contributing
