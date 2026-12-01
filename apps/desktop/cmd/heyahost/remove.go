@@ -1,0 +1,64 @@
+package main
+
+import (
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+func removeDataOption(args []string) (bool, error) {
+	if len(args) == 1 {
+		switch args[0] {
+		case "keep-data":
+			return false, nil
+		case "delete-data":
+			return true, nil
+		}
+	}
+	return false, fmt.Errorf("usage: HeyaHost setup-remove keep-data|delete-data")
+}
+
+const retiredHeya = "heya.uninstalling"
+
+var uninstallLocks = []string{"desktop.lock", "update.lock"}
+
+func cleanupNames(root *os.Root, deleteData bool) ([]string, error) {
+	if !deleteData {
+		return []string{"cache", "updates"}, nil
+	}
+	entries, err := fs.ReadDir(root.FS(), ".")
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, entry := range entries {
+		name := entry.Name()
+		switch strings.ToLower(name) {
+		case "heya", retiredHeya, "heyahost.exe", "uninstall.exe", "versions", "versions.uninstalling", "active.json", "desktop.lock", "update.lock":
+			continue
+		}
+		names = append(names, name)
+	}
+	return names, nil
+}
+
+func removeInstallItem(root *os.Root, name string) error {
+	path := filepath.Join(root.Name(), name)
+	return uninstallStep(fmt.Sprintf("remove %q", path), func() error {
+		// Root.RemoveAll uses handle-relative deletion and does not traverse
+		// junctions or symbolic links during recursion on Windows.
+		return root.RemoveAll(name)
+	})
+}
+
+func uninstallStep(step string, action func() error) error {
+	fmt.Fprintln(os.Stderr, "BEGIN", step)
+	if err := action(); err != nil {
+		fmt.Fprintln(os.Stderr, "FAILED", step, err)
+		return fmt.Errorf("%s: %w", step, err)
+	}
+	fmt.Fprintln(os.Stderr, "OK", step)
+	return nil
+}

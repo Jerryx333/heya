@@ -30,7 +30,42 @@ test('Windows installer leaves the extracted directory before the Host activates
   assert.ok(template.slice(extraction, activation).includes('SetOutPath "$PLUGINSDIR"'));
   assert.match(template, /nsExec::ExecToStack/);
   assert.ok(template.includes('StrCpy $LogPath "$INSTDIR\\install.log"'));
-  assert.ok(template.includes('StrCpy $LogPath "$INSTDIR\\uninstall.log"'));
+  assert.ok(template.includes('StrCpy $LogPath "$TEMP\\Heya-uninstall.log"'));
+});
+
+test('Windows uninstall logs the explicit choice and keeps the executables on Host failure', () => {
+  const page = template.indexOf('UninstPage custom un.DataPage un.DataPageLeave');
+  assert.ok(page > 0 && page < template.indexOf('MUI_UNPAGE_INSTFILES'));
+  const leave = template.match(/Function un\.DataPageLeave\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? '';
+  assert.deepEqual([...leave.matchAll(/StrCpy \$DeleteDataFlag "([^"]+)"/g)].map(match => match[1]),
+    ['keep-data', 'delete-data']);
+  const uninstall = template.slice(template.indexOf('Section "Uninstall"'));
+  assert.match(template, /Function \$\{PREFIX\}\.onInit[\s\S]*?!if "\$\{PREFIX\}" == "un"\s+StrCpy \$DeleteDataFlag "keep-data"/);
+  assert.match(uninstall, /data selection=\$DeleteDataFlag[\s\S]*?setup-remove \$DeleteDataFlag --installer-log=uninstall/);
+  assert.match(uninstall, /\$HostStatus == 23[\s\S]*?IfSilent failed[\s\S]*?IDRETRY remove\s+StrCpy \$LogLine "CANCEL uninstall \(desktop running\)"\s+Call un\.WriteLog\s+SetErrorLevel 1\s+Abort\s+\$\{EndIf\}/);
+  assert.match(uninstall, /\$HostStatus == 24[\s\S]*?\$HostOutput != ""[\s\S]*?\$\(RemoveBlocked\)/);
+  assert.match(template, /LangString RemoveBlocked .*\$HostOutput/);
+  for (const exe of ['HeyaHost.exe', 'Uninstall.exe']) {
+    const deletion = uninstall.indexOf('Delete "$INSTDIR\\' + exe + '"');
+    assert.ok(deletion > uninstall.indexOf('StrCmp $HostStatus 0 0 failed'));
+    assert.ok(deletion < uninstall.indexOf('DeleteRegKey HKCU'));
+  }
+  assert.match(uninstall, /RMDir "\$INSTDIR"\s+\$\{If\} \$\{Errors\}\s+StrCpy \$LogLine "WARN \$Step \(directory remains\)"/);
+  const skip = uninstall.match(/\$\{If\} \$0 == -1\s+\$\{AndIf\} \$1 == 2([\s\S]*?)\$\{EndIf\}/)?.[1] ?? '';
+  for (const name of ['versions', 'active.json']) {
+    assert.ok(skip.includes('GetFileAttributesW(w "$INSTDIR\\' + name + '") i .r0 ?e' + "'" + '\n' +
+      '    Pop $1\n    StrCmp $0 -1 0 failed\n    StrCmp $1 2 0 failed'));
+  }
+  assert.match(skip, /Goto cleanup/);
+  assert.match(uninstall, /StrCmp \$HostStatus 0 0 failed[\s\S]*?\ncleanup:/);
+  assert.match(uninstall, /--- Uninstall: \$INSTDIR \$2-\$1-\$0 \$4:\$5:\$6 ---/);
+});
+
+test('Windows installer logging uses numeric comparisons for attributes', () => {
+  const log = template.match(/Function \$\{PREFIX\}WriteLog\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? '';
+  assert.match(log, /IntOp \$0 \$0 & 0x410\n\s+IntCmp \$0 0x10 /);
+  assert.match(log, /IntOp \$0 \$0 & 0x410\n\s+IntCmp \$0 0 /);
+  assert.doesNotMatch(log, /StrCmp \$0 (?:0x[\da-f]+|0)\b/i);
 });
 
 test('Windows installer template renders a Unicode PE with makensis', t => {

@@ -90,12 +90,14 @@ func run(args []string) error {
 				expectedSID = args[1]
 			}
 			verb, _, _ := strings.Cut(args[0], "-")
-			return setupService(root, verb, expectedSID)
+			return setupService(root, verb, expectedSID, false)
 		}
 	case "setup-remove":
-		if len(args) == 1 || len(args) == 2 && args[1] == "delete-data" {
-			return removeInstallation(root, len(args) == 2)
+		deleteData, err := removeDataOption(args[1:])
+		if err != nil {
+			return err
 		}
+		return removeInstallation(root, deleteData)
 	case "agent-hook", "read-key-file", "read-secret":
 		return runSessionCommand(root, args)
 	case "update":
@@ -146,6 +148,12 @@ func runActive(root string, args []string) error {
 	case "doctor":
 		return json.NewEncoder(os.Stdout).Encode(found)
 	case "desktop":
+		updateReady := false
+		if pid, err := installedDesktopPID(root); err == nil && pid != 0 {
+			if image, err := processImage(pid); err == nil {
+				updateReady = !strings.EqualFold(image, found.Desktop)
+			}
+		}
 		if err := checkPath(found.Desktop, false); err != nil {
 			return err
 		}
@@ -160,14 +168,20 @@ func runActive(root string, args []string) error {
 		unlock()
 		unlock = nil
 		if deferred {
-			message, _ := syscall.UTF16PtrFromString(locales.HeyaHostAutostartDeferred())
-			title, _ := syscall.UTF16PtrFromString("Heya")
-			syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0,
-				uintptr(unsafe.Pointer(message)), uintptr(unsafe.Pointer(title)), 0x40)
+			showDesktopNotice(locales.HeyaHostAutostartDeferred())
+		} else if updateReady {
+			showDesktopNotice(locales.HeyaHostDesktopUpdateReady())
 		}
 		return nil
 	}
 	return errors.New(locales.HeyaHostUsage())
+}
+
+func showDesktopNotice(notice string) {
+	message, _ := syscall.UTF16PtrFromString(notice)
+	title, _ := syscall.UTF16PtrFromString("Heya")
+	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0,
+		uintptr(unsafe.Pointer(message)), uintptr(unsafe.Pointer(title)), 0x40)
 }
 
 // nsExec captures a bounded string. With the installer-only switch, append
@@ -184,13 +198,16 @@ func installerArgs(args []string) ([]string, string) {
 		}
 	case "setup-remove", "uninstall-service":
 		if flag == "--installer-log=uninstall" {
-			return args[:len(args)-1], "uninstall.log"
+			return args[:len(args)-1], "Heya-uninstall.log"
 		}
 	}
 	return args, ""
 }
 
 func openInstallerLog(local, name string) (*os.File, error) {
+	if name == "Heya-uninstall.log" {
+		return openUninstallLog()
+	}
 	if !filepath.IsAbs(local) {
 		return nil, errors.New(locales.HeyaHostLocalAppDataMustBeAbsolute())
 	}
@@ -210,6 +227,7 @@ func openInstallerLog(local, name string) (*os.File, error) {
 
 func hostExitCode(rawArgs []string) int {
 	args, logName := installerArgs(rawArgs)
+	installerOutput := os.Stdout
 	local := os.Getenv("LOCALAPPDATA")
 	var err error
 	// Run setup-root before opening the log inside the newly created root.
@@ -221,6 +239,9 @@ func hostExitCode(rawArgs []string) int {
 		file, logErr := openInstallerLog(local, logName)
 		if logErr != nil {
 			fmt.Fprintln(os.Stderr, "HeyaHost: open installer log:", logErr)
+			if logName == "Heya-uninstall.log" {
+				return 1
+			}
 		} else {
 			stdout, stderr := os.Stdout, os.Stderr
 			os.Stdout, os.Stderr = file, file
@@ -253,8 +274,16 @@ func hostExitCode(rawArgs []string) int {
 			}
 		}
 	}
+	var blocked *uninstallBlocked
+	if len(args) > 0 && args[0] == "setup-remove" && errors.As(err, &blocked) {
+		fmt.Fprintln(installerOutput, strings.Join(blocked.holders, ", "))
+		return 24
+	}
 	if errors.Is(err, errDesktopRunning) {
-		return 23 // Installer asks the user to close the desktop and retry activation.
+		return 23 // Setup asks the user to close the desktop and retry.
+	}
+	if len(args) > 0 && args[0] == "setup-remove" {
+		return 1
 	}
 	if errors.As(err, &child) {
 		return child.ExitCode()

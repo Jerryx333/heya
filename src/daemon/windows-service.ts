@@ -9,7 +9,7 @@ import { readConfig } from '../config/index.ts';
 import { installedWindowsHcTarget, protectStateDirectory, verifyStartupState, windowsHcExecutable } from '../platform/index.ts';
 import { canConnectWindowsHc, windowsChildEnv } from '../platform/windows-hc.ts';
 import { windowsHcIdentity } from '../platform/windows-hc-identity.ts';
-import { ensureIndependentHc } from '../platform/windows-hc-service.ts';
+import { ensureIndependentHc, stopIndependentHc } from '../platform/windows-hc-service.ts';
 import { initWindowsInstall, readWindowsInstall, windowsInstallEndpoint } from '../platform/windows-install.ts';
 import { redact } from '../security/redact.ts';
 import { atomicWritePrivate } from '../store/atomic.ts';
@@ -158,9 +158,24 @@ function requireInstalledEndpoint(home: string) {
   return endpoint;
 }
 
-export async function windowsService(home: string, args: string[], installAccess = () => windowsTaskInstallAccess()): Promise<number> {
+function serviceHcTarget(home: string, address: string, agent: ReturnType<typeof readConfig>['agent']) {
+  return installedWindowsHcTarget(home, address, agent?.hcBin ?? windowsHcExecutable(homedir(), home));
+}
+
+async function stopInstalledHc(home: string, sid: string): Promise<boolean> {
+  const endpoint = windowsInstallEndpoint(home, () => sid);
+  if (!endpoint) throw new Error('缺少 Windows 安装记录');
+  return stopIndependentHc(endpoint.address, endpoint.session, async () => {
+    const target = serviceHcTarget(home, endpoint.address, readConfig(home).agent);
+    await windowsHcIdentity(target).verify();
+    return target.executable;
+  });
+}
+
+export async function windowsService(home: string, args: string[], installAccess = () => windowsTaskInstallAccess(),
+  deps = { scheduler: windowsTaskScheduler(), currentSid: windowsCurrentSid, stopHc: stopInstalledHc }): Promise<number> {
   const [verb, encoded] = args;
-  const scheduler = windowsTaskScheduler();
+  const { scheduler } = deps;
   if (verb === 'run' && encoded && args.length === 2) {
     const decoded = Buffer.from(encoded, 'base64url').toString('utf8');
     if (!win32.isAbsolute(decoded) || Buffer.from(decoded).toString('base64url') !== encoded) throw new Error('计划任务 HEYA_HOME 参数无效');
@@ -197,7 +212,7 @@ export async function windowsService(home: string, args: string[], installAccess
           throw error;
         }
         const { address, session } = step('读取安装记录', () => requireInstalledEndpoint(canonical));
-        const target = installedWindowsHcTarget(canonical, address, agent?.hcBin ?? windowsHcExecutable(homedir(), canonical));
+        const target = serviceHcTarget(canonical, address, agent);
         const identity = windowsHcIdentity(target);
         startHc = () => ensureIndependentHc(target.executable, address, session, cwd,
           join(canonical, 'runtime'), { probe: identity.probe });
@@ -221,7 +236,9 @@ export async function windowsService(home: string, args: string[], installAccess
       }
     }
   }
-  if ((verb !== 'install' && verb !== 'uninstall') || args.length !== 1) throw new Error('用法 heya service install|uninstall');
+  const stopHc = verb === 'uninstall' && encoded === '--stop-hc' && args.length === 2;
+  if (!stopHc && ((verb !== 'install' && verb !== 'uninstall') || args.length !== 1))
+    throw new Error('用法 heya service install | heya service uninstall [--stop-hc]');
   if (process.env.HEYA_AGENT_TOKEN) throw new Error('请在 Windows 用户终端运行 heya service install|uninstall');
   const packagedInstall = verb === 'install' && windowsHostLayout(bootstrap, process.env.LOCALAPPDATA);
   const checkAccess = () => {
@@ -243,7 +260,7 @@ export async function windowsService(home: string, args: string[], installAccess
   if (!existsSync(home) && packagedInstall) protectStateDirectory(home);
   if (!existsSync(home)) {
     if (verb === 'uninstall') {
-      const sid = windowsCurrentSid();
+      const sid = deps.currentSid();
       uninstallWindowsTask(windowsTaskName(win32.resolve(home), sid), scheduler, sid);
       return 0;
     }
@@ -256,9 +273,15 @@ export async function windowsService(home: string, args: string[], installAccess
     try { action(); } finally { release(); }
   }
   if (verb === 'uninstall') {
-    const sid = windowsCurrentSid();
+    const sid = deps.currentSid();
     const name = windowsTaskName(canonical, sid);
     locked(() => uninstallWindowsTask(name, scheduler, sid));
+    if (!stopHc) return 0;
+    try {
+      if (await deps.stopHc(canonical, sid)) console.log('heya service uninstall：独立 Windows hc 已停止');
+    } catch (error) {
+      console.warn(redact('heya service uninstall：未能停独立 hc：' + (error as Error).message));
+    }
     return 0;
   }
   const out = (line: string) => console.log(redact(line));

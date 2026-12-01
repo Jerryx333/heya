@@ -92,7 +92,7 @@ func moveInstallFile(source, target string, replace bool) error {
 	return nil
 }
 
-var errDesktopRunning = errors.New("exit the Heya desktop app before installing")
+var errDesktopRunning = errors.New("exit the Heya desktop app before continuing")
 
 func setupActivate(root, stage, id string) error {
 	prior, priorErr := locate(root, checkPath)
@@ -354,8 +354,9 @@ func cleanOldHostImages(root string) {
 
 func hostInstallError(target string, cause error, otherFiles ...string) error {
 	paths := append([]string{target}, otherFiles...)
-	holders, err := hostFileUsers(paths)
-	if err != nil || holders == "" {
+	users, err := hostFileUsers(paths)
+	holders := "Restart Manager reports file users: " + strings.Join(users, ", ")
+	if err != nil || len(users) == 0 {
 		holders = "possible holders from running Host images: " + runningHostImages(target)
 		if err != nil {
 			holders += fmt.Sprintf(" (file lock query failed: %v)", err)
@@ -454,8 +455,16 @@ func runElevated(root string, args []string) error {
 	return nil
 }
 
-func serviceCommand(found installation, verb string) error {
-	return runSetupHeya(found, "service", verb)
+func serviceCommandArgs(verb string, stopHC bool) []string {
+	args := []string{"service", verb}
+	if verb == "uninstall" && stopHC {
+		args = append(args, "--stop-hc")
+	}
+	return args
+}
+
+func serviceCommand(found installation, verb string, stopHC bool) error {
+	return runSetupHeya(found, serviceCommandArgs(verb, stopHC)...)
 }
 
 func runSetupHeya(found installation, args ...string) error {
@@ -491,10 +500,16 @@ func runSetupHeya(found installation, args ...string) error {
 	return cmd.Run()
 }
 
-func setupService(root, verb, expectedSID string) error {
+func setupService(root, verb, expectedSID string, stopHC bool) error {
 	elevation, err := tokenServiceArgs(verb, expectedSID)
 	if err != nil {
 		return err
+	}
+	if expectedSID != "" && verb == "uninstall" {
+		if err := checkPath(root, true); err != nil {
+			return err
+		}
+		return elevatedTask(root, filepath.Join(root, "heya"), verb, expectedSID)
 	}
 	found, err := locate(root, checkPath)
 	if err != nil {
@@ -510,54 +525,22 @@ func setupService(root, verb, expectedSID string) error {
 		if err := runElevated(root, elevation); err != nil {
 			return err
 		}
-		return serviceCommand(found, verb)
+		return serviceCommand(found, verb, stopHC)
 	}
 	if elevated, err := currentTokenElevated(); err != nil {
 		return err
 	} else if elevated {
 		return fmt.Errorf("run the Heya installer from a normal Windows session")
 	}
-	err = serviceCommand(found, verb)
+	err = serviceCommand(found, verb, stopHC)
 	if err != nil && verb == "uninstall" && len(elevation) != 0 {
+		if stopHC {
+			fmt.Fprintf(os.Stderr, "未能停独立 hc：引擎卸载失败，回退到提权注销自启任务：%v\n", err) // l10n:content 卸载诊断日志
+		}
 		return runElevated(root, elevation)
 	}
 	if err != nil {
 		return fmt.Errorf("service %s via %q: %w", verb, found.Bootstrap, err)
-	}
-	return nil
-}
-
-func removeInstallation(root string, deleteData bool) error {
-	if err := checkPath(root, true); err != nil {
-		return err
-	}
-	unlock, err := lockUpdate(root)
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	versions := filepath.Join(root, "versions")
-	removed := filepath.Join(root, "versions.uninstalling")
-	if err := checkPath(versions, true); err == nil {
-		if err := setupService(root, "uninstall", ""); err != nil {
-			return err
-		}
-		if err := os.Rename(versions, removed); err != nil {
-			return err
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	if err := os.RemoveAll(removed); err != nil {
-		return err
-	}
-	if deleteData {
-		if err := os.RemoveAll(filepath.Join(root, "heya")); err != nil {
-			return err
-		}
-	}
-	if err := os.Remove(filepath.Join(root, "active.json")); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
 	}
 	return nil
 }

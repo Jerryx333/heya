@@ -409,6 +409,7 @@
       }
     }
   },
+  "heyaHostDesktopUpdateReady": "Heya 新版已就绪。请从系统托盘退出 Heya，再打开以使用新版。",
   "heyaHostAutostartDeferred": "Heya 已安装。请打开 Heya，在首次引导中启动后台。",
   "@heyaHostAutostartDeferred": {
     "description": "Windows：安装器未能设置自启，打开桌面端时由 Host 显示"

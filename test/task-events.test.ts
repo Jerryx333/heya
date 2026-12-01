@@ -267,7 +267,8 @@ test('JSON 帮助和规格覆盖所有 CLI 解析入口（12）', { timeout: 800
     'skills/cli.ts': ['skills', 'skills list'],
   };
   // offline-recovery.ts 只认出 `heya status|doctor --json` 这类免审命令，不解析参数。
-  const external = ['agent/approval-card.ts', 'agent/artifact-review.ts', 'agent/offline-recovery.ts', 'agent/once.ts', 'agent/repository-guard.ts', 'feishu/guard.ts', 'platform/windows-hc.ts', 'toolkit/index.ts'];
+  // windows-hc-service.ts 将 --json 传给 hc 子进程。
+  const external = ['agent/approval-card.ts', 'agent/artifact-review.ts', 'agent/offline-recovery.ts', 'agent/once.ts', 'agent/repository-guard.ts', 'feishu/guard.ts', 'platform/windows-hc-service.ts', 'platform/windows-hc.ts', 'toolkit/index.ts'];
   const parsers = readdirSync('src', { recursive: true, encoding: 'utf8' })
     .filter(path => path.endsWith('.ts') && /['"]--json['"]/.test(readFileSync(join('src', path), 'utf8'))).sort();
   assert.deepEqual(parsers, [...Object.keys(sources), ...external].sort());

@@ -52,7 +52,7 @@ Mac 在加载业务页面前及每次 SSE 连接前检查 `/api/status` 的 `api
 
 用 `apps/desktop/scripts/build-dist-windows.sh [<ref>]` 从冻结提交构建 Windows x64 安装包。构建需要 Node、Go 和 `brew install makensis`。正式包需设置 `HEYA_WINDOWS_BYTECODE_HOST=<SSH 别名>`，在 Windows x64 上编译并验证随包引擎。使用 `HEYA_WINDOWS_TEST_PACKAGE=1` 从当前工作树构建测试包，可省略构建机并打包 JS。输出在 `apps/desktop/build/windows/`，可用 `HEYA_WINDOWS_DIST_OUT` 指定其他目录。文件名含发行 ID，脚本打印安装 EXE 的 SHA-256。 可通过 `HEYA_WINDOWS_PAYLOAD_OUT` 将安装器中的版本目录导出到新目录或空目录。字节码构建的重建检查、回执校验与时限见 [Windows 构建设计](../../../../docs/design/windows.md#字节码与构建a)。
 
-安装器使用当前用户的 `%LOCALAPPDATA%\Heya`、开始菜单、桌面和 HKCU 卸载项。Host 校验整版文件散列后发布版本目录，再同卷替换 `active.json`。随包引擎和 `Heya.exe` 装在同一版本目录。管理员通过同账号 UAC 登记 S4U，普通用户直接登记本人登录任务。自启失败时桌面入口给出补装提示，`heya doctor` 可检查任务是否已登记。卸载先移除本人的自启任务，默认保留 `heya` 数据目录，勾选「同时删除我的数据」才删除。
+安装器使用当前用户的 `%LOCALAPPDATA%\Heya`、开始菜单、桌面和 HKCU 卸载项。Host 校验整版文件散列后发布版本目录，再同卷替换 `active.json`。随包引擎和 `Heya.exe` 装在同一版本目录。管理员通过同账号 UAC 登记 S4U，普通用户直接登记本人登录任务。自启失败时桌面入口给出补装提示，`heya doctor` 可检查任务是否已登记。卸载须先退出桌面端，再移除本人的自启任务和程序。默认保留数据、工具和桌面凭据，勾选「同时删除我的数据」会清理数据并尝试移除空安装目录。目录仍在时卸载日志会记录原因。
 
 ### Windows 桌面首次引导
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -38,6 +38,7 @@ function home(t: TestContext): string {
 function fakeScheduler(initial: TaskInspection | null = null, changeOnRegister = false) {
   let current = initial;
   const ops: string[] = [];
+  const nameForTest = initial?.definition.name ?? expected.name;
   return { ops, read: () => current,
     register(definition: typeof expected, replace = false) {
       assert.equal(current !== null, replace);
@@ -45,12 +46,12 @@ function fakeScheduler(initial: TaskInspection | null = null, changeOnRegister =
       current = { definition: { ...definition, ...(changeOnRegister ? { level: 'Highest' } : {}) }, status: 'Ready', lastResult: 0 };
     },
     enable(name: string) {
-      assert.equal(name, expected.name); ops.push('enable');
+      assert.equal(name, nameForTest); ops.push('enable');
       current = { ...current!, status: 'Ready', definition: { ...current!.definition, enabled: true } };
     },
-    start(name: string) { assert.equal(name, expected.name); ops.push('start'); current!.status = 'Running'; },
-    stop(name: string) { assert.equal(name, expected.name); ops.push('stop'); current!.status = 'Ready'; },
-    remove(name: string) { assert.equal(name, expected.name); ops.push('remove'); current = null; },
+    start(name: string) { assert.equal(name, nameForTest); ops.push('start'); current!.status = 'Running'; },
+    stop(name: string) { assert.equal(name, nameForTest); ops.push('stop'); current!.status = 'Ready'; },
+    remove(name: string) { assert.equal(name, nameForTest); ops.push('remove'); current = null; },
   };
 }
 
@@ -265,6 +266,30 @@ test('Windows install rereads before start, waits for readiness and is idempoten
   uninstallWindowsTask(expected.name, scheduler, sid);
   uninstallWindowsTask(expected.name, scheduler, sid);
   assert.deepEqual(scheduler.ops, ['register', 'start', 'stop', 'remove']);
+});
+
+test('Windows service uninstall stops independent hc only with --stop-hc, after unregistering', async t => {
+  inWindowsUserTerminal(t);
+  const path = home(t);
+  for (const flags of [[], ['--stop-hc']]) {
+    const definition = { ...expected, name: windowsTaskName(realpathSync(path), sid) };
+    const scheduler = fakeScheduler({ definition, status: 'Running', lastResult: 0 });
+    let hcStops = 0;
+    const deps = {
+      scheduler, currentSid: () => sid,
+      async stopHc(_home: string, owner: string) {
+        assert.equal(owner, sid);
+        assert.deepEqual(scheduler.ops, ['stop', 'remove']);
+        hcStops++;
+        return false;
+      },
+    };
+    assert.equal(await windowsService(path, ['uninstall', ...flags], undefined, deps), 0);
+    assert.deepEqual(scheduler.ops, ['stop', 'remove']);
+    assert.equal(hcStops, flags.length);
+  }
+  for (const args of [['uninstall', '--unknown'], ['uninstall', '--stop-hc', '--stop-hc'], ['install', '--stop-hc']])
+    await assert.rejects(windowsService(path, args), /用法 heya service/);
 });
 
 test('Windows install rejects changed task readback and leaves an existing manual daemon alone', async () => {

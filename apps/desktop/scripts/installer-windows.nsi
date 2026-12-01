@@ -9,6 +9,7 @@ InstallDir "$LOCALAPPDATA\Heya"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "FileFunc.nsh"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Heya"
 !define MUI_ICON "Heya.ico"
 !define MUI_UNICON "Heya.ico"
@@ -34,6 +35,12 @@ LangString DeleteData ${LANG_SIMPCHINESE} "同时删除我的数据"
 LangString RemoveFailed ${LANG_ENGLISH} "Could not finish uninstalling Heya. Close Heya and retry. Log: $LogPath"
 LangString RemoveFailed ${LANG_SIMPCHINESE} "未能完成卸载。请退出 Heya 后重试，日志：$LogPath"
 
+LangString RemoveBlocked ${LANG_ENGLISH} "Close the following programs, then retry uninstall:$\r$\n$HostOutput$\r$\nLog: $LogPath"
+LangString RemoveBlocked ${LANG_SIMPCHINESE} "请关闭以下程序，再重试卸载：$\r$\n$HostOutput$\r$\n日志：$LogPath"
+
+LangString CloseDesktopUninstall ${LANG_ENGLISH} "Exit Heya from its tray icon, then click Retry to continue uninstalling."
+LangString CloseDesktopUninstall ${LANG_SIMPCHINESE} "请从系统托盘退出 Heya，再点「重试」继续卸载。"
+
 LangString SetupAlreadyRunning ${LANG_ENGLISH} "Heya Setup is already running."
 LangString SetupAlreadyRunning ${LANG_SIMPCHINESE} "Heya 安装程序已在运行。"
 
@@ -43,6 +50,7 @@ Var Step
 Var LogLine
 Var HostOutput
 Var HostStatus
+Var LogWritten
 
 ; nsExec's stack output is bounded. The Host appends its full streams directly
 ; to the log, and nsExec still reports launch errors and the exit status.
@@ -54,16 +62,19 @@ Var HostStatus
 
 ; Write UTF-8 from a Unicode installer without a BOM on each append.
 ; Refuse a reparse point at either the log directory or the log file.
-!macro LogFunction PREFIX
+!macro LogFunction PREFIX DIRECTORY
 Function ${PREFIX}WriteLog
   DetailPrint "$LogLine"
-  System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR") i .r0'
+  StrCpy $LogWritten 0
+  System::Call 'kernel32::GetFileAttributesW(w "${DIRECTORY}") i .r0'
   IntOp $0 $0 & 0x410
-  StrCmp $0 0x10 0 done
+  IntCmp $0 0x10 +2
+  Goto done
   System::Call 'kernel32::GetFileAttributesW(w "$LogPath") i .r0'
   ${If} $0 != -1
     IntOp $0 $0 & 0x410
-    StrCmp $0 0 0 done
+    IntCmp $0 0 +2
+    Goto done
   ${EndIf}
   StrCpy $0 "$LogLine$\r$\n"
   System::Call 'kernel32::WideCharToMultiByte(i 65001, i 0, w r0, i -1, p 0, i 0, p 0, p 0) i .r1'
@@ -73,11 +84,23 @@ Function ${PREFIX}WriteLog
     ${If} $2 != 0
       System::Call 'kernel32::WideCharToMultiByte(i 65001, i 0, w r0, i -1, p r2, i r1, p 0, p 0) i .r3'
       ${If} $3 == $1
-        FileOpen $4 "$LogPath" a
-        ${If} $4 != ""
-          IntOp $1 $1 - 1
-          System::Call 'kernel32::WriteFile(p r4, p r2, i r1, *i .r3, p 0) i .r0'
-          FileClose $4
+        ; Open the file itself and validate the handle before appending.
+        System::Call 'kernel32::CreateFileW(w "$LogPath", i 0x84, i 3, p 0, i 4, i 0x00200000, p 0) p .r4'
+        ${If} $4 != -1
+          ; FileAttributeTagInfo reports attributes and the reparse tag.
+          System::Call 'kernel32::GetFileInformationByHandleEx(p r4, i 9, *l .r5, i 8) i .r0'
+          ${If} $0 != 0
+            IntOp $5 $5 & 0x410
+            ${If} $5 == 0
+              IntOp $1 $1 - 1
+              System::Call 'kernel32::WriteFile(p r4, p r2, i r1, *i .r3, p 0) i .r0'
+              ${If} $0 != 0
+              ${AndIf} $3 == $1
+                StrCpy $LogWritten 1
+              ${EndIf}
+            ${EndIf}
+          ${EndIf}
+          System::Call 'kernel32::CloseHandle(p r4)'
         ${EndIf}
       ${EndIf}
       System::Free $2
@@ -86,8 +109,8 @@ Function ${PREFIX}WriteLog
 done:
 FunctionEnd
 !macroend
-!insertmacro LogFunction ""
-!insertmacro LogFunction "un."
+!insertmacro LogFunction "" "$INSTDIR"
+!insertmacro LogFunction "un." "$TEMP"
 
 !macro Begin PREFIX LABEL
   StrCpy $Step "${LABEL}"
@@ -118,6 +141,9 @@ Var DeleteDataFlag
 Function ${PREFIX}.onInit
   SetShellVarContext current
   SetRegView 64
+  !if "${PREFIX}" == "un"
+    StrCpy $DeleteDataFlag "keep-data"
+  !endif
   StrCpy $INSTDIR "$LOCALAPPDATA\Heya"
   ; The process keeps the mutex handle until exit.
   System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\HeyaSetup") p .r0 ?e'
@@ -253,39 +279,113 @@ FunctionEnd
 
 Function un.DataPageLeave
   ${NSD_GetState} $DeleteDataCheck $0
-  StrCpy $DeleteDataFlag ""
+  StrCpy $DeleteDataFlag "keep-data"
   ${If} $0 == ${BST_CHECKED}
     StrCpy $DeleteDataFlag "delete-data"
   ${EndIf}
 FunctionEnd
 
 Section "Uninstall"
-  StrCpy $LogPath "$INSTDIR\uninstall.log"
-  StrCpy $LogLine "--- Uninstall: $INSTDIR ---"
+  StrCpy $LogPath "$TEMP\Heya-uninstall.log"
+  StrCpy $Step "open uninstall log $LogPath"
+  ${un.GetTime} "" "L" $0 $1 $2 $3 $4 $5 $6
+  StrCpy $LogLine "--- Uninstall: $INSTDIR $2-$1-$0 $4:$5:$6 ---"
   Call un.WriteLog
+  StrCmp $LogWritten 1 0 failed
   !insertmacro Begin "un." "set output directory $TEMP"
   SetOutPath "$TEMP"
   !insertmacro End "un."
+remove:
+  !insertmacro Begin "un." "validate installation directory $INSTDIR"
+  System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR") i .r0'
+  IntOp $0 $0 & 0x410
+  IntCmp $0 0x10 +2
+  Goto failed
+  !insertmacro End "un."
+  !insertmacro Begin "un." "validate Host $INSTDIR\HeyaHost.exe"
+  System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\HeyaHost.exe") i .r0 ?e'
+  Pop $1
+  ${If} $0 == -1
+  ${AndIf} $1 == 2
+    !insertmacro Begin "un." "check for remaining program files"
+    System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\versions") i .r0 ?e'
+    Pop $1
+    StrCmp $0 -1 0 failed
+    StrCmp $1 2 0 failed
+    System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\active.json") i .r0 ?e'
+    Pop $1
+    StrCmp $0 -1 0 failed
+    StrCmp $1 2 0 failed
+    StrCpy $LogLine "SKIP setup-remove (program files already removed)"
+    Call un.WriteLog
+    Goto cleanup
+  ${EndIf}
+  IntOp $0 $0 & 0x410
+  IntCmp $0 0 +2
+  Goto failed
+  !insertmacro End "un."
   !insertmacro Begin "un." "setup-remove"
+  StrCpy $LogLine "data selection=$DeleteDataFlag"
+  Call un.WriteLog
+  StrCmp $LogWritten 1 0 failed
   !insertmacro RunHost '"$INSTDIR\HeyaHost.exe" setup-remove $DeleteDataFlag --installer-log=uninstall'
   !insertmacro HostResult "un."
+  ${If} $HostStatus == 23
+    StrCpy $LogLine "FAILED $Step (desktop running)"
+    Call un.WriteLog
+    IfSilent failed
+    MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "$(CloseDesktopUninstall)" /SD IDCANCEL IDRETRY remove
+    StrCpy $LogLine "CANCEL uninstall (desktop running)"
+    Call un.WriteLog
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
   StrCmp $HostStatus 0 0 failed
-  !insertmacro Begin "un." "delete shortcuts and HeyaHost.exe"
+  StrCpy $LogLine "OK $Step"
+  Call un.WriteLog
+cleanup:
+  !insertmacro Begin "un." "validate installation directory $INSTDIR"
+  System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR") i .r0'
+  IntOp $0 $0 & 0x410
+  IntCmp $0 0x10 +2
+  Goto failed
+  !insertmacro End "un."
+  !insertmacro Begin "un." "delete shortcuts"
   Delete "$SMPROGRAMS\Heya.lnk"
   Delete "$DESKTOP\Heya.lnk"
-  Delete "$INSTDIR\HeyaHost.exe"
   !insertmacro End "un."
-  !insertmacro Begin "un." "delete HKCU uninstall entry"
-  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  !insertmacro Begin "un." "delete HeyaHost.exe"
+  Delete "$INSTDIR\HeyaHost.exe"
   !insertmacro End "un."
   !insertmacro Begin "un." "delete Uninstall.exe"
   Delete "$INSTDIR\Uninstall.exe"
   !insertmacro End "un."
+  !insertmacro Begin "un." "delete HKCU uninstall entry"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  !insertmacro End "un."
+  ${If} $DeleteDataFlag == "delete-data"
+    !insertmacro Begin "un." "remove empty installation directory $INSTDIR"
+    RMDir "$INSTDIR"
+    ${If} ${Errors}
+      StrCpy $LogLine "WARN $Step (directory remains)"
+    ${Else}
+      StrCpy $LogLine "OK $Step"
+    ${EndIf}
+    Call un.WriteLog
+  ${EndIf}
   Goto done
 failed:
   StrCpy $LogLine "FAILED $Step"
   Call un.WriteLog
-  MessageBox MB_OK|MB_ICONSTOP "$(RemoveFailed)" /SD IDOK
+  ${If} $HostStatus == 24
+    ${If} $HostOutput != ""
+      MessageBox MB_OK|MB_ICONSTOP "$(RemoveBlocked)" /SD IDOK
+    ${Else}
+      MessageBox MB_OK|MB_ICONSTOP "$(RemoveFailed)" /SD IDOK
+    ${EndIf}
+  ${Else}
+    MessageBox MB_OK|MB_ICONSTOP "$(RemoveFailed)" /SD IDOK
+  ${EndIf}
   SetErrorLevel 1
   Abort
 done:

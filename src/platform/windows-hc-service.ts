@@ -1,7 +1,8 @@
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join, win32 } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { canConnectWindowsHc, windowsHcStart } from './windows-hc.ts';
+import { canConnectWindowsHc, windowsHcEnv, windowsHcStart } from './windows-hc.ts';
 import { windowsPowerShell, windowsQuotedPath } from './windows-powershell.ts';
 
 const waitMs = 30_000;
@@ -72,4 +73,45 @@ export async function ensureIndependentHc(executable: string, address: string, s
   } finally {
     rmSync(output, { recursive: true, maxRetries: 3, retryDelay: 25 });
   }
+}
+
+const stopWaitMs = 10_000;
+type HcStopRunner = (executable: string, args: string[], options: {
+  env: NodeJS.ProcessEnv; windowsHide: boolean; timeout: number; stdio: 'ignore';
+}) => Pick<ReturnType<typeof spawnSync>, 'status' | 'signal' | 'error'>;
+
+const hcStopDeps: Pick<typeof hcLaunchDeps, 'probe' | 'sleep' | 'now'> & { run: HcStopRunner } = {
+  probe: canConnectWindowsHc, run: spawnSync,
+  sleep: (ms: number) => delay(ms), now: () => performance.now(),
+};
+
+export async function stopIndependentHc(address: string, session: string, target: () => Promise<string>,
+  overrides?: Partial<typeof hcStopDeps>): Promise<boolean> {
+  const deps = { ...hcStopDeps, ...overrides };
+  const deadline = deps.now() + stopWaitMs;
+  if (!await deps.probe(address)) return false;
+  const timedOut = new Error('herdr-core server stop 前已用完 10 秒等待时间');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const executable = await Promise.race([
+    target(),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(timedOut), Math.max(0, deadline - deps.now()));
+    }),
+  ]).finally(() => clearTimeout(timer));
+  if (!win32.isAbsolute(executable)) throw new Error('Windows hc 需要绝对路径');
+  const timeout = Math.floor(deadline - deps.now());
+  if (timeout <= 0) throw timedOut;
+  const result = deps.run(executable, ['server', 'stop', '--json'], {
+    env: windowsHcEnv(process.env, { HC_SOCKET: address, HC_SESSION: session }),
+    windowsHide: true, timeout, stdio: 'ignore',
+  });
+  while (await deps.probe(address)) {
+    const remaining = deadline - deps.now();
+    if (remaining <= 0) {
+      const detail = result.error?.message ?? (result.signal ? '信号 ' + result.signal : '退出码 ' + result.status);
+      throw new Error('herdr-core server stop 后管道仍可连（10 秒）：' + detail);
+    }
+    await deps.sleep(Math.min(100, remaining));
+  }
+  return true;
 }

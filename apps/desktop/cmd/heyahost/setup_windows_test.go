@@ -518,6 +518,12 @@ func TestWindowsInstallerWaitsForPriorDesktopExit(t *testing.T) {
 	if code := hostExitCode(args); code != 23 {
 		t.Fatalf("installer exit code=%d, want close-desktop status", code)
 	}
+	if code := hostExitCode([]string{"setup-remove"}); code != 1 {
+		t.Fatalf("setup-remove without data policy returned %d, want usage error", code)
+	}
+	if code := hostExitCode([]string{"setup-remove", "delete-data"}); code != 23 {
+		t.Fatalf("uninstaller exit code=%d, want close-desktop status", code)
+	}
 	if !bytes.Equal(before, readTestFile(t, activePath)) || !bytes.Equal(hostBefore, readTestFile(t, filepath.Join(root, hostImage))) {
 		t.Fatal("activation or Host changed before the desktop exited")
 	}

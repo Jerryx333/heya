@@ -575,9 +575,9 @@
 
 ## Windows 朋友版安装与卸载
 
-- 文件：`scripts/installer-windows.nsi`、`cmd/heyahost/main_windows.go`。
-- 测试：`cmd/heyahost/release_test.go`，仓库根 `test/windows-installer.test.ts`。
-- 怎么点到：双击安装 EXE；从「已安装的应用」进入卸载，选择是否同时删除数据。安装时自启未设置成功，打开桌面时会提示补装。
+- 文件：`scripts/installer-windows.nsi`、`cmd/heyahost/main_windows.go`、`cmd/heyahost/remove_windows.go`。
+- 测试：`cmd/heyahost/release_test.go`、`cmd/heyahost/remove_windows_test.go`，仓库根 `test/windows-installer.test.ts`。
+- 怎么点到：双击安装 EXE；从「已安装的应用」进入卸载，选择是否同时删除数据。桌面仍在运行时，从系统托盘退出 Heya，再点「重试」继续卸载，也可点「取消」退出。若提示有程序占用文件，关闭弹窗所列程序后重试。安装时自启未设置成功，打开桌面时会提示补装。
 
 ## Windows 首次引导
 

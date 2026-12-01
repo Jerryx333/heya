@@ -100,6 +100,7 @@
   "heyaHostServiceUsage": "Usage HeyaHost service <install-key>",
   "heyaHostCommandUsage": "Usage HeyaHost {command}",
   "heyaHostUsage": "Usage HeyaHost service|desktop|doctor|install-service",
+  "heyaHostDesktopUpdateReady": "A Heya update is ready. Quit Heya from the system tray and open it again to use the new version.",
   "heyaHostAutostartDeferred": "Heya is installed. Open Heya and start the background service in its setup guide.",
   "heyaHostLocalAppDataMustBeAbsolute": "LOCALAPPDATA must be an absolute path",
   "languageTitle": "Language",

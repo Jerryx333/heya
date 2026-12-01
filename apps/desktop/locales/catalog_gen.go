@@ -1402,6 +1402,16 @@ func (msgs Messages) HeyaHostCommandUsage(command string) string {
 	return Catalog.Format(msgs.locale, "heyaHostCommandUsage", map[string]any{"command": command})
 }
 
+// HeyaHostDesktopUpdateReady says "Heya 新版已就绪。请从系统托盘退出 Heya，再打开以使用新版。"
+// in the language the app shows.
+func HeyaHostDesktopUpdateReady() string { return In(i18n.Locale()).HeyaHostDesktopUpdateReady() }
+
+// HeyaHostDesktopUpdateReady says "Heya 新版已就绪。请从系统托盘退出 Heya，再打开以使用新版。"
+// in the language of msgs.
+func (msgs Messages) HeyaHostDesktopUpdateReady() string {
+	return Catalog.Format(msgs.locale, "heyaHostDesktopUpdateReady", nil)
+}
+
 // HeyaHostAutostartDeferred says "Heya 已安装。请打开 Heya，在首次引导中启动后台。"
 // in the language the app shows.
 //

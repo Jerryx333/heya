@@ -93,6 +93,10 @@ func processImage(pid uint32) (string, error) {
 		return "", err
 	}
 	defer syscall.CloseHandle(process)
+	return processImageFromHandle(process)
+}
+
+func processImageFromHandle(process syscall.Handle) (string, error) {
 	var buffer [32768]uint16
 	size := uint32(len(buffer))
 	ok, _, err := queryImage.Call(uintptr(process), 0, uintptr(unsafe.Pointer(&buffer[0])), uintptr(unsafe.Pointer(&size)))
@@ -138,7 +142,7 @@ func runningHostImages(target string) string {
 }
 
 // Query Restart Manager without requesting any shutdown or restart.
-func hostFileUsers(paths []string) (string, error) {
+func hostFileUsers(paths []string) ([]string, error) {
 	var files []*uint16
 	for _, path := range paths {
 		if checkPath(path, false) != nil {
@@ -146,34 +150,34 @@ func hostFileUsers(paths []string) (string, error) {
 		}
 		name, err := syscall.UTF16PtrFromString(path)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		files = append(files, name)
 	}
 	if len(files) == 0 {
-		return "", nil
+		return nil, nil
 	}
 	var system [32768]uint16
 	length, _, err := syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemDirectoryW").
 		Call(uintptr(unsafe.Pointer(&system[0])), uintptr(len(system)))
 	if length == 0 || length >= uintptr(len(system)) {
-		return "", fmt.Errorf("GetSystemDirectoryW: %w", err)
+		return nil, fmt.Errorf("GetSystemDirectoryW: %w", err)
 	}
 	dll := syscall.NewLazyDLL(filepath.Join(syscall.UTF16ToString(system[:length]), "rstrtmgr.dll"))
 	if err := dll.Load(); err != nil {
-		return "", err
+		return nil, err
 	}
 	var session uint32
 	var key [33]uint16
 	code, _, _ := dll.NewProc("RmStartSession").Call(uintptr(unsafe.Pointer(&session)), 0, uintptr(unsafe.Pointer(&key[0])))
 	if code != 0 {
-		return "", syscall.Errno(code)
+		return nil, syscall.Errno(code)
 	}
 	defer dll.NewProc("RmEndSession").Call(uintptr(session))
 	code, _, _ = dll.NewProc("RmRegisterResources").Call(uintptr(session), uintptr(len(files)),
 		uintptr(unsafe.Pointer(&files[0])), 0, 0, 0, 0)
 	if code != 0 {
-		return "", syscall.Errno(code)
+		return nil, syscall.Errno(code)
 	}
 
 	type processInfo struct {
@@ -189,7 +193,7 @@ func hostFileUsers(paths []string) (string, error) {
 	code, _, _ = dll.NewProc("RmGetList").Call(uintptr(session), uintptr(unsafe.Pointer(&needed)),
 		uintptr(unsafe.Pointer(&size)), uintptr(unsafe.Pointer(&entries[0])), uintptr(unsafe.Pointer(&reasons)))
 	if code != 0 {
-		return "", syscall.Errno(code)
+		return nil, syscall.Errno(code)
 	}
 	var holders []string
 	for _, entry := range entries[:size] {
@@ -200,7 +204,7 @@ func hostFileUsers(paths []string) (string, error) {
 		holders = append(holders, fmt.Sprintf("%q PID %d", name, entry.PID))
 	}
 	if len(holders) == 0 {
-		return "", nil
+		return nil, nil
 	}
-	return "Restart Manager reports file users: " + strings.Join(holders, ", "), nil
+	return holders, nil
 }
