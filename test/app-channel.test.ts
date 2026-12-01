@@ -1177,6 +1177,26 @@ test('app pending and history: cards without deadlines retain their content', as
   }
 });
 
+test('app SSE keeps complete no-deadline cards', async t => {
+  const f = await setup(t), device = f.device();
+  const live = await f.events(device);
+  await until(() => live.frames().length === 6, 'hello');
+  const details = { preview: 'echo ok', summary: 'Run a check', label: 'Command review', why: 'Writes a result',
+    command: 'echo ok', detail: 'Result details' };
+  const approval = f.store.createApproval('no-deadline-approval', 'Bash', {}, 'app', 10000, T0, undefined,
+    { ...details, noDeadline: true });
+  const item = { question: 'Continue?', options: [{ label: 'Yes' }], multiSelect: false };
+  const question = f.store.createAgentQuestion({ callId: 'no-deadline-question', logical: 'main', destination: 'app',
+    kind: 'ask', questions: [item] }, undefined, T0);
+  await until(() => live.events().length === 2, 'approval and question');
+  for (const [target, expected] of [
+    ['approval', { id: approval.id, tool: 'Bash', ...details }],
+    ['question', { id: question.id, index: 0, kind: 'ask', item }],
+  ] as const) {
+    assert.deepEqual(live.events().find(event => event.type === target)?.[target], expected);
+  }
+});
+
 test('app data: statusData and taskData are returned with all fields intact', async t => {
   const { taskData } = await import('../src/agent/tasks.ts');
   let status: () => unknown = () => undefined, tasks: () => unknown[] = () => [];

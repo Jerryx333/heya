@@ -306,6 +306,7 @@ extension PendingItem {
     /// What is asked, in one line.
     var headline: String {
         if let approval { return approval.label ?? approval.summary ?? CardText.approvalTitle(tool: approval.tool) }
+        if target == .approval { return task.map { L.home.taskNumber(String($0)) } ?? L.home.heyaApproval }
         return question?.item.question ?? ""
     }
 }

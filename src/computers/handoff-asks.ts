@@ -34,6 +34,7 @@ export function askCard(store: Store, from: string, e: Envelope, now: number): v
   const ttl = Number.isFinite(expires) ? Math.min(24 * 3_600_000, Number.isFinite(at) ? Math.max(60_000, expires - at) : 24 * 3_600_000, expires - now) : NaN;
   store.createApproval(askCall(from, task.id, e), String(e.tool ?? 'tool'), {}, APP_OUTLET, Number.isFinite(ttl) ? ttl : 3_600_000, now, undefined,
     { ...(expires === NO_APPROVAL_DEADLINE ? { noDeadline: true } : {}), preview: String(e.preview ?? ''), ...(typeof e.summary === 'string' ? { summary: e.summary } : {}), ...(typeof e.why === 'string' ? { why: e.why } : {}),
+      ...(typeof e.label === 'string' ? { label: e.label } : {}),
       ...(typeof e.command === 'string' ? { command: e.command } : {}), ...(typeof e.detail === 'string' ? { detail: e.detail } : {}) });
 }
 

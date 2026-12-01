@@ -180,6 +180,9 @@ func cardSource(card appstate.Card) string {
 		if card.Approval != nil && card.Approval.Task != nil {
 			return locales.FormatTask(fmt.Sprint(*card.Approval.Task))
 		}
+		if card.Approval == nil && card.Task != nil {
+			return locales.FormatTask(fmt.Sprint(*card.Task))
+		}
 		return assistantNameText()
 	}
 	if card.Question != nil && card.Question.Kind == "plan" {
@@ -204,6 +207,9 @@ func cardHeading(card appstate.Card) string {
 			return summary
 		}
 		return approvalTitle(card.Approval.Tool)
+	}
+	if card.Target == "approval" && card.Task != nil {
+		return locales.FormatTask(fmt.Sprint(*card.Task))
 	}
 	if card.Question != nil {
 		return card.Question.Item.Question

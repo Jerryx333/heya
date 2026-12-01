@@ -72,6 +72,7 @@
 
 ## Needs you / New reports
 
+- 待办审批缺少审批详情时，首页标题显示任务号，主会话审批显示审批名称。
 - 文件：`Core/Chat/HomeLogic.swift`、`App/Views/HomeView.swift`、`Core/L10n/Texts/HomeText.swift`。
 - 子任务出错的离线演示用 `-HeyaDesignDemo children-error-row` 看首页，或 `-HeyaDesignDemo children-error` 直接看详情和按钮。
 - 测试：`Tests/HomeTests.swift`、`Tests/RedesignTests.swift`、`Tests/HeyaStep2Tests.swift`（`testAskedToDecide`、`testTasksNeedingTheOwnerComeFirst`、`testHomeLinesForPendingItems`）。

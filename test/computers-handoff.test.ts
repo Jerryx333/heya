@@ -1749,9 +1749,10 @@ for (const supported of [false, true]) {
     const session = b.createAgentSession({ logical: `task:${hosted.id}`, kind: 'claude', cwd: hosted.cwd,
       agentName: 'heya-hosted', tokenHash: hashAgentToken('fixture') }, now());
     const card = b.createApproval(`agent:${session.id}:run:retry:args:call`, 'Bash', { command: 'test-command' },
-      'app', 60_000, now(), undefined, { noDeadline: true });
+      'app', 60_000, now(), undefined, { noDeadline: true, label: 'Command review' });
     await settle();
     const standInCard = a.approvalForCall(`peer:B:${task.id}:${card.id}`);
+    assert.equal((a.appPending(now()).find(item => item.id === standInCard?.id)?.approval as { label?: string } | undefined)?.label, 'Command review');
     assert.equal(standInCard?.expiresAt, supported ? NO_APPROVAL_DEADLINE : now() + 60_000);
   });
 }

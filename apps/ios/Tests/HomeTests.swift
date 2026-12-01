@@ -602,6 +602,8 @@ final class HomeTests: XCTestCase {
         let own = PendingItem(target: .approval, id: "a", approval: ApprovalInfo(id: "a", tool: "Bash", summary: "推送到 GitHub"))
         XCTAssertEqual(own.source(taskTitles: [:]), "Heya 请你批准")
         XCTAssertEqual(own.headline, "推送到 GitHub")
+        XCTAssertEqual(PendingItem(target: .approval, id: "task-approval", task: 7).headline, "任务 #7")
+        XCTAssertEqual(PendingItem(target: .approval, id: "main-approval").headline, "Heya 请你批准")
         XCTAssertEqual(PendingItem(target: .approval, id: "b", approval: ApprovalInfo(id: "b", tool: "Bash", summary: "x", label: "递归删除")).headline,
                        "递归删除", "a guard rule's name heads it, as on the card")
     }

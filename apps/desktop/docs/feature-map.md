@@ -73,6 +73,7 @@
 
 ## 卡片（审批、提问、计划）
 
+- 审批卡若缺少审批详情，`ui_format.go` 从待办的顶层任务号生成来源和标题。测试为 `ui_format_test.go`。
 - 文件：`ui_cards.go`。
 - 测试：`cards_question_parts_test.go`、`main_test.go`、`task_plan_test.go`（`TestApprovalCardApproves`、`TestTaskApprovalCardIsLean`、`TestApprovalLinesKeepIndent`、`TestApprovalCardRejectsWithReason`、`TestQuestionCardSendsTheChosenOptions`、`TestPlanCardWantsAWordBeforeRevising`、`TestPlanCardAcceptsThePlan`、`TestTaskPlanAsksAndAnswerPictures`）。
 - 怎么点到：在所属任务页底部或要事页「待处理」里就地回答；完整记录里也能答；批准、拒绝、带理由拒绝、提交、发送、开始、修改、取消、添加图片或文件。
