@@ -1,7 +1,7 @@
 // catalog_gen.go is generated from en.json and zh-Hans.json and kept out of git;
-// mygo build/dev/web regenerate it, and `go generate./locales` does for plain go commands.
+// mygo build/dev/web regenerate it, and `go generate ./locales` does for plain go commands.
 //
-//go:generate go tool mygo generate..
+//go:generate go tool mygo generate ..
 package locales
 
 import (
