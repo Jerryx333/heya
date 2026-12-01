@@ -24,7 +24,7 @@ import (
 var agreementText string
 
 // agreementVersion: a new one asks again. It is the "版本" line of agreement.txt.
-const agreementVersion = "2026-11-10"
+const agreementVersion = "2026-12-01"
 
 // friendEdition: set by dist_build.go (build-dist.sh); the owner's builds do not ask.
 var friendEdition bool

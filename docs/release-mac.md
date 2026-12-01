@@ -36,6 +36,7 @@ HEYA_DIST_SIGN=- HEYA_NOTARIZE=0 apps/desktop/scripts/release-github.sh
 | `HEYA_DIST_OUT` / `HEYA_BUILD_CACHE` | 产物目录 / Node 下载及构建缓存。默认产物在缓存的 `dist` 子目录。 |
 | `HEYA_UPDATE_URL` / `HEYA_UPDATE_KEY` / `HEYA_UPDATE_MIRRORS` | 朋友版更新源、更新签名私钥文件和镜像。GitHub 草稿仅提供手动下载包，工作流无需配置更新源或更新私钥。 |
 | `HEYA_REPORT_URL` / `HEYA_REPORT_MIRRORS` | 可选的反馈与崩溃报告服务和镜像。 |
+| `HEYA_AGREEMENT_DIR` | 可选的仓库外协议目录，含 UTF-8 的 `zh-Hans.txt` 和 `en.txt`。首行是标题，中文 `版本：<版本>` 与英文 `Version: <版本>` 必须一致，且使用独立于默认协议的版本。条款变更时更新版本。Mac 首屏与 DMG 同时使用这两份文字。未设则使用开源协议。 |
 | `HEYA_CLOUD_NODES` | 可选的账号节点构建配置。 |
 
 ## GitHub Actions 手动运行

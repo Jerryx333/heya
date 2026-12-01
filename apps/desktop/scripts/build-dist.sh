@@ -70,6 +70,56 @@ func init() {
 `);
   ' "$1" "$2" "$3" "$4" "$5" "${6:-}" "${7:-}" "${8:-}"
 }
+prepare_dist_agreement() {
+  node - "$@" <<'JS'
+const fs = require('node:fs');
+const path = require('node:path');
+const [mac, repo, override] = process.argv.slice(2);
+const target = fs.realpathSync(override);
+const outsideRepo = file => {
+  const resolved = fs.realpathSync(file);
+  const relative = path.relative(fs.realpathSync(repo), resolved);
+  if (!relative || !relative.startsWith('..' + path.sep)) {
+    throw new Error('HEYA_AGREEMENT_DIR and both agreement files must be outside the repository');
+  }
+  return resolved;
+};
+const read = name => fs.readFileSync(outsideRepo(path.join(target, name)), 'utf8').trim();
+outsideRepo(target);
+const zh = read('zh-Hans.txt');
+const en = read('en.txt');
+const version = /^版本：([A-Za-z0-9][A-Za-z0-9._-]*)$/m.exec(zh)?.[1];
+if (!version || /^Version: (.+)$/m.exec(en)?.[1] !== version ||
+    !zh.includes('\n') || !en.includes('\n')) {
+  throw new Error('Agreement files must have matching 版本： and Version: lines');
+}
+const go = path.join(mac, 'agreement.go');
+const versionLine = /^const agreementVersion = "([^"]+)"$/m;
+const source = fs.readFileSync(go, 'utf8');
+const current = versionLine.exec(source)?.[1];
+if (!current || current === version) {
+  throw new Error('Custom agreement must use its own version');
+}
+fs.writeFileSync(go, source.replace(versionLine, `const agreementVersion = "${version}"`));
+fs.writeFileSync(path.join(mac, 'agreement.txt'), zh + '\n');
+for (const [lang, body] of [['zh-Hans', zh], ['en', en]]) {
+  const file = path.join(mac, 'locales', lang + '.json');
+  const entries = JSON.parse(fs.readFileSync(file, 'utf8'));
+  entries.agreementText = body;
+  fs.writeFileSync(file, JSON.stringify(entries, null, 2) + '\n');
+}
+JS
+}
+
+write_dmg_agreement() {
+  cp "$1/agreement.txt" "$2/许可协议.txt"
+  node -e '
+    const text = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).agreementText;
+    if (typeof text !== "string" || !text.trim()) throw new Error("English agreement is empty");
+    process.stdout.write(text + "\n");
+  ' "$1/locales/en.json" > "$2/License Agreement.txt"
+}
+
 [[ ${BASH_SOURCE[0]} = "$0" ]] || return 0
 
 # This preflight also works offline, without creating a worktree or signing.
@@ -150,6 +200,10 @@ trap cleanup EXIT
 say "从 ${ref}（${short}）打朋友版"
 git -C "$repo" worktree add -q --detach "$work/src" "$commit"
 mac="$work/src/apps/desktop"
+if [ -n "${HEYA_AGREEMENT_DIR:-}" ]; then
+  prepare_dist_agreement "$mac" "$repo" "$HEYA_AGREEMENT_DIR"
+  (cd "$mac" && go tool mygo generate)
+fi
 # Heya logs and reports main.go's appVersion; one out of step with mygo.json
 # shipped 0.3.4 calling itself 0.3.3.
 grep -q "^const appVersion = \"$(node -p 'require(process.argv[1]).version' "$mac/mygo.json")\"\$" "$mac/main.go" || {
@@ -190,10 +244,7 @@ dmg=$(find "$mac/build" -maxdepth 2 -name '*.dmg' -print -quit)
 shadow=$work/agreement.shadow
 mnt=$(hdiutil attach -nobrowse -noverify -noautoopen -shadow "$shadow" "$dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')
 [ -n "$mnt" ] || { say "磁盘映像挂不上，放不进许可协议"; exit 1; }
-cp "$mac/agreement.txt" "$mnt/许可协议.txt"
-# The English one is the catalog's, the words Heya shows in English.
-node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).agreementText + "\n")' "$mac/locales/en.json" > "$mnt/License Agreement.txt"
-[ -s "$mnt/License Agreement.txt" ] || { say "英文许可协议是空的"; exit 1; }
+write_dmg_agreement "$mac" "$mnt"
 hdiutil detach -quiet "$mnt"
 hdiutil convert -quiet "$dmg" -shadow "$shadow" -format UDZO -o "$work/with-agreement.dmg"
 mv -f "$work/with-agreement.dmg" "$dmg"

@@ -6178,14 +6178,14 @@ func (msgs Messages) AttachAttachments(count int) string {
 	return Catalog.Format(msgs.locale, "attachAttachments", map[string]any{"count": count})
 }
 
-// AgreementText says "Heya 使用许可协议\n\n版本：2026-11-10\n\nHeya …"
+// AgreementText says "Heya 使用许可协议\n\n版本：2026-12-01\n\n开源软件许可\nHeya 采用 Apache-2.0 …"
 // in the language the app shows.
 //
 // The complete license agreement displayed before accepting the friend
 // edition; preserve the version and all terms.
 func AgreementText() string { return In(i18n.Locale()).AgreementText() }
 
-// AgreementText says "Heya 使用许可协议\n\n版本：2026-11-10\n\nHeya …"
+// AgreementText says "Heya 使用许可协议\n\n版本：2026-12-01\n\n开源软件许可\nHeya 采用 Apache-2.0 …"
 // in the language of msgs.
 //
 // The complete license agreement displayed before accepting the friend

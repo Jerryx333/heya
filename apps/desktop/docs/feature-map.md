@@ -345,7 +345,7 @@
 
 - 文件：`cloud_account.go`、`agreement.go`、`ui_locked.go`、`internal/appstate/connection.go`、`internal/appstate/stream.go`、`internal/heyaapi/sse.go`、`ui_cloud.go`、`internal/cloud/login.go`。Windows 登录页用词条 `CloudIntroWindows`，由 `TestWindowsCloudIntroUsesComputerWording` 检查。
 - 测试：`agreement_test.go`、`internal/appstate/locked_test.go`、`internal/cloud/client_test.go`（`TestAgreementAsksOnceAVersion`、`TestInviteSentAndDescribed`）。
-- 怎么点到：许可协议只在朋友版构建出现，同意过这一版就不再问，记在 ~/.config/heya/agreement.json；协议原文 agreement.txt 也由 build-dist.sh 放进磁盘映像；同意并继续、不同意，退出、邀请码、重新登录。
+- 怎么点到：许可协议只在朋友版构建出现，同意过这一版就不再问，记在 ~/.config/heya/agreement.json；首屏显示 Apache-2.0 许可说明和官方云中转条款，中英协议也由 build-dist.sh 放进磁盘映像；同意并继续、不同意，退出、邀请码、重新登录。
 
 ## 崩溃报告与反馈（朋友版）
 

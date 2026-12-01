@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { loadedFiles } from '../scripts/engine.ts';
@@ -64,4 +64,33 @@ test('distribution plugin preflights allow absent defaults and reject explicit i
     assert.equal(invalid.status, 1);
     assert.match(invalid.stderr, /Node 服务尚未就绪/);
   }
+});
+
+test('DMG receives both default agreements and can use versioned external terms', t => {
+  const root = mkdtempSync(join(tmpdir(), 'heya-dist-agreement-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, 'repo'), mac = join(repo, 'desktop'), disk = join(root, 'disk'), override = join(root, 'terms');
+  mkdirSync(join(mac, 'locales'), { recursive: true });
+  mkdirSync(disk);
+  mkdirSync(override);
+  const desktop = resolve('apps/desktop');
+  for (const file of ['agreement.txt', 'agreement.go', 'locales/en.json', 'locales/zh-Hans.json']) {
+    cpSync(join(desktop, file), join(mac, file));
+  }
+  const script = join(desktop, 'scripts/build-dist.sh');
+  const run = (command: string) => execFileSync('bash', ['-c', command, '_', script, mac, disk, repo, override]);
+  run('source "$1"; write_dmg_agreement "$2" "$3"');
+  const check = () => {
+    const zh = JSON.parse(readFileSync(join(mac, 'locales/zh-Hans.json'), 'utf8')).agreementText;
+    const en = JSON.parse(readFileSync(join(mac, 'locales/en.json'), 'utf8')).agreementText;
+    assert.equal(readFileSync(join(disk, '许可协议.txt'), 'utf8'), zh + '\n');
+    assert.equal(readFileSync(join(disk, 'License Agreement.txt'), 'utf8'), en + '\n');
+  };
+  check();
+  writeFileSync(join(override, 'zh-Hans.txt'), '测试条款\n\n版本：test-v2\n\n测试正文\n');
+  writeFileSync(join(override, 'en.txt'), 'Test terms\n\nVersion: test-v2\n\nTest body\n');
+  run('source "$1"; prepare_dist_agreement "$2" "$4" "$5"; write_dmg_agreement "$2" "$3"');
+  check();
+  assert.match(readFileSync(join(mac, 'agreement.go'), 'utf8'), /const agreementVersion = "test-v2"/);
+  assert.match(readFileSync(join(disk, 'License Agreement.txt'), 'utf8'), /Test body/);
 });
