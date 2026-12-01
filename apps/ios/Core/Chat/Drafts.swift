@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// What the boxes hold on disk, as the Mac's drafts.json (`apps/mac/drafts.go`): words only, and only boxes with
+/// What the boxes hold on disk, as the Mac's drafts.json (`apps/desktop/drafts.go`): words only, and only boxes with
 /// words in them.
 struct SavedDrafts: Codable, Equatable {
     /// 完整记录's box.

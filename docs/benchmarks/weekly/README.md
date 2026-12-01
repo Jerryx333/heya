@@ -32,7 +32,7 @@
 
 离线基准里调用量变化最大的：`currentAgentSession` 1104 → 2604 次（11-03 之后新加的 `TaskPopups.check`、`hook-deliver.deliverWanted` 各每秒每个空闲任务查一次，原有的 `AgentRouter.sleepIdle` 也是），`latestAppTaskReport` 5400 → 6120 次（`auto-close.dueReport` 每秒每任务一次）。单次都不到 0.1 ms，合计约 +150 ms / 60 s，就是 +13% 的来源。
 
-架构：11-01 起一周 505 次提交；src 从约 1.8 万行涨到 2.9 万行（+63%），apps/mac 非测试 Go 约 3.5 万行。改得最勤的：apps/mac/main.go 60 次、src/channels/app/index.ts 52 次、src/agent/tasks.ts 52 次、apps/mac/ui_tasks.go 50 次、src/daemon/index.ts 49 次、src/store/index.ts 44 次。涨得最快的老文件：ui_tasks.go 943 → 1454、router.ts 906 → 1197、store/index.ts 2400 → 2702、daemon/index.ts 399 → 626、cli.ts 231 → 415。行数基线本周有一次被调高（router.ts 1193 → 1197），和「只许变短」不符。
+架构：11-01 起一周 505 次提交；src 从约 1.8 万行涨到 2.9 万行（+63%），apps/desktop 非测试 Go 约 3.5 万行。改得最勤的：apps/desktop/main.go 60 次、src/channels/app/index.ts 52 次、src/agent/tasks.ts 52 次、apps/desktop/ui_tasks.go 50 次、src/daemon/index.ts 49 次、src/store/index.ts 44 次。涨得最快的老文件：ui_tasks.go 943 → 1454、router.ts 906 → 1197、store/index.ts 2400 → 2702、daemon/index.ts 399 → 626、cli.ts 231 → 415。行数基线本周有一次被调高（router.ts 1193 → 1197），和「只许变短」不符。
 
 行数上限检查：store/index.ts、actions.go 已修回基线以下（删掉  停用巡检后没人调用的 `lastAgentDecisionAt`；Mac 审批和提问卡片挪到 cards.go、合并重复写法）。TasksView.swift（已提交版本 814 行）没动：主目录里有另一单对它的未提交改动，拆分会撞上，留给那一单或下次。
 
@@ -71,14 +71,14 @@
 
 线上 daemon 比离线基准高约 6 倍。对它 `sample` 10 秒：主线程 6071 个样本里约 440 个在干活，其中 HTTP 请求 113 个，SQL 自定义函数 `heya_request_content` 60 个（约占干活的 14%）。来源是  改的成果页查询：Heya Mac 每个任务帧后请求 /api/todos，里面 `hasOutputs` 全扫 task-report 正文，归档后每条正文都经 JS 函数再 LIKE。真实库副本上 14 ms 变 43 ms。已修（只有已归档的行走 JS 函数，回到约 15 ms）。
 
-架构：11-02 起一周 572 次提交；src 从 18174 行涨到 30149 行（+66%），apps/mac 非测试 Go 从 17444 行涨到 35901 行（+106%）。改得最勤的：apps/mac/main.go 64 次、src/channels/app/index.ts 57 次、src/store/index.ts 56 次（多是  拆分）、src/agent/tasks.ts 53 次、apps/mac/ui_tasks.go 52 次、src/daemon/index.ts 51 次、src/agent/router.ts 42 次、TasksView.swift 40 次。涨得最快的老文件：ui_tasks.go 943 → 1351（11-08 是 1454，已在缩）、ui_attach.go 476 → 731、HeyaApp.swift 155 → 390、daemon/index.ts 400 → 631、tasks.ts 500 → 730、ui_conversation.go 513 → 734、cli.ts 233 → 429、hook-server.ts 591 → 781（离上限 19 行）。
+架构：11-02 起一周 572 次提交；src 从 18174 行涨到 30149 行（+66%），apps/desktop 非测试 Go 从 17444 行涨到 35901 行（+106%）。改得最勤的：apps/desktop/main.go 64 次、src/channels/app/index.ts 57 次、src/store/index.ts 56 次（多是  拆分）、src/agent/tasks.ts 53 次、apps/desktop/ui_tasks.go 52 次、src/daemon/index.ts 51 次、src/agent/router.ts 42 次、TasksView.swift 40 次。涨得最快的老文件：ui_tasks.go 943 → 1351（11-08 是 1454，已在缩）、ui_attach.go 476 → 731、HeyaApp.swift 155 → 390、daemon/index.ts 400 → 631、tasks.ts 500 → 730、ui_conversation.go 513 → 734、cli.ts 233 → 429、hook-server.ts 591 → 781（离上限 19 行）。
 
-行数上限检查：apps/mac/internal/appstate/actions.go 被  加到 863 行，检查没过。已把  的任务消息那组函数原样挪到 task_messages.go（actions.go 705 行），基线同时调低（ChatModel.swift 已不超标删掉，state.go 966，ui_tasks.go 1351）。 在  装好钩子之后才进主线却没被挡：作者时间和提交时间差 14 秒，像是在别处提交后拣进来的，`git cherry-pick` 不跑 pre-commit（推断）。
+行数上限检查：apps/desktop/internal/appstate/actions.go 被  加到 863 行，检查没过。已把  的任务消息那组函数原样挪到 task_messages.go（actions.go 705 行），基线同时调低（ChatModel.swift 已不超标删掉，state.go 966，ui_tasks.go 1351）。 在  装好钩子之后才进主线却没被挡：作者时间和提交时间差 14 秒，像是在别处提交后拣进来的，`git cherry-pick` 不跑 pre-commit（推断）。
 
 值得做的三项（已有任务在修的不列）：
 
-1. Heya Mac 每个任务帧后都拉一次 /api/todos：daemon 每次全扫回报正文判断有没有成果、算待办。把 `hasOutputs` 和待办结果按 `changeToken` 缓存（同  的 task-memo），或改成任务帧里带待办版本号、变了才拉。收益：再去掉线上 daemon 约一成 CPU；改动 src/channels/app/pages.ts、apps/mac 的 stream.go；风险低。
-2. Heya Mac 前台没人操作时 2.5 s / 分钟，是后台的 9 倍。先查是哪块在持续重画（猜测是每个任务帧都整页重画，或运行中任务的计时、转圈），没变化时不重画。收益：前台 CPU 降到接近后台；改动 apps/mac 的界面刷新；风险低到中。
+1. Heya Mac 每个任务帧后都拉一次 /api/todos：daemon 每次全扫回报正文判断有没有成果、算待办。把 `hasOutputs` 和待办结果按 `changeToken` 缓存（同  的 task-memo），或改成任务帧里带待办版本号、变了才拉。收益：再去掉线上 daemon 约一成 CPU；改动 src/channels/app/pages.ts、apps/desktop 的 stream.go；风险低。
+2. Heya Mac 前台没人操作时 2.5 s / 分钟，是后台的 9 倍。先查是哪块在持续重画（猜测是每个任务帧都整页重画，或运行中任务的计时、转圈），没变化时不重画。收益：前台 CPU 降到接近后台；改动 apps/desktop 的界面刷新；风险低到中。
 3. src/channels/app/index.ts 1727 行、一周 57 次改动，是现在最大也最勤的业务文件。照  拆 store 的办法，按路由领域拆（路由表留在 index.ts，任务、待办与成果、会话、座位、配对各一个文件）。收益：改一个页面只碰一个小文件、冲突少；改动只搬代码不改行为；风险中（路由多，要跑 app 相关测试全套）。属于架构调整，待确定。
 
 另：行数上限钩子挡不住拣进主线的提交，可在推送前（pre-push）对 main 跑一次全量 `scripts/line-limit.ts`，或把它放进部署脚本；待定。

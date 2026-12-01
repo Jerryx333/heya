@@ -1,8 +1,8 @@
 # heya：给执行方的须知
 
-先读 `docs/design.md`：它是已定决策的章节索引，按领域分在 `docs/design/` 下，读要改的那个领域的文件；与之冲突的改动先停下汇报，不要自行改设计。改动所在目录有 `AGENTS.md` 的（`src/agent/`、`src/channels/`、`src/seats/`、`src/store/`、`test/`、`apps/ios/`、`apps/mac/`），也先读它。出了问题先查 `docs/troubleshooting.md`。
+先读 `docs/design.md`：它是已定决策的章节索引，按领域分在 `docs/design/` 下，读要改的那个领域的文件；与之冲突的改动先停下汇报，不要自行改设计。改动所在目录有 `AGENTS.md` 的（`src/agent/`、`src/channels/`、`src/seats/`、`src/store/`、`test/`、`apps/ios/`、`apps/desktop/`），也先读它。出了问题先查 `docs/troubleshooting.md`。
 
-先读总纲 `docs/spec.md`（≤1 万字），再按索引读要改领域的分册。改 Heya 同样从 `apps/mac/docs/spec.md` 或 `apps/ios/docs/spec.md` 的索引进入。改了架构、模块划分或约定，同一提交同步更新对应分册。
+先读总纲 `docs/spec.md`（≤1 万字），再按索引读要改领域的分册。改 Heya 同样从 `apps/desktop/docs/spec.md` 或 `apps/ios/docs/spec.md` 的索引进入。改了架构、模块划分或约定，同一提交同步更新对应分册。
 
 ## 技术约束
 
@@ -22,5 +22,5 @@
 
 - 写方案时先对照源码和测试核实机制、接口、配置及运行前提，未确认的信息标「待核实」。
 - 本机时区是 +0700，`git cherry-pick` 会用本机时间当提交者时间；本仓库提交统一 `TZ=UTC git cherry-pick`。
-- Heya 功能地图：改 Heya 先看 `apps/mac/docs/feature-map.md`、`apps/ios/docs/feature-map.md` 按「功能 → 文件 → 测试 → 怎么点到」找入口；改了界面（页面、按钮文字、快捷键、函数名、新文件）同一提交里改地图，`npm run typecheck` 的 `scripts/feature-map.ts` 会查路径和名字还在、每个界面文件都写进了地图；提交改了界面文件却没改地图时，`commit-msg` 钩子挡下，地图确实不用改就在提交说明里写「地图不用改：<为什么>」。复现 Heya 问题时先按 `skills/heya-repro/SKILL.md` 复现，回报先写「复现了 / 复现不了 / main 上已修好」，复现了再改。
+- Heya 功能地图：改 Heya 先看 `apps/desktop/docs/feature-map.md`、`apps/ios/docs/feature-map.md` 按「功能 → 文件 → 测试 → 怎么点到」找入口；改了界面（页面、按钮文字、快捷键、函数名、新文件）同一提交里改地图，`npm run typecheck` 的 `scripts/feature-map.ts` 会查路径和名字还在、每个界面文件都写进了地图；提交改了界面文件却没改地图时，`commit-msg` 钩子挡下，地图确实不用改就在提交说明里写「地图不用改：<为什么>」。复现 Heya 问题时先按 `skills/heya-repro/SKILL.md` 复现，回报先写「复现了 / 复现不了 / main 上已修好」，复现了再改。
 - 部署与线上运维的经验见 [docs/agent-notes.md](docs/agent-notes.md)，踩过的坑按症状查 [docs/troubleshooting.md](docs/troubleshooting.md)（每条：症状、快查、根因、修法、验证；新坑照这个格式加）。

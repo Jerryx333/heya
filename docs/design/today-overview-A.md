@@ -23,16 +23,16 @@
 | `src/computers/routes.ts`（现有） | 固定 peer 路由表新增 `GET /api/computer/today` |
 | `src/computers/index.ts`、`src/daemon/index.ts`（现有） | 注入本地服务及 directory；peer 接口只能返回本地事实，禁止递归询问 |
 | `src/channels/app/index.ts`（现有） | 登记 App 路由及依赖，不把计算写进 HTTP handler |
-| `apps/mac/internal/heyaapi/today.go` | JSON 类型与请求；不读日志、SQLite 或文件系统 |
-| `apps/mac/internal/appstate/today.go` | 当前日快照、请求取消、可见时刷新、防旧回包覆盖 |
-| `apps/mac/ui_today.go`、`ui_today_clock.go` | 三卡和排行；环形几何、命中检测、悬停与键盘详情 |
-| `apps/mac/ui_nav.go`、`ui_main.go`（现有） | 要事下新增「今天 / 跨任务的工作全貌」，`sel="today"` 打开页面 |
-| `apps/mac/locales/{zh-Hans,en}.json`、`internal/demo/` | 实现时登记中英文词条与离线演示接口；本文不改它们 |
+| `apps/desktop/internal/heyaapi/today.go` | JSON 类型与请求；不读日志、SQLite 或文件系统 |
+| `apps/desktop/internal/appstate/today.go` | 当前日快照、请求取消、可见时刷新、防旧回包覆盖 |
+| `apps/desktop/ui_today.go`、`ui_today_clock.go` | 三卡和排行；环形几何、命中检测、悬停与键盘详情 |
+| `apps/desktop/ui_nav.go`、`ui_main.go`（现有） | 要事下新增「今天 / 跨任务的工作全貌」，`sel="today"` 打开页面 |
+| `apps/desktop/locales/{zh-Hans,en}.json`、`internal/demo/` | 实现时登记中英文词条与离线演示接口；本文不改它们 |
 
 现有依据：`usage.ts:44–58,102–126,187–237` 有增量读，但账本没有 inode 检测、容量上限；不能宣称已满足本页预算。
 `task-usage.ts:60–111` 按任务逐会话算累计并缓存，不能循环调用它来拼一天，也不能从累计数恢复时段。
 `ui_task_usage.go:17–65,223–234` 提供原生视图和时长格式写法；保留任务页现有 token/费用口径。
-`apps/mac/docs/feature-map.md:17–32,313–320` 是导航、无窗口截图和用量浮层的接线依据。
+`apps/desktop/docs/feature-map.md:17–32,313–320` 是导航、无窗口截图和用量浮层的接线依据。
 
 界面按 C1：1440×1000 校准，左栏约 280，正文左右留白 32；顶部三卡宽度比例 1:1:2。
 标题「今天总览」、日期/星期、右上「更新于 HH:mm / 今天」；下方左表盘右排行，间距 18。

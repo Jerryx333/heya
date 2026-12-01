@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// One look the owner picks in Settings, each in light and dark following the system: the Mac themes
-/// (`apps/mac/internal/ui/kit/theme.go`), so both apps read the same. Text on each ground is at least 4.5:1; Warm's light
+/// (`apps/desktop/internal/ui/kit/theme.go`), so both apps read the same. Text on each ground is at least 4.5:1; Warm's light
 /// secondary ink, status colors and accent text are darker than the Mac's to get there on a phone.
 enum HeyaTheme: String, CaseIterable, Identifiable {
     case warm, indigo, mist, slate, mono, orchestra

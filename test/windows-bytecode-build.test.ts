@@ -142,17 +142,17 @@ else if (src.endsWith('engine.tar')) {
 
 async function build(t: TestContext, scenario: string, retry = false) {
   const root = scratch(t);
-  for (const dir of ['apps/mac/scripts', 'apps/mac/resources', 'node_modules', 'scripts', 'bin', 'engine']) {
+  for (const dir of ['apps/desktop/scripts', 'apps/desktop/resources', 'node_modules', 'scripts', 'bin', 'engine']) {
     mkdirSync(join(root, dir), { recursive: true });
   }
-  for (const path of ['apps/mac/scripts/build-dist-windows.sh', 'scripts/windows-bytecode-probe.ts',
+  for (const path of ['apps/desktop/scripts/build-dist-windows.sh', 'scripts/windows-bytecode-probe.ts',
     'scripts/windows-bytecode-receipt.ts', 'scripts/engine-bytecode.ts', 'scripts/engine-entries.ts']) {
     copyFileSync(new URL(`../${path}`, import.meta.url), join(root, path));
   }
-  writeFileSync(join(root, 'apps/mac/scripts/installer-windows.nsi'), '');
-  writeFileSync(join(root, 'apps/mac/resources/Heya.ico'), '');
-  writeFileSync(join(root, 'apps/mac/mygo.json'), '{"version":"1.2.3"}');
-  writeFileSync(join(root, 'apps/mac/main.go'), 'const appVersion = "1.2.3"\n');
+  writeFileSync(join(root, 'apps/desktop/scripts/installer-windows.nsi'), '');
+  writeFileSync(join(root, 'apps/desktop/resources/Heya.ico'), '');
+  writeFileSync(join(root, 'apps/desktop/mygo.json'), '{"version":"1.2.3"}');
+  writeFileSync(join(root, 'apps/desktop/main.go'), 'const appVersion = "1.2.3"\n');
   writeFileSync(join(root, 'scripts/engine.ts'), `
     import { mkdirSync, writeFileSync } from 'node:fs';
     const out = process.argv[3];
@@ -176,7 +176,7 @@ async function build(t: TestContext, scenario: string, retry = false) {
   if (scenario === 'nonempty' || scenario === 'success') mkdirSync(payload);
   if (scenario === 'nonempty') writeFileSync(join(payload, '.old'), 'old');
   const dist = join(root, 'dist');
-  const script = join(root, 'apps/mac/scripts/build-dist-windows.sh');
+  const script = join(root, 'apps/desktop/scripts/build-dist-windows.sh');
   // Exercise CLI entry detection when the source path contains a symlink.
   const repoAlias = join(root, 'repo-alias');
   symlinkSync(root, repoAlias, 'dir');

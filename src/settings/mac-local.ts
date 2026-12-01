@@ -1,7 +1,7 @@
 import { shortcutCli } from './mac-shortcuts.ts';
 import { callName } from '../agent/personal.ts';
 // This Mac's own Heya settings: the theme and the crash-report answer live in
-// ~/.config/heya beside the App (apps/mac/ui_settings_theme.go, internal/report), not in
+// ~/.config/heya beside the App (apps/desktop/ui_settings_theme.go, internal/report), not in
 // heya. A command writes the same files the same way (whole, renamed into place); the App
 // looks at them every two seconds and takes a change at once. HEYA_CONFIG_DIR: tests.
 import { spawnSync } from 'node:child_process';
@@ -69,7 +69,7 @@ export function macLocalCli(args: string[], io: Io): number {
     return 0;
   }
   if (args[0] === 'language' && args.length <= 2 && (args.length === 1 || Object.hasOwn(LANGUAGES, args[1]!))) {
-    // Heya reads the file as apps/mac/language.go writes it: a tag, or no file to follow macOS.
+    // Heya reads the file as apps/desktop/language.go writes it: a tag, or no file to follow macOS.
     if (args.length === 2) writeMacFile('language', args[1] === 'system' ? null : args[1]!);
     const now = read('language');
     const name = LANGUAGES[Object.hasOwn(LANGUAGES, now) && now !== 'system' ? now as keyof typeof LANGUAGES : 'system'];

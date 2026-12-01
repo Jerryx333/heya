@@ -80,7 +80,7 @@ test('高风险按路径词和 heya 模块匹配，普通路径不误伤', () =>
     'apps/ios/Core/Relay/RelayCrypto.swift', 'apps/ios/Core/Crypto/DeviceKey.swift', 'settings/refresh_tokens.json']) assert.equal(highRiskTaskPath(path, true), true, path);
   for (const path of ['docs/author.md', 'src/async-loader.ts', 'src/monkey.ts', 'src/synchronize.ts', 'src/dispatchable.ts',
     'src/deleterious.ts', 'src/store/task-memo.ts', 'test/ordinary.ts', 'misc/src/computers/move.ts', 'docs/dispatch-reliability.md',
-    'docs/auth.ts', 'auth/README.md', 'apps/mac/internal/ui/kit/tokens_gen.go', 'apps/design/tokens.json',
+    'docs/auth.ts', 'auth/README.md', 'apps/desktop/internal/ui/kit/tokens_gen.go', 'apps/design/tokens.json',
     'apps/ios/Core/L10n/Texts/DispatchActivityText.swift', 'lib/locales/Account.ts']) {
     assert.equal(highRiskTaskPath(path, true), false, path);
   }

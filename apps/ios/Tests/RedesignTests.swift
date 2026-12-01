@@ -2,7 +2,7 @@ import XCTest
 @testable import Heya
 
 /// The phone version of the Mac app: the home lists, the task page's reading of its timeline
-/// (as `apps/mac/ui_tasks.go` and `ui_replies.go`), the queue frame.
+/// (as `apps/desktop/ui_tasks.go` and `ui_replies.go`), the queue frame.
 final class RedesignTests: XCTestCase {
     private func detail(_ json: String) throws -> TaskDetail {
         try APIClient.decode(TaskDetail.self, Data(json.utf8))

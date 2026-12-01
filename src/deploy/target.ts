@@ -92,7 +92,7 @@ export async function changedAreas(repo: string, prev: string[], commit: string)
   }
   const fileMigration = files.some(file => /^src\/(?:providers\/|config\/|agents\/(?:startup|cutover|private-tools|aiw-table|model-refresh|account-identity)|daemon\/(?:providers|index)\.ts$|setup\/account\.ts$)/.test(file));
   return { files, schema, fileMigration, startupMigration, irreversible, lock: files.includes('package-lock.json'), persona: files.includes('src/agent/persona.ts'),
-    mac: files.some(file => file.startsWith('apps/mac/')), ios: files.some(file => file.startsWith('apps/ios/')) };
+    mac: files.some(file => file.startsWith('apps/desktop/')), ios: files.some(file => file.startsWith('apps/ios/')) };
 }
 
 export async function hasSourceCommit(repo: string, commit: string) {

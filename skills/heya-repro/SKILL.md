@@ -11,9 +11,9 @@ description: "老板报 Heya（Mac 或 iPhone App）的问题时先复现再改�
 
 - 分清平台：消息里「[老板用的设备]」是 MacBook / 截图是宽窗口、左侧栏 → Mac；竖屏、有状态栏、底部输入框 → iPhone。
 - 打开功能地图，按截图上的英文字（标题、按钮、分组名）搜：
-  - Mac：`~/code/ai/heya/apps/mac/docs/feature-map.md`
+  - Mac：`~/code/ai/heya/apps/desktop/docs/feature-map.md`
   - iPhone：`~/code/ai/heya/apps/ios/docs/feature-map.md`
-- 按「功能 → 文件 → 测试 → 怎么点到」查代码、读屏名和离线入口。改前读对应平台规格总纲 `apps/mac/docs/spec.md` 或 `apps/ios/docs/spec.md`，再按索引读相关分册。地图找不到或写错了，先按代码找到，回报前把地图那节补对（地图「维护」一节）。
+- 按「功能 → 文件 → 测试 → 怎么点到」查代码、读屏名和离线入口。改前读对应平台规格总纲 `apps/desktop/docs/spec.md` 或 `apps/ios/docs/spec.md`，再按索引读相关分册。地图找不到或写错了，先按代码找到，回报前把地图那节补对（地图「维护」一节）。
 
 ## 2. 先看是不是已经修了
 
@@ -25,7 +25,7 @@ description: "老板报 Heya（Mac 或 iPhone App）的问题时先复现再改�
 
 都在独立的 worktree 里做（`git -C ~/code/ai/heya worktree add --detach ../heya-wt-repro-<编号> origin/main`），不动 `~/code/ai/heya`（线上目录），**不动老板开着的 Heya，不用老板的真手机**。
 
-Mac（`apps/mac`，命令都在这个目录、加 `env -u GOROOT`）：
+Mac（`apps/desktop`，命令都在这个目录、加 `env -u GOROOT`）：
 - 行为类（点了没反应、输入框没清、状态不对）：照地图里列的测试写一个复现用例。`newTestApp(t, api, true)` 起一个假 daemon 的 App，`testAPI` 放假数据，可以设 `tasksSlow` 这类慢响应；`ui.NewTester(h.a.mainView, 1280, 860)` 无窗口渲染，`mustClick(t, tt, "<按钮文字>")` 点、`hasText` / `mustLabel` 看。跑：`env -u GOROOT nice -n 10 go test -p 1 -run <用例名> .`。例子：`fixes_test.go` 的 `TestSentWordsLeaveTheBoxBeforeTheListRefreshes`。
 - 样子类（排版、颜色、截断）：照 `task_plan_shot_test.go` 写一个 `HEYA_SHOT` 截图用例，`saveShot` 存 PNG，`HEYA_SHOT=<目录> env -u GOROOT go test -p 1 -run <用例名> .`，自己看图，和老板的截图对比。
 - 和数据、daemon 有关的（列表少了、状态不对）：先看 `~/.heya/logs` 和 `~/code/ai/heya/bin/heya` 的查询命令（`status`、`decision search` 这类，任务说明里本来就让用的）判断服务端给的数据对不对；不跑会改状态的命令，要直接读 `~/.heya/heya.db` 时用 `sqlite3 -readonly 'file:heya.db?mode=ro'`。
@@ -45,7 +45,7 @@ iPhone（`apps/ios`）：
 
 - **复现了**：在 main 上怎么做、看到什么（附截图路径或用例名），和用户说的对得上。
 - **复现不了**：试了哪几种条件都正常；推断可能差在哪（老板那边的数据、版本、设备），要老板补什么就用「问你：」问一件。
-- **main 上已修好**：哪次改动修的（写「#编号 短标题」），老板那份是旧版；要更新就给出怎么换（Mac：`apps/mac/scripts/update-local.sh`，用户点头再跑）。
+- **main 上已修好**：哪次改动修的（写「#编号 短标题」），老板那份是旧版；要更新就给出怎么换（Mac：`apps/desktop/scripts/update-local.sh`，用户点头再跑）。
 
 复现了才动手改：先让复现用例失败，改完变绿，用例留在测试里。只在老板这一说法下没法复现、又要直接改的，回报里写明「没复现，按代码推断改的」。
 

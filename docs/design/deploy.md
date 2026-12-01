@@ -34,10 +34,10 @@ heya deploy rollback [--to <commit>] [--allow-schema]  # 两台回到上一次�
   3. **测过**：heya.db 的 `deploy_checks` 里有 `commit=C AND ok=1` 的记录。没有就当场跑 `check`，失败就不上线。
 - 「测过」的定义：按的门槛，在**干净的临时 worktree、检出正好是 C**、用**线上 node**（`/opt/homebrew/bin/node`）的条件下跑：
   `npm run typecheck`，加 `test/app-*.test.ts`、`test/daemon*.test.ts`；
-  如果 `prev..C` 动了 `apps/mac`，加跑 `go test./...`；动了 `src/agent/persona.ts`，加跑 `test/agent-seat-dispatch.test.ts`；
+  如果 `prev..C` 动了 `apps/desktop`，加跑 `go test./...`；动了 `src/agent/persona.ts`，加跑 `test/agent-seat-dispatch.test.ts`；
   再加上 `prev..C` 里改动文件对应的 `test/*.test.ts`（按文件名匹配，取不到就不加）。
   用 `scripts/test.mjs` 跑，nice 10，限并发。只认 sha，不认分支名，所以 rebase 以后必须重测。
-- `--heya auto`：`prev..C` 动了 `apps/mac/` 才换 Heya；`--ios auto` 同理看 `apps/ios/`。`always` 一定换，`skip` 一定不换。报告里会写「未变，仍是 xxx」。
+- `--heya auto`：`prev..C` 动了 `apps/desktop/` 才换 Heya；`--ios auto` 同理看 `apps/ios/`。`always` 一定换，`skip` 一定不换。报告里会写「未变，仍是 xxx」。
 - 默认会一直等到两台都重启完、核实通过才返回（相当于自带 `--wait`），过程中逐行打进度。`--no-wait` 提交完就返回 id。
   `--now` 是出事故时用的，走 `requestRestart(immediate)`，需要 `HEYA_LESSON_OK=daemon-restart-now`。遇到正在发送消息、待审批或待回答时登记空闲重启。
 - 退出码为 0（全部成功）、1（失败且已回滚）、2（上线门槛拒绝）、3（部分成功或待生效）、4（其他执行错误或回滚失败）、5（发起端等待超时，部署仍在进行）。
@@ -69,7 +69,7 @@ T0 = 编排器拿到锁的时间。以下每一步都把开始/结束写进 `dep
 4. **请求重启**：两台各跑一次 `heya daemon restart --if-idle`，在 example-mac-b 上带 `HEYA_HOME=~/.heya-peer`，`who='deploy#<id>'`。记下返回的 dueAt，然后 `--wait`。
    核实（两台都要过）：PID 与切换前不同、`status.commit == C`，且之后 90 秒内 PID 与提交保持稳定，进程存活。同提交仅允许一次有证据的账号变更重启，换 PID 后重计 90 秒。两次重启、提交变化或退出原因无法核实均判失败。暂时无法读取状态时重试。
    等待上限：dueAt 加 20 分钟。超时但 daemon 还健康地跑着旧代码（说明一直不空闲），记为 `restart=pending`，不回滚，退出码 3，报告写「已合入，下次统一重启时生效」，并列明跳过 Heya 和手机。后续部署或手动回滚会核对账本记录的待生效 checkout 和运行提交。
-5. **Heya**（auto 判断需要换时）：编排器在 gui 域里直接跑 `HEYA_REPO=~/code/ai/heya-releases/repo.git apps/mac/scripts/update-local.sh C`。
+5. **Heya**（auto 判断需要换时）：编排器在 gui 域里直接跑 `HEYA_REPO=~/code/ai/heya-releases/repo.git apps/desktop/scripts/update-local.sh C`。
    核实：退出码，加上两台 `heya.log` 里 T0 之后有 `msg=start (C7` 的记录并且「在线」（example-mac-a 这台自己补查，peer 那台 `update-peer.sh` 已经查过）。Heya 版本记为 C7。
 6. **手机**（auto 判断需要装时）：两台向各自的 `HEYA_IOS_STATE` 写 `target`（内容是 C），然后触发 gui 域里由 `HEYA_IOS_LABEL_PREFIX` 决定的 LaunchAgent，默认 `local.heya.ios-autoresign`。触发前用线上目录的 `install-autoresign.sh --print` 生成任务配置，按 `launchctl print` 里实际加载的脚本和环境判断，没装或不一样（比如还跑 heya-ios-main 里的旧脚本）就持续签锁 `lock.d` 经 `launchd-safe` 装上、换上，让任务总跑线上目录的脚本。等不到锁、装不上、被停用或触发失败时这一步报错写明原因，**不再从 ssh 直接跑续签脚本**：ssh 会话读不了登录钥匙串，签名报 errSecInternalComponent，而且只跑一次，手机后来连上也没人补装。报告记录触发方式。
    最多等 15 分钟，看每台手机的 `installed-commit-<哈希>` 是不是 C。没连上的手机记 `pending`，不算失败。

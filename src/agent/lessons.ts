@@ -359,7 +359,7 @@ const BASH: BashLesson[] = [
         || (!!name && new RegExp(`(?:^|[\\s;&|(])${name}=(?:"[^"]*|'[^']*|\\S*)Chrome for Testing`).test(raw));
       return cft && argv.some(arg => /^--(?:remote-debugging-port|user-data-dir)\b/.test(arg)) && !argv.includes('--use-mock-keychain');
     }) },
-  { id: 'heya-open-hc', hint: '在任务终端里 open 的 Heya 会带着终端的 HC_SCOPE，关任务时被一起结束。用 env -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u HC_SESSION open …，或跑 apps/mac/scripts/update-local.sh',
+  { id: 'heya-open-hc', hint: '在任务终端里 open 的 Heya 会带着终端的 HC_SCOPE，关任务时被一起结束。用 env -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u HC_SESSION open …，或跑 apps/desktop/scripts/update-local.sh',
     hit: (commands, { raw, env }) => !!env.HC_SCOPE && !/(?:-u\s+|unset\s+)["']?HC_SCOPE\b/.test(raw)
       && commands.some(({ argv }) => argv[0] === 'open' && argv.some(arg => /(?:^|\/)Heya(?:\.app)?\/?$/.test(arg))) },
   { id: 'ff-then-semicolon', hint: '快进合并后删分支或工作树要用 && 串，不能用 ;：10-31 快进失败后分支照样被删了。写成 git merge --ff-only x && git worktree remove … && git branch -D x',

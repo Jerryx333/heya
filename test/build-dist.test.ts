@@ -29,7 +29,7 @@ for (const identity of ['-', 'Developer ID Application: Test']) {
     // build-dist.sh hands the private key only to a notarized Developer ID build.
     const key = identity === '-' ? '' : '/test/update.key';
     execFileSync('bash', ['-c', 'source "$1"; write_dist_config "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9"', '_',
-      resolve('apps/mac/scripts/build-dist.sh'), mac, identity, url, key, report, mirrors, nodes, reportMirrors]);
+      resolve('apps/desktop/scripts/build-dist.sh'), mac, identity, url, key, report, mirrors, nodes, reportMirrors]);
     const config = JSON.parse(readFileSync(join(mac, 'mygo.json'), 'utf8'));
     assert.deepEqual(config.macos.helperEntitlements, { 'engine/node': 'node.entitlements' });
     const go = readFileSync(join(mac, 'dist_build.go'), 'utf8');

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { check, isUICode, literals, lowered, raised } from '../scripts/ui-text.ts';
 
 test('ui text: which files are checked', () => {
-  assert.ok(isUICode('apps/mac/ui_tasks.go'));
-  assert.ok(isUICode('apps/mac/internal/appstate/actions.go'));
+  assert.ok(isUICode('apps/desktop/ui_tasks.go'));
+  assert.ok(isUICode('apps/desktop/internal/appstate/actions.go'));
   assert.ok(isUICode('apps/ios/Core/Chat/StatusFormat.swift'));
   assert.ok(isUICode('apps/ios/Widget/HomeWidgetView.swift'));
-  assert.ok(!isUICode('apps/mac/ui_tasks_test.go'));
-  assert.ok(!isUICode('apps/mac/locales/catalog_gen.go'));
-  assert.ok(!isUICode('apps/mac/internal/features/english/texts.go'));
+  assert.ok(!isUICode('apps/desktop/ui_tasks_test.go'));
+  assert.ok(!isUICode('apps/desktop/locales/catalog_gen.go'));
+  assert.ok(!isUICode('apps/desktop/internal/features/english/texts.go'));
   assert.ok(!isUICode('apps/ios/Core/L10n/Texts/SettingsText.swift'));
   assert.ok(!isUICode('apps/ios/Features/English/L10n/EnglishText.swift'));
   assert.ok(!isUICode('apps/ios/App/DesignDemo.swift'));
@@ -31,7 +31,7 @@ test('ui text: Chinese anywhere, words only where they are shown', () => {
     'key := `raw 文字`',                              // 10: Chinese in a raw string
     'ui.Text(c, "·")',                               // 11: no words
   ].join('\n');
-  assert.deepEqual(literals('apps/mac/x.go', go), [2, 3, 6, 9, 10]);
+  assert.deepEqual(literals('apps/desktop/x.go', go), [2, 3, 6, 9, 10]);
   const swift = [
     'Text(L.settings.language)',                     // 1
     'Text("Settings")',                              // 2

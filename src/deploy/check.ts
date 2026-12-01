@@ -96,7 +96,7 @@ export async function runGates(root: string, gates: string[][], options: {
     const tap = file === productionNode && args[0] === 'scripts/test.mjs';
     const started = performance.now();
     const result = await command('nice', ['-n', '10', file, ...args], {
-      cwd: file === 'go' ? join(root, 'apps/mac') : root,
+      cwd: file === 'go' ? join(root, 'apps/desktop') : root,
       env: { ...environment, ...(file === 'go' ? { GOROOT: undefined } : {}),
         ...(tap ? { HEYA_TEST_IN_GATE_GROUP: options.failFast ? undefined : '1' } : {}) },
       signal: options.signal, timeout: options.timeout ?? 20 * 60_000, limit: 16 * 1024 * 1024,

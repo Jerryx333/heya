@@ -11,7 +11,7 @@ settings:
     SWIFT_VERSION: '5.0'
     TARGETED_DEVICE_FAMILY: '1'
     CODE_SIGN_STYLE: Automatic
-    # The Mac app's version (apps/mac/mygo.json): the phone and the Mac are one Heya. The build stamps the commit and
+    # The Mac app's version (apps/desktop/mygo.json): the phone and the Mac are one Heya. The build stamps the commit and
     # the time it was built into the app's Info.plist (HeyaCommit, HeyaBuilt) for Settings' Version row.
     MARKETING_VERSION: '0.3.25'
     # TestFlight wants a larger build number for every upload of the same version: pass one on the command line
@@ -34,7 +34,7 @@ targets:
       # package). The Mac keeps the sounds as Ogg Vorbis, which AVAudioFile cannot read, so the
       # phone carries its own lossless ALAC copies in Features/English/Sounds (keys-<id>.caf, made with
       # `afconvert -f caff -d alac` from the WAVs before; same samples, so the index fits both).
-      - path: ../mac/internal/features/english/sounds/keys/english-keys.json
+      - path: ../desktop/internal/features/english/sounds/keys/english-keys.json
         group: Features/English/Sounds
         buildPhase: resources
     settings:

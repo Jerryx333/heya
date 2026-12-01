@@ -14,9 +14,9 @@ import { fileURLToPath } from 'node:url';
 export const LIMIT = 800;
 export const BASELINE = 'scripts/line-baseline.json';
 // What counts as business code; a test of any kind does not.
-const CODE = /^(?:src\/.*\.ts|scripts\/[^/]+\.(?:ts|mjs)|apps\/mac\/.*\.go|apps\/ios\/.*\.swift)$/;
+const CODE = /^(?:src\/.*\.ts|scripts\/[^/]+\.(?:ts|mjs)|apps\/desktop\/.*\.go|apps\/ios\/.*\.swift)$/;
 const TEST = /(?:_test\.go|Tests?\.swift|\.test\.ts)$|(?:^|\/)(?:Tests?|test)\//;
-// Written by a tool, not by hand: mygo's accessors of the catalogs (apps/mac/locales).
+// Written by a tool, not by hand: mygo's accessors of the catalogs (apps/desktop/locales).
 const GENERATED = /_gen\.go$/;
 const SPLIT = '把它拆成几个文件（按职责分，比如把一组相关函数挪到新文件）';
 

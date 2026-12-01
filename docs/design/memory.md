@@ -164,7 +164,7 @@
   - `GET /api/review/search?q=<词>&days=<N>`：同 `heya review search`（`src/review/search.ts` 的 `searchDigests`），但返回结构化 JSON 而不是文本：`{"hits":[{ "source", "date", "header", "line", "snippet" }], "total": N}`，最多 20 条、合计约 6000 字；`days` 1～3650，缺省 90；`q` 空或没配 `config.review` 返回 400 `invalid` / 404 `no-records`。为此把 `searchDigests` 拆成先返回命中数组、再由 CLI 拼文本，两处共用排序和上限。不用别名表（同 `GET /api/memory?q=`）。
   - `GET /api/projects`、`GET /api/projects?q=<词>`：`{"projects":[{ "path", "name", "summary", "resources", "createdAt", "updatedAt" }]}`，不带 `q` 是 `store.projects()`，带 `q` 是 `searchProjects`（最多 5 条）。
   - `PUT /api/projects`，body `{"path","name","summary","resources"}`：调 `setProject`（整条替换、保留 `createdAt`，校验同 CLI），200 `{"project":{…}}`，不合法 400 `invalid`；`DELETE /api/projects?path=<路径>`：调 `removeProject`，不存在 404。路径放 query 而不是 URL 段，因为路径里有 `/` 和 `~`。
-- Mac App（`apps/mac/`，Go）：
+- Mac App（`apps/desktop/`，Go）：
   - 左侧导航加一组「Review」，在 Tasks、Sessions 之后（`ui_nav.go`）；只有本机连接时显示（第一次请求 `GET /api/todos` 收到 403 `local-only` 就隐藏这一组，不重试）。三个子页：
     - **To-do**：按 `origin` 里的仓库名分组（取不到就归「其他」），每条「标题：详情第一行」，展开看全文和出处；未关闭的有「Done」按钮，最近 7 天关闭的灰显并带关闭依据。导航上的数字是未关闭的条数。
     - **Search**：一个搜索框加天数选择（7 / 30 / 90 / 365），结果每条「来源 · 日期 · 目录 · 片段」，不跳转、不打开文件（第二期的按天浏览做好后再加跳转）。
@@ -173,7 +173,7 @@
       - 2026-10-30 后补：列表的 Find 旁边加「Add」，点一下弹出选文件夹，选完直接开写，什么都不用填，名字先用目录名、AI 有更通行的叫法会换。服务端新接口 `POST /api/projects/describe`（仅本机，见 `docs/app-api.md`）起一个普通后台任务去读这个目录（README、AGENTS.md、清单文件、`git remote`、目录结构），只读不改、不派 aiw，用 `heya project set` 写说明和资源（规矩同复盘写档案：只记是什么、在哪，不记进度和密钥）。走任务而不是在 daemon 里直接调模型，是因为 daemon 没有一次性调模型的通道，任务会话本来就能读目录、写档案，回报也照常交回主会话。已有档案的目录返回 409，App 里提示「已经有档案了：打开它点 Describe again」。
       - 同日：档案详情页 Save 旁加「Describe again」，同一接口带 `again: true`，任务重写这条档案；提示词要求先 `heya project show` 读出现有内容，老板手写的位置、账号线索、注意事项等仍然对的保留合并，过时或错的才改。重写的是已保存的档案，详情页没保存的修改不带过去；不弹确认（回报里会写清记下了什么）。别的 Mac 上的项目（`example-mac-b:~/…`）本机没有目录，返回 400 `cwd`，App 提示重写不了。
   - 刷新：进入页面时拉一次；To-do 在收到任务回报（现有 `tasks` 帧）后和每次窗口重新可见时再拉一次，不定时轮询。
-  - 数据层放 `internal/heyaapi`（请求）和 `internal/appstate`（状态），照 `ui_sessions.go` / Sessions 的分层；`apps/mac/docs/spec/review.md` 加一节「Heya Mac review」。
+  - 数据层放 `internal/heyaapi`（请求）和 `internal/appstate`（状态），照 `ui_sessions.go` / Sessions 的分层；`apps/desktop/docs/spec/review.md` 加一节「Heya Mac review」。
 - 测试（离线）：服务端照 `test/` 里 App 路由测试的写法（假设备签名、假 remoteAddress）：非本机或带 CF 头一律 403 `local-only`；todos 列表与关闭（404、409、400）；search 的 `days` 校验、结构化结果与 CLI 文本同序同上限、假密钥不出现；projects 的增改删与校验。Mac 端照 `sessions_test.go` 写 heyaapi 解析和 appstate 的隐藏逻辑测试。
 - 分步：①服务端接口与 `docs/app-api.md`；②Mac App 三个子页；③更新 `docs/spec/core.md` 的模块说明。每步单独提交。
 

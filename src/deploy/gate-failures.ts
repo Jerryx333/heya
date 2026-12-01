@@ -62,7 +62,7 @@ export function diagnosticFailures(output: string, root: string, go: boolean): G
       failures.push({ name: pkg && line.includes('.go:') ? `${pkg} · ${diagnostic}` : diagnostic });
     } else if (!go && (/(?:^|: )error TS\d+:/.test(line)
       || /^\S+\.[\w]+(?:\s*:| uses |[：])/.test(line)
-      || /^(?:✗ |settings: |relay-boundary: |apps\/(?:mac|ios)\/docs\/feature-map\.md |[\w.-]+ (?:缺有效基线|基线不得调高或新增|\d+ 字，超过基线))/.test(line))) {
+      || /^(?:✗ |settings: |relay-boundary: |apps\/(?:desktop|ios)\/docs\/feature-map\.md |[\w.-]+ (?:缺有效基线|基线不得调高或新增|\d+ 字，超过基线))/.test(line))) {
       failures.push({ name: line });
     }
   }

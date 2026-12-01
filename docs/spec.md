@@ -15,7 +15,7 @@ heya 是常开 Mac 上的个人助手后台。Heya 和 Discord 提供对话入�
 | `bin/heya-hook`、`src/agent/` | 分身、会话、任务和守卫 |
 | `src/channels/`、`src/outbox/` | 入站入口与出站投递 |
 | `src/team/`、`src/seats/`、`src/providers/` | 分工、座位和供应商 |
-| [Mac](../apps/mac/docs/spec.md)、[iOS](../apps/ios/docs/spec.md) | Heya 客户端 |
+| [Mac](../apps/desktop/docs/spec.md)、[iOS](../apps/ios/docs/spec.md) | Heya 客户端 |
 
 ## 代码约定和验收
 

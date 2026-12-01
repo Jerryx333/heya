@@ -304,7 +304,7 @@
 - 快查：换版时那台 `pgrep -f Heya.app/Contents/MacOS` 的新进程 CPU 时间 0、`sample <pid> 1` 只停在 `_dyld_start + 0`；`/usr/bin/log show --last 1d --predicate 'process == "syspolicyd" AND eventMessage CONTAINS "Prompt shown"'` 有「Prompt shown (2, 0), waiting for response」而之后没有「error presenting prompt」。
 - 根因：同一路径上曾放过一个 Gatekeeper 判为恶意软件的包（2026-11-17 是 Developer ID 签的 Heya，被挪进废纸篓），CoreServicesUIAgent 弹的提示框没人点，syspolicyd 对这个路径的评估一直等它回应；之后在这个路径第一次打开的程序都被挡在执行第一条指令之前。旧版以前放行过，不用再评估，所以能起来。ssh 下没有辅助功能权限，点不了这个框。
 - 修法：在那台点掉提示框；人不在旁边时 `ssh example-mac-b 'killall -9 CoreServicesUIAgent'`（系统自动重新拉起，syspolicyd 记「error presenting prompt」后不再等），再重新换版。`update-peer.sh` 换版失败时会查这个并提示。
-- 验证：`apps/mac/scripts/update-local.sh origin/main` 输出「已换成 <提交> 的：ExampleMacBook-Pro、example-mac-b」，那台 heya.log 最后一条 `msg=start` 是该提交。
+- 验证：`apps/desktop/scripts/update-local.sh origin/main` 输出「已换成 <提交> 的：ExampleMacBook-Pro、example-mac-b」，那台 heya.log 最后一条 `msg=start` 是该提交。
 
 ## App 与提醒
 
@@ -335,11 +335,11 @@
 - 验证：`phone_status` 的 `drivable=true`。
 
 ### Mac App 编译报 `encoding/json/v2 is not in std`
-- 根因和修法见 `apps/mac/AGENTS.md`「Go 版本与那个坑」（`env -u GOROOT`）。
+- 根因和修法见 `apps/desktop/AGENTS.md`「Go 版本与那个坑」（`env -u GOROOT`）。
 
 ### Heya（Mac）点「用 Google / GitHub 登录」浏览器没开，却显示「已在浏览器打开」
 - 症状：Heya 账号页转圈写「已在浏览器打开 Google 登录页」，浏览器里没有这一页（2026-11-10 老板）。
-- 快查：`go test -run TestCloudOAuthOpensAfterTheFrame./apps/mac`。
+- 快查：`go test -run TestCloudOAuthOpensAfterTheFrame./apps/desktop`。
 - 根因：mygo 的 `c.OpenURL` 只在画界面的那一帧里有效，帧外调用直接丢掉；登录地址要等节点回话，回来时早已不在点击那一帧。测试里后台任务是同步跑的，所以老测试测不出。
 - 修法：帧外要开网址用 `c.Services().OpenURL`（帧外也能用）。别处异步拿到网址再打开的，同样处理。
 - 验证：上面那条测试；真机上点了浏览器会弹出登录页。
@@ -384,10 +384,10 @@
 
 ### 朋友版打包在签名引擎 Node 时失败：「A timestamp was expected but was not found」
 
-- 症状：`apps/mac/scripts/build-dist.sh` 走到「Signing Heya.app」报 `codesign engine/node: exit status 1`，下一行是 `A timestamp was expected but was not found.`，打包失败。
+- 症状：`apps/desktop/scripts/build-dist.sh` 走到「Signing Heya.app」报 `codesign engine/node: exit status 1`，下一行是 `A timestamp was expected but was not found.`，打包失败。
 - 快查：`nc -z -G 8 timestamp.apple.com 80`；不通时再看 `curl -s -o /dev/null -w '%{http_code}\n' --max-time 15 https://www.apple.com` 是不是通的。2026-11-18 这台 Mac 和 Oracle 都连不上 timestamp.apple.com，apple.com 正常。
 - 根因：Developer ID 签名要苹果的时间戳服务器盖时间戳，它连不上 codesign 就失败；这次是苹果那边暂时不通，不是本机代理或证书的问题。
-- 修法：等它恢复再打包，不要去掉 `--timestamp`（去掉以后公证不过）。可以后台轮询：`until nc -z -G 8 timestamp.apple.com 80; do sleep 60; done; apps/mac/scripts/build-dist.sh`。这次等了约一小时恢复。
+- 修法：等它恢复再打包，不要去掉 `--timestamp`（去掉以后公证不过）。可以后台轮询：`until nc -z -G 8 timestamp.apple.com 80; do sleep 60; done; apps/desktop/scripts/build-dist.sh`。这次等了约一小时恢复。
 - 验证：打包输出「已公证并钉上票据」，`spctl -a -vv -t open --context context:primary-signature Heya-<版本>.dmg` 显示 `source=Notarized Developer ID`。
 
 ## 中转来的本机页面 403 / 专用口没开

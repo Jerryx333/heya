@@ -252,7 +252,7 @@ prepare_release_build() (
   if [ ! -f "$dst/.build-number" ]; then
     temp=$(mktemp -d "$STATE/build/.copy.XXXXXX") || return 1
     trap 'release_flags nouchg "$temp"; chmod -R u+w "$temp"; rm -rf "$temp"' EXIT
-    local sounds=apps/mac/internal/features/english/sounds
+    local sounds=apps/desktop/internal/features/english/sounds
     mkdir -p "$temp/apps" "$temp/$sounds" &&
       cp -cR "$releases/$candidate/apps/ios" "$temp/apps/ios" &&
       cp -cR "$releases/$candidate/$sounds/keys" "$temp/$sounds/keys" &&

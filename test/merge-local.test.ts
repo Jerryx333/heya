@@ -63,9 +63,9 @@ function fixture(t: TestContext) {
 }
 
 function addGoModule(f: ReturnType<typeof fixture>) {
-  mkdirSync(join(f.source, 'apps/mac'), { recursive: true });
-  f.write('apps/mac/go.mod', 'module mergefixture\n\ngo 1.27.3\n');
-  f.write('apps/mac/main.go', 'package mergefixture\n');
+  mkdirSync(join(f.source, 'apps/desktop'), { recursive: true });
+  f.write('apps/desktop/go.mod', 'module mergefixture\n\ngo 1.27.3\n');
+  f.write('apps/desktop/main.go', 'package mergefixture\n');
 }
 
 test('主线失败按提交缓存，仅复跑新增失败所在文件', async t => {
@@ -284,14 +284,14 @@ test('同一测试文件在主线和候选都崩溃时要求人工检查', async
 
 test('Go 按包比对：编译失败不掩盖其他包，同一包两边都不能构建需人工检查', async t => {
   const f = fixture(t);
-  const root = join(f.source, 'apps/mac');
+  const root = join(f.source, 'apps/desktop');
   mkdirSync(join(root, 'broken'), { recursive: true });
   mkdirSync(join(root, 'other'));
-  f.write('apps/mac/go.mod', 'module mergefixture\n\ngo 1.27.3\n');
-  f.write('apps/mac/broken/broken.go', 'package broken\nvar _ = undefinedName\n');
+  f.write('apps/desktop/go.mod', 'module mergefixture\n\ngo 1.27.3\n');
+  f.write('apps/desktop/broken/broken.go', 'package broken\nvar _ = undefinedName\n');
   const base = f.commit('broken package');
   git(f.source, 'push', 'origin', `${base}:refs/heads/main`);
-  f.write('apps/mac/other/other_test.go', 'package other\nimport "testing"\nfunc TestNew(t *testing.T) { t.Fail() }\n');
+  f.write('apps/desktop/other/other_test.go', 'package other\nimport "testing"\nfunc TestNew(t *testing.T) { t.Fail() }\n');
   f.commit('other package fails too');
   const [result] = await runGates(f.source, [['go', 'test', '-json', '-p', '1', './...']], { log() {} });
   assert.equal(result.code, 1);
@@ -301,7 +301,7 @@ test('Go 按包比对：编译失败不掩盖其他包，同一包两边都不�
 
   const gates = [['go', 'test', '-json', '-count=1', '-p', '1', './...']];
   await assert.rejects(f.merge(undefined, { gates }), /无法比对.*mergefixture\/broken.*需人工检查/);
-  f.write('apps/mac/broken/broken.go', 'package broken\n');
+  f.write('apps/desktop/broken/broken.go', 'package broken\n');
   f.commit('repair broken package');
   const report = await f.merge(undefined, { gates });
   assert.ok('failures' in report);
@@ -366,9 +366,9 @@ test('同名普通目录按分支解析，实际工作树同名时报歧义', as
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   test(`${signal} 终止 Node 测试进程组并清理检出`, { timeout: 20_000 }, async t => {
     const f = fixture(t);
-    mkdirSync(join(f.source, 'apps/mac'), { recursive: true });
+    mkdirSync(join(f.source, 'apps/desktop'), { recursive: true });
     mkdirSync(join(f.source, 'src/platform'), { recursive: true });
-    f.write('apps/mac/go.mod', 'module mergefixture\n\ngo 1.27.3\n');
+    f.write('apps/desktop/go.mod', 'module mergefixture\n\ngo 1.27.3\n');
     f.write('src/platform/index.ts', `
       import { spawn } from 'node:child_process';
       export const localProcesses = {

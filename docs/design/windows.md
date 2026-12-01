@@ -6,7 +6,7 @@
 
 | 期 | 做什么 | 验收 |
 |---|---|---|
-| 1 ✅ | 桌面端（apps/mac）能交叉编译出 Windows 程序 | e9d0edb1 |
+| 1 ✅ | 桌面端（apps/desktop）能交叉编译出 Windows 程序 | e9d0edb1 |
 | 2（本期） | 后台在 Windows x64 上手动启动，经 hc 拉起 Claude Code / Codex 当主导，能收发消息 | 见下「第 2 期验收」 |
 | 3（本期） | 无人登录开机自启、密钥私有文件加固、独立评审 6 项低风险、中文用户名 | 见下「第 3 期」 |
 | 4（本期） | 朋友版：安装包、首次引导、管理员代装开机自启、桌面端、手机经中转、字节码与更新 | 见下「第 4 期」 |
@@ -209,7 +209,7 @@ Windows Codex 的补按回车只检查最后一个输入框。未显示记号时
 ### Windows 朋友版检查更新与回退
 
 - Host 启动一分钟后检查签名更新，之后每天检查一次。桌面菜单「检查更新…」也会调用固定 Host。覆盖安装若保留了旧 Host 进程，新定时检查随下次计划任务启动生效。下载与写入激活记录用不同的锁，Host 等写入锁最多 15 分钟。后台等当前轮空闲后切换，已打开的桌面窗口下次打开时载入新版。覆盖安装可取代 pending。
-- Windows 安装器、卸载器、快捷方式、应用列表及桌面窗口共用 Mac 打包的图标源 `apps/mac/resources/icon.png`。图标更换时运行 `apps/mac/scripts/generate-windows-icon.sh` 重新生成 ICO 和两个 x64 PE 资源。正式包与测试包的「检查更新…」都调用固定 Host。
+- Windows 安装器、卸载器、快捷方式、应用列表及桌面窗口共用 Mac 打包的图标源 `apps/desktop/resources/icon.png`。图标更换时运行 `apps/desktop/scripts/generate-windows-icon.sh` 重新生成 ICO 和两个 x64 PE 资源。正式包与测试包的「检查更新…」都调用固定 Host。
 - 正式安装包和签名更新整包使用 win-x64 字节码引擎。Host 的更新校验使用构建时写入的引擎形态。测试包按本次引擎清单匹配 JS 或字节码，默认更新地址为 `example.invalid`。已装 JS 渠道的用户通过新安装器覆盖安装迁到字节码渠道，随后由新 Host 接收字节码更新。正式构建还需要更新公钥。
 - 候选进程退出立即记失败，存活但未就绪最多试三次，间隔五分钟、十分钟。候选完整初始化（含主聊天、hc 及适用的 App 和中转就绪检查）后，监督器以原有 `daemonReady`、`hcReady` 和 `trialReady` 通知固定 Host。Host 核对监督器 PID 和试运行 ID 后提交 `active`，清空 `pending`。新 Host 回退时等相关进程退出并选择旧发行版。共享文件保留原地，包括试运行期间其他进程写入的更改。较早的固定 Host 仍按其自带的快照逻辑回退，需要覆盖安装才能更新 Host。
 - 候选启动跳过供应商整理及同步写入。只有读到本版本成为 `active` 且 `pending` 为 null，才在同一进程运行一次候选延后的整理。配置有变化时沿账号设置使用的空闲检查请求重启。Windows 监督器按普通重启拉起 daemon，使主聊天、座位、派单和免费来源从同一份配置重新初始化。新主聊天请求可入队，待重启加载新配置后分发。
@@ -217,13 +217,13 @@ Windows Codex 的补按回车只检查最后一个输入框。未显示记号时
 - 后台空闲交接后，快照检查仅结束映像和参数均匹配本安装版本内旧式 statusline 的 Node 进程，并记录发行 ID 和 PID。其余版本内 Node 保留 15 秒退出窗口。试启动前若仍无法安全创建快照，最多尝试三次，间隔五分钟、十分钟，最终记录失败并继续旧版。旧固定 Host 须经覆盖安装换新，签名整包更新只替换版本目录。若旧 Host 仍在运行，进程清理随下次计划任务启动生效。
 - 安装器的同 SID 提权子进程校验版本并调用系统计划任务模块注册、回读本人 Limited S4U 任务。正常权限的进程准备状态目录并启动后台。
 
-Windows 桌面端与 Host 复用 `apps/mac/internal/wininstall` 查找活跃版。桌面引导以 `heya setup windows status --json` 的阶段为准，后台由固定 Host 注册和启动。桌面凭据放在 `desktop/credentials`，经引擎复用 Windows 私有 DACL 写入。桌面日志在 `desktop/logs/heya.log`。桌面中英文目录的 Windows 覆盖只替换当前平台的词条。
+Windows 桌面端与 Host 复用 `apps/desktop/internal/wininstall` 查找活跃版。桌面引导以 `heya setup windows status --json` 的阶段为准，后台由固定 Host 注册和启动。桌面凭据放在 `desktop/credentials`，经引擎复用 Windows 私有 DACL 写入。桌面日志在 `desktop/logs/heya.log`。桌面中英文目录的 Windows 覆盖只替换当前平台的词条。
 
 引导验证通过后将主聊天选择写入 `agent_choice.main`。Windows 启动后台时用同一选择核对 hc 主会话的座位。座位有差异时走正常交接，已结束的会话把选择交给下一场，正在接管的备用 Agent 继续按备用规则处理。供应商合并时，会话的当前和待切换座位随账号别名改指。
 
 Windows 安装包的固定 Host 使用 GUI 子系统，启动 Node 与任务管理子进程时禁止分配控制台。登录时运行与 S4U 的触发器和身份保持各自原有设置。桌面在每用户安装根的 `desktop/logs/heya.log` 记录启动和引导阶段。云会话放在版本树之外的 `desktop/credentials/cloud.json`，读写只使用本人及 SYSTEM 可访问的目录和文件。
 
-Windows 退出后重新登录时先确认本机连接，再接通当前账号的手机。后台属于旧账号时，入网命令核对预期的旧设备 ID，认领成功后才替换云身份。见 [桌面连接分册](../../apps/mac/docs/spec/connection.md#windows-退出后重新登录)。
+Windows 退出后重新登录时先确认本机连接，再接通当前账号的手机。后台属于旧账号时，入网命令核对预期的旧设备 ID，认领成功后才替换云身份。见 [桌面连接分册](../../apps/desktop/docs/spec/connection.md#windows-退出后重新登录)。
 
 ## Windows 派单（2026-11-27 改定， 第 4 步）
 

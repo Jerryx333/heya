@@ -119,7 +119,7 @@ export function heyaVersion(): string {
 const envList = (value: string | undefined): string[] =>
   (value ?? '').split(',').map(part => part.includes('=') ? part.slice(part.indexOf('=') + 1) : part).map(part => part.trim()).filter(Boolean);
 
-// Where Heya for friends looks for updates (apps/mac/scripts/build-dist.sh sets these
+// Where Heya for friends looks for updates (apps/desktop/scripts/build-dist.sh sets these
 // in the App; tests and a checkout have neither). Product addresses, never owner data.
 export function updateAddresses(env: NodeJS.ProcessEnv = process.env): string[] {
   const urls = [...envList(env.HEYA_UPDATE_URL), ...envList(env.HEYA_UPDATE_MIRRORS)];

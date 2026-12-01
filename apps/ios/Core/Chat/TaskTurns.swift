@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a task's page reads from its timeline, as the Mac does (`apps/mac/ui_tasks.go`, `ui_replies.go`): how long
+/// What a task's page reads from its timeline, as the Mac does (`apps/desktop/ui_tasks.go`, `ui_replies.go`): how long
 /// each turn took, whether the last report asks the owner to decide, and the replies a message offers as buttons.
 enum TaskTurns {
     /// The reply「按建议做」sends.

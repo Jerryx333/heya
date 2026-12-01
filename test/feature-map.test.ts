@@ -43,10 +43,10 @@ test('a missing path, a renamed function or an unmapped screen is an error', t =
 test('kit and nested pages count as Mac screens in the map and commit guard', () => {
   for (const file of ['internal/ui/kit/theme.go', 'internal/pages/settings/skills/view.go']) {
     assert.equal(isMacScreen(file), true);
-    assert.equal(commitErrors([`apps/mac/${file}`], 'move view').length, 1);
+    assert.equal(commitErrors([`apps/desktop/${file}`], 'move view').length, 1);
     const testFile = file.replace(/\.go$/, '_test.go');
     assert.equal(isMacScreen(testFile), false);
-    assert.deepEqual(commitErrors([`apps/mac/${testFile}`], 'update test'), []);
+    assert.deepEqual(commitErrors([`apps/desktop/${testFile}`], 'update test'), []);
   }
 });
 
@@ -64,19 +64,19 @@ test('a small feature folder covers its files, a whole layer does not', t => {
 });
 
 test('a commit touching a screen but not its map needs a word for it', () => {
-  assert.deepEqual(commitErrors(['src/x.ts', 'apps/mac/ui_tasks_test.go', 'apps/mac/internal/heyaapi/x.go'], 'x'), []);
-  const [mac] = commitErrors(['apps/mac/ui_tasks.go'], 'mac: move the button');
-  assert.match(mac!, /改了 apps\/mac\/ui_tasks\.go，没改 apps\/mac\/docs\/feature-map\.md/);
-  assert.deepEqual(commitErrors(['apps/mac/ui_tasks.go', 'apps/mac/docs/feature-map.md'], 'x'), []);
-  assert.deepEqual(commitErrors(['apps/mac/ui_tasks.go'], `x\n\n${MAP_OK}：只改了颜色`), []);
+  assert.deepEqual(commitErrors(['src/x.ts', 'apps/desktop/ui_tasks_test.go', 'apps/desktop/internal/heyaapi/x.go'], 'x'), []);
+  const [mac] = commitErrors(['apps/desktop/ui_tasks.go'], 'mac: move the button');
+  assert.match(mac!, /改了 apps\/desktop\/ui_tasks\.go，没改 apps\/desktop\/docs\/feature-map\.md/);
+  assert.deepEqual(commitErrors(['apps/desktop/ui_tasks.go', 'apps/desktop/docs/feature-map.md'], 'x'), []);
+  assert.deepEqual(commitErrors(['apps/desktop/ui_tasks.go'], `x\n\n${MAP_OK}：只改了颜色`), []);
   // git's own comment lines do not count as saying it.
-  assert.equal(commitErrors(['apps/mac/ui_tasks.go'], `x\n# ${MAP_OK}`).length, 1);
+  assert.equal(commitErrors(['apps/desktop/ui_tasks.go'], `x\n# ${MAP_OK}`).length, 1);
   // Each app on its own: the iOS map does not excuse a Mac screen.
-  assert.equal(commitErrors(['apps/mac/ui_tasks.go', 'apps/ios/App/Views/TasksView.swift', 'apps/ios/docs/feature-map.md'], 'x').length, 1);
+  assert.equal(commitErrors(['apps/desktop/ui_tasks.go', 'apps/ios/App/Views/TasksView.swift', 'apps/ios/docs/feature-map.md'], 'x').length, 1);
   assert.equal(commitErrors(['apps/ios/Features/English/EnglishView.swift'], 'x').length, 1);
   // core.commentChar: its lines are git's, so they do not say it either.
-  assert.equal(commitErrors(['apps/mac/ui_tasks.go'], `x\n; ${MAP_OK}`, undefined, ';').length, 1);
-  assert.deepEqual(commitErrors(['apps/mac/ui_tasks.go'], `x\n# ${MAP_OK}：#号开头也算正文`, undefined, ';'), []);
+  assert.equal(commitErrors(['apps/desktop/ui_tasks.go'], `x\n; ${MAP_OK}`, undefined, ';').length, 1);
+  assert.deepEqual(commitErrors(['apps/desktop/ui_tasks.go'], `x\n# ${MAP_OK}：#号开头也算正文`, undefined, ';'), []);
 });
 
 test('the commit-msg hook stops such a commit and lets the others through', t => {
@@ -86,28 +86,28 @@ test('the commit-msg hook stops such a commit and lets the others through', t =>
   const put = (path: string, text: string) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
   git('init', '-q');
   put('scripts/feature-map.ts', readFileSync(join(import.meta.dirname, '..', 'scripts', 'feature-map.ts'), 'utf8'));
-  put('apps/mac/ui_tasks.go', 'package main\n');
-  put('apps/mac/docs/feature-map.md', '# map\n');
+  put('apps/desktop/ui_tasks.go', 'package main\n');
+  put('apps/desktop/docs/feature-map.md', '# map\n');
   git('add', '-A');
   assert.equal(git('commit', '-qm', 'base').status, 0);
   assert.match(install(root), /已装/);
-  put('apps/mac/ui_tasks.go', 'package main\n// moved\n');
+  put('apps/desktop/ui_tasks.go', 'package main\n// moved\n');
   git('add', '-A');
   const blocked = git('commit', '-qm', 'mac: move the button');
   assert.notEqual(blocked.status, 0);
-  assert.match(blocked.stderr, /没改 apps\/mac\/docs\/feature-map\.md/);
+  assert.match(blocked.stderr, /没改 apps\/desktop\/docs\/feature-map\.md/);
   assert.equal(git('log', '--format=%s', '-1').stdout.trim(), 'base');
   assert.equal(git('commit', '-qm', `mac: move the button\n\n${MAP_OK}：只改了注释`).status, 0);
-  put('apps/mac/ui_tasks.go', 'package main\n// moved twice\n');
-  put('apps/mac/docs/feature-map.md', '# map, moved\n');
+  put('apps/desktop/ui_tasks.go', 'package main\n// moved twice\n');
+  put('apps/desktop/docs/feature-map.md', '# map, moved\n');
   git('add', '-A');
   assert.equal(git('commit', '-qm', 'mac: move it again, map too').status, 0);
   // An amend is the commit as it will stand: HEAD changed the map, so a fix on top of it goes through ...
-  put('apps/mac/ui_tasks.go', 'package main\n// moved twice, fixed\n');
+  put('apps/desktop/ui_tasks.go', 'package main\n// moved twice, fixed\n');
   git('add', '-A');
   assert.equal(git('commit', '-q', '--amend', '--no-edit').status, 0);
   // ... and a rename out of the screens counts at its old end.
-  assert.equal(git('mv', 'apps/mac/ui_tasks.go', 'apps/mac/view.go').status, 0);
+  assert.equal(git('mv', 'apps/desktop/ui_tasks.go', 'apps/desktop/view.go').status, 0);
   assert.notEqual(git('commit', '-qm', 'rename').status, 0);
 });
 

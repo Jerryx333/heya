@@ -12,7 +12,7 @@
 
 迁移（`src/providers/migrate.ts`）：daemon 持有启动锁后、初始化座位前等待一次迁移（与旧钥匙串纳入共用 10 秒总期限，钥匙串子进程随期限取消；记录、锁或备份异常保留设置页原因，后台继续启动）；`heya provider migrate` 和本机 `POST /api/ai/providers/migrate` 可重跑。先保留 `config.json.pre-1290`（已有不覆盖），只搬带 `magpie` 的账号；精确 id 优先，再按 `was` 合并分组。钥匙串同 id 不同值不覆盖，相同值接续断电重入；成功组只做一次 `writeRaw`，失败组原样保留。配置提交失败保留已写钥匙串供重跑；读钥匙串期间配置发生变化则拒绝覆盖。迁移锁防止多个入口同时迁移。只读旧数据，不迁未绑定供应商，结果报告未搬数量。
 
-失败只存 `$HEYA_HOME/provider-migration.json` 的 `id/name/reason/at`，通知经现有 outbox，以供应商 id 与失败原因的稳定 source 去重。列表接口另带 `reasonCode`，Mac 按码取中英 locales（兼容旧后台已知原因，未知原因显示本地化重试提示）；通知称「连接工具」「API 密钥」。Mac 顶部用 `errorRowWith` 显示失败原因和「重试」，重试失败和同步被挡用 `errorRow`；重试后刷新供应商、账号与 Agent 页。添加页不再有 magpie 安装门槛，详情说明密钥存本机钥匙串，用量页 `unsupported` 显示「这家查不了余额」。离线覆盖见 `test/providers-migrate.test.ts`、`test/provider-routes.test.ts`、`apps/mac/ai_provider_migration_test.go`。
+失败只存 `$HEYA_HOME/provider-migration.json` 的 `id/name/reason/at`，通知经现有 outbox，以供应商 id 与失败原因的稳定 source 去重。列表接口另带 `reasonCode`，Mac 按码取中英 locales（兼容旧后台已知原因，未知原因显示本地化重试提示）；通知称「连接工具」「API 密钥」。Mac 顶部用 `errorRowWith` 显示失败原因和「重试」，重试失败和同步被挡用 `errorRow`；重试后刷新供应商、账号与 Agent 页。添加页不再有 magpie 安装门槛，详情说明密钥存本机钥匙串，用量页 `unsupported` 显示「这家查不了余额」。离线覆盖见 `test/providers-migrate.test.ts`、`test/provider-routes.test.ts`、`apps/desktop/ai_provider_migration_test.go`。
 
 ## API 供应商接成 Heya 账号（替代 magpie 供应商接成 Heya 账号）
 

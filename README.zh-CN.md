@@ -1,4 +1,4 @@
-<p align="center"><img src="apps/mac/resources/icon.png" alt="Heya" width="144"></p>
+<p align="center"><img src="apps/desktop/resources/icon.png" alt="Heya" width="144"></p>
 <h1 align="center">Heya</h1>
 <p align="center"><strong>把编码 agent 组织成一支队伍。</strong><br>在自己的电脑上运行的 AI agent 编排工具。</p>
 
@@ -63,15 +63,15 @@ flowchart TD
    bin/heya doctor
    ```
 
-3. 在同一台 Mac 上打开 Heya，连接本机后台并发起一个任务。Mac App 会自动发起配对。如果运行的是从源码构建的桌面版，启动时将 `HEYA_MAC_REPO` 指向当前检出的仓库。手动配对时，运行 `bin/heya app pair --local`，把一次性配对串粘贴到 Mac App，再在终端确认指纹一致。直接运行不带参数的 `bin/heya app pair` 会显示手机登录提示。见[桌面连接说明](apps/mac/docs/spec/connection.md)。
+3. 在同一台 Mac 上打开 Heya，连接本机后台并发起一个任务。Mac App 会自动发起配对。如果运行的是从源码构建的桌面版，启动时将 `HEYA_MAC_REPO` 指向当前检出的仓库。手动配对时，运行 `bin/heya app pair --local`，把一次性配对串粘贴到 Mac App，再在终端确认指纹一致。直接运行不带参数的 `bin/heya app pair` 会显示手机登录提示。见[桌面连接说明](apps/desktop/docs/spec/connection.md)。
 
 <details>
 <summary>Windows 安装</summary>
 
-需要 Windows x64 电脑和用于保存 Heya 状态的本机 NTFS 卷。每用户安装包自带 Node.js 运行时。首次引导会准备 herdr-core 和 Claude Code 或 Codex 所需工具。见 [Windows 平台说明](docs/design/windows.md)和[安装包说明](apps/mac/docs/spec/connection.md#windows-朋友版安装包)。
+需要 Windows x64 电脑和用于保存 Heya 状态的本机 NTFS 卷。每用户安装包自带 Node.js 运行时。首次引导会准备 herdr-core 和 Claude Code 或 Codex 所需工具。见 [Windows 平台说明](docs/design/windows.md)和[安装包说明](apps/desktop/docs/spec/connection.md#windows-朋友版安装包)。
 
-1. 获取 Windows x64 安装 EXE，或按 [Windows 安装包说明](apps/mac/docs/spec/connection.md#windows-朋友版安装包)从仓库构建。运行安装器，然后从开始菜单打开 Heya。
-2. 在首次引导中选择 Claude Code 或 Codex，按提示完成工具安装、账号配置和试发。桌面 App 会连接并配对本机后台。见 [Windows 桌面首次引导](apps/mac/docs/spec/connection.md#windows-桌面首次引导)。
+1. 获取 Windows x64 安装 EXE，或按 [Windows 安装包说明](apps/desktop/docs/spec/connection.md#windows-朋友版安装包)从仓库构建。运行安装器，然后从开始菜单打开 Heya。
+2. 在首次引导中选择 Claude Code 或 Codex，按提示完成工具安装、账号配置和试发。桌面 App 会连接并配对本机后台。见 [Windows 桌面首次引导](apps/desktop/docs/spec/connection.md#windows-桌面首次引导)。
 
 在 Windows 上，管理员可通过 UAC 授权注册 S4U 开机计划任务，让后台在登录前启动。标准用户的后台在登录时启动。Windows 派单通过 WorkBuddy 国内版在前台运行，后台派单和多方会诊不可用。见 [Windows 自启与派单说明](docs/design/windows.md)。
 
@@ -90,7 +90,7 @@ flowchart TD
 | 路径 | 内容 |
 | --- | --- |
 | [`src/`](src/) | 后台、命令行、助手会话、消息通道和状态存储 |
-| [`apps/mac/`](apps/mac/) | Mac 和 Windows 桌面客户端 |
+| [`apps/desktop/`](apps/desktop/) | Mac 和 Windows 桌面客户端 |
 | [`apps/ios/`](apps/ios/) | iPhone 客户端 |
 | [`apps/android/`](apps/android/) | Android 客户端 |
 | [`docs/`](docs/) | 规格、设计和运维指南 |
@@ -102,7 +102,7 @@ flowchart TD
 - [系统规格](docs/spec.md)和[设计索引](docs/design.md)
 - [部署指南](docs/deploy.md)和[故障排查](docs/troubleshooting.md)
 - [App API](docs/app-api.md)
-- [Mac 规格](apps/mac/docs/spec.md)、[iOS 规格](apps/ios/docs/spec.md)和 [Android 构建说明](apps/android/README.md)
+- [Mac 规格](apps/desktop/docs/spec.md)、[iOS 规格](apps/ios/docs/spec.md)和 [Android 构建说明](apps/android/README.md)
 
 ## 参与贡献
 

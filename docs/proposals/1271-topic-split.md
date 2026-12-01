@@ -104,7 +104,7 @@ declare function createTopicChild(
 | `team/classify.ts` | 提取允许值校验/暂停检查/超时中止共用调用；话题用独立提示词和标签 |
 | `agent/tasks.ts`、`store/agent-tasks.ts` | `createAgentTask` 写入部分提取成可加入外层事务的内部函数；公开入口仍自提交 |
 | `channels/app/tasks.ts` | 待判消息投影为原页排队项（复用撤回/立即发送）；渲染「开了子任务」提示 |
-| `apps/mac`、`apps/ios` | 发送调用加 `source` 字段（composer / action） |
+| `apps/desktop`、`apps/ios` | 发送调用加 `source` 字段（composer / action） |
 
 **新表 `task_topic_routes`**：主键 `app:<clientId>`，存源任务、入站序号、截止时间、尝试号、状态、最终请求号、子任务号。待判期间唯一正文只在此表，**不进** `agent_requests` 的 queued（那里已有投递语义，busy hook 和跨机转发直接读 queued，待判正文不该进）。原任务派发入口以待判序号为屏障，防后到请求越过待判消息；同任务入站排序由同一写事务分配（不能拿两表 rowid 直接比）。结算后清正文，留引用和展示字段。旧任务/旧请求不回填。带附件的消息首版直接进原任务。
 

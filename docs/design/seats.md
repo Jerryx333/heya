@@ -169,7 +169,7 @@
 
 - 起因：「经常关闭座位，经常指定要用哪个座位，比如关闭某几个座位，开个新任务」；「有时候要不走座位；有时候要关闭指定座位」。所以要三样东西：派单总开关、逐个座位的开关、开新任务时指定这一单派给谁。
 - 已有的（2026-10-29 核对代码）：逐个座位开关的服务端「座位开关」一节已经做完（`PUT /api/seats/disabled`，`src/seats/aiw.ts` 读写 aiw 的 `seats.local.json`），但线上 `~/.heya/config.json` 还没配 `aiwConfig`，开关现在不能用；`GET /api/seats/status` 已经返回 `dispatch`（读 aiw `state/dispatch.json`）和每个座位的 `disabled`、`switchable`；`POST /api/tasks` 已经支持 `allow`（每类活派给哪个座位，或 null 表示不派）。Mac App 现在只用到了 `seat`（Agent 菜单）。
-- 效果图：`seats-page.png`、`seats-new-task.png`（原型 `apps/mac/zz_seats_proto_test.go`，不提交）。
+- 效果图：`seats-page.png`、`seats-new-task.png`（原型 `apps/desktop/zz_seats_proto_test.go`，不提交）。
 
 ### 派单总开关（「不走座位」）
 

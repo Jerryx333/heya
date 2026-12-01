@@ -256,7 +256,7 @@
 - 推荐方案：
   - 定位：和 iOS App 平级的第二个客户端，走同一份 `docs/app-api.md` 合同，服务端不为它另开接口。heya 只管自己起的会话，不装全局 hook、不接终端里老板自己开的 Claude Code / Codex（「自研 App 前端」的「不照搬」不变；有例外：只上报的全局 hook 把老板手开会话的状态汇总进 `/api/sessions`，Mac App 以后可以显示，见「多会话注意力」），所以没有 Ikaga 的「Connect an agent」和 Away 开关。
   - 技术栈：照 Ikaga 用 Go + mygo 原生 UI，不用网页前端（同 Ikaga，启动快、占内存少，也不用再维护一套 TS 前端）；`CGO_ENABLED=0`，依赖锁精确版本（`go.mod` + `go.sum`），mygo 钉在一个具体版本，升级单独提交。
-  - 位置：heya 仓库 `apps/mac/`，独立 Go 模块，另写 `apps/mac/AGENTS.md`（根 `AGENTS.md` 的 Node 约束不管 Go 部分，同 `apps/ios/`）。App 只经 HTTP 和 daemon 通信，不碰 `src/`。
+  - 位置：heya 仓库 `apps/desktop/`，独立 Go 模块，另写 `apps/desktop/AGENTS.md`（根 `AGENTS.md` 的 Node 约束不管 Go 部分，同 `apps/ios/`）。App 只经 HTTP 和 daemon 通信，不碰 `src/`。
   - 范围：开发版，只在 example-mac-a 本机用，连 `http://127.0.0.1:8790`，不经 Cloudflare、不带 Access 头；别的 Mac 以后再说。
   - 签名与配对：沿用 P-256 设备签名（Go 用 `crypto/ecdsa` 的 `SignASN1`，得到的就是合同要的 DER）。免配对码：App 没有凭据时自己生成密钥、算指纹，启动本机 `node <heya 仓库>/src/cli.ts app pair --local --confirm-fingerprint <指纹>`，从 stdout 读配对串（只进内存）照常认领，CLI 核对认领设备指纹一致就自动确认；老板不用粘配对串、不用在终端输入 y。`--local` 固定 `http://127.0.0.1:<port>`、不带 `access`（`--text` 的串用 `publicUrl` 并带 Access token，会让 Mac 绕 Cloudflare）。不采用「daemon 信任回环来源」，因为 cloudflared 也从回环连 daemon。能以老板身份在本机跑 `heya` 的程序本来就能读写 `~/.heya`，自动确认不降低安全性。node 和仓库路径默认 `/opt/homebrew/bin/node`、`~/code/ai/heya`，可用 `HEYA_MAC_NODE`、`HEYA_MAC_REPO` 覆盖。被吊销或老板解除配对后不自动重连，点「重新连接」。私钥：软件 P-256 私钥存登录钥匙串（`mygo.Secrets`），不用 Secure Enclave；比 iOS 弱一档（可导出，同用户的其他 App 也可能读到），开发版本机用可以接受。本地每次重建二进制签名会变，钥匙串可能每次弹「允许访问」（待核实）。
   - 提醒：App 常驻菜单栏（托盘图标显示「N 件事等你」），收到 SSE 的 `pending` 帧就发系统本地通知，点通知直达对应卡片。Mac 上不用 Bark。ad-hoc 签名的 App 能不能发系统通知待核实。
@@ -267,7 +267,7 @@
     - 设置：配对与设备信息、座位与派单顺序（`/api/seats`）、记忆卡片。
 - 主窗口改版：
   - 左栏约 320 宽，只做导航，从上到下：「＋ 新任务」（⌘N）；固定一行「主会话」（点开右栏就是和分身的对话，原来单独的聊天窗口和顶栏「聊天」按钮去掉）；「等你处理」（有卡片、waiting 会话或未读任务回报才出现，每项一行）；「进行中」（在做、待命）；「已关闭」（默认折叠，只显示件数）。选中行只用主色的底，不加竖线（评审后改；2026-11-04：原来 8% 的底和鼠标悬停差不多看不出，改成主色 16%、夜间 22%）；同一项同时出现在 Needs you 和 Tasks 时两行都上底色，焦点和 ↑↓ 位置只归 Needs you 那行；有卡片在等的任务和主会话加一个细边框小标签「Needs you」。左栏样式参照 Ikaga 分清层次：栏底比右栏深一点；每组（Main chat、Needs you、Tasks、Closed）是一张白底圆角卡片，组内行之间细线分隔；组标题带小图标和件数；Needs you 每行左边一个主色淡底的小图标（审批是终端图标、提问是问号），标题「Run a command」/「heya has a question」，下一行是命令或问题的预览，再下一行是所属任务；任务行右上角是时间，状态写成细边框小标签（Idle、Running），后面是目录。
-  - 右栏：没选东西时是新任务；选了任务是详情（标题、Close、状态 · 时间，时间线，底部发话框；改为「授权也应该在会话底部」：这个任务等你的卡片和当前步骤从顶部挪到时间线之下、发话框之上，就地作答，同主会话）；选了主会话是对话；点「等你处理」里的卡片跳到它所属的任务或主会话。任务卡片带 `task`（`apps/mac/internal/heyaapi/models.go:59`）。
+  - 右栏：没选东西时是新任务；选了任务是详情（标题、Close、状态 · 时间，时间线，底部发话框；改为「授权也应该在会话底部」：这个任务等你的卡片和当前步骤从顶部挪到时间线之下、发话框之上，就地作答，同主会话）；选了主会话是对话；点「等你处理」里的卡片跳到它所属的任务或主会话。任务卡片带 `task`（`apps/desktop/internal/heyaapi/models.go:59`）。
   - 切换：点左栏任一行直接换右栏，不再有「← 任务」；↑ / ↓ 在左栏上下切换；Esc 不离开当前任务或会话。切走时各输入框的草稿（文字和附件）保留。
   - 输入框统一（新任务、任务发话、主会话三处同一个组件）：一个文字框，下面一行「回形针 · 目录 · 谁来做 …… ⌘↩ 发送」，三处都有这一行：新任务里目录和谁来做能选；任务里显示这个任务的目录和执行方，只读（开始后不能换），详情标题下就不再重复目录；主会话里显示主会话的目录和执行方，只读。回形针选文件，也可以拖进框里或 ⌘V 粘贴；图片显示缩略图，点开放大，其他文件显示文件名和大小，右上角 × 删除，一次最多 20 个（2026-11-02，原 4 个）；只发附件不写字也可以。
   - 目录：下拉里是「heya 共享任务目录」（默认）、最近用过的目录、「选择文件夹…」（系统对话框，daemon 和 App 在同一台 Mac，选到的绝对路径直接当 `cwd`）。最近目录要完整路径，`GET /api/tasks` 的 `dir` 只是短名（`docs/app-api.md:382`），需要服务端补字段或另给清单（待核实）。
@@ -297,7 +297,7 @@
       - 分步：①服务端上传、存储、正文、下载、`files` 字段，同步 `docs/app-api.md`；②Mac App 附件条和三处输入框；③排队消息的 Edit 放开。每步单独提交。
   - 老板自己开的会话（2026-10-28 草图，接口由 `owner-attention` 分支的「多会话注意力」定，这边不另设计）：heya 的主会话只有一个（分身）；老板在终端里手开的 Claude、Codex 有很多，经只上报 hook 汇总到 `GET /api/sessions`（两台 Mac，状态 waiting / working / done，带仓库、主机、工具、摘要、`seen`）。左栏在 Needs you 和 Tasks 之间加一组「Sessions」，每个会话一行（仓库 · Claude/Codex，状态小标签，主机，时间；做完没看的加「New」）；`waiting` 的同时进 Needs you（「Claude is waiting · 仓库」，下一行工具和摘要）。点开右栏只显示状态和摘要，打开时调 `POST /api/sessions/<id>/seen`；旧方案允许在 Heya 里直接向已关联终端的会话发话：终端管理器当时提供列举、读取、发话和切换命令（`send` 支持 `--text`、`--enter`、`--interrupt`），终端列表带 `worktreePath`、`agentIdentity`、`preview`、`lastOutputAt`；会话进程环境里有终端句柄环境变量，只上报 hook 顺手记下它，就能把会话对到 终端（hook 是另一会话负责的，加字段要跟那边商量）。右栏显示终端最后几行（只读、等宽浅底，和卡片同底，免得明暗跳变），等你批准时给 Approve / Always allow / Reject（Always allow 悬停写明范围：这个会话里这条命令不再问；按键和选项的对应按 Claude Code、Codex 各自的弹窗核实）。批准卡只对应发出它的那次弹窗，按之前先读一次终端确认弹窗还在，已在终端里处理或已过期就置灰，写「Handled in terminal」。等你批准时输入框的提示改成「Reject and tell … what to do instead…」，发出去等于选「拒绝并告诉它怎么做」再送这段话（待核实），不会把字直接打进选项里。底部同一个输入框发话（会话只能发文字，没有回形针），干活时 ■ 等于 `--interrupt`（Esc）；「打开终端」跳到对应终端。本机会话由 Mac App 直接调用终端管理器的 CLI；example-mac-b 的会话走终端管理器的远程接口或 ssh，待核实。没有关联终端句柄的会话只看状态。hook 本身仍只上报不拦截，这些操作都是模拟老板在终端里按键。上面「不装全局 hook、不接老板自己开的会话」一句作废。
     -  实现方案（历史，已被后文只读方案取代，2026-10-29 对着代码核过，确认按此实现，iOS 先不管、先做 Mac App；：先做本机，example-mac-b 暂不做；hook 要改的照改；批准按钮按下面做，Always allow 也做）：
-      - 现状：只上报 hook（`deploy/owner-session-hook.sh`）的 state 文件是固定 7 行加正文（状态、since、agent、pid、启动时间、cwd、工具，第 8 行起是正文，`owner-session-hook.sh:249`），没有记录终端句柄；daemon 按这个格式读（`src/channels/app/owner-sessions.ts:21-29`），`/api/sessions` 只在 App 有 SSE 连接时读、缓存 15 秒（`owner-sessions.ts:118-124`）。Mac App 还没有 Sessions 组，也没接 `/api/sessions`（`apps/mac` 里搜不到）。2026-10-29 本机实测：终端里的进程环境有 终端句柄环境变量（形如 `term_<uuid>`），终端列表的 JSON 输出 每项带同一个 `handle`、`agentIdentity`、`executionHostId`。
+      - 现状：只上报 hook（`deploy/owner-session-hook.sh`）的 state 文件是固定 7 行加正文（状态、since、agent、pid、启动时间、cwd、工具，第 8 行起是正文，`owner-session-hook.sh:249`），没有记录终端句柄；daemon 按这个格式读（`src/channels/app/owner-sessions.ts:21-29`），`/api/sessions` 只在 App 有 SSE 连接时读、缓存 15 秒（`owner-sessions.ts:118-124`）。Mac App 还没有 Sessions 组，也没接 `/api/sessions`（`apps/desktop` 里搜不到）。2026-10-29 本机实测：终端里的进程环境有 终端句柄环境变量（形如 `term_<uuid>`），终端列表的 JSON 输出 每项带同一个 `handle`、`agentIdentity`、`executionHostId`。
       - 旧终端句柄已退役。只上报 hook 不再写句柄，后台忽略旧文件。单会话接口即时读取本机状态、标题及已读标记。
       - Mac App：本机会话由 Mac App 直接调用终端管理器的 CLI，daemon 不经手按键，也不新增能往老板终端打字的服务端接口（这样 iPhone 和 Tunnel 那一侧碰不到终端）。
         - 左栏：Needs you 和 Tasks 之间加「Sessions」组（可折叠），每行「仓库 · Claude/Codex」、状态小标签（Waiting / Working / Done）、主机、时间，做完没看加「New」；`waiting` 的同时进 Needs you，件数并进去。数据来自 `/api/sessions`，连着时 15 秒取一次（和服务端缓存同频）。
@@ -380,7 +380,7 @@
         5. 读不到转录（老会话 hook 还没记上、文件被清掉、远端会话）时，退回现在的终端画面，并写一句原因。
       - 不做：iPhone、example-mac-b 的会话、工具输出和读文件内容、在 Heya 里改历史消息。
 - 分期（每步单独提交；第 1、2 步是首版）：
-  1. 骨架：`apps/mac/` 工程、Go 签名客户端与 SSE（带重连、`starting` 重试）、配对页、托盘、「等你处理」两栏和卡片作答、任务列表与详情、聊天。先在 example-mac-a 连本机测试端口用独立 `HEYA_HOME` 验收，不接线上 daemon；验收后自动配对接上线上 daemon 日常用。测试离线：签名串、SSE 解析、卡片状态都用假服务端测，mygo 的视图用它自带的无窗口测试（`docs/ui/testing.md`）。
+  1. 骨架：`apps/desktop/` 工程、Go 签名客户端与 SSE（带重连、`starting` 重试）、配对页、托盘、「等你处理」两栏和卡片作答、任务列表与详情、聊天。先在 example-mac-a 连本机测试端口用独立 `HEYA_HOME` 验收，不接线上 daemon；验收后自动配对接上线上 daemon 日常用。测试离线：签名串、SSE 解析、卡片状态都用假服务端测，mygo 的视图用它自带的无窗口测试（`docs/ui/testing.md`）。
   2. 补齐 iOS 已有的：只读终端、记忆卡片、座位面板、图片上传下载、本地通知。
   3. 以后（要改服务端，单独设计）：Ikaga 那几样新任务功能——模板和草稿（放 `heya.db` 让 iOS 共享，不只存本机）、项目下拉（daemon 给一份允许的目录清单）、「先分析，等老板点 Go 再做」（Claude Code 任务以计划模式启动，复用现有 `ExitPlanMode` 计划确认卡片，`src/agent/hook-server.ts:310`；启动参数和批准后切回哪种权限模式待核实，codex 任务没有计划模式）。
 - 不做：全局 hook（只上报的那个例外见「多会话注意力」）、Away 开关、多台 Mac 选机器、Windows/Linux 版、自动更新与公证（本机自己构建，不分发）。
@@ -391,7 +391,7 @@
 老板参考 Ikaga 的新建任务框：打字停一下，光标后出一段灰字续写，Tab 收下。定下的做法：
 
 - 先只做 Mac：共用 composer（主聊天、新任务、任务、会话）都有。iOS 的 SwiftUI 输入框拿不到可靠的光标和组字状态，要换输入组件，另开一单。
-- 灰字先用本机已加载的老板历史补全（`apps/mac/docs/spec/sessions.md`「Heya Mac 输入补全」）；历史里没有，停顿 0.3 秒后问 daemon 的 `POST /api/suggest`，由小模型续写。
+- 灰字先用本机已加载的老板历史补全（`apps/desktop/docs/spec/sessions.md`「Heya Mac 输入补全」）；历史里没有，停顿 0.3 秒后问 daemon 的 `POST /api/suggest`，由小模型续写。
 - 模型：老板先定免费 Flash，但免费 Flash 都靠桌面 App 或 CLI 桥接，程序直接调不了（OpenCode Zen 的接口只许在 OpenCode 里用免费额度）；改定「sample-provider 最便宜最快的模型」。中转站背后是 ChatGPT 账号，只能用 Codex 的模型，实测 `gpt-6-luna`（low）约 3 秒、续写最贴切，配在 `app.suggest.model`。
 - 速度：慢在模型本身，sample-provider 上 gpt-6-luna 从发出到回答要 2～3.5 秒；能用的只有 Codex 的推理模型（老板看过 ChatGPT 的模型列表），不换中转站就快不了多少。确定不测 5.5、不换模型，停顿从 0.6 秒改 0.3 秒。边生成边显示没做：curl 实测中转站第一个字节离结束只差 0.15～0.25 秒（整段几乎一起到），流式省不下时间。
 - 省额度：只在光标停在末尾、没有选区、未组字、停顿后才问；同一段草稿只问一次；顺着灰字往下打时沿用这次的结果，不再问；新草稿取消旧请求。
@@ -460,7 +460,7 @@
   - 每个功能一个目录 `Features/<Name>/`（模型、页面、测试各自放），对外只给一个 `HeyaFeature`：名字、图标、标题、根页面。外壳的 `FeatureRegistry` 列出编进 App 的功能，和 `GET /api/plugins` 取交集显示在首页 Apps 组（旧 heya 404 时整组不显示）。
   - 功能只能用外壳给的 `FeatureContext`：`get` / `post(path, body)`（经 `APIClient` 签名发到 `/api/plugins/<name>/…`，自动走中转）、主题和字体、按钮样式。不能直接用 `ChatModel`、`AppModel` 这些核心状态；外壳也不能引用功能目录里的类型。先用目录加检查脚本守住这条边界（和行数检查一样进 typecheck），不拆成独立 framework：拆 framework 要把 APIClient 和主题全改成 public，改动太大，以后功能多了再说。
   - 功能的界面照旧守 `apps/ios/AGENTS.md` 的视觉和无障碍自查。
-- Heya Mac（2026-11-05）：同一套做法，左栏 Review 之后一组 Apps，功能在 `internal/features/<name>/`，只经 `internal/features` 的 Context 走 heya；英语照设计 C，用 Mac 自己的键盘（输入法不组字），没有屏幕键盘。细节见 `apps/mac/docs/spec/english.md`「Heya Mac Apps」。
+- Heya Mac（2026-11-05）：同一套做法，左栏 Review 之后一组 Apps，功能在 `internal/features/<name>/`，只经 `internal/features` 的 Context 走 heya；英语照设计 C，用 Mac 自己的键盘（输入法不组字），没有屏幕键盘。细节见 `apps/desktop/docs/spec/english.md`「Heya Mac Apps」。
 - 第 1 步：通用转发、注册表和 Apps 入口，英语做第一个功能（拆句递进、看中文每词一格、整屏输入完成后判定、大小写和标点不计入判定，词内撇号规则见下；可随时停止）；sample-language-plugin 的 `serve.py` 加手机要的接口（例句拆分 `drills.json`、记一次练习）。第 2 步另议：Research、GitHub、To-do 搬进功能模块。
 - 风险：高（碰鉴权，转发的是验过签名的请求）。派评审，做完先给老板看，用户同意再合入、上线。
 
@@ -469,7 +469,7 @@
 - Mac Ava 引导：进入 English 和窗口重新激活时，经功能自己的 `Get` 读取 sample-language-plugin 的 `GET /api/audio/voice`（`{voice:string,premium:boolean}`；premium 只指 Ava (Premium)）。服务每次重新识别已安装声音并更新后续朗读，不要求重启。仅成功且非 Ava Premium 时在入口显示当前声音、安装步骤、打开系统设置和「不再提示」；后者存 English 本机设置。404、失败、无效响应均隐藏，不挡课程与练习；声音变化时 Mac 音频缓存也换代，迟到请求不能污染新缓存。iPhone 和 heya daemon 不变，不自动下载。深链暂用 `x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent`；本次受限环境的 `open` 返回 LaunchServices -10661，英文页面名 Read & Speak 已核对 [Apple macOS 26 指南](https://support.apple.com/en-gb/guide/mac-help/mh27448/26/mac/26)，中文采用「阅读与朗读」并注明旧称；实际跳转和下载界面措辞仍待主会话核实，不能算已验收。网页演示使用固定音频，不发此查询、不显示安装引导。
 
 - English 使用原生界面，无需网页容器或应用与网页之间的消息桥。
-- 做法：在现有原生 English 模块上改。iPhone 用 SwiftUI（`apps/ios/Features/English/`），Mac 用 mygo 原生界面（`apps/mac/internal/features/english/`）；长相全照 Heya 主题，颜色只取 Palette / `features.Colors`，换主题跟着变。
+- 做法：在现有原生 English 模块上改。iPhone 用 SwiftUI（`apps/ios/Features/English/`），Mac 用 mygo 原生界面（`apps/desktop/internal/features/english/`）；长相全照 Heya 主题，颜色只取 Palette / `features.Colors`，换主题跟着变。
 - 输入反馈：每键音（零延迟；在设置里选可用音色或关闭，默认轻点（tick），选中马上试听，按哪个键放哪个键的音，）、打错闷响（可选 Duang、蜂鸣、关）和轻晃、答对彩纸只覆盖格子区、连击计数和六个升调音（档位放慢：<5 GREAT、<10 AMAZING、<20 UNSTOPPABLE、<35 PERFECT、再往上 LEGENDARY），整句完成提示音，答对后再读一遍、0.5 秒后自动下一题；每题自动朗读用 Ava (Premium)，由 sample-language-plugin 在 Mac 上用 `say` 按语速做好缓存（`/api/audio`，一组开始时 `/api/audio/prepare` 先做），手机经 heya 取；答案提示默认一直显示（格子上方的音标和答案小字，）；iPhone 触感、Mac 和外接键盘快捷键（⌘' 朗读、⌘; 藏起答案、⌘→ 下一题、⌘← 上一题、Esc 退出）；设置各存本机。
 - Mac English：打字时只保留中文题目和格子，默认隐藏答案；显示答案/第三次判错打开题目上方的绝对定位浮卡（英文及可用音标），可再次隐藏。格宽只按答案词加左右留白，输入居中裁切，第三次错的逐字对照也不撑宽。格下音标和释义一直预留空间，答对才显示，分别受 ShowIPA/ShowMeaning 控制。整句英文与单词/短语同为 26×gameScale，换行且每行居中，取代 Mac 的旧整句小字靠左版式；单词/短语沿原 settle 计时；整句答对后，有有效记法卡且 ShowMemory 开启时停留，卡下显示可点击的「空格 / 回车 下一句」（英文 Space / Return: next sentence），空格、回车、点击提示或下一题继续；无有效卡或关闭显示时沿普通步骤的朗读和 settle 计时自动前进，最后一句同样进入完成页。记法卡在同一句的单词、短语、整句各屏及答对态均显示于格下固定可滚区域：中文分块常亮，英文块和对应记法只随实际打过的块亮出，当前块圈出，不受显示答案开关控制；未打过的块保持虚线短横和原占位文案。英文与短横叠放取最大宽高，记法按真文字隐形占位，计数单行定高，同一句卡框位置和大小不变。设置「显示「这句怎么记」」（showMemory）默认开启，旧设置缺字段也开启；关闭仅留空区域，不移动题目与格子。旧 hint 字段忽略，不再提供档位设置；iPhone 不变。以上旧版手感与版式中涉及这些项的约定仅继续适用于 iPhone。
 - 撇号：词内撇号（两侧都是字母或数字）占一格，`' ’ ‘ ‛ ′ ＇ ʼ` 统一成直撇号；词首尾撇号和其它标点仍忽略。输入完全不含撇号时允许省略，含撇号则须完全匹配；打满长度也按是否含撇号计算。整屏判对后补上漏打的撇号，判前不补；第三次判错后的逐字对照按同一省略规则对齐。iPhone 字母页不变；123 数字页第二排为 10 键 `asdfghjkl'`，无两侧 20 点缩进，与第一排同宽。撇号复用字母键的放大、按键音和震动，读屏名「撇号 / Apostrophe」。Mac 和 iPhone 外接键盘能打撇号，⌘' 朗读不变。错词统计仍用改动前的字母数字键，进度不迁移。
@@ -506,7 +506,7 @@
 ## Heya 朋友版：Mac 开箱即用
 
 - 起因：，以后持续更新、大家都用新版。确定：同一份代码（不分叉）、买 Apple 开发者账号、朋友用自己的订阅登录模型。
-- 包：`apps/mac/scripts/build-dist.sh [<ref>]` 在干净 worktree 里打 dmg。App 里带引擎（`Contents/Resources/engine`：Node 26 + 这个提交的 heya 源码 + 按 esbuild metafile 裁剪的依赖，`scripts/engine.ts`），dmg 约 33 MB（WorkBuddy 960 MB）。老板日常用的 `update-local.sh` 不带引擎，照旧。用 Developer ID 签名并经苹果公证，朋友双击只会被问一次「是否打开从互联网下载的 App」，见下「Developer ID 签名和公证」；之前的临时签名（`-`）版要在「系统设置 → 隐私与安全性」点一次「仍要打开」。
+- 包：`apps/desktop/scripts/build-dist.sh [<ref>]` 在干净 worktree 里打 dmg。App 里带引擎（`Contents/Resources/engine`：Node 26 + 这个提交的 heya 源码 + 按 esbuild metafile 裁剪的依赖，`scripts/engine.ts`），dmg 约 33 MB（WorkBuddy 960 MB）。老板日常用的 `update-local.sh` 不带引擎，照旧。用 Developer ID 签名并经苹果公证，朋友双击只会被问一次「是否打开从互联网下载的 App」，见下「Developer ID 签名和公证」；之前的临时签名（`-`）版要在「系统设置 → 隐私与安全性」点一次「仍要打开」。
 - 首次引导（`internal/firstrun`，`ui_onboarding.go`）：带引擎、这台还没有 `~/.heya/config.json` 或 daemon 的 LaunchAgent 时出现。（，，参考 Ikaga）不再先挡一页：一打开就是主窗口，左栏 New task 下一张配置卡说到哪了（出错变红），新任务页上一张「先把 Heya 配好」卡片里走下面这几步，卡片下的输入框能先写第一条、配好前不发；引导完、自动配对连上后换成三栏，写的字还在，不用重开 App（`ui_setup.go`）。引导完到连上之间卡片里显示「正在连接…」和等一分钟的说明，配对失败就地显示原话和「重试」。「先拖进应用程序」仍挡在选 AI 前（在卡片里说）：LaunchAgent 跑的是 App 里的 Node，App 不在固定位置时装好的后台下次开机就找不到它。依次：① 不在「应用程序」里（含 macOS 把它临时搬走运行，App Translocation）就先让朋友拖进去；② 选 Claude Code 或 Codex（标已安装、已登录）；③ 用各自官方安装脚本把 herdr-core 和选的 CLI 装进用户目录（`curl … | sh`，不用 sudo），官方地址不通时 Claude Code、Codex 改从国内 npm 镜像装，见下「国内镜像」；下载在网络或对方服务器上失败（curl 5/6/7/28/35/52/55/56、5xx、403/451）先隔 3 秒自己再试，共 3 次，还不行就用人话说清（连不上多半是网络、开代理再重试；对方出错过几分钟重试；不让这个网络下载多半是地区），后面附 curl 原话；④ 跑 `claude auth login` / `codex login` 打开浏览器登录，登录页给代码时可粘贴；Claude Code 顺手写 `hasCompletedOnboarding`，免得首次主题选择挡住无头会话；⑤ `heya init --agent <它>`（主模型是不联网的占位模型，朋友只用 Heya 不需要 API key）、`heya setup --start`，LaunchAgent 直接跑 App 里的 Node，等端口起来后照常自动配对。heya 刚起的一分钟不收签名请求（启动保护），引导后的连接页写明要等一分钟。heya 的配置一旦写了用哪个 AI，引导就只让接着用它（另一个灰掉，出错页不给「换一个 AI」），已有的配置从不改；朋友真要换，先删掉 `~/.heya/config.json` 再打开 Heya。引导跑的每条命令（安装、登录、查登录状态、`heya init`/`setup`）都在自己的进程组里，组号由引导自己的一个占位进程（`/bin/cat`，最后才回收）守住、不会被别人复用；取消时整组先收 SIGTERM，3 秒后还在的 SIGKILL，清理完才往下走或允许重试；已取消的不启动，命令刚好结束时被取消也照样清理（codex-sol 三轮评审）。
 - 国内镜像（2026-11-10，、）：国内机房实测 claude.ai 跳到「所在地区不可用」页、chatgpt.com 超时、releases.openai.com 403，releases.herdr.dev 能通（5 MB 3.5 秒）。所以只给 Claude Code 和 Codex 备用来源：官方安装脚本下载出了网络、服务器、地区类问题（或拿回来的是网页不是脚本），当次就改从 npm 国内镜像（registry.npmmirror.com，自己跟着 npm 同步，我们不放文件、不追新版）装，界面说「官方地址连不上，改从国内镜像下载」；herdr-core 照旧只走官方。镜像说的一概不信，三道都过才装：① npm 官方对「包名@版本:integrity」的发布签名，用写死在 Heya 里的 npm 公钥核（npm 换钥匙前镜像会一直核不过，要发新版带上新钥匙）；② 下载的 SHA-512 等于那个 integrity；③ 程序带厂商自己的苹果开发者签名（`codesign` 核团队号和标识：Anthropic Q6L2SF6YDW `com.anthropic.claude-code`，OpenAI 2DC432GLL2 `codex`；不用我们自己买证书）。另外版本低于下限（Claude Code 2.1.300、Codex 0.160.0）不要、安装包只能来自镜像自己的地址（跳转只许留在镜像同一主域名下，npmmirror 的包会跳到 cdn.npmmirror.com）、建链接失败时把刚放下的版本删掉、包里只许普通文件和目录。核不过当场停，不重试，什么都不留；镜像也连不上照  的规矩共试三轮（每轮先官方再镜像）。装的位置照官方：Claude Code 放 `~/.local/share/claude/versions/<版本>`，Codex 的 `vendor/<平台>` 放 `~/.local/share/heya/codex/<版本>`，都从 `~/.local/bin` 链过去。
 - Antigravity也可作为首次引导的 Agent，沿用自动安装和启动流程；Google 登录与 CLI 首次设置在 Terminal 由本人完成。见 [Antigravity CLI 设计](agy-runner.md#配置和部署)。
@@ -544,14 +544,14 @@
     - 清单里的整包必须叫 `heya-<清单的版本>-darwin-arm64.tar.gz`。整包边下载边解开看 `Info.plist`：里面的版本号和清单对不上，就在下载完之前报错。原因是 mygo 只验签、不核版本：服务器被攻破时，可以把以前签过的旧版整包当成新版发，让 App 退回旧版。增量包里签了「从哪版到哪版」，mygo 自己会核。
     - 清单用和 mygo 同一个 JSON 库（`encoding/json/v2`）读，区分大小写、不许重名，读出来的整包就是 mygo 要装的那个。
   - 服务器被攻破时：已装的 App 只会装我们签过、并且比自己新的版本；新朋友下载的 `Heya.dmg` 有 Developer ID 签名和公证，换过的包 macOS 打开时会拦下（ 之前只有 HTTPS 保护）。
-  - 只有朋友版会自己更新：`build-dist.sh` 在打包用的工作树里给 mygo.json 加 `updates`（公钥 `apps/mac/update.pub`、地址）。老板的构建没有这一项，不查也不换，菜单里也没有那一项。
+  - 只有朋友版会自己更新：`build-dist.sh` 在打包用的工作树里给 mygo.json 加 `updates`（公钥 `apps/desktop/update.pub`、地址）。老板的构建没有这一项，不查也不换，菜单里也没有那一项。
   - 签名私钥只在本机：`~/.config/heya/update-keys/mygo-update.key`（0600）。丢了，已装的 App 就再也更新不了；漏了，等于谁都能往朋友的 Mac 推代码。
   - heya 跟着换：App 被整包换掉后，daemon 还在用旧代码，但读到的已经是新文件，它服务的钩子也跑新代码。所以从引擎跑起来的 daemon 每分钟看一次 `engine.json`（引擎打包时写的 heya 提交号）。提交号变了，并且没有在发的消息、没有等批的审批和提问（和 `heya daemon restart --if-idle` 同一个判断），就以 76 退出，launchd 从新引擎把它拉起来（`src/daemon/engine.ts`）。
     - 不靠 Heya 重启 heya：mygo 在 App 退出后才换包，朋友退出 Heya 后可能好几天不再打开。
     - 只在 daemon 的 Node 就是引擎里那个时才看：老板的 daemon 跑的是 Homebrew 的 node，不受影响。
     - `heya status --json` 的 `engine` 是正在跑的 daemon 启动时的提交号。
   - 发版：
-    1. 改 `mygo.json` 的版本号，在 `apps/mac/CHANGELOG.md` 写「## 版本号」一段给朋友看的说明，提交。
+    1. 改 `mygo.json` 的版本号，在 `apps/desktop/CHANGELOG.md` 写「## 版本号」一段给朋友看的说明，提交。
     2. `build-dist.sh <提交>` 有私钥时出 `release-<版本>-<提交>/`，里面有整包、增量、dmg、清单。
     3. 用户确认后跑 `publish-dist.sh <那个目录>`：先传整包、增量、dmg，再传清单（rsync 写临时文件再改名），最后换 `Heya.dmg`。
        - 只许发比线上新的版本，比较规则和 mygo 的 `update.Compare` 一样。
@@ -599,7 +599,7 @@
     - heya.log：每行只留 Heya 记的、不含用户文字的字段（时间、级别、消息名、请求、状态、耗时、连接状态等）；`err` 只留 Heya 自己那些报错的开头（`report.go` 的 logErrs），加上 HTTP 状态、Heya 认得的 heya 错误代码（heyaCodes，比如 `revoked`、`not-found`），或网络问题的类别（connection refused 之类）；内层错误、服务器回的原话、状态码后面的原因短语都不发（heya 的错误字段、代理或服务器出错时可能是任意文字）。别的报错（比如复制图片出错时带的文件路径）换成「（去掉了）」；读不出的行不发。上报本身的报错也只带状态码，不留中转站回的话。
     - 留下的再去一遍：主目录（含.ips 转义成 `\/Users\/名字` 的写法）和别的 `/Users/名字` 换成 `~`，网址 `?` 后面的去掉（heya.log 的报错里带着附件文件名），不是本机的 IP 换成 `x.x.x.x` / `[x::x]`。
     - 不带任何编号，同一台 Mac 的两份报告认不出是同一台。
-  - 收的一方是中转站（heya-relay `docs/deploy.md`「崩溃报告和反馈」）：`POST /v1/reports`，每份存一个 JSON，不记来源地址，openresty 这一路访问日志和错误日志都不记、请求体不先落临时文件；限大小、限次数（读请求体前就算，收没收下都算）、限总量。两个节点（Oracle、上海）都收、各存各的；我们这边用 `apps/mac/scripts/fetch-reports.sh` 从两个节点拉回本机同一个目录看，哪个节点连不上会说明并跳过。
+  - 收的一方是中转站（heya-relay `docs/deploy.md`「崩溃报告和反馈」）：`POST /v1/reports`，每份存一个 JSON，不记来源地址，openresty 这一路访问日志和错误日志都不记、请求体不先落临时文件；限大小、限次数（读请求体前就算，收没收下都算）、限总量。两个节点（Oracle、上海）都收、各存各的；我们这边用 `apps/desktop/scripts/fetch-reports.sh` 从两个节点拉回本机同一个目录看，哪个节点连不上会说明并跳过。
   - 第一次要 root：openresty 加 `/v1/reports` 那一路，就是重跑 `oracle-root.sh`（和下载目录同一个脚本）。
 - AI 代提反馈（2026-11-07，，）：朋友不用自己写反馈。
   - 谁起草：朋友版的 AI。朋友在对话里抱怨 heya 或 Heya 本身（「这个不好用」「怎么又出错」），或 AI 发现 heya、Heya 自己出了问题（任务出错、heya 的命令报错），AI 跑 `heya feedback draft --what <发生了什么> [--quote <朋友原话>] [--task <编号>]`。主会话人设和任务提示里各有一段说明（`src/agent/feedback.ts`）；只对别的网站、软件不满，或只是对这一条回答不满意时不起草，同一件事只起草一次。任务里 heya 的命令报错、流程卡住时，任务的 AI 照任务提示里的说明自己起草；任务会话整个断掉的那种出错，任务自己没机会说话，要等朋友在主聊天里问起或抱怨时由主会话起草（任务回报不进主会话，）。
@@ -612,7 +612,7 @@
 
 ## Heya 朋友版：没有模型先用免费的（2026-11-12）
 
-确定：新人没有模型时引导装商汤小浣熊、用自己的账号登录，Heya 自动接上它的免费模型，接上后跑通一条真实的文件任务才算配好；登录失效、限流、模型下架都说清原因，任何一层都不换收费模型。WorkBuddy 不做（凭据只在它进程内存里）。设计和比稿见 `docs/proposals/free-sources.md`，代码 `src/free/`、`apps/mac/internal/firstrun/free.go`、`apps/mac/ui_onboarding_free.go`。
+确定：新人没有模型时引导装商汤小浣熊、用自己的账号登录，Heya 自动接上它的免费模型，接上后跑通一条真实的文件任务才算配好；登录失效、限流、模型下架都说清原因，任何一层都不换收费模型。WorkBuddy 不做（凭据只在它进程内存里）。设计和比稿见 `docs/proposals/free-sources.md`，代码 `src/free/`、`apps/desktop/internal/firstrun/free.go`、`apps/desktop/ui_onboarding_free.go`。
 
 ## Heya 朋友版：开箱例子和成果页
 
@@ -727,9 +727,9 @@
 - 开关：`src/agent/skills.ts` 的 `heyaSkills()` 先读 `.off`，名单里的不进会话、也不占 100 个的名额。11-12 起老板的 heya 也走这段（见下「老板两台也放开」），只是不带 Heya 自带的 heya-use。
 - 下架：目录的 `withdrawn` 让已装的显示「已下架」；`block: true` 的在取到目录时就被关掉并且不让再开（坏包的总闸），不删文件；目录放开后不自动打开，人可以再开。
 - 老板两台也放开（2026-11-12；之前是 `managed: false` 只读）：daemon 在哪台都是 `managed: true`，都建 `<HEYA_HOME>/skills`。老板原有的技能在配置白名单 `agent.skills` 里、文件夹散在各个仓库，页面管不了配置，所以启动时把它们**交接**给页面（`src/skills/home.ts` 的 `adopt`）：每个名字在 `<HEYA_HOME>/skills/` 下建一个指向原文件夹的链接，名字记进 `.adopted`，一个名字只交接一次。会话装技能时（`src/agent/session.ts`），`.adopted` 里的名字不再从白名单取，只认页面的链接和开关，所以页面上关掉、移除都算数，重启也不会把移除的带回来；没交接成的（那一刻文件夹不在）照旧从白名单取，下次启动再试。技能目录里已有同名技能的不动、只记名字；同名的不是技能（空文件夹、文件、断链、只差大小写）或已满 100 个时不交接，留在白名单。`.adopted` 在但读不了时不交接、报错，不当成「从没交接过」（那样移除过的会全回来）。替换一个链接时是把链接本身改名进 `.trash`，中途停了由清理放回。链接进来的技能（`Installed.linked`）只读 SKILL.md 开头的说明、不遍历文件夹（常是整个仓库）、不猜它用什么；「移除」只删链接，原文件夹不动；要拿回来就从文件夹导入（那是拷一份进来）。回滚：删掉 `<HEYA_HOME>/skills/.adopted` 重启，白名单照旧全量生效。`managed:false` 的代码路径（`ownerView`、`unmanaged`）留着，只有显式传 `managed:false` 的调用和旧版 daemon 走得到。
-- 问 AI（同一句话）：已装技能的卡片上有「问 AI」，点了就开一个任务（`apps/mac/ui_skills_ask.go` 的 `askSkill`），说明里写技能名和它的文件夹（`Installed.dir`，链接已解开），让 AI 先读 SKILL.md 再用人话介绍、问要不要改、照用户说的直接改那个文件夹；开出来就跳到主窗口的这个任务。关掉的技能不在会话的技能清单里，所以给的是文件夹路径而不是名字。精选里装的被 AI 改过会显示「本地改过」，更新时照旧先问。
+- 问 AI（同一句话）：已装技能的卡片上有「问 AI」，点了就开一个任务（`apps/desktop/ui_skills_ask.go` 的 `askSkill`），说明里写技能名和它的文件夹（`Installed.dir`，链接已解开），让 AI 先读 SKILL.md 再用人话介绍、问要不要改、照用户说的直接改那个文件夹；开出来就跳到主窗口的这个任务。关掉的技能不在会话的技能清单里，所以给的是文件夹路径而不是名字。精选里装的被 AI 改过会显示「本地改过」，更新时照旧先问。
 - 接口见 `docs/app-api.md`「技能」（`src/channels/app/skill-routes.ts`；回的错误只有代码，不带可能含本机路径的原文；页面打开时目录超过六小时就在后台重取，取到新的才推设置版本）；命令 `heya skills [--json]`、`add`、`apply`、`update`、`on|off`、`remove`、`refresh`（`src/skills/cli.ts`，直接调 `home.ts`，daemon 没开也能用），登记进 `src/settings/items.ts`。Mac 是设置窗口的分页 Skills（AI 之后），卡片照 AI 页来源卡。iPhone 第一版不做页面，接口除选文件夹外不依赖 Mac。
-- 老板上架：货架正本 `store/shelf.json` 加 `store/skills/<名字>/`；`scripts/skill-store.ts check|build` 查名字、声明、版本号有没有跟着内容涨、隐私词，打包并签目录（打过的包留在 `store/packages/`，发布过的包字节不变；上次签的目录留在 `store/catalog.signed.json`，序号从它往上走）；`apps/mac/scripts/publish-skills.sh` 先传包再换目录，两个节点都传。发布＝上线，用户确认才跑。
+- 老板上架：货架正本 `store/shelf.json` 加 `store/skills/<名字>/`；`scripts/skill-store.ts check|build` 查名字、声明、版本号有没有跟着内容涨、隐私词，打包并签目录（打过的包留在 `store/packages/`，发布过的包字节不变；上次签的目录留在 `store/catalog.signed.json`，序号从它往上走）；`apps/desktop/scripts/publish-skills.sh` 先传包再换目录，两个节点都传。发布＝上线，用户确认才跑。
 - 第二批上架（2026-11-26）：从维护者自用的技能里挑通用的，另出一份商店版，原技能不动。上架 11 个：web-delivery、screen-qa、frontend-rails、slides-maker、promo-poster、logo-design、design-app-icons、creative-ideation、commit-push、task-worktree、deep-research（从一个带发布功能的调研工具里只抽出调研方法的纯文字版）；另有一个候选因用途是抹掉项目来源、且非原创无许可证而不上架。上架规矩：① 去掉维护者的仓库、账号、站点、机器、本机路径、称呼和内部编号，业务例子换成虚构的并标明虚构；② 第三方的只转发许可证覆盖的部分，带上 `LICENSE.txt`（没扩展名会被算成程序文件）、上游完整提交号和改动说明，许可证不覆盖的不带（logo-design 的品牌 logo 图、frontend-rails 无许可证上游的示例）；creative-ideation 原先因「转发许可未核实」撤下，核实后原站提示语和 Oblique Strategies 卡片原文都没有授权，删掉重写、与原站连续 6 词片段比对为 0 后上架；③ 带依赖的技能不许把依赖装进技能文件夹（几百个文件会让 `bundleFromDir` 读不全，页面显示「本地改过」、更新被拒），装到 `$XDG_CACHE_HOME/<技能名>/`（没设时 macOS 用 `~/Library/Caches`、其他系统用 `~/.cache`）；④ 会把用户材料（源码、截图、测试输出、文稿）交给别的模型或别人评审的，外发前先告诉用户接收方和具体材料，用户确认才发，不按项目配置自动外发；脚本起的浏览器用临时配置目录、只清理自己留下的进程、本机控制服务要令牌；失败时保留上一次成功的产物。密钥线索收窄（同日）：`inspect` 的密钥线索原来大小写不敏感地认 keychain、token、secret、password，把 CSS 的 token、浏览器的 `--use-mock-keychain` 都当成要密钥，逼几个不要密钥的技能声明「会」；改成只认真正读钥匙串的命令、`op`/`bw` 取密，以及大写常量/环境变量名里的 API_KEY、TOKEN、SECRET、PASSWORD。没有合适的异家评审座位时，先按评审单另开子代理自查、回报写明缺独立评审，补上异家评审后再合入。
 - 两种语言：`shelf.json` 每个技能写中文的 `title`、`notes`（说明用 SKILL.md 的；SKILL.md 的说明是英文的，在 `shelf.json` 另写一条中文 `description`）和 `en`（英文的 `title`、`description`、`notes`，条数和中文一样）；`check` 拦「中文那份没有汉字」「英文那份有汉字」「少 en」。签出的目录里每项多一个可选的 `en`，老版本的 Heya 不认识它、照旧读中文。给页面的三处（列表、已安装、安装预览）在接口出口按 heya 当前语言换成 `en`（`src/skills/words.ts`）；磁盘上的技能、`heya skills` 的输出、会话读到的 SKILL.md 都不变。不是商店来的技能（自己加的、文件夹、GitHub）写的是什么就显示什么，不翻译。
 - 没做：朋友上架、评分、搜索、自动更新（只提示）、会话快照、iPhone 页面。
@@ -841,7 +841,7 @@ accounts 经远程可调用的白名单包括 `GET /api/accounts`、`POST /api/a
 - 配置 `app.legacyLocalTcp`：缺省按上两条；`"off"` 立刻关；一个日期（`YYYY-MM-DD`）表示放宽到那天，并忽略第 2 条，只给退回旧版 Heya 救急用，最晚只能写到截止日后 30 天，超出按截止日后 30 天算并记日志。
 - 一台 Mac 跑几个 heya 时各自 `HEYA_HOME` 的库各记各的。
 - 过渡期内的残留风险照写：这段时间里主口前的无头转发仍会被当本机，配对也在其中；关口的办法是升级本机 Heya Mac（第 2 条当场生效）或 `"off"`。
-- 过渡期后旧版 Heya Mac 不能再配对，钥匙被移出账号后的重新配对（`rekeyPairing`）也走不通，只能换新版 Heya。已发出去的旧版收到 403 `local-only` 只会显示通用的「配对失败」（`apps/mac/internal/appstate/actions.go` 现有逻辑，改不了），`docs/troubleshooting.md` 写这个症状和解法（换新 Mac Heya）。新版 Mac 若经原路配对收到 403 `local-only`，显示「请从本机的 Heya 配对，或更新 Heya」。
+- 过渡期后旧版 Heya Mac 不能再配对，钥匙被移出账号后的重新配对（`rekeyPairing`）也走不通，只能换新版 Heya。已发出去的旧版收到 403 `local-only` 只会显示通用的「配对失败」（`apps/desktop/internal/appstate/actions.go` 现有逻辑，改不了），`docs/troubleshooting.md` 写这个症状和解法（换新 Mac Heya）。新版 Mac 若经原路配对收到 403 `local-only`，显示「请从本机的 Heya 配对，或更新 Heya」。
 - 过渡期内每小时最多一行日志 `app http: legacy local tcp <路由名>`，`heya doctor` 显示「还有旧版 Heya Mac 走主口」，用来判断能不能提前关。
 - Windows：没有专用口，继续路 5 判法，不受截止日影响（另议）。
 

@@ -1,6 +1,6 @@
 # 按键特效移植与许可
 
-两端代码：`apps/mac/internal/features/english/key_effect_*.go`、`apps/ios/Features/English/EnglishSparkParticles.swift`、`EnglishKeySpark.swift`；冲击波参数及绘制拆在 `key_shockwave*.go` / `EnglishShockwave*.swift`。
+两端代码：`apps/desktop/internal/features/english/key_effect_*.go`、`apps/ios/Features/English/EnglishSparkParticles.swift`、`EnglishKeySpark.swift`；冲击波参数及绘制拆在 `key_shockwave*.go` / `EnglishShockwave*.swift`。
 
 - dsh-power-type：火星、冲击波环、余烬、单个字形残影；保留物理，按 Heya 的 1–5 强度重新映射数量。不引入文本变红、连击计数、输入框震动和声音。v2 保留浅色固定配色、heat ramp、十字、当前行热纹、25 连击爆发；残影使用原生旋转描边与模糊光晕，余烬使用原生阴影发光。热纹尾迹最多 2.4 秒，随最后一次按键衰减；不启动原版独立计数；补余烬按固定 60Hz 预排（计入 500 总量），换行/新键取消旧行尚未出生的余烬，不依赖设备帧率。
 - activate-power-mode：3×3 方点、速度、重力、透明度衰减、HSL 色彩；数量与速度按强度放大，页内轻抖保持 75ms。参考副本 package.json 声明 MIT，作者 JongChan Choi；副本无独立 LICENSE 文件，以下保留作者和 MIT 许可文本。

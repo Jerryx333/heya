@@ -24,7 +24,7 @@ export const PYTHON = {
   bytes: 18_003_784,
 };
 // The same build for Windows x64 ( 第 4 步): Windows friends' dispatch, published beside it
-// (apps/mac/scripts/publish-runtime.sh). Unpacked, python.exe sits at python/python.exe.
+// (apps/desktop/scripts/publish-runtime.sh). Unpacked, python.exe sits at python/python.exe.
 export const WINDOWS_PYTHON = {
   version: '3.11.13',
   file: 'cpython-3.11.13+20250612-x86_64-pc-windows-msvc-install_only_stripped.tar.gz',

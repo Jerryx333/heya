@@ -14,11 +14,11 @@ const lines = (n: number) => 'x\n'.repeat(n);
 test('line limit: what counts as business code, and how lines are counted', () => {
   assert.ok(isCode('src/agent/router.ts'));
   assert.ok(isCode('scripts/replay-record.ts'));
-  assert.ok(isCode('apps/mac/ui_tasks.go'));
+  assert.ok(isCode('apps/desktop/ui_tasks.go'));
   assert.ok(isCode('apps/ios/App/Views/TasksView.swift'));
   assert.ok(!isCode('test/agent-tasks.test.ts'));
-  assert.ok(!isCode('apps/mac/ui_tasks_test.go'));
-  assert.ok(!isCode('apps/mac/locales/catalog_gen.go'), 'generated code is not held to the limit');
+  assert.ok(!isCode('apps/desktop/ui_tasks_test.go'));
+  assert.ok(!isCode('apps/desktop/locales/catalog_gen.go'), 'generated code is not held to the limit');
   assert.ok(!isCode('apps/ios/Tests/ChatModelTests.swift'));
   assert.ok(!isCode('docs/design.md'));
   assert.equal(countLines(''), 0);

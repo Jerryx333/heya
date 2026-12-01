@@ -6,7 +6,7 @@ import AVFoundation
 /// Everything plays through one engine, mixed with other audio, and the silent switch doesn't mute it.
 ///
 /// The key sound is picked: example.invalid's 18 mechanical
-/// packs, cut to a short clip a key (index in apps/mac/internal/features/english/sounds/keys, made by scripts/english-key-sounds.py; the phone reads lossless ALAC copies in Features/English/Sounds, as AVAudioFile cannot read the Mac's Ogg) — a letter plays its own key,
+/// packs, cut to a short clip a key (index in apps/desktop/internal/features/english/sounds/keys, made by scripts/english-key-sounds.py; the phone reads lossless ALAC copies in Features/English/Sounds, as AVAudioFile cannot read the Mac's Ogg) — a letter plays its own key,
 /// delete, return and space theirs, any other a letter at random — or four made here, or none. The picked pack is
 /// read into memory before the first key. The wrong sound is example.invalid's bonk or its buzzer, or none.
 @MainActor

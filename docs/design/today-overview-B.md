@@ -12,7 +12,7 @@
 | 采集 | `src/agent/today-sources.ts`（新） | 把本机的任务会话、主会话、账本、正在跑的派单、approvals 表收成 `sources`；只收**本实例自己的会话** |
 | App 接口 | `src/channels/app/today-routes.ts`（新） | `GET /app/today`：本机 `machineDay` + 各台电脑的结果合并；30 秒内存缓存 |
 | 电脑接口 | `src/computers/routes.ts`（加一条） | `GET /api/computer/today?from=&to=`：只回本机 `MachineDay` |
-| Mac | `apps/mac/ui_today.go`（新）、`ui_today_clock.go`（新，画表盘和命中） | 左栏「今天」入口（放在「要事」下面），页面三卡 + 表盘 + 排行；文案进 `locales/*.json` |
+| Mac | `apps/desktop/ui_today.go`（新）、`ui_today_clock.go`（新，画表盘和命中） | 左栏「今天」入口（放在「要事」下面），页面三卡 + 表盘 + 排行；文案进 `locales/*.json` |
 
 ## 2. 接口形状
 

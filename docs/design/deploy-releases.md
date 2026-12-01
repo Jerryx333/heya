@@ -100,7 +100,7 @@ $HEYA_IOS_STATE/build/<sha>/                                续签的可写构�
 
 ## 手机
 
-- `autoresign.sh` 的 `switch_target()` 改为：`releases/<target>` 存在且快速校验通过时，用 `cp -cR` 把 `apps/ios` 和 `apps/mac/internal/features/english/sounds/keys/` 克隆到 `$HEYA_IOS_STATE/build/<target>/apps/…`（`project.yml` 第 37 行引用了 `../mac/…`），在那里跑 xcodegen 和 xcodebuild。
+- `autoresign.sh` 的 `switch_target()` 改为：`releases/<target>` 存在且快速校验通过时，用 `cp -cR` 把 `apps/ios` 和 `apps/desktop/internal/features/english/sounds/keys/` 克隆到 `$HEYA_IOS_STATE/build/<target>/apps/…`（`project.yml` 第 37 行引用了 `../desktop/…`），在那里跑 xcodegen 和 xcodebuild。
 - 构建阶段的提交号从 `HEYA_BUILD_COMMIT` 环境变量取（`project.yml` 第 56 行现在用 `git rev-parse`，草稿目录里没有 git），版本号 `CURRENT_PROJECT_VERSION` 同样由脚本传入（由 deploy-host 从 repo.git 用 `rev-list --count <sha>` 算出）。提交和构建号配对只看 `target-version` 一个文件（`<sha> <构建号>`，最后用 rename 写入），提交对不上就不构建。
 - 续签是否走版本目录模式只看 `heya-ios-main` 是不是链接（只有 ios-target 会把它换成链接）。脚本本身已经在版本目录里、手机目录还没迁移时，照旧从旧工作树续签。
 - 布局迁移那一单（`--migrate` 点名的主机还是旧工作树）不管 iOS 有没有改动都执行 ios-target，同提交 M→M 迁移也一样；后台待重启跳过手机部署时，也单独对那台做一步「迁移手机目录」。

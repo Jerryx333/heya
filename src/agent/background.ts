@@ -204,7 +204,7 @@ const scopesIn = (line: string) => new Set(Array.from(line.matchAll(/(?<=\s)HC_S
 // What would end with an agent's terminal without being its own (rows from listProcesses with `env`): hc ends every
 // process carrying the terminal's HC_SCOPE, and an App the task opened (`open` passes the environment on) or a server
 // it left running is outside the agent's process tree, where neither its Stop nor the shells under it show it. Heya
-// ended so with  and  on 2026-10-30 (apps/mac/AGENTS.md); on 2026-11-06 2 of 28 task terminals had one (a
+// ended so with  and  on 2026-10-30 (apps/desktop/AGENTS.md); on 2026-11-06 2 of 28 task terminals had one (a
 // helper App, a 1Password agent). undefined when nothing does; a reason when something does or the agent's own scope
 // cannot be read.
 export function outsideScope(rows: readonly ProcessRow[], pid: number): string | undefined {

@@ -2,7 +2,7 @@
 // `npm run typecheck` and the pre-commit hook. It fails when something that changes a
 // setting is not in src/settings/items.ts (or listed there as not a setting):
 //   - an App write route (APP_ROUTE_NAMES; a new kind of route already fails tsc through ROUTE_KINDS),
-//   - a Mac settings tab (the tab* constants in apps/mac),
+//   - a Mac settings tab (the tab* constants in apps/desktop),
 //   - a file the Mac App keeps in ~/.config/heya, an iPhone @AppStorage / UserDefaults key,
 // and when an item has neither a command nor a reason only a person can do it, names a
 // command heya does not have, or skills/heya-use/settings.md is not what the list makes.
@@ -46,7 +46,7 @@ export function settingsProblems({ routes = APP_ROUTE_NAMES, items = SETTINGS }:
     problems.push(`${name} 没登记进 src/settings/items.ts（是设置就写进某项的 routes，配命令和技能说明；不是就写进 NOT_SETTINGS 并写理由）`);
   for (const name of [...covered, ...Object.keys(NOT_SETTINGS)]) if (!writes.has(name)) problems.push(`src/settings/items.ts 里的 ${name} 不是 App 的写接口（APP_ROUTE_NAMES 里没有）`);
   const pages = new Set(items.map(item => item.page));
-  for (const file of files('apps/mac', /\.go$/).filter(file => isMacScreen(relative('apps/mac', file))))
+  for (const file of files('apps/desktop', /\.go$/).filter(file => isMacScreen(relative('apps/desktop', file))))
     for (const [, tab] of read(file).matchAll(/\btab[A-Z]\w*\s*=\s*"([^"]+)"/g)) {
       if (!Object.hasOwn(MAC_TABS, tab!)) problems.push(`Mac 设置分页 "${tab}"（${file}）没写进 src/settings/items.ts 的 MAC_TABS`);
       else if (MAC_TABS[tab!] && !pages.has(MAC_TABS[tab!]!)) problems.push(`Mac 设置分页 "${tab}" 对的「${MAC_TABS[tab!]}」页在清单里没有一项`);
@@ -56,7 +56,7 @@ export function settingsProblems({ routes = APP_ROUTE_NAMES, items = SETTINGS }:
   // A name kept in a constant counts too: `x = "…"`, `x := "…"`, `let x = "…"` in the same file; one the
   // check cannot read fails, so a new setting does not slip by behind a variable.
   const value = (text: string, name: string) => new RegExp(String.raw`\b${name}\s*:?=\s*"([^"]+)"`).exec(text)?.[1];
-  for (const file of files('apps/mac', /\.go$/).filter(file => !file.endsWith('_test.go'))) {
+  for (const file of files('apps/desktop', /\.go$/).filter(file => !file.endsWith('_test.go'))) {
     const text = read(file);
     for (const [, literal, variable] of text.matchAll(/"\.config",\s*"heya",\s*(?:"([^"]+)"|([A-Za-z_]\w*))/g)) {
       const name = literal ?? value(text, variable!);

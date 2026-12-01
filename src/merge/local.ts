@@ -169,7 +169,7 @@ export async function checkStagedMerge(home: string, cwd: string, remote: string
       node: (await checked(productionNode, ['--version'], { cwd: root, env: gateEnv, signal })).trim(),
     };
     if (baselineGates.some(gate => gate[0] === 'go')) {
-      versions.go = (await checked('go', ['version'], { cwd: join(root, 'apps/mac'),
+      versions.go = (await checked('go', ['version'], { cwd: join(root, 'apps/desktop'),
         env: { ...gateEnv, GOROOT: undefined }, signal, processGroup: true })).trim();
     }
     let installed: 'baseline' | 'candidate' | undefined;

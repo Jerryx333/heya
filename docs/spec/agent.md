@@ -57,7 +57,7 @@ Agent 目录：`agents.<id>.runner` 多一种 `native-api`，界面叫「Heya �
 
 - 模块：`src/agent/provider-fault.ts`（认故障：掉登录 / 额度用完 / 其他，按 Claude 订阅、Codex、按量 key、中转各自的说法；只信 Codex 自己读到的恢复时间）、`src/agent/task-stop.ts`（记停下、建卡、每轮结算、接着做的说明）、`src/agent/task-stop-deps.ts`（从路由依赖取：能不能换模型、按量备用、按量换过去、是不是同一家的另一个号）。接入点：`ingest.ts` 的 StopFailure（Claude Code）、`transcript.ts` 的 `settleTurn`（Codex），`router.ts` 的 `dispatch` 每轮调 `settleTaskStops`、送出前 `taskStopHolds`。
 - 约定：停下照普通失败收尾，再记 `metadata` 的 `task-stop:<任务号>`；提问卡 `callId` 以 `task-stop:` 开头、`logical=task:N`，`voidAgentQuestions` 放过它；Mac 的 `cardTask` 对带 `task` 的提问卡按任务算。文案在 `src/l10n/zh.ts`、`en.ts` 的 `stop*`。设计见 `docs/design/agent.md`「任务出问题时停下来问」。
-- 验收：`test/provider-fault.test.ts`、`test/task-stop.test.ts`；没动手的仍回落：`test/claude-fallback.test.ts`；Mac 截图 `apps/mac/task_stop_shot_test.go`（`HEYA_SHOT`）。
+- 验收：`test/provider-fault.test.ts`、`test/task-stop.test.ts`；没动手的仍回落：`test/claude-fallback.test.ts`；Mac 截图 `apps/desktop/task_stop_shot_test.go`（`HEYA_SHOT`）。
 
 ## 通用工作规矩默认值
 

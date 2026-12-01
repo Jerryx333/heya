@@ -14,7 +14,7 @@
 
 ## 模型选择器
 
-- 分工的数据包括清单来源、名字、派单工具灰掉、`contextWindow`、`sources`（`GET /api/task-options` 的数据层）。选择器支持（搜索、最近用过、收藏、全部/分组筛选、思考深度分段、管理模型…，`apps/mac/ui_model_picker.go`）；本步做屏 10 其余部分。分组（老板选 1）：新任务一个模型一行、按厂商分组和筛选；任务页按「Agent · 供应商」分组。
+- 分工的数据包括清单来源、名字、派单工具灰掉、`contextWindow`、`sources`（`GET /api/task-options` 的数据层）。选择器支持（搜索、最近用过、收藏、全部/分组筛选、思考深度分段、管理模型…，`apps/desktop/ui_model_picker.go`）；本步做屏 10 其余部分。分组（老板选 1）：新任务一个模型一行、按厂商分组和筛选；任务页按「Agent · 供应商」分组。
 - 后台：换模型前预告（`switchTaskSeat` 的 `preview` 参数，写库前返回，判定和真换一样，带 `selection` 的预告直接拒收）；停下任务的禁换名单（`src/agent/task-stop.ts` 出卡时记 `blocked`，`stopBlockedSeats` 给任务项的 `stopBlocked` 和换座位接口用；同一家按实际登录算，座位表每个座位带 `source`，别名只在 `activeSeats` 解析一次，`pickLogin` 按它算登录身份）；最近用过和收藏（`src/models/picks.ts`，`metadata` 的 `models:favorites`、`models:recent`，路由挂在 `agents-routes.ts`）。
 - Mac：任务页 `taskModelChip` 灰掉额度用完时同一家的其他号并写原因，换过去会开新对话时先弹确认框（`PreviewTaskSeat`），接得上原对话的直接换；新任务每行小字写「一次能读 约 N 万字」（`contextWindow` 按 1 token≈0.75 字折算，null 写「一次能读多少：未知」）和能走的「Agent · 供应商（收费）」（两个以上时第一条写「先用」，超过两个写「等 N 个」，没有 `sources` 时只写收费），搜索也查全部供应商名；任务页座位行按模型 id 到选项表里查一次能读多少；暂停的模型写「模型已暂停」并给「去打开」到设置 → AI。
 - 设计稿里弹层底部写「下一轮起由 X 接手…」，这里用确认框（只在会开新对话时问）；英文的一次能读多少写成「Reads about N0K characters at once」，没有按 token 说。

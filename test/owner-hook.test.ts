@@ -184,10 +184,10 @@ test('directory: where the session started, not where a cd took it; CLAUDE_PROJE
   const done = () => readFileSync(join(f.root, 'done.log'), 'utf8').trim().split('\n').at(-1)!.split('\t')[3];
   f.run('SessionStart', { cwd: '/repo/heya-confirm' });
   f.run('UserPromptSubmit', { cwd: '/repo/heya-confirm' });
-  f.run('Stop', { cwd: '/repo/heya-confirm/apps/mac' });
+  f.run('Stop', { cwd: '/repo/heya-confirm/apps/desktop' });
   assert.equal(f.state()[5], '/repo/heya-confirm');
   assert.equal(done(), 'heya-confirm');
-  f.run('UserPromptSubmit', { cwd: '/repo/heya-confirm/apps/mac' }, { CLAUDE_PROJECT_DIR: '/repo/heya' });
+  f.run('UserPromptSubmit', { cwd: '/repo/heya-confirm/apps/desktop' }, { CLAUDE_PROJECT_DIR: '/repo/heya' });
   assert.equal(f.state()[5], '/repo/heya');
   f.run('Stop', { cwd: '/elsewhere' }, { CLAUDE_PROJECT_DIR: 'relative' });
   assert.equal(f.state()[5], '/repo/heya');

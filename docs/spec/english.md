@@ -13,7 +13,7 @@
 - 冲击波按 dsh-power-type 浅色版固定配色，移植火星、每 3 键的环、逐键余烬、十字打击、当前行热纹与单个旋转描边字形残影；每到新的 25 连击档爆发一次；POWER MODE 为 3×3 方点和 75ms 的 1–3 点整页轻抖；小彩纸移植 canvas-confetti 翻转物理和默认色板；烟花用原创代码生成 1–3 朵带拖尾的放射线，寿命 0.8–1.2 秒，不使用 gif 素材。
 - 纯生成/物理与绘制分离：Mac `key_effect_particles.go` / `key_sparks.go`（冲击波 `key_shockwave*.go`），iPhone `EnglishSparkParticles.swift` / `EnglishKeySpark.swift`（冲击波 `EnglishShockwave*.swift`）。许可证见 `docs/key-effects-licenses.md`。离线验收：两端 EnglishSpark 测试和 Mac 四样式固定时钟截图及 30fps GIF（4 秒，含 25 连击爆发）。
 
-- Mac English Ava 引导：功能模块独立读取 sample-language-plugin `/api/audio/voice`，进入页面/窗口重新激活复查，非 Ava Premium 时给出安装步骤和本机隐藏偏好；旧服务/错误不影响练习，不改 daemon/iPhone。实现与待验收项见 `apps/mac/docs/spec/english.md` 和 `docs/design/app.md` 英语节。
+- Mac English Ava 引导：功能模块独立读取 sample-language-plugin `/api/audio/voice`，进入页面/窗口重新激活复查，非 Ava Premium 时给出安装步骤和本机隐藏偏好；旧服务/错误不影响练习，不改 daemon/iPhone。实现与待验收项见 `apps/desktop/docs/spec/english.md` 和 `docs/design/app.md` 英语节。
 
 - 要事页（ 定、 做，，见 design.md「要事页」）：Store 写每条老板出口的 `out` 事件时由 `src/store/categories.ts` 的 `categorize` 在 data 里记 `category`（`alert`、`approval`、`question`、`digest`、`record`、`receipt`、`chatter`，任务的审批和提问算 `chatter`），旧事件在 daemon 启动时补（`backfillCategories`）；哪些定时算例行记录、页面上叫什么由配置 `app.highlights.records`、`names` 定。`GET /api/highlights`（`src/channels/app/highlights.ts`）给待处理（Claude 告警、没处理完的告警消息、不属于任务的审批和提问）、今日简报、7 天记录（放在任务里跑的定时按它那一轮的任务回报进简报或记录，带 `task`、`ref`，；定时的回复或回报第一行标了「有问题：」的进待处理），`POST /api/highlights/dismiss` 按 `eventId` 或 `ref` 关告警。Heya Mac、iPhone 用「要事」页替代主聊天入口，旧主聊天挪到设置里的「完整记录」，不再显示任务审批卡的副本。
 
@@ -32,7 +32,7 @@
 - `src/daemon/plugins.ts` 连接运行时和 `src/channels/app/ai-once-routes.ts`：`POST /internal/ai/once` 只收 127.0.0.1 且无转发标记的请求，再以常量时间比较正在运行的插件令牌；不经设备签名。没有随包插件时不启用此入口。全局最多一个调用，忙或插件滚动一小时已调用 60 次都回 429。
 - `src/agent/once.ts` 使用既有登录 shell 查找 Claude/Codex，prompt 经 stdin、输出仅内存；Claude 禁工具、hook、MCP 和会话持久化，Codex 按合同用 ephemeral/read-only，并从 JSON 事件提取最终 agent_message。沿用解析后的 `agent.kind/model/api` 和账号 CODEX_HOME（禁用账号不可用）；默认/最大超时 180 秒，取消/超时杀进程组。错误只回固定码，原文不进入日志、数据库、反馈或崩溃报告。
 - `scripts/engine-bytecode.ts` 的 `compileBundles` 共用于 heya 与插件。`scripts/engine-plugins.ts` 从 `ENGLISH_LEARN_DIR`（默认 `~/code/ai/sample-language-plugin`）已提交的 `node/` 组装字节码、清单 build 提交号与 starter JSON；入口不存在明确失败。`build-dist.sh` 在组装引擎后调用它，App 打包后再扫描插件目录；除逐字匹配的公共加载器外不准源码、source map、符号链接。最小离线组装/旧引擎入口回归在 `test/plugin-runtime-build.test.ts`；不需要签名或联网。
-- 隐私核查：`src/channels/app/http.ts` 只记固定路由和状态；插件 stdout/stderr 丢弃、AI stderr 丢弃，错误不带原始 Error。实际报告白名单在 `apps/mac/internal/report/report.go`（报告源为 Go/macOS 崩溃记录及 heya.log），`src/agent/feedback.ts` / `src/channels/app/feedback.ts` 不读取这个单次调用的内容。
+- 隐私核查：`src/channels/app/http.ts` 只记固定路由和状态；插件 stdout/stderr 丢弃、AI stderr 丢弃，错误不带原始 Error。实际报告白名单在 `apps/desktop/internal/report/report.go`（报告源为 Go/macOS 崩溃记录及 heya.log），`src/agent/feedback.ts` / `src/channels/app/feedback.ts` 不读取这个单次调用的内容。
 
 ## 一起练扔东西 v2
 

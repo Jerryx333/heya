@@ -243,7 +243,7 @@ test('suggestions: documented null effort and native feature-map references matc
   const design = readFileSync('docs/design/model-device.md', 'utf8');
   assert.match(design, /effort: null.*allowDefaultEffort/);
   assert.doesNotMatch(design, /effort: null.*不是「用对方的默认」/);
-  const map = readFileSync('apps/mac/docs/feature-map.md', 'utf8');
+  const map = readFileSync('apps/desktop/docs/feature-map.md', 'utf8');
   assert.match(map, /`account_identity_test.go` 的 `TestPickStepsAccountIdentity`/);
   assert.doesNotMatch(map, /`task_model_test.go` 的 `TestPickStepsAccountIdentity`|`TaskTurns.askedToDecide`|`report-parts.ts`/);
 });

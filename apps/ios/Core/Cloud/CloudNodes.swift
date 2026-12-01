@@ -42,7 +42,7 @@ enum CloudNodes {
     }()
 
     /// `cn` when the phone's region or time zone is mainland China's, `intl` otherwise (same as Heya Mac,
-    /// `apps/mac/internal/cloud/nodes.go` `Region`).
+    /// `apps/desktop/internal/cloud/nodes.go` `Region`).
     static func region(locale: Locale = .current, zone: TimeZone = .current) -> String {
         if locale.region?.identifier == "CN" { return "cn" }
         switch zone.identifier {

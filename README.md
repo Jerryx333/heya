@@ -1,4 +1,4 @@
-<p align="center"><img src="apps/mac/resources/icon.png" alt="Heya" width="144"></p>
+<p align="center"><img src="apps/desktop/resources/icon.png" alt="Heya" width="144"></p>
 <h1 align="center">Heya</h1>
 <p align="center"><strong>Turn your coding agents into a team.</strong><br>AI agent orchestration on your own computer.</p>
 
@@ -63,15 +63,15 @@ For the source setup below, use a Mac that can stay on, with Git and Node.js 22.
    bin/heya doctor
    ```
 
-3. Open Heya on the same Mac, connect to the local backend, and start a task. The Mac app initiates pairing automatically. If you are running a desktop build from source, set `HEYA_MAC_REPO` to this checkout when launching it. To pair manually, run `bin/heya app pair --local`, paste the one-time string into the Mac app, and confirm the matching fingerprint in the terminal. Running `bin/heya app pair` without a flag prints the phone sign-in instructions. See the [desktop connection guide](apps/mac/docs/spec/connection.md).
+3. Open Heya on the same Mac, connect to the local backend, and start a task. The Mac app initiates pairing automatically. If you are running a desktop build from source, set `HEYA_MAC_REPO` to this checkout when launching it. To pair manually, run `bin/heya app pair --local`, paste the one-time string into the Mac app, and confirm the matching fingerprint in the terminal. Running `bin/heya app pair` without a flag prints the phone sign-in instructions. See the [desktop connection guide](apps/desktop/docs/spec/connection.md).
 
 <details>
 <summary>Windows setup</summary>
 
-Use a Windows x64 PC with a local NTFS volume for Heya state. The per-user installer bundles the Node.js runtime. First-run setup provisions herdr-core and the required tools for Claude Code or Codex. See the [Windows platform notes](docs/design/windows.md) and [installer guide](apps/mac/docs/spec/connection.md#windows-朋友版安装包).
+Use a Windows x64 PC with a local NTFS volume for Heya state. The per-user installer bundles the Node.js runtime. First-run setup provisions herdr-core and the required tools for Claude Code or Codex. See the [Windows platform notes](docs/design/windows.md) and [installer guide](apps/desktop/docs/spec/connection.md#windows-朋友版安装包).
 
-1. Get the Windows x64 setup EXE, or build it from this repository using the [Windows installer guide](apps/mac/docs/spec/connection.md#windows-朋友版安装包). Run the installer and open Heya from the Start menu.
-2. Choose Claude Code or Codex in first-run setup and follow the prompts to install tools, configure an account, and send a test message. The desktop app connects and pairs with the local backend. See [Windows desktop setup](apps/mac/docs/spec/connection.md#windows-桌面首次引导).
+1. Get the Windows x64 setup EXE, or build it from this repository using the [Windows installer guide](apps/desktop/docs/spec/connection.md#windows-朋友版安装包). Run the installer and open Heya from the Start menu.
+2. Choose Claude Code or Codex in first-run setup and follow the prompts to install tools, configure an account, and send a test message. The desktop app connects and pairs with the local backend. See [Windows desktop setup](apps/desktop/docs/spec/connection.md#windows-桌面首次引导).
 
 On Windows, an administrator can authorize a Task Scheduler boot task (S4U) through UAC, allowing the backend to start before sign-in. Standard accounts start the backend at sign-in. Windows dispatch runs the China edition of WorkBuddy in the foreground. Background dispatch and panel runs are unavailable. See [Windows startup and dispatch](docs/design/windows.md).
 
@@ -90,7 +90,7 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
 | Path | Contents |
 | --- | --- |
 | [`src/`](src/) | Backend, CLI, agent sessions, channels, and state storage |
-| [`apps/mac/`](apps/mac/) | Desktop client for Mac and Windows |
+| [`apps/desktop/`](apps/desktop/) | Desktop client for Mac and Windows |
 | [`apps/ios/`](apps/ios/) | iPhone client |
 | [`apps/android/`](apps/android/) | Android client |
 | [`docs/`](docs/) | Specifications, design notes, and operational guides |
@@ -102,7 +102,7 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
 - [System specification](docs/spec.md) and [design index](docs/design.md)
 - [Deployment guide](docs/deploy.md) and [troubleshooting](docs/troubleshooting.md)
 - [App API](docs/app-api.md)
-- [Mac specification](apps/mac/docs/spec.md), [iOS specification](apps/ios/docs/spec.md), and [Android build notes](apps/android/README.md)
+- [Mac specification](apps/desktop/docs/spec.md), [iOS specification](apps/ios/docs/spec.md), and [Android build notes](apps/android/README.md)
 
 ## Contributing
 

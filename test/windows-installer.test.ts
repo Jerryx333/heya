@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-const template = readFileSync(new URL('../apps/mac/scripts/installer-windows.nsi', import.meta.url), 'utf8');
+const template = readFileSync(new URL('../apps/desktop/scripts/installer-windows.nsi', import.meta.url), 'utf8');
 const release = 'v1.2.3-' + 'a'.repeat(40);
 
 test('Windows installer uses the per-user Host, HKCU and opt-in data cleanup', () => {
@@ -48,7 +48,7 @@ test('Windows installer template renders a Unicode PE with makensis', t => {
     writeFileSync(join(dir, path), path);
   }
   writeFileSync(join(dir, 'installer-windows.nsi'), template);
-  copyFileSync(new URL('../apps/mac/resources/Heya.ico', import.meta.url), join(dir, 'Heya.ico'));
+  copyFileSync(new URL('../apps/desktop/resources/Heya.ico', import.meta.url), join(dir, 'Heya.ico'));
   const result = spawnSync('makensis', ['-INPUTCHARSET', 'UTF8', '-DRELEASE_ID=' + release,
     '-DVERSION=1.2.3', 'installer-windows.nsi'], { cwd: dir, encoding: 'utf8', timeout: 20_000 });
   assert.equal(result.status, 0, result.stderr);
@@ -60,7 +60,7 @@ test('Windows release build requires a public update key', t => {
   if (process.platform === 'win32') return t.skip('构建脚本使用 /bin/bash');
   const directory = mkdtempSync(join(tmpdir(), 'heya-missing-public-key-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const result = spawnSync('/bin/bash', ['apps/mac/scripts/build-dist-windows.sh'], {
+  const result = spawnSync('/bin/bash', ['apps/desktop/scripts/build-dist-windows.sh'], {
     env: { ...process.env, HEYA_WINDOWS_TEST_PACKAGE: '0', HEYA_WINDOWS_BYTECODE_HOST: 'test-host', HEYA_WINDOWS_UPDATE_PUBLIC_KEY_FILE: join(directory, 'missing.pub') },
     encoding: 'utf8',
   });
@@ -70,7 +70,7 @@ test('Windows release build requires a public update key', t => {
 
 test('Windows release build requires a bytecode host', t => {
   if (process.platform === 'win32') return t.skip('构建脚本使用 /bin/bash');
-  const result = spawnSync('/bin/bash', ['apps/mac/scripts/build-dist-windows.sh'], {
+  const result = spawnSync('/bin/bash', ['apps/desktop/scripts/build-dist-windows.sh'], {
     env: { ...process.env, HEYA_WINDOWS_TEST_PACKAGE: '0', HEYA_WINDOWS_BYTECODE_HOST: '' },
     encoding: 'utf8',
   });

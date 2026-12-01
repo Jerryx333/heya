@@ -1,4 +1,4 @@
-// Keeps Heya's feature maps (apps/mac/docs/feature-map.md, apps/ios/docs/feature-map.md) in step with the
+// Keeps Heya's feature maps (apps/desktop/docs/feature-map.md, apps/ios/docs/feature-map.md) in step with the
 // code, so an agent handed only a screenshot can trust them: every path a map names exists, every code name it puts
 // in backticks still appears in that app's source, and every screen file is in some section. Run by `npm run typecheck`.
 // Convention in the maps: code (paths, types, functions, env vars) in backticks; a one-word button title may be in
@@ -23,7 +23,7 @@ export const isMacScreen = (file: string): boolean =>
 export const MAPS: MapSpec[] = [
   {
     // The locale catalogs too: their keys are the names catalog_gen.go is generated from, and that file is not in git.
-    app: 'apps/mac', map: 'docs/feature-map.md', source: /\.go$|^locales\/[^/]+\.json$/,
+    app: 'apps/desktop', map: 'docs/feature-map.md', source: /\.go$|^locales\/[^/]+\.json$/,
     screens: isMacScreen,
   },
   {
@@ -58,7 +58,7 @@ export function mapErrors(base = repo, maps = MAPS): string[] {
     const named = new Set<string>();
     for (const token of tokens) {
       if (looksLikePath(token)) {
-        // A repo path into this app (apps/mac/ui_x.go) counts as the app's own (ui_x.go).
+        // A repo path into this app (apps/desktop/ui_x.go) counts as the app's own (ui_x.go).
         const path = token.replace(/\/$/, '').replace(new RegExp(`^${spec.app}/`), '');
         if (existsSync(join(app, path))) named.add(path);
         else if (!existsSync(join(base, path))) errors.push(`${label} names \`${token}\`, which does not exist (paths are relative to ${spec.app} or the repo)`);
@@ -110,7 +110,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === '-
   const errors = mapErrors();
   for (const line of errors) console.error(line);
   if (errors.length) {
-    console.error('改了 Heya 的界面就同步改功能地图（apps/mac/docs/feature-map.md、apps/ios/docs/feature-map.md「维护」一节）。');
+    console.error('改了 Heya 的界面就同步改功能地图（apps/desktop/docs/feature-map.md、apps/ios/docs/feature-map.md「维护」一节）。');
     process.exit(1);
   }
 }

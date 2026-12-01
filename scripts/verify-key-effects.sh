@@ -18,10 +18,10 @@ if [[ "$mode" == all || "$mode" == mac ]]; then
   export CGO_ENABLED=0 GOMAXPROCS=2
   mkdir -p "$GOCACHE" "$GOTMPDIR"
   echo '构建 Mac 并跑 English 功能测试（单并发）'
-  (cd "$repo/apps/mac" && env -u GOROOT go generate ./locales >/dev/null && env -u GOROOT nice -n 10 go build ./...)
-  (cd "$repo/apps/mac" && HEYA_SHOT="$shots" env -u GOROOT nice -n 10 go test -p 1 ./internal/features/english/...)
+  (cd "$repo/apps/desktop" && env -u GOROOT go generate ./locales >/dev/null && env -u GOROOT nice -n 10 go build ./...)
+  (cd "$repo/apps/desktop" && HEYA_SHOT="$shots" env -u GOROOT nice -n 10 go test -p 1 ./internal/features/english/...)
   for style in shockwave power confetti fireworks; do test -s "$shots/key-effect-$style.png"; done
-  (cd "$repo/apps/mac" && HEYA_KEY_FRAMES="$shots" env -u GOROOT nice -n 10 go test -p 1 -run '^TestKeyEffectFrames$' ./internal/features/english/...)
+  (cd "$repo/apps/desktop" && HEYA_KEY_FRAMES="$shots" env -u GOROOT nice -n 10 go test -p 1 -run '^TestKeyEffectFrames$' ./internal/features/english/...)
   bash "$repo/scripts/key-effects-gifs.sh" "$shots"
   echo "截图与 GIF 目录：$shots"
 fi

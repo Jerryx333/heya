@@ -12,7 +12,7 @@ example.invalid's CDN (example.invalid plays nothing there): they take its own k
 
     apps/ios/scripts/english-key-sounds.py <example.invalid-sfx/mechanical>
 
-writes apps/mac/internal/features/english/sounds/keys, which the iPhone app
+writes apps/desktop/internal/features/english/sounds/keys, which the iPhone app
 bundles too (project.yml). Needs ffmpeg (for the ogg).
 """
 import json

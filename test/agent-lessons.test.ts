@@ -200,8 +200,8 @@ test('each lesson stops the mistake it was written for, as it was really typed',
     ['cd /Users/x/code/ai/heya-wt-hc && nice -n 10 npx tsc --noEmit 2>&1 | head -30', TASKS, 'typecheck-wrapped'],
     // 10-12: the whole suite from heya's checkout.
     ['cd /Users/x/code/ai/heya; npm test 2>&1 | tail -12; cat src/outer/index.ts | head -80; cat prompts/arch-review.md', LIVE, 'full-test'],
-    // 11-07 #490: test.mjs from apps/mac runs the whole suite of the worktree.
-    ['cd /Users/x/code/ai/heya-wt-490/apps/mac && sed -n 396,410p internal/appstate/state.go; node ../../scripts/test.mjs 2>/dev/null | head -0', '/Users/x/code/ai/heya-wt-490', 'full-test'],
+    // 11-07 #490: test.mjs from apps/desktop runs the whole suite of the worktree.
+    ['cd /Users/x/code/ai/heya-wt-490/apps/desktop && sed -n 396,410p internal/appstate/state.go; node ../../scripts/test.mjs 2>/dev/null | head -0', '/Users/x/code/ai/heya-wt-490', 'full-test'],
     // 11-01: restarting the daemon by hand, past pending approvals.
     ['launchctl kickstart -k gui/$(id -u)/ai.heya.daemon; echo kick=$?', TASKS, 'daemon-restart'],
     // 11-12 #768: each task restarted right after merging, 21 times in three hours; --if-idle now waits
@@ -225,7 +225,7 @@ test('each lesson stops the mistake it was written for, as it was really typed',
     ['PATH=/opt/homebrew/bin:$PATH node scripts/test.mjs test/app-accounts.test.ts 2>&1 | tail -5', '/Users/x/code/ai/heya-wt-490', undefined],
     ['git -C /Users/x/code/ai/heya add -A --dry-run | head -3', TASKS, undefined],
     ["pgrep -fl 'remote-debugging-port=934[123]' | /usr/bin/grep -v Helper", TASKS, undefined],
-    ['cd /Users/x/code/ai/heya-wt-174 && git add -A apps/mac && git commit -qm "fix(heya): x"', TASKS, undefined],
+    ['cd /Users/x/code/ai/heya-wt-174 && git add -A apps/desktop && git commit -qm "fix(heya): x"', TASKS, undefined],
   ];
   for (const [command, cwd, expected, env] of cases) assert.equal(real(command, cwd, env), expected, command);
   // 10-30 the guard.ts save that denied every session's tools.

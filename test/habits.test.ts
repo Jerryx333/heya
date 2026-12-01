@@ -70,7 +70,7 @@ test('private empty remember-habits section suppresses new guidance and contenti
 
 // only the server reads the decision words; the Mac and iPhone show 按建议做 by its advice alone.
 test('Mac and iPhone read no decision words, only the server advice', () => {
-  for (const [path, field] of [['../apps/mac/ui_task_send.go', 'Task.Advice'], ['../apps/ios/Core/Chat/TaskTurns.swift', 'task.advice']] as const) {
+  for (const [path, field] of [['../apps/desktop/ui_task_send.go', 'Task.Advice'], ['../apps/ios/Core/Chat/TaskTurns.swift', 'task.advice']] as const) {
     const text = readFileSync(new URL(path, import.meta.url), 'utf8');
     assert.ok(!text.includes('decideWords') && !text.includes('"要你定"'), path);
     assert.ok(text.includes(field), `${path}: ${field}`);

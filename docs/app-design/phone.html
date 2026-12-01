@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
-/* 配色照 apps/mac/ui_theme.go 的 Warm 主题 */
+/* 配色照 apps/desktop/ui_theme.go 的 Warm 主题 */
 :root {
   --page: #e9e2d8;
   --ground: #FAF6F0; --nav: #F3EDE5; --card: #FFFDF9; --card2: #F3ECE3;
@@ -485,7 +485,7 @@ function projectScreen() {
   return pg('', `<h3 style="font-size:21px;margin:6px 2px 4px;color:var(--strong)">heya</h3><div class="hint" style="padding-top:0;font-family:'Geist Mono',monospace">~/code/ai/heya</div>
     <div class="group" style="margin-top:14px;padding:12px 14px;font-size:15px;line-height:1.6">助手本体：daemon、Discord 通道、App 接口，Heya 的 Mac 和 iPhone 两端也在这个仓库。</div>
     <div class="heading"><b>Where things live</b></div>
-    <div class="group" style="padding:12px 14px;font-size:14px;line-height:1.7;font-family:'Geist Mono',monospace">src/ 本体<br>apps/mac/ Heya Mac<br>apps/ios/ Heya iPhone<br>docs/design.md 已定决策</div>
+    <div class="group" style="padding:12px 14px;font-size:14px;line-height:1.7;font-family:'Geist Mono',monospace">src/ 本体<br>apps/desktop/ Heya Mac<br>apps/ios/ Heya iPhone<br>docs/design.md 已定决策</div>
     <div class="group" style="margin-top:14px">${line('Have heya rewrite it', '', 1)}${line('<span style="color:var(--danger)">Delete this profile</span>', '')}</div>`);
 }
 function researchScreen() {

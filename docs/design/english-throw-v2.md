@@ -83,7 +83,7 @@ Ammo.refund(app, n)                 // 云端没收下时退回（现在用 earn
 
 云端拒绝 throw 时退回整批弹药；本机不保留发送间隔 gate。相同 sent 轮询不重写 circle-inbox.json。
 
-### Mac Heya（`apps/mac/internal/features/english/`）
+### Mac Heya（`apps/desktop/internal/features/english/`）
 
 - 原有 `features.Overlay`（整窗画）、`Events`、`Open` 复用；实现核对后补通用 `Context.WindowKey`、`OverlayMotion.OverlayOffset` 和 connected 通知（宿主没有内容偏移/精确 key 查询口子）。未知 SSE 帧统一交功能注册表过滤；HTTP Plugin 白名单补 v=2 和 seen，避免转到插件服务。功能模块不许碰主体（`scripts/feature-boundary.ts`）。「今天收到」所以放一起练卡里，不放主窗口左栏。
 - `throw.go` 已经 574 行，业务文件上限 800：先拆（道具画法 `throw_items.go`、砸中和碎渣 `throw_fx.go`、小卡和记录 `throw_card.go`），再加东西。
@@ -98,8 +98,8 @@ Ammo.refund(app, n)                 // 云端没收下时退回（现在用 earn
 
 1. 云端 `go test./cloud/ -run 'Throw|Circle'`：目标行为（云端独立验收，未核实）：连续发送可成功，n=1..10 接受、n=11 拒绝；seen 后发件人的 sent 带 seen；seen 跨节点合并；gifts 数对；老请求（不带 n）照旧 204。
 2. heya `node --test test/circle-throw.test.ts test/circle-routes.test.ts test/circle.test.ts`：扣 n 个、不够不扣、失败退 n 个；delivered 没 acked 的在新版 Heya 连上时重发、老版不重发；记录进出各一条；circle-seen 每个 id 一次。类型检查 `node node_modules/typescript/bin/tsc --noEmit -p.` 过，`scripts/line-limit.ts`、`scripts/feature-boundary.ts` 过。
-3. Mac `cd apps/mac && go vet./... && go test./internal/features/english/`：五种道具各一次砸中不 panic；人不在时不播、回来才播、超过一件出汇总；播了才调 seen；圆标数字对、点了清零；按住 0.9 秒出 min(弹药,3) 个；弹药 ≥1 可扔一筐，发送 min(弹药,10) 个。
-4. 离线截图（办法见 `apps/mac/docs/` 里离线截图的说明，无窗口渲染）：鸡蛋、番茄、菜叶、花、咖啡各一张砸中中段；扔一筐一张；人不在时的卡片状态一张；圆标一张；一起练卡（两组道具、弹药、小卡、今天收到、记录）亮暗各一张。放 `apps/mac/docs/shots/throw-v2/`（不提交也行，回报里给路径）。
+3. Mac `cd apps/desktop && go vet./... && go test./internal/features/english/`：五种道具各一次砸中不 panic；人不在时不播、回来才播、超过一件出汇总；播了才调 seen；圆标数字对、点了清零；按住 0.9 秒出 min(弹药,3) 个；弹药 ≥1 可扔一筐，发送 min(弹药,10) 个。
+4. 离线截图（办法见 `apps/desktop/docs/` 里离线截图的说明，无窗口渲染）：鸡蛋、番茄、菜叶、花、咖啡各一张砸中中段；扔一筐一张；人不在时的卡片状态一张；圆标一张；一起练卡（两组道具、弹药、小卡、今天收到、记录）亮暗各一张。放 `apps/desktop/docs/shots/throw-v2/`（不提交也行，回报里给路径）。
 5. 老版本兼容：不带 n、不调 seen 的老 heya + 新云端，行为和现在一样（用测试证明）。
 
 （上面 heya 一节里「v=2」那条兼容做法，实现时有更简单、同样不让老 Heya 重播的办法可以换，改完把这一节改成实际做法。）

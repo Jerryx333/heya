@@ -152,9 +152,9 @@ test('P2-2 遮罩开启时个人信息草稿不调用模型', async () => {
 });
 
 test('P2-2 Mac 灰字传递当前输入框的任务身份', () => {
-  const api = readFileSync(new URL('../apps/mac/internal/heyaapi/suggest.go', import.meta.url), 'utf8');
+  const api = readFileSync(new URL('../apps/desktop/internal/heyaapi/suggest.go', import.meta.url), 'utf8');
   assert.match(api, /json:"taskId,omitempty"/);
-  const ui = readFileSync(new URL('../apps/mac/ui_completion.go', import.meta.url), 'utf8');
+  const ui = readFileSync(new URL('../apps/desktop/ui_completion.go', import.meta.url), 'utf8');
   assert.match(ui, /a\.askGuess\(s, \*spec\.draft, spec\.taskId\)/);
 });
 

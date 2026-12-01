@@ -21,9 +21,9 @@
 | 计算 | `src/agent/today.ts`（新，纯函数） | `machineDay(sources, window)`、`mergeDays(days)`；只吃数组，不碰文件 |
 | App 接口 | `src/channels/app/today-routes.ts`（新） | `GET /app/today` → `TodayView`；30 秒缓存，并发请求共用一次计算 |
 | 电脑接口 | `src/computers/routes.ts`（加一条） | `GET /api/computer/today?from&to` → 本机 `MachineDay`；只报本机，不再去问别的电脑 |
-| Mac | `apps/mac/ui_today.go`、`ui_today_clock.go`（新）、`internal/heyaapi` 加类型 | 左栏「要事」下加「今天」；三卡、表盘、排行；文案进 `locales/{zh-Hans,en}.json` |
+| Mac | `apps/desktop/ui_today.go`、`ui_today_clock.go`（新）、`internal/heyaapi` 加类型 | 左栏「要事」下加「今天」；三卡、表盘、排行；文案进 `locales/{zh-Hans,en}.json` |
 
-改完同步 `docs/spec/app.md`、`docs/app-api.md`、`apps/mac/docs/feature-map.md`。
+改完同步 `docs/spec/app.md`、`docs/app-api.md`、`apps/desktop/docs/feature-map.md`。
 
 ## 2. 接口
 

@@ -66,7 +66,7 @@ export function bridgeKey(heyaHome: string): string;   // <HEYA_HOME>/free/bridg
 // 核对追加行和行数，输出一行 JSON {ok, why?}。
 ```
 
-Go（apps/mac/internal/firstrun/free.go）：`FreeProbe(home) FreeSnapshot`（装没装：/Applications/商汤小浣熊.app；登没登：登录文件有没有 access_token，只看有没有，不读给别处）、`Guide.ChooseFree(ctx)`、试一下调 `heya free probe`。界面 `ui_onboarding_free.go`。
+Go（apps/desktop/internal/firstrun/free.go）：`FreeProbe(home) FreeSnapshot`（装没装：/Applications/商汤小浣熊.app；登没登：登录文件有没有 access_token，只看有没有，不读给别处）、`Guide.ChooseFree(ctx)`、试一下调 `heya free probe`。界面 `ui_onboarding_free.go`。
 
 ## 3. 存储
 

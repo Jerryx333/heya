@@ -52,7 +52,7 @@ const STAYS = (name: string | undefined): readonly [string, RegExp][] => [
   ['这台的磁盘', /磁盘|硬盘|disk\s*space|清理空间|存储空间/i],
 ];
 // What the work needs that only some computers have, each reporting it (status `owns`): Heya's release signing
-// key (apps/mac/scripts/build-dist.sh) for a release.
+// key (apps/desktop/scripts/build-dist.sh) for a release.
 const OWNED: readonly [Capability, RegExp][] = [
   ['release-key', /签名|公证|notari[sz]|codesign|发版|发布.{0,8}(新版|版本|安装包|朋友版)/i],
 ];

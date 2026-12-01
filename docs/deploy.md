@@ -178,7 +178,7 @@ heya review status --json
 
 在 `heya-live` 根目录执行 `heya launchd render`，模板的 `ProgramArguments` 指向该目录的 `src/cli.ts`。把渲染出的新 plist 换上去用 `bin/launchd-safe reload <标签> ~/Library/LaunchAgents/<标签>.plist <新plist>`：它先卸下、等旧任务和进程都退干净，再装（launchd 拒绝时重试），装完核实；新的装不上就换回原 plist 再装回。不要手写 `launchctl bootout` 再 `bootstrap`：旧任务还没退干净时 launchd 报「5: Input/output error」，服务就此没有注册，KeepAlive 也拉不回来。有意停掉用 `launchd-safe stop`（记成 disabled，自动拉起会跳过），恢复用 `launchd-safe start`。
 
-另一台 Mac 的 heya 服务意外没注册时，这台会经 ssh 把它装回（`src/computers/heal.ts`）：电脑列表里那台的状态拉取和它发来的请求都停了满 2 分钟（本机刚启动也从启动时算起），就 `ssh <主机> sh -s ensure-all`，把 `bin/launchd-safe` 从标准输入送过去，对那台 `~/Library/LaunchAgents` 里的 `ai.heya.daemon` / `ai.heya.peer-daemon` 执行 ensure：已注册、有意停用（disabled）、备用机接管中都不动。同一次掉线 10 分钟最多试一次，结果记在 daemon 日志的 `computer-heal`。ssh 主机来自 `computers.json` 里带 `peer` 的那条；对方的注册表里没有回来的那条时（只用来拉起、不派任务），写在对方 `<HEYA_HOME>/heal.json`：`{"computers":[{"computer":"<这台的设备 id 或名字>","host":"<那台 ssh 到这台的主机名>"}]}`。跨机托管设置也从当前 heya 源码目录取转发脚本。daemon 启动时检查版本目录的只读权限和 `uchg`，旧工作树继续检查 Git 状态。发现问题时写日志并告警。打包版和 Node 测试环境跳过该检查。Mac App 照旧用 `apps/mac/scripts/update-local.sh`。
+另一台 Mac 的 heya 服务意外没注册时，这台会经 ssh 把它装回（`src/computers/heal.ts`）：电脑列表里那台的状态拉取和它发来的请求都停了满 2 分钟（本机刚启动也从启动时算起），就 `ssh <主机> sh -s ensure-all`，把 `bin/launchd-safe` 从标准输入送过去，对那台 `~/Library/LaunchAgents` 里的 `ai.heya.daemon` / `ai.heya.peer-daemon` 执行 ensure：已注册、有意停用（disabled）、备用机接管中都不动。同一次掉线 10 分钟最多试一次，结果记在 daemon 日志的 `computer-heal`。ssh 主机来自 `computers.json` 里带 `peer` 的那条；对方的注册表里没有回来的那条时（只用来拉起、不派任务），写在对方 `<HEYA_HOME>/heal.json`：`{"computers":[{"computer":"<这台的设备 id 或名字>","host":"<那台 ssh 到这台的主机名>"}]}`。跨机托管设置也从当前 heya 源码目录取转发脚本。daemon 启动时检查版本目录的只读权限和 `uchg`，旧工作树继续检查 Git 状态。发现问题时写日志并告警。打包版和 Node 测试环境跳过该检查。Mac App 照旧用 `apps/desktop/scripts/update-local.sh`。
 
 ## 停止与升级
 
@@ -448,14 +448,14 @@ App 不在前台时，审批、提问和计划确认经 NotifyHub 发 Bark 提�
 
 ## Heya 朋友版的签名和公证
 
-朋友版由 `apps/mac/scripts/build-dist.sh` 打包、`publish-dist.sh` 发布（设计见 `docs/design/app.md`「Heya 朋友版」）。打包的这台 Mac 要有：
+朋友版由 `apps/desktop/scripts/build-dist.sh` 打包、`publish-dist.sh` 发布（设计见 `docs/design/app.md`「Heya 朋友版」）。打包的这台 Mac 要有：
 
 - 私有适配器仓库默认位于 `~/code/ai/sample-provider-config`，放在其他位置时用 `AGENT_USE_PRIVATE_REPO` 指向该仓库。
 - 登录钥匙串里的「Developer ID Application」证书和私钥（`security find-identity -v -p codesigning` 能看到）。脚本默认取第一张；`HEYA_DIST_SIGN` 指定别的。第一次用 `codesign` 签时 macOS 会问能不能用这把私钥，点「始终允许」，以后不再问。
 - 公证用的 App Store Connect API 密钥：`~/.appstoreconnect/heya.env`（0600）写 `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_PATH`（`.p8` 私钥的路径），`HEYA_NOTARY_ENV` 可换文件。脚本第一次运行时（钥匙串里还没有 notarytool 配置 `heya-notary`，`HEYA_NOTARY_PROFILE` 可换名）在子 shell 里读它，跑一次 `xcrun notarytool store-credentials heya-notary` 存进登录钥匙串，之后公证只用 `--keychain-profile`，密钥不再出现在命令行上；值不打印，这个文件和私钥不进任何仓库。
 - 更新签名私钥 `~/.config/heya/update-keys/mygo-update.key`（Ed25519，和以前一样）。没有它也能打包，只是不出发布目录。
 
-打包时 App、里面的每个程序（引擎的 Node）都用 Developer ID 签名、开 hardened runtime，Node 带 `apps/mac/node.entitlements`；dmg 也签名，整个送苹果公证（`notarytool submit`，再按提交号 `wait`，一般几分钟；断网就隔一会儿接着等，总共等 `HEYA_NOTARY_WAIT` 秒、默认 3 小时，到时说清是苹果还在处理还是 notarytool 出错），过了把票据钉到 dmg 和 App 上（钉不上隔 30 秒重试，最多 5 次），再用 `spctl` 按朋友那边的方式核一遍。公证没过脚本会列出苹果说的每个问题并停下。朋友下载后双击打开，只会看到 macOS 问一次「是否打开从互联网下载的 App」，不用再去「隐私与安全性」点「仍要打开」。
+打包时 App、里面的每个程序（引擎的 Node）都用 Developer ID 签名、开 hardened runtime，Node 带 `apps/desktop/node.entitlements`；dmg 也签名，整个送苹果公证（`notarytool submit`，再按提交号 `wait`，一般几分钟；断网就隔一会儿接着等，总共等 `HEYA_NOTARY_WAIT` 秒、默认 3 小时，到时说清是苹果还在处理还是 notarytool 出错），过了把票据钉到 dmg 和 App 上（钉不上隔 30 秒重试，最多 5 次），再用 `spctl` 按朋友那边的方式核一遍。公证没过脚本会列出苹果说的每个问题并停下。朋友下载后双击打开，只会看到 macOS 问一次「是否打开从互联网下载的 App」，不用再去「隐私与安全性」点「仍要打开」。
 
 核对一个包：
 

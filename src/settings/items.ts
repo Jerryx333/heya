@@ -159,7 +159,7 @@ export const LOCAL_NOT_SETTINGS: Readonly<Record<string, string>> = {
   'heya.fence.outbox': '地点进出的待发队列，不是设置', 'cloud.lastHost': '上次连的主机（连接记忆）', 'widget.snapshot': '小组件的缓存', 'english.source.v1': 'English 练习页的素材进度', 'english.settings.v1': 'English 练习页自己的设置（功能模块，不在设置页）', 'english.lessonOptions.v1': 'English 练习页的难度档和一组几句（功能模块，不在设置页）', 'heya.newTask.effort': '新任务上次选的强度', 'heya.newTask.model': '新任务上次选的模型', 'heya.newTask.modelSeat': '新任务上次选的模型',
   'heya.newTask.seat': '新任务上次选的 AI', 'HeyaPerfLog': '性能日志开关（调试用）', 'english.throwItem': '一起练上次选的道具（功能模块，不在设置页）', 'english.splitExplained': 'English 练习页的拆句说明看过了（界面记忆，不是设置）',
 };
-// Mac 设置窗口的分页（apps/mac 里的 tab 常量）对到清单的页；null 是只读的页。
+// Mac 设置窗口的分页（apps/desktop 里的 tab 常量）对到清单的页；null 是只读的页。
 export const MAC_TABS: Readonly<Record<string, SettingPage | null>> = { ais: 'AI', skills: '技能', devices: '设备和账号', permissions: '权限', appearance: '通用', shortcuts: '通用', feedback: '体检和反馈',
   'cloud-users': null, doctor: '体检和反馈' };
 // 每一种 App 路由归哪：'setting' 的接口逐条在 SETTINGS[].routes 里，其余是 NOT_SETTINGS 或只读。

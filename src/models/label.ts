@@ -1,7 +1,7 @@
 // A model's name as Heya shows it, the same on Settings → AI → Agent and in the model pickers.
 // A config that names the model (「Opus 5.5」「DeepSeek V4.1 Flash」) keeps its name; one whose label is only the
 // id (「gpt-6-astra」, as `heya ai` writes it for a Codex account) is said as people say it (「GPT-6-Astra」), by the
-// same rule as the Mac app's modelName (apps/mac/ui_model_names.go), so two computers that wrote the label
+// same rule as the Mac app's modelName (apps/desktop/ui_model_names.go), so two computers that wrote the label
 // differently show one name.
 const claude = /^(?:claude-)?(opus|sonnet|haiku|fable)(?:-(\d+)(?:-(\d{1,2}))?)?(?:-\d{8})?$/;
 

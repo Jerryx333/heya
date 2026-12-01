@@ -8,7 +8,7 @@
 //
 // build needs the store's private key (HEYA_SKILL_KEY, default
 // ~/.config/heya/update-keys/skill-store.key); check does not. Publishing <out> is
-// apps/mac/scripts/publish-skills.sh, and the owner's call.
+// apps/desktop/scripts/publish-skills.sh, and the owner's call.
 import { createHash, createPrivateKey, sign } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -115,7 +115,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const key = process.env.HEYA_SKILL_KEY ?? join(homedir(), '.config', 'heya', 'update-keys', 'skill-store.key');
       const catalog = buildShelf(store, resolve(out), readFileSync(key, 'utf8'), 'k1', Date.now());
       console.log(`目录序号 ${catalog.serial}：上架 ${catalog.skills.map(entry => `${entry.name} v${entry.version}`).join('、') || '无'}；下架 ${catalog.withdrawn.map(entry => entry.name).join('、') || '无'}`);
-      console.log(`发布目录 ${resolve(out)}；老板点头后跑 apps/mac/scripts/publish-skills.sh ${resolve(out)}`);
+      console.log(`发布目录 ${resolve(out)}；老板点头后跑 apps/desktop/scripts/publish-skills.sh ${resolve(out)}`);
     } else { console.error('用法：node scripts/skill-store.ts check | build <输出目录>'); process.exit(2); }
   } catch (error) { console.error(error instanceof Error ? error.message : String(error)); process.exit(1); }
 }

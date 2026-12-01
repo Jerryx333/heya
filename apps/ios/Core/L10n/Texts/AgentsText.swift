@@ -1,4 +1,4 @@
-// Agent page wording follows apps/mac/locales.
+// Agent page wording follows apps/desktop/locales.
 protocol AgentsText {
     static var main: String { get }
     static var change: String { get }

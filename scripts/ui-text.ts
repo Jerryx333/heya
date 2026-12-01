@@ -6,7 +6,7 @@
 //   - a string literal with Chinese in it;
 //   - a literal with words in it handed straight to something that shows it
 //     (ui.Text(c, "…"), .Label("…"), Text("…"), Button("…") …).
-// What does not: tests, the catalogs themselves (apps/mac/locales/, a
+// What does not: tests, the catalogs themselves (apps/desktop/locales/, a
 // feature's texts*.go, any L10n/ directory of the iOS app), the demo pages'
 // data, comments, and a line that ends in `// l10n:content <why>` (words that
 // are content or a protocol's, not the interface's). Modes:
@@ -20,9 +20,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BASELINE = 'scripts/ui-text-baseline.json';
-const CODE = /^(?:apps\/mac\/.*\.go|apps\/ios\/(?:App|Core|Features|Widget|Share)\/.*\.swift)$/;
-const SKIP = /_test\.go$|^apps\/mac\/locales\/|(?:^|\/)texts(?:_[a-z0-9]+)?\.go$|\/L10n\/|\/DesignDemo[^/]*\.swift$|^apps\/mac\/(?:build|\.mygo)\//;
-const HOW = '把这句放进词条再用词条（Mac：apps/mac/locales/*.json 加一条、跑 `go tool mygo generate`、写 locales.Xxx()；iPhone：Core/L10n/Texts 里对应分组的协议和中英两个实现各加一条、写 L.xxx.yyy）；确实是内容不是界面文字，就在行尾写 `// l10n:content <原因>`';
+const CODE = /^(?:apps\/desktop\/.*\.go|apps\/ios\/(?:App|Core|Features|Widget|Share)\/.*\.swift)$/;
+const SKIP = /_test\.go$|^apps\/desktop\/locales\/|(?:^|\/)texts(?:_[a-z0-9]+)?\.go$|\/L10n\/|\/DesignDemo[^/]*\.swift$|^apps\/desktop\/(?:build|\.mygo)\//;
+const HOW = '把这句放进词条再用词条（Mac：apps/desktop/locales/*.json 加一条、跑 `go tool mygo generate`、写 locales.Xxx()；iPhone：Core/L10n/Texts 里对应分组的协议和中英两个实现各加一条、写 L.xxx.yyy）；确实是内容不是界面文字，就在行尾写 `// l10n:content <原因>`';
 
 export const isUICode = (path: string) => CODE.test(path) && !SKIP.test(path);
 

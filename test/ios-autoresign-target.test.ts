@@ -153,7 +153,7 @@ PLIST
 test('版本续签从可写副本构建并传入提交和构建号', { skip: process.platform !== 'darwin' }, t => {
   const home = mkdtempSync(join(tmpdir(), 'heya-ios-release-'));
   const commit = 'a'.repeat(40), root = join(home, 'releases', commit), state = join(home, 'state'), bin = join(home, 'bin');
-  const app = join(root, 'apps/ios'), sounds = join(root, 'apps/mac/internal/features/english/sounds/keys');
+  const app = join(root, 'apps/ios'), sounds = join(root, 'apps/desktop/internal/features/english/sounds/keys');
   const live = join(home, 'heya-live'), link = join(home, 'heya-ios-main');
   t.after(() => {
     execFileSync('chflags', ['-R', 'nouchg', home]);

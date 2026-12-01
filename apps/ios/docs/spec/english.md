@@ -10,11 +10,11 @@
 
 画的细节：头稍宽于高（约 1.15:1）、两腮略鼓；耳朵是实心黑三角、底边宽、尖端略圆，底边压在头顶上和头融成一体（没有接缝，耳尖没有浅色高光），内耳只有一小块淡粉；身体是从键盘后面升起的梨形，肩膀圆润、颈部和头之间有自然收窄，和头同色；尾巴从身体右下伸出、根部粗末端渐细、末端微卷（`catTailPieces`、`drawCatTail`）；两条前腿是粗黑的整条腿，肩部从身体两侧长出来、比身体浅一档（`CatInk.armFur`），白爪尖是小圆加三道趾缝，不按键时两爪搭在键盘上沿；眼睛是黄绿大眼，瞳孔竖椭圆，每只眼右上角一颗小白点高光。
 
-每个按键拍一下：QWERTY 左手区的键（`12345qwertasdfgzxcvb`）用左爪、右手区（`67890yuiophjklnm`）用右爪，空格、退格、回车和标点用与上一只相反的那只（`EnglishCatHands`）；连打时快速重来，不排队。按下的字母从小键盘对应键位弹出一颗白键帽（约 11 点，字母加粗、下面一点阴影），落在猫身体右侧、尾巴前方、键盘右上方的空位：一行最多 5 颗，再多的往上错开一步（`keycapSlot`、`capTier`、`capStep`），按打字顺序从左到右排，最新的在最右、旧的从最左淡出（`keycapRest`、`keycapHold`/`keycapFade`；`testKeycapRowOrder` 锁住顺序和位置），这一块本身不压胸口、前腿和键盘；空格是长条、退格是 ⌫（`keycapLabel`）。被按的键整颗填满主题绿（`Palette.online`）并压一颗约键宽的白色星星约 0.3 秒（`flashTime`、`drawCatLights`——腿压在键上时绿键和星星仍画在腿上面）；打错的那颗亮红（`EnglishCat.keyIsWrong` 判断，颜色 `Palette.danger`）。左半区的键左爪、右半区右爪，腿朝那颗键的位置伸出去再收回、远的键伸得更长（`EnglishCat.pose` 的 `reach`/`arm`/`target`、`reach(_:)`），瞳孔朝刚按的键方向偏。最后一次按键、打错或答对之后 8 秒内偶尔眨眼、尾巴慢摆（`EnglishCat.stillAfter`，8 秒），超过 8 秒没动静就静坐、瞳孔回正、`TimelineView` 暂停不再请求帧，再按键立刻恢复；整句答对眯眼弹一下；打错耳朵后压、抖一下。条带由格子区让出（滚动区相应变矮），小猫不盖住句子格子、键盘按键和工具栏，`allowsHitTesting(false)` 也不吃点击；系统「减少动态效果」或页面不在前台时整只静止（`EnglishCat.pose` 返回静止姿态）。设置 → 手感 → 「打字小猫」默认开，旧设置文件没有这个字段也是开（`EnglishSettings.typingCat`）；中英文案在 `EnglishText` 的 `typingCat`。Mac 同款见 apps/mac/docs/spec/english.md「English 打字小猫」。
+每个按键拍一下：QWERTY 左手区的键（`12345qwertasdfgzxcvb`）用左爪、右手区（`67890yuiophjklnm`）用右爪，空格、退格、回车和标点用与上一只相反的那只（`EnglishCatHands`）；连打时快速重来，不排队。按下的字母从小键盘对应键位弹出一颗白键帽（约 11 点，字母加粗、下面一点阴影），落在猫身体右侧、尾巴前方、键盘右上方的空位：一行最多 5 颗，再多的往上错开一步（`keycapSlot`、`capTier`、`capStep`），按打字顺序从左到右排，最新的在最右、旧的从最左淡出（`keycapRest`、`keycapHold`/`keycapFade`；`testKeycapRowOrder` 锁住顺序和位置），这一块本身不压胸口、前腿和键盘；空格是长条、退格是 ⌫（`keycapLabel`）。被按的键整颗填满主题绿（`Palette.online`）并压一颗约键宽的白色星星约 0.3 秒（`flashTime`、`drawCatLights`——腿压在键上时绿键和星星仍画在腿上面）；打错的那颗亮红（`EnglishCat.keyIsWrong` 判断，颜色 `Palette.danger`）。左半区的键左爪、右半区右爪，腿朝那颗键的位置伸出去再收回、远的键伸得更长（`EnglishCat.pose` 的 `reach`/`arm`/`target`、`reach(_:)`），瞳孔朝刚按的键方向偏。最后一次按键、打错或答对之后 8 秒内偶尔眨眼、尾巴慢摆（`EnglishCat.stillAfter`，8 秒），超过 8 秒没动静就静坐、瞳孔回正、`TimelineView` 暂停不再请求帧，再按键立刻恢复；整句答对眯眼弹一下；打错耳朵后压、抖一下。条带由格子区让出（滚动区相应变矮），小猫不盖住句子格子、键盘按键和工具栏，`allowsHitTesting(false)` 也不吃点击；系统「减少动态效果」或页面不在前台时整只静止（`EnglishCat.pose` 返回静止姿态）。设置 → 手感 → 「打字小猫」默认开，旧设置文件没有这个字段也是开（`EnglishSettings.typingCat`）；中英文案在 `EnglishText` 的 `typingCat`。Mac 同款见 apps/desktop/docs/spec/english.md「English 打字小猫」。
 
 ## English 练到哪、怎么拆
 
-练习页顶栏写「第 N/M 句 · 这句第 i/k 步」（一步也写 1/1），进度条按句分段；中文上方不显示单词/短语/整句格子（「整句，单词什么的不要展示了」）；第一次练到有单词或短语的句子时出一次说明卡（UserDefaults `english.splitExplained`）。逻辑是纯函数 `EnglishQuestion.boxes`、`fills`，测试 `EnglishTests.testStepBoxesAndFills`。Mac 版同样做了（apps/mac/docs/spec/english.md 同名一节）。
+练习页顶栏写「第 N/M 句 · 这句第 i/k 步」（一步也写 1/1），进度条按句分段；中文上方不显示单词/短语/整句格子（「整句，单词什么的不要展示了」）；第一次练到有单词或短语的句子时出一次说明卡（UserDefaults `english.splitExplained`）。逻辑是纯函数 `EnglishQuestion.boxes`、`fills`，测试 `EnglishTests.testStepBoxesAndFills`。Mac 版同样做了（apps/desktop/docs/spec/english.md 同名一节）。
 
 ## English 同伴（ 第一期）
 
@@ -33,7 +33,7 @@
 
 ## English 读取中能回首页
 
-loading 屏（转圈）下方一个「回到首页」按钮（英文 Back to Home），外接键盘 Esc（`.close`）也退出；回到页面（`shown`）时若在 loading 也回首页并重读入口。回首页后迟到的旧开始请求不能再拉回练习：`startLesson` 用 `roundEpoch` 代号，`home`/`close` 作废旧的。文案在 `Features/English/L10n/EnglishText.swift` 的 `backHome`；测试 `Tests/EnglishTests.swift` 的 `testHomeIgnoresLateRound`、`testShownWhileLoadingGoesHome`。Mac 同样处理，见 apps/mac 规格。
+loading 屏（转圈）下方一个「回到首页」按钮（英文 Back to Home），外接键盘 Esc（`.close`）也退出；回到页面（`shown`）时若在 loading 也回首页并重读入口。回首页后迟到的旧开始请求不能再拉回练习：`startLesson` 用 `roundEpoch` 代号，`home`/`close` 作废旧的。文案在 `Features/English/L10n/EnglishText.swift` 的 `backHome`；测试 `Tests/EnglishTests.swift` 的 `testHomeIgnoresLateRound`、`testShownWhileLoadingGoesHome`。Mac 同样处理，见 apps/desktop 规格。
 
 ## 一起练投掷数量与间隔
 

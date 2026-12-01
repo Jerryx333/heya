@@ -12,8 +12,8 @@ test('Heya 接收完整提交和显式仓库路径，分别核对本机在线与
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const sha = 'a'.repeat(40), repo = join(home, 'heya-live with space');
   const bare = join(home, 'releases', 'repo.git');
-  const script = join(repo, 'apps/mac/scripts/update-local.sh'), logs = join(home, 'Library/Application Support/Heya');
-  mkdirSync(join(repo, 'apps/mac/scripts'), { recursive: true });
+  const script = join(repo, 'apps/desktop/scripts/update-local.sh'), logs = join(home, 'Library/Application Support/Heya');
+  mkdirSync(join(repo, 'apps/desktop/scripts'), { recursive: true });
   mkdirSync(logs, { recursive: true });
   writeFileSync(join(logs, 'heya.log'), 'time=2099-01-01T00:00:00 msg=start (aaaaaaa)\ntime=2099-01-01T00:00:01 msg=connection state=在线\n');
   writeFileSync(script, `set -eu
