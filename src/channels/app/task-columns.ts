@@ -70,8 +70,9 @@ export type TaskFacts = {
 // The rules, first match wins (老板决定: every round reports where it left, 进行中 only by facts).
 // closed / card / error / stuck / reopened / long-command / quiet-stuck keep their old places. What is
 // executing or working in the background with recent activity is 进行中 whatever it wrote; a request still waiting to be
-// delivered is 在等别的 (undelivered; after DELIVERY_WAIT_MS without delivery it is the owner's, undelivered); the
-// rest goes by its valid destination. Without one, Heya asks once; asked and still unclear, it is the owner's.
+// delivered is 在等别的 (undelivered). After DELIVERY_WAIT_MS it needs the owner unless the current turn is
+// executing with recent progress and delivery has not been lost. The rest goes by its valid destination.
+// Without one, Heya asks once; asked and still unclear, it is the owner's.
 export function taskColumn(f: TaskFacts): ColumnResult {
   const result = ordinaryColumn(f);
   const needsRecovery = result.column === 'you' && (result.reason === 'undelivered' || result.reason === 'quiet-stuck'
@@ -107,11 +108,13 @@ function ordinaryColumn(f: TaskFacts): ColumnResult {
   if (!f.executing && fresh && f.destination === 'ask') return r('you', 'decide');
   if (!f.executing && fresh && f.destination === 'do') return r('you', 'do');
   if (f.dirWait && !f.executing && !f.work.length) return r('waiting', 'dir');
-  if (f.undelivered && f.undeliveredSince !== undefined && f.now - f.undeliveredSince >= DELIVERY_WAIT_MS)
-    return r('you', f.deliveryLost ? 'stuck' : 'undelivered');
   const recentStep = f.lastActivity > 0 && f.now - f.lastActivity < QUIET_STUCK_MS;
   const recentWork = f.work.some(item => f.now - Math.max(item.startedAt, item.activeAt ?? 0) < QUIET_STUCK_MS);
-  if (f.executing && (recentStep || recentWork || f.starting))
+  const recentProgress = recentStep || recentWork;
+  if (f.undelivered && f.undeliveredSince !== undefined && f.now - f.undeliveredSince >= DELIVERY_WAIT_MS
+    && (f.deliveryLost || !f.executing || !recentProgress))
+    return r('you', f.deliveryLost ? 'stuck' : 'undelivered');
+  if (f.executing && (recentProgress || f.starting))
     return r('running', 'running');
   if (recentWork || f.work.length && recentStep) return r('running', 'background');
   if (f.executing) return r('you', f.work.some(item => backgroundNeedsAsk(item, f.now)) ? 'long-command' : 'quiet-stuck');

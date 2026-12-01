@@ -35,10 +35,10 @@ import { jsonl, turn123 } from './transcript-fixtures.ts';
 import { legacyReportQueue, legacyTaskReply } from './legacy-task-reply.ts';
 
 // Exercise the signed HTTP handler without binding a socket.
-function fixture(t: TestContext, options: { seats?: SeatTable; logs?: string[]; mainSeat?: string; dirLock?: AgentRouterDeps['dirLock']; namer?: (id: number, words: string) => void } = {}) {
+function fixture(t: TestContext, options: { seats?: SeatTable; logs?: string[]; mainSeat?: string; dirLock?: AgentRouterDeps['dirLock']; namer?: (id: number, words: string) => void; now?: number } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'heya-app-tasks-')), previous = process.env.HEYA_HOME;
   process.env.HEYA_HOME = home;
-  const path = join(home, 'heya.db'), store = new Store(path), now = 1_000_000;
+  const path = join(home, 'heya.db'), store = new Store(path), now = options.now ?? 1_000_000;
   store.setEventOutlets({ ownerUserId: 'owner' });
   const router = new AgentRouter({ home, store, ownerUserId: 'owner', now: () => now, log: () => {}, ...(options.dirLock ? { dirLock: options.dirLock } : {}),
     herdr: { prompt: async () => {}, getAgent: async () => undefined, sendKeys: async () => {} },
@@ -1716,7 +1716,7 @@ test('a stored remote wait reason that cannot be read leaves the row without one
 
 for (const remote of [false, true]) {
   test(`${remote ? 'remote' : 'local'} undelivered messages can be retried or withdrawn to the draft`, async t => {
-    const f = fixture(t), task = f.create(), logical = `task:${task.id}`, peer = 'other-mac';
+    const f = fixture(t, { now: 2 * QUIET_STUCK_MS }), task = f.create(), logical = `task:${task.id}`, peer = 'other-mac';
     const age = f.now - DELIVERY_WAIT_MS, image = f.upload(), clientId = randomUUID(), requestId = `app:${clientId}`;
     f.store.prepare("UPDATE agent_requests SET status='answered' WHERE logical=?").run(logical);
     assert.equal((await f.call('POST', `/api/tasks/${task.id}/messages`, { clientId, text: '带图的原文', attachments: [image.id] })).status, 200);
@@ -1730,15 +1730,18 @@ for (const remote of [false, true]) {
       id = enqueue(f.store.db, peer, { task: task.id, epoch: 0, kind: 'message', ref: requestId, text: '带图的原文' }, age);
       recordForwarded(f.store.db, task.id, requestId, id, age);
     }
-    if (!remote) {
-      // The older request is still in flight when the follow-up passes the deadline.
-      f.store.prepare("UPDATE agent_requests SET status='sent' WHERE requestId=?").run(`${logical}:1`);
-      assert.equal(deliveryFacts(f.store.db, f.store.agentTask(task.id)!, f.now).executing, true);
-    }
     type Action = { id: string; path: string; method: string; messageId?: string; body?: unknown };
     const activity = async () => ((await f.call('GET', `/api/tasks/${task.id}`)).body as {
       task: { activity: { kind: string; reason?: string; why?: string; actions: Action[] } };
     }).task.activity;
+    if (!remote) {
+      // The active turn stays in running until it goes quiet, even with an overdue follow-up.
+      const turn = `${logical}:1`;
+      f.store.prepare("UPDATE agent_requests SET status='sent' WHERE requestId=?").run(turn);
+      assert.equal(deliveryFacts(f.store.db, f.store.agentTask(task.id)!, f.now).executing, true);
+      assert.equal((await activity()).kind, 'working');
+      f.store.prepare('UPDATE agent_requests SET updatedAt=? WHERE requestId=?').run(f.now - QUIET_STUCK_MS - 1, turn);
+    }
     const before = await activity();
     assert.equal(before.reason, 'undelivered');
     assert.match(before.why!, /消息 \d+ 分钟没送出去/);

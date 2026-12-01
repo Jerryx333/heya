@@ -200,6 +200,17 @@ test('a request still waiting to be delivered is not 进行中, and only becomes
   assert.deepEqual(taskColumn(facts({ status: 'running', reportAt: 0, halfwayAsked: false, executing: true, lastActivity: NOW - MIN })).reason, 'running');
 });
 
+test('overdue queued messages leave an executing task with recent progress in running', () => {
+  const queued = facts({ status: 'running', executing: true, undelivered: true, undeliveredSince: NOW - 6 * MIN });
+  const quiet = { ...queued, lastActivity: NOW - QUIET_STUCK_MS - MIN };
+  const active = { ...queued, lastActivity: NOW - MIN };
+  assert.deepEqual(taskColumn(active), { column: 'running', reason: 'running' });
+  assert.deepEqual(taskColumn({ ...quiet, work: [{ startedAt: quiet.lastActivity, activeAt: NOW - MIN }] }), { column: 'running', reason: 'running' });
+  assert.deepEqual(taskColumn(quiet), { column: 'you', reason: 'undelivered' });
+  assert.deepEqual(taskColumn({ ...active, deliveryLost: true }), { column: 'you', reason: 'stuck' });
+  assert.deepEqual(taskColumn({ ...active, executing: false }), { column: 'you', reason: 'undelivered' });
+});
+
 test('external counts only while the task has an unfinished schedule of its own', () => {
   assert.equal(taskColumn(facts({ destination: 'external', scheduled: true })).reason, 'scheduled');
   // `effectiveDestination` drops an external whose schedule is gone; the pure rule then falls back.
