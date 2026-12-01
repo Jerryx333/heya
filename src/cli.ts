@@ -175,7 +175,7 @@ try {
     if (renderArgs.length && !(renderArgs.length === 2 && renderArgs[0] === '--checkout' && renderArgs[1])) {
       throw new Error('Usage: heya launchd render [relay|watchdog|peer-watchdog|deploy|merge] [--checkout <dir>]');
     }
-    const { renderDeployAgent, renderMergeAgent, renderLaunchAgent, renderRelayAgent, renderWatchdogAgent } = await import('./daemon/launchd.ts');
+    const { launchdNode, renderDeployAgent, renderMergeAgent, renderLaunchAgent, renderRelayAgent, renderWatchdogAgent } = await import('./daemon/launchd.ts');
     const { renderCheckout } = await import('./daemon/checkout.ts');
     const relay = kind === 'relay', explicit = renderArgs.length === 2;
     const checkout = renderCheckout(explicit ? args.at(-1)! : process.cwd(), explicit);
@@ -185,15 +185,16 @@ try {
     if (!relay && config?.discord.transport === 'file') {
       throw new Error('Invalid config: file 传输仅用于测试，不能生成 launchd 部署模板');
     }
+    const executable = launchdNode(`ai.heya.${kind ?? 'daemon'}`, { configured: config?.launchd?.node });
     if (kind === 'deploy' || kind === 'merge') {
       const { readDeployConfig } = await import('./deploy/config.ts');
       if (!readDeployConfig(home).peer) throw new Error(`仅编排机可生成 ai.heya.${kind}`);
-      process.stdout.write((kind === 'merge' ? renderMergeAgent : renderDeployAgent)(home, undefined, cli, config?.launchd?.path));
+      process.stdout.write((kind === 'merge' ? renderMergeAgent : renderDeployAgent)(home, executable, cli, config?.launchd?.path));
     } else if (kind === 'watchdog' || kind === 'peer-watchdog') {
       process.stdout.write(renderWatchdogAgent(home, {
-        checkout, peer: kind === 'peer-watchdog', path: config?.launchd?.path,
+        checkout, executable, peer: kind === 'peer-watchdog', path: config?.launchd?.path,
       }));
-    } else process.stdout.write((relay ? renderRelayAgent : renderLaunchAgent)(home, undefined, cli, config?.launchd?.path));
+    } else process.stdout.write((relay ? renderRelayAgent : renderLaunchAgent)(home, executable, cli, config?.launchd?.path));
   } else if (args.length === 3 && args[0] === 'launchd' && args[1] === 'render' && args[2] === 'hc') {
     const { renderHcLaunchAgent } = await import('./daemon/launchd.ts');
     const { homedir } = await import('node:os');

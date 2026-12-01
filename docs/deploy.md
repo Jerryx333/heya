@@ -63,10 +63,15 @@ chmod 700 "$HEYA_HOME" "$HEYA_HOME/logs"
 
 准备 `$HEYA_HOME/config.json`，Discord 配置见 [discord-setup.md](discord-setup.md)；不用 Discord 时可以不写 `discord` 段，只用 Heya（要配 `app` 和分身模式，从 `deploy/config.app-only.example.json` 开始）。模型用 `apiKeyCommand`、Discord 用 `tokenCommand` 从运行用户的登录钥匙串读取密钥；登录钥匙串需解锁并授权实际 Node 可执行文件访问。LaunchAgent 不继承交互 shell 的环境变量，模板只设置 HEYA_HOME 和 PATH，使用 `apiKeyEnv` / `tokenEnv` 时需另行提供对应的运行环境，不能把密钥写进 plist。PATH 默认 `/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin`；工具或密钥命令依赖其他目录时在配置里写 `"launchd": { "path": "..." }`，须为冒号分隔的绝对路径、无空项，否则 render 报 `Invalid config`。例如工具装在 `~/.local/bin` 时写 `<家目录>/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`。改 PATH 后重新 render 并重新加载才生效，不要再手工用 plutil 改 plist。
 
+渲染 Node 路径时，先用配置 `launchd.node`（可执行的稳定绝对路径），未配置时沿用同名已装 plist 中可执行的稳定 Node，再选择本机稳定路径。fnm 的 `fnm_multishells`、nvm 等依赖版本管理器的路径不能写入模板。找不到可用 Node 时，使用已安装的稳定 Node 或配置 `launchd.node` 后重试。重新渲染已有服务时先输出到临时文件，保留原 plist 供查找 Node 和失败恢复。
+
+部署或合入 worker 有 PID，或该队列自己的锁、共享测试位被占用时，`heya setup` 和 `launchd-safe reload` 拒绝替换该队列的 plist。忙时返回 75 并保留原 plist，等任务结束后重试。跨机设置会提示忙的队列，并继续处理另一队列。部署 worker 收到 SIGTERM 或 SIGINT 时向已登记的子进程组发送 SIGTERM，并把信号原因记到本单日志与部署账本。若已进入 running，核对两台线上 HEAD 与 launchd PID，等待对端 watchdog.pause 到期。下次启动将中断的单结为失败并保留原因。
+
 先停止任何手动启动的 daemon（向其 PID 发 SIGTERM 并等待退出），再渲染和加载：
 
 ```sh
-heya launchd render > ~/Library/LaunchAgents/ai.heya.daemon.plist
+heya launchd render > ~/Library/LaunchAgents/.ai.heya.daemon.new &&
+  mv ~/Library/LaunchAgents/.ai.heya.daemon.new ~/Library/LaunchAgents/ai.heya.daemon.plist
 plutil -lint ~/Library/LaunchAgents/ai.heya.daemon.plist
 bin/launchd-safe ensure ai.heya.daemon ~/Library/LaunchAgents/ai.heya.daemon.plist
 heya status --json

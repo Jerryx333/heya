@@ -58,6 +58,7 @@ configured=$("$node" -p 'Boolean(JSON.parse(require("node:fs").readFileSync(proc
 checkout="\${HEYA_LIVE:-$HOME/code/ai/heya-live}"
 umask 077
 mkdir -p "$HEYA_HOME/logs"
+busy=0
 for job in deploy merge; do
   mkdir -p "$HEYA_HOME/$job-queue"
   tmp=$(mktemp "$agents/.ai.heya.$job.XXXXXX")
@@ -68,12 +69,24 @@ for job in deploy merge; do
   if [ ! -f "$target" ]; then
     mv -f "$tmp" "$target"
   elif ! cmp -s "$target" "$tmp"; then
-    "$checkout/bin/launchd-safe" reload "ai.heya.$job" "$target" "$tmp" --if-loaded
+    "$checkout/bin/launchd-safe" reload "ai.heya.$job" "$target" "$tmp" --if-loaded || {
+      rc=$?
+      [ "$rc" -eq 75 ] || exit "$rc"
+      rm -f "$tmp"
+      echo "ai.heya.$job 正忙，稍后重试"
+      busy=1
+      continue
+    }
   fi
   rm -f "$tmp"
-  "$checkout/bin/launchd-safe" ensure "ai.heya.$job" "$target"
+  "$checkout/bin/launchd-safe" ensure "ai.heya.$job" "$target" || {
+    rc=$?
+    [ "$rc" -eq 75 ] || exit "$rc"
+    echo "ai.heya.$job 正忙，稍后重试"
+    busy=1
+  }
 done
-echo coordinator-rendered
+if [ "$busy" -eq 0 ]; then echo coordinator-rendered; fi
 `;
 
 type Exec = (file: string, args: string[], input?: string) => Promise<{ code: number; stdout: string; stderr: string }>;
@@ -193,6 +206,9 @@ export async function setupSessions(computer: Computer, back: string, run: Exec 
     await new Promise(resolve => setTimeout(resolve, 1_000));
   }
   const coordinator = await ssh('/bin/sh -s', coordinatorSetup);
+  for (const line of coordinator.stdout.split('\n')) {
+    if (/^ai\.heya\.(deploy|merge) 正忙，稍后重试$/.test(line)) log.push(line);
+  }
   if (coordinator.code !== 0) log.push('注意：远端合入和部署模板设置失败');
   else if (coordinator.stdout.trim().endsWith('coordinator-rendered')) log.push('已生成远端合入和部署模板');
   const watchdog = await ssh('/bin/sh -s', peerWatchdogSetup);

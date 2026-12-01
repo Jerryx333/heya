@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { checkoutProblems, renderCheckout } from '../src/daemon/checkout.ts';
 import { waitFor } from './prelaunch-helpers.ts';
-import { associate, associateAgents, HEYA_BUNDLE_ID, heyaApp, renderHcLaunchAgent, renderLaunchAgent, stableNode } from '../src/daemon/launchd.ts';
+import { associate, associateAgents, HEYA_BUNDLE_ID, heyaApp, launchdNode, renderHcLaunchAgent, renderLaunchAgent, stableNode } from '../src/daemon/launchd.ts';
 
 function parsePlist(plist: string, home: string) {
   const path = join(home, 'test.plist');
@@ -58,13 +58,41 @@ test('launchd: Homebrew Cellar node renders as the stable bin/ link only when it
   } finally { rmSync(prefix, { recursive: true, force: true }); }
 });
 
-test('launchd: CLI resolves relative HEYA_HOME, uses actual Node and only prints', () => {
+test('launchd rejects shell-local Node and retains an executable from the installed label', t => {
+  const home = mkdtempSync(join(tmpdir(), 'heya-shell-node-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const node = join(home, 'stable & custom', 'node');
+  const shell = join(home, 'fnm_multishells/123_456/bin/node');
+  for (const file of [node, shell]) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, '#!/bin/sh\n', { mode: 0o755 });
+  }
+  const options = { agents: home, executable: shell, stablePaths: [] };
+  assert.throws(() => launchdNode('ai.heya.daemon', options), /fnm_multishells.*launchd.node/);
+  const symlink = join(home, 'node-link');
+  symlinkSync(shell, symlink);
+  assert.throws(() => launchdNode('ai.heya.daemon', { ...options, configured: symlink }), /稳定 Node/);
+  assert.equal(launchdNode('ai.heya.daemon', { ...options, stablePaths: [node] }), node);
+  assert.throws(() => launchdNode('ai.heya.daemon', { ...options, configured: shell }), /稳定 Node/);
+  assert.equal(launchdNode('ai.heya.daemon', { ...options, configured: node }), node);
+  const file = join(home, 'ai.heya.daemon.plist');
+  writeFileSync(file, renderLaunchAgent(home, node, '/repo/src/cli.ts'));
+  assert.equal(launchdNode('ai.heya.daemon', options), node);
+  assert.throws(() => launchdNode('ai.heya.daemon', { ...options, configured: '/missing/node' }), /launchd.node.*稳定 Node/);
+  assert.throws(() => launchdNode('ai.heya.relay', options), /fnm_multishells/);
+  chmodSync(node, 0o644);
+  assert.throws(() => launchdNode('ai.heya.daemon', options), /fnm_multishells/);
+  writeFileSync(file, renderLaunchAgent(home, shell, '/repo/src/cli.ts'));
+  assert.throws(() => launchdNode('ai.heya.daemon', options), /fnm_multishells/);
+});
+
+test('launchd: CLI resolves relative HEYA_HOME, uses stable Node and only prints', () => {
   const home = mkdtempSync(join(tmpdir(), 'heya-launchd-cli-'));
   const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
   const fakeSecret = 'fake-launchd-secret-41b7';
   try {
     const result = spawnSync(process.execPath, [cli, 'launchd', 'render'], {
-      cwd: home, env: { ...process.env, HEYA_HOME: './data &<>"\'', HEYA_TEST_KEY: fakeSecret }, encoding: 'utf8',
+      cwd: home, env: { ...process.env, HOME: home, HEYA_HOME: './data &<>"\'', HEYA_TEST_KEY: fakeSecret }, encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, '');
@@ -72,7 +100,7 @@ test('launchd: CLI resolves relative HEYA_HOME, uses actual Node and only prints
     assert.deepEqual(readdirSync(home), [], 'render must not create directories, config or databases');
     const parsed = parsePlist(result.stdout, home);
     const expectedHome = resolve(realpathSync(home), './data &<>"\'');
-    assert.deepEqual(parsed.ProgramArguments, [stableNode(process.execPath), cli, 'daemon']);
+    assert.deepEqual(parsed.ProgramArguments, [launchdNode('ai.heya.daemon', { agents: home }), cli, 'daemon']);
     assert.equal(parsed.EnvironmentVariables.HEYA_HOME, expectedHome);
     assert.equal(parsed.WorkingDirectory, expectedHome);
     assert.equal(parsed.StandardOutPath, join(expectedHome, 'logs', 'daemon.out.log'));
@@ -92,7 +120,7 @@ test('I4 launchd render rejects file transport with a diagnostic and no template
   try {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ ...fileConfig(home), ignoredSecret: secret }));
     const result = spawnSync(process.execPath, ['src/cli.ts', 'launchd', 'render'], {
-      cwd: new URL('..', import.meta.url), env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8',
+      cwd: new URL('..', import.meta.url), env: { ...process.env, HOME: home, HEYA_HOME: home }, encoding: 'utf8',
     });
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');
@@ -142,7 +170,7 @@ test('I4 file daemon warns once and the production startup check still reports a
 function renderWith(home: string, config: unknown) {
   writeFileSync(join(home, 'config.json'), typeof config === 'string' ? config : JSON.stringify(config));
   return spawnSync(process.execPath, ['src/cli.ts', 'launchd', 'render'], {
-    cwd: new URL('..', import.meta.url), env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8',
+    cwd: new URL('..', import.meta.url), env: { ...process.env, HOME: home, HEYA_HOME: home }, encoding: 'utf8',
   });
 }
 
@@ -152,7 +180,7 @@ test('launchd: PATH defaults without config or launchd.path and follows a config
   try {
     assert.equal(parsePlist(renderLaunchAgent(home, '/node', '/cli.ts', '/a b:/c&d'), home).EnvironmentVariables.PATH, '/a b:/c&d');
     const bare = spawnSync(process.execPath, ['src/cli.ts', 'launchd', 'render'], {
-      cwd: new URL('..', import.meta.url), env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8',
+      cwd: new URL('..', import.meta.url), env: { ...process.env, HOME: home, HEYA_HOME: home }, encoding: 'utf8',
     });
     assert.equal(bare.status, 0, bare.stderr);
     assert.equal(parsePlist(bare.stdout, home).EnvironmentVariables.PATH, defaultPath);
@@ -165,6 +193,38 @@ test('launchd: PATH defaults without config or launchd.path and follows a config
       assert.equal(parsePlist(result.stdout, home).EnvironmentVariables.PATH, expected);
     }
   } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+test('launchd CLI prefers launchd.node over the Node already installed for that label', t => {
+  const home = mkdtempSync(join(tmpdir(), 'heya-launchd-node-config-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const agents = join(home, 'Library', 'LaunchAgents');
+  mkdirSync(agents, { recursive: true });
+  const configured = join(home, 'configured-node'), installed = join(home, 'installed-node');
+  for (const file of [configured, installed]) writeFileSync(file, '#!/bin/sh\n', { mode: 0o755 });
+  const config = { model: { provider: 'faux', responses: ['ok'] },
+    discord: { transport: 'discord', ownerUserId: '111', tokenEnv: 'FAKE_TOKEN' }, launchd: { node: configured } };
+  const render = () => {
+    const result = renderWith(home, config);
+    assert.equal(result.status, 0, result.stderr);
+    return parsePlist(result.stdout, home).ProgramArguments[0];
+  };
+  assert.equal(render(), configured);
+  writeFileSync(join(agents, 'ai.heya.daemon.plist'), renderLaunchAgent(home, installed, '/repo/src/cli.ts'));
+  assert.equal(render(), configured);
+  assert.equal(launchdNode('ai.heya.daemon', { agents }), installed);
+  for (const subdir of ['.local/share/mise/installs', '.local/share/mise/shims', '.asdf/installs', '.asdf/shims', '.volta/tools', '.nodenv/versions', 'n/versions']) {
+    const dir = join(home, subdir);
+    mkdirSync(dir, { recursive: true });
+    const node = join(dir, 'node');
+    writeFileSync(node, '#!/bin/sh\n', { mode: 0o755 });
+    const link = join(home, 'linked-node');
+    symlinkSync(node, link);
+    for (const configured of [node, link]) {
+      assert.throws(() => launchdNode('ai.heya.daemon', { agents, configured }), /可执行的稳定 Node/);
+    }
+    rmSync(link);
+  }
 });
 
 test('launchd: invalid launchd.path is an Invalid config without template or other config values', () => {
@@ -316,12 +376,12 @@ test('launchd render uses heya-live from the working directory', t => {
   writeFileSync(join(live, 'src', 'cli.ts'), '');
   const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
   const result = spawnSync(process.execPath, [cli, 'launchd', 'render'], {
-    cwd: live, env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8',
+    cwd: live, env: { ...process.env, HOME: home, HEYA_HOME: home }, encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(parsePlist(result.stdout, home).ProgramArguments[1], join(realpathSync(live), 'src', 'cli.ts'));
   const relay = spawnSync(process.execPath, [cli, 'launchd', 'render', 'relay', '--checkout', live + '/'], {
-    cwd: scratch, env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8',
+    cwd: scratch, env: { ...process.env, HOME: home, HEYA_HOME: home }, encoding: 'utf8',
   });
   assert.equal(relay.status, 0, relay.stderr);
   assert.equal(parsePlist(relay.stdout, home).ProgramArguments[1], join(live, 'src', 'cli.ts'));
@@ -330,7 +390,7 @@ test('launchd render uses heya-live from the working directory', t => {
   const implicit = spawnSync(process.execPath, ['--input-type=module', '-e',
     `import { renderLaunchAgent, renderRelayAgent } from '${renderers}';
      console.log(JSON.stringify([renderLaunchAgent(process.env.HEYA_HOME), renderRelayAgent(process.env.HEYA_HOME)]));`], {
-    cwd: live, env: { ...process.env, HEYA_HOME: home }, encoding: 'utf8',
+    cwd: live, env: { ...process.env, HOME: home, HEYA_HOME: home }, encoding: 'utf8',
   });
   assert.equal(implicit.status, 0, implicit.stderr);
   for (const plist of JSON.parse(implicit.stdout) as string[]) assert.equal(parsePlist(plist, home).ProgramArguments[1], cli);
@@ -399,7 +459,10 @@ printf '<?xml version="1.0"?><plist version="1.0"><dict><key>Label</key><string>
 set -eu
 test -s "$3"
 case "$1" in
-  reload) test "$5" = --if-loaded; mv "$4" "$3" ;;
+  reload)
+    test "$5" = --if-loaded
+    if [ "$2" = ai.heya.deploy ] && [ -f "$HOME/busy" ]; then exit 75; fi
+    mv "$4" "$3" ;;
   ensure) ;;
   *) exit 1 ;;
 esac
@@ -417,6 +480,14 @@ printf '%s %s\n' "$1" "$2" >> "$HOME/registrations"
     const configured = { host: 'main', peer: 'peer' };
     run(configured);
     assert.doesNotMatch(readFileSync(join(home, 'registrations'), 'utf8'), /reload/);
+    writeFileSync(join(home, 'changed'), '');
+    writeFileSync(join(home, 'busy'), '');
+    assert.equal(run(configured), 'ai.heya.deploy 正忙，稍后重试\n');
+    assert.match(readFileSync(join(agents, 'ai.heya.deploy.plist'), 'utf8'), /<string>one<\/string>/);
+    assert.match(readFileSync(join(agents, 'ai.heya.merge.plist'), 'utf8'), /<string>two<\/string>/);
+    rmSync(join(home, 'busy'));
+    rmSync(join(home, 'changed'));
+    run(configured);
     writeFileSync(join(home, 'changed'), '');
     run(configured);
     assert.deepEqual(readFileSync(join(home, 'registrations'), 'utf8').trim().split('\n').slice(-4),

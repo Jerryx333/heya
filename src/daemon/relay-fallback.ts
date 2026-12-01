@@ -46,8 +46,8 @@ export async function relayService(home: string, config: Config, relay: DaemonRe
   if (isWindows) { console.error(manualDaemon); return; }
   try {
     const { ensureRelayService, launchctl, relayPlistPath, relayServiceRunning } = await import('../relay/install.ts');
-    const { renderRelayAgent } = await import('./launchd.ts');
-    const result = ensureRelayService({ home, plist: relayPlistPath(), launchd: launchctl(), render: () => renderRelayAgent(home, undefined, undefined, config.launchd?.path) });
+    const { launchdNode, renderRelayAgent } = await import('./launchd.ts');
+    const result = ensureRelayService({ home, plist: relayPlistPath(), launchd: launchctl(), render: () => renderRelayAgent(home, launchdNode('ai.heya.relay', { configured: config.launchd?.node }), undefined, config.launchd?.path) });
     if (result === 'skipped') return;
     if (result !== 'ok') console.error(`relay service: ${result}`);
     // Dialling ourselves: hand the links over only once the service really runs (codex-sol: a load

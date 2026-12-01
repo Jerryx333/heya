@@ -1,6 +1,7 @@
 import { isWindows, manualDaemon } from '../platform/index.ts';
-import { readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { accessSync, constants, existsSync, statSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { homedir, userInfo } from 'node:os';
 import { hcLogPaths, logPaths, relayLogPaths } from './logs.ts';
 import { renderCheckout } from './checkout.ts';
@@ -20,6 +21,40 @@ export function stableNode(executable: string): string {
   const link = `${match[1]}/bin/node`;
   try { return realpathSync(link) === realpathSync(executable) ? link : executable; }
   catch { return executable; }
+}
+
+const sessionNode = /(?:^|\/)(?:fnm_multishells|\.?nvm|fnm\/node-versions|\.?mise\/(?:installs|shims)|\.asdf\/(?:installs|shims)|\.volta\/tools|\.nodenv|n\/versions)(?:\/|$)/;
+
+function launchdExecutable(file: string): boolean {
+  if (!isAbsolute(file) || sessionNode.test(file)) return false;
+  try {
+    if (sessionNode.test(realpathSync(file)) || !statSync(file).isFile()) return false;
+    accessSync(file, constants.X_OK);
+    return true;
+  } catch { return false; }
+}
+
+export function launchdNode(label: string, options: {
+  configured?: string; agents?: string; executable?: string; stablePaths?: readonly string[];
+} = {}): string {
+  const { configured, agents = join(homedir(), 'Library', 'LaunchAgents'), executable = process.execPath,
+    stablePaths = ['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node'] } = options;
+  if (configured !== undefined) {
+    if (launchdExecutable(configured)) return configured;
+    throw new Error(`${label} 的 launchd.node 必须指向可执行的稳定 Node：${configured}`);
+  }
+  const file = join(agents, `${label}.plist`);
+  if (existsSync(file)) {
+    const key = label.endsWith('watchdog') ? 'EnvironmentVariables.HEYA_NODE' : 'ProgramArguments.0';
+    const result = spawnSync('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', file], { encoding: 'utf8' });
+    const installed = result.stdout?.replace(/\n$/, '');
+    if (result.status === 0 && installed && launchdExecutable(installed) && !['env', 'sh', 'bash', 'zsh'].includes(basename(installed))) return installed;
+  }
+  const current = stableNode(executable);
+  if (heyaApp(current) && launchdExecutable(current)) return current;
+  const fallback = [...stablePaths, current].find(launchdExecutable);
+  if (fallback) return fallback;
+  throw new Error(`${label} 找不到可执行的稳定 Node，不能将当前 Node 写入 plist：${executable}。请配置 launchd.node 或使用稳定路径后重试`);
 }
 
 // The launchd job running the daemon whose pid this HEYA_HOME's heya.db records: ai.heya.daemon, or on
@@ -90,7 +125,7 @@ export function associateOwnAgents(dir = join(homedir(), 'Library', 'LaunchAgent
 /** Render only: no filesystem changes or launchctl calls. */
 export function renderLaunchAgent(
   home: string,
-  executable = stableNode(process.execPath),
+  executable = launchdNode('ai.heya.daemon'),
   cli = join(renderCheckout(), 'src', 'cli.ts'),
   path = DEFAULT_LAUNCHD_PATH,
 ): string {
@@ -100,7 +135,7 @@ export function renderLaunchAgent(
 /** Render only. The relay service (docs/design/relay-service.md): the same node and checkout as the daemon. */
 export function renderRelayAgent(
   home: string,
-  executable = stableNode(process.execPath),
+  executable = launchdNode('ai.heya.relay'),
   cli = join(renderCheckout(), 'src', 'cli.ts'),
   path = DEFAULT_LAUNCHD_PATH,
 ): string {
@@ -119,7 +154,7 @@ export function renderMergeAgent(home: string, executable: string | undefined, c
 function renderQueueAgent(service: 'deploy' | 'merge', home: string, executable: string | undefined, cli: string, path: string) {
   return renderHeyaAgent(`ai.heya.${service}`, [service, '--run-queued'], {
     out: join(home, `logs/${service}.out.log`), err: join(home, `logs/${service}.err.log`),
-  }, home, executable ?? stableNode(process.execPath), cli, path, join(home, `${service}-queue`), service === 'merge');
+  }, home, executable ?? launchdNode(`ai.heya.${service}`), cli, path, join(home, `${service}-queue`), service === 'merge');
 }
 
 export function renderWatchdogAgent(home: string, options: {
@@ -143,7 +178,7 @@ export function renderWatchdogAgent(home: string, options: {
   <dict>
     <key>HEYA_HOME</key>${string(resolve(home))}
     <key>PATH</key>${string(options.path ?? DEFAULT_LAUNCHD_PATH)}
-    <key>HEYA_NODE</key>${string(options.executable ?? stableNode(process.execPath))}
+    <key>HEYA_NODE</key>${string(options.executable ?? launchdNode(label))}
   </dict>
 </dict>
 </plist>

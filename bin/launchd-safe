@@ -11,6 +11,7 @@
 #   launchd-safe unload <label>                 bootout, then wait until the job and its pid are gone
 #   launchd-safe ensure <label> <plist> [--automatic]  clear standby yield unless automatic, then ensure registration
 #   launchd-safe reload <label> <plist> <new> [--if-loaded]   replace and reload, restoring on failure; with the flag an unloaded job stays off
+# Reload exits 75 without replacing the plist when a queue worker is busy.
 #   launchd-safe stop <label>                   a stop meant to last: disable, then unload (ensure skips it)
 #   launchd-safe start <label> <plist>          clear standby yield, enable, then ensure (75 while paused)
 #   launchd-safe ensure-all                     ensure the heya daemons whose plists are in ~/Library/LaunchAgents
@@ -77,6 +78,28 @@ alive() { [ -n "$1" ] && kill -0 "$1" 2>/dev/null; }
 # `launchctl print-disabled` lists `"label" => disabled` (older macOS: `=> true`).
 disabled() { "$LAUNCHCTL" print-disabled "$DOMAIN" 2>/dev/null | grep -Eq "\"$1\" => (disabled|true)"; }
 
+queue_locks_busy() (
+  # These are SQLite ownership locks (including the admission guards), not lockf files.
+  # Inspect both state directories in case the replacement moves the job.
+  queue_job=${1#ai.heya.}
+  shift
+  for queue_plist in "$@"; do
+    queue_home=$("$PLUTIL" -extract EnvironmentVariables.HEYA_HOME raw -o - "$queue_plist" 2>/dev/null) || queue_home=
+    case $queue_home in /*) ;; *) queue_home=${HEYA_HOME:-$HOME/.heya};; esac
+    for queue_lock in "$queue_job.lock" test-slot.lock test-slot-deploy.lock; do
+      for lock_file in "$queue_home/$queue_lock" "$queue_home/$queue_lock.guard"; do
+        [ -e "$lock_file" ] || continue
+        if ! queue_error=$(LC_ALL=C /usr/bin/sqlite3 -batch -readonly -- "$lock_file" 'SELECT name FROM sqlite_master LIMIT 1;' 2>&1 >/dev/null); then
+          case $queue_error in *' (5)'|*' (6)') return 0;; esac
+        fi
+      done
+    done
+  done
+  return 1
+)
+
+queue_busy() { say "$1 正忙或无法确认空闲，未换 plist，请稍后重试"; }
+
 # Retry `cmd` every STEP seconds for WAIT seconds; 0 once it succeeds.
 within() {
   n=0
@@ -92,6 +115,7 @@ unload() {
   label=$1; pid=
   if output=$("$LAUNCHCTL" print "$DOMAIN/$label" 2>/dev/null); then
     pid=$(printf '%s\n' "$output" | parse_pid)
+    if [ "${2:-}" = idle-queue ] && [ -n "$pid" ]; then queue_busy "$label"; return 75; fi
     if [ -n "$state" ] && [ -n "$pid" ]; then
       if birth=$(LC_ALL=C TZ=UTC ps -p "$pid" -o lstart=) && [ -n "$birth" ]; then
         printf '%s %s\n' "$pid" "$birth" > "$state/.launchd-$label.pid" || return 1
@@ -151,6 +175,12 @@ ensure() {
 reload() {
   label=$1 plist=$2 new=$3
   "$PLUTIL" -lint "$new" >/dev/null 2>&1 || { say "$new 不是合法的 plist，没动"; return 1; }
+  queue_mode=
+  case $label in
+    ai.heya.deploy|ai.heya.merge)
+      queue_mode=idle-queue
+      if [ -n "$(job_pid "$label")" ] || queue_locks_busy "$label" "$plist" "$new"; then queue_busy "$label"; return 75; fi ;;
+  esac
   if [ "${4:-}" = --if-loaded ] && ! registered "$label"; then
     mv -f "$new" "$plist" && echo updated
     return
@@ -161,13 +191,15 @@ reload() {
     if [ -n "$backup" ]; then mv -f "$backup" "$plist" || { say "$plist 没能换回原配置（备份在 $backup）"; return; }
     else rm -f "$plist" || say "$plist 新配置没删掉"; fi
     if [ -n "$backup" ]; then
-      if unload "$label" >/dev/null 2>&1 && load "$label" "$plist"; then say "$label 已按原配置装回"; else say "$label 原配置也装不上，要人工处理：launchctl bootstrap $DOMAIN $plist"; fi
+      if unload "$label" "$queue_mode" >/dev/null 2>&1 && load "$label" "$plist"; then say "$label 已按原配置装回"; else say "$label 原配置也装不上，要人工处理：launchctl bootstrap $DOMAIN $plist"; fi
     fi
   }
-  if ! unload "$label"; then
+  unload "$label" "$queue_mode" || {
+    rc=$?
     [ -z "$backup" ] || rm -f "$backup"
+    [ "$rc" -ne 75 ] || return 75
     say "$label 卸不下，新配置没换上"; return 1
-  fi
+  }
   mv -f "$new" "$plist" || { restore; return 1; }
   if load "$label" "$plist"; then [ -z "$backup" ] || rm -f "$backup"; echo reloaded; return 0; fi
   say "$label 按新配置装不上，换回原配置"

@@ -264,3 +264,27 @@ test('编排机 setup 同时生成部署和合入模板，普通发起机不生�
     assert.ok(launchAgents(m).every(agent => !['ai.heya.deploy', 'ai.heya.merge'].includes(agent.label)));
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
+
+test('setup leaves loaded deploy and merge plists alone while their workers have PIDs', t => {
+  const f = fixture();
+  t.after(() => rmSync(f.root, { recursive: true, force: true }));
+  init(f.heyaHome, { agent: 'claude', home: f.home });
+  const configPath = join(f.heyaHome, 'config.json');
+  const raw = JSON.parse(readFileSync(configPath, 'utf8'));
+  writeFileSync(configPath, JSON.stringify({ ...raw, deploy: { host: 'main-mac', peer: 'peer-mac' } }));
+  const labels = ['ai.heya.deploy', 'ai.heya.merge'];
+  const { fn, calls } = fakeRun(argv => ({
+    status: 0,
+    stdout: argv[0] === 'launchctl' && labels.some(label => argv[2]?.endsWith('/' + label)) ? 'pid = 123\n' : '',
+  }));
+  const m = { ...machineFor(f, fn), manifest: EMPTY_MANIFEST };
+  mkdirSync(m.launchAgents!);
+  for (const label of labels) writeFileSync(join(m.launchAgents!, label + '.plist'), '<plist>old</plist>');
+  const output: string[] = [];
+  assert.equal(setup(m, { start: true }, line => output.push(line)), 1);
+  for (const label of labels) {
+    assert.ok(output.some(line => line.includes(label + ' 正忙，稍后重试')));
+    assert.ok(!calls.some(({ argv }) => argv[0] === '/bin/sh' && argv[3] === label));
+    assert.equal(readFileSync(join(m.launchAgents!, label + '.plist'), 'utf8'), '<plist>old</plist>');
+  }
+});

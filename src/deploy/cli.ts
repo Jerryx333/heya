@@ -12,7 +12,7 @@ import { isWindows } from '../platform/index.ts';
 import { redact } from '../security/redact.ts';
 import { addDeploy, deploy, ensureDeploys, lastGood, pruneDeploys, setApp, type DeployOptions } from '../store/deploys.ts';
 import { checkPlan, isTested, runCheck } from './check.ts';
-import { checked, command } from './command.ts';
+import { checked, command, terminateCommandGroups } from './command.ts';
 import { deployHosts, readDeployConfig } from './config.ts';
 import { liveRoot, releaseRepo, prepareReleaseRepo, releaseFrom, makeHostStep } from './hosts.ts';
 import { deploySlotWaitMs, withDeployLock, withTestSlot } from './lock.ts';
@@ -118,7 +118,7 @@ async function worker(home: string, db: DatabaseSync, hosts: ReturnType<typeof d
   return withDeployLock(home, lockMs, async () => {
     const queue = join(home, 'deploy-queue');
     mkdirSync(queue, { recursive: true, mode: 0o700 });
-    db.prepare("UPDATE deploys SET status='failed',finishedAt=?,error='上次编排器异常退出，需核对两台线上 HEAD' WHERE status IN ('running','checking')").run(Date.now());
+    db.prepare("UPDATE deploys SET status='failed',finishedAt=?,error=coalesce(error,'上次编排器异常退出，需核对两台线上 HEAD') WHERE status IN ('running','checking')").run(Date.now());
     for (;;) {
       const cutoff = Date.now() - lockMs;
       db.prepare("UPDATE deploys SET status='refused',finishedAt=?,error='等待部署锁超时' WHERE status='queued' AND requestedAt<?")
@@ -129,9 +129,29 @@ async function worker(home: string, db: DatabaseSync, hosts: ReturnType<typeof d
       const row = db.prepare("SELECT id FROM deploys WHERE status='queued' ORDER BY id LIMIT 1").get();
       if (!row) return 0;
       const id = Number(row.id), log = logger(home, `${id}.log`);
-      await runDeploy(id, { db, repo, hosts, step: makeHostStep(log), log,
-        testSlot: fn => withTestSlot(home, deploySlotWaitMs, fn),
-        alert: message => alertRollback(join(liveRoot(), 'bin/heya'), home, redact(message)) });
+      const interrupted = (signal: 'SIGTERM' | 'SIGINT') => {
+        terminateCommandGroups();
+        let reason = `收到 ${signal}（多半是 launchd bootout / heya setup 重装）`;
+        try {
+          if (db.prepare('SELECT status FROM deploys WHERE id=?').get(id)?.status === 'running') {
+            reason += '；需核对两台线上 HEAD 与 launchd PID；对端 watchdog.pause 停止续期，等待到期';
+          }
+          db.prepare("UPDATE deploys SET error=? WHERE id=? AND status IN ('running','checking')").run(reason, id);
+        } catch (error) { console.error(`部署 #${id} 中断原因写入账本失败：${errorText(error)}`); }
+        try { log(reason); }
+        catch (error) { console.error(`部署 #${id} 中断原因写入日志失败：${errorText(error)}`); }
+        process.exit(signal === 'SIGTERM' ? 143 : 130);
+      };
+      process.on('SIGTERM', interrupted);
+      process.on('SIGINT', interrupted);
+      try {
+        await runDeploy(id, { db, repo, hosts, step: makeHostStep(log), log,
+          testSlot: fn => withTestSlot(home, deploySlotWaitMs, fn),
+          alert: message => alertRollback(join(liveRoot(), 'bin/heya'), home, redact(message)) });
+      } finally {
+        process.off('SIGTERM', interrupted);
+        process.off('SIGINT', interrupted);
+      }
       const old = pruneDeploys(db, Date.now());
       for (const obsolete of old) rmSync(join(home, 'deploys', `${obsolete}.log`), { force: true });
     }

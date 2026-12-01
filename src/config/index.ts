@@ -157,7 +157,7 @@ export type Config = {
   timezone?: string;
   schedules?: ScheduleConfig[];
   backup?: { at: string; everyDays?: number; keep: number; keepManual?: number };
-  launchd?: { path: string };
+  launchd?: { path: string; node?: string };
   memory?: { digestChars: number; aliases?: Record<string, string[]> };
   app?: AppConfig;
   review?: ReviewConfig;
@@ -240,7 +240,10 @@ export function parseConfig(value: unknown): Config {
     const path = object(c.launchd).path === undefined ? DEFAULT_LAUNCHD_PATH : object(c.launchd).path;
     requireValue(typeof path === 'string' && path.length <= 4096 && !/[\0-\x1f\x7f]/.test(path)
       && path.split(':').every(entry => entry.startsWith('/')), 'launchd.path must be colon-separated absolute paths without empty entries');
-    launchd = { path };
+    const node = object(c.launchd).node;
+    requireValue(node === undefined || (typeof node === 'string' && node.startsWith('/') && !/[\0-\x1f\x7f]/.test(node)),
+      'launchd.node must be an absolute path');
+    launchd = { path, ...(typeof node === 'string' ? { node } : {}) };
   }
   requireValue(c.memory === undefined || isObject(c.memory), 'memory must be an object');
   const digestChars = object(c.memory).digestChars === undefined ? 4000 : object(c.memory).digestChars;

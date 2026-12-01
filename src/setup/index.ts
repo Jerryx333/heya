@@ -19,7 +19,7 @@ import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_LAUNCHD_PATH, readConfig } from '../config/index.ts';
-import { renderDeployAgent, renderMergeAgent, renderHcLaunchAgent, renderLaunchAgent, renderRelayAgent, renderWatchdogAgent } from '../daemon/launchd.ts';
+import { launchdJobPid, launchdNode, renderDeployAgent, renderMergeAgent, renderHcLaunchAgent, renderLaunchAgent, renderRelayAgent, renderWatchdogAgent } from '../daemon/launchd.ts';
 import { readDeployConfig } from '../deploy/config.ts';
 import { LAUNCHD_SAFE } from '../daemon/launchd-safe.ts';
 import { readTokenRecord, tokenDaysLeft, TOKEN_WARN_DAYS } from '../agent/claude-auth.ts';
@@ -126,9 +126,12 @@ export function launchAgents(m: Machine): { label: string; plist: string }[] {
   let config;
   try { config = readConfig(m.heyaHome); } catch { return []; }
   const path = config.launchd?.path;
-  const agents = [{ label: 'ai.heya.daemon', plist: renderLaunchAgent(m.heyaHome, undefined, undefined, path) }];
+  const node = (label: string) => launchdNode(label, {
+    configured: config.launchd?.node, agents: dirname(plistPath(m, label)),
+  });
+  const agents = [{ label: 'ai.heya.daemon', plist: renderLaunchAgent(m.heyaHome, node('ai.heya.daemon'), undefined, path) }];
   // The relay service holds the phones' sessions while the daemon restarts (docs/design/relay-service.md).
-  if (config.app) agents.push({ label: 'ai.heya.relay', plist: renderRelayAgent(m.heyaHome, undefined, undefined, path) });
+  if (config.app) agents.push({ label: 'ai.heya.relay', plist: renderRelayAgent(m.heyaHome, node('ai.heya.relay'), undefined, path) });
   if (config.agent) agents.push({ label: 'ai.heya.hc', plist: renderHcLaunchAgent(m.heyaHome, {
     hcBin: config.agent.hcBin ?? join(m.home, '.local', 'bin', 'herdr-core'), session: config.agent.herdrSession ?? 'heya', ...(path ? { path } : {}) }) });
   let coordinator = false;
@@ -136,14 +139,16 @@ export function launchAgents(m: Machine): { label: string; plist: string }[] {
     coordinator = Boolean(readDeployConfig(m.heyaHome).peer);
   if (coordinator) {
     const cli = join(m.home, 'code/ai/heya-live/src/cli.ts');
-    agents.push({ label: 'ai.heya.deploy', plist: renderDeployAgent(m.heyaHome, undefined, cli, path) },
-      { label: 'ai.heya.merge', plist: renderMergeAgent(m.heyaHome, undefined, cli, path) });
+    agents.push({ label: 'ai.heya.deploy', plist: renderDeployAgent(m.heyaHome, node('ai.heya.deploy'), cli, path) },
+      { label: 'ai.heya.merge', plist: renderMergeAgent(m.heyaHome, node('ai.heya.merge'), cli, path) });
   }
   return agents;
 }
 
 const plistPath = (m: Machine, label: string) => join(m.launchAgents ?? join(m.home, 'Library', 'LaunchAgents'), `${label}.plist`);
-const loaded = (m: Machine, label: string) => m.run(['launchctl', 'print', `gui/${m.uid}/${label}`]).status === 0;
+const job = (m: Machine, label: string) => m.run(['launchctl', 'print', `gui/${m.uid}/${label}`]);
+const loaded = (m: Machine, label: string) => job(m, label).status === 0;
+const queueAgent = (label: string) => label === 'ai.heya.deploy' || label === 'ai.heya.merge';
 
 function onPath(command: string, path: string): boolean {
   return path.split(delimiter).some(dir => existsSync(join(dir, command)));
@@ -314,7 +319,9 @@ export function setup(m: Machine, options: { dryRun?: boolean; start?: boolean; 
       return true;
     });
   }
-  const agents = isWindows ? [] : launchAgents(m);
+  let agents: ReturnType<typeof launchAgents>;
+  try { agents = isWindows ? [] : launchAgents(m); }
+  catch (error) { out((error as Error).message); return 1; }
   if (options.restoreWatchdog && agents.length) agents.push({
     label: 'ai.heya.watchdog', plist: renderWatchdogAgent(m.heyaHome),
   });
@@ -322,9 +329,19 @@ export function setup(m: Machine, options: { dryRun?: boolean; start?: boolean; 
   else if (agents.length === 0) out(say().setupSkipLaunchAgent);
   for (const agent of agents) {
     const file = plistPath(m, agent.label);
+    let queueBusy = false;
     if (!(existsSync(file) && readFileSync(file, 'utf8') === agent.plist)) step(say().setupWrite(file.replace(m.home, '~')), () => {
+      const queue = queueAgent(agent.label);
+      if (queue) {
+        const state = job(m, agent.label);
+        if (state.status === 0 && launchdJobPid(state.stdout)) {
+          queueBusy = true;
+          out(`  ${agent.label} 正忙，稍后重试`);
+          return false;
+        }
+      }
       mkdirSync(dirname(file), { recursive: true });
-      if (agent.label === 'ai.heya.merge' || agent.label === 'ai.heya.deploy')
+      if (queue)
         mkdirSync(join(m.heyaHome, agent.label === 'ai.heya.merge' ? 'merge-queue' : 'deploy-queue'), { recursive: true, mode: 0o700 });
       mkdirSync(join(m.heyaHome, 'logs'), { recursive: true, mode: 0o700 });
       // For an existing plist, launchd-safe checks registration while holding the watchdog
@@ -332,14 +349,20 @@ export function setup(m: Machine, options: { dryRun?: boolean; start?: boolean; 
       const next = join(dirname(file), `.${agent.label}.plist.new.${process.pid}`);
       writeFileSync(next, agent.plist);
       if (m.run(['plutil', '-lint', next]).status !== 0) { rmSync(next, { force: true }); return false; }
-      if (existsSync(file)) {
-        try { return m.run(['/bin/sh', LAUNCHD_SAFE, 'reload', agent.label, file, next, '--if-loaded']).status === 0; }
-        finally { rmSync(next, { force: true }); }
+      if (queue || existsSync(file)) {
+        try {
+          const result = m.run(['/bin/sh', LAUNCHD_SAFE, 'reload', agent.label, file, next, '--if-loaded']);
+          if (queue && result.status === 75) {
+            queueBusy = true;
+            out(`  ${agent.label} 正忙或无法确认空闲，稍后重试`);
+          }
+          return result.status === 0;
+        } finally { rmSync(next, { force: true }); }
       }
       renameSync(next, file);
       return true;
     });
-    if (options.start && (options.dryRun || !loaded(m, agent.label))) {
+    if (options.start && !queueBusy && (options.dryRun || !loaded(m, agent.label))) {
       step(say().setupStart(agent.label), () => {
         const result = m.run(['/bin/sh', LAUNCHD_SAFE, 'ensure', agent.label, file]);
         const status = result.stdout.trim();

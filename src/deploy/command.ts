@@ -1,5 +1,14 @@
 import { spawn } from 'node:child_process';
 
+const activeGroups = new Set<(signal: NodeJS.Signals) => void>();
+
+export function terminateCommandGroups(): void {
+  for (const kill of activeGroups) {
+    try { kill('SIGTERM'); }
+    catch (error) { console.error('进程组 SIGTERM 失败：', (error as NodeJS.ErrnoException).code); }
+  }
+}
+
 export async function command(file: string, args: string[], options: {
   cwd?: string; env?: NodeJS.ProcessEnv; input?: string; signal?: AbortSignal; timeout?: number; limit?: number; processGroup?: boolean; gracefulTimeout?: boolean;
   onOutput?: (chunk: string) => number | undefined;
@@ -11,10 +20,16 @@ export async function command(file: string, args: string[], options: {
     const kill = (signal: NodeJS.Signals = 'SIGKILL') => {
       if (processGroup && child.pid) {
         try { process.kill(-child.pid, signal); } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
+          const code = (error as NodeJS.ErrnoException).code;
+          if (code === 'EPERM') {
+            console.error(`进程组 ${child.pid} ${signal} 返回 EPERM，尝试通知子进程`);
+            // Group signalling can be denied even though we can still stop our child.
+            if (child.exitCode === null && child.signalCode === null) child.kill(signal);
+          } else if (code !== 'ESRCH') throw error;
         }
       } else child.kill(signal);
     };
+    if (processGroup && child.pid) activeGroups.add(kill);
     let timedOut = false;
     let escalation: ReturnType<typeof setTimeout> | undefined;
     const stop = () => {
@@ -48,6 +63,7 @@ export async function command(file: string, args: string[], options: {
     child.stdin.end(input);
     child.on('error', reject);
     child.on('close', code => {
+      activeGroups.delete(kill);
       clearTimeout(timer);
       clearTimeout(escalation);
       signal?.removeEventListener('abort', stop);

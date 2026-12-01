@@ -4,6 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { acquireLock } from '../src/daemon/lock.ts';
+import { renderDeployAgent, renderMergeAgent } from '../src/daemon/launchd.ts';
 
 // bin/launchd-safe against a fake launchctl: state lives in files under $S.
 //   reg/<label>      registered (no pid kept: the fake's jobs have none)
@@ -11,6 +13,7 @@ import { join } from 'node:path';
 //   bad              a bootstrap of a plist containing BAD is refused
 //   linger/<label>   after a bootout the job stays for this many prints, refusing bootstraps with 5 meanwhile
 //   disabled/<label> launchctl disable
+//   pending/<label>  number of prints before a registered job starts
 const SCRIPT = join(import.meta.dirname, '..', 'bin', 'launchd-safe');
 const FAKE = `#!/bin/sh
 S=$FAKE_STATE; echo "$*" >> "$S/calls"
@@ -21,6 +24,9 @@ case $1 in
       [ "$n" -gt 0 ] && { echo $((n - 1)) > "$S/going/$l"; exit 0; }
       rm -f "$S/going/$l" "$S/reg/$l"; exit 1; fi
     [ -e "$S/reg/$l" ] || exit 1
+    if [ -s "$S/pending/$l" ]; then n=$(cat "$S/pending/$l")
+      [ "$n" -gt 0 ] && { echo $((n - 1)) > "$S/pending/$l"; exit 0; }
+      echo "pid = 123"; exit 0; fi
     [ ! -s "$S/reg/$l" ] || cat "$S/reg/$l" ;;
   print-disabled) for f in "$S"/disabled/*; do [ -e "$f" ] && echo "	\\"\${f##*/}\\" => disabled"; done; exit 0 ;;
   bootout) l=$(label "$2"); [ -e "$S/reg/$l" ] || exit 3
@@ -47,11 +53,11 @@ function world(body: (w: {
   run(...args: string[]): Run;
   plist(label: string, text?: string): string;
   registered(label: string): boolean;
-}) => void): void {
+}) => void, realPlutil = false): void {
   const root = mkdtempSync(join(tmpdir(), 'launchd-safe-'));
   try {
     const state = join(root, 'state'), home = join(root, 'home'), agents = join(home, 'Library', 'LaunchAgents');
-    for (const dir of ['reg', 'fail', 'linger', 'going', 'disabled']) mkdirSync(join(state, dir), { recursive: true });
+    for (const dir of ['reg', 'fail', 'linger', 'going', 'disabled', 'pending']) mkdirSync(join(state, dir), { recursive: true });
     mkdirSync(agents, { recursive: true });
     const fake = join(root, 'launchctl'), plutil = join(root, 'plutil');
     writeFileSync(fake, FAKE); chmodSync(fake, 0o755);
@@ -61,7 +67,7 @@ function world(body: (w: {
       run: (...args) => {
         rmSync(join(state, 'calls'), { force: true });
         const r = spawnSync('/bin/sh', [SCRIPT, ...args], { encoding: 'utf8', env: {
-          PATH: '/usr/bin:/bin', HOME: home, FAKE_STATE: state, LAUNCHD_SAFE_LAUNCHCTL: fake, LAUNCHD_SAFE_PLUTIL: plutil,
+          PATH: '/usr/bin:/bin', HOME: home, FAKE_STATE: state, LAUNCHD_SAFE_LAUNCHCTL: fake, LAUNCHD_SAFE_PLUTIL: realPlutil ? '/usr/bin/plutil' : plutil,
           LC_ALL: 'en_US.UTF-8', LAUNCHD_SAFE_WAIT: '3', LAUNCHD_SAFE_STEP: '1' } });
         const calls = existsSync(join(state, 'calls')) ? readFileSync(join(state, 'calls'), 'utf8').trim().split('\n') : [];
         return { code: r.status, out: r.stdout.trim(), err: r.stderr, calls };
@@ -300,3 +306,60 @@ test('malformed pause is logged and returns a configuration error', () => world(
     assert.ok(!result.calls.some(call => /^(enable|bootout|bootstrap|kickstart) /.test(call)));
   }
 }));
+
+
+test('queue reload refuses a worker PID, even without an installed plist', () => world(w => {
+  const label = 'ai.heya.deploy', file = join(w.agents, `${label}.plist`);
+  writeFileSync(join(w.state, 'reg', label), '  pid = 123\n');
+  const next = join(w.agents, '.next');
+  writeFileSync(next, '<plist>new</plist>');
+  const r = w.run('reload', label, file, next, '--if-loaded');
+  assert.equal(r.code, 75, r.err);
+  assert.match(r.err, /稍后重试/);
+  assert.ok(!r.calls.some(call => /^boot/.test(call)));
+  assert.ok(!existsSync(file));
+}));
+
+test('queue reload refuses a worker that starts after the first idle check', () => world(w => {
+  const label = 'ai.heya.merge', file = w.plist(label, '<plist>old</plist>');
+  writeFileSync(join(w.state, 'reg', label), '');
+  writeFileSync(join(w.state, 'pending', label), '2');
+  const next = join(w.agents, '.next');
+  writeFileSync(next, '<plist>new</plist>');
+  const r = w.run('reload', label, file, next, '--if-loaded');
+  assert.equal(r.code, 75, r.err);
+  assert.ok(!r.calls.some(call => /^boot/.test(call)));
+  assert.equal(readFileSync(file, 'utf8'), '<plist>old</plist>');
+  assert.deepEqual(readdirSync(w.agents).sort(), ['.next', 'ai.heya.merge.plist']);
+}));
+
+for (const job of ['deploy', 'merge'] as const) test(`${job} reload checks its SQLite lock and test slots in both HEYA_HOME directories`, () => world(w => {
+  const label = `ai.heya.${job}`;
+  const oldHome = join(w.home, 'old-state'), newHome = join(w.home, 'new-state');
+  mkdirSync(oldHome);
+  mkdirSync(newHome);
+  const renderJob = job === 'merge' ? renderMergeAgent : renderDeployAgent;
+  const render = (dir: string) => renderJob(dir, process.execPath, '/repo/src/cli.ts');
+  const old = render(oldHome), file = w.plist(label, old);
+  const next = join(w.agents, '.next');
+  writeFileSync(next, render(newHome));
+  writeFileSync(join(w.state, 'reg', label), '');
+  for (const [dir, lock] of [[oldHome, `${job}.lock`], [newHome, `${job}.lock`], [newHome, 'test-slot.lock'], [newHome, 'test-slot-deploy.lock']] as const) {
+    const release = acquireLock(join(dir, lock));
+    try {
+      const r = w.run('reload', label, file, next, '--if-loaded');
+      assert.equal(r.code, 75, r.err);
+      assert.match(r.err, /稍后重试/);
+      assert.ok(!r.calls.some(call => /^boot/.test(call)));
+      assert.equal(readFileSync(file, 'utf8'), old);
+    } finally { release(); }
+  }
+  writeFileSync(join(oldHome, `${job}.lock`), 'not a SQLite database'.repeat(100));
+  const releaseOther = acquireLock(join(oldHome, job === 'merge' ? 'deploy.lock' : 'merge.lock'));
+  const r = (() => {
+    try { return w.run('reload', label, file, next, '--if-loaded'); }
+    finally { releaseOther(); }
+  })();
+  assert.deepEqual([r.code, r.out], [0, 'reloaded'], r.err);
+  assert.equal(readFileSync(file, 'utf8'), render(newHome));
+}, true));
