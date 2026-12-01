@@ -230,8 +230,8 @@ Windows 退出后重新登录时先确认本机连接，再接通当前账号的
 - `setup-remove` 要求显式传 `keep-data` 或 `delete-data`。交互卸载在数据页记下勾选状态，静默卸载用 `keep-data`。桌面还在运行时 Host 返回 23，交互提示从托盘退出后重试。取消时记日志并退出。
 - Windows 卸载程序以 `heya service uninstall --stop-hc` 注销任务，随后由引擎读取安装记录指定的管道和会话。管道可连时，以启动时相同的可执行文件核验管道身份，再用 `windowsHcEnv` 指定 `HC_SOCKET` 和 `HC_SESSION`，运行 `server stop --json`。身份核验、停止命令和等待管道断开使用同一个约十秒的期限。管道已不可连时跳过。停止失败、缺少安装记录或回退到仅注销任务时，日志写「未能停独立 hc」并记录原因。
 - Host 检查桌面并持有桌面启动锁，注销本人的自启任务后，按映像路径和当前用户 SID 查找各版本目录、工具目录及固定 Host 的进程，排除自身。先请求窗口关闭，等三秒，再用核验过的同一句柄结束剩余进程，并记录其 PID 和映像。仍在运行的占用进程按名称和 PID 写入日志，Host 返回 24，卸载器列出这些进程。
-- 停进程后取得更新锁。删除数据时若 `heya` 和 `heya.uninstalling` 并存，先删除上次已确认要删的 `heya.uninstalling`，再将 `heya` 改名为 `heya.uninstalling`。保留数据时将残留的 `heya.uninstalling` 记入日志并保留。改名遇访问拒绝或共享冲突时最多重试四次。数据目录改名仍失败时，日志记录同 SID 下可能占用目录的 hc、Node、Codex 和 Claude 进程，查到候选进程时返回 24，卸载器显示映像名和 PID，请用户关闭后重试。安装目录外的进程仅列出。无法识别占用者的文件错误返回 1。
-- 数据目录检查通过后清理上次残留的 `versions.uninstalling`，再将当前版本树改名为 `versions.uninstalling`。删除版本树前或删除失败时的回滚独立尝试恢复版本目录、`heya` 和可恢复的自启任务，并汇总错误。版本树清理完毕后才删除其他文件。保留数据时清理 `active.json`、`cache` 和 `updates`。删除数据时继续清理工具、桌面凭据和其余文件，释放句柄后删除锁文件，最后删除 `heya.uninstalling`。版本树清理完毕后的失败可继续重试清理。目录联接或符号链接只删链接，安装根自身是重解析点时拒绝卸载。
+- 停进程后取得更新锁。删除数据时若 `heya` 和 `heya.uninstalling` 并存，先删除上次已确认要删的 `heya.uninstalling`，再将 `heya` 改名为 `heya.uninstalling`。保留数据时将残留的 `heya.uninstalling` 记入日志并保留。改名遇访问拒绝或共享冲突时最多重试四次。旧 `pal` 目录使用同样的流程，改名为 `pal.uninstalling`。数据目录改名仍失败时，日志记录同 SID 下可能占用目录的 hc、Node、Codex 和 Claude 进程，查到候选进程时返回 24，卸载器显示映像名和 PID，请用户关闭后重试。安装目录外的进程仅列出。无法识别占用者的文件错误返回 1。
+- 数据目录检查通过后清理上次残留的 `versions.uninstalling`，再将当前版本树改名为 `versions.uninstalling`。删除版本树前或删除失败时的回滚独立尝试恢复版本目录、`heya`、`pal` 和可恢复的自启任务，并汇总错误。版本树清理完毕后才删除其他文件。保留数据时清理 `active.json`、`cache` 和 `updates`。删除数据时继续清理工具、桌面凭据和其余文件，释放句柄后删除锁文件，最后删除 `heya.uninstalling` 和 `pal.uninstalling`。版本树清理完毕后的失败可继续重试清理。目录联接或符号链接只删链接，安装根自身是重解析点时拒绝卸载。
 - Host 成功后卸载器删除快捷方式、Host 和卸载器自身，再删除 HKCU 卸载项。Host、`versions` 和 `active.json` 都缺失时可跳过 Host 直接收尾。选删数据时最后尝试移除空安装根，失败只记日志。卸载器和 Host 共写 `%TEMP%\Heya-uninstall.log`，记录所选模式、步骤、错误及 Host 状态。安装日志仍写安装根的 `install.log`。
 
 ## Windows 派单（2026-11-27 改定， 第 4 步）

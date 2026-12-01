@@ -113,7 +113,7 @@ func uninstallSharingError(err error) bool {
 	return errors.Is(err, syscall.ERROR_ACCESS_DENIED) || errors.Is(err, syscall.Errno(32)) || errors.Is(err, syscall.Errno(33))
 }
 
-func uninstallHeyaRenameError(root string, cause error) error {
+func uninstallDataRenameError(root string, cause error) error {
 	if !uninstallSharingError(cause) {
 		return uninstallFileError(root, cause)
 	}

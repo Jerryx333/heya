@@ -101,7 +101,7 @@ func TestWindowsUninstallPreservesDataWhenHeyaRenameIsBlocked(t *testing.T) {
 
 func TestWindowsUninstallResumesRetiredHeyaCleanup(t *testing.T) {
 	path := t.TempDir()
-	for _, name := range []string{"heya", retiredHeya, "desktop", "cache"} {
+	for _, name := range []string{"heya", retiredHeya, "pal", retiredPal, "desktop", "cache"} {
 		if err := os.Mkdir(filepath.Join(path, name), 0700); err != nil {
 			t.Fatal(err)
 		}
@@ -111,7 +111,7 @@ func TestWindowsUninstallResumesRetiredHeyaCleanup(t *testing.T) {
 	if err := removeInstallationWithService(path, false, service); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"heya", retiredHeya} {
+	for _, name := range []string{"heya", retiredHeya, "pal", retiredPal} {
 		if got := string(readTestFile(t, filepath.Join(path, name, "file"))); got != name {
 			t.Fatalf("keep-data changed %s to %q", name, got)
 		}
@@ -144,7 +144,7 @@ func TestWindowsUninstallRollbackAttemptsEveryStep(t *testing.T) {
 	versionsErr := errors.New("versions rename failed")
 	startupErr := errors.New("startup restore failed")
 	var calls []string
-	err := restoreUninstall(cause, true, true, func(from, to string) error {
+	err := restoreUninstall(cause, true, map[string]bool{"heya": true, "pal": true}, func(from, to string) error {
 		calls = append(calls, from+" -> "+to)
 		if from == "versions.uninstalling" {
 			return versionsErr
@@ -154,7 +154,7 @@ func TestWindowsUninstallRollbackAttemptsEveryStep(t *testing.T) {
 		calls = append(calls, "startup")
 		return startupErr
 	})
-	if !slices.Equal(calls, []string{"versions.uninstalling -> versions", "heya.uninstalling -> heya", "startup"}) {
+	if !slices.Equal(calls, []string{"versions.uninstalling -> versions", "heya.uninstalling -> heya", "pal.uninstalling -> pal", "startup"}) {
 		t.Fatalf("rollback calls: %v", calls)
 	}
 	for _, want := range []error{cause, versionsErr, startupErr} {
@@ -166,7 +166,7 @@ func TestWindowsUninstallRollbackAttemptsEveryStep(t *testing.T) {
 
 func TestWindowsUninstallKeepsOtherDataUntilVersionTreeIsGone(t *testing.T) {
 	path := t.TempDir()
-	files := []string{"desktop/credentials", "tools/tool", "heya/state", "versions/current/file", "active.json"}
+	files := []string{"desktop/credentials", "tools/tool", "heya/state", "pal/state", "versions/current/file", "active.json"}
 	for _, name := range files {
 		file := filepath.Join(path, name)
 		if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
@@ -194,7 +194,7 @@ func TestWindowsUninstallKeepsOtherDataUntilVersionTreeIsGone(t *testing.T) {
 
 func TestWindowsUninstallDoesNotRollBackAfterVersionRemoval(t *testing.T) {
 	path := t.TempDir()
-	for _, name := range []string{"heya/state", "tools/tool", "versions/current/file", "active.json"} {
+	for _, name := range []string{"heya/state", "pal/state", "tools/tool", "versions/current/file", "active.json"} {
 		file := filepath.Join(path, name)
 		if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
 			t.Fatal(err)
@@ -217,6 +217,9 @@ func TestWindowsUninstallDoesNotRollBackAfterVersionRemoval(t *testing.T) {
 	}
 	if got := string(readTestFile(t, filepath.Join(path, retiredHeya, "state"))); got != "heya/state" {
 		t.Errorf("retired state changed to %q", got)
+	}
+	if got := string(readTestFile(t, filepath.Join(path, retiredPal, "state"))); got != "pal/state" {
+		t.Errorf("retired legacy state changed to %q", got)
 	}
 }
 

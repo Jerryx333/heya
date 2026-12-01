@@ -8,28 +8,10 @@ import { isDarwin } from './platform/host.ts';
 import { isWindows, manualDaemon, heyaStateHome } from './platform/index.ts';
 import { fileURLToPath } from 'node:url';
 import { redact } from './security/redact.ts';
-import { hasLegacyDefaultState, legacyLaunchConfigHome, migrateEnvironment, migrateStateHome, removeLegacyLaunchAgents, sameStatePath } from './platform/legacy-brand.ts';
+import { migrateLegacyCli } from './platform/legacy-cli.ts';
 const args = process.argv.slice(2);
 try {
-  migrateEnvironment();
-  const setupOptions = isDarwin && args[0] === 'setup' ? (await import('./setup/cli.ts')).parseSetupOptions(args) : undefined;
-  let legacyLaunchMigration: ReturnType<typeof removeLegacyLaunchAgents> | undefined;
-  const home = heyaStateHome();
-  const readOnly = ['--version', 'help'].includes(args[0] ?? '') || (args[0] === 'setup' && args.includes('--dry-run'));
-  const canSwapLaunchAgents = setupOptions && !process.env.HEYA_AGENT_TOKEN && sameStatePath(home, heyaStateHome({}, homedir(), false));
-  if (isDarwin && !readOnly && (canSwapLaunchAgents || hasLegacyDefaultState(home))) {
-    const { launchAgents, machine, run } = await import('./setup/index.ts');
-    const { LAUNCHD_SAFE } = await import('./daemon/launchd-safe.ts');
-    const directory = join(homedir(), 'Library', 'LaunchAgents');
-    const start = Boolean(canSwapLaunchAgents && setupOptions.start);
-    const setupLabels = start ? launchAgents(machine(legacyLaunchConfigHome(home))).map(agent => agent.label) : [];
-    if (setupLabels.length) setupLabels.push('ai.heya.watchdog');
-    legacyLaunchMigration = removeLegacyLaunchAgents({ directory, uid: process.getuid?.() ?? 0, run,
-      unloadScript: LAUNCHD_SAFE, setupLabels, start, peerWatchdogSetup: start ? (await import('./agent/remote-setup.ts')).peerWatchdogSetup : undefined,
-      warn: line => console.error(redact(line)) });
-  }
-  if (!readOnly && !(isWindows && args[0] === 'service')) migrateStateHome(home, process.env, homedir(), isWindows,
-    line => console.error(redact(line)));
+  const legacyLaunchMigration = await migrateLegacyCli(args);
   // First of all, before anything loads: Claude Code's apiKeyHelper and Codex's
   // auth.command run this on every session start, so it must not pull in the config.
   if (args[0] === 'magpie') {
@@ -792,7 +774,7 @@ try {
 } catch (error) {
   // Only our deliberately sanitized diagnostics may reach the terminal.
   const message = error instanceof Error ? error.message : '';
-  console.error(redact(/^(Agent 名录|Heya 没在运行，暂时记不了$|habits-(?:permit-required|busy|invalid|changed|denied)|habit-not-found|invalid-habit|Usage: heya habits|owner-hook: |review: |todo: |review collect already running$|Invalid outbox action:|Outbox item not found|Outbox resolve rejected:|Invalid memory |Invalid project |Project not found|Invalid decision |Decision not found|Memory card (?:not found|archived)|Memory content too long|Model key unavailable|Discord token unavailable|Discord authentication failed: please check token|Discord connection failed|Discord connection lost|Invalid config:|send-image:|alert: |feedback: |history: |shadow: |handsoff: |privacy-mask: |reflect: |task:|schedule:|computer: |Cannot read valid config.json|daemon already running|旧 LaunchAgent (?:未停止|备份已存在)|检测到旧 LaunchAgent，请运行 heya setup --start 换装$|无法迁移状态目录|迁移配置备份已存在|新旧状态库文件同时存在|新状态目录已存在|state.db requires)/.test(message) ? message : 'heya operation failed'));
+  console.error(redact(/^(Agent 名录|Heya 没在运行，暂时记不了$|habits-(?:permit-required|busy|invalid|changed|denied)|habit-not-found|invalid-habit|Usage: heya habits|owner-hook: |review: |todo: |review collect already running$|Invalid outbox action:|Outbox item not found|Outbox resolve rejected:|Invalid memory |Invalid project |Project not found|Invalid decision |Decision not found|Memory card (?:not found|archived)|Memory content too long|Model key unavailable|Discord token unavailable|Discord authentication failed: please check token|Discord connection failed|Discord connection lost|Invalid config:|send-image:|alert: |feedback: |history: |shadow: |handsoff: |privacy-mask: |reflect: |task:|schedule:|computer: |Cannot read valid config.json|daemon already running|旧 LaunchAgent (?:未停止|备份已存在)|检测到旧 LaunchAgent，请运行 heya setup --start 换装$|检测到旧 Windows 计划任务|无法迁移状态目录|迁移配置备份已存在|新旧状态库文件同时存在|新状态目录已存在|state.db requires)/.test(message) ? message : 'heya operation failed'));
   // A deliberate stop that cannot fix itself exits 0: launchd's KeepAlive (SuccessfulExit=false)
   // would otherwise start the same failing daemon again every ThrottleInterval ('s loop).
   process.exitCode = (error as { stopWithoutRestart?: boolean } | null)?.stopWithoutRestart ? 0 : 1;

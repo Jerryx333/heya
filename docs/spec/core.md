@@ -51,7 +51,11 @@ iOS App heya 另有一份：`apps/ios/docs/spec.md`。
 状态目录默认 `~/.heya/`，`HEYA_HOME` 可覆盖：`config.json`、`state.db`（durable，只有 daemon 打开）、`heya.db`、`heya-archive.db`（满 30 天的旧请求正文）、`daemon.lock`、`logs/`、`agent/`（分身会话的设置、插件、报告等）。
 
 
-首次使用需要状态的命令时，如果默认状态目录尚不存在，会原位改名旧目录并沿用数据。新旧目录同时存在时保留两边，使用当前目录并提示核对。搬迁后改写 `config.json` 和 `standby.json` 中的旧目录绝对路径前缀，有改动的文件保留 `.pre-heya` 原件。旧环境变量只在同名新变量未设置时生效，命令会提示弃用。macOS 旧服务仍注册或旧 plist 仍在时，普通命令暂停迁移，提示用 `heya setup --start` 先停旧服务再迁移。换装扫描用户 LaunchAgents 目录，先输出需人工恢复的旧服务和命令，再卸载并确认旧进程退出。旧 plist 保留为 `.plist.retired`，由现有安装器按配置重装支持的服务。Windows 用 `heya service install`，按当前用户和安装目录识别旧计划任务，停止并移除后注册新任务。含签名和配对格式的协议标识随应用与后台一起升级。
+首次使用需要状态的命令时，如果默认状态目录尚不存在，会原位改名旧目录并沿用数据；旧目录是指向有效目录的符号链接时搬链接本身。新旧目录同时存在时保留两边，普通命令使用当前目录并提示核对，换装先报冲突。迁移锁在状态目录外，先检查目标、库和配置备份，再改名。库主文件和 WAL、SHM、journal 与状态目录一起迁移，失败时逐个尝试恢复，最后把目录换回。
+
+搬目录时改写 `config.json` 和 `standby.json` 中的旧目录绝对路径及 `~/.pal` 写法，覆盖单独的目录值及路径前缀，Windows 忽略大小写。有改动的配置保留 `.pre-heya` 原件。迁移也会将 `standby.json` 的 `stop` 和 `start` 中的 `ai.pal.*` 改为 `ai.heya.*`（`herdr` 改为 `hc`），将 `~/.pal-standby` 搬到 `~/.heya-standby`，目标已存在时保留两边并提示核对。旧环境变量只在同名新变量未设置时生效，命令会提示弃用。
+
+默认目录搬迁或选用目录中存在旧库时，macOS 普通命令发现旧服务仍注册或旧 plist 仍在就暂停迁移，提示用 `heya setup --start`。换装先预检迁移，扫描用户 LaunchAgents 目录并输出需人工恢复的旧服务和命令，再卸载并确认旧进程退出。旧 plist 保留为 `.plist.retired`，由现有安装器按配置重装支持的服务；停服务后迁移失败会提示改回文件名。Windows 普通命令检查当前用户及对应状态路径的旧 `HeyaPal-*` 计划任务，发现时提示运行 `heya service install`。安装先预检，再停用和移除旧任务，迁移后注册新任务。含签名和配对格式的协议标识随应用与后台一起升级。
 
 ## 已定的关键决定（摘要）
 
@@ -95,7 +99,7 @@ PATH=/opt/homebrew/bin:$PATH npm test -- test/agent-tasks.test.ts   # 只跑指�
 - 默认并发为 CPU 核数整除 4（至少 1），`-j N` 可调；用户要求跑测试不能多占 CPU，不为提速调高默认并发。bin/ 入口和 test.mjs 默认开 Node 编译缓存（仓库下 `.node-compile-cache/`，已忽略），模块加载约快一倍；只给 heya 自己的进程用，起 Claude 等子进程前会去掉这个变量。`-j N` 可调；`--durations` 列最慢 10 个用例；`HEYA_TEST_HEAVY=1` 开启耗时压力和真实期限用例。没自带超时的用例 10 分钟（`HEYA_TEST_HEAVY=1` 时 30 分钟，`HEYA_TEST_TIMEOUT_MS` 可改）算失败；测试输出经 `scripts/test.mjs` 转出，连续这么久再加 1 分钟没有任何输出（用例超时后留下的定时器、子进程还占着测试文件的进程）就连进程组一起杀掉、整次算失败（`--test-force-exit` 会丢管道里的输出，不用）。
 - Windows 的 `bin/heya.cmd` 用普通路径启动 `bin/heya-bootstrap.mjs`，由它按顺序加载编译缓存入口和 CLI。
 - `npm run typecheck` 里还有行数上限检查（`scripts/line-limit.ts`，`npm run lines` 单跑）：业务代码（`src/**/*.ts`、`scripts/` 下一层的 `.ts`/`.mjs`、`apps/desktop` 的 Go、`apps/ios` 的 Swift，测试不算）每个文件 ≤ 800 行；存量超标的记在 `scripts/line-baseline.json`，只许变短不许变长，变短后 `npm run lines -- --update` 把基线降下来；新文件超标直接报错，不进基线。基线和上一次提交（`HEAD`）比只许调低：调高、新增在全量检查、`--update`、提交前都报错，`--update` 报错时不写文件。提交前钩子：`scripts/install-hooks.ts`（`npm install` 的 `prepare`、`npm run hooks`）往共用的 `.git/hooks/pre-commit` 里加一段（套着密钥扫描包装时加进它串联的 `pre-commit.before-secret-scan`；设了 `core.hooksPath` 不装），所有工作树共用，跑各自工作树的 `line-limit.ts --staged`：只读暂存区里这次新增、改动的业务代码和暂存的基线，一次 `git cat-file --batch` 取全，报错用中文写明拆文件；工作树里的脚本还没有 `--staged`（旧分支）时跳过。同一脚本还往 `.git/hooks/commit-msg` 加一段功能地图检查（`scripts/feature-map.ts --commit-msg`），脚本还没有 `--commit-msg` 的旧分支同样跳过。
-- 提交前钩子也运行存在于当前工作树的 `scripts/private-markers.ts --staged`，只检查暂存的新增行和新文件名，按合并后的[本机名单](../oss-configuration.md)忽略大小写匹配，命中时报告位置并阻止提交。
+- 提交前钩子也运行存在于当前工作树的 `scripts/private-markers.ts --staged`，只检查暂存的新增行和新文件名，按合并后的[本机名单](../oss-configuration.md)忽略大小写匹配，命中时报告位置并阻止提交。名单为空时输出一次提示并放行。
 - 两项都过才算完成；改动行为要有对应测试。部署、升级、回滚照 `docs/deploy.md`，不在开发单里重启 daemon。
 
 ## 删除暂存

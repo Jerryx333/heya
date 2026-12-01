@@ -17,7 +17,10 @@ export function readPrivateMarkers(): string[] {
 }
 
 function checkStaged(markers: string[]): boolean {
-  if (!markers.length) return true;
+  if (!markers.length) {
+    console.error('Private marker list is empty. Configure HEYA_PRIVATE_MARKERS or the private marker file to enable the staged check.');
+    return true;
+  }
   const diff = execFileSync('git', [
     'diff', '--cached', '--raw', '-z', '--patch', '--unified=0', '--text',
     '--no-ext-diff', '--no-textconv', '--no-color', '--output-indicator-new=+',
@@ -34,7 +37,10 @@ function checkStaged(markers: string[]): boolean {
   for (let i = 0; i < records.length;) {
     const status = records[i++]!.split(' ').at(-1)!;
     if (status.startsWith('R')) i++; // Skip the source path of a rename.
-    paths.push({ path: records[i++]!, added: status === 'A' || status.startsWith('R') });
+    const path = records[i++]!;
+    // A type change emits a deletion patch followed by an addition patch.
+    if (status === 'T') paths.push({ path, added: false });
+    paths.push({ path, added: status === 'A' || status.startsWith('R') });
   }
 
   let clean = true;
@@ -49,6 +55,7 @@ function checkStaged(markers: string[]): boolean {
   for (const line of diff.slice(boundary + 2).split('\n')) {
     if (line.startsWith('diff --git ')) {
       const file = paths[++fileIndex]!;
+      if (!file) throw new Error('Unexpected number of file patches');
       if (file.added && matches(file.path)) hit(file.path);
       lineNumber = undefined;
       continue;

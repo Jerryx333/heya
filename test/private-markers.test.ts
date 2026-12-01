@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -34,6 +34,7 @@ function fixture(t: TestContext) {
 }
 
 const passed = { status: 0, stdout: '', stderr: '' };
+const empty = { ...passed, stderr: 'Private marker list is empty. Configure HEYA_PRIVATE_MARKERS or the private marker file to enable the staged check.\n' };
 
 test('blocks staged matches from both sources and shows locations without printing added lines', t => {
   const { cwd, stage, check } = fixture(t);
@@ -47,11 +48,12 @@ test('blocks staged matches from both sources and shows locations without printi
   });
 });
 
-test('passes silently when the list is absent or no staged line matches', t => {
+test('warns once for an empty list and passes silently when no staged line matches', t => {
   const { cwd, stage, check } = fixture(t);
   stage('sample.txt', 'example text\n');
+  stage('second.txt', 'another line\n');
   writeFileSync(join(cwd, 'sample.txt'), 'example-unstaged\n');
-  assert.deepEqual(check(), passed);
+  assert.deepEqual(check(), empty);
   assert.deepEqual(check({ HEYA_PRIVATE_MARKERS: 'example-unstaged' }), passed);
 });
 
@@ -65,7 +67,7 @@ test('uses the default file and ignores comments and blank lines', t => {
   stage('sample.txt', '# example-comment\nexample-local\n');
   assert.equal(check().stderr, 'Private marker in sample.txt:2\n');
   writeFileSync(list, '# example-local\n\n');
-  assert.deepEqual(check(), passed);
+  assert.deepEqual(check(), empty);
 });
 
 test('skips removed and unchanged lines and uses the new hunk line numbers', t => {
@@ -90,5 +92,24 @@ test('checks a rename destination without treating its unchanged lines as additi
     status: 1,
     stdout: '',
     stderr: 'Private marker in example-renamed.txt (filename)\n',
+  });
+});
+
+test('checks both directions of a type change and keeps subsequent patch paths aligned', { skip: process.platform === 'win32' }, t => {
+  const { cwd, git, stage, check } = fixture(t);
+  stage('a.txt', 'example-removed\n');
+  symlinkSync('example-removed', join(cwd, 'b.txt'));
+  git('add', '--', 'b.txt');
+  git('-c', 'user.name=Example', '-c', 'user.email=example@example.com', 'commit', '-qm', 'Initial files');
+  rmSync(join(cwd, 'a.txt'));
+  symlinkSync('example-added', join(cwd, 'a.txt'));
+  git('add', '--', 'a.txt');
+  rmSync(join(cwd, 'b.txt'));
+  stage('b.txt', 'first line\nexample-added\n');
+  stage('z.txt', 'example-added\n');
+  assert.deepEqual(check({ HEYA_PRIVATE_MARKERS: 'example-added,example-removed' }), {
+    status: 1,
+    stdout: '',
+    stderr: 'Private marker in a.txt:1\nPrivate marker in b.txt:2\nPrivate marker in z.txt:1\n',
   });
 });

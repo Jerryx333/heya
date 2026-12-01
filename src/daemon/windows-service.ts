@@ -1,5 +1,5 @@
 import { existsSync, realpathSync, rmSync } from 'node:fs';
-import { hasLegacyDefaultState, migrateStateHome, legacyWindowsTaskHomes, removeLegacyWindowsTasks, migrateWindowsInstallRecord } from '../platform/legacy-brand.ts';
+import { hasLegacyDefaultState, migrateStateHome, legacyWindowsTaskKeys, preflightStateMigration, removeLegacyWindowsTasks, migrateWindowsInstallRecord } from '../platform/legacy-brand.ts';
 import { homedir } from 'node:os';
 import { join, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +17,7 @@ import { readPrivateFile } from '../platform/private-read.ts';
 import { hostedWindowsActivation } from './windows-activation.ts';
 import { windowsBoundTool } from '../platform/windows-tool-bindings.ts';
 import { windowsCurrentSid } from '../platform/windows-private.ts';
-import { logonAutostartHint, windowsTaskStartDeferral, taskMatches, windowsTaskAutostart, withWindowsAutostart, windowsTaskDefinition, windowsTaskKey, windowsTaskName, windowsHostLayout, windowsTaskInstallAccess, windowsTaskScheduler, type TaskDefinition, type TaskInspection, type TaskScheduler } from '../platform/windows-task.ts';
+import { logonAutostartHint, windowsTaskStartDeferral, taskMatches, windowsTaskAutostart, withWindowsAutostart, windowsTaskDefinition, windowsTaskName, windowsHostLayout, windowsTaskInstallAccess, windowsTaskScheduler, type TaskDefinition, type TaskInspection, type TaskScheduler } from '../platform/windows-task.ts';
 import { windowsServiceLogPath } from './windows-service-log.ts';
 import { acquireLock, lockHeld } from './lock.ts';
 import { requestRestart } from './restart-queue.ts';
@@ -251,9 +251,9 @@ export async function windowsService(home: string, args: string[], installAccess
   if (packagedInstall && win32.resolve(home).toLowerCase() !== packagedInstall.home.toLowerCase())
     throw new Error('Heya 每用户安装需要使用固定 HEYA_HOME');
   if (verb === 'install' && (packagedInstall || existsSync(home) || hasLegacyDefaultState(home))) {
+    preflightStateMigration(home, process.env, homedir(), true, true);
     const sid = windowsCurrentSid();
-    const path = existsSync(home) ? realpathSync(home) : win32.resolve(home);
-    removeLegacyWindowsTasks(scheduler, sid, legacyWindowsTaskHomes(path).map(state => windowsTaskKey(state, sid)));
+    removeLegacyWindowsTasks(scheduler, sid, legacyWindowsTaskKeys(home, sid));
     migrateStateHome(home);
     if (existsSync(home)) migrateWindowsInstallRecord(realpathSync(home));
   }

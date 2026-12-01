@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -21,8 +22,33 @@ func removeDataOption(args []string) (bool, error) {
 }
 
 const retiredHeya = "heya.uninstalling"
+const retiredPal = "pal.uninstalling"
+
+var uninstallData = []struct{ live, retired string }{
+	{"heya", retiredHeya}, {"pal", retiredPal},
+}
 
 var uninstallLocks = []string{"desktop.lock", "update.lock"}
+
+// retireUninstallData leaves each live tree intact if its rename fails.
+func retireUninstallData(stat func(string) (fs.FileInfo, error), remove func(string) error,
+	rename func(string, string) error, renameError func(error) error, renamed map[string]bool) error {
+	for _, data := range uninstallData {
+		if _, err := stat(data.live); errors.Is(err, fs.ErrNotExist) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		if err := remove(data.retired); err != nil {
+			return err
+		}
+		if err := rename(data.live, data.retired); err != nil {
+			return renameError(err)
+		}
+		renamed[data.live] = true
+	}
+	return nil
+}
 
 func cleanupNames(root *os.Root, deleteData bool) ([]string, error) {
 	if !deleteData {
@@ -36,7 +62,7 @@ func cleanupNames(root *os.Root, deleteData bool) ([]string, error) {
 	for _, entry := range entries {
 		name := entry.Name()
 		switch strings.ToLower(name) {
-		case "heya", retiredHeya, "heyahost.exe", "uninstall.exe", "versions", "versions.uninstalling", "active.json", "desktop.lock", "update.lock":
+		case "heya", retiredHeya, "pal", retiredPal, "heyahost.exe", "uninstall.exe", "versions", "versions.uninstalling", "active.json", "desktop.lock", "update.lock":
 			continue
 		}
 		names = append(names, name)

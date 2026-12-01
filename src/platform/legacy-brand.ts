@@ -1,14 +1,14 @@
 // 一次性改名过渡。过渡结束后，删除本文件、调用点、过渡测试和旧命令薄壳即可去掉旧名。
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, join, posix, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { atomicWritePrivate } from '../store/atomic.ts';
-import { acquireLock } from '../daemon/lock.ts';
+import { acquireLock, AlreadyRunningError, lockHeld } from '../daemon/lock.ts';
 import { readPrivateFile } from './private-read.ts';
 import { windowsPrivateFiles } from './windows-private.ts';
-import type { TaskScheduler } from './windows-task.ts';
+import { windowsTaskKey, type TaskScheduler } from './windows-task.ts';
 
 const legacyEnvironmentKeys = (env: NodeJS.ProcessEnv) => Object.keys(env).filter(key => /^PAL_[A-Z0-9_]+$/.test(key));
 
@@ -54,83 +54,201 @@ export function sameStatePath(first: string, second: string, windows = process.p
   return windows ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
-function prepareMovedConfig(file: string, previous: ReadonlySet<string>, destination: string, windows: boolean): { contents: string; updated: string } | undefined {
-  if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return;
-  const contents = readFileSync(file, 'utf8');
+const databaseNames = ['.db', '-archive.db'].flatMap(database =>
+  ['', '-wal', '-shm', '-journal'].map(suffix => [`pal${database}${suffix}`, `heya${database}${suffix}`] as const));
+
+function rewritePaths(contents: string, previous: ReadonlySet<string>, destination: string, windows: boolean): string {
+  if (!previous.size) return contents;
   const escaped = (path: string) => JSON.stringify(path).slice(1, -1);
-  const separators = windows ? ['/', '\\'] : ['/'];
   const replacements = new Map<string, string>();
-  for (const path of previous) for (const separator of separators) {
-    const spell = (value: string) => windows ? value.replaceAll('\\', separator) : value;
-    const source = spell(path) + separator;
-    const target = spell(destination) + separator;
-    replacements.set(source, target);
-    replacements.set(escaped(source), escaped(target));
+  const key = (value: string) => windows ? value.toLowerCase() : value;
+  for (const path of previous) for (const separator of windows ? ['/', '\\'] : ['/']) {
+    const spell = (value: string) => windows ? value.replace(/[\\/]/g, separator) : value;
+    const target = path === '~/.pal' ? '~/.heya' : destination;
+    for (const tail of ['', separator]) {
+      const source = spell(path) + tail;
+      const replacement = spell(target) + tail;
+      replacements.set(key(source), replacement);
+      replacements.set(key(escaped(source)), escaped(replacement));
+    }
   }
   const alternatives = [...replacements.keys()].sort((a, b) => b.length - a.length)
     .map(path => path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  const pattern = new RegExp(String.raw`(?<![\p{L}\p{N}\p{M}/\\._~-])(?:${alternatives})`, 'gu');
-  const updated = contents.replace(pattern, match => replacements.get(match)!);
-  if (updated === contents) return;
-  const backup = file + '.pre-heya';
-  if (!existsSync(backup)) writeFileSync(backup, contents, { flag: 'wx', mode: 0o600 });
-  else if (!lstatSync(backup).isFile() || readFileSync(backup, 'utf8') !== contents)
-    throw new Error('迁移配置备份已存在且内容不同，请检查后重试');
-  return { contents, updated };
+  const pattern = new RegExp(String.raw`(?<![\p{L}\p{N}\p{M}/\\._~-])(?:${alternatives})(?<=/|\\|(?=\\?["']|$))`, windows ? 'giu' : 'gu');
+  return contents.replace(pattern, match => replacements.get(key(match))!);
 }
 
-export function migrateStateHome(destination: string, env = process.env, home = homedir(), windows = process.platform === 'win32', warn = console.error): void {
-  const previous = oldStateHome(env, home, windows);
-  const paths = windows ? win32 : { join };
-  const current = currentStateName(previous);
-  if (existsSync(previous) && existsSync(current) && !sameStatePath(previous, current, windows)) {
-    warn(`旧目录 ${JSON.stringify(previous)} 和新目录 ${JSON.stringify(current)} 同时存在。正在使用 ${JSON.stringify(destination)}。请核对并备份两份数据，再手动归档不再使用的目录。`);
+function rewriteStandbyLabels(contents: string): string {
+  // Leave malformed standby configuration for the existing reader to diagnose.
+  let value: Record<string, unknown>;
+  try { value = JSON.parse(contents); } catch { return contents; }
+  if (!value || typeof value !== 'object') return contents;
+  let changed = false;
+  for (const field of ['stop', 'start']) {
+    const labels = value[field];
+    if (!Array.isArray(labels)) continue;
+    value[field] = labels.map(label => {
+      if (typeof label !== 'string' || !label.startsWith(legacyLaunchPrefix)) return label;
+      changed = true;
+      return currentLaunchLabel(label.slice(legacyLaunchPrefix.length));
+    });
   }
-  const moveDirectory = hasLegacyDefaultState(destination, env, home, windows);
-  const source = moveDirectory ? previous : destination;
-  if (!existsSync(source)) return;
-  const replacements = ['.db', '-archive.db'].flatMap(database =>
-    ['', '-wal', '-shm', '-journal'].map(suffix => [`pal${database}${suffix}`, `heya${database}${suffix}`] as const));
-  if (!moveDirectory && !replacements.some(([before]) => existsSync(paths.join(source, before)))) return;
-  if (!lstatSync(source).isDirectory()) throw new Error('无法迁移状态目录，请先检查目录路径');
-  const unlock = acquireLock(paths.join(source, 'daemon.lock'));
-  try {
-    for (const [before, after] of replacements) {
-      if (existsSync(paths.join(source, before)) && existsSync(paths.join(source, after)))
-        throw new Error('新旧状态库文件同时存在，请检查状态目录后重试');
+  return changed ? JSON.stringify(value, null, 2) + '\n' : contents;
+}
+
+function prepareMovedConfig(file: string, name: string, previous: ReadonlySet<string>, destination: string, windows: boolean) {
+  if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return;
+  const contents = readFileSync(file, 'utf8');
+  let updated = rewritePaths(contents, previous, destination, windows);
+  if (name === 'standby.json') updated = rewriteStandbyLabels(updated);
+  if (updated === contents) return;
+  const backup = file + '.pre-heya';
+  const existing = lstatSync(backup, { throwIfNoEntry: false });
+  if (existing && (!existing.isFile() || readFileSync(backup, 'utf8') !== contents))
+    throw new Error('迁移配置备份已存在且内容不同，请检查后重试');
+  return { name, contents, updated, backup, needsBackup: !existing };
+}
+
+function stateMigrationError(error: unknown): unknown {
+  return ['EPERM', 'EACCES'].includes((error as NodeJS.ErrnoException | null)?.code ?? '')
+    ? new Error('无法迁移状态目录，请关闭占用目录的进程并检查权限后重试', { cause: error })
+    : error;
+}
+
+type StateMigrationIO = {
+  paths?: typeof posix;
+  rename?: (from: string, to: string) => void;
+  writeConfig?: typeof atomicWritePrivate;
+};
+
+function stateMigration(destination: string, env: NodeJS.ProcessEnv, home: string, windows: boolean, io: StateMigrationIO) {
+  const paths = io.paths ?? (windows ? win32 : posix);
+  const previous = oldStateHome(env, home, windows && !io.paths);
+  const current = currentStateName(previous);
+  const present = (file: string) => Boolean(lstatSync(file, { throwIfNoEntry: false }));
+  const comparesEqual = (first: string, second: string) => sameStatePath(first, second, windows && !io.paths);
+  const target = paths.resolve(destination);
+  const bothExist = existsSync(previous) && present(current) && !comparesEqual(previous, current);
+  const source = !present(target) && existsSync(previous) && comparesEqual(target, current) ? previous : target;
+  const moveDirectory = source !== target;
+  const destinationParent = normalizedStatePath(paths.dirname(target), windows && !io.paths);
+  const lock = paths.join(destinationParent, 'migrate.lock');
+  const warnings = bothExist ? [`旧目录 ${JSON.stringify(previous)} 和新目录 ${JSON.stringify(current)} 同时存在。正在使用 ${JSON.stringify(destination)}。请核对并备份两份数据，再手动归档不再使用的目录。`] : [];
+
+  const plan = () => {
+    const databases = databaseNames.filter(([before]) => present(paths.join(source, before)));
+    if (!moveDirectory && !databases.length) return;
+    if (!statSync(source, { throwIfNoEntry: false })?.isDirectory()) throw new Error('无法迁移状态目录，请先检查目录路径');
+    if (moveDirectory && present(target)) throw new Error('新状态目录已存在，已保留原目录');
+    for (const [, after] of databases) {
+      if (present(paths.join(source, after))) throw new Error('新旧状态库文件同时存在，请检查状态目录后重试');
     }
-    for (const [before, after] of replacements) {
-      const from = paths.join(source, before);
-      if (existsSync(from)) renameSync(from, paths.join(source, after));
+    const oldStandby = paths.join(home, '.pal-standby'), newStandby = paths.join(home, '.heya-standby');
+    const standbyExists = !windows && present(oldStandby);
+    const standbyBlocked = standbyExists && present(newStandby);
+    const spellings = moveDirectory ? new Set([source, normalizedStatePath(source, windows && !io.paths), '~/.pal']) : new Set<string>();
+    const configHome = paths.join(destinationParent, paths.basename(target));
+    const updates = (moveDirectory ? ['config.json', 'standby.json'] : ['standby.json']).flatMap(name => {
+      const update = prepareMovedConfig(paths.join(source, name), name, spellings, configHome, windows);
+      return update ? [update] : [];
+    });
+    return { databases, updates, standbyBlocked, oldStandby, newStandby, moveStandby: standbyExists && !standbyBlocked };
+  };
+  return { paths, source, target, moveDirectory, warnings, present, plan, lock, targetConflict: comparesEqual(target, current) && bothExist };
+}
+
+/** Run every read-only check before stopping services or creating backups. */
+export function preflightStateMigration(destination: string, env = process.env, home = homedir(),
+  windows = process.platform === 'win32', beforeRetiringServices = false): boolean {
+  try {
+    const migration = stateMigration(destination, env, home, windows, {});
+    if (beforeRetiringServices && migration.targetConflict)
+      throw new Error('新状态目录已存在，已保留原目录，请先核对两份数据');
+    return Boolean(migration.plan());
+  } catch (error) { throw stateMigrationError(error); }
+}
+
+export function migrateStateHome(destination: string, env = process.env, home = homedir(), windows = process.platform === 'win32',
+  warn = console.error, io: StateMigrationIO = {}): void {
+  const migration = (() => {
+    try { return stateMigration(destination, env, home, windows, io); }
+    catch (error) { throw stateMigrationError(error); }
+  })();
+  const { paths, source, target, moveDirectory, warnings, present, plan, lock } = migration;
+  const rename = io.rename ?? renameSync;
+  const writeConfig = io.writeConfig ?? atomicWritePrivate;
+  for (const warning of warnings) warn(warning);
+  const undo: (() => void)[] = [];
+  const backups: string[] = [];
+  let dataHome = source;
+  let unlockMigration: (() => void) | undefined;
+  let unlockDaemon: (() => void) | undefined;
+  try {
+    // The completed database names can be visible before configuration is committed.
+    if (!plan() && !lockHeld(lock + '.guard')) return;
+    unlockMigration = acquireLock(lock);
+    // An earlier contender may already have finished the same move.
+    if (moveDirectory && !present(source) && present(target)) return;
+    const changes = plan();
+    if (!changes) return;
+    const daemonLock = paths.join(source, 'daemon.lock');
+    if (windows && moveDirectory) {
+      // Close all handles inside the directory before Windows renames it.
+      if (lockHeld(daemonLock + '.guard') || lockHeld(daemonLock)) throw new AlreadyRunningError();
+    } else {
+      unlockDaemon = acquireLock(daemonLock);
+    }
+
+    const move = (from: string, to: string) => {
+      rename(from, to);
+      undo.push(() => rename(to, from));
+    };
+    for (const update of changes.updates) {
+      if (!update.needsBackup) continue;
+      writeFileSync(update.backup, update.contents, { flag: 'wx', mode: 0o600 });
+      backups.push(update.backup);
+    }
+    for (const [before, after] of changes.databases) {
+      rename(paths.join(source, before), paths.join(source, after));
+      undo.push(() => rename(paths.join(dataHome, after), paths.join(dataHome, before)));
     }
     if (moveDirectory) {
-      if (existsSync(destination)) throw new Error('新状态目录已存在，已保留原目录');
-      const previousPaths = new Set([source, normalizedStatePath(source, windows)]);
-      const destinationPath = normalizedStatePath(destination, windows);
-      const updates = ['config.json', 'standby.json'].flatMap(name => {
-        const update = prepareMovedConfig(paths.join(source, name), previousPaths, destinationPath, windows);
-        return update ? [{ file: paths.join(destinationPath, name), ...update }] : [];
-      });
-      renameSync(source, destinationPath);
-      const started: typeof updates = [];
-      try {
-        for (const update of updates) {
-          started.push(update);
-          atomicWritePrivate(update.file, update.updated);
-        }
-      } catch (error) {
-        for (const update of started) atomicWritePrivate(update.file, update.contents);
-        renameSync(destinationPath, source);
-        throw error;
-      }
+      if (present(target)) throw new Error('新状态目录已存在，已保留原目录');
+      rename(source, target);
+      dataHome = target;
     }
-  } finally { unlock(); }
+    if (changes.moveStandby) {
+      if (present(changes.newStandby)) throw new Error('无法迁移状态目录：新冷备目录已存在');
+      move(changes.oldStandby, changes.newStandby);
+    }
+    for (const update of changes.updates) {
+      const file = paths.join(target, update.name);
+      undo.push(() => writeConfig(file, update.contents));
+      writeConfig(file, update.updated);
+    }
+    if (changes.standbyBlocked) warn('旧冷备目录 ~/.pal-standby 和新目录 ~/.heya-standby 同时存在，已保留两份，请核对。');
+  } catch (error) {
+    let rollbackFailed = false;
+    for (const restore of undo.reverse()) {
+      try { restore(); } catch { rollbackFailed = true; }
+    }
+    if (dataHome !== source) {
+      try { rename(target, source); } catch { rollbackFailed = true; }
+    }
+    if (!rollbackFailed) for (const backup of backups) {
+      try { unlinkSync(backup); } catch { rollbackFailed = true; }
+    }
+    if (rollbackFailed) warn('部分迁移回滚失败，请核对新旧目录和 .pre-heya 备份。');
+    throw stateMigrationError(error);
+  } finally {
+    try { unlockDaemon?.(); } finally { unlockMigration?.(); }
+  }
 }
 
 type Run = (argv: string[]) => { status: number | null; stdout: string };
 
 const legacyLaunchPrefix = 'ai.pal.';
-const currentLaunchPrefix = 'ai.heya.';
+const currentLaunchLabel = (suffix: string) => 'ai.heya.' + (suffix === 'herdr' ? 'hc' : suffix);
 const legacyLaunchSuffixes = [
   'watchdog', 'peer-watchdog', 'daemon', 'relay', 'herdr', 'hc', 'deploy', 'merge',
   'peer-daemon', 'peer-hc', 'standby-daemon', 'standby-relay', 'standby-hc',
@@ -175,7 +293,7 @@ function autoresignInstaller(file: string, run: Run): string[] | undefined {
 export function removeLegacyLaunchAgents(options: {
   directory: string; uid: number; run: Run; unloadScript: string; setupLabels?: readonly string[]; start?: boolean;
   peerWatchdogSetup?: string; warn?: (message: string) => void;
-}): { watchdog: boolean; installFailed: boolean } {
+}): { watchdog: boolean; installFailed: boolean; stopped: boolean } {
   const { directory, uid, run, unloadScript, setupLabels, start = true, peerWatchdogSetup, warn = console.error } = options;
   const suffixes = new Set(legacyLaunchSuffixes);
   const files = new Set<string>();
@@ -197,7 +315,7 @@ export function removeLegacyLaunchAgents(options: {
   const jobs = [...suffixes].map(suffix => {
     const label = legacyLaunchPrefix + suffix;
     const file = join(directory, label + '.plist');
-    const replacement = currentLaunchPrefix + (suffix === 'herdr' ? 'hc' : suffix);
+    const replacement = currentLaunchLabel(suffix);
     return { suffix, label, file, replacement, backup: file + '.retired', hasFile: files.has(label + '.plist'),
       automatic: setupLabels ? setupLabels.includes(replacement) : setupLaunchSuffixes.includes(suffix) };
   });
@@ -241,7 +359,7 @@ export function removeLegacyLaunchAgents(options: {
     }
   }
   const watchdog = jobs.find(job => job.suffix === 'watchdog')!;
-  return { watchdog: watchdog.automatic && (pending.includes(watchdog) || existsSync(watchdog.backup)), installFailed };
+  return { watchdog: watchdog.automatic && (pending.includes(watchdog) || existsSync(watchdog.backup)), installFailed, stopped: pending.length > 0 };
 }
 
 export function removeLegacyWindowsTasks(scheduler: TaskScheduler, sid: string, oldTaskKeys: readonly string[]): void {
@@ -260,9 +378,19 @@ export function removeLegacyWindowsTasks(scheduler: TaskScheduler, sid: string, 
   }
 }
 
-export function legacyWindowsTaskHomes(path: string): string[] {
-  const previous = oldStateHome(process.env, homedir(), true);
-  return path.toLowerCase() === currentStateName(previous).toLowerCase() ? [path, previous] : [path];
+export function legacyWindowsTaskKeys(path: string, sid: string, env = process.env, home = homedir()): string[] {
+  const previous = oldStateHome(env, home, true);
+  const paths = [win32.resolve(path)];
+  if (sameStatePath(path, currentStateName(previous), true)) paths.push(previous);
+  for (const candidate of [...paths]) {
+    if (existsSync(candidate)) paths.push(realpathSync(candidate));
+  }
+  return [...new Set(paths.map(candidate => windowsTaskKey(candidate, sid)))];
+}
+
+export function guardLegacyWindowsTasks(scheduler: TaskScheduler, keys: readonly string[]): void {
+  if (keys.some(key => scheduler.read('HeyaPal-' + key)))
+    throw new Error('检测到旧 Windows 计划任务，请运行 heya service install 换装');
 }
 
 // The shim has the same guard and approval requirements as the new command.

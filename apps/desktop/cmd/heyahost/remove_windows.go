@@ -91,7 +91,8 @@ func removeInstallationWithService(path string, deleteData bool, service func(st
 	if canRestore {
 		unregister = func() error { return service(path, "uninstall", "", true) }
 	}
-	renamed, heyaRenamed := false, false
+	renamed := false
+	dataRenamed := make(map[string]bool)
 	rename := func(from, to string) error {
 		return uninstallStep(fmt.Sprintf("rename %q to %q", filepath.Join(path, from), filepath.Join(path, to)), func() error {
 			return renameUninstallItem(root, from, to)
@@ -107,7 +108,7 @@ func removeInstallationWithService(path string, deleteData bool, service func(st
 		})
 	}
 	rollback := func(cause error) error {
-		return restoreUninstall(cause, renamed, heyaRenamed, rename, restore)
+		return restoreUninstall(cause, renamed, dataRenamed, rename, restore)
 	}
 	if err := uninstallStep("unregister startup task", unregister); err != nil {
 		return rollback(err)
@@ -128,22 +129,26 @@ func removeInstallationWithService(path string, deleteData bool, service func(st
 		return nil
 	}
 	if deleteData {
-		switch _, err := root.Lstat("heya"); {
-		case err == nil:
-			if err := remove(retiredHeya); err != nil {
-				return rollback(err)
+		stat := func(name string) (os.FileInfo, error) {
+			info, err := root.Lstat(name)
+			if err != nil && !errors.Is(err, os.ErrNotExist) {
+				return nil, uninstallFileError(path, err)
 			}
-			if err := rename("heya", retiredHeya); err != nil {
-				return rollback(uninstallHeyaRenameError(path, err))
-			}
-			heyaRenamed = true
-		case !errors.Is(err, os.ErrNotExist):
-			return rollback(uninstallFileError(path, err))
+			return info, err
 		}
-	} else if _, err := root.Lstat(retiredHeya); err == nil {
-		fmt.Fprintf(os.Stderr, "keep-data: leaving previously retired data at %q\n", filepath.Join(path, retiredHeya))
-	} else if !errors.Is(err, os.ErrNotExist) {
-		fmt.Fprintf(os.Stderr, "keep-data: unable to check for previously retired data: %v\n", err)
+		if err := retireUninstallData(stat, remove, rename, func(err error) error {
+			return uninstallDataRenameError(path, err)
+		}, dataRenamed); err != nil {
+			return rollback(err)
+		}
+	} else {
+		for _, data := range uninstallData {
+			if _, err := root.Lstat(data.retired); err == nil {
+				fmt.Fprintf(os.Stderr, "keep-data: leaving previously retired data at %q\n", filepath.Join(path, data.retired))
+			} else if !errors.Is(err, os.ErrNotExist) {
+				fmt.Fprintf(os.Stderr, "keep-data: unable to check for previously retired data: %v\n", err)
+			}
+		}
 	}
 	// A previous attempt may have stopped after moving the version tree.
 	if err := remove(retired); err != nil {
@@ -191,17 +196,23 @@ func removeInstallationWithService(path string, deleteData bool, service func(st
 		}
 		// Leave any partially deleted HEYA_HOME under its retired name so
 		// the next attempt can finish cleaning it up.
-		return remove(retiredHeya)
+		for _, data := range uninstallData {
+			if err := remove(data.retired); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
 
-func restoreUninstall(cause error, versionsRenamed, heyaRenamed bool, rename func(string, string) error, restoreStartup func() error) error {
+func restoreUninstall(cause error, versionsRenamed bool, dataRenamed map[string]bool, rename func(string, string) error, restoreStartup func() error) error {
 	if versionsRenamed {
 		cause = errors.Join(cause, rename("versions.uninstalling", "versions"))
 	}
-	if heyaRenamed {
-		cause = errors.Join(cause, rename(retiredHeya, "heya"))
+	for _, data := range uninstallData {
+		if dataRenamed[data.live] {
+			cause = errors.Join(cause, rename(data.retired, data.live))
+		}
 	}
 	return errors.Join(cause, restoreStartup())
 }

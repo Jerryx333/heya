@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { migrateEnvironment, migrateStateHome, removeLegacyLaunchAgents, removeLegacyWindowsTasks } from '../src/platform/legacy-brand.ts';
+import { guardLegacyWindowsTasks, migrateEnvironment, migrateStateHome, removeLegacyLaunchAgents, removeLegacyWindowsTasks } from '../src/platform/legacy-brand.ts';
 import { installWindowsTask } from '../src/daemon/windows-service.ts';
 import { windowsTaskDefinition, type TaskInspection, type TaskScheduler } from '../src/platform/windows-task.ts';
 import { EMPTY_MANIFEST, launchAgents, setup } from '../src/setup/index.ts';
@@ -452,4 +452,204 @@ test('the launcher can start from an old Node path without node on PATH', { skip
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^\d+\.\d+\.\d+\n$/);
   assert.match(result.stderr, /弃用.*HEYA_/);
+});
+
+test('custom and explicitly selected legacy state wait for the old launch agent', { skip: process.platform !== 'darwin' }, t => {
+  const root = temporary(t);
+  const bin = fakeLaunchctl(root);
+  writeFileSync(join(root, 'ai.pal.watchdog'), '');
+  for (const name of ['custom', '.pal']) {
+    const source = join(root, name);
+    mkdirSync(source);
+    writeFileSync(join(source, 'pal-archive.db'), 'legacy');
+    const result = spawnSync(process.execPath, ['src/cli.ts', 'status'], {
+      env: { HOME: root, PATH: bin + ':/usr/bin:/bin', HEYA_HOME: source }, encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /请运行 heya setup --start/);
+    assert.ok(existsSync(join(source, 'pal-archive.db')));
+  }
+});
+
+test('setup detects database and configuration conflicts before invoking launchctl', { skip: process.platform !== 'darwin' }, t => {
+  const root = temporary(t);
+  const source = join(root, '.pal');
+  mkdirSync(source);
+  const bin = fakeLaunchctl(root);
+  writeFileSync(join(bin, 'launchctl'), '#!/bin/sh\ntouch "$HOME/invoked"\nexit 98\n', { mode: 0o700 });
+  writeFileSync(join(source, 'pal.db'), 'legacy');
+  const run = () => spawnSync(process.execPath, ['src/cli.ts', 'setup', '--start'], {
+    env: { HOME: root, PATH: bin + ':/usr/bin:/bin' }, encoding: 'utf8',
+  });
+  writeFileSync(join(source, 'heya.db'), 'current');
+  assert.match(run().stderr, /新旧状态库文件同时存在/);
+  rmSync(join(source, 'heya.db'));
+  writeFileSync(join(source, 'config.json'), '{"data":"~/.pal/data"}');
+  writeFileSync(join(source, 'config.json.pre-heya'), 'different');
+  assert.match(run().stderr, /迁移配置备份已存在/);
+  mkdirSync(join(root, '.heya'));
+  assert.match(run().stderr, /新状态目录已存在/);
+  assert.equal(existsSync(join(root, 'invoked')), false);
+  assert.equal(existsSync(join(source, 'heya.db')), false);
+  assert.equal(existsSync(join(source, 'daemon.lock')), false);
+});
+
+test('moving the default state renames the symlink itself', { skip: process.platform === 'win32' }, t => {
+  const root = temporary(t);
+  const source = join(root, '.pal'), target = join(root, '.heya');
+  mkdirSync(join(root, 'data'));
+  symlinkSync('data', source, 'dir');
+  writeFileSync(join(source, 'pal.db'), 'state');
+  migrateStateHome(target, {}, root, false);
+  assert.equal(existsSync(source), false);
+  assert.equal(readlinkSync(target), 'data');
+  assert.equal(readFileSync(join(root, 'data', 'heya.db'), 'utf8'), 'state');
+});
+
+test('migrates standby labels and moves the standby directory; preserves existing destination', t => {
+  for (const conflict of [false, true]) {
+    const root = temporary(t);
+    const source = join(root, '.pal'), target = join(root, '.heya');
+    const oldStandby = join(root, '.pal-standby'), newStandby = join(root, '.heya-standby');
+    mkdirSync(source);
+    mkdirSync(oldStandby);
+    if (conflict) mkdirSync(newStandby);
+    writeFileSync(join(oldStandby, 'marker'), 'standby');
+    const original = JSON.stringify({ stop: ['ai.pal.herdr', 'ai.heya.daemon'], start: ['ai.pal.tunnel'], host: 'ai.pal.example' });
+    writeFileSync(join(source, 'standby.json'), original);
+    const warnings: string[] = [];
+    migrateStateHome(target, {}, root, false, line => warnings.push(line));
+    assert.deepEqual(JSON.parse(readFileSync(join(target, 'standby.json'), 'utf8')), {
+      stop: ['ai.heya.hc', 'ai.heya.daemon'], start: ['ai.heya.tunnel'], host: 'ai.pal.example',
+    });
+    assert.equal(readFileSync(join(target, 'standby.json.pre-heya'), 'utf8'), original);
+    assert.equal(existsSync(oldStandby), conflict);
+    assert.equal(readFileSync(join(conflict ? oldStandby : newStandby, 'marker'), 'utf8'), 'standby');
+    assert.equal(warnings.some(line => line.includes('新目录 ~/.heya-standby')), conflict);
+  }
+});
+
+test('Windows directory migration keeps the lock outside and rolls back all databases on access failures', t => {
+  for (const code of ['EPERM', 'EACCES']) {
+    const root = temporary(t);
+    const source = join(root, '.pal'), target = join(root, '.heya');
+    mkdirSync(source);
+    const files = ['pal.db', 'pal.db-wal', 'pal.db-shm', 'pal.db-journal', 'pal-archive.db'];
+    for (const name of files) writeFileSync(join(source, name), name);
+    const original = Object.assign(new Error('injected rename failure'), { code });
+    assert.throws(() => migrateStateHome(target, {}, root, true, assert.fail, {
+      paths: posix,
+      rename(from, to) {
+        if (from === source) {
+          assert.ok(existsSync(join(root, 'migrate.lock')));
+          assert.equal(existsSync(join(source, 'daemon.lock')), false);
+          throw original;
+        }
+        renameSync(from, to);
+      },
+    }), error => error instanceof Error && error.cause === original && /关闭占用目录的进程并检查权限/.test(error.message));
+    assert.equal(existsSync(target), false);
+    for (const name of files) assert.equal(readFileSync(join(source, name), 'utf8'), name);
+    migrateStateHome(target, {}, root, true, assert.fail, { paths: posix });
+    for (const name of files) assert.equal(readFileSync(join(target, name.replace(/^pal/, 'heya')), 'utf8'), name);
+  }
+});
+
+test('a failed WAL rename restores the preceding database rename', t => {
+  const root = temporary(t);
+  const source = join(root, '.pal'), target = join(root, '.heya');
+  mkdirSync(source);
+  writeFileSync(join(source, 'pal.db'), 'db');
+  writeFileSync(join(source, 'pal.db-wal'), 'wal');
+  const failure = new Error('rename WAL failed');
+  assert.throws(() => migrateStateHome(target, {}, root, true, assert.fail, {
+    paths: posix,
+    rename(from, to) {
+      if (from.endsWith('pal.db-wal')) throw failure;
+      renameSync(from, to);
+    },
+  }), error => error === failure);
+  assert.equal(readFileSync(join(source, 'pal.db'), 'utf8'), 'db');
+  assert.equal(readFileSync(join(source, 'pal.db-wal'), 'utf8'), 'wal');
+  assert.equal(existsSync(join(source, 'heya.db')), false);
+  assert.equal(existsSync(target), false);
+});
+
+test('failed config restoration still rolls back the directory and preserves the original error and backup', t => {
+  const root = temporary(t);
+  const source = join(root, '.pal'), target = join(root, '.heya');
+  mkdirSync(source);
+  writeFileSync(join(source, 'pal.db'), 'state');
+  const config = '{"dir":"~/.pal/data"}';
+  writeFileSync(join(source, 'config.json'), config);
+  const failure = new Error('write failed'), warnings: string[] = [];
+  let writes = 0;
+  assert.throws(() => migrateStateHome(target, {}, root, false, line => warnings.push(line), {
+    writeConfig() { throw ++writes === 1 ? failure : new Error('restore failed'); },
+  }), error => error === failure);
+  assert.equal(writes, 2);
+  assert.equal(existsSync(target), false);
+  assert.equal(readFileSync(join(source, 'pal.db'), 'utf8'), 'state');
+  assert.equal(readFileSync(join(source, 'config.json.pre-heya'), 'utf8'), config);
+  assert.match(warnings.join('\n'), /部分迁移回滚失败/);
+});
+
+test('config paths include exact and tilde forms and are case insensitive on Windows', t => {
+  for (const windows of [false, true]) {
+    const root = realpathSync(temporary(t));
+    const source = join(root, '.pal'), target = join(root, '.heya');
+    mkdirSync(source);
+    const spelling = windows ? source.toUpperCase() : source;
+    const slash = spelling.replaceAll('/', '\\');
+    writeFileSync(join(source, 'config.json'), JSON.stringify({
+      exact: spelling, quoted: 'run "' + spelling + '"', end: 'run ' + spelling, nested: spelling + '/data',
+      unique: spelling + '-other', tilde: '~/.pal/data',
+      backslash: windows ? slash + '\\child' : 'unused',
+    }));
+    migrateStateHome(target, {}, root, windows, assert.fail, { paths: posix });
+    assert.deepEqual(JSON.parse(readFileSync(join(target, 'config.json'), 'utf8')), {
+      exact: target, quoted: 'run "' + target + '"', end: 'run ' + target, nested: target + '/data',
+      unique: spelling + '-other', tilde: '~/.heya/data',
+      backslash: windows ? target.replaceAll('/', '\\') + '\\child' : 'unused',
+    });
+  }
+});
+
+test('Windows guard rejects an installed old task even when it is idle', () => {
+  const read: TaskScheduler['read'] = name => name === 'HeyaPal-legacy'
+    ? { status: 'Ready', definition: {}, lastResult: 0 } : null;
+  const scheduler = { read, stop: assert.fail, remove: assert.fail, register: assert.fail, enable: assert.fail, start: assert.fail };
+  guardLegacyWindowsTasks(scheduler, ['missing']);
+  assert.throws(() => guardLegacyWindowsTasks(scheduler, ['missing', 'legacy']), /heya service install/);
+});
+
+test('setup reports how to restore retired plists when the post-stop migration fails', { skip: process.platform !== 'darwin' }, t => {
+  const root = temporary(t);
+  const source = join(root, '.pal'), destination = join(root, '.heya');
+  const agents = join(root, 'Library', 'LaunchAgents');
+  mkdirSync(source);
+  mkdirSync(agents, { recursive: true });
+  writeFileSync(join(source, 'pal.db'), 'legacy');
+  const plist = join(agents, 'ai.pal.daemon.plist');
+  writeFileSync(plist, 'legacy plist');
+  const bin = fakeLaunchctl(root);
+  writeFileSync(join(bin, 'launchctl'), `#!/bin/sh
+case "$1" in
+  print) case "$2" in */ai.pal.daemon) test ! -d "$HOME/.heya";; *) exit 1;; esac;;
+  bootout) mkdir -p "$HOME/.heya";;
+  *) exit 98;;
+esac
+`);
+  // Simulate a target created after the preflight but before the move.
+  // The locked migration must see the target and refuse to replace it.
+  const result = spawnSync(process.execPath, ['src/cli.ts', 'setup', '--start'], {
+    env: { HOME: root, PATH: bin + ':/usr/bin:/bin', LAUNCHD_SAFE_LAUNCHCTL: join(bin, 'launchctl') },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /旧 LaunchAgent 已停.*\.plist\.retired/);
+  assert.match(result.stderr, /新状态目录已存在/);
+  assert.equal(readFileSync(plist + '.retired', 'utf8'), 'legacy plist');
+  assert.equal(readFileSync(join(source, 'pal.db'), 'utf8'), 'legacy');
+  assert.deepEqual(readdirSync(destination), []);
 });
