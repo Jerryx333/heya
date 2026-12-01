@@ -81,7 +81,7 @@ flowchart TD
 <summary>可选组件</summary>
 
 - **默认守卫规则包**会对常用的消息发送、凭据读取和个人资料原文查看命令要求审批。设置 `agent.guard.pack` 为 `false` 可关闭整包，也可在 `agent.guard.disabled` 中列出要关闭的规则 ID。同 ID 的自定义规则替换默认规则。 [规则 ID](docs/oss-configuration.md#默认守卫规则包)
-- 打包时加入可选派单组件的 macOS 版本内置 **agent-use**。通过 **aiw**，可以把任务派给 Codex、Claude Code、OpenCode（免费的 Zen 模型，无需登录），以及 pi / omp（用你自己配置的模型）。需要账号和额度时，用的都是你自己的。 [agent-use](https://github.com/Jerryx333/agent-use) · [aiw](https://github.com/Jerryx333/aiw)
+- 打包时加入可选派单组件的 macOS 版本内置 **agent-use**。通过 **aiw**，可以把任务派给 Codex、Claude Code、OpenCode（免费的 Zen 模型，无需登录）、pi / omp（用你自己配置的模型）、WorkBuddy 国际版和国内版，以及 Qoder。两个版本的 WorkBuddy 都要另装腾讯官方 CodeBuddy CLI 并自行登录。国内版可选只在夜间免费时段运行。Qoder 要另装官方 `qodercli` 并自行登录。需要账号和额度时，用的都是你自己的。 [agent-use](https://github.com/Jerryx333/agent-use) · [aiw](https://github.com/Jerryx333/aiw)
 - **云端中转**默认使用官方中国大陆节点 `https://heya.hiyinni.cn` 和海外节点 `https://relay.hiyinni.com`。官方云中转可免费试用，注册时激活码可选，试用结束后需用免费的激活码激活。各端都可[改用自建节点或关闭云端中转](docs/oss-configuration.md)。独立的主机中转可通过 `app.relay.url` 配置，见[部署指南](docs/deploy.md)。
 
 </details>
