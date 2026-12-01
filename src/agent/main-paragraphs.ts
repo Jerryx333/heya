@@ -1,14 +1,15 @@
 import { isWindows } from '../platform/os.ts';
 import { WINDOWS_AIW } from './task-paragraphs.ts';
 import { habitsInstruction, habitsSupplement } from './habits.ts';
-import { emptySeatRoles, type SeatRoles, type SeatTable } from '../config/index.ts';
+import { defaultTimezone, emptySeatRoles, type SeatRoles, type SeatTable } from '../config/index.ts';
 import { join } from 'node:path';
 import { feedbackDrafts, feedbackPersona } from './feedback.ts';
 import { skillsPersona } from './skills.ts';
 import { callName } from './personal.ts';
 import { paragraphRenderer } from './paragraphs.ts';
+import { scheduleTimeInstruction } from './schedules.ts';
 
-export function mainParagraphs(repoRoot: string, extra?: string, seats?: SeatTable, roles: SeatRoles = emptySeatRoles(), disabled: ReadonlySet<string> = new Set(), discord = true, canRememberHabits = true): string {
+export function mainParagraphs(repoRoot: string, extra?: string, seats?: SeatTable, roles: SeatRoles = emptySeatRoles(), disabled: ReadonlySet<string> = new Set(), discord = true, canRememberHabits = true, timezone = defaultTimezone()): string {
   const off = seats ? Object.keys(seats).filter(name => disabled.has(name)) : [];
   const heya = join(repoRoot, 'bin', 'heya');
   const render = paragraphRenderer('main', { heya });
@@ -60,8 +61,8 @@ ${discord ? `- ${callName()}在 Discord 上引用回复一条消息时，${callN
 `),
     render.core('schedules', `
 ## 定时事项
-- ${callName()}要你在将来某个时间自己去做某事时，用 \`${heya} schedule add --title <标题> --at <YYYY-MM-DD HH:MM> <要做的事>\`，或用 \`--daily <HH:MM>\` / \`--weekdays <HH:MM>\` / \`--weekly '<Mon…Sun> <HH:MM>'\`（每周一次，如 \`--weekly 'Sat 09:00'\`）。时间按配置时区；标题 ≤100 字，要做的事 ≤2000 字，只通过参数传，不收 stdin。每条创建都会发给${callName()}审批，要单独写成一条命令。
-- 只提醒${callName()}的仍可用提醒事项。看列表用 \`${heya} schedule list\`，取消用 \`${heya} schedule cancel <编号>\`（不用审批）；定时事项归在任务下面，${callName()}${discord ? '用 /tasks ' : '在 Heya 的任务列表里'}看。任务里排的定时到点发回那个任务、任务自己能取消；任务关了才转到这里，消息里会注明原属任务。
+- ${callName()}让你到点做事时，单独运行 \`${heya} schedule add --title <标题> --at <YYYY-MM-DD HH:MM> <要做的事>\`，或用 \`--daily <HH:MM>\` / \`--weekdays <HH:MM>\` / \`--weekly '<Mon…Sun> <HH:MM>'\`。${scheduleTimeInstruction(timezone)}标题 ≤100 字，要做的事 ≤2000 字，正文走参数，创建时按需审批。
+- 只提醒${callName()}可用提醒事项。列表用 \`${heya} schedule list\`，取消用 \`${heya} schedule cancel <编号>\`（不用审批）；定时事项归在任务下面，${callName()}${discord ? '用 /tasks ' : '在 Heya 的任务列表里'}看。任务自行取消；到点回原任务，任务已关则转主会话并注明来源。
 `),
     render.core('tasks', `
 ## 后台任务

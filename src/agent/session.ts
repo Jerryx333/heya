@@ -56,7 +56,7 @@ export type AgentSessionDeps = {
   endpoints?: Pick<AgentEndpointManager, 'prepare'> & Partial<Pick<AgentEndpointManager, 'release'>>;
   config: AgentConfig; agentCatalogVersion?: 1; aiwConfig?: string; plannedSeats?: true; accounts?: AccountTable; seats?: SeatTable; seatRoles?: SeatRoles; repoRoot: string;
   // False when the daemon runs without Discord (Heya only): the persona drops its Discord wording.
-  discord?: boolean;
+  discord?: boolean; timezone?: string;
   // Seats the owner switched off (aiw's local override), left out of the persona's dispatch lists.
   disabledSeats?(): ReadonlySet<string>;
   // SessionStart material for a logical session; only the main session gets memory and project cards.
@@ -477,7 +477,7 @@ export class AgentSessionManager {
           agentName: `heya-${label}-${randomBytes(5).toString('hex')}`, cwd: spec?.cwd ?? cwd, tokenHash: hashAgentToken(token) }, this.deps.now());
       }
       if (!isTaskLogical(logical)) {
-        const persona = personaText(this.deps.repoRoot, this.deps.config.instructions, this.deps.seats, store.seatRoles(this.deps.seatRoles), this.deps.disabledSeats?.(), this.deps.discord !== false, this.deps.seats?.[session.seat ?? config.seat ?? '']?.cost !== 'free');
+        const persona = personaText(this.deps.repoRoot, this.deps.config.instructions, this.deps.seats, store.seatRoles(this.deps.seatRoles), this.deps.disabledSeats?.(), this.deps.discord !== false, this.deps.seats?.[session.seat ?? config.seat ?? '']?.cost !== 'free', this.deps.timezone);
         for (const name of ['CLAUDE.md', 'AGENTS.md']) writePrivate(agentDir, join(agentDir, 'home', name), persona);
       }
       if (session && oldGone) closeStartPromptsBefore(store, session.id, session.startGen + 1);
@@ -565,7 +565,7 @@ export class AgentSessionManager {
         const heyaHookBin = resolve(this.deps.repoRoot, 'bin', 'heya-hook'), ttlSec = Math.ceil(this.deps.approvalTtlMs / 1000);
         try { await agy().prepare!({ heyaHome: this.deps.home, home: this.deps.agyHome ?? homedir(), heyaHookBin, ttlSec }); }
         catch { throw new HerdrError(command, 'agy_hooks', 'Antigravity 钩子未就绪'); }
-        const persona = personaText(this.deps.repoRoot, config.instructions, this.deps.seats, store.seatRoles(this.deps.seatRoles), this.deps.disabledSeats?.(), this.deps.discord !== false, seat?.cost !== 'free');
+        const persona = personaText(this.deps.repoRoot, config.instructions, this.deps.seats, store.seatRoles(this.deps.seatRoles), this.deps.disabledSeats?.(), this.deps.discord !== false, seat?.cost !== 'free', this.deps.timezone);
         writePrivate(agentDir, join(agentDir, `persona-${session.id}.md`), persona);
         issuing(); started = await herdr.startAgent({ ...common, cwd: session.cwd, argv: agy().startArgv({ cwd: session.cwd, model: model ?? undefined, effort, resumeId: session.sessionId ?? undefined, firstPrompt: carried }),
           firstPrompt: carried, env: { HEYA_HOOK_BIN: heyaHookBin, HEYA_HOOK_FLAGS: this.guardFlags(session).trim(), ...agy().hookEnv({ gen, ttlSec, rowId: session.id }) } });

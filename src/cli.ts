@@ -518,7 +518,11 @@ try {
   } else if (args[0] === 'task' && args[1] === 'rules') {
     const { taskRules, taskRuleTopics } = await import('./agent/task-rules.ts');
     const { heyaBin } = await import('./agent/task-paragraphs.ts');
-    const rules = args.length === 3 ? taskRules(args[2]!, heyaBin) : undefined;
+    let timezone: string | undefined;
+    if (args.length === 3 && args[2] === 'schedule') {
+      try { timezone = readConfig(heyaHome()).timezone; } catch { /* Fall back to the machine clock. */ }
+    }
+    const rules = args.length === 3 ? taskRules(args[2]!, heyaBin, timezone) : undefined;
     if (!rules) throw new Error(`task: rules 可用主题 ${taskRuleTopics}`);
     console.log(redact(rules));
   } else if (args[0] === 'task' && args.length === 2 && ['--help', '-h'].includes(args[1])) {

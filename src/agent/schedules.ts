@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../config/index.ts';
 import { watchTick } from '../store/schedule-watch.ts';
 import { TASK_JOB_NOTE } from './owner-labels.ts';
 export { TASK_JOB_NOTE } from './owner-labels.ts';
@@ -43,6 +44,14 @@ export function scheduleArgs(args: readonly string[]): Record<string, unknown> |
   return payload;
 }
 const wall = (ms: number, timezone: string) => { const l = localTime(new Date(ms), timezone); return `${l.date} ${l.time.slice(0, 5)}`; };
+const scheduleTimezone = (timezone: string) => `配置时区 ${timezone === 'Asia/Shanghai' ? '北京时间 ' : ''}${timezone}`;
+export function scheduleClock(timezone: string, now: number): string {
+  return `${scheduleTimezone(timezone)}，当前 ${wall(now, timezone)}`;
+}
+export function scheduleTimeInstruction(timezone: string, now?: number): string {
+  const timing = now === undefined ? scheduleTimezone(timezone) : scheduleClock(timezone, now);
+  return `定时按${timing}。本机 \`date\` 可能使用别的时区，排之前以 \`schedule list\` 的当前时刻为准。`;
+}
 // Resolve a local minute without depending on the process's timezone. Reject gaps;
 // at a repeated DST minute choose the earlier instant.
 export function scheduleInstant(at: string, timezone: string): number | undefined {
@@ -102,7 +111,7 @@ export const scheduleRuleText = (rule: ScheduleRule): string => 'after' in rule 
   : 'weekly' in rule ? `每周${WEEKDAY_TEXT[rule.weekly.slice(0, 3)]} ${rule.weekly.slice(4)}` : `工作日 ${rule.weekdays}`;
 export function scheduleList(rows: readonly AgentSchedule[], timezone: string, now: number, runs: readonly { scheduleId: number; date: string }[] = []): string {
   const today = localTime(new Date(now), timezone).date;
-  return ['**定时事项**', ...(rows.length ? rows.map(row => `- #${row.id} ${row.title}${row.task == null ? '' : `（任务 #${row.task} 排的）`} — ${scheduleRuleText(row.rule)}；${row.missedAt !== null ? '错过' : row.doneAt !== null ? row.until ? '已停止（可恢复）' : '已投' : `下一次 ${nextSchedule(row.rule, timezone, now, runs.some(run => run.scheduleId === row.id && run.date === today))}`}；创建于 ${wall(row.createdAt, timezone)}${row.until ? `；盯到：${row.until}；剩余 ${Math.max(0, Math.ceil(((row.watchExpiresAt ?? now) - now) / DAY))} 天${row.doneAt === null && row.watchQuestion ? "；等待续盯" : ""}` : ""}`) : ['现在没有定时事项。'])].join('\n');
+  return ['**定时事项**', scheduleClock(timezone, now), ...(rows.length ? rows.map(row => `- #${row.id} ${row.title}${row.task == null ? '' : `（任务 #${row.task} 排的）`} — ${scheduleRuleText(row.rule)}；${row.missedAt !== null ? '错过' : row.doneAt !== null ? row.until ? '已停止（可恢复）' : '已投' : `下一次 ${nextSchedule(row.rule, timezone, now, runs.some(run => run.scheduleId === row.id && run.date === today))}`}；创建于 ${wall(row.createdAt, timezone)}${row.until ? `；盯到：${row.until}；剩余 ${Math.max(0, Math.ceil(((row.watchExpiresAt ?? now) - now) / DAY))} 天${row.doneAt === null && row.watchQuestion ? "；等待续盯" : ""}` : ""}`) : ['现在没有定时事项。'])].join('\n');
 }
 // The turn's source on the card is the provenance that wrote the request's header.
 export function scheduleCause(store: Store, logical = 'main'): { ownerWords: string | null; source: string } {
@@ -115,7 +124,17 @@ export function scheduleCause(store: Store, logical = 'main'): { ownerWords: str
     source: provenance && provenance.kind !== 'owner' ? provenanceLabel(provenance) : '系统消息' };
 }
 export function scheduleMessage(add: ScheduleAdd, cause: ReturnType<typeof scheduleCause>, timezone: string, now: number, minutes: number | undefined, why?: string, who = 'heya'): string {
-  const when = 'after' in add.rule ? `${scheduleRuleText(add.rule)}，只跑一次` : `${scheduleRuleText(add.rule)}，下一次是 ${nextSchedule(add.rule, timezone, now)}（${timezone}）`;
+  let when = `${scheduleRuleText(add.rule)}，只跑一次`;
+  if (!('after' in add.rule)) {
+    const next = nextSchedule(add.rule, timezone, now);
+    when = `${scheduleRuleText(add.rule)}，下一次是 ${next}（${timezone}）`;
+    const machine = defaultTimezone();
+    const instant = machine === timezone ? undefined : scheduleInstant(next, timezone);
+    if (instant !== undefined) {
+      const local = wall(instant, machine);
+      when += ` = 本机 ${local.slice(0, 10) === next.slice(0, 10) ? local.slice(11) : local} ${machine}`;
+    }
+  }
   return `${who} 想排一个定时事项 #?：${redact(add.title)}\n时间：${when}\n到点要做：${clip(redact(add.prompt), 1500)}${Array.from(redact(add.prompt)).length > 1500 ? '（后文省略）' : ''}${add.until ? `\n盯到：${redact(add.until)}；最多 ${add.days} 天` : ""}\n起因：${cause.ownerWords === null ? `这一轮不是${callName()}发起的（来自 ${cause.source}）` : `${callName()}原话「${cause.ownerWords}」`}\n${why ? `为什么要批：${why}\n` : ''}${minutes === undefined ? '审批不过期。' : `${minutes} 分钟内有效，过期算不同意。`}点按钮，或引用回复这条消息写「批准」/「拒绝，理由」。`;
 }
 export const scheduleRefused = (expired: boolean, reason?: string) => `${callName()}没同意排这个定时事项${expired ? `（审批过期，${callName()}没有回复）` : ''}，没有创建。${reason ? `${callName()}的理由（${callName()}的原话）：${redact(reason)}。` : ''}不要换写法或换工具去排；需要的话用文字问${callName()}。`;

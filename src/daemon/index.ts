@@ -583,7 +583,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
         ? { args: [...codexApiConfig(api, undefined, agentModel).flatMap(value => ['-c', value]), ...agentModel ? ['-m', agentModel] : []] } : undefined;
       const probe = options.claudeProbe ?? (options.herdr ? undefined : claudeProbe(join(home, 'agent', 'probe'), process.env, apiSettings));
       native = await openNative({ home, store, config, repoRoot: stableRoot(), now, log, gate: () => hookServer });
-      const sessions = new AgentSessionManager({ native, endpoints, home, store, herdr, config: config.agent, ...(config.accounts ? { accounts: config.accounts } : {}), discord: config.discord.transport !== 'none', agentCatalogVersion: config.agentCatalogVersion, aiwConfig: config.aiwConfig, plannedSeats: config.plannedSeats, seats: config.seats, seatRoles: config.seatRoles, disabledSeats,
+      const sessions = new AgentSessionManager({ native, endpoints, timezone: config.timezone, home, store, herdr, config: config.agent, ...(config.accounts ? { accounts: config.accounts } : {}), discord: config.discord.transport !== 'none', agentCatalogVersion: config.agentCatalogVersion, aiwConfig: config.aiwConfig, plannedSeats: config.plannedSeats, seats: config.seats, seatRoles: config.seatRoles, disabledSeats,
         ...(claudeToken ? { claudeToken } : {}),
         repoRoot: stableRoot(), approvalTtlMs, now, log,
         context: logical => sessionContext(store!, logical,

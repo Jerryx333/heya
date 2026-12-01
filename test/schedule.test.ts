@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dueSchedules, submitSchedule } from '../src/schedule/index.ts';
 import { Core } from '../src/core/index.ts';
-import { readConfig, type ScheduleConfig } from '../src/config/index.ts';
+import { defaultTimezone, readConfig, type ScheduleConfig } from '../src/config/index.ts';
 import { Store } from '../src/store/index.ts';
 
 const job: ScheduleConfig = { id: 'morning', at: '08:00', days: 'daily', prompt: '早报' };
@@ -108,7 +108,8 @@ test('H6 配置默认值和无效配置启动拒绝，错误不回显密钥', ()
     return readConfig(home);
   };
   try {
-    assert.equal(read({}).timezone, 'Asia/Shanghai');
+    assert.equal(read({}).timezone, defaultTimezone());
+    assert.equal(read({ timezone: 'Asia/Shanghai' }).timezone, 'Asia/Shanghai');
     assert.deepEqual(read({}).backup, { at: '04:00', everyDays: 1, keep: 14, keepManual: 3 });
     for (const keepManual of [1, 3, 100]) assert.equal(read({ backup: { keepManual } }).backup!.keepManual, keepManual);
     for (const keepManual of [0, 101, 1.5, '3', null]) {

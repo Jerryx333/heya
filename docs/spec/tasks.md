@@ -63,6 +63,14 @@
 
 复查：Claude `run_in_background: true` 不算命令验收，提示前台重跑。Codex 兼容旧 function_call，并由 `store/plan-exec.ts` 静态读取新版 custom_tool_call 的 `text(await tools.exec_command({...}))` 单次调用；只收字面量选项和字符串 cmd，重复字段、多命令、动态表达式或无法解析均拒绝，不求值。custom_tool_call_output 仅取唯一 JSON 结果的 `exit_code === 0` 和 `output`，按 call_id 配对；输出仍先脱敏。两端没验步骤仍打勾，勾与文字用次要颜色，文字后写「· 没验：理由」，计数不变。
 
+## 定时事项的时区显示
+
+主会话人设写明定时采用的配置时区，提醒本机 `date` 可能使用另一时区，并引导排定时前用 `heya schedule list` 查当前时刻。任务运行 `heya task rules schedule` 和查询 `heya schedule list` 时即时显示配置时区和当前时刻，空列表也显示。审批卡及保留原卡正文的审批回执在本机时区与配置时区不同时显示下一次执行的本机时间，跨日时附本机日期。`--after` 只有任务完成条件。
+
+一次性迁移用 `node scripts/retime-schedules.ts --home <目录> --to <IANA 时区> --shift <小时> --ids <逗号分隔的编号> --config-keys <逗号分隔的键>`。默认试跑，`--apply` 先备份配置和数据库，再改所选规则、配置时区及指定的 `backup`、`review`、`schedule:<id>` 钟点。用 `--home <目录> --rollback <清单文件>` 恢复这些规则及备份中的整个配置。工具完成后需重启 daemon 才生效。
+
+可重复传入 `--config-text <旧句> --config-text-to <新句>`，按各参数的出现顺序配对。旧句在 `config.json` 的原文中必须恰好出现一次，旧句和新句都使用 JSON 转义后的文本。试跑列出每项替换，应用及回滚和其他配置改动一起进行。
+
 ## 有停止条件的定时事项
 
 `heya schedule add … --until <条件> [--days <1..90>] <要做的事>`：条件限 1–1000 字，默认盯 30 天；仅支持每天、工作日、每周的周期事项。未带 until 的定时保持原样，days 不可单独使用。每次投递提供运行编号，模型在结束前执行 `heya schedule result <运行编号> unchanged|changed|found <说明或依据>`；found 必须提供链接或原文摘录。结果绑定实际请求，不能替别的会话报，重复同结果幂等、不同结果拒绝。漏报按 changed 处理。
