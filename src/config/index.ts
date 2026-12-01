@@ -13,6 +13,7 @@ import { validPlaces, type PlaceConfig } from '../store/device-place.ts';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
+import type { GuardPackOptions } from '../agent/guard-pack.ts';
 import { validateAgentGuard } from './guard-rules.ts';
 import { APP_OUTLET } from '../channels/outlet.ts';
 import { PLANNED_SEATS, withPlannedSeats } from '../seats/plan.ts';
@@ -108,7 +109,7 @@ export type AgentConfig = {
   herdrSession: string;
   // herdr-core, the only runtime (herdr before it was removed); hcBin is its binary, for its LaunchAgent.
   runtime: 'hc'; hcBin: string;
-  guard: { rules: AgentGuardRule[]; githubLogin?: string };
+  guard: GuardPackOptions & { rules: AgentGuardRule[]; githubLogin?: string };
   review?: { model?: ModelConfig; timeoutMs: number };
   // Appended to the persona in the agent's working directory.
   instructions?: string;

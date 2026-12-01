@@ -536,7 +536,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
       const { sessionContext } = await import('../agent/persona.ts');
       if (stopping) return;
       const approvalTtlMs = config.approval!.ttlMs;
-      const guard = buildGuard(config.tools ?? {}, config.agent.guard.rules, approvalTtlMs, { seats: config.seats !== undefined, review: config.agent.review !== undefined });
+      const guard = buildGuard(config.tools ?? {}, config.agent.guard.rules, approvalTtlMs, { ...config.agent.guard, seats: config.seats !== undefined, review: config.agent.review !== undefined });
       // Hooks judge locally from this file; a missing file denies every call.
       writeGuard(home, guard);
       // Waiting hook calls died with the previous daemon; so do their approvals.

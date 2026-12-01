@@ -80,6 +80,7 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
 <details>
 <summary>Optional components</summary>
 
+- **Default guard pack** requires approval for common messaging, credential access, and personal data disclosure commands. Set `agent.guard.pack` to `false` to turn off the pack or list rule IDs in `agent.guard.disabled`. A custom rule with the same ID replaces the default. [Rule IDs](docs/oss-configuration.md#默认守卫规则包)
 - **aiw** adds dispatch to configured workers, and **agent-use** connects additional agent providers and adapters.
 - **Cloud relay** defaults to the official nodes in [mainland China](https://heya.hiyinni.cn) and [outside mainland China](https://relay.hiyinni.com). The official cloud relay offers a free trial. An activation code is optional at registration. After the trial, activate with a free code. You can [configure self-hosted nodes or turn cloud relay off](docs/oss-configuration.md). For the separate host relay setting `app.relay.url`, see the [deployment guide](docs/deploy.md).
 

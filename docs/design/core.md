@@ -166,7 +166,7 @@ PreToolUse 是命令和工具层的防误操作机制。脚本内部的发布或
 - 私有仓库放：`config.json` 正本（example-mac-a 用线上配置当正本，旧清单 `deploy/config.example-mac-a.json` 落后于线上，不再维护）、换电脑清单 `machine.json`、冷备脚本、只核对这份配置的测试。example-mac-a 上是 `~/code/ai/sample-private-project`（example-owner/sample-private-project，私有）。本文件前面各节提到的 `deploy/config.example-mac-a.json`、`deploy/machine.json`、`deploy/standby.sh` 都指它里面的对应文件。
 - heya 怎么找到它：`config.json` 顶层 `private`（绝对路径或 `~/`），环境变量 `HEYA_PRIVATE` 优先。只有 `heya doctor` / `heya setup` 用（读 `machine.json`，配了却不在时 doctor 报一项）；daemon 不读，运行要的都在 `config.json` 里，所以冷备、迁移不受影响（冷备接管时配置里的 `private` 换成备用机上的副本路径）。
 - 内核不再写死的：
-  - 守卫默认规则只留 heya 自己（task-close、schedule-add）、git（强推、reset --hard、clean）、钥匙串读密码、sudo，以及配了座位时的 aiw-seat。邮件、短信、Discord、微信、飞书、notify、Gate、Bitwarden 这 8 条挪进配置的 `agent.guard.rules`，规则可带 `id`（小写、≤40 字、不和 heya 自己的重名），沿用原来的 id，审批记录和日志里的名字不变。带 `id` 的配置规则排在危险工具规则（`tool:*`）前面，命中两者时审批卡用老板写的那条和它的 `why`；不带 `id` 的仍叫 `config:<序号>`、排最后，序号不变。
+  - 核心守卫规则会在每套安装中启用。可关闭的默认规则包见[分身模式设计](agent.md)。自定义规则可带固定 `id`（小写、≤40 字，避开核心规则 ID），审批记录和日志沿用该 ID。带 ID 的自定义规则优先于默认规则包和危险工具规则（`tool:*`）；不带 ID 的自定义规则仍按原序号记为 `config:<序号>`。
   - `agent.guard.rulesFile` 在启动时加载并合并进本机守卫。修改文件后要重启后台才生效。POSIX 上文件必须由运行 heya 的用户持有，且不可被组或其他用户写入。
   - 人设：旧名、剪贴板技能、机器名举例挪进配置的 `agent.instructions`（人设末尾「老板的补充说明」）。
   - 时区：没配 `timezone` 时用本机时区（原来写死上海）；任务说明里排定时写「按 heya 配置的时区」。

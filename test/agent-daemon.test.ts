@@ -193,6 +193,15 @@ async function socketClosed(home: string) {
   assert.ok(code === 'ENOENT' || code === 'ECONNREFUSED');
 }
 
+test('agent daemon: startup writes the nine default guard rules', { timeout: 25_000 }, async t => {
+  const f = fixture(t);
+  f.launch('reply');
+  await waitFor(() => existsSync(join(f.home, 'agent', 'guard.json')));
+  const guardIds = JSON.parse(readFileSync(join(f.home, 'agent', 'guard.json'), 'utf8')).rules.map((rule: { id: string }) => rule.id);
+  for (const id of ['mail-send', 'message-send', 'discord-send', 'wechat-send', 'feishu-send',
+    'feishu-chat-admin', 'bitwarden-read', 'onepassword-read', 'profile-reveal']) assert.ok(guardIds.includes(id), id);
+});
+
 test('agent daemon: owner DM uses hooks and outbox, bypasses core, and releases the socket on shutdown', { timeout: 25_000 }, async t => {
   const f = fixture(t), child = f.launch('reply');
   await waitFor(() => existsSync(join(f.home, 'agent', 'hook.sock')));

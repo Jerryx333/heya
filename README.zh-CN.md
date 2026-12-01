@@ -80,6 +80,7 @@ flowchart TD
 <details>
 <summary>可选组件</summary>
 
+- **默认守卫规则包**会对常用的消息发送、凭据读取和个人资料原文查看命令要求审批。设置 `agent.guard.pack` 为 `false` 可关闭整包，也可在 `agent.guard.disabled` 中列出要关闭的规则 ID。同 ID 的自定义规则替换默认规则。 [规则 ID](docs/oss-configuration.md#默认守卫规则包)
 - **aiw** 可将任务交给已配置的执行方，**agent-use** 可接入更多助手供应商和适配器。
 - **云端中转**默认使用官方中国大陆节点 `https://heya.hiyinni.cn` 和海外节点 `https://relay.hiyinni.com`。官方云中转可免费试用，注册时激活码可选，试用结束后需用免费的激活码激活。各端都可[改用自建节点或关闭云端中转](docs/oss-configuration.md)。独立的主机中转可通过 `app.relay.url` 配置，见[部署指南](docs/deploy.md)。
 
