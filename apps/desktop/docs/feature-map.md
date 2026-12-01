@@ -470,7 +470,7 @@
 ## English 按键音、连击音、完成音
 
 - 文件：`internal/features/english/sound.go`、`internal/features/english/sounds/`、`internal/features/english/sounds/keys/english-keys.json`。
-- 测试：`internal/features/english/sound_test.go`（`TestMissingRecordedSoundsAreSilent`）、`internal/features/english/english_test.go`。
+- 测试：`internal/features/english/sound_test.go`（`TestBundledRewardSoundsDecode`、`TestMissingRecordedSoundsAreSilent`）、`internal/features/english/english_test.go`。
 - 怎么点到：设置 → 声音 → 按键音 / 打错音；按键音提供合成音与随包附带的 8 个 Cherry MX 录音包，默认「轻点」。旧设置选了缺文件的录音包时回到默认。
 
 ## 网页演示的音效许可证

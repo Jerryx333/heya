@@ -238,7 +238,7 @@
 ## English（功能模块）
 
 - 文件：`Features/English/EnglishView.swift`、`Features/English/EnglishModel.swift`、`Features/English/L10n/EnglishText.swift`、`Features/English/L10n/EnglishFailure.swift`、`Features/English/EnglishPages.swift`、`Features/English/EnglishTyping.swift`、`Features/English/EnglishKeyboard.swift`、`Features/English/EnglishKeys.swift`、`Features/English/EnglishVoice.swift`、`Features/English/EnglishSound.swift`、`Features/English/EnglishEffects.swift`、`Features/English/EnglishSettings.swift`、`App/Features/FeatureRegistry.swift`、`App/Views/FeatureTab.swift`、`App/HeyaApp.swift`、`Core/Chat/FeatureWatch.swift`、`Core/Features/FeatureContext.swift`、`App/SpeechAudio.swift`。
-- 测试：`Tests/EnglishTests.swift`、`Tests/FeatureShellTests.swift`（`testApostropheNormalizationAndInput`、`testOmittedApostrophes`、`testMisplacedApostrophesAndFeedback`、`testHardwareApostrophes`、`testMissedApostropheWordKeepsOldKey`、`testHomeIgnoresLateRound`、`testShownWhileLoadingGoesHome`、`testKeyPacks`、`testSettingsAndCombo`）。
+- 测试：`Tests/EnglishTests.swift`、`Tests/FeatureShellTests.swift`（`testApostropheNormalizationAndInput`、`testOmittedApostrophes`、`testMisplacedApostrophesAndFeedback`、`testHardwareApostrophes`、`testMissedApostropheWordKeepsOldKey`、`testHomeIgnoresLateRound`、`testShownWhileLoadingGoesHome`、`testKeyPacks`、`testBundledRewardSoundsDecode`、`testSettingsAndCombo`）。
 - 怎么点到：底栏 Home 后面的 English 格；底栏 English；label 退出这组、练习设置、「课程目录：…」、「第 N 句…」、Delete、Letters / Digits、「连对 N」、「N 件新的事等你定」；练习设置 → 按键音，提供合成音和随包附带的 8 个 Cherry MX 录音包，默认「轻点」。离线演示 english / english-none / english-dot / english-done / english-left。
 
 ## 小组件（Widget）

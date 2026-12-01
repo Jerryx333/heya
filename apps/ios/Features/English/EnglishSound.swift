@@ -50,8 +50,8 @@ final class EnglishSound {
     private var bonk: AVAudioPCMBuffer?
     private var buzzer: AVAudioPCMBuffer?
     private var pack: (id: String, pack: Pack?)?
-    private var notes: [Int: AVAudioPCMBuffer] = [:]
-    private var chime: AVAudioPCMBuffer?
+    private(set) var notes: [Int: AVAudioPCMBuffer] = [:]
+    private(set) var chime: AVAudioPCMBuffer?
     private var started = false
 
     init() {

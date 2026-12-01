@@ -213,11 +213,15 @@ func (s *sounds) load() {
 		})
 		s.bonk = tone(rate, 0.3, duang)
 		s.throws = makeThrowSounds(rate)
-		for n := 1; n <= 6; n++ {
-			s.notes[n] = file(fmt.Sprintf("sounds/sfx_combo_%d.ogg", n))
-		}
-		s.chime = file("sounds/sfx_milestone_1.ogg")
+		s.loadRewards(soundFiles)
 	})
+}
+
+func (s *sounds) loadRewards(files fs.FS) {
+	for n := 1; n <= 6; n++ {
+		s.notes[n] = readReward(files, fmt.Sprintf("sounds/sfx_combo_%d.ogg", n))
+	}
+	s.chime = readReward(files, "sounds/sfx_milestone_1.ogg")
 }
 
 // Key plays a key in the picked sound: key is a–z, a digit or punctuation,
@@ -307,8 +311,8 @@ func tone(rate int, seconds float64, sample func(t float64) (wave, gain float64)
 	return audio.NewSound(rate, 1, out)
 }
 
-func file(name string) *audio.Sound {
-	data, err := soundFiles.ReadFile(name)
+func readReward(files fs.FS, name string) *audio.Sound {
+	data, err := fs.ReadFile(files, name)
 	if err != nil {
 		return nil
 	}

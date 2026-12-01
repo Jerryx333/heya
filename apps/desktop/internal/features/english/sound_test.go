@@ -1,18 +1,36 @@
 package english
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
+
+func TestBundledRewardSoundsDecode(t *testing.T) {
+	var s sounds
+	s.load()
+	for n := 1; n <= 6; n++ {
+		if note := s.notes[n]; note == nil || note.Duration() <= 0 {
+			t.Errorf("combo note %d did not decode to non-empty audio", n)
+		}
+	}
+	if s.chime == nil || s.chime.Duration() <= 0 {
+		t.Error("milestone chime did not decode to non-empty audio")
+	}
+}
 
 func TestMissingRecordedSoundsAreSilent(t *testing.T) {
 	var s sounds
 	if s.Load("eg-oreo") != nil {
 		t.Fatal("missing mechanical pack loaded")
 	}
+	var missing sounds
+	missing.loadRewards(os.DirFS(t.TempDir()))
 	for n := 1; n <= 6; n++ {
-		if s.notes[n] != nil {
-			t.Fatalf("recorded combo note %d loaded", n)
+		if missing.notes[n] != nil {
+			t.Fatalf("missing combo note %d loaded", n)
 		}
 	}
-	if s.chime != nil {
+	if missing.chime != nil {
 		t.Fatal("recorded milestone chime loaded")
 	}
 	if s.click == nil || s.bonk == nil {

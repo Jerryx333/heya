@@ -418,3 +418,22 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Kenney Interface Sounds (1.0)
+
+The six combo notes and the sentence completion chime come from
+[Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), downloaded from
+the [public Interface Sounds mirror](https://github.com/Calinou/kenney-interface-sounds).
+
+The combo notes (`sfx_combo_1` through `sfx_combo_6`) were made from `pluck_002.wav`,
+starting at the original pitch and rising one semitone per level by changing the
+sample rate, which also shortened the higher notes. Their peaks before encoding
+were about −7 dBFS. The sentence completion chime (`sfx_milestone_1`) was made
+from `confirmation_002.wav` at its original pitch, with a peak of about −3 dBFS
+before encoding. The sounds were encoded as 44.1 kHz mono Ogg Vorbis
+(`apps/desktop/internal/features/english/sounds/sfx_*.ogg`)
+and MP3 (`apps/ios/Features/English/Sounds/sfx_*.mp3`).
+
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
+
+The pack's `LICENSE.txt` states “License: (Creative Commons Zero, CC0)”.

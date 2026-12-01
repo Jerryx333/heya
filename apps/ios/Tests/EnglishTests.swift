@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import Heya
 
@@ -553,6 +554,15 @@ final class EnglishTests: XCTestCase {
         let failing = EnglishVoice(get: { _ in throw URLError(.timedOut) }, post: { _, _ in Data() })
         await failing.say("Hi there", rate: "1")
         XCTAssertTrue(failing.unavailable)
+    }
+
+    /// The six combo notes and the completion chime are in the app and decode to non-empty audio.
+    @MainActor func testBundledRewardSoundsDecode() {
+        let sound = EnglishSound()
+        for level in 1...6 {
+            XCTAssertGreaterThan(sound.notes[level]?.frameLength ?? 0, 0, "Combo note \(level)")
+        }
+        XCTAssertGreaterThan(sound.chime?.frameLength ?? 0, 0, "Milestone chime")
     }
 
     /// Every mechanical pack is in the App and reads in: a short clip for each letter and for delete, return and space,
