@@ -8154,6 +8154,14 @@
   "@trayResult": {
     "description": "tray：Result。"
   },
+  "trayApprovalRequest": "等你批：{detail}",
+  "@trayApprovalRequest": {"description": "审批卡片的通知正文", "placeholders": {"detail": {"type": "String"}}},
+  "trayApprovalOverdue": "等了 30 分钟：{detail}",
+  "@trayApprovalOverdue": {"description": "待办卡满 30 分钟的通知正文", "placeholders": {"detail": {"type": "String"}}},
+  "trayCardsOverdue": "{count, plural, other {有 # 张卡等了 30 分钟}}",
+  "@trayCardsOverdue": {"description": "多张待办卡同时满 30 分钟的通知标题", "placeholders": {"count": {"type": "int"}}},
+  "trayCardsOnReturn": "{count, plural, other {有 # 张卡等你批}}",
+  "@trayCardsOnReturn": {"description": "恢复操作时待处理卡数", "placeholders": {"count": {"type": "int"}}},
   "trayApprovalBody": "点开看看要批什么",
   "@trayApprovalBody": {
     "description": "tray：ApprovalBody。"

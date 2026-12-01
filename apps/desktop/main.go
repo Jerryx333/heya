@@ -47,6 +47,9 @@ type App struct {
 	// no count in the menu bar tell what is behind it. Set each frame.
 	signedOut atomic.Bool
 
+	cardReminderMu sync.Mutex
+	cardReminders  cardReminders
+
 	mu                sync.Mutex
 	approvalsInFlight map[string]bool // guarded by mu
 	win               *mygo.Window
@@ -466,6 +469,7 @@ const appVersion = "0.3.41"
 // real touches the desktop: notifications and the menu bar.
 func newAppWith(deps appstate.Deps) *App {
 	a := &App{
+		cardReminders:    loadCardReminders(cardRemindersFile()),
 		log:              applog.Discard(),
 		now:              time.Now,
 		dispatch:         func(fn func()) { go fn() },
@@ -727,6 +731,13 @@ func (a *App) notificationClicked(id string) {
 		a.openNotificationPage(func() {})
 		return
 	}
+	if strings.HasPrefix(id, returnNotificationPrefix) {
+		a.openNotificationPage(func() { a.selectFirstReminderCard(a.state.Snapshot()) })
+		return
+	}
+	if strings.HasPrefix(id, reminderNotificationPrefix) {
+		id = notificationPrefix + strings.TrimPrefix(id, reminderNotificationPrefix)
+	}
 	if strings.HasPrefix(id, alertNotificationPrefix) {
 		a.openNotificationPage(a.selectHighlights)
 		return
@@ -749,12 +760,12 @@ func (a *App) notificationClicked(id string) {
 	if !ok {
 		return
 	}
-	mygo.ClearNotifications()
-	for _, card := range a.state.Snapshot().Pending {
-		if card.Key() == key {
-			a.focusCard(card.EventID)
-			return
+	a.openNotificationPage(func() {
+		for _, card := range a.state.Snapshot().Pending {
+			if card.Key() == key {
+				a.selectCard(card)
+				return
+			}
 		}
-	}
-	a.openMain()
+	})
 }

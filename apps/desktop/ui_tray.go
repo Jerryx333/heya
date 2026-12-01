@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 
@@ -106,16 +108,46 @@ func (a *App) notify(notice appstate.Notice) {
 	if !a.desktop || !mygo.NotificationsSupported() || mygo.App.IsActive() || a.signedOut.Load() {
 		return
 	}
+	card := notice.Card
+	owner := cardNotificationOwner(card, a.state.Snapshot().Tasks)
+	// Pending and tasks refresh independently. A new child may not be in
+	// ChildNeeds yet, so read its own task without opening the page.
+	if owner.id > 0 && owner.name == "" && !owner.locked {
+		ctx, cancel := context.WithTimeout(a.context(), 3*time.Second)
+		detail, err := a.state.PeekTask(ctx, owner.id)
+		cancel()
+		if err == nil {
+			owner.name = strings.TrimSpace(detail.Task.Title)
+			owner.locked = detail.Task.Locked != nil
+		}
+	}
+	if mygo.App.IsActive() || a.signedOut.Load() {
+		return
+	}
 	go playTaskSound(false)
-	a.notificationResult("card", mygo.NewNotification(cardNotificationOptions(notice)).Show())
+	a.sendNewCardNotification(card, owner, func(options mygo.NotificationOptions) {
+		a.notificationResult("card", mygo.NewNotification(options).Show())
+	})
 }
 
-// cardNotificationOptions is a new card's notification. Like every other one but the menu's test, it is
-// silent: Heya's only sounds are the task chime, which a card that waits on the owner also plays (// 「heya 经常会发出除了任务声音以外的声音」).
-func cardNotificationOptions(notice appstate.Notice) mygo.NotificationOptions {
-	title, body := notificationText(notice.Card)
-	return mygo.NotificationOptions{ID: notificationPrefix + notice.Card.Key(), Title: title, Body: body,
-		Group: "heya-cards", Silent: true}
+func (a *App) sendNewCardNotification(card appstate.Card, owner cardNoticeOwner, show func(mygo.NotificationOptions)) {
+	now := a.now()
+	if card.CreatedAt > 0 && now.Sub(time.UnixMilli(card.CreatedAt)) >= cardReminderAge {
+		a.cardReminderMu.Lock()
+		a.cardReminders.markSent(card.Key(), now)
+		err := a.cardReminders.flush()
+		a.cardReminderMu.Unlock()
+		if err != nil {
+			a.log.Warn("could not save card reminders", "error", err)
+		}
+	}
+	show(cardNotificationOptions(card, owner))
+}
+
+// cardNotificationOptions keeps the card's existing click target and sound policy.
+func cardNotificationOptions(card appstate.Card, owner cardNoticeOwner) mygo.NotificationOptions {
+	return mygo.NotificationOptions{ID: notificationPrefix + card.Key(), Title: owner.title(),
+		Body: owner.detail(card, true), Group: "heya-cards", Silent: true}
 }
 
 // sessionNotificationPrefix marks a session's "done" notification:
@@ -232,13 +264,56 @@ func truncateNotificationTitle(title string) string {
 // a report only to read shows its notification without a sound. The notification itself is always silent,
 // so the chime is not heard twice nor hangs on the system's sound setting.
 func (a *App) notifyTask(task heyaapi.Task) {
-	if a.desktop && taskChimes(task) && a.state.FirstChime(task.ID) {
-		go playTaskSound(task.DisplayState == "error" || task.ColumnReason == "error")
+	deliverTaskNotification(task, func(options mygo.NotificationOptions) {
+		if a.desktop && taskChimes(task) && a.state.FirstChime(task.ID) {
+			go playTaskSound(task.DisplayState == "error" || task.ColumnReason == "error")
+		}
+		a.notifyPage(taskSel(task.ID), "task "+task.DisplayState, options)
+	})
+}
+
+func deliverTaskNotification(task heyaapi.Task, show func(mygo.NotificationOptions)) {
+	if taskAttentionIsCard(task) {
+		return
 	}
 	title, body := taskNotificationText(task)
-	a.notifyPage(taskSel(task.ID), "task "+task.DisplayState, mygo.NotificationOptions{
+	show(mygo.NotificationOptions{
 		ID:    fmt.Sprintf("%s%d:%s:%s", taskNotificationPrefix, task.ID, task.DisplayState, task.LatestReport),
 		Title: title, Body: body, Group: "heya-tasks", Silent: true})
+}
+
+// The server projects a question card as "decide" in Activity while its
+// column still says "card". A real decision from another source stays a task notice.
+func taskAttentionIsCard(task heyaapi.Task) bool {
+	if task.Column != "you" {
+		return false
+	}
+	if task.WaitReason != nil && (task.WaitReason.Kind == "auth" || task.WaitReason.Kind == "stuck") {
+		return false
+	}
+	if task.Activity == nil || task.Activity.Reason == "" {
+		return task.ColumnReason == "card"
+	}
+	switch task.Activity.Reason {
+	case "card":
+		return task.ColumnReason == "" || task.ColumnReason == "card"
+	case "decide":
+		if task.ColumnReason != "card" {
+			return false
+		}
+		if who := task.Activity.Who; who != nil && who.ID != task.ID {
+			for _, child := range task.ChildNeeds {
+				if child.ID == who.ID {
+					return child.Reason == "card"
+				}
+			}
+		} else if task.Decide {
+			return false
+		}
+		return true
+	default:
+		return false
+	}
 }
 
 // taskChimes is whether a task's report is one for Needs you.
@@ -345,32 +420,89 @@ func doneNotificationText(session heyaapi.OwnerSession) (string, string) {
 	return title, body
 }
 
-// notificationText is a title and one short line. It never carries the
-// command or the question's whole text.
-func notificationText(card appstate.Card) (string, string) {
+type cardNoticeOwner struct {
+	id     int64
+	name   string
+	locked bool
+}
+
+func cardNotificationOwner(card appstate.Card, tasks []heyaapi.Task) cardNoticeOwner {
+	id := cardTask(card)
+	parent := id
+	if card.Task != nil && *card.Task > 0 {
+		parent = *card.Task
+	}
+	if card.Child != nil && *card.Child > 0 {
+		id = *card.Child
+	}
+	if id == 0 {
+		id = parent
+	}
+	owner := cardNoticeOwner{id: id}
+	if id == 0 {
+		return owner
+	}
+	for _, task := range tasks {
+		if (task.ID == id || task.ID == parent) && task.Locked != nil {
+			owner.locked = true
+		}
+		if task.ID == id {
+			owner.name = strings.TrimSpace(task.Title)
+		}
+	}
+	if id != parent && owner.name == "" {
+		owner.name = strings.TrimSpace(childNeedTitle(tasks, parent, id))
+	}
+	return owner
+}
+
+func (owner cardNoticeOwner) title() string {
+	if owner.id == 0 {
+		return "Heya"
+	}
+	if owner.locked {
+		return locales.TrayTaskNeedsYou(int(owner.id))
+	}
+	return truncateNotificationTitle(strings.TrimSpace(fmt.Sprintf("#%d %s", owner.id, owner.name)))
+}
+
+func (owner cardNoticeOwner) detail(card appstate.Card, newCard bool) string {
+	// Locked tasks use generic text so their contents stay out of system notifications.
+	if owner.locked {
+		return locales.TrayOpen()
+	}
+	return cardNotificationDetail(card, newCard)
+}
+
+func cardNotificationDetail(card appstate.Card, newCard bool) string {
 	if card.Target == "approval" {
-		body := locales.TrayApprovalBody()
 		if card.Approval != nil {
-			if label := strings.TrimSpace(card.Approval.Label); label != "" {
-				body = truncateRunes(label, 60)
-			} else if summary := strings.TrimSpace(card.Approval.Summary); summary != "" {
-				body = truncateRunes(summary, 60)
+			detail := strings.TrimSpace(card.Approval.Summary)
+			if detail == "" {
+				detail = strings.TrimSpace(card.Approval.Label)
+			}
+			if detail != "" {
+				detail = truncateRunes(detail, 60)
+				if newCard {
+					return locales.TrayApprovalRequest(detail)
+				}
+				return detail
 			}
 		}
-		return locales.TrayApproval(), body
+		return locales.TrayApprovalBody()
 	}
 	if card.Question != nil && card.Question.Kind == "plan" {
-		return locales.TrayPlan(), locales.TrayPlanBody()
+		return locales.TrayPlanBody()
 	}
-	body := locales.TrayQuestionBody()
 	if card.Question != nil {
 		if header := strings.TrimSpace(card.Question.Item.Header); header != "" {
-			body = truncateRunes(header, 60)
-		} else if question := strings.TrimSpace(card.Question.Item.Question); question != "" {
-			body = truncateRunes(question, 60)
+			return truncateRunes(header, 60)
+		}
+		if question := strings.TrimSpace(card.Question.Item.Question); question != "" {
+			return truncateRunes(question, 60)
 		}
 	}
-	return locales.TrayQuestion(), body
+	return locales.TrayQuestionBody()
 }
 
 func truncateRunes(text string, limit int) string {

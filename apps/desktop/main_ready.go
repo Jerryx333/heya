@@ -43,6 +43,9 @@ func (a *App) ready() {
 	a.createTray()
 	a.setFront(mygo.App.IsActive())
 	a.startReports()
+	if runtime.GOOS == "darwin" {
+		go a.watchCardReminders(ctx)
+	}
 	go a.watchLocalSettings(ctx)
 	// Week-old copies of files sent to sessions go at start as well.
 	go pruneSessionFiles(a.sessionFiles, time.Now()) // file times are the wall clock

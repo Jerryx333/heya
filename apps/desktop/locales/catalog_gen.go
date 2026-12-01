@@ -22582,6 +22582,62 @@ func (msgs Messages) TrayResult() string {
 	return Catalog.Format(msgs.locale, "trayResult", nil)
 }
 
+// TrayApprovalRequest says "等你批：{detail}"
+// in the language the app shows.
+//
+// 审批卡片的通知正文
+func TrayApprovalRequest(detail string) string { return In(i18n.Locale()).TrayApprovalRequest(detail) }
+
+// TrayApprovalRequest says "等你批：{detail}"
+// in the language of msgs.
+//
+// 审批卡片的通知正文
+func (msgs Messages) TrayApprovalRequest(detail string) string {
+	return Catalog.Format(msgs.locale, "trayApprovalRequest", map[string]any{"detail": detail})
+}
+
+// TrayApprovalOverdue says "等了 30 分钟：{detail}"
+// in the language the app shows.
+//
+// 待办卡满 30 分钟的通知正文
+func TrayApprovalOverdue(detail string) string { return In(i18n.Locale()).TrayApprovalOverdue(detail) }
+
+// TrayApprovalOverdue says "等了 30 分钟：{detail}"
+// in the language of msgs.
+//
+// 待办卡满 30 分钟的通知正文
+func (msgs Messages) TrayApprovalOverdue(detail string) string {
+	return Catalog.Format(msgs.locale, "trayApprovalOverdue", map[string]any{"detail": detail})
+}
+
+// TrayCardsOverdue says "{count, plural, other {有 # 张卡等了 30 分钟}}"
+// in the language the app shows.
+//
+// 多张待办卡同时满 30 分钟的通知标题
+func TrayCardsOverdue(count int) string { return In(i18n.Locale()).TrayCardsOverdue(count) }
+
+// TrayCardsOverdue says "{count, plural, other {有 # 张卡等了 30 分钟}}"
+// in the language of msgs.
+//
+// 多张待办卡同时满 30 分钟的通知标题
+func (msgs Messages) TrayCardsOverdue(count int) string {
+	return Catalog.Format(msgs.locale, "trayCardsOverdue", map[string]any{"count": count})
+}
+
+// TrayCardsOnReturn says "{count, plural, other {有 # 张卡等你批}}"
+// in the language the app shows.
+//
+// 恢复操作时待处理卡数
+func TrayCardsOnReturn(count int) string { return In(i18n.Locale()).TrayCardsOnReturn(count) }
+
+// TrayCardsOnReturn says "{count, plural, other {有 # 张卡等你批}}"
+// in the language of msgs.
+//
+// 恢复操作时待处理卡数
+func (msgs Messages) TrayCardsOnReturn(count int) string {
+	return Catalog.Format(msgs.locale, "trayCardsOnReturn", map[string]any{"count": count})
+}
+
 // TrayApprovalBody says "点开看看要批什么"
 // in the language the app shows.
 //

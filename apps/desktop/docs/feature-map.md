@@ -322,9 +322,10 @@
 
 ## 通知
 
-- 文件：`ui_tray.go`、`main.go`。
+- 文件：`ui_tray.go`、`ui_card_reminders.go`、`main.go`、`main_ready.go`，系统输入空闲来自 `internal/ui/idle_darwin.go` 和 `internal/ui/idle_other.go`。
 - 测试：`notifications_test.go`、`main_test.go`、`internal/appstate/notifications_test.go`（`TestNotificationPagesAndPrivacy`、`TestChatAndTaskNotificationOpensPage`、`TestNotificationFailureLoggedWithCategoryAndPermission`、`TestTestNotificationAndShownLogged`、`TestTaskSoundFilesExist`、`TestNotificationTitlesSaysWhatsWaiting`）。
-- 怎么点到：自动；托盘 Send Test Notification 立即发一条测试的；靠通知标题文字。
+- 待批卡和单卡 30 分钟提醒显示实际所属任务，多张同时到期会合并为一条，点开进入其中第一张。系统空闲 15 分钟后恢复操作，解锁且待办在线就绪时，前台选中「需要你」的第一张卡，后台点汇总通知可打开同一入口。新卡通知在卡片已满 30 分钟时计为已提醒。未满时，卡片仍待批则到期再提醒一次。提醒测试见 `card_reminders_test.go`。
+- 怎么点到：自动；托盘 Send Test Notification 立即发一条测试的。
 
 ## 配对与首次引导
 

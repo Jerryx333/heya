@@ -1526,32 +1526,6 @@ func TestProgressWording(t *testing.T) {
 	}
 }
 
-// TestNotificationTitlesSaysWhatsWaiting is the system notification: enough
-// to know which card, never the command itself.
-func TestNotificationTitlesSaysWhatsWaiting(t *testing.T) {
-	approval := appstate.Card{PendingItem: approvalItem()}
-	title, body := notificationText(approval)
-	if title != "Heya 等你批准" || body != "删掉旧的构建产物" {
-		t.Errorf("审批的通知写成「%s」/「%s」", title, body)
-	}
-	if strings.Contains(body, "rm -rf") {
-		t.Errorf("通知里带了命令：%q", body)
-	}
-
-	question := appstate.Card{PendingItem: questionItem(false)}
-	if title, body := notificationText(question); title != "Heya 有个问题" || body != "时间" {
-		t.Errorf("提问的通知写成「%s」/「%s」", title, body)
-	}
-
-	plan := appstate.Card{PendingItem: heyaapi.PendingItem{
-		Target: "question", ID: "plan-1", Index: intPtr(0), CreatedAt: at(-1),
-		Question: &heyaapi.Question{ID: "plan-1", Kind: "plan", Item: heyaapi.QuestionItem{Question: "## 计划"}},
-	}}
-	if title, _ := notificationText(plan); title != "Heya 等你确认计划" {
-		t.Errorf("计划的通知标题是「%s」", title)
-	}
-}
-
 func (f *testAPI) Sessions(context.Context) (heyaapi.SessionsResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

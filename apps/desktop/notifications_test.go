@@ -130,7 +130,7 @@ func TestTaskSoundFilesExist(t *testing.T) {
 // Every notification but the menu's test is silent: the task chime is Heya's only sound.
 func TestNotificationsAreSilent(t *testing.T) {
 	for name, options := range map[string]mygo.NotificationOptions{
-		"card":   cardNotificationOptions(appstate.Notice{}),
+		"card":   cardNotificationOptions(appstate.Card{}, cardNoticeOwner{}),
 		"done":   doneNotificationOptions(heyaapi.OwnerSession{ID: "s"}),
 		"chat":   chatNotificationOptions(1),
 		"circle": circleNotificationOptions(1, "t", "b"),
