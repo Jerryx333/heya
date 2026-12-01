@@ -9,8 +9,8 @@ import (
 	"heya/apps/desktop/locales"
 )
 
-// invitesSection is 邀请码 at the top of 所有用户: who the code is
-// for and 生成邀请码; the codes made this run, to copy; then every invite
+// invitesSection is 激活码 at the top of 所有用户: who the code is
+// for and 生成激活码; the codes made this run, to copy; then every invite
 // made, used or not.
 func (a *App) invitesSection(c *ui.Context) {
 	if a.cloud == nil || a.cloud.session == nil {

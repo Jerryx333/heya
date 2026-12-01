@@ -3,6 +3,7 @@ package appstate
 import (
 	"context"
 	"errors"
+	"time"
 
 	"heya/apps/desktop/internal/heyaapi"
 	"heya/apps/desktop/locales"
@@ -62,7 +63,18 @@ func (s *State) clientFor(credentials heyaapi.Credentials) (API, error) {
 			if credentials.Relay == nil || !credentials.Relay.Valid() {
 				return nil, errors.New(locales.StateRelayMissing())
 			}
-			client.UseTransport(credentials.Relay.Transport())
+			transport := credentials.Relay.Transport()
+			if notify := s.deps.RelayActivationRequired; notify != nil {
+				transport.OnActivationRequired = func(started time.Time) {
+					s.mu.Lock()
+					current := s.api == api
+					s.mu.Unlock()
+					if current {
+						notify(started)
+					}
+				}
+			}
+			client.UseTransport(transport)
 		}
 	} else if heyaapi.LocalSocketSupported() && credentials.Socket != "" {
 		if err := useLocalSocket(api, credentials.Socket, credentials.Instance); err != nil {
@@ -147,4 +159,14 @@ func (s *State) SetRoute(route string) error {
 	s.noteRoute(credentials)
 	s.connect()
 	return nil
+}
+
+// RetryRelay resumes the existing paired route after cloud activation.
+func (s *State) RetryRelay() {
+	s.mu.Lock()
+	retry := s.api != nil && s.viaRelay
+	s.mu.Unlock()
+	if retry {
+		s.connect()
+	}
 }

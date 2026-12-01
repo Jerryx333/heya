@@ -2429,15 +2429,15 @@ func (msgs Messages) CloudAccountInvalidCode() string {
 // CloudPreviewUseEmail says "Heya 预览请用邮箱验证码登录：GitHub、Google 登录完会跳回原来的 Heya。"
 // in the language the app shows.
 //
-// cloud: Heya Preview  cannot finish GitHub or Google sign-in, the
-// browser returns to Heya
+// cloud: Heya Preview cannot finish GitHub or Google sign-in, the browser
+// returns to Heya
 func CloudPreviewUseEmail() string { return In(i18n.Locale()).CloudPreviewUseEmail() }
 
 // CloudPreviewUseEmail says "Heya 预览请用邮箱验证码登录：GitHub、Google 登录完会跳回原来的 Heya。"
 // in the language of msgs.
 //
-// cloud: Heya Preview  cannot finish GitHub or Google sign-in, the
-// browser returns to Heya
+// cloud: Heya Preview cannot finish GitHub or Google sign-in, the browser
+// returns to Heya
 func (msgs Messages) CloudPreviewUseEmail() string {
 	return Catalog.Format(msgs.locale, "cloudPreviewUseEmail", nil)
 }
@@ -6139,13 +6139,13 @@ func (msgs Messages) CloudUsersSyncMismatch(details string) string {
 // CloudUsersSeparator says "、"
 // in the language the app shows.
 //
-// cloud:,
+// cloud: ,
 func CloudUsersSeparator() string { return In(i18n.Locale()).CloudUsersSeparator() }
 
 // CloudUsersSeparator says "、"
 // in the language of msgs.
 //
-// cloud:,
+// cloud: ,
 func (msgs Messages) CloudUsersSeparator() string {
 	return Catalog.Format(msgs.locale, "cloudUsersSeparator", nil)
 }
@@ -7152,13 +7152,13 @@ func (msgs Messages) ActionUnusedAttachments() string {
 	return Catalog.Format(msgs.locale, "actionUnusedAttachments", nil)
 }
 
-// CardsReasonLimit says "{value, plural, other {理由最多 {value, number,::group-off} 字}}"
+// CardsReasonLimit says "{value, plural, other {理由最多 {value, number, ::group-off} 字}}"
 // in the language the app shows.
 //
 // Heya cardsReasonLimit: user-facing status or error.
 func CardsReasonLimit(value int) string { return In(i18n.Locale()).CardsReasonLimit(value) }
 
-// CardsReasonLimit says "{value, plural, other {理由最多 {value, number,::group-off} 字}}"
+// CardsReasonLimit says "{value, plural, other {理由最多 {value, number, ::group-off} 字}}"
 // in the language of msgs.
 //
 // Heya cardsReasonLimit: user-facing status or error.
@@ -7166,13 +7166,13 @@ func (msgs Messages) CardsReasonLimit(value int) string {
 	return Catalog.Format(msgs.locale, "cardsReasonLimit", map[string]any{"value": value})
 }
 
-// CardsAnswerLimit says "{value, plural, other {回答最多 {value, number,::group-off} 字}}"
+// CardsAnswerLimit says "{value, plural, other {回答最多 {value, number, ::group-off} 字}}"
 // in the language the app shows.
 //
 // Heya cardsAnswerLimit: user-facing status or error.
 func CardsAnswerLimit(value int) string { return In(i18n.Locale()).CardsAnswerLimit(value) }
 
-// CardsAnswerLimit says "{value, plural, other {回答最多 {value, number,::group-off} 字}}"
+// CardsAnswerLimit says "{value, plural, other {回答最多 {value, number, ::group-off} 字}}"
 // in the language of msgs.
 //
 // Heya cardsAnswerLimit: user-facing status or error.
@@ -20181,13 +20181,13 @@ func (msgs Messages) TaskPlanDropped() string {
 // TaskPlanDoing says "进行中"
 // in the language the app shows.
 //
-// task_plan：任务正在动时，第一个没勾的步骤后面的小字；用形状区分，不用绿色（//）。
+// task_plan：任务正在动时，第一个没勾的步骤后面的小字；用形状区分，不用绿色。
 func TaskPlanDoing() string { return In(i18n.Locale()).TaskPlanDoing() }
 
 // TaskPlanDoing says "进行中"
 // in the language of msgs.
 //
-// task_plan：任务正在动时，第一个没勾的步骤后面的小字；用形状区分，不用绿色（//）。
+// task_plan：任务正在动时，第一个没勾的步骤后面的小字；用形状区分，不用绿色。
 func (msgs Messages) TaskPlanDoing() string {
 	return Catalog.Format(msgs.locale, "taskPlanDoing", nil)
 }
@@ -21595,15 +21595,13 @@ func (msgs Messages) TaskModelSeatOff() string {
 // TaskPickerMaker says "厂商"
 // in the language the app shows.
 //
-// 新任务页 Agent
-// 菜单第一列的标题：模型是哪家的
+// 新任务页 Agent 菜单第一列的标题：模型是哪家的
 func TaskPickerMaker() string { return In(i18n.Locale()).TaskPickerMaker() }
 
 // TaskPickerMaker says "厂商"
 // in the language of msgs.
 //
-// 新任务页 Agent
-// 菜单第一列的标题：模型是哪家的
+// 新任务页 Agent 菜单第一列的标题：模型是哪家的
 func (msgs Messages) TaskPickerMaker() string {
 	return Catalog.Format(msgs.locale, "taskPickerMaker", nil)
 }
@@ -21673,15 +21671,13 @@ func (msgs Messages) TaskPickerLatest() string {
 // TaskPickerOther says "其他"
 // in the language the app shows.
 //
-// 新任务页 Agent
-// 菜单：认不出是哪家厂商的模型归在这里
+// 新任务页 Agent 菜单：认不出是哪家厂商的模型归在这里
 func TaskPickerOther() string { return In(i18n.Locale()).TaskPickerOther() }
 
 // TaskPickerOther says "其他"
 // in the language of msgs.
 //
-// 新任务页 Agent
-// 菜单：认不出是哪家厂商的模型归在这里
+// 新任务页 Agent 菜单：认不出是哪家厂商的模型归在这里
 func (msgs Messages) TaskPickerOther() string {
 	return Catalog.Format(msgs.locale, "taskPickerOther", nil)
 }
@@ -21717,15 +21713,13 @@ func (msgs Messages) TaskPickerDoubao() string {
 // TaskPickerOnce says "仅本任务"
 // in the language the app shows.
 //
-// 新任务页 Agent
-// 菜单底部的开关：这次选的只用于下一单
+// 新任务页 Agent 菜单底部的开关：这次选的只用于下一单
 func TaskPickerOnce() string { return In(i18n.Locale()).TaskPickerOnce() }
 
 // TaskPickerOnce says "仅本任务"
 // in the language of msgs.
 //
-// 新任务页 Agent
-// 菜单底部的开关：这次选的只用于下一单
+// 新任务页 Agent 菜单底部的开关：这次选的只用于下一单
 func (msgs Messages) TaskPickerOnce() string {
 	return Catalog.Format(msgs.locale, "taskPickerOnce", nil)
 }
@@ -24586,13 +24580,13 @@ func (msgs Messages) NavRotating() string {
 	return Catalog.Format(msgs.locale, "navRotating", nil)
 }
 
-// CloudInviteTitle says "邀请码：新朋友先填这里，已有账号不用填"
+// CloudInviteTitle says "邀请码（可选）"
 // in the language the app shows.
 //
 // cloud: the invite field's title, which stays when it is filled
 func CloudInviteTitle() string { return In(i18n.Locale()).CloudInviteTitle() }
 
-// CloudInviteTitle says "邀请码：新朋友先填这里，已有账号不用填"
+// CloudInviteTitle says "邀请码（可选）"
 // in the language of msgs.
 //
 // cloud: the invite field's title, which stays when it is filled
@@ -25275,15 +25269,15 @@ func (msgs Messages) SkillsElsewhereHint() string {
 // SkillsGiveToHeya says "给 Heya 用"
 // in the language the app shows.
 //
-// The Skills page: beside the switch that links a skill another
-// program keeps.
+// The Skills page: beside the switch that links a skill another program
+// keeps.
 func SkillsGiveToHeya() string { return In(i18n.Locale()).SkillsGiveToHeya() }
 
 // SkillsGiveToHeya says "给 Heya 用"
 // in the language of msgs.
 //
-// The Skills page: beside the switch that links a skill another
-// program keeps.
+// The Skills page: beside the switch that links a skill another program
+// keeps.
 func (msgs Messages) SkillsGiveToHeya() string {
 	return Catalog.Format(msgs.locale, "skillsGiveToHeya", nil)
 }
@@ -25419,15 +25413,13 @@ func (msgs Messages) SkillsTakeBack() string {
 // SkillsTakeBackTitle says "不再给 Heya 用"
 // in the language the app shows.
 //
-// The Skills page: the question before taking a borrowed skill
-// back.
+// The Skills page: the question before taking a borrowed skill back.
 func SkillsTakeBackTitle() string { return In(i18n.Locale()).SkillsTakeBackTitle() }
 
 // SkillsTakeBackTitle says "不再给 Heya 用"
 // in the language of msgs.
 //
-// The Skills page: the question before taking a borrowed skill
-// back.
+// The Skills page: the question before taking a borrowed skill back.
 func (msgs Messages) SkillsTakeBackTitle() string {
 	return Catalog.Format(msgs.locale, "skillsTakeBackTitle", nil)
 }
@@ -27012,34 +27004,32 @@ func (msgs Messages) SkillsContentLink() string {
 	return Catalog.Format(msgs.locale, "skillsContentLink", nil)
 }
 
-// CloudInvitesTitle says "邀请码"
+// CloudInvitesTitle says "激活码"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: Invite Codes
+// Activation codes
 func CloudInvitesTitle() string { return In(i18n.Locale()).CloudInvitesTitle() }
 
-// CloudInvitesTitle says "邀请码"
+// CloudInvitesTitle says "激活码"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: Invite Codes
+// Activation codes
 func (msgs Messages) CloudInvitesTitle() string {
 	return Catalog.Format(msgs.locale, "cloudInvitesTitle", nil)
 }
 
-// CloudInvitesNote says "新朋友注册 Heya 时要填。一个码只能注册一个账号，{days} 天内有效。"
+// CloudInvitesNote says "试用期间或结束后都可输入激活码。每个码可激活一个账号，{days} 天内有效。"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: New people enter one when they sign
-// up for Heya. Each code makes one account and lasts {days, plural, one {#
-// day} other {# days}}.
+// Enter a code during or after a Heya trial. Each code activates one
+// account and lasts {days, plural, one {# day} other {# days}}.
 func CloudInvitesNote(days int) string { return In(i18n.Locale()).CloudInvitesNote(days) }
 
-// CloudInvitesNote says "新朋友注册 Heya 时要填。一个码只能注册一个账号，{days} 天内有效。"
+// CloudInvitesNote says "试用期间或结束后都可输入激活码。每个码可激活一个账号，{days} 天内有效。"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: New people enter one when they sign
-// up for Heya. Each code makes one account and lasts {days, plural, one {#
-// day} other {# days}}.
+// Enter a code during or after a Heya trial. Each code activates one
+// account and lasts {days, plural, one {# day} other {# days}}.
 func (msgs Messages) CloudInvitesNote(days int) string {
 	return Catalog.Format(msgs.locale, "cloudInvitesNote", map[string]any{"days": days})
 }
@@ -27058,16 +27048,16 @@ func (msgs Messages) CloudInvitesForHint() string {
 	return Catalog.Format(msgs.locale, "cloudInvitesForHint", nil)
 }
 
-// CloudInvitesMake says "生成邀请码"
+// CloudInvitesMake says "生成激活码"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: Create Code
+// Create activation code
 func CloudInvitesMake() string { return In(i18n.Locale()).CloudInvitesMake() }
 
-// CloudInvitesMake says "生成邀请码"
+// CloudInvitesMake says "生成激活码"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: Create Code
+// Create activation code
 func (msgs Messages) CloudInvitesMake() string {
 	return Catalog.Format(msgs.locale, "cloudInvitesMake", nil)
 }
@@ -27117,29 +27107,29 @@ func (msgs Messages) CloudInvitesCopied() string {
 // CloudInvitesOnce says "码只在这里显示，退出 Heya 就看不到了；没发出去的再生成一个就行。"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: Codes show only here and are gone
-// once Heya quits. If one wasn’t sent, just create another.
+// Invite codes on 所有用户: Codes show only here and are gone once Heya
+// quits. If one wasn’t sent, just create another.
 func CloudInvitesOnce() string { return In(i18n.Locale()).CloudInvitesOnce() }
 
 // CloudInvitesOnce says "码只在这里显示，退出 Heya 就看不到了；没发出去的再生成一个就行。"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: Codes show only here and are gone
-// once Heya quits. If one wasn’t sent, just create another.
+// Invite codes on 所有用户: Codes show only here and are gone once Heya
+// quits. If one wasn’t sent, just create another.
 func (msgs Messages) CloudInvitesOnce() string {
 	return Catalog.Format(msgs.locale, "cloudInvitesOnce", nil)
 }
 
-// CloudInvitesLoading says "正在读邀请码…"
+// CloudInvitesLoading says "正在读激活码…"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: Loading invite codes…
+// Loading activation codes…
 func CloudInvitesLoading() string { return In(i18n.Locale()).CloudInvitesLoading() }
 
-// CloudInvitesLoading says "正在读邀请码…"
+// CloudInvitesLoading says "正在读激活码…"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: Loading invite codes…
+// Loading activation codes…
 func (msgs Messages) CloudInvitesLoading() string {
 	return Catalog.Format(msgs.locale, "cloudInvitesLoading", nil)
 }
@@ -27172,32 +27162,32 @@ func (msgs Messages) CloudInvitesMadeOn(date string) string {
 	return Catalog.Format(msgs.locale, "cloudInvitesMadeOn", map[string]any{"date": date})
 }
 
-// CloudInvitesUsed says "{who} 已注册 · {date}"
+// CloudInvitesUsed says "{who} 已使用 · {date}"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: Used by {who} · {date}
+// Used by {who} · {date}
 func CloudInvitesUsed(who string, date string) string {
 	return In(i18n.Locale()).CloudInvitesUsed(who, date)
 }
 
-// CloudInvitesUsed says "{who} 已注册 · {date}"
+// CloudInvitesUsed says "{who} 已使用 · {date}"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: Used by {who} · {date}
+// Used by {who} · {date}
 func (msgs Messages) CloudInvitesUsed(who string, date string) string {
 	return Catalog.Format(msgs.locale, "cloudInvitesUsed", map[string]any{"who": who, "date": date})
 }
 
-// CloudInvitesSomeone says "新账号"
+// CloudInvitesSomeone says "某个账号"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: a new account
+// an account
 func CloudInvitesSomeone() string { return In(i18n.Locale()).CloudInvitesSomeone() }
 
-// CloudInvitesSomeone says "新账号"
+// CloudInvitesSomeone says "某个账号"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: a new account
+// an account
 func (msgs Messages) CloudInvitesSomeone() string {
 	return Catalog.Format(msgs.locale, "cloudInvitesSomeone", nil)
 }
@@ -27230,18 +27220,16 @@ func (msgs Messages) CloudInvitesExpired(date string) string {
 	return Catalog.Format(msgs.locale, "cloudInvitesExpired", map[string]any{"date": date})
 }
 
-// CloudInvitesFailed says "邀请码没读到：{error}"
+// CloudInvitesFailed says "激活码没读到：{error}"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: Couldn’t load invite codes:
-// {error}
+// Couldn’t load activation codes: {error}
 func CloudInvitesFailed(error string) string { return In(i18n.Locale()).CloudInvitesFailed(error) }
 
-// CloudInvitesFailed says "邀请码没读到：{error}"
+// CloudInvitesFailed says "激活码没读到：{error}"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: Couldn’t load invite codes:
-// {error}
+// Couldn’t load activation codes: {error}
 func (msgs Messages) CloudInvitesFailed(error string) string {
 	return Catalog.Format(msgs.locale, "cloudInvitesFailed", map[string]any{"error": error})
 }
@@ -27265,15 +27253,15 @@ func (msgs Messages) CloudInvitesMakeFailed(error string) string {
 // CloudInvitesNoteTooLong says "「给谁」最多 60 个字。"
 // in the language the app shows.
 //
-// Invite codes on 所有用户: “Who it’s for” can be at most
-// 60 characters.
+// Invite codes on 所有用户: “Who it’s for” can be at most 60
+// characters.
 func CloudInvitesNoteTooLong() string { return In(i18n.Locale()).CloudInvitesNoteTooLong() }
 
 // CloudInvitesNoteTooLong says "「给谁」最多 60 个字。"
 // in the language of msgs.
 //
-// Invite codes on 所有用户: “Who it’s for” can be at most
-// 60 characters.
+// Invite codes on 所有用户: “Who it’s for” can be at most 60
+// characters.
 func (msgs Messages) CloudInvitesNoteTooLong() string {
 	return Catalog.Format(msgs.locale, "cloudInvitesNoteTooLong", nil)
 }
@@ -27535,15 +27523,15 @@ func (msgs Messages) ComputersNoReading() string {
 // TasksOnComputer says "在 {name} 上跑"
 // in the language the app shows.
 //
-// tasks: a task moved to another computer runs there, on its row and
-// its page.
+// tasks: a task moved to another computer runs there, on its row and its
+// page.
 func TasksOnComputer(name string) string { return In(i18n.Locale()).TasksOnComputer(name) }
 
 // TasksOnComputer says "在 {name} 上跑"
 // in the language of msgs.
 //
-// tasks: a task moved to another computer runs there, on its row and
-// its page.
+// tasks: a task moved to another computer runs there, on its row and its
+// page.
 func (msgs Messages) TasksOnComputer(name string) string {
 	return Catalog.Format(msgs.locale, "tasksOnComputer", map[string]any{"name": name})
 }
@@ -30119,15 +30107,15 @@ func (msgs Messages) TasksComputerFull() string {
 // TasksComputerModelHere says "跑不了选的模型"
 // in the language the app shows.
 //
-// New task's 电脑: a computer greyed out because the model
-// picked runs only on the Mac Heya is connected to.
+// New task's 电脑: a computer greyed out because the model picked runs
+// only on the Mac Heya is connected to.
 func TasksComputerModelHere() string { return In(i18n.Locale()).TasksComputerModelHere() }
 
 // TasksComputerModelHere says "跑不了选的模型"
 // in the language of msgs.
 //
-// New task's 电脑: a computer greyed out because the model
-// picked runs only on the Mac Heya is connected to.
+// New task's 电脑: a computer greyed out because the model picked runs
+// only on the Mac Heya is connected to.
 func (msgs Messages) TasksComputerModelHere() string {
 	return Catalog.Format(msgs.locale, "tasksComputerModelHere", nil)
 }
@@ -30135,15 +30123,15 @@ func (msgs Messages) TasksComputerModelHere() string {
 // TaskModelHereOnly says "只能在 {name} 跑"
 // in the language the app shows.
 //
-// New task's model menu: a model greyed out because the
-// computer picked cannot run it; name is the Mac it runs on.
+// New task's model menu: a model greyed out because the computer picked
+// cannot run it; name is the Mac it runs on.
 func TaskModelHereOnly(name string) string { return In(i18n.Locale()).TaskModelHereOnly(name) }
 
 // TaskModelHereOnly says "只能在 {name} 跑"
 // in the language of msgs.
 //
-// New task's model menu: a model greyed out because the
-// computer picked cannot run it; name is the Mac it runs on.
+// New task's model menu: a model greyed out because the computer picked
+// cannot run it; name is the Mac it runs on.
 func (msgs Messages) TaskModelHereOnly(name string) string {
 	return Catalog.Format(msgs.locale, "taskModelHereOnly", map[string]any{"name": name})
 }
@@ -31226,7 +31214,7 @@ func (msgs Messages) DispatchActivityMoreSeats(n int) string {
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivityNow(text string, duration string) string {
 	return In(i18n.Locale()).DispatchActivityNow(text, duration)
 }
@@ -31235,7 +31223,7 @@ func DispatchActivityNow(text string, duration string) string {
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivityNow(text string, duration string) string {
 	return Catalog.Format(msgs.locale, "dispatchActivityNow", map[string]any{"text": text, "duration": duration})
 }
@@ -31244,7 +31232,7 @@ func (msgs Messages) DispatchActivityNow(text string, duration string) string {
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivityAlongside(text string, duration string) string {
 	return In(i18n.Locale()).DispatchActivityAlongside(text, duration)
 }
@@ -31253,7 +31241,7 @@ func DispatchActivityAlongside(text string, duration string) string {
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivityAlongside(text string, duration string) string {
 	return Catalog.Format(msgs.locale, "dispatchActivityAlongside", map[string]any{"text": text, "duration": duration})
 }
@@ -31262,14 +31250,14 @@ func (msgs Messages) DispatchActivityAlongside(text string, duration string) str
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivityStarted() string { return In(i18n.Locale()).DispatchActivityStarted() }
 
 // DispatchActivityStarted says "刚开始"
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivityStarted() string {
 	return Catalog.Format(msgs.locale, "dispatchActivityStarted", nil)
 }
@@ -31278,14 +31266,14 @@ func (msgs Messages) DispatchActivityStarted() string {
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivityMinutes(n int) string { return In(i18n.Locale()).DispatchActivityMinutes(n) }
 
 // DispatchActivityMinutes says "已跑 {n, plural, other {# 分钟}}"
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivityMinutes(n int) string {
 	return Catalog.Format(msgs.locale, "dispatchActivityMinutes", map[string]any{"n": n})
 }
@@ -31294,14 +31282,14 @@ func (msgs Messages) DispatchActivityMinutes(n int) string {
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivityHours(n int) string { return In(i18n.Locale()).DispatchActivityHours(n) }
 
 // DispatchActivityHours says "已跑 {n, plural, other {# 小时}}"
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivityHours(n int) string {
 	return Catalog.Format(msgs.locale, "dispatchActivityHours", map[string]any{"n": n})
 }
@@ -31310,7 +31298,7 @@ func (msgs Messages) DispatchActivityHours(n int) string {
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivityQuietMinutes(n int) string {
 	return In(i18n.Locale()).DispatchActivityQuietMinutes(n)
 }
@@ -31319,7 +31307,7 @@ func DispatchActivityQuietMinutes(n int) string {
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivityQuietMinutes(n int) string {
 	return Catalog.Format(msgs.locale, "dispatchActivityQuietMinutes", map[string]any{"n": n})
 }
@@ -31328,14 +31316,14 @@ func (msgs Messages) DispatchActivityQuietMinutes(n int) string {
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivityQuietHours(n int) string { return In(i18n.Locale()).DispatchActivityQuietHours(n) }
 
 // DispatchActivityQuietHours says "{n, plural, other {# 小时没动静}}"
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivityQuietHours(n int) string {
 	return Catalog.Format(msgs.locale, "dispatchActivityQuietHours", map[string]any{"n": n})
 }
@@ -31344,14 +31332,14 @@ func (msgs Messages) DispatchActivityQuietHours(n int) string {
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivitySteps() string { return In(i18n.Locale()).DispatchActivitySteps() }
 
 // DispatchActivitySteps says "最近 5 步"
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivitySteps() string {
 	return Catalog.Format(msgs.locale, "dispatchActivitySteps", nil)
 }
@@ -31360,7 +31348,7 @@ func (msgs Messages) DispatchActivitySteps() string {
 // in the language the app shows.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func DispatchActivityStep(text string, n int) string {
 	return In(i18n.Locale()).DispatchActivityStep(text, n)
 }
@@ -31369,7 +31357,7 @@ func DispatchActivityStep(text string, n int) string {
 // in the language of msgs.
 //
 // dispatch
-// activity：子任务看板和全部记录的派单最近动作、时长或步骤（//）。
+// activity：子任务看板和全部记录的派单最近动作、时长或步骤。
 func (msgs Messages) DispatchActivityStep(text string, n int) string {
 	return Catalog.Format(msgs.locale, "dispatchActivityStep", map[string]any{"text": text, "n": n})
 }
@@ -32716,16 +32704,14 @@ func (msgs Messages) ShortcutsOccupied() string {
 // in the language the app shows.
 //
 // Settings shortcuts: a key neither Heya's window nor its menu answers:
-// CapsLock, NumLock, ScrollLock, the keypad's + and × (,
-//).
+// CapsLock, NumLock, ScrollLock, the keypad's + and × .
 func ShortcutsUnsupported() string { return In(i18n.Locale()).ShortcutsUnsupported() }
 
 // ShortcutsUnsupported says "这个键当不了快捷键，换一个"
 // in the language of msgs.
 //
 // Settings shortcuts: a key neither Heya's window nor its menu answers:
-// CapsLock, NumLock, ScrollLock, the keypad's + and × (,
-//).
+// CapsLock, NumLock, ScrollLock, the keypad's + and × .
 func (msgs Messages) ShortcutsUnsupported() string {
 	return Catalog.Format(msgs.locale, "shortcutsUnsupported", nil)
 }
@@ -33987,7 +33973,7 @@ func (msgs Messages) AiUsageBalanceUnreadable() string {
 //
 // 设置 → AI → 用量：heya
 // 还在后台读余额、还没有余额项时（第一次打开），几秒后会再拉（
-// 第⑤步）
+// 第⑤步，评审 ）
 func AiUsageBalancesReading() string { return In(i18n.Locale()).AiUsageBalancesReading() }
 
 // AiUsageBalancesReading says "正在读余额…"
@@ -33995,7 +33981,7 @@ func AiUsageBalancesReading() string { return In(i18n.Locale()).AiUsageBalancesR
 //
 // 设置 → AI → 用量：heya
 // 还在后台读余额、还没有余额项时（第一次打开），几秒后会再拉（
-// 第⑤步）
+// 第⑤步，评审 ）
 func (msgs Messages) AiUsageBalancesReading() string {
 	return Catalog.Format(msgs.locale, "aiUsageBalancesReading", nil)
 }
@@ -36567,15 +36553,13 @@ func (msgs Messages) SettingsAppearance() string {
 // AgentsOldApp says "这个 Heya 版本太旧，接不上它的后台，先更新 Heya"
 // in the language the app shows.
 //
-// 后台的接口大版本比 App
-// 新（api-incompatible）时的提示
+// 后台的接口大版本比 App 新（api-incompatible）时的提示
 func AgentsOldApp() string { return In(i18n.Locale()).AgentsOldApp() }
 
 // AgentsOldApp says "这个 Heya 版本太旧，接不上它的后台，先更新 Heya"
 // in the language of msgs.
 //
-// 后台的接口大版本比 App
-// 新（api-incompatible）时的提示
+// 后台的接口大版本比 App 新（api-incompatible）时的提示
 func (msgs Messages) AgentsOldApp() string {
 	return Catalog.Format(msgs.locale, "agentsOldApp", nil)
 }
@@ -36769,13 +36753,13 @@ func (msgs Messages) ModelPickerNone(query string) string {
 // TaskModelSameProvider says "同一家的另一个号：额度用完不换号"
 // in the language the app shows.
 //
-// 任务因额度用完停下时，换模型菜单里同一家的其他号灰掉的原因（//， ⑦）
+// 任务因额度用完停下时，换模型菜单里同一家的其他号灰掉的原因
 func TaskModelSameProvider() string { return In(i18n.Locale()).TaskModelSameProvider() }
 
 // TaskModelSameProvider says "同一家的另一个号：额度用完不换号"
 // in the language of msgs.
 //
-// 任务因额度用完停下时，换模型菜单里同一家的其他号灰掉的原因（//， ⑦）
+// 任务因额度用完停下时，换模型菜单里同一家的其他号灰掉的原因
 func (msgs Messages) TaskModelSameProvider() string {
 	return Catalog.Format(msgs.locale, "taskModelSameProvider", nil)
 }
@@ -37003,7 +36987,7 @@ func (msgs Messages) ModelPickerReadsUnknown() string {
 // ModelPickerSource says "{source}（{billing}）"
 // in the language the app shows.
 //
-// 新任务模型行小字：一个供应商和它的收费（//）
+// 新任务模型行小字：一个供应商和它的收费
 func ModelPickerSource(source string, billing string) string {
 	return In(i18n.Locale()).ModelPickerSource(source, billing)
 }
@@ -37011,7 +36995,7 @@ func ModelPickerSource(source string, billing string) string {
 // ModelPickerSource says "{source}（{billing}）"
 // in the language of msgs.
 //
-// 新任务模型行小字：一个供应商和它的收费（//）
+// 新任务模型行小字：一个供应商和它的收费
 func (msgs Messages) ModelPickerSource(source string, billing string) string {
 	return Catalog.Format(msgs.locale, "modelPickerSource", map[string]any{"source": source, "billing": billing})
 }
@@ -37129,13 +37113,13 @@ func (msgs Messages) TaskMenuMore() string {
 // TaskMenuCopyNumber says "复制编号 {number}"
 // in the language the app shows.
 //
-// ⋯ 菜单：把任务编号（如）复制到剪贴板
+// ⋯ 菜单：把任务编号（如 ）复制到剪贴板
 func TaskMenuCopyNumber(number string) string { return In(i18n.Locale()).TaskMenuCopyNumber(number) }
 
 // TaskMenuCopyNumber says "复制编号 {number}"
 // in the language of msgs.
 //
-// ⋯ 菜单：把任务编号（如）复制到剪贴板
+// ⋯ 菜单：把任务编号（如 ）复制到剪贴板
 func (msgs Messages) TaskMenuCopyNumber(number string) string {
 	return Catalog.Format(msgs.locale, "taskMenuCopyNumber", map[string]any{"number": number})
 }
@@ -38014,16 +37998,14 @@ func (msgs Messages) AiAddSubClaudeAddDetail() string {
 // in the language the app shows.
 //
 // Agent 段添加面板 Claude
-// 订阅按钮下的状态（同添加供应商弹层的 Claude
-// 格子）
+// 订阅按钮下的状态（同添加供应商弹层的 Claude 格子）
 func AccountsClaudeState(state string) string { return In(i18n.Locale()).AccountsClaudeState(state) }
 
 // AccountsClaudeState says "Claude 订阅：{state}"
 // in the language of msgs.
 //
 // Agent 段添加面板 Claude
-// 订阅按钮下的状态（同添加供应商弹层的 Claude
-// 格子）
+// 订阅按钮下的状态（同添加供应商弹层的 Claude 格子）
 func (msgs Messages) AccountsClaudeState(state string) string {
 	return Catalog.Format(msgs.locale, "accountsClaudeState", map[string]any{"state": state})
 }
@@ -38790,4 +38772,188 @@ func WindowsSetupFailed() string { return In(i18n.Locale()).WindowsSetupFailed()
 // Windows first setup.
 func (msgs Messages) WindowsSetupFailed() string {
 	return Catalog.Format(msgs.locale, "windowsSetupFailed", nil)
+}
+
+// CloudTrialHours says "试用还剩 {count} 小时"
+// in the language the app shows.
+//
+// {count, plural, one {# hour} other {# hours}} left in your trial
+func CloudTrialHours(count int) string { return In(i18n.Locale()).CloudTrialHours(count) }
+
+// CloudTrialHours says "试用还剩 {count} 小时"
+// in the language of msgs.
+//
+// {count, plural, one {# hour} other {# hours}} left in your trial
+func (msgs Messages) CloudTrialHours(count int) string {
+	return Catalog.Format(msgs.locale, "cloudTrialHours", map[string]any{"count": count})
+}
+
+// CloudTrialDays says "试用还剩 {count} 天"
+// in the language the app shows.
+//
+// {count, plural, one {# day} other {# days}} left in your trial
+func CloudTrialDays(count int) string { return In(i18n.Locale()).CloudTrialDays(count) }
+
+// CloudTrialDays says "试用还剩 {count} 天"
+// in the language of msgs.
+//
+// {count, plural, one {# day} other {# days}} left in your trial
+func (msgs Messages) CloudTrialDays(count int) string {
+	return Catalog.Format(msgs.locale, "cloudTrialDays", map[string]any{"count": count})
+}
+
+// CloudTrialEnded says "试用已结束"
+// in the language the app shows.
+//
+// Your trial has ended
+func CloudTrialEnded() string { return In(i18n.Locale()).CloudTrialEnded() }
+
+// CloudTrialEnded says "试用已结束"
+// in the language of msgs.
+//
+// Your trial has ended
+func (msgs Messages) CloudTrialEnded() string {
+	return Catalog.Format(msgs.locale, "cloudTrialEnded", nil)
+}
+
+// CloudTrialEmail says "请发邮件到 {email} 获取激活码"
+// in the language the app shows.
+//
+// Email {email} for an activation code
+func CloudTrialEmail(email string) string { return In(i18n.Locale()).CloudTrialEmail(email) }
+
+// CloudTrialEmail says "请发邮件到 {email} 获取激活码"
+// in the language of msgs.
+//
+// Email {email} for an activation code
+func (msgs Messages) CloudTrialEmail(email string) string {
+	return Catalog.Format(msgs.locale, "cloudTrialEmail", map[string]any{"email": email})
+}
+
+// CloudTrialContactAdmin says "请联系管理员获取激活码"
+// in the language the app shows.
+//
+// Contact your administrator for an activation code
+func CloudTrialContactAdmin() string { return In(i18n.Locale()).CloudTrialContactAdmin() }
+
+// CloudTrialContactAdmin says "请联系管理员获取激活码"
+// in the language of msgs.
+//
+// Contact your administrator for an activation code
+func (msgs Messages) CloudTrialContactAdmin() string {
+	return Catalog.Format(msgs.locale, "cloudTrialContactAdmin", nil)
+}
+
+// CloudActivationEntry says "输入激活码"
+// in the language the app shows.
+//
+// Enter activation code
+func CloudActivationEntry() string { return In(i18n.Locale()).CloudActivationEntry() }
+
+// CloudActivationEntry says "输入激活码"
+// in the language of msgs.
+//
+// Enter activation code
+func (msgs Messages) CloudActivationEntry() string {
+	return Catalog.Format(msgs.locale, "cloudActivationEntry", nil)
+}
+
+// CloudActivate says "激活"
+// in the language the app shows.
+//
+// Activate
+func CloudActivate() string { return In(i18n.Locale()).CloudActivate() }
+
+// CloudActivate says "激活"
+// in the language of msgs.
+//
+// Activate
+func (msgs Messages) CloudActivate() string {
+	return Catalog.Format(msgs.locale, "cloudActivate", nil)
+}
+
+// CloudActivationBadCode says "激活码无效、已使用或已过期。请换一个激活码。"
+// in the language the app shows.
+//
+// This code is invalid, already used, or expired. Try a different
+// activation code.
+func CloudActivationBadCode() string { return In(i18n.Locale()).CloudActivationBadCode() }
+
+// CloudActivationBadCode says "激活码无效、已使用或已过期。请换一个激活码。"
+// in the language of msgs.
+//
+// This code is invalid, already used, or expired. Try a different
+// activation code.
+func (msgs Messages) CloudActivationBadCode() string {
+	return Catalog.Format(msgs.locale, "cloudActivationBadCode", nil)
+}
+
+// CloudActivationFailed says "暂时无法激活 Heya，请稍后重试。"
+// in the language the app shows.
+//
+// Couldn’t activate Heya. Please try again.
+func CloudActivationFailed() string { return In(i18n.Locale()).CloudActivationFailed() }
+
+// CloudActivationFailed says "暂时无法激活 Heya，请稍后重试。"
+// in the language of msgs.
+//
+// Couldn’t activate Heya. Please try again.
+func (msgs Messages) CloudActivationFailed() string {
+	return Catalog.Format(msgs.locale, "cloudActivationFailed", nil)
+}
+
+// CloudActivationNetwork says "激活失败。请检查网络连接后重试。"
+// in the language the app shows.
+//
+// Activation failed. Check your internet connection and try again.
+func CloudActivationNetwork() string { return In(i18n.Locale()).CloudActivationNetwork() }
+
+// CloudActivationNetwork says "激活失败。请检查网络连接后重试。"
+// in the language of msgs.
+//
+// Activation failed. Check your internet connection and try again.
+func (msgs Messages) CloudActivationNetwork() string {
+	return Catalog.Format(msgs.locale, "cloudActivationNetwork", nil)
+}
+
+// CloudUsersActivated says "已激活"
+// in the language the app shows.
+//
+// Activated
+func CloudUsersActivated() string { return In(i18n.Locale()).CloudUsersActivated() }
+
+// CloudUsersActivated says "已激活"
+// in the language of msgs.
+//
+// Activated
+func (msgs Messages) CloudUsersActivated() string {
+	return Catalog.Format(msgs.locale, "cloudUsersActivated", nil)
+}
+
+// CloudUsersExpired says "已过期"
+// in the language the app shows.
+//
+// Expired
+func CloudUsersExpired() string { return In(i18n.Locale()).CloudUsersExpired() }
+
+// CloudUsersExpired says "已过期"
+// in the language of msgs.
+//
+// Expired
+func (msgs Messages) CloudUsersExpired() string {
+	return Catalog.Format(msgs.locale, "cloudUsersExpired", nil)
+}
+
+// CloudUsersTrialDays says "试用中（剩 {count} 天）"
+// in the language the app shows.
+//
+// Trial ({count, plural, one {# day} other {# days}} left)
+func CloudUsersTrialDays(count int) string { return In(i18n.Locale()).CloudUsersTrialDays(count) }
+
+// CloudUsersTrialDays says "试用中（剩 {count} 天）"
+// in the language of msgs.
+//
+// Trial ({count, plural, one {# day} other {# days}} left)
+func (msgs Messages) CloudUsersTrialDays(count int) string {
+	return Catalog.Format(msgs.locale, "cloudUsersTrialDays", map[string]any{"count": count})
 }

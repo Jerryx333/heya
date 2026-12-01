@@ -64,14 +64,16 @@ func Frame(kind byte, stream uint32, body []byte) []byte {
 
 // Conn is one encrypted session to a host; it is an http.RoundTripper.
 type Conn struct {
-	ws      *websocket.Conn
-	s       *Session
-	sendMu  sync.Mutex
-	mu      sync.Mutex
-	streams map[uint32]*stream
-	next    uint32
-	done    chan struct{}
-	err     error
+	ws                   *websocket.Conn
+	s                    *Session
+	sendMu               sync.Mutex
+	mu                   sync.Mutex
+	streams              map[uint32]*stream
+	next                 uint32
+	done                 chan struct{}
+	err                  error
+	onActivationRequired func(time.Time)
+	started              time.Time
 }
 
 type head struct {
@@ -84,12 +86,28 @@ type head struct {
 
 // Dial connects to the relay, opens a session to cfg.Host and runs the handshake.
 func Dial(ctx context.Context, cfg Config, client *http.Client) (*Conn, error) {
-	ws, _, err := websocket.Dial(ctx, strings.TrimSuffix(cfg.URL, "/")+"/v1/client", dialOptions(client))
+	return dial(ctx, cfg, client, nil)
+}
+
+func dial(ctx context.Context, cfg Config, client *http.Client, onActivationRequired func(time.Time)) (*Conn, error) {
+	started := time.Now()
+	ws, resp, err := websocket.Dial(ctx, strings.TrimSuffix(cfg.URL, "/")+"/v1/client", dialOptions(client))
 	if err != nil {
+		if resp != nil && resp.StatusCode == http.StatusForbidden && resp.Body != nil {
+			var refusal struct {
+				Error string `json:"error"`
+			}
+			if json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&refusal) == nil && refusal.Error == "activation-required" {
+				err = &RelayError{Code: refusal.Error}
+			}
+			resp.Body.Close()
+		}
+		noteActivationRequired(err, started, onActivationRequired)
 		return nil, err
 	}
 	ws.SetReadLimit(1<<20 + 64)
 	fail := func(err error) (*Conn, error) {
+		noteActivationRequired(err, started, onActivationRequired)
 		ws.Close(websocket.StatusNormalClosure, "")
 		return nil, err
 	}
@@ -125,10 +143,17 @@ func Dial(ctx context.Context, cfg Config, client *http.Client) (*Conn, error) {
 	if err != nil {
 		return fail(err)
 	}
-	c := &Conn{ws: ws, s: s, streams: map[uint32]*stream{}, done: make(chan struct{})}
+	c := &Conn{ws: ws, s: s, streams: map[uint32]*stream{}, done: make(chan struct{}), onActivationRequired: onActivationRequired, started: started}
 	go c.readLoop()
 	go c.pingLoop()
 	return c, nil
+}
+
+func noteActivationRequired(err error, started time.Time, notify func(time.Time)) {
+	var refused *RelayError
+	if notify != nil && (websocket.CloseStatus(err) == 4007 || errors.As(err, &refused) && refused.Code == "activation-required") {
+		notify(started)
+	}
 }
 
 // Done is closed when the session is over.
@@ -151,6 +176,7 @@ func (c *Conn) shutdown(err error) {
 	c.streams = map[uint32]*stream{}
 	close(c.done)
 	c.mu.Unlock()
+	noteActivationRequired(err, c.started, c.onActivationRequired)
 	for _, st := range streams {
 		st.fail(err)
 	}
@@ -411,10 +437,11 @@ func (q *queue) read(p []byte) (int, error) {
 // Transport dials lazily and dials again after the session drops (the host
 // went away, the phone changed networks, a standby Mac took over).
 type Transport struct {
-	Config Config
-	HTTP   *http.Client // for the WebSocket dial; nil is http.DefaultClient
-	mu     sync.Mutex
-	conn   *Conn
+	Config               Config
+	OnActivationRequired func(time.Time)
+	HTTP                 *http.Client // for the WebSocket dial; nil is http.DefaultClient
+	mu                   sync.Mutex
+	conn                 *Conn
 }
 
 func (t *Transport) get(ctx context.Context) (*Conn, error) {
@@ -430,7 +457,7 @@ func (t *Transport) get(ctx context.Context) (*Conn, error) {
 	}
 	dctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	c, err := Dial(dctx, t.Config, t.HTTP)
+	c, err := dial(dctx, t.Config, t.HTTP, t.OnActivationRequired)
 	if err != nil {
 		return nil, err
 	}

@@ -17,11 +17,14 @@ type CloudUsers struct {
 }
 
 type CloudUser struct {
-	ID         string            `json:"id"`
-	Region     string            `json:"region"`
-	Created    time.Time         `json:"created"`
-	Identities []string          `json:"identities"`
-	Devices    []CloudUserDevice `json:"devices"`
+	TrialEndsAt *int64            `json:"trial_ends_at"`
+	Activated   *bool             `json:"activated"`
+	Expired     bool              `json:"expired"`
+	ID          string            `json:"id"`
+	Region      string            `json:"region"`
+	Created     time.Time         `json:"created"`
+	Identities  []string          `json:"identities"`
+	Devices     []CloudUserDevice `json:"devices"`
 }
 
 type CloudUserDevice struct {

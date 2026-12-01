@@ -45,7 +45,8 @@ type App struct {
 
 	// signedOut: the window is the sign-in page; no notification and
 	// no count in the menu bar tell what is behind it. Set each frame.
-	signedOut atomic.Bool
+	signedOut   atomic.Bool
+	trialLocked atomic.Bool
 
 	cardReminderMu sync.Mutex
 	cardReminders  cardReminders
@@ -639,12 +640,19 @@ func (a *App) createMainWindow() {
 	a.win = win
 	a.mu.Unlock()
 	win.OnHide(func() { a.terminalHidden = true; a.state.ShowTerminal(""); a.hideApp(); a.today.Left() })
-	win.OnFocus(func() { a.setSettingsFront(false); a.activateToday() })
+	win.OnFocus(func() {
+		a.setSettingsFront(false)
+		if !a.trialExpired() {
+			a.activateToday()
+		}
+	})
 	win.OnShow(func() {
 		a.terminalHidden = false
 		win.Invalidate()
-		ctx := a.context()
-		a.run(func() { a.state.RefreshTodos(ctx) })
+		if !a.trialExpired() {
+			ctx := a.context()
+			a.run(func() { a.state.RefreshTodos(ctx) })
+		}
 	})
 	// A minimized window shows nothing either: the open session stops
 	// being read until it is back, as when hidden.
@@ -727,6 +735,12 @@ func (a *App) openNotificationPage(selectPage func()) {
 
 // notificationClicked opens the card a notification was about.
 func (a *App) notificationClicked(id string) {
+	if a.trialExpired() {
+		if a.desktop {
+			a.openMain()
+		}
+		return
+	}
 	if strings.HasPrefix(id, testNotificationPrefix) || strings.HasPrefix(id, "circle:") {
 		a.openNotificationPage(func() {})
 		return

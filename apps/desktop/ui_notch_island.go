@@ -27,6 +27,9 @@ var (
 
 func (a *App) notchIslandView(c *ui.Context) mygo.Rectangle {
 	s := &a.taskIsland
+	if a.trialExpired() {
+		return mygo.Rectangle{}
+	}
 	rows := s.rows()
 	if len(rows) == 0 {
 		if s.win != nil && s.visible {
@@ -247,6 +250,9 @@ func islandRowText(row taskIslandRow, snapshot appstate.Snapshot, labels session
 }
 
 func (a *App) openIslandRow(row taskIslandRow) {
+	if a.trialExpired() {
+		return
+	}
 	a.taskIsland.dismiss()
 	if id, nav := row.destination(); id != 0 {
 		a.openNotificationPage(func() { a.selectTask(id) })

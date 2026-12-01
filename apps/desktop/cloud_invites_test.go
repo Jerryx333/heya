@@ -27,7 +27,7 @@ func hasPart(texts []string, want string) bool {
 	return slices.ContainsFunc(texts, func(s string) bool { return strings.Contains(s, want) })
 }
 
-// An account the node does not count as an admin never sees 邀请码.
+// An account the node does not count as an admin never sees 激活码.
 func TestInvitesHiddenForOthers(t *testing.T) {
 	cn := newFakeNode(t, "cn", "email")
 	h, _ := usersPage(t, cn)
@@ -38,10 +38,10 @@ func TestInvitesHiddenForOthers(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	if !slices.Contains(cn.called(), "GET /v1/admin/invites") {
-		t.Fatalf("没问节点能不能看邀请码：%v", cn.called())
+		t.Fatalf("没问节点能不能看激活码：%v", cn.called())
 	}
-	if tt.HasText("邀请码") || tt.HasText("生成邀请码") || tt.HasText("正在读邀请码…") {
-		t.Fatalf("不是管理员也看到了邀请码：%v", tt.Texts())
+	if tt.HasText("激活码") || tt.HasText("生成激活码") || tt.HasText("正在读激活码…") {
+		t.Fatalf("不是管理员也看到了激活码：%v", tt.Texts())
 	}
 	if !tt.HasText("a***@qq.com") {
 		t.Fatalf("所有用户本身没出来：%v", tt.Texts())
@@ -71,7 +71,7 @@ func TestInvitesMakeAndList(t *testing.T) {
 	tt.Frame()
 	texts := tt.Texts()
 	day := func(d time.Duration) string { return testNow.Add(d).Format("01-02") }
-	for _, want := range []string{"邀请码", "生成邀请码", "z***@gmail.com 已注册 · " + day(-24*time.Hour), "没写给谁", "没用就过期了 · " + day(-24*time.Hour), "老李", "还没用 · " + day(3*24*time.Hour) + " 前有效", "a***@qq.com"} {
+	for _, want := range []string{"激活码", "生成激活码", "z***@gmail.com 已使用 · " + day(-24*time.Hour), "没写给谁", "没用就过期了 · " + day(-24*time.Hour), "老李", "还没用 · " + day(3*24*time.Hour) + " 前有效", "a***@qq.com"} {
 		if !hasPart(texts, want) {
 			t.Fatalf("少了「%s」：%v", want, texts)
 		}
@@ -79,7 +79,7 @@ func TestInvitesMakeAndList(t *testing.T) {
 	cloudShot(t, tt, "invites")
 
 	h.a.invites.forWhom = " 小王 "
-	mustClick(t, tt, "生成邀请码")
+	mustClick(t, tt, "生成激活码")
 	tt.Frame()
 	tt.Frame()
 	if cn.madeNote != "小王" || cn.madeDays != 14 {
@@ -103,7 +103,7 @@ func TestInvitesMakeAndList(t *testing.T) {
 	cloudShot(t, tt, "invites-made")
 
 	// A second code without a name; 复制 on the first copies it again.
-	mustClick(t, tt, "生成邀请码")
+	mustClick(t, tt, "生成激活码")
 	tt.Frame()
 	if len(copied) != 2 || copied[1] != "ABCDE-00005" || !tt.HasText(day(14*24*time.Hour)+" 前有效") {
 		t.Fatalf("第二个码：%v %v", copied, tt.Texts())
@@ -114,7 +114,7 @@ func TestInvitesMakeAndList(t *testing.T) {
 	}
 
 	h.a.invites.forWhom = strings.Repeat("长", 61)
-	mustClick(t, tt, "生成邀请码")
+	mustClick(t, tt, "生成激活码")
 	tt.Frame()
 	if !tt.HasText("「给谁」最多 60 个字。") || cn.madeNote != "" {
 		t.Fatalf("超长备注没挡下：%v", tt.Texts())
@@ -134,7 +134,7 @@ func TestInvitesFollowTheAccount(t *testing.T) {
 	tt.Frame()
 	mustClick(t, tt, "所有用户")
 	tt.Frame()
-	mustClick(t, tt, "生成邀请码")
+	mustClick(t, tt, "生成激活码")
 	tt.Frame()
 	if !tt.HasText("ABCDE-00001") {
 		t.Fatalf("没生成：%v", tt.Texts())
@@ -145,8 +145,8 @@ func TestInvitesFollowTheAccount(t *testing.T) {
 	h.a.cloud.session.Account = "u_other"
 	tt.Frame()
 	tt.Frame()
-	if tt.HasText("ABCDE-00001") || tt.HasText("生成邀请码") || tt.HasText("邀请码") {
-		t.Fatalf("换了账号还显示上一个账号的邀请码：%v", tt.Texts())
+	if tt.HasText("ABCDE-00001") || tt.HasText("生成激活码") || tt.HasText("激活码") {
+		t.Fatalf("换了账号还显示上一个账号的激活码：%v", tt.Texts())
 	}
 	if n := strings.Count(strings.Join(cn.called(), "\n"), "GET /v1/admin/invites"); n < 2 {
 		t.Fatalf("换账号后没重新问节点：%v", cn.called())
@@ -166,7 +166,7 @@ func TestInvitesReadFails(t *testing.T) {
 	for range 5 {
 		tt.Frame()
 	}
-	if !hasPart(tt.Texts(), "邀请码没读到") || !tt.HasText("重试") {
+	if !hasPart(tt.Texts(), "激活码没读到") || !tt.HasText("重试") {
 		t.Fatalf("读失败没说：%v", tt.Texts())
 	}
 }
@@ -258,9 +258,9 @@ func TestInvitesMakeForbidden(t *testing.T) {
 	cn.mu.Unlock()
 	tt := h.settings(t)
 	tt.Frame()
-	mustClick(t, tt, "生成邀请码")
+	mustClick(t, tt, "生成激活码")
 	tt.Frame()
-	if tt.HasText("生成邀请码") || tt.HasText("邀请码") || len(*copied) != 0 {
-		t.Fatalf("不再是管理员还显示邀请码：%v", tt.Texts())
+	if tt.HasText("生成激活码") || tt.HasText("激活码") || len(*copied) != 0 {
+		t.Fatalf("不再是管理员还显示激活码：%v", tt.Texts())
 	}
 }

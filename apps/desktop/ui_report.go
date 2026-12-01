@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
 	"heya/apps/desktop/internal/flavor"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -107,12 +107,12 @@ func (a *App) startReports() {
 func (a *App) helpMenus() []*mygo.MenuItem {
 	if a.reports == "" {
 		return []*mygo.MenuItem{{Role: mygo.RoleHelp, Submenu: []*mygo.MenuItem{
-			{Label: locales.MenuDoctor(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openDoctor() }},
+			{Label: locales.MenuDoctor(), Click: a.trialMenuAction(a.openDoctor)},
 		}}}
 	}
 	return []*mygo.MenuItem{{Role: mygo.RoleHelp, Submenu: []*mygo.MenuItem{
-		{Label: locales.MenuDoctor(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openDoctor() }},
-		{Label: locales.MenuSendFeedback(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openFeedback() }},
+		{Label: locales.MenuDoctor(), Click: a.trialMenuAction(a.openDoctor)},
+		{Label: locales.MenuSendFeedback(), Click: a.trialMenuAction(a.openFeedback)},
 	}}}
 }
 

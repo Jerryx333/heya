@@ -3,11 +3,11 @@ package main
 import (
 	"context"
 	"crypto/ecdsa"
+	"heya/apps/desktop/internal/flavor"
+	"heya/apps/desktop/locales"
 	"log/slog"
 	"os"
 	"os/exec"
-	"heya/apps/desktop/internal/flavor"
-	"heya/apps/desktop/locales"
 	"runtime"
 	"slices"
 	"strings"
@@ -71,6 +71,7 @@ type cloudState struct {
 
 	// Account page.
 	account    cloud.Account
+	activation cloudActivation
 	devices    []cloud.Device
 	devicesErr string
 	// checkedAt: when the account was last read on its own, to find out a
@@ -393,6 +394,7 @@ func (a *App) signIn(finish func(context.Context, cloud.NewDevice) (cloud.Login,
 				a.log.Info("windows sign-in key", "result", "generated-and-saved")
 			}
 			cs.stopRefresh()
+			cs.activation, cs.account = cloudActivation{recoveredAt: time.Now()}, cloud.Account{}
 			cs.session, cs.flow, cs.code, cs.email, cs.invite = &s, nil, "", "", ""
 			cs.suggestEmail, cs.note = login.SuggestEmail, ""
 			if login.Merge != nil {
@@ -456,6 +458,7 @@ func (a *App) signOut() {
 			cs.session, cs.devices, cs.account, cs.note = nil, nil, cloud.Account{}, keepM1Text("cloudAccountSignedOut", nil)
 			cs.link, cs.merge, cs.mergeOpen, cs.suggestEmail = nil, nil, false, ""
 			cs.joinStop, cs.joinErr = false, ""
+			cs.activation = cloudActivation{recoveredAt: time.Now()}
 			a.loadMethods()
 		})
 		a.stateChanged()
@@ -494,11 +497,17 @@ func (a *App) refreshCloud() {
 				a.loadMethods()
 				return
 			}
+			if aerr == nil {
+				if err == nil && !cs.activation.busy && cs.activation.required && !cs.account.IsActivated() && account.Activated != nil && *account.Activated {
+					cs.activation = cloudActivation{recoveredAt: time.Now()}
+				}
+				cs.account = account
+			}
 			if err != nil {
 				cs.devicesErr = cloud.Describe(err)
 				return
 			}
-			cs.account, cs.devices, cs.devicesErr = account, devices, ""
+			cs.devices, cs.devicesErr = devices, ""
 			if s := cs.session; account.Account != "" && account.Account != s.Account && s.Device == signer.Device {
 				// Merged with another account: this is the account it is now.
 				s.Account = account.Account
@@ -629,10 +638,17 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 	cs := a.cloud
 	// Signed out the window is the sign-in page: devices are told of once
 	// Heya is signed in.
-	if cs == nil || cs.session == nil || snapshot.Connection != appstate.Connected && snapshot.Connection != appstate.Locked {
+	if cs == nil || cs.session == nil {
 		return
 	}
 	now := a.now()
+	if now.Sub(cs.checkedAt) > 10*time.Minute && !cs.loading {
+		cs.checkedAt = now
+		a.refreshCloud()
+	}
+	if a.syncTrialGate() || (snapshot.Connection != appstate.Connected && snapshot.Connection != appstate.Locked) {
+		return
+	}
 	if a.lockedTick(snapshot, now) {
 		return
 	}
@@ -643,12 +659,6 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 		return
 	}
 	cs.pendingNext, cs.pendingBusy = now.Add(5*time.Second), true
-	// Removed from the account on another device: found out within ten
-	// minutes, and the window goes back to the sign-in page.
-	if now.Sub(cs.checkedAt) > 10*time.Minute && !cs.loading {
-		cs.checkedAt = now
-		a.refreshCloud()
-	}
 	a.run(func() {
 		pending, err := a.state.CloudPending(ctx)
 		a.uiUpdate(func() {
@@ -692,7 +702,7 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 
 // answerAllow answers "a device joined your account" (: signing in is enough,
 // it can use this Mac already): keep it (also what closing the notice does,
-//), or remove it — from this Mac at once and from the
+// ), or remove it — from this Mac at once and from the
 // account under its cloud ID.
 func (a *App) answerAllow(p heyaapi.CloudPending, accept *bool) {
 	cs := a.cloud

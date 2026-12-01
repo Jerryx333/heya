@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	"github.com/egoist/mygo"
 
@@ -110,7 +111,9 @@ func newApp() *App {
 	} else {
 		log.Printf("heya: logs: %v", err)
 	}
-	a := newAppWith(deps)
+	var a *App
+	deps.RelayActivationRequired = func(started time.Time) { a.relayActivationRequired(started) }
+	a = newAppWith(deps)
 	a.desktop = true
 	if hasGhostty() {
 		a.automation = automationStatus
@@ -120,6 +123,7 @@ func newApp() *App {
 	} else {
 		a.cloud = newCloudState(blob)
 	}
+	a.observeCloudActivation()
 	a.drafts = &draftFile{path: defaultDraftsFile()}
 	a.reports, a.crashChoiceFile = reportURL, defaultCrashChoiceFile()
 	if err == nil {

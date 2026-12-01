@@ -37,6 +37,8 @@ type Host interface {
 	Update(apply func())
 	// Users is called off the UI thread.
 	Users(ctx context.Context, fresh bool) (heyaapi.CloudUsers, error)
+	// TrialStates captures the current cloud session before a background read.
+	TrialStates() func(context.Context, *heyaapi.CloudUsers)
 	// LastUsers is called off the UI thread.
 	LastUsers(ctx context.Context) (heyaapi.CloudUsers, error)
 	// Now is called during UI rendering.
@@ -76,6 +78,7 @@ func (u *Page) Refresh(fresh bool) {
 	}
 	u.loading = true
 	ctx := u.host.Context()
+	trialStates := u.host.TrialStates()
 	u.host.Run(func() {
 		// The read runs a script against both servers, 10–30 s: first heya's
 		// last list, which is at once, so the tab and the last accounts show now.
@@ -83,6 +86,9 @@ func (u *Page) Refresh(fresh bool) {
 			return
 		}
 		users, err := u.host.Users(ctx, fresh)
+		if err == nil && trialStates != nil {
+			trialStates(ctx, &users)
+		}
 		u.host.Update(func() {
 			u.loading = false
 			switch {
@@ -169,6 +175,9 @@ func (u *Page) View(c *ui.Context) {
 						kit.Tag(c, locales.CloudUsersYou()).TextColor(p.Accent).Background(p.AccentSoft)
 					}
 				})
+				if status := cloudUserTrialStatus(row.trial, now); status != "" {
+					ui.Text(c, status).FontSize(kit.FontCaption).TextColor(p.Ink2)
+				}
 				ui.Text(c, row.line(now)).FontSize(kit.FontBody).TextColor(p.Ink2)
 			})
 			kit.NavGroup(c, func() {
@@ -218,6 +227,7 @@ const userOnlineWithin = 5 * time.Minute
 // cloudUserRow is one account as the page shows it: who (and how they sign
 // in), when they were last here, and their devices with each machine once.
 type cloudUserRow struct {
+	trial   heyaapi.CloudUser
 	title   string
 	signIn  []string // 邮箱登录 | Google 登录 | GitHub 登录
 	self    bool     // the account this Mac is signed in to
@@ -244,7 +254,7 @@ type cloudUserDevice struct {
 func cloudUserRows(accounts []heyaapi.CloudUser, self string, selfDevices []string) []cloudUserRow {
 	rows := make([]cloudUserRow, 0, len(accounts))
 	for _, acct := range accounts {
-		row := cloudUserRow{self: self != "" && acct.ID == self, created: acct.Created}
+		row := cloudUserRow{trial: acct, self: self != "" && acct.ID == self, created: acct.Created}
 		var names []string
 		for _, identity := range acct.Identities {
 			how := locales.CloudUsersEmail()
@@ -340,6 +350,9 @@ func foldUserDevices(records []heyaapi.CloudUserDevice, selfDevices []string) (l
 
 // line: 「最近在线 今天 16:04 · 11-10 注册」.
 func (r cloudUserRow) line(now time.Time) string {
+	if r.created.IsZero() {
+		return seenText(r.seen, now)
+	}
 	return locales.CloudUsersRegistered(seenText(r.seen, now), r.created.Local().Format("01-02"))
 }
 
@@ -392,4 +405,24 @@ func agoText(t, now time.Time) string {
 		return locales.CloudUsersTodayTime(kit.ClockOf(t.Local()))
 	}
 	return kit.StampOf(t.Local(), "01-02 15:04")
+}
+
+func cloudUserTrialStatus(account heyaapi.CloudUser, now time.Time) string {
+	if account.Activated != nil && *account.Activated {
+		return locales.CloudUsersActivated()
+	}
+	if account.Expired {
+		return locales.CloudUsersExpired()
+	}
+	if account.TrialEndsAt == nil {
+		if account.Activated == nil {
+			return locales.CloudUsersActivated()
+		}
+		return ""
+	}
+	left := time.Unix(*account.TrialEndsAt, 0).Sub(now)
+	if left <= 0 {
+		return locales.CloudUsersExpired()
+	}
+	return locales.CloudUsersTrialDays(int((left + 24*time.Hour - 1) / (24 * time.Hour)))
 }

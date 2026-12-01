@@ -16,20 +16,34 @@ func (a *App) appMenu(updates bool) *mygo.Menu {
 	return mygo.NewMenu(a.menuItems(updates))
 }
 
+// trialMenuAction guards menu items and their accelerators, including menus
+// that were already open when the local trial clock ran out.
+func (a *App) trialMenuAction(action func()) func(*mygo.MenuItem, *mygo.Window) {
+	return func(*mygo.MenuItem, *mygo.Window) {
+		if a.trialExpired() {
+			if a.desktop {
+				a.openMain()
+			}
+			return
+		}
+		action()
+	}
+}
+
 // menuItems are the menu bar's menus, Help in a build that sends reports.
 func (a *App) menuItems(updates bool) []*mygo.MenuItem {
 	items := append([]*mygo.MenuItem{
 		appMenuItem(updates),
 		{Label: locales.MenuFile(), Submenu: []*mygo.MenuItem{
-			{Label: locales.MenuNewTask(), Accelerator: "CmdOrCtrl+N", Click: func(*mygo.MenuItem, *mygo.Window) { a.openNewTask() }},
-			{Label: locales.MenuNextNeeds(), Accelerator: "CmdOrCtrl+J", Click: func(*mygo.MenuItem, *mygo.Window) { a.openNextNeeds() }},
-			{Label: locales.MenuHighlights(), Accelerator: "CmdOrCtrl+1", Click: func(*mygo.MenuItem, *mygo.Window) { a.openHighlights() }},
-			{Label: locales.MenuToday(), Accelerator: "CmdOrCtrl+2", Click: func(*mygo.MenuItem, *mygo.Window) { a.openToday() }},
-			{Label: "English", Accelerator: "CmdOrCtrl+E", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSideToggle() }},
+			{Label: locales.MenuNewTask(), Accelerator: "CmdOrCtrl+N", Click: a.trialMenuAction(a.openNewTask)},
+			{Label: locales.MenuNextNeeds(), Accelerator: "CmdOrCtrl+J", Click: a.trialMenuAction(a.openNextNeeds)},
+			{Label: locales.MenuHighlights(), Accelerator: "CmdOrCtrl+1", Click: a.trialMenuAction(a.openHighlights)},
+			{Label: locales.MenuToday(), Accelerator: "CmdOrCtrl+2", Click: a.trialMenuAction(a.openToday)},
+			{Label: "English", Accelerator: "CmdOrCtrl+E", Click: a.trialMenuAction(a.openSideToggle)},
 			{Label: a.openHeyaShortcutLabel(), Accelerator: "CmdOrCtrl+0", Click: func(*mygo.MenuItem, *mygo.Window) { a.openMain() }},
 			mygo.Separator(),
-			{Label: locales.MenuSearch(), Accelerator: "CmdOrCtrl+K", Click: func(*mygo.MenuItem, *mygo.Window) { a.openFindWindow(false) }},
-			{Label: locales.MenuFindInConversation(), Accelerator: "CmdOrCtrl+F", Click: func(*mygo.MenuItem, *mygo.Window) { a.openFindWindow(true) }},
+			{Label: locales.MenuSearch(), Accelerator: "CmdOrCtrl+K", Click: a.trialMenuAction(func() { a.openFindWindow(false) })},
+			{Label: locales.MenuFindInConversation(), Accelerator: "CmdOrCtrl+F", Click: a.trialMenuAction(func() { a.openFindWindow(true) })},
 			mygo.Separator(),
 			{Label: locales.MenuSettings(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
 			mygo.Separator(),

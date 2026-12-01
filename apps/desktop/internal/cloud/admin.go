@@ -49,3 +49,20 @@ func (c *Client) Invites(ctx context.Context, s Signer) ([]Invite, error) {
 	_, err := c.call(ctx, c.order(), request{method: http.MethodGet, path: "/v1/admin/invites", signer: &s}, &out)
 	return out.Invites, err
 }
+
+// AdminAccount is the trial state returned by GET /v1/admin/accounts.
+type AdminAccount struct {
+	Account     string `json:"account"`
+	Region      string `json:"region"`
+	TrialEndsAt *int64 `json:"trial_ends_at"`
+	Activated   *bool  `json:"activated"`
+	Expired     bool   `json:"expired"`
+}
+
+func (c *Client) AdminAccounts(ctx context.Context, s Signer) ([]AdminAccount, error) {
+	var out struct {
+		Accounts []AdminAccount `json:"accounts"`
+	}
+	_, err := c.call(ctx, c.order(), request{method: http.MethodGet, path: "/v1/admin/accounts", signer: &s}, &out)
+	return out.Accounts, err
+}

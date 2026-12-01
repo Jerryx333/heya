@@ -15,6 +15,17 @@ import (
 // mainView is the main window: the pairing page until a device is paired,
 // then the two columns of things waiting and tasks.
 func (a *App) mainView(c *ui.Context) {
+	if a.syncTrialGate() {
+		a.cloudActivationPage(c)
+		if !a.settingsFront {
+			a.questionModal(c)
+		}
+		return
+	}
+	a.mainContent(c)
+}
+
+func (a *App) mainContent(c *ui.Context) {
 	snapshot := a.state.Snapshot()
 	kit.SetMenuFloor(0) // the left column sets it as it draws
 	todayAllowed := false

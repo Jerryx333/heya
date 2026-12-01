@@ -22,6 +22,11 @@ import (
 // it to the front. Any thread.
 func (a *App) openSettings() {
 	a.uiUpdate(func() {
+		if a.syncTrialGate() {
+			a.settingsOpen, a.settingsFront = true, true
+			a.refreshCloud()
+			return
+		}
 		a.settingsTab, a.agentsTool, a.agentsAdding = tabAIs, "", false
 		a.aiManaging = false
 		a.closeAIDetail()
@@ -125,6 +130,7 @@ func (a *App) invalidateWindows() {
 func (a *App) settingsView(c *ui.Context) {
 	kit.UsePalette(c)
 	kit.SetMenuFloor(0)
+	locked := a.syncTrialGate()
 	snapshot := a.state.Snapshot()
 	p := kit.Colors(c.Theme().Dark)
 	ui.Column(c).Fill().Background(p.Ground).Children(func() {
@@ -136,9 +142,21 @@ func (a *App) settingsView(c *ui.Context) {
 			ui.Column(c).FillWidth().Grow(1).MinHeight(0).Children(func() { a.signInGate(c) }) // below the title bar, not over its height
 			return
 		}
+		if locked {
+			ui.Scroll(c).Grow(1).FillWidth().Padding(12, 28, 28, 28).Children(func() {
+				a.cloudTab(c)
+			})
+			return
+		}
 		a.settingsPane(c, snapshot)
 	})
-	a.settingsModals(c)
+	if locked {
+		if a.settingsFront {
+			a.questionModal(c)
+		}
+	} else {
+		a.settingsModals(c)
+	}
 	// Escape shuts the window, after
 	// a menu open in it; a dialog takes its own Escape first.
 	c.OnShortcut(0, ui.KeyEscape, func() {

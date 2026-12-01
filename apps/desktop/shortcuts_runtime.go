@@ -251,7 +251,11 @@ func windowKey(raw string) (ui.Modifiers, ui.Key, bool) {
 // own OnShortcut, so it is passed in).
 func (a *App) onKey(on func(ui.Modifiers, ui.Key, func()), id string, fn func()) {
 	if mods, key, ok := windowKey(a.shortcut(id)); ok {
-		on(mods, key, fn)
+		on(mods, key, func() {
+			if !a.trialExpired() {
+				fn()
+			}
+		})
 	}
 }
 

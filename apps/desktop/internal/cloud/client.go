@@ -11,10 +11,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"heya/apps/desktop/locales"
 	"io"
 	"net/http"
 	"net/url"
-	"heya/apps/desktop/locales"
 	"slices"
 	"strconv"
 	"sync"
@@ -32,8 +32,9 @@ type Client struct {
 	// HTTP is the client for every request (nil: one without redirects).
 	HTTP *http.Client
 	// Wait is how long one node may take (0: Wait).
-	Wait time.Duration
-	Now  func() time.Time
+	Wait                 time.Duration
+	Now                  func() time.Time
+	OnActivationRequired func(device string, started time.Time)
 
 	mu   sync.Mutex
 	last string // the node that answered last
@@ -180,6 +181,7 @@ type request struct {
 // failed to answer (a dropped connection, the wait, a gateway or a node
 // starting up), which sends the call on to the next node.
 func (c *Client) send(ctx context.Context, n Node, r request, out any) (unreachable bool, err error) {
+	started := time.Now()
 	var raw []byte
 	if r.body != nil {
 		if raw, err = json.Marshal(r.body); err != nil {
@@ -225,6 +227,9 @@ func (c *Client) send(ctx context.Context, n Node, r request, out any) (unreacha
 		_ = json.Unmarshal(data, &e)
 		if e.Error == "" {
 			e.Error = strconv.Itoa(resp.StatusCode)
+		}
+		if resp.StatusCode == http.StatusForbidden && e.Error == "activation-required" && r.signer != nil && c.OnActivationRequired != nil {
+			c.OnActivationRequired(r.signer.Device, started)
 		}
 		return false, &Error{Status: resp.StatusCode, Code: e.Error, Node: e.Node}
 	}
@@ -326,8 +331,23 @@ type Account struct {
 	Region     string   `json:"region"`
 	Identities []string `json:"identities"`
 	// Logins: the same, with their kind; older nodes leave it out.
-	Logins []LoginMethod `json:"logins,omitempty"`
-	Device string        `json:"device"`
+	Logins       []LoginMethod `json:"logins,omitempty"`
+	Device       string        `json:"device"`
+	Trial        *Trial        `json:"trial"`
+	Activated    *bool         `json:"activated"`
+	ContactEmail string        `json:"contact_email"`
+}
+
+type Trial struct {
+	EndsAt *int64 `json:"ends_at"`
+}
+
+// IsActivated treats an absent field as a legacy account with full access.
+func (a Account) IsActivated() bool { return a.Activated == nil || *a.Activated }
+
+func (c *Client) Activate(ctx context.Context, s Signer, code string) error {
+	_, err := c.call(ctx, c.order(), request{method: http.MethodPost, path: "/v1/account/activate", body: map[string]string{"code": code}, signer: &s}, nil)
+	return err
 }
 
 // Devices lists the account's devices that are not removed.

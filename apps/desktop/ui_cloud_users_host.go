@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
+	"heya/apps/desktop/internal/cloud"
 	"heya/apps/desktop/internal/heyaapi"
 )
 
@@ -39,4 +41,41 @@ func (h cloudUsersHost) Spinner(c *ui.Context) { h.a.spinner(c) }
 func (h cloudUsersHost) RefreshInvites()       { h.a.refreshInvites() }
 func (h cloudUsersHost) ReadError(detail string) string {
 	return sayM1Text(keepM1Text("cloudUsersReadFailed", map[string]any{"error": detail}))
+}
+
+func (h cloudUsersHost) TrialStates() func(context.Context, *heyaapi.CloudUsers) {
+	cs := h.a.cloud
+	if cs == nil || cs.session == nil {
+		return nil
+	}
+	signer, err := cs.session.Signer()
+	if err != nil {
+		return nil
+	}
+	return func(ctx context.Context, users *heyaapi.CloudUsers) {
+		accounts, err := cs.client.AdminAccounts(ctx, signer)
+		if err != nil {
+			return
+		}
+		users.Accounts = slices.Clone(users.Accounts)
+		byID := make(map[string]cloud.AdminAccount, len(accounts))
+		for _, account := range accounts {
+			byID[account.Account] = account
+		}
+		for i := range users.Accounts {
+			row := &users.Accounts[i]
+			if account, ok := byID[row.ID]; ok {
+				row.Activated, row.Expired, row.TrialEndsAt = account.Activated, account.Expired, account.TrialEndsAt
+				delete(byID, row.ID)
+			}
+		}
+		for _, account := range accounts {
+			if _, missing := byID[account.Account]; missing {
+				users.Accounts = append(users.Accounts, heyaapi.CloudUser{
+					ID: account.Account, Region: account.Region, Activated: account.Activated,
+					Expired: account.Expired, TrialEndsAt: account.TrialEndsAt,
+				})
+			}
+		}
+	}
 }

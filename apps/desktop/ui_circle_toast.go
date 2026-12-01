@@ -25,7 +25,7 @@ const arrivalsShown = 3
 
 // circleOnline comes from the live stream, off the main thread.
 func (a *App) circleOnline(name, title string, seconds int) {
-	if a.signedOut.Load() {
+	if a.signedOut.Load() || a.trialLocked.Load() {
 		return
 	}
 	at := a.now()

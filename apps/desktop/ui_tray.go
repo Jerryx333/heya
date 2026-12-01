@@ -46,11 +46,11 @@ func (a *App) createTray() {
 func (a *App) trayMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Label: locales.MenuOpenHeya(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openMain() }},
-		{Label: locales.MenuNewTask(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openNewTask() }},
-		{Label: locales.MenuNextNeeds(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openNextNeeds() }},
-		{Label: locales.MenuHighlights(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openHighlights() }},
+		{Label: locales.MenuNewTask(), Click: a.trialMenuAction(a.openNewTask)},
+		{Label: locales.MenuNextNeeds(), Click: a.trialMenuAction(a.openNextNeeds)},
+		{Label: locales.MenuHighlights(), Click: a.trialMenuAction(a.openHighlights)},
 		mygo.Separator(),
-		{Label: locales.TraySendTestNotification(), Click: func(*mygo.MenuItem, *mygo.Window) { a.sendTestNotification() }},
+		{Label: locales.TraySendTestNotification(), Click: a.trialMenuAction(a.sendTestNotification)},
 		mygo.Separator(),
 		{Label: locales.TrayQuit(), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 	})
@@ -88,7 +88,7 @@ func (a *App) updateTray() {
 	// Needs you includes UI-owned retention; read it on the UI thread.
 	a.uiUpdate(func() {
 		title := a.needsTrayTitle(a.state.Snapshot())
-		if a.signedOut.Load() {
+		if a.signedOut.Load() || a.trialLocked.Load() {
 			title = "" // signed out: nothing behind the sign-in page shows
 		}
 		a.mu.Lock()
@@ -105,7 +105,7 @@ func (a *App) updateTray() {
 // the App is not in front. macOS only shows notifications of a packaged
 // app, which NotificationsSupported reports.
 func (a *App) notify(notice appstate.Notice) {
-	if !a.desktop || !mygo.NotificationsSupported() || mygo.App.IsActive() || a.signedOut.Load() {
+	if !a.desktop || !mygo.NotificationsSupported() || mygo.App.IsActive() || (a.signedOut.Load() || a.trialLocked.Load()) {
 		return
 	}
 	card := notice.Card
@@ -169,7 +169,7 @@ func notifiedSession(id string) (string, bool) {
 // that very session open. It names the directory and the session's title
 // (the owner's own words), never the reply.
 func (a *App) notifyDone(session heyaapi.OwnerSession) {
-	if !a.desktop || !mygo.NotificationsSupported() || a.signedOut.Load() {
+	if !a.desktop || !mygo.NotificationsSupported() || (a.signedOut.Load() || a.trialLocked.Load()) {
 		return
 	}
 	// What is open is the view's to read, on its thread.
@@ -338,7 +338,7 @@ var playTaskSound = func(failed bool) {
 }
 
 func (a *App) notifyPage(target, kind string, options mygo.NotificationOptions) {
-	if !a.desktop || !mygo.NotificationsSupported() || a.signedOut.Load() {
+	if !a.desktop || !mygo.NotificationsSupported() || (a.signedOut.Load() || a.trialLocked.Load()) {
 		return
 	}
 	a.uiUpdate(func() {
@@ -522,7 +522,7 @@ var trayPNG []byte
 
 // notifyCircle also delivers while English is open: that is when peers are present.
 func (a *App) notifyCircle(title, body string) {
-	if !a.desktop || !mygo.NotificationsSupported() || a.signedOut.Load() {
+	if !a.desktop || !mygo.NotificationsSupported() || (a.signedOut.Load() || a.trialLocked.Load()) {
 		return
 	}
 	go func() {

@@ -9116,7 +9116,7 @@
   "@navRotating": {
     "description": "左栏底部连接状态：主对话正在换新会话"
   },
-  "cloudInviteTitle": "邀请码：新朋友先填这里，已有账号不用填",
+  "cloudInviteTitle": "邀请码（可选）",
   "@cloudInviteTitle": {
     "description": "cloud: the invite field's title, which stays when it is filled "
   },
@@ -10082,13 +10082,13 @@
   "@skillsContentLink": {
     "description": "The Skills page."
   },
-  "cloudInvitesTitle": "邀请码",
+  "cloudInvitesTitle": "激活码",
   "@cloudInvitesTitle": {
-    "description": "Invite codes on 所有用户: Invite Codes"
+    "description": "Activation codes"
   },
-  "cloudInvitesNote": "新朋友注册 Heya 时要填。一个码只能注册一个账号，{days} 天内有效。",
+  "cloudInvitesNote": "试用期间或结束后都可输入激活码。每个码可激活一个账号，{days} 天内有效。",
   "@cloudInvitesNote": {
-    "description": "Invite codes on 所有用户: New people enter one when they sign up for Heya. Each code makes one account and lasts {days, plural, one {# day} other {# days}}.",
+    "description": "Enter a code during or after a Heya trial. Each code activates one account and lasts {days, plural, one {# day} other {# days}}.",
     "placeholders": {
       "days": {
         "type": "int"
@@ -10099,9 +10099,9 @@
   "@cloudInvitesForHint": {
     "description": "Invite codes on 所有用户: Who it’s for (optional)"
   },
-  "cloudInvitesMake": "生成邀请码",
+  "cloudInvitesMake": "生成激活码",
   "@cloudInvitesMake": {
-    "description": "Invite codes on 所有用户: Create Code"
+    "description": "Create activation code"
   },
   "cloudInvitesMadeLine": "{date} 前有效",
   "@cloudInvitesMadeLine": {
@@ -10124,9 +10124,9 @@
   "@cloudInvitesOnce": {
     "description": "Invite codes on 所有用户: Codes show only here and are gone once Heya quits. If one wasn’t sent, just create another."
   },
-  "cloudInvitesLoading": "正在读邀请码…",
+  "cloudInvitesLoading": "正在读激活码…",
   "@cloudInvitesLoading": {
-    "description": "Invite codes on 所有用户: Loading invite codes…"
+    "description": "Loading activation codes…"
   },
   "cloudInvitesNoNote": "没写给谁",
   "@cloudInvitesNoNote": {
@@ -10141,9 +10141,9 @@
       }
     }
   },
-  "cloudInvitesUsed": "{who} 已注册 · {date}",
+  "cloudInvitesUsed": "{who} 已使用 · {date}",
   "@cloudInvitesUsed": {
-    "description": "Invite codes on 所有用户: Used by {who} · {date}",
+    "description": "Used by {who} · {date}",
     "placeholders": {
       "who": {
         "type": "String"
@@ -10153,9 +10153,9 @@
       }
     }
   },
-  "cloudInvitesSomeone": "新账号",
+  "cloudInvitesSomeone": "某个账号",
   "@cloudInvitesSomeone": {
-    "description": "Invite codes on 所有用户: a new account"
+    "description": "an account"
   },
   "cloudInvitesUnused": "还没用 · {date} 前有效",
   "@cloudInvitesUnused": {
@@ -10175,9 +10175,9 @@
       }
     }
   },
-  "cloudInvitesFailed": "邀请码没读到：{error}",
+  "cloudInvitesFailed": "激活码没读到：{error}",
   "@cloudInvitesFailed": {
-    "description": "Invite codes on 所有用户: Couldn’t load invite codes: {error}",
+    "description": "Couldn’t load activation codes: {error}",
     "placeholders": {
       "error": {
         "type": "String"
@@ -13945,5 +13945,77 @@
   "windowsSetupFailed": "这一步没有完成，请重试。",
   "@windowsSetupFailed": {
     "description": "Windows first setup."
+  },
+  "cloudTrialHours": "试用还剩 {count} 小时",
+  "@cloudTrialHours": {
+    "description": "{count, plural, one {# hour} other {# hours}} left in your trial",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudTrialDays": "试用还剩 {count} 天",
+  "@cloudTrialDays": {
+    "description": "{count, plural, one {# day} other {# days}} left in your trial",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudTrialEnded": "试用已结束",
+  "@cloudTrialEnded": {
+    "description": "Your trial has ended"
+  },
+  "cloudTrialEmail": "请发邮件到 {email} 获取激活码",
+  "@cloudTrialEmail": {
+    "description": "Email {email} for an activation code",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudTrialContactAdmin": "请联系管理员获取激活码",
+  "@cloudTrialContactAdmin": {
+    "description": "Contact your administrator for an activation code"
+  },
+  "cloudActivationEntry": "输入激活码",
+  "@cloudActivationEntry": {
+    "description": "Enter activation code"
+  },
+  "cloudActivate": "激活",
+  "@cloudActivate": {
+    "description": "Activate"
+  },
+  "cloudActivationBadCode": "激活码无效、已使用或已过期。请换一个激活码。",
+  "@cloudActivationBadCode": {
+    "description": "This code is invalid, already used, or expired. Try a different activation code."
+  },
+  "cloudActivationFailed": "暂时无法激活 Heya，请稍后重试。",
+  "@cloudActivationFailed": {
+    "description": "Couldn’t activate Heya. Please try again."
+  },
+  "cloudActivationNetwork": "激活失败。请检查网络连接后重试。",
+  "@cloudActivationNetwork": {
+    "description": "Activation failed. Check your internet connection and try again."
+  },
+  "cloudUsersActivated": "已激活",
+  "@cloudUsersActivated": {
+    "description": "Activated"
+  },
+  "cloudUsersExpired": "已过期",
+  "@cloudUsersExpired": {
+    "description": "Expired"
+  },
+  "cloudUsersTrialDays": "试用中（剩 {count} 天）",
+  "@cloudUsersTrialDays": {
+    "description": "Trial ({count, plural, one {# day} other {# days}} left)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

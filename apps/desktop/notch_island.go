@@ -182,7 +182,7 @@ func (a *App) refreshNotchIsland() {
 	s := &a.taskIsland
 	snapshot := a.state.Snapshot()
 	_, setup := a.setupShown(snapshot)
-	disallowed := agreementNeeded() || setup || a.cloud != nil && a.cloud.session == nil
+	disallowed := a.trialExpired() || agreementNeeded() || setup || a.cloud != nil && a.cloud.session == nil
 	switch snapshot.Connection {
 	case appstate.Starting, appstate.Unpaired, appstate.Revoked, appstate.WaitingForOwner, appstate.Locked:
 		disallowed = true

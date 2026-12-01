@@ -107,7 +107,7 @@ func (a *App) narrowAfterSide() {
 // openSideToggle is the menu's English item (⌘E): opens the main window and
 // opens or shuts the right column there. While English is in a window of its
 // own, it puts it back in the column, so pressing ⌘E again shuts it
-//.
+// .
 func (a *App) openSideToggle() {
 	a.uiUpdate(func() {
 		if a.apps.sideWindow && a.apps.side != "" {
@@ -252,6 +252,17 @@ func (a *App) sideWindowClosed() {
 // sideWindowView is the feature's own window: the title bar with 放回右侧,
 // then the page itself, with its overlay (one page drawn in one place).
 func (a *App) sideWindowView(c *ui.Context) {
+	if a.trialExpired() {
+		if a.apps.sideWinShown {
+			if page := a.apps.pages[a.apps.side]; page != nil {
+				page.Hidden()
+			}
+			a.apps.sideWinShown = false
+		}
+		kit.UsePalette(c)
+		firstPage(c, func() { firstTitle(c, locales.CloudTrialEnded()) })
+		return
+	}
 	kit.UsePalette(c)
 	kit.SetMenuFloor(0) // no left column here
 	a.sideZoomKeys(c)

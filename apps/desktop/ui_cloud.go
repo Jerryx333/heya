@@ -88,9 +88,6 @@ func (a *App) cloudMethods(c *ui.Context) {
 		ui.Text(c, locales.CloudUnreachable()).FontSize(kit.FontBody).TextColor(p.Ink2)
 		return
 	}
-	// New accounts need an invite, so it comes first with a title that
-	// stays once the field is filled (: a friend could not tell what the
-	// filled box was, nor that it goes with the sign-in below).
 	ui.Column(c).Gap(6).FillWidth().Children(func() {
 		ui.Text(c, locales.CloudInviteTitle()).FontSize(kit.FontBody).Bold().TextColor(p.Ink)
 		kit.FieldInput(c, &cs.invite, locales.CloudInviteHint()).FillWidth().Label(locales.CloudInvite())
@@ -233,12 +230,18 @@ func (a *App) cloudTab(c *ui.Context) {
 				}
 			})
 		})
+		a.cloudActivationSection(c)
+		if a.trialExpired() {
+			return
+		}
 		kit.NavRule(c)
 		a.cloudLogins(c)
 		kit.NavRule(c)
 		a.cloudApprove(c)
 	})
-	a.cloudHeyaSection(c)
+	if !a.trialExpired() {
+		a.cloudHeyaSection(c)
+	}
 	if cs.note != "" {
 		ui.Text(c, sayM1Text(cs.note)).FontSize(kit.FontBody).TextColor(p.Ink2).Selectable()
 	}

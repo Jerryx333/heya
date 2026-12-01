@@ -14,6 +14,7 @@
 - 设备码：这台 Mac 当新设备时 `/v1/auth/device/start`（签 `HostMessage("devicecode","",key,nil)`）拿 8 位码、在给码的节点上每 interval 秒 `poll`；当批准方时 `/v1/auth/device/show` 每个节点都问（码只在发起的节点），显示是哪台再 `approve`，记下它的设备 ID，它的加入提醒直接算留下。
 - 新设备加入提醒（老板照 Ikaga 定：手机登录账号就能用，不再在 Mac 上点允许）：每 2 秒（`watchCloud` → `cloudTick`）连着时问 `GET /api/cloud/pending`（404 就一分钟后再问；heya 只列新加入、还没告诉过的），新出现的弹一次「新设备加入了你的账号」；「知道了」、Esc、点外面都算留下，走 `POST /api/cloud/pending` accept=true；「不是我的，移除」走 accept=false（这台 Mac 马上吊销）再 `DELETE /v1/devices/<cloud>` 按云端 ID 移出账号（老配对转来的手机这里的 ID 和云端不同），Mac 没登录账号时说它还在账号里。账号页设备列表写「手机 N 台，Mac N 台」，每台标 iPhone / Android / Mac 上的 Heya / Mac，可改名、移除（设备登录时报 `platform`：iPhone 报 ios、Android 报 android、Mac 报 mac；ios 和 android 都计入手机，heya-relay）。此前是允许新设备、核对 6 位数字。
 - 移除：别的设备先问再 `DELETE /v1/devices/<id>`；自己那台就是退出登录（钥匙作废，界面写明）。签名请求回 403/401 说明这台被别处移除了，清掉登录。
+- 试用和激活：注册的邀请码为可选，旧节点要求邀请码时用原表单重试。账号页从 `GET /v1/account` 读试用截止时间和联系邮箱。本机时钟到达试用截止时间、签名云请求收到 403 `activation-required` 或当前中转收到关闭码 4007 时，主窗口只显示居中的激活页，可通过联系邮箱获取激活码或退出登录换号。设置只开放账号页，菜单、快捷键、托盘和通知都不能打开功能页。激活成功后保留会话和配对，刷新账号并重连当前中转。缺少 `activated` 的旧节点按已激活处理。「所有用户」用 `GET /v1/admin/accounts` 给设备名单补充试用状态。
 - 更新源：`updatesource.New(dir, order...)`，`dist_build.go` 的 `updateMirrors`（`cn=https://cloud.example.com/dl/<和 updateDir 同名的目录>`）按地区排在 `updateDir` 前面；清单仍须写 `updateDir` 下的包名，文件从给清单的那个目录读，读不到换下一个，15 秒没开始回就换。国内那份由 `publish-dist.sh` 同步（：国内机器从海外拉、核对 SHA-256）。
 
 ## 朋友版签名
