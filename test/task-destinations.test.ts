@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { Store } from '../src/store/index.ts';
 import { reportTaskEnd, taskReportText, taskPrompt } from '../src/agent/tasks.ts';
 import { taskDetail, taskTimeline, taskPresentation } from '../src/channels/app/tasks.ts';
-import { SLOT_HOLD_MS, askHalfway, halfwayAsked, halfwayQuestion, halfwaySlotsUsed } from '../src/channels/app/task-halfway.ts';
+import { SLOT_HOLD_MS, askHalfway, halfwayAsked, halfwayAskedAt, halfwayQuestion, halfwaySlotsUsed } from '../src/channels/app/task-halfway.ts';
 import { QUIET_STUCK_MS, needsDestinationAsk, openTaskColumns, taskColumn } from '../src/channels/app/task-columns.ts';
 import { isSettled, settledView } from '../src/agent/settled.ts';
 import { DatabaseSync } from 'node:sqlite';
@@ -104,14 +104,17 @@ test('a forwarded ask occupies a slot until its report answers it', t => {
   const ask = f.store.queuedAgentRequests(`task:${task.id}`).at(-1)!;
   f.store.db.prepare("UPDATE agent_requests SET status='answered' WHERE requestId=?").run(ask.requestId); // as forward leaves it
   recordForwarded(f.store.db, task.id, ask.requestId, 'env-1', N + 1000);
-  markForwardedDelivered(f.store.db, ['env-1'], N + 1001);
-  halfwayAsked(f.store, task.id); // makes the table
+  const deliveredAt = N + 1001;
+  markForwardedDelivered(f.store.db, ['env-1'], deliveredAt);
+  halfwayAskedAt(f.store, task.id, N + 1500); // makes the table
   f.store.db.prepare('INSERT INTO agent_task_halfway_asked(taskId,requestId,askedAt) VALUES (?,?,?)').run(task.id, ask.requestId, N + 1000);
   assert.equal(halfwaySlotsUsed(f.store, N + 1500), 1);
-  assert.equal(halfwayAsked(f.store, task.id), false, 'stored there, not started: not asked yet');
+  assert.equal(halfwayAskedAt(f.store, task.id, deliveredAt + QUIET_STUCK_MS - 1), 0, 'stored there, not started: not asked yet');
+  assert.equal(halfwayAskedAt(f.store, task.id, deliveredAt + QUIET_STUCK_MS), deliveredAt, 'missing start confirmation falls back to delivery time');
   assert.deepEqual(f.column(task.id, N + 1000 + 120_000), { column: 'waiting', reason: 'undelivered' });
   // Its report answers it: the forwarded row closes and the slot frees.
   markForwardedAnswered(f.store.db, task.id, [ask.requestId], N + 2000);
+  assert.equal(halfwayAskedAt(f.store, task.id, N + 2500), deliveredAt);
   assert.equal(halfwaySlotsUsed(f.store, N + 2500), 0);
 });
 
