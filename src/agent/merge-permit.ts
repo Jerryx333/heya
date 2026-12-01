@@ -10,10 +10,12 @@ import { redact } from '../security/redact.ts';
 import type { AgentSession } from '../store/index.ts';
 import { taskLock } from '../store/task-locks.ts';
 import { artifactReviewContext } from './artifact-review.ts';
-import { singleCommand } from './guard.ts';
+import { mergeExecution, type MergeCommand } from './merge-command.ts';
 import type { AgentHookServerDeps } from './hook-server.ts';
 import { mergeApprovalDetail } from './merge-guard.ts';
 import { isTaskLogical, taskIdOf } from './tasks.ts';
+
+const mergeShape = '任务里请单独运行一条 heya merge 命令，也可以用 cd <目录> && heya merge；参数里有 { } ! * ? [ ] 等特殊字符请加单引号。守卫会出审批卡。';
 
 async function prepare(args: string[], cwd: string, task: number | undefined, signal: AbortSignal) {
   const parsed = parseMerge(args);
@@ -23,9 +25,10 @@ async function prepare(args: string[], cwd: string, task: number | undefined, si
     artifact: { cwd: target.source, ref: target.head } };
 }
 
-export async function prepareMergeApproval(command: unknown, cwd: string, task: number | undefined, signal: AbortSignal) {
+export async function prepareMergeApproval(command: MergeCommand | undefined, cwd: string, shellPath: string | undefined, task: number | undefined, signal: AbortSignal) {
   try {
-    const merge = await prepare(singleCommand(String(command))!.slice(2), cwd, task, signal);
+    if (!command) throw new Error(mergeShape);
+    const merge = await prepare(command.args, await mergeExecution(command, cwd, shellPath), task, signal);
     return { ...merge, detail: mergeApprovalDetail(merge.target, task, merge.task) };
   } catch (error) { return { reason: redact(String(error)) }; }
 }
@@ -56,7 +59,7 @@ export async function permitMerge(deps: AgentHookServerDeps, session: AgentSessi
   } catch (error) { return deny(redact(String(error))); }
 
   // 任务会话的直接写法由守卫出卡；走到这里说明命令被包装，卡活不过工具超时，也挂不到任务步骤上。
-  if (taskId !== undefined) return deny('任务里请单独运行一条 heya merge 命令（不要包在 script、变量或脚本里），守卫会出审批卡。');
+  if (taskId !== undefined) return deny(mergeShape);
   const label = '提交合入';
   const review = active && await artifactReviewContext(store, active, {}, signal, merge.artifact);
   const detail = [mergeApprovalDetail(merge.target, taskId, merge.task), review].filter(Boolean).join('\n');

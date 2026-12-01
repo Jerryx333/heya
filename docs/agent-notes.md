@@ -5,7 +5,7 @@
 - 线上配置的正本在 `~/code/ai/sample-private-project/config/example-mac-a.json`（ 起，用当时的线上配置做正本）：改配置在那里改、跑 `scripts/test.sh`、提交，再 `scripts/install.sh --config example-mac-a` 装到 `~/.heya/config.json`（原文件自动备份）并重启 daemon。别的会话直接改了线上 `~/.heya/config.json` 时，先把差异合回 sample-private-project 再装，不然会被冲掉。
 - brew 升级 node 前设 `HOMEBREW_NO_INSTALL_CLEANUP=1`，升完 bootout、重新 `heya launchd render`、bootstrap，再 cleanup。
 - 这个仓库常有别的会话并行开发和部署：部署前核对 HEAD 和线上 `~/.heya/config.json` 的 mtime 没被动过，上线时间先跟并行会话对一下。
-- 只在 worktree 分支里开发，线上配置变更按部署流程处理。合入主线用 `heya merge`，在提交排队时由老板审批。非主线推送按现有守卫审批。
+- 只在 worktree 分支里开发，线上配置变更按部署流程处理。合入主线用 `heya merge`，在提交排队时由老板审批。可直接运行，或用 `cd <目录> && heya merge`，支持字面的 `PATH`、`HEYA_HOME` 前缀。PATH 找不到 heya 时请用可执行文件的完整路径。非主线推送按现有守卫审批。
 - 踩过的坑（ssh 下钥匙串、本地模型 500、Node 路径、弹窗、Bark 等）都在 [`troubleshooting.md`](troubleshooting.md)，按症状查。
 
 

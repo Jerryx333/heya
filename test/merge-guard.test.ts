@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -16,8 +16,13 @@ import { Store } from '../src/store/index.ts';
 
 test('任务只在提交合入时弹卡，许可一次性绑定提交、补丁和仓库', async t => {
   const home = mkdtempSync(join(tmpdir(), 'heya-merge-guard-'));
-  const cwd = join(home, 'work');
+  const cwd = join(home, 'work tree');
   mkdirSync(cwd);
+  const tools = join(cwd, 'tools');
+  mkdirSync(tools);
+  const heya = join(tools, 'heya');
+  writeFileSync(heya, '#!/bin/sh\nexit 0\n', { mode: 0o700 });
+  symlinkSync(cwd, join(home, 'work-link'));
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
     '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'pipe', encoding: 'utf8' }).trim();
   const remote = join(home, 'remote.git');
@@ -40,8 +45,8 @@ test('任务只在提交合入时弹卡，许可一次性绑定提交、补丁�
   const server = new AgentHookServer({ store, ownerUserId: 'owner', guard: buildGuard({}, [], 60_000),
     mergeRepository: async () => repositoryId(realpathSync(remote)), homeChannelId: 'home', destination: () => 'app', now: Date.now, log: () => {} });
   let serial = 0;
-  const bash = (command: string) => server.handle({ v: 1, op: 'pretool', token, payload: {
-    session_id: 's', tool_name: 'Bash', cwd, unjudged: true, tool_use_id: String(++serial), tool_input: { command },
+  const bash = (command: string, start = cwd, shellPath?: string) => server.handle({ v: 1, op: 'pretool', token, payload: {
+    session_id: 's', tool_name: 'Bash', cwd: start, shellPath, unjudged: true, tool_use_id: String(++serial), tool_input: { command },
   } }, AbortSignal.timeout(5000));
   const cards = () => store.list().filter(item => item.approvalId);
   for (const command of ['git push origin HEAD:trunk', 'git push origin HEAD:heads/trunk', 'git push origin +HEAD:refs/heads/trunk',
@@ -70,6 +75,13 @@ test('任务只在提交合入时弹卡，许可一次性绑定提交、补丁�
   }
   for (const wrapped of [
     'env -u HEYA_AGENT_TOKEN heya merge',
+    'eval "heya merge"', 'bash -c "heya merge"', './wrapper',
+    'cd work-link; heya merge', 'cd work-link || heya merge', 'cd work-link | heya merge',
+    'heya merge && heya merge', 'cd work-link && true && heya merge',
+    'cd work-link extra && heya merge', 'cd - && heya merge', 'cd -- work-link && heya merge', 'cd +1 && heya merge',
+    'cd "" && heya merge', 'cd work-* && heya merge', 'cd "$PWD" && heya merge',
+    'cd "$(pwd)" && heya merge', 'cd work-link && HEYA_AGENT_TOKEN=placeholder heya merge',
+    'cd work-link && PATH="$PATH" heya merge', '"PATH"=tools heya merge',
     'script -q /dev/null env -u HEYA_AGENT_TOKEN -u CLAUDECODE heya merge',
     'script -q /dev/null heya merge',
     `python3 -c "import pty;pty.spawn(['heya','merge'])"`,
@@ -77,6 +89,8 @@ test('任务只在提交合入时弹卡，许可一次性绑定提交、补丁�
     'expect -c "spawn /usr/local/bin/heya merge; interact"',
     'unbuffer heya merge',
     'script -q /dev/null heya merge status; unbuffer heya merge',
+    'cd work-link && heya merge && true', 'heya merge #comment', 'heya merge topic #x', 'cd ~ && heya merge',
+    'cd ~other/x && heya merge', '~other/bin/heya merge', 'heya merge ~/topic', 'PATH=~/bin heya merge', "'~/bin/heya' merge", 'cd =heya && heya merge',
   ]) {
     assert.equal(mergeGuardMatch('Bash', { command: wrapped }), undefined, wrapped);
     assert.doesNotMatch(String((await bash(wrapped)).reason ?? ''), /单独运行一条 heya merge/, wrapped);
@@ -86,17 +100,58 @@ test('任务只在提交合入时弹卡，许可一次性绑定提交、补丁�
   assert.match(String(emergency.reason), /已交老板审批/);
   assert.equal(cards().length, 1);
 
+  const pending = () => store.prepare("SELECT COUNT(*) AS n FROM approvals WHERE status='pending'").get()?.n;
+  const beforeMerge = pending();
   const args = ['topic', '--from', String(task.id), '--no-wait', '--json'];
-  const command = '/usr/local/bin/heya merge ' + args.join(' ');
-  assert.match(String((await bash(command)).reason), /已交老板审批/);
-  assert.equal(cards().length, 2);
+  const suffix = ' merge ' + args.join(' ');
   const { head, patch, ...target } = await inspectMerge(cwd, 'topic');
-  const approval = store.prepare("SELECT * FROM approvals WHERE status='pending' ORDER BY rowid DESC LIMIT 1").get()!;
-  const messages = JSON.stringify(cards());
-  for (const value of ['topic', head, patch, remote]) assert.ok(messages.includes(value), value);
-  store.decideApproval(String(approval.id), 'approve', 'owner', 'owner', Date.now());
-  assert.equal((await bash(command)).decision, 'allow');
-  assert.equal(cards().length, 2);
+  for (const command of ['heya merge fix#12', 'cd work-link && heya merge a~b']) assert.ok(mergeGuardMatch('Bash', { command }), command);
+  await t.test('合入卡使用 cd 后的真实目录，接受字面前缀和 PATH 查找', async () => {
+    const savedHome = process.env.HOME;
+    process.env.HOME = home;
+    try { for (const command of [
+      'cd ~/work-link && ~/work-link/tools/heya' + suffix,
+      `cd "${cwd}" && HEYA_HOME="${home}" PATH=tools "${heya}"` + suffix,
+      `cd work-link && PATH=tools HEYA_HOME="${home}" ./tools/heya` + suffix,
+      'cd work-link && PATH=tools heya' + suffix,
+      'cd work-link && heya' + suffix,
+      `HEYA_HOME="${home}" heya` + suffix,
+    ]) {
+      const start = command.startsWith('cd ') ? home : cwd;
+      const count = cards().length;
+      assert.match(String((await bash(command, start, tools)).reason), /已交老板审批/, command);
+      assert.equal(cards().length, count + 1);
+      const approval = store.prepare("SELECT * FROM approvals WHERE status='pending' ORDER BY rowid DESC LIMIT 1").get()!;
+      const message = store.approvalMessage(String(approval.id)) ?? '';
+      for (const value of ['topic', head, patch, remote, target.source]) assert.ok(message.includes(value), value);
+      store.decideApproval(String(approval.id), 'approve', 'owner', 'owner', Date.now());
+      if (command.includes(`"${heya}"`)) {
+        chmodSync(heya, 0o600);
+        assert.match(String((await bash(command, start, tools)).reason), /找不到可执行的 heya/);
+        assert.equal(store.approval(String(approval.id))?.status, 'approved');
+        chmodSync(heya, 0o700);
+      }
+      assert.equal((await bash(command, start, tools)).decision, 'allow', command);
+      assert.equal(cards().length, count + 1);
+    } } finally { process.env.HOME = savedHome; }
+  });
+  await t.test('heya 不存在、不可执行或为目录时拒绝且不出卡', async () => {
+    const blocked = join(cwd, 'blocked');
+    mkdirSync(blocked);
+    writeFileSync(join(blocked, 'heya'), '#!/bin/sh\n');
+    mkdirSync(join(cwd, 'directory', 'heya'), { recursive: true });
+    const count = cards().length;
+    for (const [program, path] of [
+      ['PATH=missing heya', tools], ['heya', join(cwd, 'missing')], ['heya', undefined],
+      [`"${join(cwd, 'missing', 'heya')}"`, tools], ['./blocked/heya', tools], ['./directory/heya', tools],
+    ] as const) {
+      const denied = await bash(`cd work-link && ${program}` + suffix, home, path);
+      assert.equal(denied.decision, 'deny', program);
+      assert.match(String(denied.reason), /找不到可执行的 heya，请用完整路径.*bin\/heya/, program);
+      assert.equal(cards().length, count);
+    }
+    assert.equal(pending(), beforeMerge);
+  });
   for (const changed of [{ head: 'f'.repeat(40), patch }, { head, patch: 'e'.repeat(40) }, { head, patch, repository: 'c'.repeat(64) }])
     assert.throws(() => reserveMerge(home, token, mergeBinding({ ...target, ...changed }, args)), /缺少对应版本/);
   const binding = mergeBinding({ ...target, head, patch }, args);
@@ -138,7 +193,7 @@ test('任务只在提交合入时弹卡，许可一次性绑定提交、补丁�
   clock.mock.restore();
 
   const rejectedArgs = ['topic', '--json'];
-  const rejected = await bash('heya merge ' + rejectedArgs.join(' '));
+  const rejected = await bash('heya merge ' + rejectedArgs.join(' '), cwd, tools);
   assert.match(String(rejected.reason), /已交老板审批/);
   const toReject = store.prepare("SELECT id FROM approvals WHERE status='pending' ORDER BY rowid DESC LIMIT 1").get()!;
   assert.ok(store.decideApproval(String(toReject.id), 'reject', 'owner', 'owner', Date.now()));

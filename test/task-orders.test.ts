@@ -166,27 +166,27 @@ test('登记的 Git 评审绑定来源提交；合入、推送和上线只提醒
     assert.match(String(answer.artifactContext), /new artifact/);
     assert.ok(!String(answer.artifactContext).includes(secret));
   }
-  const mergeCard = await f.server.handle({ v: 1, op: 'pretool', token: f.token, payload: {
-    ...session, cwd: dir, tool_use_id: 'merge-card', unjudged: true, tool_input: { command: '/usr/local/bin/heya merge topic' },
-  } }, AbortSignal.timeout(4000));
-  assert.equal(mergeCard.decision, 'deny');
-  const card = f.store.list().find(item => item.approvalId);
-  assert.match(JSON.stringify(card), /评审过的不是这一版/);
+  const bins = join(f.home, 'bin'); mkdirSync(bins);
+  writeFileSync(join(bins, 'heya'), '#!/bin/sh\nexit 0\n', { mode: 0o700 });
   writeGuard(f.home, f.deps.guard);
   const socket = await listenHookSocket(f.home, () => {}, f.server.handle);
   try {
     const hook = async (command: string) => new Promise<string>((resolve, reject) => {
       const child = execFile(process.execPath, ['src/agent/hook-cli.ts', 'PreToolUse'], {
-        env: { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: f.token },
+        env: { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: f.token, PATH: `${bins}:${process.env.PATH}` },
       }, (error, stdout) => error ? reject(new Error('hook process failed')) : resolve(stdout));
-      child.stdin!.end(JSON.stringify({ ...session, tool_input: { command } }));
+      child.stdin!.end(JSON.stringify({ ...session, shellPath: join(f.home, 'missing'), tool_input: { command } }));
     });
+    const merging = hook(`cd "${dir}" && heya merge topic`);
+    const approvalId = await f.pending();
+    assert.match(f.store.approvalMessage(approvalId) ?? '', /评审过的不是这一版/);
+    assert.ok(f.store.decideApproval(approvalId, 'reject', 'owner', 'owner', NOW));
+    assert.equal(JSON.parse(await merging).hookSpecificOutput.permissionDecision, 'deny');
     assert.equal(await hook(merge('reviewed')), '');
     const { hookSpecificOutput } = JSON.parse(await hook(merge('topic')));
     assert.match(hookSpecificOutput.additionalContext, /评审过的不是这一版/);
     assert.equal(hookSpecificOutput.permissionDecision, undefined);
   } finally { await socket.close(); }
-  const bins = join(f.home, 'bin'); mkdirSync(bins);
   writeFileSync(join(bins, 'gh'), `#!/bin/sh\n[ "$*" = 'pr view --json headRefOid --jq .headRefOid --repo example/repo -- 123' ] || exit 1\nprintf '%s\\n' '${current}'\n`, { mode: 0o700 });
   const path = process.env.PATH;
   try {

@@ -200,8 +200,8 @@ async function guardTool(home: string | undefined, token: string | undefined, wa
   const handsOff = shadow?.protected || handsoffSessionOn(home, token) && (shadow?.unknown || shadow?.acts.includes('edit') && !shadow.exempt && !shadow.versionOnly);
   // Only send the presence of transport overrides, never their values.
   const gitSshOverride = Boolean(process.env.GIT_SSH || process.env.GIT_SSH_COMMAND);
-  // Derive this marker locally, even if the incoming payload already contains it.
-  const request: HookRequest = { v: 1, op: 'pretool', token, payload: { ...call, unjudged: unjudged || undefined, gitSshOverride, ...(handsOff ? { handsoff: true } : {}), ...(review ? { review: true } : {}), ...(locked && !match && !review ? { locked: true } : {}), ...(shadow ? { shadow } : {}) } };
+  // Derive the guard metadata locally, even if the incoming payload already contains it.
+  const request: HookRequest = { v: 1, op: 'pretool', token, payload: { ...call, unjudged: unjudged || undefined, gitSshOverride, shellPath: match?.id === 'merge-submit' ? process.env.PATH : undefined, ...(handsOff ? { handsoff: true } : {}), ...(review ? { review: true } : {}), ...(locked && !match && !review ? { locked: true } : {}), ...(shadow ? { shadow } : {}) } };
   // The frame limit includes the terminating newline.
   const requestTooLarge = () => Buffer.byteLength(JSON.stringify(request)) >= HOOK_FRAME_LIMIT;
   if (recovery && requestTooLarge()) return oversized();

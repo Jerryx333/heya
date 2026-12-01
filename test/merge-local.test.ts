@@ -826,7 +826,30 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
   assert.notEqual(git(f.remote, 'for-each-ref', 'refs/heads/merge/'), beforeApproval);
   assert.equal(store.decideApproval(String(ownerCard.id), 'approve', 'owner', 'owner', Date.now()), false);
   const afterOwnerStage = git(f.remote, 'for-each-ref', 'refs/heads/merge/');
-  grantMerge(store, session.id, mergeBinding(await inspectMerge(f.source), args), task.id, Date.now());
+  const taskShell = (command: string) => new Promise<{ status: number | null; stdout: string; stderr: string }>(resolve => {
+    execFile('/bin/sh', ['-c', command], { cwd: machine, env: { ...env, HEYA_AGENT_TOKEN: token }, timeout: 30_000 },
+      (error, stdout, stderr) => resolve({ status: error ? typeof error.code === 'number' ? error.code : null : 0, stdout, stderr }));
+  });
+  const unsupported = await taskShell(`cd "${f.source}"; HEYA_HOME="${peer}" "${join(tools, 'heya')}" merge ${args.join(' ')}`);
+  assert.equal(unsupported.status, 1);
+  assert.match(unsupported.stderr, /单独运行一条 heya merge.*cd <目录> && heya merge/);
+  assert.equal(store.prepare("SELECT COUNT(*) AS n FROM approvals WHERE status='pending'").get()?.n, 0);
+  assert.equal(git(f.remote, 'for-each-ref', 'refs/heads/merge/'), afterOwnerStage);
+  symlinkSync(f.source, join(machine, 'merge-source'));
+  const guarded = `cd merge-source && HEYA_HOME="${peer}" PATH="${env.PATH}" "${join(tools, 'heya')}" merge ${args.join(' ')}`;
+  let callId = 0;
+  const pretool = () => hook.handle({ v: 1, op: 'pretool', token, payload: {
+    session_id: 's', tool_name: 'Bash', cwd: machine, tool_use_id: String(++callId),
+    tool_input: { command: guarded },
+  } }, AbortSignal.timeout(5000));
+  store.updateAgentSessionIds(session.id, { sessionId: 's' });
+  assert.match(String((await pretool()).reason), /已交老板审批/);
+  const mergeCard = store.prepare("SELECT id FROM approvals WHERE status='pending' AND tool='Bash'").get();
+  assert.ok(mergeCard);
+  assert.ok(store.approvalMessage(String(mergeCard.id))?.includes(pinned.source));
+  assert.ok(store.decideApproval(String(mergeCard.id), 'approve', 'owner', 'owner', Date.now()));
+  assert.equal((await pretool()).decision, 'allow');
+
   const oldCoordinator = await cliCall(peer, args, { HEYA_AGENT_TOKEN: token, HEYA_FIXTURE_MERGE_DOWN: 'old' });
   assert.equal(oldCoordinator.status, 1);
   assert.match(oldCoordinator.stderr, /两台 heya 版本不一致，请先 heya deploy 同步/);
@@ -846,7 +869,7 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
   assert.ok(pendingStatus.stderr.includes('本机未确认提交 ' + pendingRef), pendingStatus.stderr);
   assert.ok(pendingStatus.stderr.includes('git push --force-with-lease=' + pendingRef + ':'), pendingStatus.stderr);
   assert.ok(pendingStatus.stderr.includes(pending!), pendingStatus.stderr);
-  const submitted = await cliCall(peer, args, { HEYA_AGENT_TOKEN: token });
+  const submitted = await taskShell(guarded);
   assert.equal(submitted.status, 0, submitted.stderr);
   const { id } = JSON.parse(submitted.stdout);
   assert.equal(id, JSON.parse(ownerSubmitted.stdout).id + 1);
@@ -855,7 +878,7 @@ test('远端 CLI 经白名单提交和查询，冲突回到真实发起任务队
   // 任务会话没有守卫许可时不在 CLI 里另弹卡（卡活不过工具超时），直接要求单独运行 heya merge。
   const replay = await cliCall(peer, args, { HEYA_AGENT_TOKEN: token });
   assert.equal(replay.status, 1);
-  assert.match(replay.stderr, /单独运行一条 heya merge/);
+  assert.match(replay.stderr, /单独运行一条 heya merge.*cd <目录> && heya merge/);
   assert.equal(store.prepare("SELECT COUNT(*) AS n FROM approvals WHERE status='pending' AND tool='heya merge'").get()?.n, 0);
   assert.equal(JSON.parse(await run(peer, 'status', String(id), '--json')).status, 'queued');
   await run(primary, '--run-queued');

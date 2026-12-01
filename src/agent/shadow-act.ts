@@ -5,7 +5,8 @@ import { basename, isAbsolute, normalize, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { redact } from '../security/redact.ts';
 import { classifyAiw, SEAT_NAME } from './aiw-command.ts';
-import { remoteDispatchSeat, simpleCommands, singleCommand } from './guard.ts';
+import { remoteDispatchSeat, simpleCommands } from './guard.ts';
+import { parseMergeCommand } from './merge-command.ts';
 import { expandSwitchPath, protectedSwitchPath as protectedPath } from './switch-paths.ts';
 
 // 派单新流程第一步（docs/design/tasks.md「派单新流程：先只记不拦」）：每次工具调用按新规矩判一次，
@@ -391,10 +392,8 @@ export function classifyCall(tool: string, input: unknown, env: ClassifyEnv = {}
 const mergeMatch = { id: 'merge-submit', label: '合入主线' };
 export function mergeGuardMatch(tool: string, input: unknown) {
   if (!SHELL_TOOLS.has(tool) || !object(input) || typeof input.command !== 'string') return;
-  try {
-    const argv = singleCommand(input.command);
-    if (argv && isMergeSubmit(argv) && basename(simpleCommands(input.command)[0]?.[0] ?? '') === 'heya') return mergeMatch;
-  } catch { /* The CLI asks the daemon when the guard cannot identify a direct call. */ }
+  const command = parseMergeCommand(input.command);
+  if (command) return { ...mergeMatch, command };
 }
 
 function classifyTool(tool: string, input: unknown, env: ClassifyEnv): CallShadow {

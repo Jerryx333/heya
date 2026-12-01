@@ -561,9 +561,9 @@ export class AgentHookServer {
       this.deps.mergeRepository ? this.deps.mergeRepository() : home ? configuredMergeRepository(home) : undefined);
     const push = pendingPush && await pendingPush;
     if (push?.reason !== undefined) return deny(push.reason);
-    const match = unregisteredAgyTool(tool) ?? mergeGuardMatch(tool, input) ?? matchGuard({ ...guard, rules: guard.rules.filter(rule => rule.id !== 'aiw-seat') }, tool, input)
+    const mergeCall = mergeGuardMatch(tool, input), match = unregisteredAgyTool(tool) ?? mergeCall ?? matchGuard({ ...guard, rules: guard.rules.filter(rule => rule.id !== 'aiw-seat') }, tool, input)
       ?? (push ? { id: 'repository-write', label: say().approvalRepositoryWriteLabel } : toggle ? { id: 'switch-change', label: `改变${toggle.name === 'handsoff' ? '主导不动手' : '隐私遮罩'}` } : undefined);
-    const merge = match?.id === 'merge-submit' ? await prepareMergeApproval(input.command, cwd, taskId, signal) : undefined;
+    const merge = match?.id === 'merge-submit' ? await prepareMergeApproval(mergeCall?.command, cwd, typeof payload.shellPath === 'string' ? payload.shellPath : undefined, taskId, signal) : undefined;
     if (merge?.reason !== undefined) return deny(merge.reason);
     const auto = !push && !merge && taskId !== undefined && autopilotOn(store.db, taskId) ? await autopilotCall(guard, tool, input, cwd, autopilotAiwWrite(this.deps, session, { tool_name: tool, tool_input: input, cwd }), payload.gitSshOverride === true) : undefined;
     const allowDispatch = (details: HookResponse = {}): HookResponse => {
