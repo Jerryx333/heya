@@ -14,16 +14,7 @@ import { isWindows } from '../platform/os.ts';
 import { Store } from '../store/index.ts';
 import { devicePublic, hostPublic, newKeys, readCloudIdentity, signWith, writeCloudIdentity, type CloudIdentity, type CloudNode } from './identity.ts';
 import { joinedCloudDevices, markCloudDeviceNoticed, switchRosterAuthorization } from './roster.ts';
-
-// Built-in nodes (design §5). heya dials all of them; the CLI asks the first
-// that answers, so either node being down leaves the other.
-function configuredNodes(): CloudNode[] {
-  return (process.env.HEYA_CLOUD_NODES ?? '').split(',').filter(Boolean).map(entry => {
-    const match = /^([a-z]+)=(.+)$/.exec(entry.trim());
-    if (!match) throw new Error('HEYA_CLOUD_NODES expects node=https://host entries');
-    return { ...nodeFor(match[2]!), id: match[1]! };
-  });
-}
+import { cloudDisabled, configuredNodes, nodeFor } from './nodes.ts';
 
 export const CLOUD_USAGE = `heya app cloud join <入网码> --trust <Heya Mac 公钥> [--api <节点地址>]…
 heya app cloud login [--api <节点地址>]…
@@ -76,20 +67,10 @@ function flags(rest: string[], name: string): string[] {
   return rest.flatMap((arg, i) => arg === name && rest[i + 1] !== undefined ? [rest[i + 1]!] : []);
 }
 
-function nodeFor(api: string): CloudNode {
-  const url = new URL(api);
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname))) throw new Error('--api must be https');
-  return { id: url.searchParams.get('node') ?? 'cn', api: url.origin, ws: url.origin.replace(/^http/, 'ws') };
-}
-
-// One --api: that node first, then the built-in ones. Several (Heya Mac
-// passes the nodes it knows, in its order): exactly those, one per node ID.
 function nodesFor(apis: string[]): CloudNode[] {
-  const defaults = apis.length < 2 ? configuredNodes() : [];
-  if (!apis.length) return defaults;
-  const given = apis.map(api => defaults.find(node => node.api === api.replace(/\/$/, '')) ?? nodeFor(api));
-  const list = apis.length === 1 ? [given[0]!, ...defaults] : given;
-  return list.filter((n, i) => list.findIndex(m => m.id === n.id) === i);
+  if (!apis.length) return configuredNodes();
+  const nodes = apis.map(nodeFor);
+  return nodes.filter((node, i) => nodes.findIndex(other => other.id === node.id) === i);
 }
 
 function existing(path: string): CloudIdentity | undefined {
@@ -116,6 +97,10 @@ export async function cloudCommand(home: string, rest: string[], fetcher: Fetch 
 async function runCloudCommand(home: string, rest: string[], fetcher: Fetch, windows: boolean): Promise<number> {
   const path = join(home, 'cloud.json');
   const [sub, ...args] = rest;
+  if (cloudDisabled() && ['join', 'login', 'invite', 'invites', 'disable', 'enable'].includes(sub ?? '')) {
+    console.error('云连接已关闭（HEYA_CLOUD_NODES=off）');
+    return 1;
+  }
   const name = hostname().replace(/\.local$/, '').slice(0, 40) || (isWindows ? 'Windows' : 'Mac');
   if (sub === 'join' || sub === 'login') {
     const current = existing(path);
@@ -217,7 +202,7 @@ async function runCloudCommand(home: string, rest: string[], fetcher: Fetch, win
   }
   if (['invite', 'invites', 'disable', 'enable'].includes(sub ?? '')) return (await import('./admin-cli.ts')).adminCommand(identity, sub!, args, fetcher);
   if (sub === 'leave' && !args.length) {
-    if (!identity.revoked) {
+    if (!identity.revoked && !cloudDisabled()) {
       await revokeHost(fetcher, identity);
     }
     if (existsSync(path)) unlinkSync(path);

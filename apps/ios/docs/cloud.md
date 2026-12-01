@@ -65,7 +65,7 @@ cloud.confirmPin()                                 // 钉住 hostKey（写 "clou
 // Core/Cloud/CloudNodes.swift
 struct CloudNode: Equatable, Sendable { let id: String; let api: URL; var ws: URL { /* https→wss */ fatalError() } }
 enum CloudNodes {
-    static let builtin: [CloudNode]               // cn https://cloud.example.com、intl https://relay.example.com
+    static let builtin: [CloudNode]               // cn https://heya.hiyinni.cn、intl https://relay.hiyinni.com
     static func region(locale: Locale, zone: TimeZone) -> String   // "cn" | "intl"，同 Mac nodes.go Region
 }
 /// 线程安全的「先试谁」：地区那个在前；最近答过话的提到最前。HTTP 和 WS 共用一份，所以一边换了另一边也跟着。

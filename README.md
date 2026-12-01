@@ -81,7 +81,7 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
 <summary>Optional components</summary>
 
 - **aiw** adds dispatch to configured workers, and **agent-use** connects additional agent providers and adapters.
-- **Cloud relay** is off in the starter configuration. Configure your HTTPS cloud nodes with `HEYA_CLOUD_NODES` on the backend and Mac client, the iOS build setting of the same name, or the Android Gradle properties `heyaCloudCN` and `heyaCloudINTL`. The phone apps use Heya account sign-in. For the separate host relay configuration using `app.relay.url`, see the [deployment guide](docs/deploy.md). See [optional configuration](docs/oss-configuration.md) for node and packaging settings.
+- **Cloud relay** defaults to the official nodes in [mainland China](https://heya.hiyinni.cn) and [outside mainland China](https://relay.hiyinni.com). The official service is free and requires an invitation code for first-time registration. You can [configure self-hosted nodes or turn cloud relay off](docs/oss-configuration.md). For the separate host relay setting `app.relay.url`, see the [deployment guide](docs/deploy.md).
 
 </details>
 

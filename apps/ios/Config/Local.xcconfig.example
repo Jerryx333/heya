@@ -3,3 +3,5 @@
 DEVELOPMENT_TEAM = XXXXXXXXXX
 // A reverse-DNS prefix you own; the app becomes $(HEYA_BUNDLE_ID_PREFIX).app.
 HEYA_BUNDLE_ID_PREFIX = com.example.heya
+// Optional cloud relay override. Use https:/$()/ in URLs or set the value to off.
+// HEYA_CLOUD_NODES = cn=https:/$()/cloud.example.com

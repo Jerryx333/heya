@@ -7,6 +7,16 @@ import javax.crypto.spec.SecretKeySpec
 import kotlin.test.*
 
 class SigningStorageTest {
+    @Test fun cloudNodesAcceptDefaultsOverrideAndOff() {
+        val defaults = mapOf(CloudNodeId.CN to "https://heya.hiyinni.cn", CloudNodeId.INTL to "https://relay.hiyinni.com")
+        assertEquals(defaults, CloudNode.configured(defaults).associate { it.id to it.origin })
+        val custom = mapOf(CloudNodeId.INTL to "https://self.example.com")
+        assertEquals(custom, CloudNode.configured(custom).associate { it.id to it.origin })
+        for (id in CloudNodeId.entries) {
+            assertTrue(CloudNode.configured(defaults + (id to "off")).isEmpty())
+        }
+    }
+
     @Test fun p256PublicEncodingDerAndRequestBytesMatch() {
         val keys = FakeKeys(); val alias = keys.createP256()
         val public = keys.publicX963(alias); assertEquals(65, public.size); assertEquals(4, public[0].toInt())

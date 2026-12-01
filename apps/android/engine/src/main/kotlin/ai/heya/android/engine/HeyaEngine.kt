@@ -30,10 +30,7 @@ class HeyaEngine private constructor(
             val app = context.applicationContext
             val keys = AndroidDeviceKeys()
             val store = AndroidLocalStore(app)
-            val nodes = cloudOrigins.mapNotNull { (id, origin) ->
-                runCatching { CloudNode(id, origin) }.getOrNull()
-            }
-            val order = NodeOrder(nodes)
+            val order = NodeOrder(CloudNode.configured(cloudOrigins))
             val signer = RequestSigner(keys)
             val accounts = CloudAccounts(CloudClient(order, UrlConnectionCloudHttp(), signer), keys, store)
             lateinit var session: SessionController

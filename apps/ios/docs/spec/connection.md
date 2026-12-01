@@ -8,6 +8,8 @@
 
 ## 连接与安全
 
+- 云账号默认节点在 `Config/Base.xcconfig`，经 `App/Info.plist` 的 `HeyaCloudNodes` 传给客户端。中国大陆为 `https://heya.hiyinni.cn`，海外为 `https://relay.hiyinni.com`。在 `Config/Local.xcconfig` 中可覆写 `HEYA_CLOUD_NODES`（URL 内写 `https:/$()/`），设为 `off` 后云账号节点为空。
+
 - Android 设备：账号页批准新设备时，`DeviceCodeAsking.kindWord` 将 `platform=android` 显示为 Android；中英文经 `L.cloud.androidKind`，不改设备列表合同和登录请求。
 
 - App 只经 HTTP 和 daemon 通信，不碰 `src/`。daemon 只听 `127.0.0.1`，公网入口是 Cloudflare Tunnel，前面加 Cloudflare Access，再加设备签名。

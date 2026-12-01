@@ -36,6 +36,7 @@
 
 ## 状态和恢复
 
+- App 构建时将 `heyaCloudCN` / `heyaCloudINTL` 写入 `BuildConfig`。默认分别为 `https://heya.hiyinni.cn` / `https://relay.hiyinni.com`，任一属性为 `off` 时引擎使用空节点表。设置任一属性后只使用显式配置的节点。
 - 云请求每节点总期限 4 秒，连不上、超时或 502/503/504 换节点并重签；500 不换。按 iOS 原文保留 401 unauthorized 同步窗口例外，也询问另一节点，明确 revoked/key-revoked 不继续换节点。登录 finish/poll 始终使用加密记录中的发起节点。OAuth 回跳接收一个非空 r，或 error=flow-gone/provider（清除当前尝试并发布 Failed）；拒绝重复参数、冲突字段、错误 scheme/host 和失效尝试；回跳仍须由服务器 finish 核验。
 - 存储错误保持为错误，不清 pin 重试。退出先使旧请求代次失效、停止会话，再撤销云设备，最终删除本地签名钥匙和加密数据；远端撤销失败仍完成本地退出，返回未确认标记。
 - 挑 Mac 时跳过 pin 不匹配的在线主机，所有候选都不匹配才阻塞；端到端握手成功后首次保存。账号/中转 revoked 回登录；Mac API revoked 先核云账号，账号有效则避开这台 Mac；account-* 为 Mac 锁定，普通 401 不删除钥匙。

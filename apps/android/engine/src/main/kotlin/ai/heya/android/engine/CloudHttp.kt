@@ -11,6 +11,12 @@ import javax.net.ssl.HttpsURLConnection
 
 internal data class CloudNode(val id: CloudNodeId, val origin: String) {
     init { val u = URI(origin); require(u.scheme == "https" && u.host != null && u.rawUserInfo == null && u.rawQuery == null && u.rawFragment == null && u.path.isEmpty()) }
+    companion object {
+        fun configured(origins: Map<CloudNodeId, String>): List<CloudNode> {
+            if (origins.values.any { it == "off" }) return emptyList()
+            return origins.mapNotNull { (id, origin) -> runCatching { CloudNode(id, origin) }.getOrNull() }
+        }
+    }
     val websocket get() = origin.replaceFirst("https:", "wss:") + "/v2/client"
 }
 internal class NodeOrder(

@@ -8,12 +8,12 @@
 import type { AppRequest, AppResponse } from '../channels/app/http.ts';
 import type { Store } from '../store/index.ts';
 import { setAppDeviceStatus } from '../store/app.ts';
-import { hostPublic, joinCode, readCloudIdentity } from './identity.ts';
+import { hostPublic, joinCode, readActiveCloudIdentity } from './identity.ts';
 import { joinedCloudDevices, markCloudDeviceNoticed } from './roster.ts';
 
 export function cloudPendingRequest(store: Store, path: string | undefined, request: AppRequest, response: AppResponse, now: number): void {
   let identity;
-  try { identity = path ? readCloudIdentity(path) : undefined; } catch { identity = undefined; }
+  try { identity = path ? readActiveCloudIdentity(path) : undefined; } catch { identity = undefined; }
   if (!identity) { response.error(404, 'not-found'); return; }
   const host = hostPublic(identity.hostKey);
   const joined = joinedCloudDevices(store);

@@ -36,6 +36,16 @@ final class CloudTests: XCTestCase {
 
     // MARK: Signing, nodes
 
+    func testCloudNodeConfiguration() {
+        let defaults = ["https://heya.hiyinni.cn", "https://relay.hiyinni.com"]
+        let configured = Bundle.main.object(forInfoDictionaryKey: "HeyaCloudNodes") as? String
+        XCTAssertNotNil(configured)
+        XCTAssertEqual(CloudNodes.builtin, CloudNodes.parse(configured ?? ""))
+        XCTAssertEqual(CloudNodes.parse("cn=\(defaults[0]),intl=\(defaults[1])").map(\.api.absoluteString), defaults)
+        XCTAssertEqual(CloudNodes.parse("cn=https://self.example.com").map(\.api.absoluteString), ["https://self.example.com"])
+        XCTAssertTrue(CloudNodes.parse("off").isEmpty)
+    }
+
     func testSignedCallNamesTheNodeAndVerifies() async throws {
         let cn = StubServer { _ in .json(Self.hostsJSON) }
         let key = Fixture.key()

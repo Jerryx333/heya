@@ -1,3 +1,4 @@
+import { cloudDisabled } from '../cloud/nodes.ts';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readPrivateFile } from '../platform/private-read.ts';
@@ -84,7 +85,7 @@ export function windowsTrialState(home: string, candidate: string) {
       if (!config.app) return true;
       const links = relay?.links.states() ?? [];
       return (!config.app.relay || links.some(link => link.node === 'v1' && link.state === 'ready')) &&
-        (!existsSync(join(home, 'cloud.json')) || links.some(link => link.node.startsWith('cloud') && link.state === 'ready'));
+        (cloudDisabled() || !existsSync(join(home, 'cloud.json')) || links.some(link => link.node.startsWith('cloud') && link.state === 'ready'));
     },
   };
 }

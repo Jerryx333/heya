@@ -6,8 +6,6 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
-	"heya/apps/desktop/internal/flavor"
-	"heya/apps/desktop/locales"
 	"runtime"
 	"slices"
 	"strings"
@@ -15,16 +13,19 @@ import (
 
 	"heya/apps/desktop/internal/appstate"
 	"heya/apps/desktop/internal/cloud"
+	"heya/apps/desktop/internal/flavor"
 	"heya/apps/desktop/internal/heyaapi"
 	"heya/apps/desktop/internal/heyacli"
+	"heya/apps/desktop/locales"
 )
 
 // The Heya cloud account (heya-relay docs/design/cloud-account.md
 // §1.1, §1.3, §1.4, §2.4): signing in, this Mac's heya joining the account,
 // the account's devices, and letting a new device use this Mac.
 
-// Cloud nodes can come from the build or HEYA_CLOUD_NODES. Without either,
-// the app opens in local mode.
+const defaultCloudNodes = "cn=https://heya.hiyinni.cn,intl=https://relay.hiyinni.com"
+
+// The build may replace the default. HEYA_CLOUD_NODES takes precedence at runtime.
 var cloudNodes string
 
 // cloudState is the account page's and the sign-in's state; the UI thread
@@ -118,17 +119,16 @@ type cloudState struct {
 	pendingBusy bool
 }
 
-// newCloudState reads the nodes and the stored session. A list written wrong
-// (the development override, or the build's) still gives the account state,
-// with no node in it: the sign-in gate stays (with no state it was gone and
-// Heya was used signed out) and nothing is sent anywhere, least of all
-// a development session to the real nodes (codex-sol).
+// Invalid node settings keep the sign-in gate with an empty node list.
 func newCloudState(blob cloud.Blob, loggers ...*slog.Logger) *cloudState {
 	text := cloudNodes
-	if env := os.Getenv("HEYA_CLOUD_NODES"); env != "" {
+	if env := strings.TrimSpace(os.Getenv("HEYA_CLOUD_NODES")); env != "" {
 		text = env
 	}
 	if text == "" {
+		text = defaultCloudNodes
+	}
+	if strings.TrimSpace(text) == "off" {
 		return nil
 	}
 	nodes, err := cloud.ParseNodes(text)
@@ -716,7 +716,7 @@ func (a *App) cloudTick(ctx context.Context, snapshot appstate.Snapshot) {
 
 // answerAllow answers "a device joined your account" (: signing in is enough,
 // it can use this Mac already): keep it (also what closing the notice does,
-//), or remove it — from this Mac at once and from the
+// ), or remove it — from this Mac at once and from the
 // account under its cloud ID.
 func (a *App) answerAllow(p heyaapi.CloudPending, accept *bool) {
 	cs := a.cloud

@@ -169,7 +169,7 @@
   "commonUnverified": "Unverified",
   "agreementDisagree": "Disagree and quit",
   "agreementAgree": "Agree and continue",
-  "cloudAccountInvalidNodes": "The Heya account server address is invalid. Check HEYA_CLOUD_NODES in development, or reinstall Heya.",
+  "cloudAccountInvalidNodes": "The Heya account server address is invalid. Check HEYA_CLOUD_NODES or the cloud node settings in the installation package.",
   "cloudAccountInvalidEmail": "That email address doesn’t look right",
   "cloudAccountInvalidCode": "The verification code is 6 digits",
   "cloudPreviewUseEmail": "In Heya Preview, sign in with an email code: GitHub and Google sign-ins return to Heya itself.",

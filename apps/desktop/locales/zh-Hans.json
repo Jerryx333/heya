@@ -709,9 +709,9 @@
   "@agreementAgree": {
     "description": "agreement: Agree and Continue"
   },
-  "cloudAccountInvalidNodes": "Heya 账号的服务器地址写错了，登录不了。开发时检查 HEYA_CLOUD_NODES，不是开发就重装 Heya。",
+  "cloudAccountInvalidNodes": "Heya 账号的服务器地址写错了，登录不了。请检查 HEYA_CLOUD_NODES 或安装包的云节点配置。",
   "@cloudAccountInvalidNodes": {
-    "description": "cloud: The Heya account server address is invalid. Check HEYA_CLOUD_NODES in development, or reinstall Heya."
+    "description": "cloud: The Heya account server address is invalid. Check HEYA_CLOUD_NODES or the cloud node settings in the installation package."
   },
   "cloudAccountInvalidEmail": "邮箱地址看着不对",
   "@cloudAccountInvalidEmail": {

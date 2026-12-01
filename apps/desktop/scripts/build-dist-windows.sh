@@ -154,10 +154,16 @@ if [ -n "${HEYA_WINDOWS_UPDATE_BASE:-}" ]; then
   [[ "$HEYA_WINDOWS_UPDATE_BASE" =~ ^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._-]+)*/windows/friend$ ]]
   host_flags+=("-X main.windowsUpdateBase=$HEYA_WINDOWS_UPDATE_BASE")
 fi
+cloud_nodes=${HEYA_CLOUD_NODES:-cn=https://heya.hiyinni.cn,intl=https://relay.hiyinni.com}
+# Go linker flags take one quoted argument. Reject quotes and whitespace in node origins.
+if [[ "$cloud_nodes" != off && ! "$cloud_nodes" =~ ^[a-z]+=https?://[][A-Za-z0-9.:-]+/?(,[a-z]+=https?://[][A-Za-z0-9.:-]+/?)*$ ]]; then
+  echo 'HEYA_CLOUD_NODES expects node=https://host entries or off' >&2
+  exit 1
+fi
 export GOMAXPROCS=${GOMAXPROCS:-2}
 (
   cd "$mac"
-  env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -p 2 -trimpath -ldflags=-H=windowsgui -o "$stage/payload/Heya.exe" .
+  env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -p 2 -trimpath -ldflags="-H=windowsgui -X main.cloudNodes=$cloud_nodes" -o "$stage/payload/Heya.exe" .
   env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -p 2 -trimpath -ldflags="${host_flags[*]-}" -o "$stage/HeyaHost.exe" ./cmd/heyahost
 )
 HEYA_ENGINE_CACHE=${HEYA_ENGINE_CACHE:-$HOME/Library/Caches/heya-build}
@@ -284,6 +290,7 @@ if (\$LASTEXITCODE -ne 0) { exit \$LASTEXITCODE }
   rm -- "$stage/payload/release.json"
 fi
 
+printf '%s\n' "$cloud_nodes" > "$stage/payload/engine/cloud-nodes.txt"
 release_id=$(write_release "$engine_shape")
 cp "$mac/scripts/installer-windows.nsi" "$mac/resources/Heya.ico" "$stage/"
 (

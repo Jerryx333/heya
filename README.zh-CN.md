@@ -81,7 +81,7 @@ flowchart TD
 <summary>可选组件</summary>
 
 - **aiw** 可将任务交给已配置的执行方，**agent-use** 可接入更多助手供应商和适配器。
-- **云端中转**在起步配置中默认关闭。后台和 Mac 客户端通过 `HEYA_CLOUD_NODES` 配置 HTTPS 节点，iOS 使用同名构建设置，Android 使用 Gradle 属性 `heyaCloudCN` 和 `heyaCloudINTL`。手机 App 通过 Heya 账号登录。独立的主机中转可通过 `app.relay.url` 配置，见[部署指南](docs/deploy.md)。节点和打包设置见[开源版可选配置](docs/oss-configuration.md)。
+- **云端中转**默认使用官方中国大陆节点 `https://heya.hiyinni.cn` 和海外节点 `https://relay.hiyinni.com`。官方服务免费，首次注册需要邀请码。各端都可[改用自建节点或关闭云端中转](docs/oss-configuration.md)。独立的主机中转可通过 `app.relay.url` 配置，见[部署指南](docs/deploy.md)。
 
 </details>
 

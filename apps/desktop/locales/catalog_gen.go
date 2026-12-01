@@ -2382,18 +2382,18 @@ func (msgs Messages) AgreementAgree() string {
 	return Catalog.Format(msgs.locale, "agreementAgree", nil)
 }
 
-// CloudAccountInvalidNodes says "Heya 账号的服务器地址写错了，登录不了。开发时检查 HEYA_CLOUD_NODES，不是开发就重装 Heya。"
+// CloudAccountInvalidNodes says "Heya 账号的服务器地址写错了，登录不了。请检查 HEYA_CLOUD_NODES 或安装包的云节点配置。"
 // in the language the app shows.
 //
 // cloud: The Heya account server address is invalid. Check HEYA_CLOUD_NODES
-// in development, or reinstall Heya.
+// or the cloud node settings in the installation package.
 func CloudAccountInvalidNodes() string { return In(i18n.Locale()).CloudAccountInvalidNodes() }
 
-// CloudAccountInvalidNodes says "Heya 账号的服务器地址写错了，登录不了。开发时检查 HEYA_CLOUD_NODES，不是开发就重装 Heya。"
+// CloudAccountInvalidNodes says "Heya 账号的服务器地址写错了，登录不了。请检查 HEYA_CLOUD_NODES 或安装包的云节点配置。"
 // in the language of msgs.
 //
 // cloud: The Heya account server address is invalid. Check HEYA_CLOUD_NODES
-// in development, or reinstall Heya.
+// or the cloud node settings in the installation package.
 func (msgs Messages) CloudAccountInvalidNodes() string {
 	return Catalog.Format(msgs.locale, "cloudAccountInvalidNodes", nil)
 }

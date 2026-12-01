@@ -24,6 +24,8 @@ wrapper 默认使用本目录 `.gradle-home` 缓存、Android 偏好和临时目
 
 启动 HeyaTest 并完成 debug 整包构建后，`sh scripts/demo-pages.sh` 安装并逐页冷启动、保存 19 张演示截图，默认输出 `.gradle-home/ui-evidence/`（可用 `HEYA_OUTPUT` 指定），包含失败消息 `failed-message`、等待 Mac 确认 `pending` 和已关闭任务 `closed-task`。指定页用 `adb shell am start -n ai.heya.android.debug/ai.heya.android.MainActivity --es demo closed-task`；其他名称见第三阶段验收页。默认跟随系统语言 / 明暗，设置可切简体中文和 English 界面；不包含英语学习功能。
 
+云账号默认使用官方中转。可通过 Gradle 属性 `heyaCloudCN` 和 `heyaCloudINTL` 覆盖相应节点，任一属性设为 `off` 可关闭。见[开源版可选配置](../../docs/oss-configuration.md)。
+
 ## 发布 APK
 
 版本 `0.1.0`（versionCode `1`），正式包名 `ai.heya.android`。任务状态只有 `running` / `idle` 可输入；关闭或停止后输入区显示「这单已关闭，重新打开后再说」和「重新打开」。点击直接重开，收到最新 idle 状态后恢复输入；正在关闭/停止或未知状态暂不能重开。

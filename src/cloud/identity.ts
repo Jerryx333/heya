@@ -6,6 +6,7 @@ import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sig
 import { existsSync, readFileSync } from 'node:fs';
 import { atomicWritePrivate } from '../store/atomic.ts';
 import { rawPublic, x25519Private } from '../channels/app/relay.ts';
+import { cloudDisabled } from './nodes.ts';
 import { rememberSecret } from '../security/redact.ts';
 
 export type CloudNode = { id: string; api: string; ws: string };
@@ -38,6 +39,10 @@ export function readCloudIdentity(path: string): CloudIdentity | undefined {
   } catch { throw new Error('cloud.json keys do not parse'); }
   rememberSecret(v.deviceKey!); rememberSecret(v.hostKey!);
   return v as CloudIdentity;
+}
+
+export function readActiveCloudIdentity(path: string): CloudIdentity | undefined {
+  return cloudDisabled() ? undefined : readCloudIdentity(path);
 }
 
 export function writeCloudIdentity(path: string, identity: CloudIdentity): void {

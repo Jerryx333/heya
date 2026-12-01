@@ -57,8 +57,11 @@ android {
     compileSdk = 35
     buildToolsVersion = "35.0.0"
     defaultConfig { applicationId = "ai.heya.android"; minSdk = 29; targetSdk = 35; versionCode = 1; versionName = "0.1.0" }
-    for (node in listOf("CN", "INTL")) {
-        val origin = providers.gradleProperty("heyaCloud" + node).orElse("").get()
+    val cloudDefaults = mapOf("CN" to "https://heya.hiyinni.cn", "INTL" to "https://relay.hiyinni.com")
+    val cloudOverrides = cloudDefaults.mapValues { (node, _) -> providers.gradleProperty("heyaCloud" + node).orNull }
+    val useOfficialCloud = cloudOverrides.values.none { it != null }
+    for ((node, defaultOrigin) in cloudDefaults) {
+        val origin = if (useOfficialCloud) defaultOrigin else cloudOverrides[node]?.trim().orEmpty()
         val escaped = origin.replace("\\", "\\\\").replace("\"", "\\\"")
         defaultConfig.buildConfigField("String", "HEYA_CLOUD_" + node, "\"" + escaped + "\"")
     }

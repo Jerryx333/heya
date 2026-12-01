@@ -684,15 +684,33 @@ func TestGuideSignInStep(t *testing.T) {
 	}
 }
 
-// With no configured cloud nodes the app opens in local mode.
-func TestCloudAccountRequiresConfiguredNodes(t *testing.T) {
-	t.Setenv("HEYA_CLOUD_NODES", "")
+func TestCloudNodeConfiguration(t *testing.T) {
 	saved := cloudNodes
-	cloudNodes = ""
 	t.Cleanup(func() { cloudNodes = saved })
-	cs := newCloudState(&cloud.MemoryBlob{})
-	if cs != nil {
-		t.Fatal("unconfigured cloud enables the sign-in gate")
+	for _, c := range []struct {
+		name, env, built string
+		want             []cloud.Node
+	}{
+		{"default", "", "", []cloud.Node{{ID: "cn", API: "https://heya.hiyinni.cn"}, {ID: "intl", API: "https://relay.hiyinni.com"}}},
+		{"build override", "", "cn=https://build.example.com", []cloud.Node{{ID: "cn", API: "https://build.example.com"}}},
+		{"runtime override", "intl=https://self.example.com", "off", []cloud.Node{{ID: "intl", API: "https://self.example.com"}}},
+		{"runtime off", "off", "cn=https://build.example.com", nil},
+		{"build off", "", "off", nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv("HEYA_CLOUD_NODES", c.env)
+			cloudNodes = c.built
+			cs := newCloudState(&cloud.MemoryBlob{})
+			if c.want == nil {
+				if cs != nil {
+					t.Fatal("off enables the sign-in gate")
+				}
+				return
+			}
+			if cs == nil || cs.err != "" || !slices.Equal(cs.client.Nodes, cloud.Order(c.want, cs.region)) {
+				t.Fatalf("cloud nodes do not match %+v", c.want)
+			}
+		})
 	}
 }
 
@@ -753,7 +771,8 @@ func TestCloudOAuthOpensAfterTheFrame(t *testing.T) {
 	}
 }
 
-//  review: with this Mac's heya in another account, the sign-in's own
+//	review: with this Mac's heya in another account, the sign-in's own
+//
 // join stops after saying so instead of trying again every minute; the
 // button still lets them try.
 func TestCloudAutoJoinStopsOnOtherAccount(t *testing.T) {
@@ -931,7 +950,7 @@ func TestCloudSignInByApproval(t *testing.T) {
 	}
 }
 
-//: the invite comes first, the approve button last; the invite error says
+// : the invite comes first, the approve button last; the invite error says
 // whether the code was missing or unusable, and goes once the code changes.
 func TestCloudSignInInvite(t *testing.T) {
 	h := newTestApp(t, &testAPI{}, true)
@@ -1037,7 +1056,7 @@ func TestCloudRemovedElsewhereSignsOut(t *testing.T) {
 	}
 }
 
-//: a session saved before (signed in, its heya removed)
+// : a session saved before (signed in, its heya removed)
 // brings the heya back by itself; and once phones can reach this Mac, its heya
 // removed on another device signs this Mac out too, its own key revoked.
 func TestCloudSignedInMeansReachable(t *testing.T) {

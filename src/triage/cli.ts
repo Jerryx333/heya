@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { requestDutyChange } from './duty-watch.ts';
 import { dutyRole, savedDuty } from './duty.ts';
 import { hostname } from 'node:os';
-import { readCloudIdentity } from '../cloud/identity.ts';
+import { readActiveCloudIdentity } from '../cloud/identity.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { askHookSocket } from '../agent/hook-socket.ts';
@@ -56,7 +56,7 @@ export async function triageCli(home: string, args: string[]): Promise<number> {
     if (op === 'duty') {
       const [name] = rest;
       if (rest.length !== 1 || !name.trim() || name.length > 256) throw new Error('Usage: heya triage duty <电脑名>');
-      if (config.agent?.runtime !== 'hc' || !readCloudIdentity(join(home, 'cloud.json'))) throw new Error('换班需要已连接账号的 hc 后台');
+      if (config.agent?.runtime !== 'hc' || !readActiveCloudIdentity(join(home, 'cloud.json'))) throw new Error('换班需要已连接账号的 hc 后台');
       const id = requestDutyChange(store, name, outlet, now());
       console.log('换班请求已发给老板审批。');
       const approval = store.approval(id)!;
@@ -94,7 +94,7 @@ export async function triageCli(home: string, args: string[]): Promise<number> {
     } else {
       if (!rest[0] || rest.length !== 1) throw new Error('Usage: heya triage try <GitHub 链接>');
       const name = hostname().replace(/\.local$/, '');
-      const identity = readCloudIdentity(join(home, 'cloud.json'));
+      const identity = readActiveCloudIdentity(join(home, 'cloud.json'));
       const self = identity?.device ?? name;
       if (!dutyRole(store, self, name === settings.duty.default ? self : settings.duty.default).shouldPoll(now()))
         throw new Error('请在值班电脑上试跑');

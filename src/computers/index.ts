@@ -21,7 +21,7 @@ import { randomBytes } from 'node:crypto';
 import { NO_CAP } from './types.ts';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
-import { readCloudIdentity } from '../cloud/identity.ts';
+import { readActiveCloudIdentity } from '../cloud/identity.ts';
 import { detectLocalClis } from '../setup/local-cli.ts';
 import { codeRepos, ComputerProtocolError, Directory, readSettings, type ComputerRow, type DirectoryDeps } from './directory.ts';
 import { LocalToday } from './today-local.ts';
@@ -121,7 +121,7 @@ export function agentStatusCache(store: Pick<Store, 'readMetadata' | 'metadata'>
 export function startComputers(options: ComputersOptions, transport?: { dial: NonNullable<DirectoryDeps['dial']>; manual: boolean;
   protocolRange?: DirectoryDeps['protocolRange']; sample?: () => import('./types.ts').ComputerStatus; borrowRun?: import('./borrow.ts').Run; borrowHome?: string }): Computers | undefined {
   let identity;
-  try { identity = readCloudIdentity(join(options.home, 'cloud.json')); } catch { return undefined; }
+  try { identity = readActiveCloudIdentity(join(options.home, 'cloud.json')); } catch { return undefined; }
   if (!identity || identity.revoked) return undefined;
   const device = identity.device;
   let subscriptions: Subscription[] = [], subscriptionsAt = 0;

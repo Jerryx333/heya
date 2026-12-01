@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node
 import { join } from 'node:path';
 import { atomicWritePrivate } from '../store/atomic.ts';
 import { readRosterFile } from '../relay/roster-file.ts';
-import { readCloudIdentity, signWith, type CloudIdentity } from '../cloud/identity.ts';
+import { readActiveCloudIdentity, signWith, type CloudIdentity } from '../cloud/identity.ts';
 import { PeerError, PeerSession, type PeerKey, type Signer, type Socket } from './peer.ts';
 import type { Offer } from '../models/types.ts';
 import type { ComputerId, ComputerStatus, Reading } from './types.ts';
@@ -152,7 +152,7 @@ export class Directory {
   constructor(deps: DirectoryDeps) { this.deps = deps; }
 
   private identity(): CloudIdentity | undefined {
-    try { return (this.deps.identity ?? (() => readCloudIdentity(join(this.deps.home, 'cloud.json'))))(); } catch { return undefined; }
+    try { return (this.deps.identity ?? (() => readActiveCloudIdentity(join(this.deps.home, 'cloud.json'))))(); } catch { return undefined; }
   }
 
   start(intervalMs = 15_000): void {

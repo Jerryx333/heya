@@ -7,7 +7,7 @@
 // No store here: the relay service must not load it.
 import { relaySocketPath } from '../channels/app/origin.ts';
 import { RelayConnector, type RelayConnectorOptions, type RosterEntry } from '../channels/app/relay.ts';
-import { markRevokedIfSame, readCloudIdentity, signWith, type CloudIdentity } from './identity.ts';
+import { markRevokedIfSame, readActiveCloudIdentity, signWith, type CloudIdentity } from './identity.ts';
 import { noteCloudContact } from './lock.ts';
 import { dirname } from 'node:path';
 
@@ -35,7 +35,7 @@ export class CloudConnector {
   // Undefined when there is no cloud.json, it is broken, or this Mac was kicked.
   static open(options: CloudConnectorOptions): CloudConnector | undefined {
     let identity: CloudIdentity | undefined;
-    try { identity = readCloudIdentity(options.path); } catch { options.log('cloud: cloud.json not in shape; run heya app cloud join again'); return undefined; }
+    try { identity = readActiveCloudIdentity(options.path); } catch { options.log('cloud: cloud.json not in shape; run heya app cloud join again'); return undefined; }
     if (!identity) return undefined;
     if (identity.revoked) { options.log('cloud: this Mac was removed from the account; run heya app cloud join to come back'); return undefined; }
     return new CloudConnector(options, identity);

@@ -1,4 +1,5 @@
 // Shared settings. Private values (team, bundle ID prefix) live in Local.xcconfig, which git ignores.
-// The server address is not a build setting: it comes from the pairing string at run time.
+// Public cloud account relays. Local.xcconfig can replace the list or set it to off.
 HEYA_BUNDLE_ID_PREFIX = com.example.heya
+HEYA_CLOUD_NODES = cn=https:/$()/heya.hiyinni.cn,intl=https:/$()/relay.hiyinni.com
 #include? "Local.xcconfig"

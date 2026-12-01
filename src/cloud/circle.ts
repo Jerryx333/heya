@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { atomicWritePrivate } from '../store/atomic.ts';
-import { readCloudIdentity, type CloudIdentity } from './identity.ts';
+import { readActiveCloudIdentity, type CloudIdentity } from './identity.ts';
 import { signedFetch } from './cli.ts';
 import { parseSignal, type Signal } from '../channels/app/signal.ts';
 
@@ -32,7 +32,7 @@ export class CircleClient {
   private stopped = false;
   constructor(home: string, fetcher: typeof fetch = fetch, now: () => number = Date.now) { this.home = home; this.fetcher = fetcher; this.now = now; }
   private identity(): CloudIdentity | undefined {
-    try { const id = readCloudIdentity(join(this.home, 'cloud.json')); return id && !id.revoked ? id : undefined; } catch { return undefined; }
+    try { const id = readActiveCloudIdentity(join(this.home, 'cloud.json')); return id && !id.revoked ? id : undefined; } catch { return undefined; }
   }
   private async request(id: CloudIdentity, method: string, path: string, body?: unknown): Promise<Response> {
     for (const node of id.nodes) {

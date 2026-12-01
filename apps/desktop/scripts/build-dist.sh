@@ -41,7 +41,7 @@
 # HEYA_UPDATE_KEY can also publish update assets. HEYA_UPDATE_MIRRORS names
 # optional regions and matching download roots (e.g. cn=https://…).
 # HEYA_REPORT_URL enables the opt-in report and feedback feature, with
-# optional HEYA_REPORT_MIRRORS. HEYA_CLOUD_NODES enables account sign-in.
+# optional HEYA_REPORT_MIRRORS. HEYA_CLOUD_NODES overrides the official nodes or disables them with off.
 set -euo pipefail
 
 # Shared with the offline configuration tests; sourcing never starts a build.
@@ -93,7 +93,7 @@ update_key=${HEYA_UPDATE_KEY:-$HOME/.config/heya/update-keys/mygo-update.key}
 report_url=${HEYA_REPORT_URL:-}
 report_mirrors=${HEYA_REPORT_MIRRORS:-}
 update_mirrors=${HEYA_UPDATE_MIRRORS:-}
-cloud_nodes=${HEYA_CLOUD_NODES:-}
+cloud_nodes=${HEYA_CLOUD_NODES:-cn=https://heya.hiyinni.cn,intl=https://relay.hiyinni.com}
 [[ -z $update_url || $update_url =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)+$ ]] || { printf '==> 更新地址 %s 不对：要 https、不带结尾的 /\n' "$update_url"; exit 1; }
 [[ -z $report_url || $report_url =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)+$ ]] || { printf '==> 报告地址 %s 不对：要 https、不带结尾的 /\n' "$report_url"; exit 1; }
 [[ -z $report_mirrors || $report_mirrors =~ ^[a-z]+=https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)+(,[a-z]+=https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)+)*$ ]] || { printf '==> 报告镜像 %s 不对：要 "cn=https://…"，逗号分隔\n' "$report_mirrors"; exit 1; }
@@ -158,6 +158,7 @@ grep -q "^const appVersion = \"$(node -p 'require(process.argv[1]).version' "$ma
 # Only the Apple silicon App ships the engine (Node is built for arm64).
 engine="$mac/resources/darwin-arm64/engine"
 nice -n 10 node "$repo/scripts/engine.ts" --out "$engine" --ref "$commit" --cache "$cache"
+printf '%s\n' "$cloud_nodes" > "$engine/cloud-nodes.txt"
 nice -n 10 node "$repo/scripts/engine-plugins.ts" --engine "$engine" --maps "$cache/maps/plugins"
 
 signed_updates=""

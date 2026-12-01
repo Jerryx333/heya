@@ -32,14 +32,17 @@ struct CloudNode: Equatable, Sendable {
 }
 
 enum CloudNodes {
-    static let builtin: [CloudNode] = {
-        let configured = Bundle.main.object(forInfoDictionaryKey: "HeyaCloudNodes") as? String ?? ""
-        return configured.split(separator: ",").compactMap { entry in
+    static let builtin = parse(Bundle.main.object(forInfoDictionaryKey: "HeyaCloudNodes") as? String ?? "")
+
+    static func parse(_ configured: String) -> [CloudNode] {
+        let text = configured.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text != "off" else { return [] }
+        return text.split(separator: ",").compactMap { entry in
             let fields = entry.split(separator: "=", maxSplits: 1)
             guard fields.count == 2 else { return nil }
             return CloudNode(id: String(fields[0]), api: String(fields[1]))
         }
-    }()
+    }
 
     /// `cn` when the phone's region or time zone is mainland China's, `intl` otherwise (same as Heya Mac,
     /// `apps/desktop/internal/cloud/nodes.go` `Region`).

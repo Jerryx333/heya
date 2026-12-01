@@ -184,7 +184,7 @@ async function build(t: TestContext, scenario: string, retry = false) {
     cwd: dirname(script), encoding: 'utf8', timeout: 12_000, env: {
       ...process.env, PATH: join(root, 'bin') + ':' + process.env.PATH,
       BUILD_FIXTURE: repoAlias, BUILD_CASE: scenario, BASH_ENV: shellEnv,
-      HEYA_WINDOWS_TEST_PACKAGE: '1', HEYA_WINDOWS_BYTECODE_HOST: 'fixture',
+      HEYA_WINDOWS_TEST_PACKAGE: '1', HEYA_WINDOWS_BYTECODE_HOST: 'fixture', HEYA_CLOUD_NODES: '',
       HEYA_WINDOWS_UPDATE_PUBLIC_KEY_FILE: '/dev/null', HEYA_WINDOWS_UPDATE_BASE: '',
       HEYA_ENGINE_CACHE: join(root, 'cache'),
       HEYA_WINDOWS_TEST_LABEL: '', HEYA_WINDOWS_PAYLOAD_OUT: payload, HEYA_WINDOWS_DIST_OUT: dist,
@@ -230,6 +230,8 @@ test('Windows bytecode SSH fixture exports a verified engine to an empty payload
   assert.equal(result.status, 0, result.stderr);
   assert.equal(events, 'sweep\nbuild\ncleanup\n');
   assert.equal(readFileSync(join(payload, 'engine/engine.json'), 'utf8'), '{"bytecode":true}');
+  assert.equal(readFileSync(join(payload, 'engine/cloud-nodes.txt'), 'utf8').trim(),
+    'cn=https://heya.hiyinni.cn,intl=https://relay.hiyinni.com');
   assert.ok(existsSync(join(dist, 'HeyaSetup-release-id-win-x64.exe')));
 });
 

@@ -14,6 +14,8 @@
 | `scripts/replay-record.ts`、`test/replay/`、`test/cassettes/` | 录制回放：见 docs/spec/operations.md「录制回放」 |
 | `src/cloud/` | Heya 云账号（设计在 heya-relay 仓库 `docs/design/cloud-account.md`）：`identity.ts`（`$HEYA_HOME/cloud.json`，0600，有这个文件云账号这一层才开，备用机同步带走）、`connector.ts`（同时连账号下每个节点，各自重连；名单交给回调，不碰数据库）、`roster-inbox.ts`（daemon 读 `cloud-roster.json` 写库）、`roster.ts`（云端的设备名单并进 App 设备表：只有明说 revoked 才吊销，新设备直接能用、记下还没告诉老板）、`routes.ts`（`GET\|POST /api/cloud/pending`：新加入账号的设备，Mac 上的 Heya 提醒一次，留下或移除）、`cli.ts`（`heya app cloud join\|login\|status\|allow\|remove\|leave`） |
 
+CLI 入网默认使用官方云账号节点 `cn=https://heya.hiyinni.cn,intl=https://relay.hiyinni.com`，可通过 `HEYA_CLOUD_NODES` 覆盖。桌面包随附引擎可在 `engine.json` 同目录的 `cloud-nodes.txt` 提供打包默认值。后台按已入网的 `cloud.json` 连接节点。`off` 停止云账号联网并保留本机账号记录。
+
 ## Heya 搜索旧关闭任务
 
 `GET /api/search` 搜全部保留任务的「#编号 标题 目录名」和时间线，不受 `/api/tasks` 的最近 24 小时关闭窗口限制；任务命中自带 `status`、`dir`（同列表的末级目录名），标题命中用 `who=title`，另占一条、不挤掉每任务最多 10 条正文命中。总数包含标题，先按正文最新命中选取最多 200 个任务，标题独有命中只用剩余名额，主聊天仍最多 60 条。Mac 优先用实时列表或详情的状态和目录做已关闭筛选、开着的优先和目录计数，仅列表和详情外的任务用命中字段；closed 和 stopped 均算已关闭；当前正在看的关闭任务仍沿用原有显示规则。标题中的编号只作整词匹配（如 或 852），标题时间统一取 max(createdAt, reportedAt)，已加载任务保留实时列表或详情的时间；搜索跳过投影失败的单个任务。按编号打开任务详情不要求它在列表内。iOS 无已关闭筛选，接收旧任务标题命中、去重并直接打开任务；Android 当前没有对应搜索入口。接口细节见 `docs/app-api.md`「搜索」。验收：`test/app-search.test.ts`、Mac 的 `find_closed_test.go` 和既有搜索测试、iOS 的 `FindTests`。

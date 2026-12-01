@@ -11,7 +11,7 @@ import { AiOnceError, aiOnce, type OnceAgent } from '../agent/once.ts';
 import { Hc, doctorStartCommand, type DoctorStartResult } from '../agent/hc.ts';
 import { login, parseVersion, readCliVersions, type CliKind, type CliVersions } from '../agent/cli-watch.ts';
 import { openTaskColumns, STUCK_COLUMN_REASONS, type OpenTaskColumn } from '../channels/app/task-columns.ts';
-import { readCloudIdentity } from '../cloud/identity.ts';
+import { readActiveCloudIdentity } from '../cloud/identity.ts';
 import { OFFLINE_LIMIT_MS } from '../cloud/lock.ts';
 import { runsFromEngine } from '../daemon/engine.ts';
 import { lockHeld } from '../daemon/lock.ts';
@@ -178,7 +178,7 @@ export function doctorDeps(heyaHome: string, options: DoctorDepsOptions = {}): D
   // The nodes cloud.json dials: the network check asks the Heya account's own
   // servers, not only a relay a friend's build may never have configured.
   let cloudUrls: string[] = [];
-  try { cloudUrls = readCloudIdentity(join(heyaHome, 'cloud.json'))?.nodes.map(node => node.api) ?? []; } catch { /* The account check reports a broken file. */ }
+  try { cloudUrls = readActiveCloudIdentity(join(heyaHome, 'cloud.json'))?.nodes.map(node => node.api) ?? []; } catch { /* The account check reports a broken file. */ }
   const loginFn: DoctorDeps['login'] = options.login ?? ((command, args, cwd, timeoutMs, extra) => login(command, args, cwd, timeoutMs, extra));
   return {
     home, heyaHome, uid, user, hosts: hostNames(), execPath: process.execPath, engine: runsFromEngine(),
@@ -230,7 +230,7 @@ export function launchAgentState(heyaHome: string, m: Machine = machine(heyaHome
 export function accountState(heyaHome: string, now: number): AccountState {
   const path = join(heyaHome, 'cloud.json');
   let identity;
-  try { identity = readCloudIdentity(path); } catch { return { state: 'invalid' }; }
+  try { identity = readActiveCloudIdentity(path); } catch { return { state: 'invalid' }; }
   if (!identity) return { state: 'unjoined' };
   if (identity.revoked) return { state: 'revoked' };
   let seen = 0;

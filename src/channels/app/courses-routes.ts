@@ -1,5 +1,5 @@
 import { pluginOrigin } from './origin.ts';
-import { readCloudIdentity } from '../../cloud/identity.ts';
+import { readActiveCloudIdentity } from '../../cloud/identity.ts';
 import { signedFetch } from '../../cloud/cli.ts';
 import type { AppHandler } from './http.ts';
 
@@ -29,7 +29,7 @@ export function coursesRoute(options: { authenticate: (token: unknown) => string
     const path = request.pathname.slice('/internal/courses/'.length);
     if (request.query.size || !/^(?:index\.json|[a-z][a-z0-9-]{1,39}\/[a-z][a-z0-9-]{1,39}\.json)$/.test(path)) { response.error(400, 'courses-unavailable'); return; }
     let identity;
-    try { identity = readCloudIdentity(options.cloudPath); } catch {}
+    try { identity = readActiveCloudIdentity(options.cloudPath); } catch {}
     if (!identity || identity.revoked) { response.error(401, 'account-required'); return; }
     for (const [i, node] of identity.nodes.entries()) {
       const last = i === identity.nodes.length - 1;

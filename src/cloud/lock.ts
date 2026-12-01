@@ -13,6 +13,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENGINE_FILE } from '../daemon/engine.ts';
 import { readCloudIdentity } from './identity.ts';
+import { cloudDisabled } from './nodes.ts';
 
 export type CloudLock = 'removed' | 'offline' | 'unjoined';
 export const OFFLINE_LIMIT_MS = 3 * 24 * 3_600_000;
@@ -39,7 +40,7 @@ export function noteCloudContact(home: string, now: number): void {
 
 // Why this heya is locked now, or undefined. engine says whether it runs inside Heya.app.
 export function cloudLock(home: string, now: number, engine = existsSync(ENGINE_FILE)): CloudLock | undefined {
-  if (!engine) return undefined;
+  if (!engine || cloudDisabled()) return undefined;
   const path = join(home, 'cloud.json'), seen = seenAt(home);
   let identity;
   try { identity = readCloudIdentity(path); } catch { return 'removed'; }

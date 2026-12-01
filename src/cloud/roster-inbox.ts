@@ -6,7 +6,7 @@
 import { join } from 'node:path';
 import type { Store } from '../store/index.ts';
 import { readRosterFile } from '../relay/roster-file.ts';
-import { readCloudIdentity } from './identity.ts';
+import { readActiveCloudIdentity } from './identity.ts';
 import { applyRoster, switchRosterAuthorization } from './roster.ts';
 
 export type RosterInboxOptions = { home: string; store: Store; log: (line: string) => void; everyMs?: number };
@@ -34,10 +34,10 @@ export class RosterInbox {
     const path = join(home, 'cloud.json');
     const file = readRosterFile(home);
     let identity;
-    try { identity = readCloudIdentity(path); } catch { identity = undefined; }
+    try { identity = readActiveCloudIdentity(path); } catch { identity = undefined; }
     if (!identity) return;
     const device = identity.device;
-    const isCurrent = () => readCloudIdentity(path)?.device === device;
+    const isCurrent = () => readActiveCloudIdentity(path)?.device === device;
     if (identity.replaceRosterAccess && this.switched !== device) {
       try {
         switchRosterAuthorization(store, device, isCurrent);
