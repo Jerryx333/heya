@@ -12,3 +12,21 @@
 - `HEYA_PRIVATE_MARKERS` 接受逗号分隔的私人标识，供打包与内置技能测试检查。提交前与打包检查还会合并 `${HEYA_PRIVATE_MARKERS_FILE:-$HOME/.config/heya/private-markers}` 中的名单，每行一个标识，忽略空行和以 `#` 开头的注释。两处都未配置时名单为空。
 
 Mac 开源安装包使用内置的 Apache-2.0 许可说明和官方云中转服务条款。自定义发行包可通过 `HEYA_AGREEMENT_DIR` 提供仓库外的双语协议，供首屏和 DMG 使用。变量未设时使用开源协议。文件格式见 [Mac 发布文档](release-mac.md)。
+
+## 默认守卫规则包
+
+启用分身会话后，以下规则默认要求审批。规则 ID 可用于关闭单条默认规则。
+
+| 规则 ID | 要审批的操作 |
+| --- | --- |
+| `mail-send` | 发送、回复、转发、删除或移动邮件 |
+| `message-send` | 带 `--yes` 发送短信或 iMessage |
+| `discord-send` | 发送 Discord 消息、调用发送 Webhook 或发布论坛帖子 |
+| `wechat-send` | 发送微信消息 |
+| `feishu-send` | 发送、回复、转发飞书消息或调用消息写入 API |
+| `feishu-chat-admin` | 创建飞书群、修改成员或群设置、删除消息 |
+| `bitwarden-read` | 读取 Bitwarden 凭据或使用凭据运行命令 |
+| `onepassword-read` | 读取 1Password 凭据或使用凭据运行命令 |
+| `profile-reveal` | 查看未打码的个人资料 |
+
+在 `config.json` 的 `agent.guard` 中设置 `"disabled": ["mail-send"]` 可关闭该条默认规则，设置 `"pack": false` 可关闭整包。核心规则和自定义规则仍生效。未知的 `disabled` ID 会导致启动报错。若 `rules` 或 `rulesFile` 定义了同 ID 的规则，使用自定义规则。修改后重启后台。

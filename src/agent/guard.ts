@@ -10,6 +10,7 @@ import { say } from '../l10n/index.ts';
 import { settingsGuardRules } from '../settings/items.ts';
 import { basename } from 'node:path';
 import type { ToolConfig } from '../config/index.ts';
+import { guardPackRules, type GuardPackOptions } from './guard-pack.ts';
 import { compile, type GuardFile, type GuardRule } from './guard-file.ts';
 export { guardPath, parseGuard, readGuard, validGuardPattern, writeGuard, type GuardFile, type GuardRule } from './guard-file.ts';
 // `flow`: the command runs an `aiw flow` pipeline, whose seats are in its flow file (dispatch-scan.ts readFlow).
@@ -31,9 +32,7 @@ export const ownerApproved = (via?: unknown): string =>
 export const MODEL_REVIEWED = '这条操作已经过 heya 的复核，现在执行。';
 
 const bash = '^Bash$';
-// Only what any install has: heya itself, git, the keychain and sudo. Rules for the
-// tools one owner happens to have (mail, messages, chat apps) live in that owner's
-// config.agent.guard.rules, with their own ids.
+// Core rules apply to every installation. The separate default pack can be disabled in config.
 export const DEFAULT_RULES: GuardRule[] = [
   // Closing a task asks the owner first (owner decision 2026-10-22); hook-server
   // handles this rule itself. It comes first so that a command chaining it with
@@ -646,11 +645,11 @@ export function dangerToolRules(tools: Record<string, ToolConfig>): GuardRule[] 
 
 // Named config rules (an owner's own tools, with their own why) come before the danger
 // tools' generic ones, so a step both match is shown with the named rule; the rest last.
-export function buildGuard(tools: Record<string, ToolConfig>, user: readonly UserGuardRule[], ttlMs: number, options: { seats?: boolean; review?: boolean } = {}): GuardFile {
+export function buildGuard(tools: Record<string, ToolConfig>, user: readonly UserGuardRule[], ttlMs: number, options: GuardPackOptions & { seats?: boolean; review?: boolean } = {}): GuardFile {
   const custom = user.map((rule, index): GuardRule => ({ id: rule.id ?? `config:${index}`, label: rule.label, tool: rule.tool, ...(rule.why === undefined ? {} : { why: rule.why }),
     ...(rule.command === undefined ? {} : { command: rule.command }), ...(rule.input === undefined ? {} : { input: rule.input }) }));
   const named = custom.filter(rule => !rule.id.startsWith('config:')), numbered = custom.filter(rule => rule.id.startsWith('config:'));
-  return { v: 1, ttlMs, rules: [...DEFAULT_RULES.slice(0, 1), ...(options.seats ? [{ id: 'aiw-seat', label: say().approvalDispatchLabel, tool: bash, builtin: 'aiw-seat' as const }] : []), ...DEFAULT_RULES.slice(1, -2), ...settingsGuardRules(), ...named, ...dangerToolRules(tools), ...numbered, ...DEFAULT_RULES.slice(-2)], review: { enabled: options.review === true } };
+  return { v: 1, ttlMs, rules: [...DEFAULT_RULES.slice(0, 1), ...(options.seats ? [{ id: 'aiw-seat', label: say().approvalDispatchLabel, tool: bash, builtin: 'aiw-seat' as const }] : []), ...DEFAULT_RULES.slice(1, -2), ...settingsGuardRules(), ...named, ...guardPackRules(options, named), ...dangerToolRules(tools), ...numbered, ...DEFAULT_RULES.slice(-2)], review: { enabled: options.review === true } };
 }
 
 const CHROME_REVIEW = new Set(['click', 'dblclick', 'type', 'fill', 'press', 'keyboard', 'check', 'uncheck', 'select', 'pick', 'paste', 'upload', 'form', 'batch']);

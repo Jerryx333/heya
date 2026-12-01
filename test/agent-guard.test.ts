@@ -93,7 +93,8 @@ test('guard: default rules and equivalent spellings', () => {
   assert.equal(matchGuard(guard, 'mcp__mail__run', { action: 'send', to: 'x' })?.id, 'config:1');
   // A named config rule comes before the danger tools' generic rules; numbered ones come last.
   assert.deepEqual(guard.rules.map(rule => rule.id).filter(id => !['task-close', 'autopilot-on', 'schedule-add', 'github-write', 'git-force-push', 'git-reset-hard', 'git-clean', 'keychain-read', 'sudo', 'remote-sudo', 'release', 'repository-write'].includes(id) && !id.startsWith('setting:')),
-    ['mail-send', 'tool:gate_use', 'tool:x_post', 'tool:notify', 'config:0', 'config:1']);
+    ['mail-send', 'message-send', 'discord-send', 'wechat-send', 'feishu-send', 'feishu-chat-admin', 'bitwarden-read',
+      'onepassword-read', 'profile-reveal', 'tool:gate_use', 'tool:x_post', 'tool:notify', 'config:0', 'config:1']);
   assert.equal(matchGuard(guard, 'Read', { file_path: '/etc/passwd' }), undefined);
 });
 
@@ -179,7 +180,8 @@ test('guard defaults without seats; seat rule follows task-close only when confi
   const legacy = buildGuard({}, [], 1000);
   // The settings' risky changes  follow the kernel's own.
   assert.deepEqual(legacy.rules.map(rule => rule.id), ['task-close', 'autopilot-on', 'schedule-add', 'github-write', 'git-force-push', 'git-reset-hard', 'git-clean', 'keychain-read', 'sudo', 'remote-sudo',
-    ...settingsGuardRules().map(rule => rule.id), 'release', 'repository-write']);
+    ...settingsGuardRules().map(rule => rule.id), 'mail-send', 'message-send', 'discord-send', 'wechat-send', 'feishu-send',
+    'feishu-chat-admin', 'bitwarden-read', 'onepassword-read', 'profile-reveal', 'release', 'repository-write']);
   const configured = buildGuard({}, [], 1000, { seats: true });
   assert.deepEqual(configured.rules.map(rule => rule.id), ['task-close', 'aiw-seat', ...legacy.rules.slice(1).map(rule => rule.id)]);
   for (const command of ['aiw qoder . 30 f', 'printf x | xargs aiw']) assert.equal(matchGuard(legacy, 'Bash', { command }), undefined);

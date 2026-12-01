@@ -1,6 +1,7 @@
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { DEFAULT_RULES, validGuardPattern } from '../agent/guard.ts';
+import { isGuardPackId } from '../agent/guard-pack.ts';
 import type { AgentConfig } from './index.ts';
 import { say } from '../l10n/index.ts';
 import { PrivateFilePermissionsError, readPrivateFile } from '../platform/private-read.ts';
@@ -33,8 +34,13 @@ const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typ
 
 export function validateAgentGuard(value: unknown): AgentConfig['guard'] {
   const guard = value === undefined ? {} : value;
-  requireValue(isObject(guard) && Object.keys(guard).every(key => ['rules', 'rulesFile', 'githubLogin'].includes(key)), 'agent.guard must be an object with rules, rulesFile or githubLogin');
-  const githubLogin = guard.githubLogin;
+  requireValue(isObject(guard) && Object.keys(guard).every(key => ['rules', 'rulesFile', 'githubLogin', 'pack', 'disabled'].includes(key)),
+    'agent.guard must be an object with rules, rulesFile, githubLogin, pack or disabled');
+  const { pack, disabled, githubLogin } = guard;
+  requireValue(pack === undefined || typeof pack === 'boolean', 'agent.guard.pack must be a boolean');
+  requireValue(disabled === undefined || Array.isArray(disabled) && disabled.every(isGuardPackId),
+    'agent.guard.disabled must be an array of default guard pack IDs');
+  const disabledIds = disabled as string[] | undefined;
   requireValue(githubLogin === undefined || typeof githubLogin === 'string' && /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(githubLogin), 'agent.guard.githubLogin must be a GitHub login');
   const rules = guardRuleInputs(guard);
   requireValue(Array.isArray(rules) && rules.length <= 200, 'agent.guard.rules must be an array of at most 200 rules');
@@ -58,5 +64,6 @@ export function validateAgentGuard(value: unknown): AgentConfig['guard'] {
     return { ...(rule.id === undefined ? {} : { id: rule.id as string }), label: rule.label, tool: rule.tool as string, ...(rule.command === undefined ? {} : { command: rule.command as string }),
       ...(rule.input === undefined ? {} : { input: rule.input as string }), ...(rule.why === undefined ? {} : { why: (rule.why as string).trim() }) };
   });
-  return { rules: guardRules, ...(githubLogin === undefined ? {} : { githubLogin }) };
+  return { rules: guardRules, ...(githubLogin === undefined ? {} : { githubLogin }),
+    ...(pack === undefined ? {} : { pack }), ...(disabledIds === undefined ? {} : { disabled: disabledIds }) };
 }

@@ -38,6 +38,8 @@ Windows 主聊天的 Claude Code 和 Codex 会话记录本次启动的模型、�
 
 - 座位开关：老板（或任务里的 AI， 起）用 `heya seat off|on` 或 heya 停用 / 启用座位，写 aiw 本地覆盖（配置 `aiwConfig`）里的 `disabled`，不审批、记 `logs/seats.log`；停用的座位守卫拒绝派单、不能当任务主导或进 `--allow`，人设里不列。 座位并发数（一个账号同时能跑几个请求）住在 Agent 名录里：`heya seat concurrency <座位> <n>`（座位写账号名 `xhz` 或 `agent/account`）只改那个账号的 `run.max_concurrency`，经名录自己的整份校验保存（`src/setup/account.ts` 的 `changeConfig`），再从名录重写 aiw 运行时表；同一数值不写文件。账号池这类外部工具靠它改并发数，不直接写 aiw 的座位表。
 
+后台启动时，`src/agent/guard-pack.ts` 把默认启用的正则规则包加入守卫文件。配置 `agent.guard.pack: false` 或在 `agent.guard.disabled` 列出包内 ID 可关闭相应默认规则；未知 ID 使配置校验失败，错误只指出配置字段。自定义规则与包内 ID 相同时使用自定义规则。包内规则使用当前语言的审批名称和理由。
+
 守卫文件由 `src/agent/guard-file.ts` 读写和校验。仅 hook CLI 可跳过合法但不认识的内置规则，本地未命中的调用经 `pretool` 交后台完整判断。钩子拒绝诊断写入 `$HEYA_HOME/agent/guard-denied.log`，只存时间、原因代号和工具名，最多约 1 MiB，权限 0600。
 
 ## 原生 Anthropic API（ 实现， 接进 Agent 目录；待评审上线）
