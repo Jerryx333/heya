@@ -157,13 +157,13 @@ final class LanguageTests: XCTestCase {
             XCTAssertEqual(L.agents.dispatchRules, "Dispatch rules")
             XCTAssertEqual(L.account.addAPI, "Add a relay with an API key")
             XCTAssertEqual(L.account.localCLI("1.2"), "CLI on this Mac · 1.2")
-            XCTAssertEqual(L.account.recentTask("My words 最近：", id: 12), "My words 最近： ")
+            XCTAssertEqual(L.account.recentTask("My words 最近：", id: 12), "My words 最近： (#12)")
             XCTAssertEqual(L.seats.switchAI("Codex"), "Switch to Codex")
             XCTAssertEqual(L.team.removeRulePrompt("My rule"), "Delete “My rule”?")
             XCTAssertEqual(L.settings.restartNote(running: true),
                            "Save what you’re working on and continue in a fresh session after this turn finishes.")
         }
-        XCTAssertEqual(L.account.recentTask("My words 最近：", id: 12), "My words 最近：")
+        XCTAssertEqual(L.account.recentTask("My words 最近：", id: 12), "My words 最近：（#12）")
         XCTAssertEqual(L.settings.restartNote(running: true), "记下正在做的事，换个干净的会话接着聊。忙完这一轮再换。")
     }
 
