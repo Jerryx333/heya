@@ -48,6 +48,8 @@ export const jsonHelp = `用法：以下 heya 命令接受 --json。任务查询
 | \`heya deploy --json\` | 可用 | 可用 | 可用 | 可用 | 编排机部署库和编排任务 ai.heya.deploy，非编排机经 SSH 转发；可加 ref、--no-wait 等，见 \`heya deploy\` 用法 |
 | \`heya deploy status --json\` | 可用 | 可用 | 可用 | 可用 | 编排机部署库，非编排机经 SSH 转发；可加编号，可能刷新手机安装状态 |
 | \`heya deploy rollback --json\` | 可用 | 可用 | 可用 | 可用 | 编排机部署库和编排任务 ai.heya.deploy，非编排机经 SSH 转发；可加 --to <提交> |
+| \`heya merge --json\` | 可用 | 可用 | 可用 | 可用 | example-mac-a 合入排队服务 ai.heya.merge，非排队机在本地准备中转分支后经 SSH 提交和查状态，可加 <分支|worktree>、--from <任务号>、--no-wait |
+| \`heya merge status --json\` | 可用 | 可用 | 可用 | 可用 | 查询 example-mac-a 上 ai.heya.merge 的队列状态，非排队机经 SSH 查询，可加编号 |
 | \`heya setup windows check --json\` | 可用 | 可用 | 可用 | 可用 | Windows x64 |
 | \`heya setup windows status --json\` | 可用 | 可用 | 可用 | 可用 | Windows x64 |
 | \`heya setup windows ensure-tool <工具> --json\` | 可用 | 拒绝 | 拒绝 | 拒绝 | Windows x64，拒绝非空 token，可加 --path <路径> |

@@ -257,6 +257,7 @@ test('JSON 帮助和规格覆盖所有 CLI 解析入口（12）', { timeout: 800
     'agents/cli.ts': ['agents migrate --dry-run'],
     'cloud/cli.ts': ['app cloud status'],
     'deploy/cli.ts': ['deploy', 'deploy status', 'deploy rollback'],
+    'merge/service-cli.ts': ['merge', 'merge status'],
     'review/cli.ts': ['review status', 'review pending', 'todo list'],
     'seats/cli.ts': ['seat list'],
     'settings/cli.ts': ['settings', 'team rules', 'ai list'],
