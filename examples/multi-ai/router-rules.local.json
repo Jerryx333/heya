@@ -1,0 +1,21 @@
+{
+  "rules": [
+    {
+      "id": "panel",
+      "seat": "panel",
+      "patterns": [
+        "多家会诊|multi-model panel"
+      ],
+      "instruction": "Run aiw panel <workdir> 600 <brief-file> --text with eligible members of panel_default. Share a minimal brief without credentials and summarize agreement, disagreements, and evidence.",
+      "instruction_codex": "Run AIW_MAIN=codex aiw panel <workdir> 600 <brief-file> --text with eligible members of panel_default. Share a minimal brief without credentials and summarize agreement, disagreements, and evidence."
+    },
+    {
+      "id": "draft",
+      "seat": "draft",
+      "patterns": [
+        "起草|润色|draft a"
+      ],
+      "instruction": "Use the aiw draft role in text mode. Give it only the material needed to draft, then check the returned text."
+    }
+  ]
+}

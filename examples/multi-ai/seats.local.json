@@ -1,0 +1,54 @@
+{
+  "seats": {
+    "writer": {
+      "kind": "cli",
+      "adapter": "codex",
+      "bin": "codex",
+      "argv_rw": ["{bin}", "exec", "--sandbox", "workspace-write", "-C", "{workdir}", "{prompt}"],
+      "argv_ro": ["{bin}", "exec", "--sandbox", "read-only", "-C", "{workdir}", "{prompt}"],
+      "max_concurrency": 1
+    },
+    "reviewer": {
+      "kind": "agent_use",
+      "provider": "your-review-provider",
+      "workspace": true,
+      "ro_only": true,
+      "max_concurrency": 1,
+      "disabled": true
+    },
+    "drafter": {
+      "kind": "agent_use",
+      "provider": "your-draft-provider",
+      "force_mode": "text",
+      "require_no_tools": true,
+      "max_concurrency": 1,
+      "disabled": true
+    },
+    "free-text": {
+      "kind": "agent_use",
+      "provider": "your-free-provider",
+      "model": "your-verified-free-model",
+      "force_mode": "text",
+      "require_no_tools": true,
+      "free_only": true,
+      "free_guard": true,
+      "max_concurrency": 1,
+      "disabled": true
+    }
+  },
+  "roles": {
+    "default": {
+      "write": ["writer"],
+      "review": ["reviewer"],
+      "draft": ["free-text", "drafter"]
+    }
+  },
+  "fallback": {
+    "writer": [],
+    "reviewer": [],
+    "drafter": [],
+    "free-text": []
+  },
+  "panel_default": ["reviewer", "drafter", "free-text"],
+  "panel_free": ["free-text"]
+}

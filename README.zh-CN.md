@@ -103,6 +103,9 @@ flowchart TD
 - [系统规格](docs/spec.md)和[设计索引](docs/design.md)
 - [部署指南](docs/deploy.md)和[故障排查](docs/troubleshooting.md)
 - [App API](docs/app-api.md)
+- [多家 AI 分工](docs/multi-ai.zh-CN.md)
+- [可选人设模板](examples/persona/README.zh-CN.md)
+- [默认守卫规则包](docs/oss-configuration.md#默认守卫规则包)
 - [Mac 规格](apps/desktop/docs/spec.md)、[iOS 规格](apps/ios/docs/spec.md)和 [Android 构建说明](apps/android/README.md)
 
 ## 参与贡献
