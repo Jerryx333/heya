@@ -30,9 +30,12 @@ jobs:
           ENGLISH_LEARN_REF: ${{ vars.ENGLISH_LEARN_REF }}
         run: |
           test "$(uname -m)" = arm64
-          : "${ENGLISH_LEARN_REPOSITORY:?Set ENGLISH_LEARN_REPOSITORY}"
-          [[ "$ENGLISH_LEARN_REF" =~ ^[0-9a-f]{40}$ ]]
+          if [[ -n "$ENGLISH_LEARN_REPOSITORY" || -n "$ENGLISH_LEARN_REF" ]]; then
+            : "${ENGLISH_LEARN_REPOSITORY:?Set ENGLISH_LEARN_REPOSITORY}"
+            [[ "$ENGLISH_LEARN_REF" =~ ^[0-9a-f]{40}$ ]]
+          fi
       - uses: actions/checkout@v4
+        if: vars.ENGLISH_LEARN_REPOSITORY != ''
         with:
           repository: ${{ vars.ENGLISH_LEARN_REPOSITORY }}
           ref: ${{ vars.ENGLISH_LEARN_REF }}
@@ -49,7 +52,7 @@ jobs:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          ENGLISH_LEARN_DIR: ${{ github.workspace }}/.release-inputs/english-learn
+          ENGLISH_LEARN_REPOSITORY: ${{ vars.ENGLISH_LEARN_REPOSITORY }}
           HEYA_DIST_OUT: ${{ runner.temp }}/heya-mac-dist
         run: |
           set -euo pipefail
@@ -94,6 +97,11 @@ jobs:
           rm -f "$signing_dir/cert.p12" "$signing_dir/AuthKey.p8"
           unset MACOS_CERT_P12_BASE64 MACOS_CERT_PASSWORD ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 keychain_password
           export HEYA_NOTARIZE=1
+          if [[ -n "$ENGLISH_LEARN_REPOSITORY" ]]; then
+            export ENGLISH_LEARN_DIR="$GITHUB_WORKSPACE/.release-inputs/english-learn"
+          else
+            unset ENGLISH_LEARN_DIR
+          fi
 
           # Authenticate read-only git checks for private repositories without persisting credentials.
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader

@@ -17,8 +17,12 @@ export function checkPluginFiles(dir: string): void {
   };
   walk(dir);
 }
-export function englishSource(dir = process.env.ENGLISH_LEARN_DIR ?? join(homedir(), 'code', 'ai', 'english-learn')): { dir: string; build: string } {
-  dir = resolve(dir);
+const SKIP_ENGLISH = 'engine: 未找到英语插件源码，已跳过英语插件';
+
+export function englishSource(configured = process.env.ENGLISH_LEARN_DIR): { dir: string; build: string } | undefined {
+  const dir = resolve(configured ?? join(homedir(), 'code', 'ai', 'english-learn'));
+  if (configured === undefined && !existsSync(dir)) return undefined;
+  if (configured === '') throw new Error('engine: ENGLISH_LEARN_DIR 不能为空');
   if (!existsSync(join(dir, 'node', 'main.ts'))) throw new Error(`engine: 缺少 ${join(dir, 'node', 'main.ts')}；english-learn 的 Node 服务尚未就绪（可用 ENGLISH_LEARN_DIR 指定仓库）`);
   if (!existsSync(join(dir, 'node', 'starter'))) throw new Error('engine: english-learn 缺少 node/starter 入门课');
   const build = execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -28,11 +32,16 @@ export function englishSource(dir = process.env.ENGLISH_LEARN_DIR ?? join(homedi
 }
 export async function buildEnglishPlugin(options: { engine: string; source?: string; maps: string }): Promise<void> {
   const source = englishSource(options.source);
+  if (!source) {
+    console.log(SKIP_ENGLISH);
+    return;
+  }
   const stage = mkdtempSync(join(tmpdir(), 'heya-plugin-'));
   try {
     // Use the recorded commit, not files that can change during the build.
     execFileSync('tar', ['-x', '-C', stage], { input: execFileSync('git', ['-C', source.dir, 'archive', source.build, 'node'], { maxBuffer: 64 * 1024 * 1024 }) });
     await assembleEnglishPlugin({ source: join(stage, 'node'), engine: options.engine, maps: join(options.maps, source.build), build: source.build });
+    console.log('engine: plugins/english 已组装，源码扫描通过');
   } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 // Also used by offline assembly verification, with a fake service and the local Node.
@@ -53,10 +62,7 @@ export async function assembleEnglishPlugin(options: { source: string; engine: s
 if (import.meta.main) {
   const args = process.argv.slice(2), at = (flag: string) => args[args.indexOf(flag) + 1];
   try {
-    if (args.includes('--check')) { englishSource(); console.log('engine: english-learn Node 服务就绪'); }
-    else if (args.includes('--engine') && args.includes('--maps')) {
-      await buildEnglishPlugin({ engine: at('--engine')!, maps: at('--maps')! });
-      console.log('engine: plugins/english 已组装，源码扫描通过');
-    } else throw new Error('用法：node scripts/engine-plugins.ts --check | --engine <引擎目录> --maps <包外目录>');
+    if (args.includes('--check')) console.log(englishSource() ? 'engine: english-learn Node 服务就绪' : SKIP_ENGLISH);
+    else if (args.includes('--engine') && args.includes('--maps')) await buildEnglishPlugin({ engine: at('--engine')!, maps: at('--maps')! }); else throw new Error('用法：node scripts/engine-plugins.ts --check | --engine <引擎目录> --maps <包外目录>');
   } catch (error) { console.error(error instanceof Error ? error.message : 'engine: 插件打包失败'); process.exitCode = 1; }
 }

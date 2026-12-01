@@ -6,7 +6,7 @@
 
 - 在 Apple 芯片 Mac 上准备 Xcode 命令行工具（含 `xcrun notarytool`）、Go（版本见 `apps/desktop/go.mod`）和 Node ≥ 22.19，然后运行 `npm ci`。
 - 更新并提交 `apps/desktop/mygo.json`、`main.go` 的版本与桌面端 `CHANGELOG.md` 对应段落。脚本按当前 HEAD 的已提交源码打包，选择 `v<版本>`，构建前检查本地和 `origin` 均无该 tag。
-- `build-dist.sh` 要求另备已提交的英语插件源码。将 `ENGLISH_LEARN_DIR` 指向该仓库，确保 `node/main.ts` 和 `node/starter/*.json` 齐备，且 `node/` 没有未提交改动。
+- 英语插件可选。未设 `ENGLISH_LEARN_DIR` 时，默认源码目录不存在就提示并继续打包。要带插件，可将变量指向已提交的源码仓库，确保 `node/main.ts` 和 `node/starter/*.json` 齐备，且 `node/` 没有未提交改动。显式指定无效目录会报错。
 
 ## 本机试用与草稿上传
 
@@ -40,7 +40,7 @@ HEYA_DIST_SIGN=- HEYA_NOTARIZE=0 apps/desktop/scripts/release-github.sh
 
 ## GitHub Actions 手动运行
 
-在 Actions 选择 **Draft Mac release**，从可信分支运行。工作流使用 `macos-14` Apple 芯片 runner，校验架构后打包。配置仓库 Variables `ENGLISH_LEARN_REPOSITORY`（`owner/repo`）和 `ENGLISH_LEARN_REF`（完整提交 SHA）。私有英语插件仓库还需要下表的只读凭据。
+在 Actions 选择 **Draft Mac release**，从可信分支运行。工作流使用 `macos-14` Apple 芯片 runner，校验架构后打包。如需打包英语插件，同时配置仓库 Variables `ENGLISH_LEARN_REPOSITORY`（`owner/repo`）和 `ENGLISH_LEARN_REF`（完整提交 SHA）。私有英语插件仓库还需要下表的只读凭据。
 
 | GitHub Secret | 内容 |
 | --- | --- |

@@ -34,7 +34,7 @@
 # published. HEYA_DIST_OUT is where the disk image goes (default
 # ~/Library/Caches/heya-build/dist); HEYA_BUILD_CACHE keeps Node's download.
 # ENGLISH_LEARN_DIR selects the committed english-learn repository (default
-# ~/code/ai/english-learn); node/main.ts and node/starter/*.json are required.
+# ~/code/ai/english-learn when present); the plugin is optional.
 # --check-plugins checks that input offline.
 #
 # HEYA_UPDATE_URL enables signed updates. A notarized build with
@@ -198,7 +198,9 @@ hdiutil detach -quiet "$mnt"
 hdiutil convert -quiet "$dmg" -shadow "$shadow" -format UDZO -o "$work/with-agreement.dmg"
 mv -f "$work/with-agreement.dmg" "$dmg"
 # Scan the copied plugin directory too; only the exact shared loader may be source.
-node --input-type=module -e 'const {checkPluginFiles} = await import(process.argv[1]); checkPluginFiles(process.argv[2]);' "$repo/scripts/engine-plugins.ts" "$app/Contents/Resources/engine/plugins"
+if [ -e "$app/Contents/Resources/engine/plugins" ]; then
+  node --input-type=module -e 'const {checkPluginFiles} = await import(process.argv[1]); checkPluginFiles(process.argv[2]);' "$repo/scripts/engine-plugins.ts" "$app/Contents/Resources/engine/plugins"
+fi
 # The engine must still run as signed in the App.
 "$app/Contents/Resources/engine/node" --version >/dev/null
 /usr/bin/codesign --verify --deep --strict "$app"

@@ -1,7 +1,7 @@
 // Build configuration and dependency graph only: no engine output, signing, network or real keys.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -49,3 +49,19 @@ for (const identity of ['-', 'Developer ID Application: Test']) {
     assert.ok(go.includes(`cloudNodes = "${nodes}"`));
   });
 }
+
+test('distribution plugin preflights allow absent defaults and reject explicit invalid input', t => {
+  const home = mkdtempSync(join(tmpdir(), 'heya-dist-no-plugin-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home };
+  delete env.ENGLISH_LEARN_DIR;
+  for (const script of ['build-dist.sh', 'build-dist-windows.sh']) {
+    const args = [`apps/desktop/scripts/${script}`, '--check-plugins'];
+    const skipped = spawnSync('bash', args, { env, encoding: 'utf8' });
+    assert.equal(skipped.status, 0, skipped.stderr);
+    assert.match(skipped.stdout, /已跳过英语插件/);
+    const invalid = spawnSync('bash', args, { env: { ...env, ENGLISH_LEARN_DIR: join(home, 'missing') }, encoding: 'utf8' });
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /Node 服务尚未就绪/);
+  }
+});

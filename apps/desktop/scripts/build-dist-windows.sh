@@ -6,6 +6,9 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
+if [ "${1:-}" = "--check-plugins" ] && [ "$#" -eq 1 ]; then
+  exec node "$repo/scripts/engine-plugins.ts" --check
+fi
 ref=${1:-HEAD}
 if [ "$#" -gt 1 ]; then
   echo "用法：apps/desktop/scripts/build-dist-windows.sh [<ref>]" >&2

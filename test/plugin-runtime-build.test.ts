@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assembleEnglishPlugin, checkPluginFiles, englishSource } from '../scripts/engine-plugins.ts';
+import { pluginAddresses } from '../src/plugins/runtime.ts';
 import { compileEngine, strayCode } from '../scripts/engine-bytecode.ts';
 
 test('minimal offline engine assembly compiles and runs a plugin, keeps starter and build, rejects source', async t => {
@@ -40,4 +41,21 @@ test('shared bytecode refactor preserves engine stubs and import.meta paths', as
   // maps are deliberately outside a real engine; this fixture removes them before the scan.
   rmSync(join(home, 'maps'), { recursive: true });
   assert.deepEqual(strayCode(home, ['src/cli.ts']), []);
+});
+
+test('offline engine assembles and runs without the optional English source', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'heya-engine-no-plugin-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const engine = join(home, 'engine'), heya = join(engine, 'heya'), maps = join(home, 'maps');
+  mkdirSync(join(heya, 'src'), { recursive: true });
+  writeFileSync(join(heya, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(heya, 'src/cli.ts'), 'console.log("engine ready");');
+  await compileEngine(heya, process.execPath, ['src/cli.ts'], [], maps);
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home };
+  delete env.ENGLISH_LEARN_DIR;
+  const result = execFileSync(process.execPath, ['scripts/engine-plugins.ts', '--engine', engine, '--maps', maps], { env, encoding: 'utf8' });
+  assert.deepEqual(result.trim().split(/\r?\n/), ['engine: 未找到英语插件源码，已跳过英语插件']);
+  assert.deepEqual(readdirSync(engine), ['heya']);
+  assert.deepEqual(pluginAddresses(engine), []);
+  assert.equal(execFileSync(process.execPath, [join(heya, 'src/cli.ts')], { encoding: 'utf8' }).trim(), 'engine ready');
 });
