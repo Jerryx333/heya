@@ -288,7 +288,9 @@ release_id=$(write_release "$engine_shape")
 cp "$mac/scripts/installer-windows.nsi" "$mac/resources/Heya.ico" "$stage/"
 (
   cd "$stage"
-  makensis -INPUTCHARSET UTF8 "-DRELEASE_ID=$release_id" "-DVERSION=$version" installer-windows.nsi
+  # makensis 3.13 aborts with std::bad_alloc writing a Unicode installer under the C locale (no LANG, as in
+  # launchd jobs such as the deploy gate), so pin a UTF-8 one.
+  LC_ALL=en_US.UTF-8 makensis -INPUTCHARSET UTF8 "-DRELEASE_ID=$release_id" "-DVERSION=$version" installer-windows.nsi
 )
 # Export the exact version packed into the installer when explicitly requested.
 if [ -n "$payload_out" ]; then

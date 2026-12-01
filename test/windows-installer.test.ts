@@ -84,8 +84,13 @@ test('Windows installer template renders a Unicode PE with makensis', t => {
   }
   writeFileSync(join(dir, 'installer-windows.nsi'), template);
   copyFileSync(new URL('../apps/desktop/resources/Heya.ico', import.meta.url), join(dir, 'Heya.ico'));
+  // Same locale as build-dist-windows.sh: makensis 3.13 aborts (std::bad_alloc) under the C locale, which is
+  // what launchd jobs like the deploy gate run with (#1429).
+  assert.match(readFileSync(new URL('../apps/desktop/scripts/build-dist-windows.sh', import.meta.url), 'utf8'),
+    /\n\s*LC_ALL=en_US\.UTF-8 makensis -INPUTCHARSET UTF8 /);
   const result = spawnSync('makensis', ['-INPUTCHARSET', 'UTF8', '-DRELEASE_ID=' + release,
-    '-DVERSION=1.2.3', 'installer-windows.nsi'], { cwd: dir, encoding: 'utf8', timeout: 20_000 });
+    '-DVERSION=1.2.3', 'installer-windows.nsi'], { cwd: dir, encoding: 'utf8', timeout: 20_000,
+    env: { ...process.env, LANG: undefined, LC_CTYPE: undefined, LC_ALL: 'en_US.UTF-8' } });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /x86-unicode/);
   assert.equal(readFileSync(join(dir, 'HeyaSetup.exe')).subarray(0, 2).toString('ascii'), 'MZ');

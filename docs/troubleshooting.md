@@ -192,6 +192,14 @@
 - 修法：现在 setup 重写已装的 herdr 配置时沿用其中的 `LANG`，只有新装才取终端的。已经被改掉的要改回：复制一份 plist、只改 `LANG=` 那一项，`plutil -lint` 通过后替换文件；launchd 用的是加载时读进去的配置，herdr 崩溃自动拉起不会换，要等重新登录、重启电脑或 `bin/launchd-safe reload ai.heya.hc …` 重载后才生效（重载会重启 herdr-core，终端在 holder 进程里，会话不断）。
 - 验证：herdr 配置其余内容和当前模板一致时，只换终端的 `LANG` 跑 `heya setup --dry-run`，不出现「写入 ~/Library/LaunchAgents/ai.heya.hc.plist」（配置是二进制格式或别处不同时仍会提示重写，重写时照样沿用原 `LANG`）。`heya launchd render hc` 不读已装配置，按终端 `LANG` 输出。
 
+### 上线门槛里「Windows installer template renders a Unicode PE with makensis」失败，本机终端跑却通过（#1429）
+
+- 症状：上线 #44、#45 被门槛挡下，详情里 makensis 输出 `libc++abi: terminating due to uncaught exception of type std::bad_alloc`；终端里单跑这条测试通过。
+- 快查：`env -i HOME=$HOME PATH=/opt/homebrew/bin:/usr/bin:/bin node --test --test-name-pattern="Unicode PE" test/windows-installer.test.ts`：修复前在这样没有 LANG 的环境里复现；直接 `env -i PATH=/opt/homebrew/bin:/usr/bin:/bin makensis -INPUTCHARSET UTF8 <任一 Unicode 脚本>` 也崩，加 `LC_ALL=en_US.UTF-8` 就好。
+- 根因：makensis 3.13 在 C locale 下写 Unicode 安装包会崩溃。门槛由 `ai.heya.deploy` 跑，launchd 任务不带 LANG。
+- 修法：`apps/desktop/scripts/build-dist-windows.sh` 调 makensis 时固定 `LC_ALL=en_US.UTF-8`，测试照同样方式调用并断言脚本这样写。
+- 验证：上面的测试命令通过，且结果是 pass 1、skipped 0（找不到 makensis 时这条用例会跳过，也会成功退出）。
+
 ### daemon 活着但不干活：日志停写、`heya` 命令全超时、内存几秒涨到几 GB
 - 症状：`~/.heya/logs/daemon.err.log` 突然不再有新行，所有 `heya task …` 命令 30 秒超时，Heya 连不上；进程还在，CPU 一个核 100%，RSS 3–4 GB 还在涨。2026-11-17 example-mac-a 上卡死前最后几十行是连续的 `app http: POST /api/suggest closed`、`app suggest cancelled …ms`。
 - 快查：`sample <pid> 1` 看主线程，全部采样都落在 `node::http2::Http2Session::SendPendingData → CopyDataIntoOutgoing → PushOutgoingBuffer`（vector 扩容）就是这条；`/opt/homebrew/bin/node -p process.versions.undici` 看内置 undici 版本。
