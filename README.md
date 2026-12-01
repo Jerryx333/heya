@@ -15,7 +15,7 @@
 
 | Highlight | What you can do |
 | --- | --- |
-| **Give each agent a role** | Let Claude Code or Codex lead, and assign implementation, review, and research by tool, account, and model. [Details](docs/design/seats.md) |
+| **Give each agent a role** | Let Claude Code, Codex, or Antigravity CLI (`agy`, Mac) lead, and assign implementation, review, and research by tool, account, and model. For Antigravity, install Google's official CLI and sign in with your own Google account. [Details](docs/design/seats.md) |
 | **Dispatch and cross-review** | With aiw configured, dispatch work to an eligible agent and get a read-only review from another model provider. [Details](src/team/task-pick.ts#L95-L135) |
 | **Approve sensitive actions** | Pause tool calls that match configured guard rules until you decide whether to approve them. [Details](docs/design/core.md#审批) |
 | **Resume interrupted work** | Resume from saved task state while herdr-core hosts agent sessions independently of the backend. [Details](docs/design/core.md#存储与崩溃续跑) |
@@ -81,7 +81,7 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
 <summary>Optional components</summary>
 
 - **Default guard pack** requires approval for common messaging, credential access, and personal data disclosure commands. Set `agent.guard.pack` to `false` to turn off the pack or list rule IDs in `agent.guard.disabled`. A custom rule with the same ID replaces the default. [Rule IDs](docs/oss-configuration.md#默认守卫规则包)
-- **aiw** adds dispatch to configured workers, and **agent-use** connects additional agent providers and adapters.
+- **agent-use** is built into macOS builds that include the optional dispatch components. With **aiw**, you can send tasks to Codex, Claude Code, OpenCode (free Zen models with no login), and pi / omp (models you configure). Each service uses your own account and quota where applicable. [agent-use](https://github.com/Jerryx333/agent-use) · [aiw](https://github.com/Jerryx333/aiw)
 - **Cloud relay** defaults to the official nodes in [mainland China](https://heya.hiyinni.cn) and [outside mainland China](https://relay.hiyinni.com). The official cloud relay offers a free trial. An activation code is optional at registration. After the trial, activate with a free code. You can [configure self-hosted nodes or turn cloud relay off](docs/oss-configuration.md). For the separate host relay setting `app.relay.url`, see the [deployment guide](docs/deploy.md).
 
 </details>
