@@ -23,6 +23,7 @@
   button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   [hidden] { display: none !important; }
   #close-settings { position: fixed; top: 12px; right: 16px; z-index: 2147483000; background: var(--ground); box-shadow: 0 4px 16px rgb(0 0 0 / .12); }
+  footer { position: fixed; bottom: 0; right: 0; z-index: 2147483000; background: var(--ground); padding: 4px 12px; }
 </style>
 </head>
 <body>
@@ -44,6 +45,7 @@
     <a class="btn" href="./">重试</a>
   </div>
 </div>
+<footer><a href="Mechvibes-LICENSE.txt" lang="en">Mechvibes MIT License</a></footer>
 <button id="close-settings" type="button" hidden onclick="heyaCloseSettings()">关闭设置</button>
 <script src="english-demo.js"></script>
 <script src="wasm_exec.js"></script>

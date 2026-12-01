@@ -471,7 +471,12 @@
 
 - 文件：`internal/features/english/sound.go`、`internal/features/english/sounds/`、`internal/features/english/sounds/keys/english-keys.json`。
 - 测试：`internal/features/english/sound_test.go`（`TestMissingRecordedSoundsAreSilent`）、`internal/features/english/english_test.go`。
-- 怎么点到：设置 → 声音 → 按键音 / 打错音；English 练习页可播放合成按键音与打错音。连击、完成音和机械键盘录音仅在提供对应音频文件时播放。
+- 怎么点到：设置 → 声音 → 按键音 / 打错音；按键音提供合成音与随包附带的 8 个 Cherry MX 录音包，默认「轻点」。旧设置选了缺文件的录音包时回到默认。
+
+## 网页演示的音效许可证
+
+- 文件：`web-demo/index.html`、`scripts/build-web-demo.sh`、`resources/Mechvibes-LICENSE.txt`。
+- 怎么点到：官网 → 在线体验 → 页脚「Mechvibes MIT License」。
 
 ## English 打字小猫
 

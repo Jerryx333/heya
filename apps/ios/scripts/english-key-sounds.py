@@ -1,19 +1,10 @@
 #!/usr/bin/env python3
-"""Cut example.invalid's 18 mechanical key packs (Mechvibes format) into the English
-page's key sounds, for the iPhone and the Mac both (heya #541,.
+"""Cut the eight Mechvibes Electron v2.3.6 Cherry MX packs into per-key clips.
 
-Each pack becomes one WAV (16-bit mono PCM, 44 byte header) of its key clips
-laid end to end, each cut to the click and trimmed of the silence around it,
-and one line in english-keys.json: the pack's clips as [first frame, frames] and which
-clip each key plays — a–z, back, enter, space and the punctuation it has.
-Keys a pack shares a file for (the multi packs' five GENERIC_R sounds) share
-the clip. mxblue-travel's release sounds for back, enter and space aren't on
-example.invalid's CDN (example.invalid plays nothing there): they take its own key sound.
+Usage: english-key-sounds.py <Mechvibes src/audio> <output directory>
 
-    apps/ios/scripts/english-key-sounds.py <example.invalid-sfx/mechanical>
-
-writes apps/desktop/internal/features/english/sounds/keys, which the iPhone app
-bundles too (project.yml). Needs ffmpeg (for the ogg).
+Requires ffmpeg. Writes 44.1 kHz mono 16-bit WAVs and english-keys.json.
+Encode the WAVs with oggenc -q 8 for desktop and ffmpeg -c:a alac for iOS CAF.
 """
 import json
 import os
@@ -22,17 +13,19 @@ import subprocess
 import sys
 
 RATE = 44100
-# example.invalid's keyCodes (web): 8 退格, 13 回车, 32 空格, 65–90 A–Z, 186 on the punctuation.
+# Keep clip order compatible with the original web key-code index.
 NAMES = {8: "back", 13: "enter", 32: "space", 186: ";", 188: ",", 190: ".", 191: "/", 219: "[", 220: "\\", 221: "]", 222: "'"}
 NAMES.update({65 + i: chr(97 + i) for i in range(26)})
 MAX_SECONDS = 0.3
+# Upstream uses scan codes and may have separate "-up" entries. Use key-down sounds.
+SCAN_TO_WEB = {14: 8, 28: 13, 57: 32, 39: 186, 51: 188, 52: 190, 53: 191,
+               26: 219, 43: 220, 27: 221, 40: 222}
+for start, row in [(16, "qwertyuiop"), (30, "asdfghjkl"), (44, "zxcvbnm")]:
+    SCAN_TO_WEB.update({start + i: ord(letter.upper()) for i, letter in enumerate(row)})
 
 
-def decode(path, start_ms=None, ms=None):
-    cmd = ["ffmpeg", "-v", "error"]
-    if start_ms is not None:
-        cmd += ["-ss", f"{start_ms / 1000:.3f}", "-t", f"{ms / 1000:.3f}"]
-    cmd += ["-i", path, "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"]
+def decode(path):
+    cmd = ["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"]
     raw = subprocess.run(cmd, check=True, capture_output=True).stdout
     return list(struct.unpack(f"<{len(raw) // 4}f", raw))
 
@@ -59,29 +52,24 @@ def trim(x):
 
 
 def pack(root, name):
-    config = json.load(open(os.path.join(root, name, "config.json")))
-    defines = config["defines"]
-    single = config["key_define_type"] == "single"
-    whole = decode(os.path.join(root, name, config.get("sound") or "sound.ogg")) if single else None
+    config_path = os.path.join(root, name, "config.json")
+    with open(config_path) as f:
+        config = json.load(f)
+    if "sound" not in config:
+        raise SystemExit(f'{config_path}: missing required "sound" field')
+    whole = decode(os.path.join(root, name, config["sound"]))
     clips, by_source, keys = [], {}, {}
-    for code, source in sorted(defines.items(), key=lambda kv: int(kv[0])):
-        key = NAMES.get(int(code))
-        if key is None:
+    for scan, web in sorted(SCAN_TO_WEB.items(), key=lambda item: item[1]):
+        source = config["defines"].get(str(scan))
+        if source is None:
             continue
-        source_key = json.dumps(source)
+        start, length = source
+        source_key = (start, length)
         if source_key not in by_source:
-            if single:
-                start, length = source
-                a = int(start * RATE / 1000)
-                samples = trim(whole[a:a + int(length * RATE / 1000)])
-            else:
-                path = os.path.join(root, name, source)
-                if not os.path.exists(path):
-                    continue  # mxblue-travel's missing release sounds: below
-                samples = trim(decode(path))
+            a = int(start * RATE / 1000)
             by_source[source_key] = len(clips)
-            clips.append(samples)
-        keys[key] = by_source[source_key]
+            clips.append(trim(whole[a:a + int(length * RATE / 1000)]))
+        keys[NAMES[web]] = by_source[source_key]
     letters = [keys[chr(97 + i)] for i in range(26) if chr(97 + i) in keys]
     for key in ("back", "enter", "space"):
         keys.setdefault(key, letters[0])
@@ -89,31 +77,27 @@ def pack(root, name):
 
 
 def main():
-    root = sys.argv[1]
-    here = os.path.dirname(os.path.abspath(__file__))
-    outs = [os.path.join(here, "..", "..", "mac", "internal", "features", "english", "sounds", "keys")]
+    root, out = sys.argv[1:]
+    os.makedirs(out, exist_ok=True)
     index = {}
-    for name in sorted(os.listdir(root)):
-        if not os.path.isfile(os.path.join(root, name, "config.json")):
-            continue
-        clips, keys = pack(root, name)
-        frames, spans = [], []
-        for c in clips:
-            spans.append([len(frames), len(c)])
-            frames += c
-        pcm = struct.pack(f"<{len(frames)}h", *(max(-32768, min(32767, round(v * 32767))) for v in frames))
-        header = b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " + struct.pack(
-            "<IHHIIHH", 16, 1, 1, RATE, RATE * 2, 2, 16) + b"data" + struct.pack("<I", len(pcm))
-        for out in outs:
-            os.makedirs(out, exist_ok=True)
+    for switch in ("black", "blue", "brown", "red"):
+        for material in ("abs", "pbt"):
+            name = f"cherrymx-{switch}-{material}"
+            clips, keys = pack(root, name)
+            frames, spans = [], []
+            for c in clips:
+                spans.append([len(frames), len(c)])
+                frames += c
+            pcm = struct.pack(f"<{len(frames)}h", *(max(-32768, min(32767, round(v * 32767))) for v in frames))
+            header = b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " + struct.pack(
+                "<IHHIIHH", 16, 1, 1, RATE, RATE * 2, 2, 16) + b"data" + struct.pack("<I", len(pcm))
             with open(os.path.join(out, f"keys-{name}.wav"), "wb") as f:
                 f.write(header + pcm)
-        index[name] = {"clips": spans, "keys": keys}
-        print(f"{name}: {len(clips)} clips, {len(frames) / RATE:.2f}s, {len(pcm) // 1024} KB")
-    for out in outs:
-        with open(os.path.join(out, "english-keys.json"), "w") as f:
-            json.dump(index, f, separators=(",", ":"), sort_keys=True)
-            f.write("\n")
+            index[name] = {"clips": spans, "keys": keys}
+            print(f"{name}: {len(clips)} clips, {len(frames) / RATE:.2f}s, {len(pcm) // 1024} KB")
+    with open(os.path.join(out, "english-keys.json"), "w") as f:
+        json.dump(index, f, separators=(",", ":"), sort_keys=True)
+        f.write("\n")
 
 
 if __name__ == "__main__":

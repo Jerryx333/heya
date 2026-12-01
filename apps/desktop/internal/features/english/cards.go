@@ -262,7 +262,7 @@ func (p *page) settingsPanel(c *ui.Context, col features.Colors) {
 				}
 				p.keyEffectPreview(c)
 			})
-			// Picked, each heard at once (example.invalid's selectSoundPack).
+			// Preview the selected key sound.
 			if pick(c, col, "key", t().CardsKeySound, &s.KeySound, KeyPacks()) {
 				m.Sound.Load(s.KeySound)
 				m.Sound.Key("a", s.KeySound)

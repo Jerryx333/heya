@@ -28,13 +28,20 @@ targets:
     sources:
       - App
       - Core
-      - Features
+      - path: Features
+        excludes:
+          - English/Sounds
+      - path: Features/English/Sounds
+        buildPhase: resources
       - Config/PrivacyInfo.xcprivacy
       # English key sounds: the clip index lives once, in the Mac app (go:embed takes only files inside its
       # package). The Mac keeps the sounds as Ogg Vorbis, which AVAudioFile cannot read, so the
       # phone carries its own lossless ALAC copies in Features/English/Sounds (keys-<id>.caf, made with
-      # `afconvert -f caff -d alac` from the WAVs before; same samples, so the index fits both).
+      # `ffmpeg -i input.wav -c:a alac output.caf`; same clip positions as on Mac).
       - path: ../desktop/internal/features/english/sounds/keys/english-keys.json
+        group: Features/English/Sounds
+        buildPhase: resources
+      - path: ../desktop/resources/Mechvibes-LICENSE.txt
         group: Features/English/Sounds
         buildPhase: resources
     settings:

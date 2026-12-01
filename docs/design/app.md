@@ -466,6 +466,8 @@
 
 ## English 改版
 
+- 开源版 Mac 和 iPhone 只附授权已核实的 8 个 Mechvibes Cherry MX 录音包。设置只列出随包附带的录音和合成音选项，缺文件的旧选项回到「轻点」（tick）。连击和完成时缺少音频文件则静音。
+
 - Mac Ava 引导：进入 English 和窗口重新激活时，经功能自己的 `Get` 读取 sample-language-plugin 的 `GET /api/audio/voice`（`{voice:string,premium:boolean}`；premium 只指 Ava (Premium)）。服务每次重新识别已安装声音并更新后续朗读，不要求重启。仅成功且非 Ava Premium 时在入口显示当前声音、安装步骤、打开系统设置和「不再提示」；后者存 English 本机设置。404、失败、无效响应均隐藏，不挡课程与练习；声音变化时 Mac 音频缓存也换代，迟到请求不能污染新缓存。iPhone 和 heya daemon 不变，不自动下载。深链暂用 `x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent`；本次受限环境的 `open` 返回 LaunchServices -10661，英文页面名 Read & Speak 已核对 [Apple macOS 26 指南](https://support.apple.com/en-gb/guide/mac-help/mh27448/26/mac/26)，中文采用「阅读与朗读」并注明旧称；实际跳转和下载界面措辞仍待主会话核实，不能算已验收。网页演示使用固定音频，不发此查询、不显示安装引导。
 
 - English 使用原生界面，无需网页容器或应用与网页之间的消息桥。

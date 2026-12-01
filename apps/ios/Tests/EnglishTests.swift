@@ -514,6 +514,7 @@ final class EnglishTests: XCTestCase {
     /// The page's settings keep what they know when a field is new or gone; the streak's levels go up slowly.
     func testSettingsAndCombo() throws {
         XCTAssertEqual(try JSONDecoder().decode(EnglishSettings.self, from: Data("{}".utf8)).keySound, "tick")
+        XCTAssertEqual(try JSONDecoder().decode(EnglishSettings.self, from: Data(#"{"keySound":""}"#.utf8)).keySound, "tick")
         let blue = try JSONDecoder().decode(EnglishSettings.self, from: Data(#"{"keySound":"cherrymx-blue-abs"}"#.utf8))
         XCTAssertEqual(blue.keySound, "cherrymx-blue-abs")
         let saved = try JSONDecoder().decode(EnglishSettings.self, from: Data(#"{"keySound":false,"rate":"2","readTimes":9,"later":1}"#.utf8))
@@ -523,7 +524,7 @@ final class EnglishTests: XCTestCase {
         XCTAssertEqual(on.keySound, "tick")
         XCTAssertEqual(on.errorSound, "off")
         let picked = try JSONDecoder().decode(EnglishSettings.self, from: Data(#"{"keySound":"eg-oreo","errorSound":"buzzer"}"#.utf8))
-        XCTAssertEqual([picked.keySound, picked.errorSound], ["eg-oreo", "buzzer"])
+        XCTAssertEqual([picked.keySound, picked.errorSound], ["tick", "buzzer"])
         XCTAssertEqual(try JSONDecoder().decode(EnglishSettings.self, from: Data(#"{"keySound":"gone"}"#.utf8)).keySound, "tick")
         XCTAssertEqual(saved.rate, "1")
         XCTAssertEqual(saved.readTimes, 3)
@@ -568,7 +569,7 @@ final class EnglishTests: XCTestCase {
         XCTAssertEqual(tick.keySound, "tick")
         XCTAssertEqual(try JSONDecoder().decode(EnglishSettings.self, from: JSONEncoder().encode(tick)).keySound, "tick")
         let packs = EnglishSound.keyPacks.map(\.id).filter { $0 != "off" && !EnglishSound.synths.contains($0) }
-        XCTAssertEqual(packs.count, 18)
+        XCTAssertEqual(packs.count, 8)
         XCTAssertEqual(Set(EnglishSound.keyPacks.map(\.id)).count, EnglishSound.keyPacks.count)
         for id in packs {
             let pack = try XCTUnwrap(EnglishSound.readPack(id), id)
@@ -589,7 +590,7 @@ final class EnglishTests: XCTestCase {
         let sound = EnglishSound()
         XCTAssertNil(sound.load("click"))
         XCTAssertNil(sound.load("tick"))
-        XCTAssertNotNil(sound.load("eg-oreo"))
+        XCTAssertNil(sound.load("eg-oreo"))
     }
 
     /// A service that is down, a newer answer format, and a batch with nothing to type say so on the page.

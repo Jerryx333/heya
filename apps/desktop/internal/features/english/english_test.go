@@ -117,11 +117,17 @@ func TestKeyPacks(t *testing.T) {
 			continue
 		}
 		n++
-		if _, err := readPack(p.ID); err == nil {
-			t.Fatalf("unbundled recording %s loaded", p.ID)
+		pack, err := readPack(p.ID)
+		if err != nil {
+			t.Fatalf("bundled recording %s: %v", p.ID, err)
+		}
+		for _, key := range []string{"a", "z", "back", "enter", "space"} {
+			if _, ok := pack.keys[key]; !ok {
+				t.Errorf("%s is missing key %s", p.ID, key)
+			}
 		}
 	}
-	if n != 18 {
+	if n != 8 {
 		t.Fatal(n)
 	}
 	if _, err := readPack("gone"); err == nil {
@@ -478,7 +484,7 @@ func TestHintAndSettings(t *testing.T) {
 	}
 	file := t.TempDir() + "/english.json"
 	s := DefaultSettings()
-	s.KeySound, s.ErrorSound, s.Rate = "eg-oreo", "buzzer", "0.5"
+	s.KeySound, s.ErrorSound, s.Rate = "cherrymx-blue-abs", "buzzer", "0.5"
 	s.Save(file)
 	if got := LoadSettings(file); got != s {
 		t.Fatal(got)
@@ -487,6 +493,8 @@ func TestHintAndSettings(t *testing.T) {
 	// not known takes the default.
 	for raw, want := range map[string][2]string{
 		`{}`:                                    {"tick", "duang"},
+		`{"keySound":""}`:                       {"tick", "duang"},
+		`{"keySound":"eg-oreo"}`:                {"tick", "duang"},
 		`{"keySound":"cherrymx-blue-abs"}`:      {"cherrymx-blue-abs", "duang"},
 		`{"keySound":false,"errorSound":false}`: {"off", "off"},
 		`{"keySound":true,"errorSound":true}`:   {"tick", "duang"},

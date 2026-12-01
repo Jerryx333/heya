@@ -265,7 +265,7 @@ struct EnglishSettingsSheet: View {
                         .allowsHitTesting(false)
                     }
                     .modifier(EnglishPowerShake(trigger: effectPreview, enabled: model.settings.keyEffect == .power && !reduceMotion))
-                    // Picked, each heard at once (example.invalid's selectSoundPack).
+                    // Preview the selected key sound.
                     Picker(ET.t.keySound, selection: $model.settings.keySound) {
                         ForEach(EnglishSound.keyPacks, id: \.id) { Text($0.name).tag($0.id) }
                     }

@@ -1,29 +1,27 @@
 import AVFoundation
 
-/// The page's sounds (example.invalid's useSoundEffects and ComboCounter): a click on every key and a soft bonk on a
-/// wrong word, both made here as in its Web Audio (no lag: the buffers are ready before the first key); the six
-/// rising streak notes and the success chime are example.invalid's own files (kept in Sounds/, its CDN may go away).
-/// Everything plays through one engine, mixed with other audio, and the silent switch doesn't mute it.
-///
-/// The key sound is picked: example.invalid's 18 mechanical
-/// packs, cut to a short clip a key (index in apps/desktop/internal/features/english/sounds/keys, made by scripts/english-key-sounds.py; the phone reads lossless ALAC copies in Features/English/Sounds, as AVAudioFile cannot read the Mac's Ogg) — a letter plays its own key,
-/// delete, return and space theirs, any other a letter at random — or four made here, or none. The picked pack is
-/// read into memory before the first key. The wrong sound is example.invalid's bonk or its buzzer, or none.
+/// Synthesized feedback and eight Mechvibes Cherry MX recordings, cut into per-key clips.
+/// The phone plays ALAC copies using the shared english-keys.json index.
+/// Everything mixes with other audio and plays through the silent switch.
 @MainActor
 final class EnglishSound {
-    /// The key sounds to pick from, example.invalid's names (its packNameMap); `click` is the one made here before.
-    nonisolated static var keyPacks: [(id: String, name: String)] { [
-        ("off", ET.t.off), ("click", ET.t.click), ("typewriter", ET.t.typewriter), ("bubble", ET.t.bubble),
-        ("tick", ET.t.tick),
-        ("cherrymx-blue-abs", ET.t.blueABS), ("cherrymx-blue-pbt", ET.t.bluePBT),
-        ("cherrymx-black-abs", ET.t.blackABS), ("cherrymx-black-pbt", ET.t.blackPBT),
-        ("cherrymx-brown-abs", ET.t.brownABS), ("cherrymx-brown-pbt", ET.t.brownPBT),
-        ("cherrymx-red-abs", ET.t.redABS), ("cherrymx-red-pbt", ET.t.redPBT),
-        ("mxblue-travel", ET.t.blueFull), ("mxblack-travel", ET.t.blackFull),
-        ("mxbrown-travel", ET.t.brownFull), ("cream-travel", ET.t.creamFull), ("nk-cream", ET.t.nkCream),
-        ("holy-pandas", ET.t.holyPandas), ("topre-purple-hybrid-pbt", ET.t.toprePurple),
-        ("eg-crystal-purple", ET.t.crystalPurple), ("eg-oreo", ET.t.oreo), ("turquoise", ET.t.turquoise)
-    ] }
+    /// Synthesized choices and the recordings available in the app bundle.
+    nonisolated static var keyPacks: [(id: String, name: String)] {
+        let packs: [(id: String, name: String)] = [
+            ("off", ET.t.off), ("click", ET.t.click), ("typewriter", ET.t.typewriter), ("bubble", ET.t.bubble),
+            ("tick", ET.t.tick),
+            ("cherrymx-blue-abs", ET.t.blueABS), ("cherrymx-blue-pbt", ET.t.bluePBT),
+            ("cherrymx-black-abs", ET.t.blackABS), ("cherrymx-black-pbt", ET.t.blackPBT),
+            ("cherrymx-brown-abs", ET.t.brownABS), ("cherrymx-brown-pbt", ET.t.brownPBT),
+            ("cherrymx-red-abs", ET.t.redABS), ("cherrymx-red-pbt", ET.t.redPBT)
+        ]
+        return packs.filter { $0.id == "off" || synths.contains($0.id) || packURL($0.id, in: .main) != nil }
+    }
+
+    private nonisolated static func packURL(_ id: String, in bundle: Bundle) -> URL? {
+        bundle.url(forResource: "keys-\(id)", withExtension: "caf")
+    }
+
     nonisolated static let synths: Set<String> = ["click", "typewriter", "bubble", "tick"]
     nonisolated static var wrongSounds: [(id: String, name: String)] { [("duang", ET.t.duang), ("buzzer", ET.t.buzzer), ("off", ET.t.off)] }
 
@@ -32,7 +30,7 @@ final class EnglishSound {
         let clips: [AVAudioPCMBuffer]
         let keys: [String: Int]
 
-        /// The clip a key plays: its own, or a letter's at random (example.invalid, a key the pack hasn't).
+        /// The clip a key plays: its own, or a letter's at random.
         func clip(_ key: String) -> AVAudioPCMBuffer? {
             if let i = keys[key], clips.indices.contains(i) { return clips[i] }
             let letters = keys.filter { $0.key.count == 1 && $0.key.first!.isLetter }.map(\.value)
@@ -63,17 +61,17 @@ final class EnglishSound {
             engine.connect(player, to: engine.mainMixerNode, format: format)
             players.append(player)
         }
-        // example.invalid's click: sine 800 → 600 Hz over 50 ms, gain 0.15 → 0.01 over 80 ms.
+        // Click: sine 800 → 600 Hz over 50 ms, gain 0.15 → 0.01 over 80 ms.
         click = tone(seconds: 0.08) { t in
             let f = 800 - 200 * min(1, t / 0.05)
             return (sin(2 * .pi * f * t), 0.15 * pow(0.01 / 0.15, min(1, t / 0.08)))
         }
-        // Its typewriter: white noise through a 1 kHz low-pass, gain 0.15 → 0.01 over 50 ms, 0.1 s of it.
+        // Typewriter: white noise through a 1 kHz low-pass, gain 0.15 → 0.01 over 50 ms, 0.1 s of it.
         var low = LowPass(cutoff: 1000, rate: format.sampleRate)
         typewriter = tone(seconds: 0.1) { t in
             (low.next(.random(in: -1...1)), 0.15 * pow(0.01 / 0.15, min(1, t / 0.05)))
         }
-        // Its bubble: sine 400 → 1200 Hz (exponential) over 0.1 s, gain 0.1 → 0.01.
+        // Bubble: sine 400 → 1200 Hz (exponential) over 0.1 s, gain 0.1 → 0.01.
         bubble = tone(seconds: 0.1) { t in
             let cycles = 400 * 0.1 / log(3) * (pow(3, t / 0.1) - 1)
             return (sin(2 * .pi * cycles), 0.1 * pow(0.1, t / 0.1))
@@ -93,12 +91,12 @@ final class EnglishSound {
             let click = 0.15 * noise * exp(-t / 0.0004)
             return (body + ring + click, 0.5 * attack * release)
         }
-        // Its buzzer: sawtooth 100 → 50 Hz over 0.3 s, gain 0.2 → 0.01.
+        // Buzzer: sawtooth 100 → 50 Hz over 0.3 s, gain 0.2 → 0.01.
         buzzer = tone(seconds: 0.3) { t in
             let cycles = 100 * t - 50 / 0.6 * t * t
             return (2 * cycles.truncatingRemainder(dividingBy: 1) - 1, 0.2 * pow(0.05, t / 0.3))
         }
-        // Its bonk: a triangle falling 150 → 100 Hz with a sine at 215 Hz, both at full,
+        // Bonk: a triangle falling 150 → 100 Hz with a sine at 215 Hz, both at full,
         // (exponential) over 0.2 s, gain 0.2 → 0.01 over 0.25 s, 0.3 s of it (: the one before fell too far).
         bonk = tone(seconds: 0.3) { t in
             var cycles = 150 * 0.2 / log(1.5) * (1 - pow(2.0 / 3, min(t, 0.2) / 0.2))
@@ -155,11 +153,11 @@ final class EnglishSound {
         return read
     }
 
-    /// english-keys.json's line for the pack and its WAV, cut into its clips in the engine's format.
+    /// english-keys.json's line for the pack and its CAF, cut into its clips in the engine's format.
     static func readPack(_ id: String, bundle: Bundle = .main) -> Pack? {
         guard let indexURL = bundle.url(forResource: "english-keys", withExtension: "json"), let data = try? Data(contentsOf: indexURL),
               let index = try? JSONDecoder().decode([String: PackIndex].self, from: data), let entry = index[id],
-              let url = bundle.url(forResource: "keys-\(id)", withExtension: "caf"), let file = try? AVAudioFile(forReading: url),
+              let url = packURL(id, in: bundle), let file = try? AVAudioFile(forReading: url),
               file.processingFormat.channelCount == 1, file.processingFormat.sampleRate == 44_100,
               let whole = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
               (try? file.read(into: whole)) != nil, let source = whole.floatChannelData?[0]
@@ -181,9 +179,9 @@ final class EnglishSound {
         let clips: [[Int]]
         let keys: [String: Int]
     }
-    /// The streak's note, up one with each sentence or block typed right (volume 0.5, as example.invalid has it).
+    /// The streak's note, up one with each sentence or block typed right (volume 0.5).
     func combo(_ count: Int) { play(notes[EnglishCombo.note(count)], volume: 0.5) }
-    /// The whole sentence done (example.invalid's success chime, quiet at 0.18).
+    /// The whole sentence done (success chime at volume 0.18).
     func success() { play(chime, volume: 0.18) }
 
     private func play(_ buffer: AVAudioPCMBuffer?, volume: Float) {

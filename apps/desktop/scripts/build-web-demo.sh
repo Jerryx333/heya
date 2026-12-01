@@ -21,6 +21,7 @@ name=$(basename "$wasm").gz
 mkdir -p "$work/site"
 gzip -9 -c "$wasm" > "$work/site/$name"
 cp "$work/build/web/wasm_exec.js" "$work/build/web/icon.png" "$work/site/"
+cp resources/Mechvibes-LICENSE.txt "$work/site/"
 HEYA_NODE_ROOT=$node_root node web-demo/english/build.mjs "$learn" "$work/site/english-demo.js"
 TMPDIR=$work nice -n 10 node web-demo/english/make-audio.ts "$learn" "$audio"
 cp -R "$audio" "$work/site/english-audio"

@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"unicode"
@@ -28,19 +30,21 @@ type Pick struct{ ID, Name string }
 
 // KeyPacks lists the sound names used by both desktop and phone settings.
 func KeyPacks() []Pick {
-	return []Pick{
+	packs := []Pick{
 		{"off", t().SoundOff}, {"click", t().SoundClick}, {"typewriter", t().SoundTypewriter}, {"bubble", t().SoundBubble},
 		{"tick", t().SoundTick},
 		{"cherrymx-blue-abs", t().SoundBlueABS}, {"cherrymx-blue-pbt", t().SoundBluePBT},
 		{"cherrymx-black-abs", t().SoundBlackABS}, {"cherrymx-black-pbt", t().SoundBlackPBT},
 		{"cherrymx-brown-abs", t().SoundBrownABS}, {"cherrymx-brown-pbt", t().SoundBrownPBT},
 		{"cherrymx-red-abs", t().SoundRedABS}, {"cherrymx-red-pbt", t().SoundRedPBT},
-		{"mxblue-travel", t().SoundBlueFull}, {"mxblack-travel", t().SoundBlackFull},
-		{"mxbrown-travel", t().SoundBrownFull}, {"cream-travel", t().SoundCreamFull}, {"nk-cream", t().SoundCream},
-		{"holy-pandas", t().SoundPandas}, {"topre-purple-hybrid-pbt", t().SoundTopre},
-		{"eg-crystal-purple", t().SoundCrystal}, {"eg-oreo", t().SoundOreo}, {"turquoise", t().SoundTurquoise},
 	}
-
+	return slices.DeleteFunc(packs, func(p Pick) bool {
+		if synth(p.ID) {
+			return false
+		}
+		_, err := fs.Stat(soundFiles, keyPackPath(p.ID))
+		return err != nil
+	})
 }
 
 // WrongSounds are the wrong sounds.
@@ -51,6 +55,10 @@ func WrongSounds() []Pick {
 
 func synth(id string) bool {
 	return id == "off" || id == "click" || id == "typewriter" || id == "bubble" || id == "tick"
+}
+
+func keyPackPath(id string) string {
+	return "sounds/keys/keys-" + id + ".ogg"
 }
 
 // keyPack is a pack read in: its clips and which clip each key plays (a–z,
@@ -95,7 +103,7 @@ func readPack(id string) (*keyPack, error) {
 	if !ok {
 		return nil, fmt.Errorf("english: no key pack %q", id)
 	}
-	ogg, err := soundFiles.ReadFile("sounds/keys/keys-" + id + ".ogg")
+	ogg, err := soundFiles.ReadFile(keyPackPath(id))
 	if err != nil {
 		return nil, err
 	}
@@ -167,18 +175,18 @@ type sounds struct {
 func (s *sounds) load() {
 	s.once.Do(func() {
 		const rate = 44100
-		// example.invalid's click: sine 800 → 600 Hz over 50 ms, gain 0.15 → 0.01 over 80 ms.
+		// Click: sine 800 → 600 Hz over 50 ms, gain 0.15 → 0.01 over 80 ms.
 		s.click = tone(rate, 0.08, func(t float64) (float64, float64) {
 			f := 800 - 200*math.Min(1, t/0.05)
 			return math.Sin(2 * math.Pi * f * t), 0.15 * math.Pow(0.01/0.15, math.Min(1, t/0.08))
 		})
-		// Its typewriter: white noise through a 1 kHz low-pass, gain 0.15 →
+		// Typewriter: white noise through a 1 kHz low-pass, gain 0.15 →
 		// 0.01 over 50 ms, 0.1 s of it.
 		low := newLowPass(1000, rate)
 		s.typewriter = tone(rate, 0.1, func(t float64) (float64, float64) {
 			return low.next(rand.Float64()*2 - 1), 0.15 * math.Pow(0.01/0.15, math.Min(1, t/0.05))
 		})
-		// Its bubble: sine 400 → 1200 Hz (exponential) over 0.1 s, gain 0.1 → 0.01.
+		// Bubble: sine 400 → 1200 Hz (exponential) over 0.1 s, gain 0.1 → 0.01.
 		s.bubble = tone(rate, 0.1, func(t float64) (float64, float64) {
 			cycles := 400 * 0.1 / math.Log(3) * (math.Pow(3, t/0.1) - 1)
 			return math.Sin(2 * math.Pi * cycles), 0.1 * math.Pow(0.1, t/0.1)
@@ -198,7 +206,7 @@ func (s *sounds) load() {
 			click := 0.15 * noise * math.Exp(-t/0.0004)
 			return body + ring + click, 0.5 * attack * release
 		})
-		// Its buzzer: sawtooth 100 → 50 Hz over 0.3 s, gain 0.2 → 0.01.
+		// Buzzer: sawtooth 100 → 50 Hz over 0.3 s, gain 0.2 → 0.01.
 		s.buzzer = tone(rate, 0.3, func(t float64) (float64, float64) {
 			cycles := 100*t - 50/0.6*t*t
 			return 2*math.Mod(cycles, 1) - 1, 0.2 * math.Pow(0.05, t/0.3)
@@ -261,7 +269,7 @@ func (s *sounds) Load(id string) *keyPack {
 	return s.pack
 }
 
-// Combo is the streak's note, up one with each screen typed right (0.5, as example.invalid).
+// Combo is the streak's note, up one with each screen typed right (volume 0.5).
 func (s *sounds) Combo(n int) { s.play(func() *audio.Sound { return s.notes[ComboNote(n)] }, 0.5) }
 
 // Hit is something thrown at me landing: a thud, a flower's chime.
@@ -276,7 +284,7 @@ func (s *sounds) Hit(item string) {
 	}
 }
 
-// Success is the whole sentence done (example.invalid's chime, quiet at 0.18).
+// Success is the whole sentence done (chime at volume 0.18).
 func (s *sounds) Success() { s.play(func() *audio.Sound { return s.chime }, 0.18) }
 
 func (s *sounds) play(pick func() *audio.Sound, volume float64) {
@@ -311,7 +319,7 @@ func file(name string) *audio.Sound {
 	return snd
 }
 
-// duang is example.invalid's bonk: a triangle falling 150 → 100 Hz (exponential)
+// duang is a synthesized bonk: a triangle falling 150 → 100 Hz (exponential)
 // over 0.2 s with a sine at 215 Hz, gain 0.2 → 0.01 over 0.25 s, 0.3 s of it
 // (: the one before fell too far and too soon).
 func duang(t float64) (float64, float64) {

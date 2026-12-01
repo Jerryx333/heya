@@ -32,7 +32,7 @@
 | `Core/Widget/`、`Widget/` | 桌面小组件：小、中、大三种尺寸，显示等你处理、新回报、在跑的任务数，下面放得下几条就列几条，点一行经 `heya://task/<id>` 打开任务页；经 `MacLink` 读 `/api/pending`、`/api/tasks`，约 15 分钟刷新一次，App 退到后台时也让它刷新；连不上时显示上次的结果并标出 |
 | `Core/Features/` | 功能模块的约定：`FeatureContext`（功能唯一能用的口子：经 heya 转发 GET/POST 到它自己的本机服务，签名、中转照旧）、`AppsModel`（读 `GET /api/plugins`） |
 | `App/Features/FeatureRegistry.swift` | 编进 App 的功能（`HeyaFeature`：名字、标题、图标、页面）；外壳只在这里点名功能 |
-| `Features/<Name>/` | 一个功能的模型和页面。`Features/English/`：English 打字练习（`EnglishTyping` 数据和一组的题目序列、`EnglishSlots` 每词一格的输入和判定、`EnglishModel` 入口卡、一组、完成页的流程、`EnglishView` 练习页、`EnglishPages` 入口卡、完成页、设置、`EnglishKeyboard` 页面自带的键盘和工具栏、`EnglishKeys` 外接键盘和快捷键、`EnglishVoice` 经 heya 取 Mac 做的 Ava 朗读、`EnglishSound` 按键音和连击音（`Sounds/` 是 example.invalid 的音效）、`EnglishEffects` 彩纸、轻晃、连击、均衡换行、`EnglishSettings` 本机设置） |
+| `Features/<Name>/` | 一个功能的模型和页面。`Features/English/`：English 打字练习（`EnglishTyping` 数据和一组的题目序列、`EnglishSlots` 每词一格的输入和判定、`EnglishModel` 入口卡、一组、完成页的流程、`EnglishView` 练习页、`EnglishPages` 入口卡、完成页、设置、`EnglishKeyboard` 页面自带的键盘和工具栏、`EnglishKeys` 外接键盘和快捷键、`EnglishVoice` 经 heya 取 Mac 做的 Ava 朗读、`EnglishSound` 按键音和连击音（`Sounds/` 随包附带 Mechvibes Cherry MX 录音）、`EnglishEffects` 彩纸、轻晃、连击、均衡换行、`EnglishSettings` 本机设置） |
 | `App/Views/FeatureTab.swift`、`Core/Chat/FeatureWatch.swift` | 功能独占一格底栏时的外壳：页面上方「等你定」那行、练习中的小点、离开时的 6 秒提示；`FeatureTabsModel`（`HeyaApp.swift`）建一次功能的 context、收页面的开始/完成/回到入口，练习时收起底栏 |
 | `Tests/` | XCTest，网络用 `URLProtocol` 打桩 |
 | `Config/Base.xcconfig`、`Config/Local.xcconfig.example` | 公共构建设置；私人值的占位模板 |
