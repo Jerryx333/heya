@@ -42,5 +42,6 @@ Heya 任务分组按近 30 分钟的活动证据判断，「需要你」的每�
 - [memory.md](spec/memory.md) — 记忆与工作记录。改私密复盘和项目档案时读
 - [channels.md](spec/channels.md) — 消息通道。改飞书或 Discord 时读
 - [triage.md](spec/triage.md) — 事件分流。改 GitHub 事件分类、审批和开单时读
+- [Mac 安装包发布](release-mac.md) — Apple 芯片安装包构建、签名、公证与 GitHub Release 草稿。
 
 Heya 的守卫审批可在工具调用结束后继续待批，按逻辑会话、目录和工具语义参数一次性放行。见 [分身与会话](spec/agent.md#heya-审批)。

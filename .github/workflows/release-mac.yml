@@ -1,0 +1,103 @@
+name: Draft Mac release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-mac
+
+jobs:
+  draft:
+    runs-on: macos-14
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/desktop/go.mod
+          cache-dependency-path: apps/desktop/go.sum
+      - name: Check build inputs
+        env:
+          ENGLISH_LEARN_REPOSITORY: ${{ vars.ENGLISH_LEARN_REPOSITORY }}
+          ENGLISH_LEARN_REF: ${{ vars.ENGLISH_LEARN_REF }}
+        run: |
+          test "$(uname -m)" = arm64
+          : "${ENGLISH_LEARN_REPOSITORY:?Set ENGLISH_LEARN_REPOSITORY}"
+          [[ "$ENGLISH_LEARN_REF" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.ENGLISH_LEARN_REPOSITORY }}
+          ref: ${{ vars.ENGLISH_LEARN_REF }}
+          path: .release-inputs/english-learn
+          token: ${{ secrets.ENGLISH_LEARN_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - run: npm ci
+      - name: Sign, notarize, and create draft
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ENGLISH_LEARN_DIR: ${{ github.workspace }}/.release-inputs/english-learn
+          HEYA_DIST_OUT: ${{ runner.temp }}/heya-mac-dist
+        run: |
+          set -euo pipefail
+          : "${MACOS_CERT_P12_BASE64:?Missing signing certificate}"
+          : "${MACOS_CERT_PASSWORD:?Missing certificate password}"
+          : "${ASC_KEY_ID:?Missing notarization key ID}"
+          : "${ASC_ISSUER_ID:?Missing notarization issuer ID}"
+          : "${ASC_KEY_P8_BASE64:?Missing notarization key}"
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/heya-signing.XXXXXX")
+          export HEYA_SIGN_KEYCHAIN="$signing_dir/signing.keychain-db"
+          export HEYA_SIGN_KEYCHAIN_PASS="$signing_dir/keychain-pass"
+          export HEYA_NOTARY_PROFILE=release-notary
+          original_keychains=()
+          while IFS= read -r keychain; do
+            original_keychains+=("$keychain")
+          done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"([^"]*)"$/\1/')
+          cleanup() {
+            security list-keychains -d user -s "${original_keychains[@]}" || true
+            security delete-keychain "$HEYA_SIGN_KEYCHAIN" 2>/dev/null || true
+            rm -rf "$signing_dir"
+          }
+          trap cleanup EXIT
+
+          keychain_password=$(openssl rand -hex 32)
+          printf '%s' "$keychain_password" > "$HEYA_SIGN_KEYCHAIN_PASS"
+          printf '%s' "$MACOS_CERT_P12_BASE64" | base64 -D > "$signing_dir/cert.p12"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 -D > "$signing_dir/AuthKey.p8"
+          security create-keychain -p "$keychain_password" "$HEYA_SIGN_KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$HEYA_SIGN_KEYCHAIN"
+          security unlock-keychain -p "$keychain_password" "$HEYA_SIGN_KEYCHAIN"
+          security import "$signing_dir/cert.p12" -k "$HEYA_SIGN_KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$HEYA_SIGN_KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$HEYA_SIGN_KEYCHAIN" "${original_keychains[@]}"
+          export HEYA_DIST_SIGN
+          HEYA_DIST_SIGN=$(security find-identity -v -p codesigning "$HEYA_SIGN_KEYCHAIN" |
+            sed -n 's/^ *[0-9]*) [0-9A-F]\{40\} "\(Developer ID Application: .*\)"$/\1/p')
+          [[ "$HEYA_DIST_SIGN" == "Developer ID Application: "* && "$HEYA_DIST_SIGN" != *$'\n'* ]]
+          xcrun notarytool store-credentials "$HEYA_NOTARY_PROFILE" \
+            --keychain "$HEYA_SIGN_KEYCHAIN" --key "$signing_dir/AuthKey.p8" \
+            --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" >/dev/null
+          rm -f "$signing_dir/cert.p12" "$signing_dir/AuthKey.p8"
+          unset MACOS_CERT_P12_BASE64 MACOS_CERT_PASSWORD ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 keychain_password
+          export HEYA_NOTARIZE=1
+
+          # Authenticate read-only git checks for private repositories without persisting credentials.
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          export GIT_CONFIG_VALUE_0
+          printf '::add-mask::%s\n' "${GIT_CONFIG_VALUE_0#AUTHORIZATION: basic }"
+          apps/desktop/scripts/release-github.sh --publish
