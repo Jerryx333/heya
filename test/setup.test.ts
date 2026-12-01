@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { init } from '../src/setup/init.ts';
+import { installedLang } from '../src/setup/hc-lang.ts';
+import { execFileSync } from 'node:child_process';
+import { say } from '../src/l10n/index.ts';
 import { cloneArgv, configRefs, doctor, launchAgents, EMPTY_MANIFEST, exportBundle, importBundle, privateHome, readManifest, run, setup, type Machine, type Manifest, type Run } from '../src/setup/index.ts';
 
 const SECRET = 'sk-fakeSetupSecret123456';
@@ -286,5 +289,39 @@ test('setup leaves loaded deploy and merge plists alone while their workers have
     assert.ok(output.some(line => line.includes(label + ' 正忙，稍后重试')));
     assert.ok(!calls.some(({ argv }) => argv[0] === '/bin/sh' && argv[3] === label));
     assert.equal(readFileSync(join(m.launchAgents!, label + '.plist'), 'utf8'), '<plist>old</plist>');
+  }
+});
+
+test('setup 重写已装的 herdr 配置时沿用其中的 LANG，不随终端改；新装取终端的 UTF-8 locale（#1429）', () => {
+  const f = fixture();
+  const lang = process.env.LANG;
+  try {
+    writeFileSync(join(f.heyaHome, 'config.json'), JSON.stringify({ model: { provider: 'faux', responses: ['ok'] },
+      discord: { transport: 'discord', ownerUserId: '111', tokenEnv: 'HEYA_TEST_TOKEN' },
+      agent: { kind: 'claude', runtime: 'hc', hcBin: '/x/bin/herdr-core' } }));
+    const m = machineFor(f, fakeRun().fn);
+    const plist = join(m.launchAgents!, 'ai.heya.hc.plist');
+    const hc = () => launchAgents(m).find(agent => agent.label === 'ai.heya.hc')!.plist;
+    process.env.LANG = 'zh_CN.UTF-8';
+    assert.match(hc(), /LANG=zh_CN\.UTF-8/, '新装取终端的 UTF-8 locale');
+    mkdirSync(m.launchAgents!, { recursive: true });
+    writeFileSync(plist, hc().replace('LANG=zh_CN.UTF-8', 'LANG=en_US.UTF-8'));
+    assert.match(hc(), /LANG=en_US\.UTF-8/);
+    assert.doesNotMatch(hc(), /zh_CN/);
+    // doctor from the same zh_CN terminal accepts the installed job instead of asking to rewrite it.
+    assert.ok(!doctor(m).some(check => check.name === 'LaunchAgent ai.heya.hc' && check.fix === say().setupLaunchWrite));
+    // A hand-set non-UTF-8 value is kept too.
+    writeFileSync(plist, hc().replace('LANG=en_US.UTF-8', 'LANG=C'));
+    assert.match(hc(), /<string>LANG=C<\/string>/);
+    writeFileSync(plist, hc().replace('LANG=C', 'LANG=en_US.UTF-8'));
+    execFileSync('/usr/bin/plutil', ['-convert', 'binary1', plist]);
+    assert.equal(installedLang(plist), 'en_US.UTF-8', '二进制 plist 也读得出');
+    writeFileSync(plist, '<!-- <string>LANG=fr_FR.UTF-8</string> --> broken');
+    assert.equal(installedLang(plist), undefined, '损坏的文件不从残片里取值');
+    assert.match(hc(), /LANG=zh_CN\.UTF-8/, '读不出就按新装算');
+    assert.equal(installedLang(join(f.home, 'nope.plist')), undefined);
+  } finally {
+    if (lang === undefined) delete process.env.LANG; else process.env.LANG = lang;
+    rmSync(f.root, { recursive: true, force: true });
   }
 });

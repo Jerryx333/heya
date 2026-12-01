@@ -127,7 +127,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ai.heya.hc.plist
 HC_SESSION=heya ~/.local/bin/herdr-core server status   # 有 version 即可
 ```
 
-plist 用 `env -i` 只传 HOME、USER、LOGNAME、SHELL、LANG、TERM、PATH、HC_SESSION（PATH 同 `launchd.path`，要能找到 `claude`），分身 pane 只继承上面列出的变量。改 PATH 或 herdr-core 路径后重新 render、bootout、bootstrap。core 必须由这个 LaunchAgent 在登录会话里起（`serve` 前台运行，崩溃由 launchd 拉起，终端由独立的 holder 进程持有、不受影响）：从 SSH 或别的环境用 `hc` CLI 碰一个没在跑的 core，会按调用方的环境自动起一个，Claude 在那里读不到钥匙串，报 "Not logged in"。升级：`HC_SESSION=heya ~/.local/bin/herdr-core update`（分身不中断）。
+plist 用 `env -i` 只传 HOME、USER、LOGNAME、SHELL、LANG、TERM、PATH、HC_SESSION（PATH 同 `launchd.path`，要能找到 `claude`），分身 pane 只继承上面列出的变量。改 PATH 或 herdr-core 路径后重新 render、bootout、bootstrap。`heya launchd render hc` 按当前终端的 `LANG` 渲染、不读已装配置：更新已装的 plist 时先渲染到别的文件，把 `LANG=` 改成原值、`plutil -lint` 通过后再替换（或直接跑 `heya setup`，它沿用已装的 `LANG`）。core 必须由这个 LaunchAgent 在登录会话里起（`serve` 前台运行，崩溃由 launchd 拉起，终端由独立的 holder 进程持有、不受影响）：从 SSH 或别的环境用 `hc` CLI 碰一个没在跑的 core，会按调用方的环境自动起一个，Claude 在那里读不到钥匙串，报 "Not logged in"。升级：`HC_SESSION=heya ~/.local/bin/herdr-core update`（分身不中断）。
 
 开启分身：在 `$HEYA_HOME/config.json` 加 `"agent": { "kind": "claude", "runtime": "hc" }`（可选 `hcBin`，默认 `~/.local/bin/herdr-core`；`model`、`effort`、`instructions`、`guard.rules`），重启 daemon。第一次起分身会在 `$HEYA_HOME/agent/home` 弹 Claude 的工作目录信任框，heya 会自动选 Yes（"Yes, I trust this folder"）；自动处理失败时才需要人工：老板在本机 `HC_SESSION=heya ~/.local/bin/herdr-core attach <分身名>` 进去，用方向键选 Yes 后回车（默认选中的是 "No, exit"，不要直接回车），然后按 Ctrl+\ 分离（不要退出 Claude）。之后检查 `$HEYA_HOME/agent` 及其子目录为 0700，guard.json、CLAUDE.md、context 文件为 0600。
 

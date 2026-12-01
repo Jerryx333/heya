@@ -166,6 +166,7 @@
   4. example-mac-a 部署：herdr 的 LaunchAgent、分身工作目录与信任、部署清单。
      - 2026-10-21 老板决定提前到第二期上线时做 herdr LaunchAgent：label `ai.heya.herdr`，由 `heya launchd render herdr` 只打印 plist；程序是 `/usr/bin/env -i HOME=… USER=… LOGNAME=… SHELL=… LANG=… TERM=xterm-256color PATH=… <herdrBin> --session heya server`，PATH 取 `config.launchd.path`，LANG 取渲染时的 UTF-8 locale、否则 `en_US.UTF-8`；herdrBin 取 `config.agent`，没有 `agent` 时用默认值，可以先装 herdr 再开分身。plist 不设 EnvironmentVariables。崩溃拉起、正常退出（`herdr --session heya server stop` 或 SIGTERM，退出码 0）不拉起。stdout/stderr 写 `$HEYA_HOME/logs/herdr.{out,err}.log`，与 daemon 日志一同轮转。
      - 2026-11-10：herdr 这条托管方式整个移除，只留 herdr-core（`ai.heya.hc`、`heya launchd render hc`）。线上、朋友版初始化都早已是 hc。`agent.runtime` 没写或写 `herdr`、还带着 `agent.herdrBin` 的老配置，daemon 启动时配置校验报错并写明改法，不悄悄换。代码里 `Herdr` 这个名字留作运行时接口的类型名（`src/agent/herdr.ts`），`herdrSession` 配置键照旧。
+     - 2026-11-30 #1429：`ai.heya.hc` 的 LANG 规则同上（渲染时的 UTF-8 locale，否则 `en_US.UTF-8`），但 `heya setup` 重写已装的 `ai.heya.hc` 时沿用其中的 `LANG`（`src/setup/hc-lang.ts` 用 `plutil` 读 `/usr/bin/env` 的参数；按原值沿用，非 UTF-8 的如 `LANG=C` 也照旧；没有这个文件、读不出或没有 LANG 时按新装算），不随运行 setup 的终端改变。
   5. 之后：codex 对齐（提问工具、上下文统计）、由分身派发的任务会话、频道会话、companion 迁入分身、自研 App 前端。
 - 第二期实现约定（2026-10-21）：
   - 读 Claude Code 2.1.295 的代码确认：command hook 的 `timeout` 只要求是正数，没有上限；PreToolUse 输出 `permissionDecision`（allow / deny / ask）和 `permissionDecisionReason`；PermissionRequest 输出 `decision: {behavior: 'allow', updatedInput} | {behavior: 'deny', message}`；PermissionRequest 的输入没有 `tool_use_id`；AskUserQuestion 的 `answers` 是 `{问题原文: 答案}`，多选用 `, ` 连接，问题可以没有选项（只能文字作答）。

@@ -21,6 +21,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_LAUNCHD_PATH, readConfig } from '../config/index.ts';
 import { launchdJobPid, launchdNode, renderDeployAgent, renderMergeAgent, renderHcLaunchAgent, renderLaunchAgent, renderRelayAgent, renderWatchdogAgent } from '../daemon/launchd.ts';
 import { readDeployConfig } from '../deploy/config.ts';
+import { installedLang } from './hc-lang.ts';
 import { LAUNCHD_SAFE } from '../daemon/launchd-safe.ts';
 import { readTokenRecord, tokenDaysLeft, TOKEN_WARN_DAYS } from '../agent/claude-auth.ts';
 import { CLI_KINDS, readCliVersions } from '../agent/cli-watch.ts';
@@ -132,8 +133,10 @@ export function launchAgents(m: Machine): { label: string; plist: string }[] {
   const agents = [{ label: 'ai.heya.daemon', plist: renderLaunchAgent(m.heyaHome, node('ai.heya.daemon'), undefined, path) }];
   // The relay service holds the phones' sessions while the daemon restarts (docs/design/relay-service.md).
   if (config.app) agents.push({ label: 'ai.heya.relay', plist: renderRelayAgent(m.heyaHome, node('ai.heya.relay'), undefined, path) });
+  const lang = config.agent && installedLang(plistPath(m, 'ai.heya.hc'));
   if (config.agent) agents.push({ label: 'ai.heya.hc', plist: renderHcLaunchAgent(m.heyaHome, {
-    hcBin: config.agent.hcBin ?? join(m.home, '.local', 'bin', 'herdr-core'), session: config.agent.herdrSession ?? 'heya', ...(path ? { path } : {}) }) });
+    hcBin: config.agent.hcBin ?? join(m.home, '.local', 'bin', 'herdr-core'), session: config.agent.herdrSession ?? 'heya',
+    ...(path ? { path } : {}), ...(lang ? { lang } : {}) }) });
   let coordinator = false;
   if ((readRaw(m.heyaHome) as { deploy?: { peer?: unknown } } | undefined)?.deploy?.peer !== undefined)
     coordinator = Boolean(readDeployConfig(m.heyaHome).peer);

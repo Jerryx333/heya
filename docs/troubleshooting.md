@@ -184,6 +184,14 @@
 - 修法：清理改成 `lsof` 直接接管道给 node、按字节读再转文字，开 `pipefail`，lsof 失败照旧报「无法确认在用版本」、什么都不删。已经失败的那次不用手动处理，下次上线会再清。其他地方从标准输入读大段文字时也别用 `readFileSync(0, "utf8")`。
 - 验证：`PATH=/opt/homebrew/bin:$PATH node --test test/deploy-release.test.ts`：假 `lsof` 先间隔写 100 行短行、再写 8 MB，最后一行是在用版本，清理后它仍在；假 `lsof` 写出部分清单后失败，清理停下、一个都不删。在现在的直连管道下，只把读法换回 `readFileSync(0, "utf8")`，这条测试 3 次都失败；旧实现先把清单存进变量再转写，写入节奏会变，这条测试不保证能抓到它。
 
+### 在中文终端跑 `heya setup` 后，herdr 的 LANG 变成了 zh_CN（#1429）
+
+- 症状：`ai.heya.hc.plist` 里的 `LANG=` 从 `en_US.UTF-8` 变成终端的 `zh_CN.UTF-8`。2026-11-30 example-mac-a 上出现。
+- 快查：`plutil -extract ProgramArguments json -o - ~/Library/LaunchAgents/ai.heya.hc.plist | tr ',' '\n' | grep LANG`。
+- 根因：setup 以前按运行它的终端的 `LANG` 渲染 herdr 配置。
+- 修法：现在 setup 重写已装的 herdr 配置时沿用其中的 `LANG`，只有新装才取终端的。已经被改掉的要改回：复制一份 plist、只改 `LANG=` 那一项，`plutil -lint` 通过后替换文件；launchd 用的是加载时读进去的配置，herdr 崩溃自动拉起不会换，要等重新登录、重启电脑或 `bin/launchd-safe reload ai.heya.hc …` 重载后才生效（重载会重启 herdr-core，终端在 holder 进程里，会话不断）。
+- 验证：herdr 配置其余内容和当前模板一致时，只换终端的 `LANG` 跑 `heya setup --dry-run`，不出现「写入 ~/Library/LaunchAgents/ai.heya.hc.plist」（配置是二进制格式或别处不同时仍会提示重写，重写时照样沿用原 `LANG`）。`heya launchd render hc` 不读已装配置，按终端 `LANG` 输出。
+
 ### daemon 活着但不干活：日志停写、`heya` 命令全超时、内存几秒涨到几 GB
 - 症状：`~/.heya/logs/daemon.err.log` 突然不再有新行，所有 `heya task …` 命令 30 秒超时，Heya 连不上；进程还在，CPU 一个核 100%，RSS 3–4 GB 还在涨。2026-11-17 example-mac-a 上卡死前最后几十行是连续的 `app http: POST /api/suggest closed`、`app suggest cancelled …ms`。
 - 快查：`sample <pid> 1` 看主线程，全部采样都落在 `node::http2::Http2Session::SendPendingData → CopyDataIntoOutgoing → PushOutgoingBuffer`（vector 扩容）就是这条；`/opt/homebrew/bin/node -p process.versions.undici` 看内置 undici 版本。
