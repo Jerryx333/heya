@@ -1,4 +1,5 @@
-// Puts the line-limit check into this clone's pre-commit hook, and the feature-map word  into its commit-msg hook (`npm install`
+// Puts the line-limit and private-marker checks into this clone's pre-commit hook,
+// and the feature-map check into its commit-msg hook (`npm install`
 // runs it as `prepare`; `npm run hooks` by hand). The hook lives in the shared
 // hooks directory, so every worktree gets it, and it runs the worktree's own
 // scripts/line-limit.ts --staged. Idempotent; never fails the install.
@@ -12,11 +13,14 @@ import { fileURLToPath } from 'node:url';
 
 const BEGIN = '# BEGIN heya line-limit';
 const END = '# END heya line-limit';
-export const BLOCK = `${BEGIN}（scripts/install-hooks.ts 装的；只查这次提交改到的业务代码行数，和设置项都配了命令和技能说明）
+export const BLOCK = `${BEGIN}（scripts/install-hooks.ts 装的；只查这次提交改到的业务代码行数、私人信息名单和设置项检查）
 top=$(git rev-parse --show-toplevel)
 node=/opt/homebrew/bin/node; [ -x "$node" ] || node=node
 if grep -q -- '--staged' "$top/scripts/line-limit.ts" 2>/dev/null; then
   "$node" "$top/scripts/line-limit.ts" --staged || exit 1
+fi
+if [ -f "$top/scripts/private-markers.ts" ]; then
+  "$node" "$top/scripts/private-markers.ts" --staged || exit 1
 fi
 if [ -f "$top/scripts/settings-check.ts" ]; then
   "$node" "$top/scripts/settings-check.ts" || exit 1

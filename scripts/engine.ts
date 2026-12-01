@@ -21,6 +21,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { bundleEngineJs, compileEngine, strayCode } from './engine-bytecode.ts';
+import { readPrivateMarkers } from './private-markers.ts';
 import { ENTRIES } from './engine-entries.ts';
 export { ENTRIES } from './engine-entries.ts';
 import { relayClosure } from '../src/relay/owner.ts';
@@ -92,7 +93,7 @@ export function assembleAgentUse(out: string, target: EngineTarget): void {
   if (!existsSync(privateRepo)) {
     throw new Error(`engine: 私有适配器仓库目录不存在（${privateRepo}），请设置 AGENT_USE_PRIVATE_REPO 指向私有适配器仓库`);
   }
-  const privateMarkers = (process.env.HEYA_PRIVATE_MARKERS ?? '').split(',').map(marker => marker.trim().toLowerCase()).filter(Boolean);
+  const privateMarkers = readPrivateMarkers();
   mkdirSync(out, { recursive: true });
   const before = size(out);
   const stage = mkdtempSync(join(tmpdir(), 'heya-agent-use-'));
