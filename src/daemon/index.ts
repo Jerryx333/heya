@@ -443,7 +443,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
         switchSeat: (id, input) => switchTaskSeat(store!, id, input, config.seats, currentPausedSeats(store!)),
         store, taskDir: () => join(home, 'agent', 'tasks'), kinds: taskKinds, outlet: () => router?.outlet('main') ?? defaultOutlet(config.discord), poke: () => { if (!stopping) router?.poke(); },
         taskAction: routerComputerTaskAction(() => router ?? undefined),
-        queueNow: requestId => router?.queueNow(requestId) ?? Promise.reject(new Error('Router unavailable')),
+        queueNow: (requestId, automatic) => router?.queueNow(requestId, automatic) ?? Promise.reject(new Error('Router unavailable')),
         pinned: task => typeof task.seat === 'string' && boundHere(config.seats?.[task.seat]), asleep: id => router?.asleepHere(id) ?? false,
         ledgerRun: () => ledgerRunner });
       const watchAlert = config.agent?.cliAlert;

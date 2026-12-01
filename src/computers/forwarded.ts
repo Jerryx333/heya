@@ -2,20 +2,22 @@ import { requestProvenance, type Store } from '../store/index.ts';
 import { enqueue, outboxSending } from './outbox.ts';
 import { peerMachine } from './machine.ts';
 import type { TaskSendGate } from './outbound.ts';
+import { canSendEnvelope, compatibility } from './compatibility.ts';
+import type { HandoffDeps } from './handoff.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
 // What the origin sent a computer for a task, and how far it got: queued in the
 // outbox (待送达), stored by the other side (已送达, outbox.ts flush), a state snapshot says
 // the task runs there (执行端确认在跑), or a report answered it (已答复). Before  a
 // request was marked answered the moment its envelope was written, so it looked run at once.
-export type ForwardedRow = { task: number; requestId: string; envelope: string; forwardedAt: number; lastRetryAt: number | null; deliveredAt: number | null; startedAt: number | null; answeredAt: number | null; unsupportedAt: number | null };
+export type ForwardedRow = { task: number; requestId: string; envelope: string; forwardedAt: number; lastRetryAt: number | null; autoRetryAt?: number | null; deliveredAt: number | null; startedAt: number | null; answeredAt: number | null; unsupportedAt: number | null };
 
 const made = new WeakSet<DatabaseSync>();
 export function forwardedTable(db: DatabaseSync): void {
   if (made.has(db)) return;
   db.exec(`CREATE TABLE IF NOT EXISTS computer_forwarded (
     task INTEGER NOT NULL, requestId TEXT NOT NULL, envelope TEXT NOT NULL,
-    forwardedAt INTEGER NOT NULL, deliveredAt INTEGER, startedAt INTEGER, answeredAt INTEGER, unsupportedAt INTEGER, lastRetryAt INTEGER, withdrawnAttachments TEXT,
+    forwardedAt INTEGER NOT NULL, deliveredAt INTEGER, startedAt INTEGER, answeredAt INTEGER, unsupportedAt INTEGER, lastRetryAt INTEGER, withdrawnAttachments TEXT, autoRetryAt INTEGER,
     PRIMARY KEY(task,requestId));`);
   if (!db.prepare("SELECT 1 FROM pragma_table_info('computer_forwarded') WHERE name='unsupportedAt'").get())
     db.exec("ALTER TABLE computer_forwarded ADD COLUMN unsupportedAt INTEGER");
@@ -23,6 +25,8 @@ export function forwardedTable(db: DatabaseSync): void {
     db.exec("ALTER TABLE computer_forwarded ADD COLUMN lastRetryAt INTEGER");
   if (!db.prepare("SELECT 1 FROM pragma_table_info('computer_forwarded') WHERE name='withdrawnAttachments'").get())
     db.exec("ALTER TABLE computer_forwarded ADD COLUMN withdrawnAttachments TEXT");
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('computer_forwarded') WHERE name='autoRetryAt'").get())
+    db.exec("ALTER TABLE computer_forwarded ADD COLUMN autoRetryAt INTEGER");
   made.add(db);
 }
 
@@ -86,15 +90,16 @@ export const DELIVERY_WAIT_MS = 5 * 60_000;
 // `awaiting`: one was stored there, and no state snapshot or report has said anything of it yet;
 // `started`: a state snapshot said the task runs there with one of them.
 // `lostAt`: stored there, and DELIVERY_WAIT_MS on nothing has been heard of it (when the original request was queued).
-export type ForwardedState = { undeliveredAt: number[]; awaiting: boolean; awaitingAt: number[]; started: boolean; lostAt: number[] };
+export type ForwardedState = { undeliveredAt: number[]; awaiting: boolean; awaitingAt: number[]; started: boolean; lostAt: number[]; redelivering: boolean };
 export function forwardedState(db: DatabaseSync, task: number, now: number): ForwardedState {
   const rows = forwardedRows(db, task).filter(row => row.answeredAt === null && row.unsupportedAt === null);
-  const awaitingAt = rows.filter(row => row.deliveredAt !== null && row.startedAt === null && now - row.forwardedAt < DELIVERY_WAIT_MS).map(row => row.forwardedAt);
+  const awaitingAt = rows.filter(row => row.deliveredAt !== null && row.startedAt === null && now - (row.autoRetryAt ?? row.forwardedAt) < DELIVERY_WAIT_MS).map(row => row.forwardedAt);
   return {
     undeliveredAt: rows.filter(row => row.deliveredAt === null).map(row => row.forwardedAt),
     awaiting: awaitingAt.length > 0, awaitingAt,
+    redelivering: rows.some(row => row.startedAt === null && row.autoRetryAt != null && now - row.autoRetryAt < DELIVERY_WAIT_MS),
     started: rows.some(row => row.startedAt !== null),
-    lostAt: rows.filter(row => row.deliveredAt !== null && row.startedAt === null && now - row.forwardedAt >= DELIVERY_WAIT_MS).map(row => row.forwardedAt),
+    lostAt: rows.filter(row => row.deliveredAt !== null && row.startedAt === null && now - (row.autoRetryAt ?? row.forwardedAt) >= DELIVERY_WAIT_MS).map(row => row.autoRetryAt ?? row.forwardedAt),
   };
 }
 // Whether a round sent there is still on its way or at work (settled.ts).
@@ -168,4 +173,31 @@ export function resolveForwarded(store: Store, id: string, action: 'retry' | 'dr
     if (forwardedPending(db, linked.task, now)) db.prepare("UPDATE agent_tasks SET status='running' WHERE id=? AND status='idle'").run(linked.task);
     return { status: 'withdrawn', text, fields } as const;
   });
+}
+
+// Only the executor can release a delivered message. Older peers implement
+// manual queue-now, which can interrupt, so they must never receive this form.
+export function redeliverForwarded(deps: Pick<HandoffDeps, 'store' | 'now' | 'peerStatus' | 'featuresOf' | 'judgeProtocol' | 'moving'>, canQueue: TaskSendGate): void {
+  const { store } = deps, db = store.db, now = deps.now();
+  forwardedTable(db);
+  const candidates = store.prepare(`SELECT f.task, f.requestId, a.peer, a.epoch FROM computer_forwarded f
+    JOIN computer_away a ON a.task=f.task JOIN agent_tasks t ON t.id=f.task AND t.machine='peer:'||a.peer
+    WHERE t.status='idle' AND a.refused IS NULL AND f.deliveredAt IS NOT NULL AND f.startedAt IS NULL AND f.answeredAt IS NULL
+      AND f.unsupportedAt IS NULL AND f.autoRetryAt IS NULL AND f.forwardedAt<=?
+      AND NOT EXISTS (SELECT 1 FROM computer_forwarded active WHERE active.task=f.task
+        AND active.startedAt IS NOT NULL AND active.answeredAt IS NULL AND active.unsupportedAt IS NULL)`)
+    .all(now - DELIVERY_WAIT_MS) as { task: number; requestId: string; peer: string; epoch: number }[];
+  for (const row of candidates) {
+    if (deps.moving?.(row.task)) continue;
+    const status = deps.peerStatus?.(row.peer);
+    if (status && (deps.judgeProtocol ?? compatibility)(status) !== 'compatible') continue;
+    const message = { task: row.task, epoch: row.epoch, kind: 'queue-now', ref: row.requestId, automatic: true };
+    if (!canSendEnvelope(status ? status.features ?? [] : deps.featuresOf?.(row.peer), message)) continue;
+    store.transaction(() => {
+      if (!canQueue(row.peer, message)) return;
+      if (!store.prepare('UPDATE computer_forwarded SET autoRetryAt=? WHERE task=? AND requestId=? AND autoRetryAt IS NULL')
+        .run(now, row.task, row.requestId).changes) return;
+      enqueue(db, row.peer, message, now);
+    });
+  }
 }

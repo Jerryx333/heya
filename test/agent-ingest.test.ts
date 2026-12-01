@@ -829,7 +829,7 @@ test('ingest Store: old schema migrates promptId without losing requests and reo
     assert.equal(column?.notnull, 0);
     assert.deepEqual({ ...store.agentRequest('discord:old') }, { requestId: 'discord:old', logical: 'main', destination: 'old-exit',
       replyTo: 'old', content: 'old prompt', status: 'queued', batchId: null, sessionRow: null, createdAt: 10, updatedAt: 10, promptId: null,
-      uncertainReason: null, uncertainSource: null, origin: 'heya', originalText: null, provenance: null, turnSeat: null });
+      uncertainReason: null, uncertainSource: null, autoRetryAt: null, origin: 'heya', originalText: null, provenance: null, turnSeat: null });
     const row = store.createAgentSession({ logical: 'main', kind: 'claude', agentName: 'heya-main', cwd: home,
       tokenHash: hashAgentToken(SECRET_TOKEN) });
     store.enqueueAgentRequest({ requestId: 'discord:new', logical: 'main', destination: 'new-exit', replyTo: 'new', content: 'new prompt' }, 20);

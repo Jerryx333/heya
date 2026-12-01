@@ -234,9 +234,9 @@ export class Store {
         this.db.exec(`ALTER TABLE agent_requests ADD COLUMN ${column} ${type}`);
     if (!this.db.prepare('PRAGMA table_info(agent_requests)').all().some(row => row.name === 'promptId'))
       this.db.exec('ALTER TABLE agent_requests ADD COLUMN promptId TEXT');
-    for (const column of ['uncertainReason', 'uncertainSource'])
+    for (const [column, type] of [['uncertainReason', 'TEXT'], ['uncertainSource', 'TEXT'], ['autoRetryAt', 'INTEGER']])
       if (!this.db.prepare('PRAGMA table_info(agent_requests)').all().some(row => row.name === column))
-        this.db.exec(`ALTER TABLE agent_requests ADD COLUMN ${column} TEXT`);
+        this.db.exec(`ALTER TABLE agent_requests ADD COLUMN ${column} ${type}`);
     deliveries.ensureDeliveryTables(this.db); ensureCodexQuota(this.db); ensureAgyQuota(this.db); // The Usage page's ChatGPT limits (codex-quota.ts).
     promptEnters.ensurePromptEnterTables(this.db);
     attachRequestArchive(this.db, dirname(path)); // Text of old requests lives in heya-archive.db (request-archive.ts).

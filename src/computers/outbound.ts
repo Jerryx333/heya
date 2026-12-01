@@ -4,7 +4,7 @@ import { enqueue, type Envelope } from './outbox.ts';
 import type { ComputerStatus } from './types.ts';
 import { compatibilitySource } from './unsupported.ts';
 
-type TaskEnvelope = Pick<Envelope, 'task' | 'epoch' | 'kind'> & { selection?: unknown };
+type TaskEnvelope = Pick<Envelope, 'task' | 'epoch' | 'kind'> & { selection?: unknown; automatic?: unknown };
 
 function localTask(store: Store, peer: string, envelope: TaskEnvelope): number | undefined {
   if (envelope.task === 0 || envelope.kind === 'unsupported') return;

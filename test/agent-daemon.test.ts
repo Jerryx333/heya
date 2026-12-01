@@ -1,13 +1,15 @@
 import { test, type TestContext } from 'node:test';
 import { APPROVAL_RESET, DAEMON_UNREACHABLE, MODEL_REVIEWED, ownerApproved } from '../src/agent/guard.ts';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 import { acceptMessage } from '../src/channels/guard.ts';
 import type { InboundMessage } from '../src/channels/types.ts';
+import { DELIVERY_WAIT_MS } from '../src/computers/forwarded.ts';
+import { Store, taskLogical } from '../src/store/index.ts';
 import { homeWithCatalog, homeWithConfig, lines, start, waitFor } from './prelaunch-helpers.ts';
 
 const OWNER = '111', HOME_CHANNEL = 'home-channel', SHARED_CHANNEL = 'shared-channel';
@@ -17,7 +19,7 @@ const input = (id: string, channelId?: string): InboundMessage => ({ id, request
 
 // The real daemon and hook CLI run in the child; only the external herdr service is fake.
 const driverSource = `
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -82,7 +84,10 @@ function submit(text) {
       : ['Stop', { session_id: 's1', prompt_id, last_assistant_message: '分身回复：' + words(text).length }];
   for (const [event, payload] of [['UserPromptSubmit', { session_id: 's1', prompt_id, prompt: text }], end]) runHook(event, payload);
 }
-await daemon(home, { herdr(config) {
+const clock = join(home, 'clock');
+await daemon(home, {
+  ...(existsSync(clock) ? { now: () => new Date(Number(readFileSync(clock, 'utf8'))) } : {}),
+  herdr(config) {
   writeFileSync(join(home, 'herdr-config.json'), JSON.stringify(config));
   return {
     async sessionRunning() { return true; },
@@ -211,6 +216,32 @@ test('agent daemon: owner DM uses hooks and outbox, bypasses core, and releases 
   await stopDaemon(child);
   await socketClosed(f.home);
   f.assertPrivate();
+});
+
+test('后台没有外部事件时，空闲任务排队满 5 分钟自动放开并重送', { timeout: 25_000 }, async t => {
+  const f = fixture(t), createdAt = Date.now(), dueAt = createdAt + DELIVERY_WAIT_MS;
+  const clock = join(f.home, 'clock');
+  writeFileSync(clock, String(dueAt - 1));
+  const store = new Store(join(f.home, 'heya.db'));
+  try {
+    const task = store.createAgentTask({ title: '排队任务', cwd: f.home, kind: 'claude', model: null,
+      effort: null, outlet: 'app' }, () => SECRET, createdAt);
+    store.setAgentTaskStatus(task.id, 'idle', createdAt);
+    store.holdAgentQueue(taskLogical(task.id), createdAt);
+  } finally { store.close(); }
+
+  const child = f.launch('reply');
+  await waitFor(() => existsSync(join(f.home, 'agent', 'hook.sock')));
+  await delay(1200); // Give the daemon a periodic pass just before the deadline.
+  assert.equal(readRows(f.home, 'SELECT autoRetryAt FROM agent_requests')[0]?.autoRetryAt, null);
+  assert.equal(readRows(f.home, 'SELECT logical FROM agent_queue_holds').length, 1);
+
+  writeFileSync(clock + '.next', String(dueAt));
+  renameSync(clock + '.next', clock);
+  await waitFor(() => f.prompts().length === 1);
+  assert.equal(readRows(f.home, 'SELECT autoRetryAt FROM agent_requests')[0]?.autoRetryAt, dueAt);
+  assert.equal(readRows(f.home, 'SELECT logical FROM agent_queue_holds').length, 0);
+  await stopDaemon(child);
 });
 
 test('agent daemon: restart marks sending uncertain once without resending', { timeout: 30_000 }, async t => {

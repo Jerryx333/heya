@@ -89,6 +89,10 @@ function discardStartFollowers(store: Store, peer: string, e: Envelope, now?: nu
 
 export function rejectUnsent(store: Store, peer: string, e: Envelope, now: number, log: (line: string) => void,
   takeBack: (peer: string, e: Envelope) => void): void {
+  if (e.kind === 'queue-now' && e.automatic === true) {
+    acked(store.db, peer, [e.id]);
+    return;
+  }
   if (!isStart(e)) { failEnvelope(store, peer, e, now, log); return; }
   acked(store.db, peer, [e.id]);
   store.prepare('UPDATE computer_sent SET failed=1 WHERE peer=? AND id=?').run(peer, e.id);

@@ -3,6 +3,7 @@ import { parseSelection } from '../models/identity.ts';
 // The highest and lowest implemented wire major. features describe optional semantics.
 export const PROTOCOL = 1, MIN_PROTOCOL = 1;
 export const UNSUPPORTED_FEATURE = 'unsupported-receipt-v1', TASK_QUEUE_NOW_FEATURE = 'task-queue-now-v1';
+export const TASK_AUTO_QUEUE_NOW_FEATURE = 'task-auto-queue-now-v1';
 export const NO_DEADLINE_ASK_FEATURE = 'no-deadline-ask';
 export type Compatibility = 'compatible' | 'peer-too-old' | 'local-too-old' | 'invalid' | 'unknown';
 
@@ -61,8 +62,9 @@ export function canSend(features: readonly string[] | undefined, kind: string): 
   return !!info && (!info.feature || Array.isArray(features) && features.includes(info.feature));
 }
 
-export function canSendEnvelope(features: readonly string[] | undefined, envelope: { kind: string; selection?: unknown }): boolean {
+export function canSendEnvelope(features: readonly string[] | undefined, envelope: { kind: string; selection?: unknown; automatic?: unknown }): boolean {
   return canSend(features, envelope.kind) &&
+    (envelope.kind !== 'queue-now' || envelope.automatic !== true || features?.includes(TASK_AUTO_QUEUE_NOW_FEATURE) === true) &&
     (envelope.kind !== 'message' || !parseSelection(envelope.selection) || canSend(features, 'start-exact'));
 }
 

@@ -913,7 +913,7 @@ for (const [name, requests] of [['older', OLD_REQUESTS], ['oldest (promptId adde
     assert.equal((before.columns[0] as { name: string }[]).at(-1)!.name, name === 'older' ? 'updatedAt' : 'promptId');
     // Opening the old database appends these columns before rebuilding the CHECK (archivedAt: request-archive.ts, #533;
     // uncertainReason/uncertainSource: #1014), and turnSeat after it (store/seat-faults.ts, #160).
-    for (const row of before.requests) Object.assign(row, { origin: 'heya', originalText: null, provenance: null, uncertainReason: null, uncertainSource: null, archivedAt: null, turnSeat: null });
+    for (const row of before.requests) Object.assign(row, { origin: 'heya', originalText: null, provenance: null, uncertainReason: null, uncertainSource: null, autoRetryAt: null, archivedAt: null, turnSeat: null });
     const nextColumn = before.columns[0].length;
     before.columns[0].push(
       Object.assign(Object.create(null), { cid: nextColumn, name: 'origin', type: 'TEXT', notnull: 1, dflt_value: "'heya'", pk: 0 }),
@@ -921,8 +921,9 @@ for (const [name, requests] of [['older', OLD_REQUESTS], ['oldest (promptId adde
       Object.assign(Object.create(null), { cid: nextColumn + 2, name: 'provenance', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 }),
       Object.assign(Object.create(null), { cid: nextColumn + 3, name: 'uncertainReason', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 }),
       Object.assign(Object.create(null), { cid: nextColumn + 4, name: 'uncertainSource', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 }),
-      Object.assign(Object.create(null), { cid: nextColumn + 5, name: 'archivedAt', type: 'INTEGER', notnull: 0, dflt_value: null, pk: 0 }),
-      Object.assign(Object.create(null), { cid: nextColumn + 6, name: 'turnSeat', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 }),
+      Object.assign(Object.create(null), { cid: nextColumn + 5, name: 'autoRetryAt', type: 'INTEGER', notnull: 0, dflt_value: null, pk: 0 }),
+      Object.assign(Object.create(null), { cid: nextColumn + 6, name: 'archivedAt', type: 'INTEGER', notnull: 0, dflt_value: null, pk: 0 }),
+      Object.assign(Object.create(null), { cid: nextColumn + 7, name: 'turnSeat', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 }),
     );
     // Opening also adds the request indexes newer code reads by.
     before.indexes.push(

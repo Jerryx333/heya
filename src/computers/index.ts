@@ -1,6 +1,6 @@
 import { noteProtocolBlock, taskSendGate } from './outbound.ts';
 import { askDeadline } from './handoff-asks.ts';
-import { canSend, canSendEnvelope, canSendRpc, compatibility, incompatible, NO_DEADLINE_ASK_FEATURE, TASK_QUEUE_NOW_FEATURE, UNSUPPORTED_FEATURE } from './compatibility.ts';
+import { canSend, canSendEnvelope, canSendRpc, compatibility, incompatible, NO_DEADLINE_ASK_FEATURE, TASK_AUTO_QUEUE_NOW_FEATURE, TASK_QUEUE_NOW_FEATURE, UNSUPPORTED_FEATURE } from './compatibility.ts';
 import { isStart, rejectUnsent } from './unsupported.ts';
 import { DutyPeer, HANDOVER, MIRROR } from '../triage/duty-peer.ts';
 import { markPeerWaitStale } from './task-wait-state.ts';
@@ -338,7 +338,7 @@ export function startComputers(options: ComputersOptions, transport?: { dial: No
     const offers = liveModels(options.store, options.home, sampler.status()).offers;
     return { offers, offerRev: createHash('sha256').update(JSON.stringify(offers)).digest('hex') };
   };
-  const status = () => ({ ...sampler.status(), ...transport?.protocolRange, triageDuty: duty?.status(), offerRev: offerPage().offerRev, features: [EXACT_FEATURE, NO_DEADLINE_ASK_FEATURE, PAUSE_SYNC_FEATURE, SETTINGS_SYNC_FEATURE, UNSUPPORTED_FEATURE, TASK_QUEUE_NOW_FEATURE, ...(options.providers ? [PROVIDER_SYNC_FEATURE] : [])],
+  const status = () => ({ ...sampler.status(), ...transport?.protocolRange, triageDuty: duty?.status(), offerRev: offerPage().offerRev, features: [EXACT_FEATURE, NO_DEADLINE_ASK_FEATURE, PAUSE_SYNC_FEATURE, SETTINGS_SYNC_FEATURE, UNSUPPORTED_FEATURE, TASK_QUEUE_NOW_FEATURE, ...(options.queueNow ? [TASK_AUTO_QUEUE_NOW_FEATURE] : []), ...(options.providers ? [PROVIDER_SYNC_FEATURE] : [])],
     ...(options.providers ? { providersRev: options.providers.snapshot().providersRev } : {}), subscriptions: options.now() - subscriptionsAt <= 45_000 ? subscriptions : [] });
   const undo = new ComputerUndo(options.store, async (peer, path, body, timeoutMs) => {
     const { session, status } = await directory.checkedSession(peer);

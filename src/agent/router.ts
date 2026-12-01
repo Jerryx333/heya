@@ -14,7 +14,7 @@ import { isOwnerMessage, type Handled } from '../channels/guard.ts';
 import { APP_OUTLET, defaultOutlet, isOwnerPrivate, outletOf } from '../channels/outlet.ts';
 import type { InboundMessage } from '../channels/types.ts';
 import { parseApprovalText } from '../store/approval.ts';
-import { requestProvenance, taskLogical, type AgentInterrupt, type AgentRequest, type AgentSession, type AgentTask, type AgentUncertainReason, type Store, lockedTaskIds } from '../store/index.ts';
+import { taskLogical, type AgentInterrupt, type AgentRequest, type AgentSession, type AgentTask, type AgentUncertainReason, type Store, lockedTaskIds } from '../store/index.ts';
 import { backgroundItems, holdsSession, sessionStillRunning, type ProcessRow } from './background.ts';
 import { lostAgents, oldSessionWorks, TaskPopups } from './task-popups.ts';
 import { HerdrError, type Herdr } from './herdr.ts';
@@ -30,6 +30,7 @@ import { startExitPass, StartExits } from './start-exit.ts'; import { recordStar
 import { deliverComposed, startCarrier, supplementPromptEnter } from './send-batch.ts';
 import { recoverStart, requeueCarried, startPromptSince, startPromptState, watchSendingBatch, type CarryDeps } from './start-batch.ts';
 import { quoteLines, SCHEDULE_TAG, stamp } from './provenance.ts';
+import { queueTaskRequestNow, releaseOverdueTaskQueue } from './task-redelivery.ts';
 import { busyNotice, deferredSwitchNote, nextSeatOf, seatPaused, seatPausedNotice } from './task-waits.ts';
 import { closeTurn, EFFORTS, isTaskLogical, MODEL_NAME, QUIET_REPLY, taskIdOf, taskList, taskReportText } from './tasks.ts';
 import { invalidatedSafeguardedSession, taskSafeguard } from '../store/task-safeguards.ts';
@@ -407,18 +408,9 @@ export class AgentRouter {
   reopen(id: number, byOwner: boolean): Promise<ReopenResult> {
     return this.queued(() => reopenTask(this.deps.store, this.deps.home, id, this.deps.seats, this.deps.disabledSeats?.() ?? new Set(), this.deps.now(), byOwner, why => this.event('task', [], why ? `reopened:${why}` : 'reopened', taskLogical(id)), session => this.stuck.endSession(this.deps.sessions, session, this.deps.now(), at => this.pokeIn(at - this.deps.now()))));
   }
-  // The App's Send now on a queued request of the owner's: the session's hold
-  // ends and a turn in flight is interrupted, so the queue goes in, in its
-  // order, on this same pass. undefined when the request is not queued.
-  queueNow(requestId: string): Promise<{ logical: string } | undefined> {
-    return this.queued(async () => {
-      const { store, now } = this.deps, request = store.agentRequest(requestId);
-      if (!request || request.status !== 'queued' || requestProvenance(request)?.kind !== 'owner') return undefined;
-      store.releaseAgentQueue(request.logical, now());
-      if (isTaskLogical(request.logical)) this.sendNow.add(request.logical);
-      if (store.inFlightAgentRequests(request.logical).length) await this.stopTurn(request.logical, () => {}, false);
-      return { logical: request.logical };
-    });
+  queueNow(requestId: string, automatic = false): Promise<{ logical: string } | undefined> {
+    return this.queued(() => queueTaskRequestNow(this.deps, requestId, automatic, this.sendNow,
+      logical => this.stopTurn(logical, () => {}, false)));
   }
   // On the action queue, never beside a dispatch; resolves with what it returns.
   private queued<T>(run: () => T | Promise<T>): Promise<T> {
@@ -737,6 +729,7 @@ export class AgentRouter {
     const interrupt = inFlight.length ? store.agentInterrupt(inFlight[0].batchId!) : undefined; // The owner's words to a turn on its card.
     if (inFlight.length && !(interrupt ? await this.interrupting(logical, inFlight, interrupt) : void await this.watch(inFlight))) return;
     this.sentCheck.delete(logical);
+    if (task.status === 'idle' && releaseOverdueTaskQueue(store, id, now())) this.sendNow.add(logical);
     const queued = memoDispatchable(store, logical);
     if (!queued.length) { this.sendNow.delete(logical); this.notReadySince.delete(logical); this.busy.delete(logical); this.popups.release(logical); this.busyNoticed.delete(logical); this.exits.clear(logical); this.deps.dirLock?.idle(id); }
     if (queued.length) {

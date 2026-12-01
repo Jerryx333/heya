@@ -6,7 +6,8 @@ export async function runHostedActions(deps: HandoffDeps, canQueue: Parameters<t
   const { store } = deps;
   for (const row of store.prepare('SELECT seq, task, action, tries, safeguardSource, requestId FROM computer_actions ORDER BY seq').all() as { seq: number; task: number; action: string; tries: number; safeguardSource: string | null; requestId: string | null }[]) {
     try {
-      if (row.action === 'queue-now' && row.requestId) await deps.queueNow?.(row.requestId);
+      if ((row.action === 'queue-now' || row.action === 'auto-queue-now') && row.requestId)
+        await deps.queueNow?.(row.requestId, row.action === 'auto-queue-now');
       else if (row.action !== 'reopen' || !staleSafeguardReopen(store, canQueue, row, deps.now()))
         await deps.taskAction(row.task, row.action as 'stop' | 'close' | 'reopen' | 'interrupt', !store.prepare('SELECT 1 FROM computer_retired WHERE task=?').get(row.task));
       store.prepare('DELETE FROM computer_actions WHERE seq=?').run(row.seq);

@@ -55,7 +55,7 @@ import { takeSynced as takePauses } from './sync-take.ts';
 import { canSend, compatibility, kindInfo } from './compatibility.ts';
 import { applyUnsupported, receiveUnknown, partitionEnvelopes, logInvalidEnvelope } from './unsupported.ts';
 import { dropOwed, enqueue, fits, flush, receive, seen, type Envelope } from './outbox.ts';
-import { clearForwarded, markForwardedAnswered, markForwardedDelivered, recordForwarded, resolveForwarded } from './forwarded.ts';
+import { clearForwarded, markForwardedAnswered, markForwardedDelivered, recordForwarded, redeliverForwarded, resolveForwarded } from './forwarded.ts';
 import { QUIET_MS } from './where.ts';
 import { runHostedActions } from './handoff-actions.ts';
 import { hostedTaskState } from './hosted-wait.ts';
@@ -87,7 +87,7 @@ export type HandoffDeps = {
   taskDir: () => string;
   poke: () => void;
   taskAction: (id: number, action: 'stop' | 'close' | 'reopen' | 'interrupt', cascade: boolean) => Promise<unknown>;
-  queueNow?: (requestId: string) => Promise<unknown>;
+  queueNow?: (requestId: string, automatic?: boolean) => Promise<unknown>;
   outlet: () => string;
   kinds: readonly string[];
   log: (line: string) => void;
@@ -622,7 +622,7 @@ export class Handoff {
     else if (e.kind === 'queue-now' && typeof e.ref === 'string') {
       const heard = store.prepare('SELECT request FROM computer_heard WHERE task=? AND ref=?').get(hosted.task, e.ref);
       if (heard && this.deps.queueNow) {
-        store.prepare("INSERT INTO computer_actions(task,action,requestId) VALUES (?,'queue-now',?)").run(hosted.task, heard.request!);
+        store.prepare("INSERT INTO computer_actions(task,action,requestId) VALUES (?,?,?)").run(hosted.task, e.automatic === true ? 'auto-queue-now' : 'queue-now', heard.request!);
         this.kick();
       }
     }
@@ -767,6 +767,7 @@ export class Handoff {
   tick(): Promise<void> {
     this.flushing ??= (async () => {
       try { await runHostedActions(this.deps, this.canQueue); this.answerAsks(); answerStandInQuestions(this.deps.store, this.deps.now(), this.canQueue); this.sweepHosted(); sweepHostedQuestions(this.deps.store, this.deps.now(), this.canQueue);
+        redeliverForwarded(this.deps, this.canQueue);
         await flush(this.deps.store.db, this.deps.send, undefined, this.deps.now(), undefined,
           (_peer, ids) => markForwardedDelivered(this.deps.store.db, ids, this.deps.now())); }
       catch (error) { this.deps.log(`computers: handoff round failed: ${(error as Error).message}`); }

@@ -61,6 +61,7 @@ export type TaskFacts = {
   undelivered: boolean;     // a request still waits to be delivered (no turn, nowhere)
   undeliveredSince?: number;
   starting?: boolean;
+  redelivering?: boolean;
   deliveryLost?: boolean;
   awaitingReply?: boolean;  // a forwarded request was delivered there and no report answered it yet
   legacy: boolean;          // its report is from before this code first looked: the old rules judge it
@@ -77,6 +78,7 @@ export function taskColumn(f: TaskFacts): ColumnResult {
   const result = ordinaryColumn(f);
   const needsRecovery = result.column === 'you' && (result.reason === 'undelivered' || result.reason === 'quiet-stuck'
     || result.reason === 'long-command' || result.reason === 'stuck' && f.deliveryLost);
+  if (f.redelivering && result.column === 'waiting' && result.reason === 'undelivered') return result;
   if (!f.autopilot?.current || needsRecovery || result.column === 'closed' || f.card || f.safeguarded || f.terminalPermission) return result;
   if (result.column === 'you' && (result.reason === 'decide' || result.reason === 'do')) return result;
   if (result.column === 'you' || f.autopilot.verdict?.passed === false && result.column !== 'running') return { column: 'waiting', reason: 'autopilot-held' };
@@ -116,6 +118,7 @@ function ordinaryColumn(f: TaskFacts): ColumnResult {
     return r('you', f.deliveryLost ? 'stuck' : 'undelivered');
   if (f.executing && (recentProgress || f.starting))
     return r('running', 'running');
+  if (f.redelivering && !f.executing) return r('waiting', 'undelivered');
   if (recentWork || f.work.length && recentStep) return r('running', 'background');
   if (f.executing) return r('you', f.work.some(item => backgroundNeedsAsk(item, f.now)) ? 'long-command' : 'quiet-stuck');
   if (f.work.length) return longWorkCheck(f) === 'unanswered' ? r('you', 'long-command') : r('waiting', 'asking');
@@ -150,11 +153,13 @@ export function needsDestinationAsk(f: TaskFacts): boolean {
 // on another computer, a state snapshot says it runs there with what was sent. A request only queued, or only
 // handed to the outbox, is not a turn.
 export const STARTING_GRACE_MS = 60_000;
-type Delivery = Pick<TaskFacts, 'executing' | 'undelivered' | 'undeliveredSince' | 'starting' | 'deliveryLost' | 'awaitingReply' | 'pendingDelivery'>;
+type Delivery = Pick<TaskFacts, 'executing' | 'undelivered' | 'undeliveredSince' | 'starting' | 'deliveryLost' | 'awaitingReply' | 'pendingDelivery' | 'redelivering'>;
 export function deliveryFacts(db: DatabaseSync, task: { id: number; status: string; machine?: string | null }, now: number): Delivery {
   const logical = taskLogical(task.id), remote = isPeerMachine(task.machine);
-  const queuedAt = (db.prepare("SELECT createdAt FROM agent_requests WHERE logical=? AND status='queued'").all(logical) as { createdAt: number }[]).map(row => Number(row.createdAt));
-  const sent = remote ? forwardedState(db, task.id, now) : { undeliveredAt: [], awaiting: false, awaitingAt: [], started: false, lostAt: [] };
+  const queued = db.prepare("SELECT * FROM agent_requests WHERE logical=? AND status='queued'").all(logical) as { createdAt: number; autoRetryAt?: number | null }[];
+  const queuedAt = queued.map(row => Number(row.autoRetryAt ?? row.createdAt));
+  const redelivering = queued.some(row => row.autoRetryAt != null && now - row.autoRetryAt < DELIVERY_WAIT_MS);
+  const sent = remote ? forwardedState(db, task.id, now) : { undeliveredAt: [], awaiting: false, awaitingAt: [], started: false, lostAt: [], redelivering: false };
   // A peer ACK confirms storage. The destination session still has to take the request.
   const waiting = [...queuedAt, ...sent.undeliveredAt, ...sent.lostAt], since = waiting.length ? Math.min(...waiting) : undefined;
   const ending = task.status === 'closing' || task.status === 'stopping';
@@ -162,10 +167,10 @@ export function deliveryFacts(db: DatabaseSync, task: { id: number; status: stri
     ? task.status === 'running' && !queuedAt.length && (sent.started || !(sent.undeliveredAt.length || sent.awaiting || sent.lostAt.length))
     : db.prepare("SELECT 1 FROM agent_requests WHERE logical=? AND status IN ('sending','sent') LIMIT 1").get(logical) !== undefined
       || task.status === 'running' && !queuedAt.length;
-  const startingAt = Math.min(since ?? Infinity, ...sent.awaitingAt);
+  const startingAt = Math.min(...queued.map(row => Number(row.createdAt)), ...sent.undeliveredAt, ...sent.lostAt, ...sent.awaitingAt);
   const starting = Number.isFinite(startingAt) && now - startingAt < STARTING_GRACE_MS;
   const executing = ending || turn || starting;
-  return { executing, starting, pendingDelivery: !ending && Number.isFinite(startingAt), deliveryLost: since !== undefined && !queuedAt.includes(since) && !sent.undeliveredAt.includes(since), undelivered: !ending && !starting && since !== undefined, ...(since === undefined ? {} : { undeliveredSince: since }), awaitingReply: !executing && sent.awaiting };
+  return { executing, starting, redelivering: redelivering || sent.redelivering, pendingDelivery: !ending && Number.isFinite(startingAt), deliveryLost: since !== undefined && !queuedAt.includes(since) && !sent.undeliveredAt.includes(since), undelivered: !ending && !starting && since !== undefined, ...(since === undefined ? {} : { undeliveredSince: since }), awaitingReply: !executing && sent.awaiting };
 }
 
 // Long background work: a task still taking steps is working, however long its background has run. Quiet for

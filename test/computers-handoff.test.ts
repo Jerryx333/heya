@@ -14,7 +14,7 @@ import { requestProvenance } from '../src/store/agent-requests.ts';
 import { configurePersonal } from '../src/agent/personal.ts';
 import { taskWhere } from '../src/computers/where.ts';
 import { namedPeer } from '../src/computers/machine.ts';
-import { NO_DEADLINE_ASK_FEATURE } from '../src/computers/compatibility.ts';
+import { NO_DEADLINE_ASK_FEATURE, TASK_AUTO_QUEUE_NOW_FEATURE } from '../src/computers/compatibility.ts';
 import { NO_APPROVAL_DEADLINE } from '../src/store/approval.ts';
 import { Handoff } from '../src/computers/handoff.ts';
 import { policyOf } from '../src/computers/handoff-policy.ts';
@@ -51,7 +51,7 @@ function pair(t: TestContext, extraFeatures: string[] = []) {
   t.after(() => { a.close(); b.close(); for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
     if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   let now = 1_000;
-  const actions: [number, string][] = [], retried: string[] = [];
+  const actions: [number, string][] = [], retried: string[] = [], automaticallyRetried: string[] = [];
   const steps = new Map<string, { summary: string; at: number }>();
   let disconnected = false;
   const pokes = { a: 0, b: 0 };
@@ -69,12 +69,12 @@ function pair(t: TestContext, extraFeatures: string[] = []) {
   const hostDeps: ConstructorParameters<typeof Handoff>[0] = { ...base, store: b, heyaHome: dirs[1]!, taskDir: () => join(dirs[1]!, 'tasks'), poke: () => { pokes.b++; },
     log: line => { logs.b.push(line); }, taskStep: (logical: string) => steps.get(logical) ?? null,
     switchSeat: (id, input) => switchTaskSeat(b, id, input, seats, disabled),
-    queueNow: async requestId => { retried.push(requestId); },
+    queueNow: async (requestId, automatic) => { (automatic ? automaticallyRetried : retried).push(requestId); },
     taskAction: async (id, action) => { actions.push([id, action]); }, send: async (_peer, envelopes) => disconnected ? [] : (ha.inbox('B', { envelopes }).body as { stored: string[] }).stored };
   hb = new Handoff(hostDeps);
   b.taskReportRelays.add(hb.relay.bind(hb));
   const settle = async () => { for (let i = 0; i < 3; i++) { await ha.tick(); await hb.tick(); } };
-  return { a, b, ha, hb, steps, actions, retried, pokes, logs, settle, seats, disabled, hostAgain: () => new Handoff(hostDeps), disconnect: () => { disconnected = true; }, tick: (ms: number) => { now += ms; }, now: () => now };
+  return { a, b, ha, hb, steps, actions, retried, automaticallyRetried, pokes, logs, settle, seats, disabled, hostAgain: () => new Handoff(hostDeps), disconnect: () => { disconnected = true; }, tick: (ms: number) => { now += ms; }, now: () => now };
 }
 
 test('peer storage and an older running turn do not hide an overdue queued message', async t => {
@@ -1834,3 +1834,34 @@ for (const scenario of ['quiet', 'waitStale', 'database column', 'host withdrawa
     }
   });
 }
+
+test('跨机仅对支持无打断重送的空闲执行端发一次 queue-now', async t => {
+  for (const supported of [true, false]) {
+    await t.test(supported ? '新对端' : '旧对端', async t => {
+      const { a, b, ha, settle, tick, now, automaticallyRetried, retried } = pair(t, supported ? [TASK_AUTO_QUEUE_NOW_FEATURE] : []);
+      const task = standIn(a, '排队请求');
+      ha.forward(task);
+      await settle();
+      const hosted = b.openAgentTasks()[0]!, column = () => openTaskColumns(a.db, now()).find(row => row.id === task.id)?.result;
+      const row = () => forwardedRows(a.db, task.id)[0]!;
+      tick(DELIVERY_WAIT_MS);
+      await settle();
+      assert.deepEqual(automaticallyRetried, [], '执行端为 running 时不发送');
+      b.setAgentTaskStatus(hosted.id, 'idle', now());
+      await settle();
+      if (supported) {
+        assert.deepEqual(automaticallyRetried, [`task:${hosted.id}:1`]);
+        assert.equal(row().autoRetryAt, now());
+        assert.deepEqual(column(), { column: 'waiting', reason: 'undelivered' });
+        tick(DELIVERY_WAIT_MS);
+        await settle();
+        assert.deepEqual(automaticallyRetried, [`task:${hosted.id}:1`]);
+      } else {
+        assert.deepEqual(automaticallyRetried, []);
+        assert.equal(row().autoRetryAt, null);
+      }
+      assert.deepEqual(retried, []);
+      assert.deepEqual(column(), { column: 'you', reason: 'stuck' });
+    });
+  }
+});

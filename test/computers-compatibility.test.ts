@@ -137,7 +137,7 @@ test('生产 enqueue 的常量、展开对象和动态 kind 全部登记', () =>
   // accept peers from their gated callers and are held again at the send boundary.
   const approved = new Map(Object.entries({
     'outbound.ts': ['message'],
-    'forwarded.ts': ['message'],
+    'forwarded.ts': ['message', 'message'],
     'handoff.ts': ["fits(start) ? start : { ...start, files: [] }", "fits(message) ? message : { ...message, files: [] }",
       'selection', 'action', 'answer', 'report', 'state', 'ask', 'ask-ended'],
     'handoff-asks.ts': ['question-answer', 'question-dropped', 'question', 'question-ended'],
