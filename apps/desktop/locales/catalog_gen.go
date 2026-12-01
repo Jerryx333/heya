@@ -8048,13 +8048,13 @@ func (msgs Messages) CloudKeyRevoked() string {
 	return Catalog.Format(msgs.locale, "cloudKeyRevoked", nil)
 }
 
-// CloudInviteRequired says "第一次注册需要激活码。在最上面的「激活码」框里填上，再登录一次。"
+// CloudInviteRequired says "此节点要求提供激活码。请在最上面的「激活码」框里填入代码，再登录一次。"
 // in the language the app shows.
 //
 // cloud: the node wants an invite and none was entered
 func CloudInviteRequired() string { return In(i18n.Locale()).CloudInviteRequired() }
 
-// CloudInviteRequired says "第一次注册需要激活码。在最上面的「激活码」框里填上，再登录一次。"
+// CloudInviteRequired says "此节点要求提供激活码。请在最上面的「激活码」框里填入代码，再登录一次。"
 // in the language of msgs.
 //
 // cloud: the node wants an invite and none was entered
@@ -38816,13 +38816,13 @@ func (msgs Messages) CloudTrialEnded() string {
 	return Catalog.Format(msgs.locale, "cloudTrialEnded", nil)
 }
 
-// CloudTrialEmail says "请发邮件到 {email} 获取激活码"
+// CloudTrialEmail says "请发邮件到 {email} 获取免费激活码"
 // in the language the app shows.
 //
 // Email {email} for an activation code
 func CloudTrialEmail(email string) string { return In(i18n.Locale()).CloudTrialEmail(email) }
 
-// CloudTrialEmail says "请发邮件到 {email} 获取激活码"
+// CloudTrialEmail says "请发邮件到 {email} 获取免费激活码"
 // in the language of msgs.
 //
 // Email {email} for an activation code
@@ -38830,13 +38830,13 @@ func (msgs Messages) CloudTrialEmail(email string) string {
 	return Catalog.Format(msgs.locale, "cloudTrialEmail", map[string]any{"email": email})
 }
 
-// CloudTrialContactAdmin says "请联系管理员获取激活码"
+// CloudTrialContactAdmin says "请联系管理员获取免费激活码"
 // in the language the app shows.
 //
 // Contact your administrator for an activation code
 func CloudTrialContactAdmin() string { return In(i18n.Locale()).CloudTrialContactAdmin() }
 
-// CloudTrialContactAdmin says "请联系管理员获取激活码"
+// CloudTrialContactAdmin says "请联系管理员获取免费激活码"
 // in the language of msgs.
 //
 // Contact your administrator for an activation code

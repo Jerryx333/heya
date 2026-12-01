@@ -81,7 +81,7 @@ On Windows, an administrator can authorize a Task Scheduler boot task (S4U) thro
 <summary>Optional components</summary>
 
 - **aiw** adds dispatch to configured workers, and **agent-use** connects additional agent providers and adapters.
-- **Cloud relay** defaults to the official nodes in [mainland China](https://heya.hiyinni.cn) and [outside mainland China](https://relay.hiyinni.com). The official service is free and requires an invitation code for first-time registration. You can [configure self-hosted nodes or turn cloud relay off](docs/oss-configuration.md). For the separate host relay setting `app.relay.url`, see the [deployment guide](docs/deploy.md).
+- **Cloud relay** defaults to the official nodes in [mainland China](https://heya.hiyinni.cn) and [outside mainland China](https://relay.hiyinni.com). The official cloud relay offers a free trial. An activation code is optional at registration. After the trial, activate with a free code. You can [configure self-hosted nodes or turn cloud relay off](docs/oss-configuration.md). For the separate host relay setting `app.relay.url`, see the [deployment guide](docs/deploy.md).
 
 </details>
 

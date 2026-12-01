@@ -341,11 +341,11 @@
 - 测试：`onboarding_test.go`、`internal/firstrun/free_test.go`、`main_test.go`、`setup_test.go`、`app_version_test.go`（`TestGuideChoosePutsTheReadyAgentOnTop`、`TestStartingShowsNothingBeforeTheKeychainAnswers`、`TestAutomaticPairingPage`、`TestConnectionViews`、`TestSetupNeeded`、`TestFriendOpensOnTheMainWindow`、`TestFirstTaskWaitsForSetup`、`TestSetupShellPages`、`TestSetupConnectingAfterUnpair`、`TestSetupOverLeavesItToThePairingPage`、`TestGuidePages`、`TestGuideAPIPages`、`TestGuideAPIFormDropsAnAnswerToWhatItNoLongerHolds`、`TestCredentialsStayInTheKeychainUnlessTheBuildSaysSo`）。
 - 怎么点到：没配对或被吊销时自动显示；朋友版在没装后台的 Mac 上首次打开直接进主窗口，引导在新任务页的卡片里走，配完、连上后自动换成三栏，输入框里写的第一条还在、点 Send 就发；重试、重新连接、先把 Heya 配好、先选个 Agent、换一个 Agent、退出 Heya、重新打开登录页、打开「应用程序」文件夹。
 
-## 许可协议、邀请码和停用
+## 许可协议、激活码和停用
 
 - 文件：`cloud_account.go`、`agreement.go`、`ui_locked.go`、`internal/appstate/connection.go`、`internal/appstate/stream.go`、`internal/heyaapi/sse.go`、`ui_cloud.go`、`internal/cloud/login.go`。Windows 登录页用词条 `CloudIntroWindows`，由 `TestWindowsCloudIntroUsesComputerWording` 检查。
 - 测试：`agreement_test.go`、`internal/appstate/locked_test.go`、`internal/cloud/client_test.go`（`TestAgreementAsksOnceAVersion`、`TestInviteSentAndDescribed`）。
-- 怎么点到：许可协议只在朋友版构建出现，同意过这一版就不再问，记在 ~/.config/heya/agreement.json；首屏显示 Apache-2.0 许可说明和官方云中转条款，中英协议也由 build-dist.sh 放进磁盘映像；同意并继续、不同意，退出、邀请码、重新登录。
+- 怎么点到：许可协议只在朋友版构建出现，同意过这一版就不再问，记在 ~/.config/heya/agreement.json；首屏显示 Apache-2.0 许可说明和官方云中转条款，中英协议也由 build-dist.sh 放进磁盘映像；同意并继续、不同意，退出、激活码（可选，有就填）、重新登录；官方云中转试用到期后显示激活页，可联系管理员获取免费激活码。
 
 ## 崩溃报告与反馈（朋友版）
 

@@ -13,7 +13,7 @@
   "accountsKeyDetail": "密钥保存在这台电脑仅你能读的文件里，不会显示在界面或日志中。",
   "accountsLocalFound": "这台电脑上发现",
   "accountsLocalDetail": "使用这台电脑上的登录，和你在终端里用的是同一个账号，额度一起算。",
-  "cloudIntro": "用 Heya 先登录 Heya 账号。登录后，你的手机登录同一个账号就能连上这台电脑，账号页能看到、管理你所有的设备。你和电脑之间说的话是加密的，服务器看不到。",
+  "cloudIntro": "用 Heya 先登录 Heya 账号。登录后，你的手机登录同一个账号就能连上这台电脑，账号页能看到、管理你所有的设备。你和电脑之间说的话是加密的，服务器看不到。官方云中转可免费试用，注册时激活码可选，试用结束后需用免费的激活码激活。",
   "cloudCodeInstructions": "在已登录 Heya 的电脑上打开设置 → 设备 → Heya 账号 → 批准新设备，\n输入这个码：",
   "cloudApproveSignedInMac": "用已登录的电脑批准",
   "cloudSignOutDetail": "退出后这台电脑在账号里的钥匙作废，再登录算新设备。",

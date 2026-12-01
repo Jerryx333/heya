@@ -69,11 +69,11 @@ final class LanguageTests: XCTestCase {
             XCTAssertEqual(ShareSender.reason(APIError.transport(.notConnectedToInternet)), "You’re offline")
             XCTAssertEqual(CloudError.describe(CloudError(status: 400, code: "bad-code")), "That code isn’t right. Check your email again.")
             XCTAssertEqual(CloudError.describe(CloudError(status: 403, code: "invite-required")),
-                           "There is no Heya account for this sign-in yet. Sign up with your invite code in Heya on your Mac first, then sign in here the same way: the same email, GitHub or Google.")
+                           "There is no Heya account for this sign-in yet. Create one in Heya on your Mac first, then sign in here with the same email, GitHub, or Google account. The official cloud relay offers a free trial. An activation code is optional at registration. After the trial, activate with a free code.")
         }
         // Signing up needs the Mac's invite field: say so instead of 「服务器拒绝了（403）」.
         XCTAssertEqual(CloudError.describe(CloudError(status: 403, code: "invite-required")),
-                       "这个登录方式还没有 Heya 账号。先在 Mac 上的 Heya 用邀请码注册，再在手机上用同一个邮箱、GitHub 或 Google 登录。")
+                       "这个登录方式还没有 Heya 账号。先在 Mac 上注册 Heya 账号，再在手机上用同一个邮箱、GitHub 或 Google 登录。官方云中转可免费试用，注册时激活码可选，试用结束后需用免费的激活码激活。")
         XCTAssertEqual(CloudError.describe(CloudError(status: 403, code: "account-disabled")), "这个账号已被停用，用不了 Heya 了。")
         XCTAssertEqual(terminal.message, "这个会话已经结束")
     }

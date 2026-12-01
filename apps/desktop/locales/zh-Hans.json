@@ -1237,11 +1237,11 @@
   "@cloudGoogle": {
     "description": "cloud: Sign In with Google"
   },
-  "cloudIntro": "用 Heya 先登录 Heya 账号。登录后，你的手机登录同一个账号就能连上这台 Mac，账号页能看到、管理你所有的设备。你和 Mac 之间说的话是加密的，服务器看不到。",
+  "cloudIntro": "用 Heya 先登录 Heya 账号。登录后，你的手机登录同一个账号就能连上这台 Mac，账号页能看到、管理你所有的设备。你和 Mac 之间说的话是加密的，服务器看不到。官方云中转可免费试用，注册时激活码可选，试用结束后需用免费的激活码激活。",
   "@cloudIntro": {
     "description": "cloud: Sign in to your Heya account to get started. Sign in with the same account on your phone to connect to this Mac, and manage all your devices on the account page. Your conversations with your Mac are encrypted; the servers can’t read them."
   },
-  "cloudIntroWindows": "用 Heya 先登录 Heya 账号。登录后，你的手机登录同一个账号就能连上这台电脑，账号页能看到、管理你所有的设备。你和这台电脑之间说的话是加密的，服务器看不到。",
+  "cloudIntroWindows": "用 Heya 先登录 Heya 账号。登录后，你的手机登录同一个账号就能连上这台电脑，账号页能看到、管理你所有的设备。你和这台电脑之间说的话是加密的，服务器看不到。官方云中转可免费试用，注册时激活码可选，试用结束后需用免费的激活码激活。",
   "@cloudIntroWindows": {
     "description": "cloud: Windows login introduction"
   },
@@ -2743,7 +2743,7 @@
   "@cloudKeyRevoked": {
     "description": "Heya cloudKeyRevoked: user-facing status or error."
   },
-  "cloudInviteRequired": "第一次注册需要激活码。在最上面的「激活码」框里填上，再登录一次。",
+  "cloudInviteRequired": "此节点要求提供激活码。请在最上面的「激活码」框里填入代码，再登录一次。",
   "@cloudInviteRequired": {
     "description": "cloud: the node wants an invite and none was entered"
   },
@@ -13968,7 +13968,7 @@
   "@cloudTrialEnded": {
     "description": "Your trial has ended"
   },
-  "cloudTrialEmail": "请发邮件到 {email} 获取激活码",
+  "cloudTrialEmail": "请发邮件到 {email} 获取免费激活码",
   "@cloudTrialEmail": {
     "description": "Email {email} for an activation code",
     "placeholders": {
@@ -13977,7 +13977,7 @@
       }
     }
   },
-  "cloudTrialContactAdmin": "请联系管理员获取激活码",
+  "cloudTrialContactAdmin": "请联系管理员获取免费激活码",
   "@cloudTrialContactAdmin": {
     "description": "Contact your administrator for an activation code"
   },

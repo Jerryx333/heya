@@ -199,7 +199,7 @@ func TestCloudTrialRelayClose4007(t *testing.T) {
 	}
 	tt := h.main(t)
 	tt.Frame()
-	if !tt.HasText("请联系管理员获取激活码") {
+	if !tt.HasText("请联系管理员获取免费激活码") {
 		t.Fatalf("没有联系邮箱时缺少管理员提示：%v", tt.Texts())
 	}
 }

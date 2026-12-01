@@ -12,7 +12,7 @@
     <string name="send_code">Send code</string>
     <string name="verify">Verify and sign in</string>
     <string name="email_hint">Enter the code sent to your email.</string>
-    <string name="login_intro">Your tasks, with you.</string>
+    <string name="login_intro">The official cloud relay offers a free trial. An activation code is optional at registration. After the trial, activate with a free code.</string>
     <string name="github">Continue with GitHub</string>
     <string name="google">Continue with Google</string>
     <string name="mac_login">Approve on your Mac</string>

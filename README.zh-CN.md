@@ -81,7 +81,7 @@ flowchart TD
 <summary>可选组件</summary>
 
 - **aiw** 可将任务交给已配置的执行方，**agent-use** 可接入更多助手供应商和适配器。
-- **云端中转**默认使用官方中国大陆节点 `https://heya.hiyinni.cn` 和海外节点 `https://relay.hiyinni.com`。官方服务免费，首次注册需要邀请码。各端都可[改用自建节点或关闭云端中转](docs/oss-configuration.md)。独立的主机中转可通过 `app.relay.url` 配置，见[部署指南](docs/deploy.md)。
+- **云端中转**默认使用官方中国大陆节点 `https://heya.hiyinni.cn` 和海外节点 `https://relay.hiyinni.com`。官方云中转可免费试用，注册时激活码可选，试用结束后需用免费的激活码激活。各端都可[改用自建节点或关闭云端中转](docs/oss-configuration.md)。独立的主机中转可通过 `app.relay.url` 配置，见[部署指南](docs/deploy.md)。
 
 </details>
 

@@ -18,7 +18,7 @@
   "accountsKeyDetail": "Your key is stored in a file on this computer that only you can read. It won’t appear in the interface or logs.",
   "accountsLocalFound": "Found on this computer",
   "accountsLocalDetail": "Uses the same account you use in a terminal on this computer, with a shared quota.",
-  "cloudIntro": "Sign in to your Heya account to get started. Sign in with the same account on your phone to connect to this computer, and manage all your devices on the account page. Your conversations with your computer are encrypted; the servers can’t read them.",
+  "cloudIntro": "Sign in to your Heya account to get started. Sign in with the same account on your phone to connect to this computer, and manage all your devices on the account page. Your conversations with your computer are encrypted; the servers can’t read them. The official cloud relay offers a free trial. An activation code is optional at registration. After the trial, activate with a free code.",
   "cloudCodeInstructions": "On a computer signed in to Heya, open Settings → Devices → Heya account → Approve new device and enter this code:",
   "cloudApproveSignedInMac": "Approve with a signed-in computer",
   "cloudSignOutDetail": "Signing out revokes this computer’s account key. Signing in again adds a new device.",

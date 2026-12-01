@@ -12,7 +12,7 @@
     <string name="send_code">发送验证码</string>
     <string name="verify">验证并登录</string>
     <string name="email_hint">输入邮箱收到的验证码。</string>
-    <string name="login_intro">随时跟进交给 Heya 的事。</string>
+    <string name="login_intro">官方云中转可免费试用，注册时激活码可选，试用结束后需用免费的激活码激活。</string>
     <string name="github">使用 GitHub 登录</string>
     <string name="google">使用 Google 登录</string>
     <string name="mac_login">用已登录的 Mac 批准</string>

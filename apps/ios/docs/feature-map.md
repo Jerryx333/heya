@@ -215,7 +215,7 @@
 
 - 文件：`App/Views/CloudViews.swift`、`App/Views/CloudApproveView.swift`、`Core/Session/CloudModel.swift`、`Core/Cloud/CloudDeviceCode.swift`、`Core/Relay/RelayDialer.swift`、`Core/Session/AppModel.swift`、`App/DesignDemoCloud.swift`。
 - 测试：`Tests/CloudDevicePlatformTests.swift`、`Tests/CloudTests.swift`（`testANewPhoneSignsInByAMacsApproval`、`testCancellingTheApprovalStopsWaiting`、`testTheAccountPageApprovesANewDeviceOnTheNodeThatHasTheCode`、`testApprovingUsesTheCodeThatShowedTheDevice`、`testAnApprovalForAnotherDeviceThanTheOneShownIsRefused`、`testAWrongCodeAndANodeNotAnsweringAreToldApart`）。
-- 怎么点到：没登录时打开就是登录页；登录后在聊天里 Settings → Heya 账号；登录 Heya 账号、发验证码、登录、换个邮箱、用 GitHub 登录、用 Google 登录、用已登录的 Mac 批准、取消、查看、批准、不批准、重新连接、退出登录；label「管理 …」「新设备上显示的码」；离线演示 cloud-login / cloud-code / cloud-approval / cloud-hosts / cloud-account / cloud-approve。
+- 怎么点到：没登录时打开就是登录页；登录后在聊天里 Settings → Heya 账号；登录 Heya 账号、发验证码、登录、换个邮箱、用 GitHub 登录、用 Google 登录、用已登录的 Mac 批准、取消、查看、批准、不批准、重新连接、退出登录；label「管理 …」「新设备上显示的码」；尚无账号时，登录错误提示先在 Mac 注册，并说明官方云中转免费试用和免费激活码；离线演示 cloud-login / cloud-code / cloud-approval / cloud-hosts / cloud-account / cloud-approve。
 
 ## Review：To-do、Research
 
