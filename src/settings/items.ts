@@ -174,7 +174,7 @@ export const ROUTE_KINDS: Readonly<Record<Route, 'setting' | 'read' | 'other'>> 
   'task-undo': 'other', 'task-seen': 'other', 'task-pin': 'other', 'seats': 'read', 'seat-local': 'read', 'seat-status': 'read', 'seat-roles': 'setting',
   'seat-switch': 'setting', 'task-start': 'other', 'terminal': 'read', 'memory': 'read', 'memory-card': 'setting', 'pair': 'other', 'me': 'read',
   'history': 'read', 'events': 'read', 'messages': 'other', 'approval': 'other', 'question': 'other', 'pending': 'read', 'status': 'read',
-  'tasks': 'read', 'upload': 'other', 'download': 'read', 'task-detail': 'read', 'task-terminal': 'read', 'task-message': 'other',
+  'tasks': 'read', 'upload': 'other', 'download': 'read', 'task-order-runs': 'read', 'task-detail': 'read', 'task-terminal': 'read', 'task-message': 'other',
   'task-stop': 'other', 'task-close': 'other', 'task-reopen': 'other', 'task-interrupt': 'other', 'task-go': 'other', 'task-warm': 'other', 'task-seat': 'other',
   'task-cwd': 'other', 'todos': 'read', 'todo-close': 'other', 'review': 'read', 'review-search': 'read', 'review-recent': 'read', 'search': 'read',
   'projects': 'other', 'project-describe': 'other', 'relay': 'read', 'cloud-pending': 'setting', 'cloud-users': 'read', 'feedback': 'setting',

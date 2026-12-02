@@ -57,11 +57,14 @@ func (a *App) taskOrdersView(c *ui.Context, task heyaapi.Task) {
 		})
 		if row.Clicked() {
 			a.orderOpen[order.ID] = !a.orderOpen[order.ID]
+			if !a.orderOpen[order.ID] {
+				delete(a.orderRunRecords, [2]int64{task.ID, order.ID})
+			}
 		}
 		if a.orderOpen[order.ID] {
 			a.markdownView(c, order.Body, false)
-			for _, run := range order.Runs {
-				if run.ArtifactVersion != "" {
+			if !a.orderRunsView(c, task.ID, order) {
+				for _, run := range order.Runs {
 					ui.Text(c, orderRunLine(run)).FontSize(kit.FontCaption).TextColor(p.Ink2)
 				}
 			}

@@ -1,8 +1,8 @@
-// What a running dispatch is doing right now, for the App's home page (docs/app-api.md「座位状态」,
-//). Find the working seat's own session below the dispatch's pid, read its record and
-// turn the latest tool calls into short words. Only a file's basename and a command category
-// leave this module: never a full path, a command, tool input, an argument, model text or the
-// dispatch's description.
+// What a running dispatch is doing right now, for the App's home page (docs/app-api.md「座位状态」).
+// Find the working seat's own session below the dispatch's pid, read its record and
+// turn the latest tool calls into short words. The home-page activity only returns
+// file basenames and command categories. Work-order timelines reuse the session lookup
+// and independently apply the history parser and redaction.
 import { execFileSync } from 'node:child_process';
 import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync, type Dirent, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
@@ -109,7 +109,7 @@ function claudeSessionOf(args: string): string | undefined {
 
 // Every descendant of root, breadth first, in process-table order. Below an
 // aiw worker the tree belongs to a nested dispatch, so it is not walked.
-function descendants(table: readonly ProcessRow[], root: number): ProcessRow[] {
+export function dispatchDescendants(table: readonly ProcessRow[], root: number): ProcessRow[] {
   const children = new Map<number, ProcessRow[]>();
   for (const row of table) {
     const list = children.get(row.ppid);
@@ -135,7 +135,14 @@ const sessions = new Map<string, SessionHit>();
 // dispatch has no process of its own on this Mac.
 type SessionLookup = { session: string } | 'none' | 'stale';
 
-function claudeSessionFromProcesses(input: DispatchActivityInput): SessionLookup {
+export function claudeSessionFromDescendants(descendants: readonly ProcessRow[]): string | undefined {
+  for (const row of descendants) {
+    const session = claudeSessionOf(row.args);
+    if (session) return session;
+  }
+}
+
+export function claudeSessionFromProcesses(input: DispatchActivityInput): SessionLookup {
   const pid = input.pid;
   if (pid === undefined || !Number.isSafeInteger(pid) || pid <= 0) return 'none';
   const now = input.now ?? Date.now(), key = `${pid}:${input.started}`;
@@ -148,11 +155,7 @@ function claudeSessionFromProcesses(input: DispatchActivityInput): SessionLookup
   let table: ProcessRow[];
   try { table = (input.processes ?? readProcessTable)(); } catch { table = []; }
   const stale = staleDispatchPid(table, pid);
-  let session: string | undefined;
-  if (!stale) for (const row of descendants(table, pid)) {
-    session = claudeSessionOf(row.args);
-    if (session) break;
-  }
+  const session = stale ? undefined : claudeSessionFromDescendants(dispatchDescendants(table, pid));
   if (sessions.size >= 1024) sessions.delete(sessions.keys().next().value!);
   sessions.set(key, { session: session ?? null, at: now, stale });
   return stale ? 'stale' : session ? { session } : 'none';
@@ -652,7 +655,7 @@ function activityOf(steps: readonly ActivityStep[]): DispatchActivity | undefine
 // listed again only when the file has gone away.
 const claudePaths = new Map<string, string>();
 
-function claudeActivity(input: DispatchActivityInput): DispatchActivity | undefined {
+export function claudeDispatchPath(input: DispatchActivityInput): string | undefined {
   const session = input.claudeSession;
   if (!session || !CLAUDE_SESSION.test(session)) return undefined;
   const root = input.claudeConfigDir || join(input.home ?? homedir(), '.claude');
@@ -678,7 +681,13 @@ function claudeActivity(input: DispatchActivityInput): DispatchActivity | undefi
     if (claudePaths.size >= 1024) claudePaths.delete(claudePaths.keys().next().value!);
     claudePaths.set(key, found);
   }
-  const facts = factsOf(found, claudeFacts);
+  return found;
+}
+
+function claudeActivity(input: DispatchActivityInput): DispatchActivity | undefined {
+  const path = claudeDispatchPath(input);
+  if (!path) return undefined;
+  const facts = factsOf(path, claudeFacts);
   return facts ? activityOf(facts.steps) : undefined;
 }
 

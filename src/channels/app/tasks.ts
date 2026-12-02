@@ -50,7 +50,7 @@ import { attachmentLine, requestProvenance, taskLogical, withoutImagePaths, type
 // subpaths were listed by hand in three places and the POST chain ended in
 // 'task-close', so a subpath registered in one place but not the other closed the
 // task; a subpath not here is now a 404, whatever the method.
-const TASK_ROUTE_LIST = [['GET ', 'task-detail'], ['GET terminal', 'task-terminal'],
+const TASK_ROUTE_LIST = [['GET ', 'task-detail'], ['GET terminal', 'task-terminal'], ['GET orderruns', 'task-order-runs'],
   ['PUT autopilot', 'task-autopilot'], ['PUT seat', 'task-seat'], ['PUT pin', 'task-pin'], ['PUT later', 'task-later'], ['PUT cwd', 'task-cwd'],
   ['POST messages', 'task-message'], ['POST stop', 'task-stop'], ['POST close', 'task-close'], ['POST reopen', 'task-reopen'],
   ['POST undo', 'task-undo'], ['POST seen', 'task-seen'], ['POST interrupt', 'task-interrupt'], ['POST go', 'task-go'], ['POST warm', 'task-warm']] as const;

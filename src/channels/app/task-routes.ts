@@ -1,3 +1,6 @@
+import { orderRuns } from '../../store/task-order-runs.ts';
+import { taskOrders } from '../../store/task-orders.ts';
+import { orderRunRecords } from './order-run-records.ts';
 import { autopilotTask, autopilotSwitch } from './autopilot-routes.ts';
 import { resolveForwarded } from '../../computers/forwarded.ts';
 import { say } from '../../l10n/index.ts';
@@ -267,6 +270,24 @@ export async function taskTerminal(app: AppChannel, id: number, request: AppRequ
 }
 
 export async function taskRequest(app: AppChannel, route: Route, id: number, request: AppRequest, response: AppResponse, deviceId: string, signal: AbortSignal): Promise<void> {
+  if (route === 'task-order-runs') {
+    const { query } = request;
+    const number = (key: string) => {
+      const value = query.get(key);
+      return value && /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : undefined;
+    };
+    const order = number('order'), run = number('run');
+    if (!order || query.has('run') && !run || [...query.keys()].some(key => !['order', 'run'].includes(key) || query.getAll(key).length !== 1)) {
+      response.error(400, 'invalid'); return;
+    }
+    const task = app.store.agentTask(id);
+    if (!task || !taskOrders(app.store.db, id).some(item => item.id === order)) { response.error(404, 'not-found'); return; }
+    const runs = orderRuns(app.store.db, order);
+    if (run && !runs.some(item => item.id === run)) { response.error(404, 'not-found'); return; }
+    response.json(200, orderRunRecords(runs, { state: app.options.aiwState ?? app.options.todayAiwState,
+      peer: isPeerMachine(task.machine), now: app.now(), selected: run }));
+    return;
+  }
   if (route === 'task-autopilot') { autopilotSwitch(app, id, request, response); return; }
   if (route === 'task-detail') {
     // `from`: also the entries since then, for a search result older than the last 50.

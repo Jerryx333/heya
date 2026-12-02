@@ -11351,6 +11351,20 @@
   "@taskOrderStatusWaiting": {
     "description": "工作单短状态：还没派过"
   },
+  "taskOrderRunsLoading": "正在读取派单记录…",
+  "taskOrderRunsLegacy": "没有已登记的派单运行记录。",
+  "taskOrderRunsPeer": "这次派单在另一台电脑运行，本机没有会话记录。",
+  "taskOrderRunsMissing": "找不到本机运行目录，记录可能已清理。",
+  "taskOrderRunsPending": "等待执行方会话记录，当前显示任务说明摘要。",
+  "taskOrderRunsSummary": "会话记录不可用，以下是运行摘要。",
+  "taskOrderRunsUnavailable": "当前无法核实派单运行记录。",
+  "taskOrderRunSucceeded": "执行成功",
+  "taskOrderRunFailed": "执行失败",
+  "taskOrderRunMessage": "任务消息",
+  "taskOrderRunReply": "执行方发言",
+  "taskOrderRunCommand": "命令",
+  "taskOrderRunExit": "退出码 {code, number}",
+  "taskOrderRunDiagnostics": "诊断记录 {count, number} 行",
   "taskOrderStatusRunning": "在做",
   "@taskOrderStatusRunning": {
     "description": "工作单短状态：有运行未出结果"

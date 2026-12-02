@@ -154,8 +154,9 @@ type App struct {
 	planOpen map[int64]bool
 	// orderListOpen is each task whose work orders the owner unfolded from
 	// the one-line summary; orderOpen is the single order whose body is shown.
-	orderListOpen map[int64]bool
-	orderOpen     map[int64]bool
+	orderListOpen   map[int64]bool
+	orderOpen       map[int64]bool
+	orderRunRecords map[[2]int64]*orderRunPanel
 	// childOpen is each child whose row is open on its parent's page.
 	childOpen map[int64]bool
 	child     childPage // open child rows' own records

@@ -129,6 +129,8 @@ func (s *Server) taskRoute(q req) (int, any, bool) {
 		return 404, map[string]string{"error": "no task"}, false
 	}
 	switch {
+	case q.Method == "GET" && action == "orderruns":
+		return 200, map[string]any{"runs": []any{}, "notice": "legacy"}, false
 	case q.Method == "GET" && action == "":
 		d, _ := w.detail(id)
 		return 200, d, false

@@ -163,3 +163,52 @@ func TestTaskOrderScreenshots(t *testing.T) {
 	saveShot(t, tt, unfolded)
 	t.Logf("task-orders screenshots: %s , %s", folded, unfolded)
 }
+
+func TestOrderRunScreenshots(t *testing.T) {
+	task := fourOrders()
+	order := task.Orders[0]
+	start, end, duration := int64(1796190000000), int64(1796190029000), int64(29000)
+	done := heyaapi.OrderRunView{ID: 27, Seat: "Claude Sonnet", StartedAt: &start, EndedAt: &end, DurationMS: &duration, Status: "succeeded"}
+	active := heyaapi.OrderRunView{ID: 28, Seat: "Codex", StartedAt: &start, DurationMS: &duration, Status: "running"}
+	peer := heyaapi.OrderRunView{ID: 29, Seat: "Claude Opus", Status: "unknown", Notice: "peer"}
+	missing := heyaapi.OrderRunView{ID: 30, Seat: "Codex", Status: "unknown", Notice: "missing"}
+	panel := &orderRunPanel{data: &heyaapi.OrderRunRecords{Runs: []heyaapi.OrderRunView{done, active, {ID: 31, Seat: "Claude Sonnet", StartedAt: &start, DurationMS: &duration, Status: "running"}, peer, missing}}}
+	a := &App{orderRunRecords: map[[2]int64]*orderRunPanel{{task.ID, order.ID}: panel}}
+	tt := ui.NewTester(func(c *ui.Context) { ui.Column(c).Padding(16).Children(func() { a.taskOrdersView(c, task) }) }, 840, 650)
+	tt.Frame()
+	if err := tt.Click(orderSummary(task.Orders)); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click(orderLine(order)); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	for _, want := range []string{"› " + orderRunViewLine(done), "› " + orderRunViewLine(active), orderRunNotice("peer"), orderRunNotice("missing")} {
+		if !hasText(tt, want) {
+			t.Fatalf("运行列表缺少 %q", want)
+		}
+	}
+	dir := os.Getenv("HEYA_SHOT")
+	if dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		saveShot(t, tt, filepath.Join(dir, "order-run-list.png"))
+	}
+	if err := tt.Click(orderRunViewLine(done)); err != nil {
+		t.Fatal(err)
+	}
+	panel.loaded = done.ID
+	panel.data.Timeline = &heyaapi.OrderRunTimeline{Source: "transcript", Entries: []heyaapi.OrderRunEntry{
+		{At: &start, Kind: "reply", Text: "我先检查工作单结果和排序。"},
+		{At: &end, Kind: "command", Text: "npm test -- test/task-orders.test.ts"},
+	}}
+	tt.Frame()
+	if !hasText(tt, "我先检查工作单结果和排序。") || !hasText(tt, "npm test -- test/task-orders.test.ts") {
+		t.Fatal("运行时间线未展开")
+	}
+	if dir != "" {
+		saveShot(t, tt, filepath.Join(dir, "order-run-timeline.png"))
+	}
+}

@@ -30372,6 +30372,148 @@ func (msgs Messages) TaskOrderStatusWaiting() string {
 	return Catalog.Format(msgs.locale, "taskOrderStatusWaiting", nil)
 }
 
+// TaskOrderRunsLoading says "正在读取派单记录…"
+// in the language the app shows.
+func TaskOrderRunsLoading() string { return In(i18n.Locale()).TaskOrderRunsLoading() }
+
+// TaskOrderRunsLoading says "正在读取派单记录…"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunsLoading() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunsLoading", nil)
+}
+
+// TaskOrderRunsLegacy says "没有已登记的派单运行记录。"
+// in the language the app shows.
+func TaskOrderRunsLegacy() string { return In(i18n.Locale()).TaskOrderRunsLegacy() }
+
+// TaskOrderRunsLegacy says "没有已登记的派单运行记录。"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunsLegacy() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunsLegacy", nil)
+}
+
+// TaskOrderRunsPeer says "这次派单在另一台电脑运行，本机没有会话记录。"
+// in the language the app shows.
+func TaskOrderRunsPeer() string { return In(i18n.Locale()).TaskOrderRunsPeer() }
+
+// TaskOrderRunsPeer says "这次派单在另一台电脑运行，本机没有会话记录。"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunsPeer() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunsPeer", nil)
+}
+
+// TaskOrderRunsMissing says "找不到本机运行目录，记录可能已清理。"
+// in the language the app shows.
+func TaskOrderRunsMissing() string { return In(i18n.Locale()).TaskOrderRunsMissing() }
+
+// TaskOrderRunsMissing says "找不到本机运行目录，记录可能已清理。"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunsMissing() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunsMissing", nil)
+}
+
+// TaskOrderRunsPending says "等待执行方会话记录，当前显示任务说明摘要。"
+// in the language the app shows.
+func TaskOrderRunsPending() string { return In(i18n.Locale()).TaskOrderRunsPending() }
+
+// TaskOrderRunsPending says "等待执行方会话记录，当前显示任务说明摘要。"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunsPending() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunsPending", nil)
+}
+
+// TaskOrderRunsSummary says "会话记录不可用，以下是运行摘要。"
+// in the language the app shows.
+func TaskOrderRunsSummary() string { return In(i18n.Locale()).TaskOrderRunsSummary() }
+
+// TaskOrderRunsSummary says "会话记录不可用，以下是运行摘要。"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunsSummary() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunsSummary", nil)
+}
+
+// TaskOrderRunsUnavailable says "当前无法核实派单运行记录。"
+// in the language the app shows.
+func TaskOrderRunsUnavailable() string { return In(i18n.Locale()).TaskOrderRunsUnavailable() }
+
+// TaskOrderRunsUnavailable says "当前无法核实派单运行记录。"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunsUnavailable() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunsUnavailable", nil)
+}
+
+// TaskOrderRunSucceeded says "执行成功"
+// in the language the app shows.
+func TaskOrderRunSucceeded() string { return In(i18n.Locale()).TaskOrderRunSucceeded() }
+
+// TaskOrderRunSucceeded says "执行成功"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunSucceeded() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunSucceeded", nil)
+}
+
+// TaskOrderRunFailed says "执行失败"
+// in the language the app shows.
+func TaskOrderRunFailed() string { return In(i18n.Locale()).TaskOrderRunFailed() }
+
+// TaskOrderRunFailed says "执行失败"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunFailed() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunFailed", nil)
+}
+
+// TaskOrderRunMessage says "任务消息"
+// in the language the app shows.
+func TaskOrderRunMessage() string { return In(i18n.Locale()).TaskOrderRunMessage() }
+
+// TaskOrderRunMessage says "任务消息"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunMessage() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunMessage", nil)
+}
+
+// TaskOrderRunReply says "执行方发言"
+// in the language the app shows.
+func TaskOrderRunReply() string { return In(i18n.Locale()).TaskOrderRunReply() }
+
+// TaskOrderRunReply says "执行方发言"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunReply() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunReply", nil)
+}
+
+// TaskOrderRunCommand says "命令"
+// in the language the app shows.
+func TaskOrderRunCommand() string { return In(i18n.Locale()).TaskOrderRunCommand() }
+
+// TaskOrderRunCommand says "命令"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunCommand() string {
+	return Catalog.Format(msgs.locale, "taskOrderRunCommand", nil)
+}
+
+// TaskOrderRunExit says "退出码 {code, number}"
+// in the language the app shows.
+func TaskOrderRunExit(code int) string { return In(i18n.Locale()).TaskOrderRunExit(code) }
+
+// TaskOrderRunExit says "退出码 {code, number}"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunExit(code int) string {
+	return Catalog.Format(msgs.locale, "taskOrderRunExit", map[string]any{"code": code})
+}
+
+// TaskOrderRunDiagnostics says "诊断记录 {count, number} 行"
+// in the language the app shows.
+func TaskOrderRunDiagnostics(count int) string {
+	return In(i18n.Locale()).TaskOrderRunDiagnostics(count)
+}
+
+// TaskOrderRunDiagnostics says "诊断记录 {count, number} 行"
+// in the language of msgs.
+func (msgs Messages) TaskOrderRunDiagnostics(count int) string {
+	return Catalog.Format(msgs.locale, "taskOrderRunDiagnostics", map[string]any{"count": count})
+}
+
 // TaskOrderStatusRunning says "在做"
 // in the language the app shows.
 //

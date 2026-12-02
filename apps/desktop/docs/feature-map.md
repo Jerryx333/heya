@@ -416,9 +416,9 @@
 
 ## 工作单
 
-- 文件：`ui_task_orders.go`、`ui_task_header.go`、`internal/heyaapi/orders.go`。
-- 测试：`task_orders_test.go`（`TestTaskOrdersDecodeAndFold`、`TestTaskOrdersSummaryAndFold`、`TestTaskOrderScreenshots`）。
-- 怎么点到：测试：task_orders_test.go 的 TestTaskOrdersDecodeAndFold、TestTaskOrdersSummaryAndFold 验证解码、收起只有一行汇总、展开列表、再点开正文与 unknown 放行不显示；TestTaskOrderScreenshots 出收起/展开两张离线 PNG。
+- 文件：`ui_task_orders.go`、`ui_task_order_runs.go`（`orderRunsView`）、`ui_task_header.go`、`internal/heyaapi/orders.go`。
+- 测试：`task_orders_test.go`（`TestTaskOrdersDecodeAndFold`、`TestTaskOrdersSummaryAndFold`、`TestTaskOrderScreenshots`、`TestOrderRunScreenshots`）。
+- 怎么点到：测试：task_orders_test.go 的 TestTaskOrdersDecodeAndFold、TestTaskOrdersSummaryAndFold 验证解码、收起只有一行汇总、展开列表、再点开正文与 unknown 放行不显示；TestTaskOrderScreenshots 出收起/展开两张离线 PNG。任务 → 展开工作单 → 点运行行查看时间线，`TestOrderRunScreenshots` 输出运行列表和时间线。
 
 ## 派单总开关
 

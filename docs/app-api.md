@@ -1582,3 +1582,9 @@ supported=false 时 reason 逐条表示：task-missing（任务不存在）、re
 - `PUT /api/tasks/:id/autopilot` 接收 `{ enabled: boolean }` 并回显状态，只允许已配对客户端修改本机未关闭且未锁定的任务。
 - `GET /api/autopilot/report` 返回 `{ report }`，尚无日报时为 `null`。日报含 `date`、时间窗 `from` 与 `to`、`done`、`granted`、`held`、`failed`。
 - `POST /api/autopilot/report` 接收日报 `date` 和选中的任务 `ids`。返回 `{ results }`，每项含 `id` 和 `status` 或跳过原因 `why`。已开启新一轮、有待处理卡或仍有工作的任务会被跳过。
+
+### GET /api/tasks/:id/orderruns
+
+已配对设备读取指定任务的工作单运行记录。必填查询参数 `order` 为工作单数字 ID，可选 `run` 为该工作单的运行数字 ID。参数无效返回 400，任务、工作单或运行归属不匹配返回 404。
+
+响应为 `{runs, notice?, timeline?}`。每行含 `id, seat, startedAt, endedAt, durationMs, status, notice?`，时间为 Unix 毫秒，缺少时为 null。状态为 `running, succeeded, failed, unknown`。指定 `run` 时附上 `timeline: {source, entries}`，来源为 `transcript, summary, unavailable`，每个条目含 `at, kind, text`，其中 `kind` 是 `message, reply, command, summary`。会话返回所读转录尾部里的最近 100 条，每条最多 4,000 字符。兜底摘要可附 `exitCode` 和 `diagnosticLines`，stderr 原文留在本机。客户端用 `legacy, peer, missing, session-pending, summary` 等提示代码本地化说明。

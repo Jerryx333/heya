@@ -1,3 +1,4 @@
+import { saveOrder } from '../src/store/task-orders.ts';
 import { beginWaitSample } from '../src/agent/task-wait-observation.ts';
 import { deliveryFacts, QUIET_STUCK_MS } from '../src/channels/app/task-columns.ts';
 import { DELIVERY_WAIT_MS, forwardedRow, recordForwarded } from '../src/computers/forwarded.ts';
@@ -59,14 +60,15 @@ function fixture(t: TestContext, options: { seats?: SeatTable; logs?: string[]; 
     if (previous === undefined) delete process.env.HEYA_HOME; else process.env.HEYA_HOME = previous; });
   const create = () => store.createAgentTask({ title: '任务', cwd: home, kind: 'claude', model: null, effort: null, outlet: 'app' }, id => taskPrompt(id, '最初说明'), now);
   const upload = (id = device) => store.uploadAppAttachment(id, Buffer.from('ffd8ff', 'hex'), 'image/jpeg', now);
-  const call = async (method: string, pathname: string, body?: unknown, capability?: string) => {
+  const call = async (method: string, path: string, body?: unknown, capability?: string) => {
+    const { pathname, searchParams } = new URL(path, 'http://localhost');
     const text = body === undefined ? '' : JSON.stringify(body);
     let result: { status: number; body: unknown } | undefined;
     const response = { json: (status: number, body: unknown) => { result = { status, body }; },
       error: (status: number, error: string) => { result = { status, body: { error } }; },
       raw: { writeHead: (status: number) => { result = { status, body: undefined }; }, end: () => {} } } as unknown as AppResponse;
-    await internals.handle({ via: 'proxy', method, path: pathname, pathname, query: new URLSearchParams(), body: Buffer.from(text),
-      headers: { ...signedHeaders(key, method, pathname, { device, timestamp: now, body: text }), ...(capability ? { 'x-heya-task-actions': capability } : {}) } }, response, new AbortController().signal);
+    await internals.handle({ via: 'proxy', method, path, pathname, query: searchParams, body: Buffer.from(text),
+      headers: { ...signedHeaders(key, method, path, { device, timestamp: now, body: text }), ...(capability ? { 'x-heya-task-actions': capability } : {}) } }, response, new AbortController().signal);
     return result!;
   };
   return { home, path, store, router, progress, channel, internals, create, call, now, device, upload, calculations: () => calculations, pokes: () => pokes };
@@ -2014,4 +2016,15 @@ test('周期体检发现对外列表和详情中的栏目矛盾并去重', async
   }
   assert.deepEqual(logs.filter(line => line.startsWith('app task-invariant')),
     [`app task-invariant task=${listRow.id} rule=icon-column`, `app task-invariant task=${task.id} rule=badge-column`]);
+});
+
+test('工作单运行接口验证签名、任务和运行的归属及旧记录', async t => {
+  const f = fixture(t), task = f.create(), other = f.create();
+  const order = saveOrder(f.store.db, task.id, { doing: '执行', notDoing: '略', context: '本机', acceptance: '测试', risk: 'low' },
+    undefined, f.now, () => ({ path: join(f.home, 'order.md'), body: '工作单' }));
+  const path = `/api/tasks/${task.id}/orderruns?order=${order.id}`;
+  assert.deepEqual(await f.call('GET', path), { status: 200, body: { runs: [], notice: 'legacy' } });
+  assert.equal((await f.call('GET', `${path}&run=1`)).status, 404);
+  assert.equal((await f.call('GET', `${path}&order=2`)).status, 400);
+  assert.equal((await f.call('GET', `/api/tasks/${other.id}/orderruns?order=${order.id}`)).status, 404);
 });
