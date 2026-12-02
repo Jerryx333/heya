@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -50,8 +51,9 @@ func (c *Client) Invites(ctx context.Context, s Signer) ([]Invite, error) {
 	return out.Invites, err
 }
 
-// AdminAccount is the trial state returned by GET /v1/admin/accounts.
+// AdminAccount is the trial state and delete permission returned by GET /v1/admin/accounts.
 type AdminAccount struct {
+	CanDelete   bool   `json:"can_delete"`
 	Account     string `json:"account"`
 	Region      string `json:"region"`
 	TrialEndsAt *int64 `json:"trial_ends_at"`
@@ -65,4 +67,41 @@ func (c *Client) AdminAccounts(ctx context.Context, s Signer) ([]AdminAccount, e
 	}
 	_, err := c.call(ctx, c.order(), request{method: http.MethodGet, path: "/v1/admin/accounts", signer: &s}, &out)
 	return out.Accounts, err
+}
+
+// ErrDeleteUnknown means the node may have deleted the account.
+var ErrDeleteUnknown = errors.New("cloud: account deletion outcome unknown")
+
+func (c *Client) DeleteAccount(ctx context.Context, s Signer, account string) ([]string, error) {
+	var out struct {
+		Deleted []string `json:"deleted"`
+	}
+	nodes := c.order()
+	if len(nodes) == 0 {
+		return nil, ErrUnreachable
+	}
+	wait := c.Wait
+	if wait <= 0 {
+		wait = 15 * time.Second
+	}
+	unreachable, err := c.send(ctx, nodes[0], request{
+		wait:   wait,
+		method: http.MethodPost,
+		path:   "/v1/admin/accounts/" + url.PathEscape(account) + "/delete",
+		body:   map[string]bool{"confirm": true},
+		signer: &s,
+	}, &out)
+	var refusal *Error
+	if errors.As(err, &refusal) && refusal.Status/100 != 5 {
+		c.answered(nodes[0])
+		if refusal.Status == http.StatusGone {
+			return []string{account}, nil
+		}
+		return nil, err
+	}
+	if unreachable || err != nil || len(out.Deleted) == 0 {
+		return nil, ErrDeleteUnknown
+	}
+	c.answered(nodes[0])
+	return out.Deleted, nil
 }

@@ -42,6 +42,7 @@ export class CloudConnector {
   }
 
   start(): void {
+    if (this.stopped) return;
     const sign = signWith(this.identity.deviceKey);
     const make = this.options.connector ?? (o => new RelayConnector(o));
     for (const node of this.identity.nodes) {
@@ -80,7 +81,7 @@ export class CloudConnector {
     if (devices.some(entry => entry.kind === 'host' && entry.id === this.identity.device && entry.revoked)) this.revoked();
   }
 
-  // Kicked from the account: stop dialling, remember it across restarts.
+  // A revoked roster entry, relay error or relay close code 4003 stops all links.
   private revoked(): void {
     if (this.stopped) return;
     this.options.log('cloud: this Mac was removed from the account; stopping');

@@ -223,7 +223,7 @@ export class RelayConnector {
       else this.binary(Buffer.from(event.data as ArrayBuffer));
     };
     ws.onerror = () => {};
-    ws.onclose = () => {
+    ws.onclose = event => {
       if (this.ws !== ws) return;
       this.ws = undefined;
       clearInterval(this.pinger);
@@ -231,6 +231,12 @@ export class RelayConnector {
       this.dropSessions();
       if (this.state === 'ready') this.log('relay: disconnected');
       this.state = 'down';
+      const v2 = this.options.v2;
+      if (v2 && typeof event === 'object' && event !== null && 'code' in event && event.code === 4003
+        && 'reason' in event && event.reason === 'revoked') {
+        this.revoke(v2);
+        return;
+      }
       this.later();
     };
   }
@@ -285,8 +291,15 @@ export class RelayConnector {
       // Another heya with this key took over (standby): do not fight it.
       if (message.code === 'replaced') { this.notBefore = Math.max(this.notBefore, performance.now() + 60_000); this.options.onReplaced?.(); }
       // This Mac was kicked from the account: stop dialling until it joins again.
-      if (message.code === 'revoked' && v2) { this.stopped = true; clearTimeout(this.retry); v2.onRevoked(); }
+      if (message.code === 'revoked' && v2) this.revoke(v2);
     }
+  }
+
+  private revoke(v2: RelayV2): void {
+    if (this.stopped) return;
+    this.stopped = true;
+    clearTimeout(this.retry);
+    v2.onRevoked();
   }
 
   // A socket that never fires close after close(): treat it as closed now.

@@ -15,17 +15,35 @@ import (
 	"heya/apps/desktop/locales"
 )
 
-// 所有用户 (): every Heya cloud
-// account with how it signs in and its devices, read only. heya on the
-// owner's Mac reads both nodes (GET /api/cloud/users); a heya without it, or
+// 所有用户 lists every Heya cloud account with its sign-in methods and devices.
+// The owner's Mac reads both nodes (GET /api/cloud/users); a heya without it, or
 // a Heya reaching heya through a tunnel, has no such tab.
 type Page struct {
-	host    Host
-	shown   bool // heya has the page
-	loading bool
-	data    *heyaapi.CloudUsers
-	err     *string
+	host               Host
+	shown              bool // heya has the page
+	loading            bool
+	data               *heyaapi.CloudUsers
+	err                *string
+	refreshAfterDelete bool
+	deleting           bool
+	deleteErr          DeleteOutcome
+	deleteRefreshed    bool
+	visit              uint64
+	deleteOwner        string
+	deleted            map[string]bool
 }
+
+// DeleteOutcome describes the result of a confirmed account deletion.
+type DeleteOutcome uint8
+
+const (
+	DeleteSucceeded DeleteOutcome = iota
+	DeleteUnknown
+	DeleteForbidden
+	DeleteNotFound
+	DeleteInvalid
+	DeleteFailed
+)
 
 // Host connects the user list to settings and the app's UI scheduler.
 type Host interface {
@@ -39,11 +57,15 @@ type Host interface {
 	Users(ctx context.Context, fresh bool) (heyaapi.CloudUsers, error)
 	// TrialStates captures the current cloud session before a background read.
 	TrialStates() func(context.Context, *heyaapi.CloudUsers)
+	// DeleteAccount captures the signing session on the UI thread.
+	DeleteAccount() func(context.Context, string) ([]string, DeleteOutcome)
+	// ConfirmDelete waits for the answer off the UI thread.
+	ConfirmDelete(func() kit.Question) bool
 	// LastUsers is called off the UI thread.
 	LastUsers(ctx context.Context) (heyaapi.CloudUsers, error)
 	// Now is called during UI rendering.
 	Now() time.Time
-	// SignedIn is called during UI rendering and returns the account and device IDs.
+	// SignedIn is called on the UI thread and returns the account and device IDs.
 	SignedIn() (string, []string)
 	// Spinner is called during UI rendering.
 	Spinner(*ui.Context)
@@ -58,7 +80,11 @@ func New(host Host) *Page { return &Page{host: host} }
 func (u *Page) Shown() bool { return u.shown }
 
 // Left keeps the cached list and any read in progress for the next visit.
-func (u *Page) Left() {}
+func (u *Page) Left() {
+	u.visit++
+	u.deleteErr = DeleteSucceeded
+	u.deleteRefreshed = false
+}
 
 func (u *Page) AccountName(account string) string {
 	if u.data != nil {
@@ -78,6 +104,7 @@ func (u *Page) Refresh(fresh bool) {
 	}
 	u.loading = true
 	ctx := u.host.Context()
+	self, _ := u.host.SignedIn()
 	trialStates := u.host.TrialStates()
 	u.host.Run(func() {
 		// The read runs a script against both servers, 10–30 s: first heya's
@@ -86,8 +113,11 @@ func (u *Page) Refresh(fresh bool) {
 			return
 		}
 		users, err := u.host.Users(ctx, fresh)
-		if err == nil && trialStates != nil {
-			trialStates(ctx, &users)
+		if err == nil {
+			users = withoutDeletePermissions(users)
+			if trialStates != nil {
+				trialStates(ctx, &users)
+			}
 		}
 		u.host.Update(func() {
 			u.loading = false
@@ -96,11 +126,23 @@ func (u *Page) Refresh(fresh bool) {
 				u.shown, u.data, u.err = false, nil, nil
 			case err != nil:
 				// heya has the page but could not read it now: the tab stays, with 重试.
+				if u.data != nil {
+					data := withoutDeletePermissions(*u.data)
+					u.data = &data
+				}
+				u.deleteOwner = ""
 				detail := err.Error()
 				u.shown, u.err = true, &detail
 			default:
-				u.shown, u.data, u.err = true, &users, nil
+				u.shown, u.data, u.err = true, u.withoutDeleted(users), nil
+				u.deleteOwner = self
+				unknown := u.deleteErr == DeleteUnknown
+				u.deleteRefreshed = unknown && !u.refreshAfterDelete
+				if !unknown || u.deleteRefreshed {
+					u.deleteErr = DeleteSucceeded
+				}
 			}
+			u.refreshDeletedUsers()
 		})
 	})
 }
@@ -117,8 +159,9 @@ func (u *Page) cloudUsersLast(ctx context.Context) bool {
 		switch {
 		case none:
 			u.loading, u.shown, u.data, u.err = false, false, nil, nil
+			u.refreshDeletedUsers()
 		case last.At > 0 && (u.data == nil || u.data.At < last.At):
-			u.shown, u.data = true, &last
+			u.shown, u.data = true, u.withoutDeleted(withoutDeletePermissions(last))
 		default:
 			u.shown = true
 		}
@@ -160,6 +203,11 @@ func (u *Page) View(c *ui.Context) {
 	if u.err != nil {
 		kit.ErrorRow(c, u.host.ReadError(*u.err))
 	}
+	if u.deleteRefreshed {
+		kit.ErrorRow(c, locales.CloudUsersDeleteRefreshed())
+	} else if u.deleteErr != DeleteSucceeded {
+		kit.ErrorRow(c, deleteErrorText(u.deleteErr))
+	}
 	if note := cloudUsersSyncNote(d.Sync); note != "" {
 		ui.Text(c, note).FontSize(kit.FontBody).TextColor(p.Amber).LineHeight(1.4).Pretty()
 	}
@@ -168,6 +216,11 @@ func (u *Page) View(c *ui.Context) {
 			ui.Column(c).Gap(3).FillWidth().Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, row.title).FontSize(kit.FontBody).Bold().TextColor(p.InkStrong).Selectable()
+					if self != "" && self == u.deleteOwner && !row.self && row.trial.CanDelete {
+						if kit.CompactOutlineButton(c, locales.CloudUsersDelete()).Disabled(u.deleting).Clicked() {
+							u.deleteAccount(row)
+						}
+					}
 					for _, how := range row.signIn {
 						kit.Tag(c, how)
 					}
@@ -218,6 +271,99 @@ func (u *Page) View(c *ui.Context) {
 			})
 		})
 	}
+}
+
+// The daemon's list only supplies display data. Delete permissions come
+// from a successful signed admin read.
+func withoutDeletePermissions(users heyaapi.CloudUsers) heyaapi.CloudUsers {
+	users.Accounts = slices.Clone(users.Accounts)
+	for i := range users.Accounts {
+		users.Accounts[i].CanDelete = false
+	}
+	return users
+}
+
+func (u *Page) withoutDeleted(users heyaapi.CloudUsers) *heyaapi.CloudUsers {
+	if len(u.deleted) != 0 {
+		users.Accounts = slices.DeleteFunc(slices.Clone(users.Accounts), func(account heyaapi.CloudUser) bool {
+			return u.deleted[account.ID]
+		})
+	}
+	return &users
+}
+
+func (u *Page) refreshDeletedUsers() {
+	if u.refreshAfterDelete && !u.loading {
+		u.refreshAfterDelete = false
+		u.Refresh(true)
+	}
+}
+
+func deleteErrorText(outcome DeleteOutcome) string {
+	switch outcome {
+	case DeleteUnknown:
+		return locales.CloudUsersDeleteUnknown()
+	case DeleteForbidden:
+		return locales.CloudUsersDeleteForbidden()
+	case DeleteInvalid:
+		return locales.CloudUsersDeleteInvalid()
+	default:
+		return locales.CloudUsersDeleteFailed()
+	}
+}
+
+func (u *Page) deleteAccount(row cloudUserRow) {
+	if u.deleting || u.deleted[row.trial.ID] {
+		return
+	}
+	remove := u.host.DeleteAccount()
+	if remove == nil {
+		return
+	}
+	u.deleting, u.deleteErr, u.deleteRefreshed = true, DeleteSucceeded, false
+	visit := u.visit
+	ctx := u.host.Context()
+	u.host.Run(func() {
+		var deleted []string
+		var outcome DeleteOutcome
+		confirmed := u.host.ConfirmDelete(func() kit.Question {
+			return kit.Question{
+				Title: locales.CloudUsersDeleteTitle(), Message: locales.CloudUsersDeleteMessage(row.title),
+				Yes: locales.CloudUsersDeleteConfirm(), Danger: true,
+			}
+		})
+		if confirmed {
+			deleted, outcome = remove(ctx, row.trial.ID)
+		}
+		u.host.Update(func() {
+			u.deleting = false
+			if outcome == DeleteNotFound {
+				outcome = DeleteSucceeded
+			}
+			if visit == u.visit {
+				u.deleteErr = outcome
+			}
+			if outcome == DeleteUnknown {
+				u.refreshAfterDelete = true
+				u.refreshDeletedUsers()
+			}
+			if !confirmed || outcome != DeleteSucceeded {
+				return
+			}
+			if u.deleted == nil {
+				u.deleted = make(map[string]bool)
+			}
+			u.deleted[row.trial.ID] = true
+			for _, id := range deleted {
+				u.deleted[id] = true
+			}
+			if u.data != nil {
+				u.data = u.withoutDeleted(*u.data)
+			}
+			u.refreshAfterDelete = true
+			u.refreshDeletedUsers()
+		})
+	})
 }
 
 // userOnlineWithin: a device seen this recently reads 刚刚在线 (the nodes

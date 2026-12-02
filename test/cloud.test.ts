@@ -209,6 +209,52 @@ test('heya dials every node with v2, signs the challenge, and takes each roster;
   assert.equal(CloudConnector.open({ path, port: 1, log: () => {} }), undefined);
 });
 
+test('a cloud relay close with code 4003 and reason revoked revokes the Mac and stops every link', async (t: TestContext) => {
+  const { dir } = fixture(t);
+  const path = join(dir, 'cloud.json');
+  writeCloudIdentity(path, { account: `u_${'A'.repeat(22)}`, device: cloudId(9), ...newKeys(),
+    nodes: [{ id: 'cn', api: 'https://cn.example', ws: 'wss://cn.example' }, { id: 'intl', api: 'https://intl.example', ws: 'wss://intl.example' }] });
+  const sockets: FakeSocket[] = [];
+  const connector = CloudConnector.open({ path, port: 1, log: () => {},
+    connector: o => new RelayConnector({ ...o, backoffMs: { min: 1, max: 1 },
+      webSocket: url => { const socket = new FakeSocket(url); sockets.push(socket); return socket; } }) })!;
+  t.after(() => connector.stop());
+  connector.start();
+  assert.equal(sockets.length, 2);
+  sockets[0]!.onclose?.({ code: 4003, reason: 'revoked' });
+  assert.deepEqual(connector.states(), ['down', 'down']);
+  assert.equal(sockets[1]!.readyState, 3);
+  assert.equal(readCloudIdentity(path)?.revoked, true);
+  assert.equal(CloudConnector.open({ path, port: 1, log: () => {} }), undefined);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(sockets.length, 2);
+});
+
+for (const reason of ['unauthorized', 'limit', 'invalid', 'host-offline', '']) {
+  test(`cloud relay close 4003 (${reason || 'no reason'}) backs off and reconnects`, async (t: TestContext) => {
+    const { dir } = fixture(t);
+    const path = join(dir, 'cloud.json');
+    writeCloudIdentity(path, { account: `u_${'A'.repeat(22)}`, device: cloudId(9), ...newKeys(),
+      nodes: [{ id: 'cn', api: 'https://cn.example', ws: 'wss://cn.example' }] });
+    let first: FakeSocket | undefined;
+    const connector = CloudConnector.open({ path, port: 1, log: () => {},
+      connector: o => new RelayConnector({ ...o, backoffMs: { min: 1, max: 1 },
+        webSocket: url => {
+          const socket = new FakeSocket(url);
+          first ??= socket;
+          return socket;
+        } }) })!;
+    t.after(() => connector.stop());
+    connector.start();
+    if (reason) first!.text({ t: 'error', code: reason });
+    first!.onclose?.({ code: 4003, reason });
+    assert.deepEqual(connector.states(), ['down']);
+    assert.notEqual(readCloudIdentity(path)?.revoked, true);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.deepEqual(connector.states(), ['connecting']);
+  });
+}
+
 test('heya app cloud join signs the claim the way the node checks it, writes cloud.json, and leave kicks itself', async (t: TestContext) => {
   const { dir } = fixture(t);
   const calls: { url: string; init: RequestInit }[] = [];

@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -346,5 +347,80 @@ func TestWindowsPlatformDoesNotRetryOtherHTTPStatuses(t *testing.T) {
 		request{method: http.MethodPost, path: "/login", body: map[string]any{"device": device}}, device, nil)
 	if Code(err) != "invalid" || calls != 1 || device["platform"] != "windows" {
 		t.Fatalf("calls=%d platform=%v error=%v", calls, device["platform"], err)
+	}
+}
+
+func TestDeleteAccount(t *testing.T) {
+	for _, tc := range []struct {
+		status  int
+		body    string
+		deleted []string
+		code    string
+	}{
+		{200, `{"deleted":["u_target","u_merged"]}`, []string{"u_target", "u_merged"}, ""},
+		{410, `{"error":"account-deleted"}`, []string{"u_target"}, ""},
+		{403, `{"error":"forbidden"}`, nil, "forbidden"},
+	} {
+		t.Run(fmt.Sprint(tc.status), func(t *testing.T) {
+			key := testKey(t)
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, err := io.ReadAll(r.Body)
+				if err != nil || string(body) != `{"confirm":true}` || r.Method != http.MethodPost || r.URL.Path != "/v1/admin/accounts/u_target/delete" {
+					t.Error("unexpected delete request")
+				}
+				r.Body = io.NopCloser(strings.NewReader(string(body)))
+				verifySigned(t, r, "cn", &key.PublicKey)
+				w.WriteHeader(tc.status)
+				fmt.Fprint(w, tc.body)
+			}))
+			defer srv.Close()
+			c := &Client{Nodes: []Node{{ID: "cn", API: srv.URL}}}
+			got, err := c.DeleteAccount(context.Background(), Signer{Device: "d_admin", Key: key}, "u_target")
+			if !slices.Equal(got, tc.deleted) || Code(err) != tc.code || (err != nil) != (tc.code != "") {
+				t.Fatalf("DeleteAccount = %v, %v", got, err)
+			}
+		})
+	}
+}
+
+func TestDeleteAccountDoesNotFailOver(t *testing.T) {
+	for _, outcome := range []string{"timeout", "500", "503", "truncated body", "invalid JSON"} {
+		t.Run(outcome, func(t *testing.T) {
+			first := make(chan struct{}, 1)
+			preferred := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				first <- struct{}{}
+				switch outcome {
+				case "timeout":
+					_, _ = io.Copy(io.Discard, r.Body)
+					<-r.Context().Done()
+				case "500":
+					w.WriteHeader(http.StatusInternalServerError)
+				case "503":
+					w.WriteHeader(http.StatusServiceUnavailable)
+				case "truncated body":
+					w.Header().Set("Content-Length", "100")
+					fmt.Fprint(w, "{")
+				case "invalid JSON":
+					fmt.Fprint(w, "{")
+				}
+			}))
+			defer preferred.Close()
+			backup := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				t.Error("backup received a delete request")
+				w.WriteHeader(http.StatusInternalServerError)
+			}))
+			defer backup.Close()
+			c := &Client{Nodes: []Node{{ID: "cn", API: backup.URL}, {ID: "intl", API: preferred.URL}}, Wait: 100 * time.Millisecond}
+			c.answered(c.Nodes[1])
+			_, err := c.DeleteAccount(context.Background(), Signer{Device: "d_admin", Key: testKey(t)}, "u_target")
+			if !errors.Is(err, ErrDeleteUnknown) {
+				t.Fatalf("DeleteAccount error = %v", err)
+			}
+			select {
+			case <-first:
+			default:
+				t.Fatal("preferred node did not receive a delete request")
+			}
+		})
 	}
 }

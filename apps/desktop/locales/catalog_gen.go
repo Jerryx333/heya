@@ -4952,6 +4952,144 @@ func (msgs Messages) CloudUsersLoading() string {
 	return Catalog.Format(msgs.locale, "cloudUsersLoading", nil)
 }
 
+// CloudUsersDelete says "删除"
+// in the language the app shows.
+//
+// Cloud users: Delete
+func CloudUsersDelete() string { return In(i18n.Locale()).CloudUsersDelete() }
+
+// CloudUsersDelete says "删除"
+// in the language of msgs.
+//
+// Cloud users: Delete
+func (msgs Messages) CloudUsersDelete() string {
+	return Catalog.Format(msgs.locale, "cloudUsersDelete", nil)
+}
+
+// CloudUsersDeleteTitle says "永久删除账号？"
+// in the language the app shows.
+//
+// Cloud users: Permanently delete this account?
+func CloudUsersDeleteTitle() string { return In(i18n.Locale()).CloudUsersDeleteTitle() }
+
+// CloudUsersDeleteTitle says "永久删除账号？"
+// in the language of msgs.
+//
+// Cloud users: Permanently delete this account?
+func (msgs Messages) CloudUsersDeleteTitle() string {
+	return Catalog.Format(msgs.locale, "cloudUsersDeleteTitle", nil)
+}
+
+// CloudUsersDeleteMessage says "将永久删除「{account}…"
+// in the language the app shows.
+//
+// Cloud users: This permanently deletes {account} and any accounts already
+// merged with it and revokes access for all their devices. The linked
+// sign-in methods can be used to register again. Used activation codes
+// remain used. This action cannot be undone.
+func CloudUsersDeleteMessage(account string) string {
+	return In(i18n.Locale()).CloudUsersDeleteMessage(account)
+}
+
+// CloudUsersDeleteMessage says "将永久删除「{account}…"
+// in the language of msgs.
+//
+// Cloud users: This permanently deletes {account} and any accounts already
+// merged with it and revokes access for all their devices. The linked
+// sign-in methods can be used to register again. Used activation codes
+// remain used. This action cannot be undone.
+func (msgs Messages) CloudUsersDeleteMessage(account string) string {
+	return Catalog.Format(msgs.locale, "cloudUsersDeleteMessage", map[string]any{"account": account})
+}
+
+// CloudUsersDeleteConfirm says "永久删除"
+// in the language the app shows.
+//
+// Cloud users: Permanently Delete
+func CloudUsersDeleteConfirm() string { return In(i18n.Locale()).CloudUsersDeleteConfirm() }
+
+// CloudUsersDeleteConfirm says "永久删除"
+// in the language of msgs.
+//
+// Cloud users: Permanently Delete
+func (msgs Messages) CloudUsersDeleteConfirm() string {
+	return Catalog.Format(msgs.locale, "cloudUsersDeleteConfirm", nil)
+}
+
+// CloudUsersDeleteFailed says "删除账号失败"
+// in the language the app shows.
+//
+// Cloud users: Couldn’t delete the account
+func CloudUsersDeleteFailed() string { return In(i18n.Locale()).CloudUsersDeleteFailed() }
+
+// CloudUsersDeleteFailed says "删除账号失败"
+// in the language of msgs.
+//
+// Cloud users: Couldn’t delete the account
+func (msgs Messages) CloudUsersDeleteFailed() string {
+	return Catalog.Format(msgs.locale, "cloudUsersDeleteFailed", nil)
+}
+
+// CloudUsersDeleteForbidden says "没有权限删除这个账号（管理员和自己的账号不能删）"
+// in the language the app shows.
+//
+// Cloud users: You don’t have permission to delete this account.
+// Administrators and your own account can’t be deleted.
+func CloudUsersDeleteForbidden() string { return In(i18n.Locale()).CloudUsersDeleteForbidden() }
+
+// CloudUsersDeleteForbidden says "没有权限删除这个账号（管理员和自己的账号不能删）"
+// in the language of msgs.
+//
+// Cloud users: You don’t have permission to delete this account.
+// Administrators and your own account can’t be deleted.
+func (msgs Messages) CloudUsersDeleteForbidden() string {
+	return Catalog.Format(msgs.locale, "cloudUsersDeleteForbidden", nil)
+}
+
+// CloudUsersDeleteInvalid says "删除请求无效"
+// in the language the app shows.
+//
+// Cloud users: The delete request was invalid
+func CloudUsersDeleteInvalid() string { return In(i18n.Locale()).CloudUsersDeleteInvalid() }
+
+// CloudUsersDeleteInvalid says "删除请求无效"
+// in the language of msgs.
+//
+// Cloud users: The delete request was invalid
+func (msgs Messages) CloudUsersDeleteInvalid() string {
+	return Catalog.Format(msgs.locale, "cloudUsersDeleteInvalid", nil)
+}
+
+// CloudUsersDeleteUnknown says "删除结果未知"
+// in the language the app shows.
+//
+// Cloud users: The deletion outcome is unknown
+func CloudUsersDeleteUnknown() string { return In(i18n.Locale()).CloudUsersDeleteUnknown() }
+
+// CloudUsersDeleteUnknown says "删除结果未知"
+// in the language of msgs.
+//
+// Cloud users: The deletion outcome is unknown
+func (msgs Messages) CloudUsersDeleteUnknown() string {
+	return Catalog.Format(msgs.locale, "cloudUsersDeleteUnknown", nil)
+}
+
+// CloudUsersDeleteRefreshed says "删除结果未知，已刷新列表"
+// in the language the app shows.
+//
+// Cloud users: The deletion outcome is unknown. The list has been
+// refreshed.
+func CloudUsersDeleteRefreshed() string { return In(i18n.Locale()).CloudUsersDeleteRefreshed() }
+
+// CloudUsersDeleteRefreshed says "删除结果未知，已刷新列表"
+// in the language of msgs.
+//
+// Cloud users: The deletion outcome is unknown. The list has been
+// refreshed.
+func (msgs Messages) CloudUsersDeleteRefreshed() string {
+	return Catalog.Format(msgs.locale, "cloudUsersDeleteRefreshed", nil)
+}
+
 // CloudUsersRefresh says "刷新"
 // in the language the app shows.
 //

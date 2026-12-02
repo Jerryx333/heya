@@ -1,12 +1,19 @@
 package cloudusers
 
 import (
-	"heya/apps/desktop/internal/heyaapi"
+	"context"
+	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/ui"
+
+	"heya/apps/desktop/internal/heyaapi"
+	"heya/apps/desktop/internal/ui/kit"
+	"heya/apps/desktop/locales"
 )
 
 // The account and the Mac this Heya is signed in to are marked and come first.
@@ -50,5 +57,175 @@ func TestAndroidDevicePresentation(t *testing.T) {
 				t.Errorf("foldUserDevices = %+v, %v", live, removed)
 			}
 		})
+	}
+}
+
+type deleteTestHost struct {
+	Host
+	pending   []func()
+	confirm   bool
+	requests  int
+	fresh     int
+	readErr   error
+	signedIn  string
+	deleteErr DeleteOutcome
+}
+
+func (h *deleteTestHost) Context() context.Context     { return context.Background() }
+func (h *deleteTestHost) Run(work func())              { h.pending = append(h.pending, work) }
+func (h *deleteTestHost) Update(apply func())          { apply() }
+func (h *deleteTestHost) SignedIn() (string, []string) { return h.signedIn, nil }
+func (h *deleteTestHost) Now() time.Time               { return time.Time{} }
+func (h *deleteTestHost) Spinner(*ui.Context)          {}
+func (h *deleteTestHost) TrialStates() func(context.Context, *heyaapi.CloudUsers) {
+	return func(_ context.Context, users *heyaapi.CloudUsers) {
+		users.Accounts[0].CanDelete = true
+	}
+}
+func (h *deleteTestHost) Users(_ context.Context, fresh bool) (heyaapi.CloudUsers, error) {
+	if fresh {
+		h.fresh++
+	}
+	return heyaapi.CloudUsers{Accounts: []heyaapi.CloudUser{{ID: "u_target"}, {ID: "u_merged"}, {ID: "u_other"}}}, h.readErr
+}
+func (h *deleteTestHost) ConfirmDelete(func() kit.Question) bool { return h.confirm }
+func (h *deleteTestHost) DeleteAccount() func(context.Context, string) ([]string, DeleteOutcome) {
+	return func(context.Context, string) ([]string, DeleteOutcome) {
+		h.requests++
+		if h.deleteErr != DeleteSucceeded {
+			return nil, h.deleteErr
+		}
+		return []string{"u_target", "u_merged"}, DeleteSucceeded
+	}
+}
+func (h *deleteTestHost) next() {
+	work := h.pending[0]
+	h.pending = h.pending[1:]
+	work()
+}
+
+func TestCloudUsersDeleteButton(t *testing.T) {
+	for _, tc := range []struct {
+		payload string
+		visible bool
+	}{
+		{`{"id":"u_target","can_delete":true}`, true},
+		{`{"id":"u_target","can_delete":false}`, false},
+		{`{"id":"u_target"}`, false},
+	} {
+		var account heyaapi.CloudUser
+		if err := json.Unmarshal([]byte(tc.payload), &account); err != nil {
+			t.Fatal(err)
+		}
+		page := New(&deleteTestHost{signedIn: "u_admin"})
+		page.deleteOwner = "u_admin"
+		page.data = &heyaapi.CloudUsers{Accounts: []heyaapi.CloudUser{account}}
+		tt := ui.NewTester(page.View, 800, 500)
+		if err := tt.Click(locales.CloudUsersDelete()); (err == nil) != tc.visible {
+			t.Errorf("%s: click error = %v, visible = %v", tc.payload, err, tc.visible)
+		}
+	}
+}
+
+func TestCloudUsersDeleteCancelAndRefresh(t *testing.T) {
+	host := &deleteTestHost{}
+	page := New(host)
+	page.data = &heyaapi.CloudUsers{Accounts: []heyaapi.CloudUser{{ID: "u_target", CanDelete: true}, {ID: "u_merged"}, {ID: "u_other"}}}
+	row := cloudUserRows(page.data.Accounts[:1], "u_admin", nil)[0]
+	page.deleteAccount(row)
+	host.next()
+	if host.requests != 0 || len(host.pending) != 0 || page.deleting {
+		t.Fatal("cancel should leave the list in place without a request")
+	}
+
+	host.confirm = true
+	host.readErr = errors.New("offline")
+	page.Refresh(true)
+	page.deleteAccount(row)
+	page.deleteAccount(row)
+	if len(host.pending) != 2 {
+		t.Fatalf("scheduled %d jobs, want one refresh and one delete", len(host.pending))
+	}
+	// Finish deletion before the refresh that started before it.
+	host.pending[0], host.pending[1] = host.pending[1], host.pending[0]
+	host.next()
+	checkRows := func() {
+		t.Helper()
+		if len(page.data.Accounts) != 1 || page.data.Accounts[0].ID != "u_other" {
+			t.Fatalf("accounts: %+v", page.data.Accounts)
+		}
+	}
+	checkRows()
+	host.next()
+	checkRows()
+	host.readErr = nil // the next refresh returns a stale list
+	host.next()
+	checkRows()
+	if host.requests != 1 || host.fresh != 2 {
+		t.Fatalf("requests = %d, refreshes = %d", host.requests, host.fresh)
+	}
+}
+
+func TestCloudUsersDeletePermissionsFollowSignedInAccount(t *testing.T) {
+	host := &deleteTestHost{signedIn: "u_admin"}
+	page := New(host)
+	page.Refresh(true)
+	host.signedIn = "u_other_admin"
+	host.next()
+	tt := ui.NewTester(page.View, 800, 500)
+	if err := tt.Click(locales.CloudUsersDelete()); err == nil {
+		t.Fatal("delete button visible for a different login")
+	}
+	host.signedIn = "u_admin"
+	host.readErr = errors.New("offline")
+	page.Refresh(true)
+	host.next()
+	if page.data.Accounts[0].CanDelete {
+		t.Fatal("failed refresh kept cached delete permission")
+	}
+}
+
+func TestCloudUsersDeleteErrors(t *testing.T) {
+	for _, tc := range []struct {
+		outcome DeleteOutcome
+		label   func() string
+		refresh bool
+		removed bool
+	}{
+		{DeleteForbidden, locales.CloudUsersDeleteForbidden, false, false},
+		{DeleteInvalid, locales.CloudUsersDeleteInvalid, false, false},
+		{DeleteFailed, locales.CloudUsersDeleteFailed, false, false},
+		{DeleteNotFound, nil, true, true},
+		{DeleteUnknown, locales.CloudUsersDeleteUnknown, true, false},
+	} {
+		host := &deleteTestHost{confirm: true, deleteErr: tc.outcome}
+		page := New(host)
+		page.data = &heyaapi.CloudUsers{Accounts: []heyaapi.CloudUser{{ID: "u_target"}}}
+		page.deleteAccount(cloudUserRows(page.data.Accounts, "", nil)[0])
+		host.next()
+		if tc.label == nil {
+			if page.deleteErr != DeleteSucceeded {
+				t.Fatalf("delete error = %v", page.deleteErr)
+			}
+		} else if page.deleteErr == DeleteSucceeded || deleteErrorText(page.deleteErr) != tc.label() {
+			t.Fatalf("unexpected delete error for %v: %v", tc.outcome, page.deleteErr)
+		}
+		if got := page.AccountName("u_target") == ""; got != tc.removed {
+			t.Fatalf("%v: row removed = %v", tc.outcome, got)
+		}
+		if got := len(host.pending) != 0; got != tc.refresh {
+			t.Fatalf("%v: queued refresh = %v", tc.outcome, got)
+		}
+		if !tc.refresh {
+			page.Refresh(true)
+		}
+		host.next()
+		if host.fresh != 1 || page.deleteErr != DeleteSucceeded || page.deleteRefreshed != (tc.outcome == DeleteUnknown) {
+			t.Fatalf("%v: unexpected state after refresh", tc.outcome)
+		}
+		page.Left()
+		if page.deleteErr != DeleteSucceeded || page.deleteRefreshed {
+			t.Fatalf("%v: error still present after leaving", tc.outcome)
+		}
 	}
 }

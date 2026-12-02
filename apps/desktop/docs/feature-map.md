@@ -209,8 +209,9 @@
 ## 所有用户
 
 - 文件：`ui_settings.go`、`ui_settings_nav.go`、`internal/heyaapi/cloud_users.go`、`internal/appstate/cloud_users.go`、`cloud_invites.go`、`ui_invites.go`、`internal/cloud/admin.go`、`internal/heyaapi/cloud.go`、`internal/pages/cloudusers/page.go`、`internal/ui/kit/time.go`、`ui_cloud_users_host.go`、`ui_pages.go`。
-- 测试：`cloud_activation_test.go`（`TestCloudUsersTrialLabels`、`TestCloudUsersHideTrialWhenAdminAccountsFails`），`cloud_android_test.go`、`cloud_invites_test.go`、`cloud_users_test.go`（`TestAndroidDevicePresentation`、`TestAndroidSortsWithPhones`、`TestInvitesHiddenForOthers`、`TestInvitesMakeAndList`、`TestCloudUsersTab`、`TestCloudUserRowsSelf`、`TestCloudUsersTabBeforeTheRead`）。
-- 怎么点到：⌘, 打开设置时 selectSettings 先用 ?last=1 拿 heya 上次的名单，再慢读一次；页底 刷新 让 heya 跳过一分钟缓存、重新去两台服务器读；所有用户、刷新、重试、生成激活码、复制。读到管理员账号数据时显示试用、过期或激活状态。
+- 测试：`cloud_activation_test.go`（`TestCloudUsersTrialLabels`、`TestCloudUsersHideTrialWhenAdminAccountsFails`），`cloud_android_test.go`、`cloud_invites_test.go`、`cloud_users_test.go`（`TestAndroidDevicePresentation`、`TestAndroidSortsWithPhones`、`TestInvitesHiddenForOthers`、`TestInvitesMakeAndList`、`TestCloudUsersTab`、`TestCloudUserRowsSelf`、`TestCloudUsersTabBeforeTheRead`），`ui_cloud_users_host_test.go`（`TestCloudUserDeleteOutcome`）。
+- 怎么点到：⌘, 打开设置时 selectSettings 先用 ?last=1 拿 heya 上次的名单，再慢读一次；页底 刷新 让 heya 跳过一分钟缓存、重新去两台服务器读；所有用户、刷新、重试、生成激活码、复制。名单同时显示管理员接口提供的试用或激活状态。允许删除的账号在行标题旁显示「删除」，弹窗提供「取消」和「永久删除」。删除成功或账号已不存在时立即移除对应账号并刷新。删除结果未知时刷新名单并显示提示。
+- 截图：`cloud_users_shots_test.go` 的 `TestCloudUsersDeleteShots`。设 `HEYA_SHOT=<目录>` 输出深色的删号前名单、中英文确认框、删号后名单和 403 提示。
 
 ## Research 页
 
@@ -588,6 +589,7 @@
 
 ## Windows 首次引导
 
+- 试用到期时，`windowsPairConnected` 停止推进自动配对后的引导，见 `cloud_activation_windows_test.go`（`TestCloudTrialDeadlineStopsWindowsPairConnected`）。
 - 入口：`ui_main.go` 登录后进入 `ui_windows_setup_windows.go` 的 `windowsSetupView`。依次点检查这台电脑、安装引导工具、初始化 Heya、启动 Heya 后台、连接这台电脑。工具安装逐项显示进度，连接后自动列出已有的主聊天账号，也可以添加供应商。试发第一条消息后自动检查回复。已完成的试发在配置升级后继续有效。模型服务报错时显示原因，可重发试发消息或换账号。五分钟未收到回复或查不到状态时，点重发继续查询原消息。
 - 登录后自动恢复本机配对。已登录且本机配对失效时，点「连接这台电脑」会尝试换本机钥匙并接通当前账号。
 - 测试：`internal/firstrun/windows_test.go`（`TestWindowsRoundResendKeepsUnconfirmedClientID`）、`cloud_windows_switch_test.go`（`TestWindowsDeviceCodeAndRevokedKeyRecoverLocalPairing`）。

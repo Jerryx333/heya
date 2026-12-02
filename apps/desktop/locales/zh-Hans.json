@@ -1429,6 +1429,47 @@
   "@cloudUsersLoading": {
     "description": "cloud: Loading accounts from both servers…"
   },
+  "cloudUsersDelete": "删除",
+  "@cloudUsersDelete": {
+    "description": "Cloud users: Delete"
+  },
+  "cloudUsersDeleteTitle": "永久删除账号？",
+  "@cloudUsersDeleteTitle": {
+    "description": "Cloud users: Permanently delete this account?"
+  },
+  "cloudUsersDeleteMessage": "将永久删除「{account}」及已与其合并的账号，并撤销所有设备的访问权限。绑定的登录方式可以重新注册。已使用的激活码不会退回。此操作无法撤销。",
+  "@cloudUsersDeleteMessage": {
+    "description": "Cloud users: This permanently deletes {account} and any accounts already merged with it and revokes access for all their devices. The linked sign-in methods can be used to register again. Used activation codes remain used. This action cannot be undone.",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudUsersDeleteConfirm": "永久删除",
+  "@cloudUsersDeleteConfirm": {
+    "description": "Cloud users: Permanently Delete"
+  },
+  "cloudUsersDeleteFailed": "删除账号失败",
+  "@cloudUsersDeleteFailed": {
+    "description": "Cloud users: Couldn’t delete the account"
+  },
+  "cloudUsersDeleteForbidden": "没有权限删除这个账号（管理员和自己的账号不能删）",
+  "@cloudUsersDeleteForbidden": {
+    "description": "Cloud users: You don’t have permission to delete this account. Administrators and your own account can’t be deleted."
+  },
+  "cloudUsersDeleteInvalid": "删除请求无效",
+  "@cloudUsersDeleteInvalid": {
+    "description": "Cloud users: The delete request was invalid"
+  },
+  "cloudUsersDeleteUnknown": "删除结果未知",
+  "@cloudUsersDeleteUnknown": {
+    "description": "Cloud users: The deletion outcome is unknown"
+  },
+  "cloudUsersDeleteRefreshed": "删除结果未知，已刷新列表",
+  "@cloudUsersDeleteRefreshed": {
+    "description": "Cloud users: The deletion outcome is unknown. The list has been refreshed."
+  },
   "cloudUsersRefresh": "刷新",
   "@cloudUsersRefresh": {
     "description": "cloud: Refresh"

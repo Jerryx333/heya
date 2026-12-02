@@ -2,13 +2,17 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"slices"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
 	"heya/apps/desktop/internal/cloud"
+	"heya/apps/desktop/internal/pages/cloudusers"
 	"heya/apps/desktop/internal/heyaapi"
+	"heya/apps/desktop/internal/ui/kit"
 )
 
 type cloudUsersHost struct{ a *App }
@@ -65,6 +69,7 @@ func (h cloudUsersHost) TrialStates() func(context.Context, *heyaapi.CloudUsers)
 		for i := range users.Accounts {
 			row := &users.Accounts[i]
 			if account, ok := byID[row.ID]; ok {
+				row.CanDelete = account.CanDelete
 				row.Activated, row.Expired, row.TrialEndsAt = account.Activated, account.Expired, account.TrialEndsAt
 				delete(byID, row.ID)
 			}
@@ -73,9 +78,49 @@ func (h cloudUsersHost) TrialStates() func(context.Context, *heyaapi.CloudUsers)
 			if _, missing := byID[account.Account]; missing {
 				users.Accounts = append(users.Accounts, heyaapi.CloudUser{
 					ID: account.Account, Region: account.Region, Activated: account.Activated,
-					Expired: account.Expired, TrialEndsAt: account.TrialEndsAt,
+					Expired: account.Expired, TrialEndsAt: account.TrialEndsAt, CanDelete: account.CanDelete,
 				})
 			}
 		}
 	}
+}
+
+func (h cloudUsersHost) DeleteAccount() func(context.Context, string) ([]string, cloudusers.DeleteOutcome) {
+	cs := h.a.cloud
+	if cs == nil || cs.session == nil {
+		return nil
+	}
+	signer, err := cs.session.Signer()
+	if err != nil {
+		return nil
+	}
+	return func(ctx context.Context, account string) ([]string, cloudusers.DeleteOutcome) {
+		deleted, err := cs.client.DeleteAccount(ctx, signer, account)
+		return deleted, cloudUserDeleteOutcome(err)
+	}
+}
+
+func cloudUserDeleteOutcome(err error) cloudusers.DeleteOutcome {
+	if err == nil {
+		return cloudusers.DeleteSucceeded
+	}
+	if errors.Is(err, cloud.ErrDeleteUnknown) {
+		return cloudusers.DeleteUnknown
+	}
+	var refusal *cloud.Error
+	if errors.As(err, &refusal) {
+		switch refusal.Status {
+		case http.StatusForbidden:
+			return cloudusers.DeleteForbidden
+		case http.StatusNotFound:
+			return cloudusers.DeleteNotFound
+		case http.StatusBadRequest:
+			return cloudusers.DeleteInvalid
+		}
+	}
+	return cloudusers.DeleteFailed
+}
+
+func (h cloudUsersHost) ConfirmDelete(text func() kit.Question) bool {
+	return h.a.askText(text)
 }

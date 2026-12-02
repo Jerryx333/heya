@@ -175,6 +175,7 @@ type request struct {
 	method, path string
 	body         any
 	signer       *Signer
+	wait         time.Duration
 }
 
 // send makes r to node n within the wait; it reports whether the node
@@ -189,7 +190,11 @@ func (c *Client) send(ctx context.Context, n Node, r request, out any) (unreacha
 		}
 	}
 	parent := ctx
-	ctx, cancel := context.WithTimeout(ctx, c.wait())
+	wait := r.wait
+	if wait <= 0 {
+		wait = c.wait()
+	}
+	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, r.method, n.API+r.path, bytes.NewReader(raw))
 	if err != nil {

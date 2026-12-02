@@ -17,6 +17,7 @@ type CloudUsers struct {
 }
 
 type CloudUser struct {
+	CanDelete   bool              `json:"can_delete"`
 	TrialEndsAt *int64            `json:"trial_ends_at"`
 	Activated   *bool             `json:"activated"`
 	Expired     bool              `json:"expired"`
