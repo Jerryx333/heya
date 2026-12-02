@@ -84,13 +84,8 @@ func run(args []string) error {
 			return setupActivate(root, args[1], args[2])
 		}
 	case "install-service", "uninstall-service":
-		if len(args) == 1 || len(args) == 2 && userSID.MatchString(args[1]) {
-			var expectedSID string
-			if len(args) == 2 {
-				expectedSID = args[1]
-			}
-			verb, _, _ := strings.Cut(args[0], "-")
-			return setupService(root, verb, expectedSID, false)
+		if verb, expectedSID, stopHC, ok := parseSetupServiceArgs(args); ok {
+			return setupService(root, verb, expectedSID, stopHC)
 		}
 	case "setup-remove":
 		deleteData, err := removeDataOption(args[1:])

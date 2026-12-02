@@ -28,12 +28,46 @@ test('Windows hc stop addresses the installed session and waits for the pipe to 
   assert.equal(probes, 3);
 });
 
-test('Windows hc stop skips an inactive installation without resolving or invoking the executable', async () => {
-  assert.equal(await stopIndependentHc(address, session, async () => assert.fail('resolved executable'), {
-    probe: async () => false,
-    run: () => assert.fail('ran stop'),
-  }), false);
+for (const code of ['ENOENT', 'ECONNREFUSED', 'EBUSY', undefined]) {
+  test(`Windows hc stop skips a failed initial probe (${code ?? 'no code'})`, async () => {
+    const error = code ? Object.assign(new Error('probe failed'), { code }) : new Error('probe failed');
+    assert.equal(await stopIndependentHc(address, session, async () => assert.fail('resolved executable'), {
+      probe: async () => { throw error; },
+      run: () => assert.fail('ran stop'),
+    }), false);
+  });
+}
+
+test('Windows hc stop reports denied pipe access', async () => {
+  for (const code of ['EPERM', 'EACCES']) {
+    await assert.rejects(stopIndependentHc(address, session, async () => assert.fail('resolved executable'), {
+      probe: async () => { throw Object.assign(new Error('access denied'), { code }); },
+      run: () => assert.fail('ran stop'),
+    }), /hc 管道拒绝访问，需要提权停止/);
+  }
 });
+
+for (const code of ['EPERM', 'EBUSY']) {
+  test(`Windows hc stop handles ${code} while waiting for the pipe to close`, async () => {
+    let stopped = false;
+    const result = stopIndependentHc(address, session, async () => executable, {
+      probe: async () => {
+        if (!stopped) return true;
+        throw Object.assign(new Error('probe failed'), { code });
+      },
+      run: () => {
+        stopped = true;
+        return { status: 0, signal: null };
+      },
+    });
+    if (code === 'EPERM') {
+      await assert.rejects(result, /hc 管道拒绝访问，需要提权停止/);
+    } else {
+      assert.equal(await result, true);
+    }
+    assert.equal(stopped, true);
+  });
+}
 
 test('Windows hc stop reports failure when its pipe stays open', async () => {
   let now = 0;

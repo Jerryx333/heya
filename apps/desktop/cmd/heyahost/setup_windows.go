@@ -509,7 +509,7 @@ func setupService(root, verb, expectedSID string, stopHC bool) error {
 		if err := checkPath(root, true); err != nil {
 			return err
 		}
-		return elevatedTask(root, filepath.Join(root, "heya"), verb, expectedSID)
+		return uninstallElevatedService(root, expectedSID, stopHC, elevatedTask, checkPath, serviceCommand)
 	}
 	found, err := locate(root, checkPath)
 	if err != nil {
@@ -535,7 +535,8 @@ func setupService(root, verb, expectedSID string, stopHC bool) error {
 	err = serviceCommand(found, verb, stopHC)
 	if err != nil && verb == "uninstall" && len(elevation) != 0 {
 		if stopHC {
-			fmt.Fprintf(os.Stderr, "未能停独立 hc：引擎卸载失败，回退到提权注销自启任务：%v\n", err) // l10n:content 卸载诊断日志
+			fmt.Fprintf(os.Stderr, "未能停独立 hc：普通权限卸载失败，回退到提权卸载：%v\n", err) // l10n:content 卸载诊断日志
+			elevation = append(elevation, "--stop-hc", "--installer-log=uninstall")
 		}
 		return runElevated(root, elevation)
 	}

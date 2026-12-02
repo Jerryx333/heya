@@ -281,6 +281,7 @@ export async function windowsService(home: string, args: string[], installAccess
       if (await deps.stopHc(canonical, sid)) console.log('heya service uninstall：独立 Windows hc 已停止');
     } catch (error) {
       console.warn(redact('heya service uninstall：未能停独立 hc：' + (error as Error).message));
+      return 1;
     }
     return 0;
   }

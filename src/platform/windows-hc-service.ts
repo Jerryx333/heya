@@ -81,15 +81,24 @@ type HcStopRunner = (executable: string, args: string[], options: {
 }) => Pick<ReturnType<typeof spawnSync>, 'status' | 'signal' | 'error'>;
 
 const hcStopDeps: Pick<typeof hcLaunchDeps, 'probe' | 'sleep' | 'now'> & { run: HcStopRunner } = {
-  probe: canConnectWindowsHc, run: spawnSync,
+  probe: address => canConnectWindowsHc(address, true), run: spawnSync,
   sleep: (ms: number) => delay(ms), now: () => performance.now(),
 };
 
 export async function stopIndependentHc(address: string, session: string, target: () => Promise<string>,
   overrides?: Partial<typeof hcStopDeps>): Promise<boolean> {
   const deps = { ...hcStopDeps, ...overrides };
+  const probe = async () => {
+    try { return await deps.probe(address); }
+    catch (error) {
+      const code = (error as NodeJS.ErrnoException | null | undefined)?.code;
+      if (code === 'EPERM' || code === 'EACCES')
+        throw new Error('hc 管道拒绝访问，需要提权停止', { cause: error });
+      return false;
+    }
+  };
   const deadline = deps.now() + stopWaitMs;
-  if (!await deps.probe(address)) return false;
+  if (!await probe()) return false;
   const timedOut = new Error('herdr-core server stop 前已用完 10 秒等待时间');
   let timer: ReturnType<typeof setTimeout> | undefined;
   const executable = await Promise.race([
@@ -105,7 +114,7 @@ export async function stopIndependentHc(address: string, session: string, target
     env: windowsHcEnv(process.env, { HC_SOCKET: address, HC_SESSION: session }),
     windowsHide: true, timeout, stdio: 'ignore',
   });
-  while (await deps.probe(address)) {
+  while (await probe()) {
     const remaining = deadline - deps.now();
     if (remaining <= 0) {
       const detail = result.error?.message ?? (result.signal ? '信号 ' + result.signal : '退出码 ' + result.status);

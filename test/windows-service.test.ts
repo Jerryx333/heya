@@ -292,6 +292,17 @@ test('Windows service uninstall stops independent hc only with --stop-hc, after 
     await assert.rejects(windowsService(path, args), /用法 heya service/);
 });
 
+test('Windows service uninstall reports a stop failure and returns nonzero', async t => {
+  inWindowsUserTerminal(t);
+  const warn = t.mock.method(console, 'warn', () => {});
+  const status = await windowsService(home(t), ['uninstall', '--stop-hc'], undefined, {
+    scheduler: fakeScheduler(), currentSid: () => sid,
+    async stopHc() { throw new Error('hc 管道拒绝访问，需要提权停止'); },
+  });
+  assert.notEqual(status, 0);
+  assert.match(String(warn.mock.calls[0]?.arguments[0]), /未能停独立 hc：hc 管道拒绝访问，需要提权停止/);
+});
+
 test('Windows install rejects changed task readback and leaves an existing manual daemon alone', async () => {
   const scheduler = fakeScheduler(null, true);
   const deps = { scheduler, locked: (action: () => void) => action(), preflight: () => {},

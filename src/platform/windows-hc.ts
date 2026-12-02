@@ -22,12 +22,16 @@ export function windowsHcEnv(env: NodeJS.ProcessEnv, explicit: Record<string, st
   return result;
 }
 
-export function canConnectWindowsHc(address: string): Promise<boolean> {
-  return new Promise(resolve => {
+export function canConnectWindowsHc(address: string, reportErrors = false): Promise<boolean> {
+  return new Promise((resolve, reject) => {
     const socket = connect(address);
     const finish = (ready: boolean) => { socket.destroy(); resolve(ready); };
+    const fail = (error: Error) => {
+      if (reportErrors) { socket.destroy(); reject(error); }
+      else finish(false);
+    };
     socket.setTimeout(500, () => finish(false));
-    socket.once('error', () => finish(false));
+    socket.once('error', fail);
     socket.once('connect', () => finish(true));
   });
 }
