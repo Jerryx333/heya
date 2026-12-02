@@ -37,6 +37,9 @@ func (a *App) beginWindowsSetup(ctx context.Context) bool {
 
 // A completed automatic pairing advances the same guide as the Pair button.
 func (a *App) windowsPairConnected(ctx context.Context, snapshot appstate.Snapshot) {
+	if a.trialExpired() {
+		return
+	}
 	w := &a.windows
 	if snapshot.Pairing {
 		w.pairChecked = false
