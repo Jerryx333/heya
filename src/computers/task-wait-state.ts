@@ -27,7 +27,8 @@ export function remoteWaitReason(store: Store, task: Pick<AgentTask, 'id' | 'mac
 }
 
 export function remotePermissionInDb(db: DatabaseSync, task: Pick<AgentTask, 'id' | 'machine'>, now: number): boolean {
-  if (!db.prepare("SELECT 1 FROM pragma_table_info('computer_task_steps') WHERE name='waitReason'").get()) return false;
+  if (!db.prepare(`SELECT 1 FROM pragma_table_info('computer_task_steps') WHERE name='waitReason'
+    AND EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='computer_away')`).get()) return false;
   const wait = readRemoteWaitReason(db, task, now, true);
   return !!wait && !wait.stale;
 }

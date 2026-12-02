@@ -104,9 +104,12 @@ for (const stuck of ['receive', 'harness', 'channel']) {
       import { daemon } from ${JSON.stringify(daemonModule)};
       import { Core } from ${JSON.stringify(coreModule)};
       import { FileChannel } from ${JSON.stringify(fileModule)};
+      import { writeSync } from 'node:fs';
       process.on('message', () => {}); // Keep the fake stuck transport alive.
       const close = Core.prototype.close;
       Core.prototype.close = function() {
+        // Use the same stream as the deadline log to compare order under load.
+        writeSync(2, 'Core closing\\n');
         process.send('closing');
         return process.argv[2] === 'harness' ? new Promise(() => {}) : close.call(this);
       };
@@ -121,6 +124,7 @@ for (const stuck of ['receive', 'harness', 'channel']) {
     let stderr = '';
     child.stderr!.on('data', chunk => { stderr += chunk; });
     const exited = once(child, 'exit');
+    const closed = once(child, 'close');
     t.after(async () => {
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
       await exited;
@@ -131,11 +135,12 @@ for (const stuck of ['receive', 'harness', 'channel']) {
     const start = performance.now();
     child.kill('SIGTERM');
     assert.equal((await closing)[0], 'closing');
-    assert.ok(performance.now() - start < 1000, 'Core close waited for the main loop');
     child.kill('SIGTERM'); // A repeated signal must not reset the deadline.
     assert.deepEqual(await exited, [0, null]);
     assert.ok(performance.now() - start < DEADLINE + 2000);
+    await closed;
     assert.equal(stderr.split('\n').filter(line => line.includes('shutdown deadline exceeded')).length, 1);
+    assert.match(stderr, /Core closing\n[\s\S]*shutdown deadline exceeded/, 'Core close waited for the deadline');
     assert.ok(!stderr.includes(secret));
   });
 }

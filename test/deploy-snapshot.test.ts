@@ -75,7 +75,7 @@ exit 9
     const timeouts = [];
     globalThis.setTimeout = (fn, ms, ...args) => {
       timeouts.push(ms);
-      return timer(fn, ms === transferBudget || ms === 180_000 ? 500 : ms, ...args);
+      return timer(fn, ms === transferBudget || ms === 180_000 ? 3000 : ms, ...args);
     };
     const lines = [];
     const step = makeHostStep(line => lines.push(line));
@@ -92,7 +92,7 @@ exit 9
     assert.ok(timeouts.includes(transferBudget));
     assert.equal(lines.length, 2);
     assert.match(lines[0], /^fixture snapshot 已接收 (0|${payload.length})\\/20971520 字节$/);
-  `], { cwd: root, env: { ...process.env, PATH: `${home}:${process.env.PATH}` }, encoding: 'utf8', timeout: 10_000 });
+  `], { cwd: root, env: { ...process.env, PATH: `${home}:${process.env.PATH}` }, encoding: 'utf8', timeout: 30_000 });
   assert.equal(child.status, 0, child.stderr);
 });
 

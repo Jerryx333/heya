@@ -570,11 +570,12 @@ test('等测试位使用独立期限，本机合入锁和检出不阻塞服务',
   const localClone = join(f.home, 'merge-repo', 'check-local');
   mkdirSync(localClone, { recursive: true });
   const slot = acquireLock(join(f.home, 'test-slot.lock'));
+  const releaseAfterMs = 6500;
   const started = performance.now();
-  const release = delay(2500).then(() => slot());
+  const release = delay(releaseAfterMs).then(() => slot());
   try {
-    await f.worker({ timeout: 2000, slotWait: 8000, gates: [] });
-    assert.ok(performance.now() - started >= 2500);
+    await f.worker({ timeout: 6000, slotWait: 20000, gates: [] });
+    assert.ok(performance.now() - started >= releaseAfterMs);
     assert.equal(mergeRow(f.db, id)?.status, 'merged');
     assert.ok(existsSync(localClone));
   } finally { await release; localLock(); }

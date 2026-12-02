@@ -7,7 +7,7 @@ import { lang, say } from '../l10n/index.ts';
 // on each session start (the SessionStart hook). Reading never makes macOS ask anything.
 // Not a heya doctor check: whether to grant them is the owner's call (Heya Settings shows them).
 import { type ChildProcess, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, watch } from 'node:fs';
+import { type Stats, existsSync, mkdirSync, readdirSync, readFileSync, unwatchFile, watch, watchFile } from 'node:fs';
 import { join } from 'node:path';
 import { hcSocketPath } from '../agent/hc.ts';
 
@@ -141,13 +141,27 @@ export function watchPrivacyRequests(heyaHome: string, record = () => recordPriv
     const dir = privacyDir(heyaHome);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     let last = 0;
-    const watcher = watch(dir, (_event, name) => {
-      if (name !== PRIVACY_REQUEST || now() - last < 3000) return;
-      last = now();
+    const refresh = () => {
+      const at = now();
+      if (at - last < 3000) return;
+      last = at;
       record();
-    });
-    watcher.on('error', () => {});
-    watcher.unref();
-    return () => watcher.close();
+    };
+    const request = join(dir, PRIVACY_REQUEST);
+    const onStat = (current: Stats, previous: Stats) => {
+      if (current.nlink !== 0 && current.mtimeMs !== previous.mtimeMs) refresh();
+    };
+    // Keep polling even if native file notifications fail to start or stop arriving.
+    watchFile(request, { interval: 1000, persistent: false }, onStat);
+    let watcher: ReturnType<typeof watch> | undefined;
+    try {
+      watcher = watch(dir, (_event, name) => { if (name === PRIVACY_REQUEST) refresh(); });
+      watcher.on('error', () => {});
+      watcher.unref();
+    } catch { /* polling is already active */ }
+    return () => {
+      watcher?.close();
+      unwatchFile(request, onStat);
+    };
   } catch { return () => {}; }
 }
