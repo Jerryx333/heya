@@ -33,6 +33,7 @@ import { plainLine } from '../agent/progress.ts';
 
 export type PickDeps = { store: Store; seats?: SeatTable; disabledSeats?(): ReadonlySet<string>; dispatchOff?(): boolean;
   aiwState?: string; aiwConfig?: string; aiwPublicConfig?: string; aiwBin?: string; tasks?: { defaultCwd: string }; now(): number };
+const ORDER_FAILURE_LIMIT = 6;
 const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'";
 export function taskPickCommand(deps: PickDeps, session: AgentSession, payload: Record<string, unknown>): HookResponse {
   const { store } = deps, match = /^task:([1-9]\d*)$/.exec(session.logical);
@@ -56,21 +57,20 @@ export function taskPickCommand(deps: PickDeps, session: AgentSession, payload: 
       return { ok: false, error: 'review-unverified' };
     }
   }
-  let table: ReturnType<typeof readAiwTable>;
+  let table: ReturnType<typeof readAiwTable> | undefined;
   try {
     const path = deps.aiwConfig ?? aiwConfigPath(store);
     if (!path) throw new Error('missing');
     table = readAiwTable(path, deps.aiwPublicConfig, deps.aiwBin);
   } catch {
-    if (payload.result === undefined) return payload.registerRun === true ? { ok: false, error: 'run-table-unverified' }
-      : { ok: true, candidates: [], excluded: [], preflight: [], message: `${SELF_PICK}（派单表未核实）` };
-    table = { seats: {} } as ReturnType<typeof readAiwTable>;
+    if (payload.registerRun === true) return { ok: false, error: 'run-table-unverified' };
   }
-  const roster = dispatchRoster(store, deps.seats, deps.disabledSeats?.() ?? new Set(), table.seats);
   if (payload.registerRun === true || payload.result !== undefined) {
     if (!order) return { ok: false, error: 'order-not-found' };
     try {
       if (payload.registerRun === true) {
+        if (!table) return { ok: false, error: 'run-table-unverified' };
+        const roster = dispatchRoster(store, deps.seats, deps.disabledSeats?.() ?? new Set(), table.seats);
         const seat = roster.models.find(s => s.seat === payload.seat || Object.values(s.dispatchNames ?? {}).includes(String(payload.seat)));
         if (!seat || typeof payload.run !== 'string' || !isAbsolute(payload.run) || payload.run.length > 2000 || /[\p{Cc}]/u.test(payload.run)
           || payload.dir !== undefined && (typeof payload.dir !== 'string' || !isAbsolute(payload.dir) || payload.dir.length > 2000 || /[\p{Cc}]/u.test(payload.dir))
@@ -102,12 +102,27 @@ export function taskPickCommand(deps: PickDeps, session: AgentSession, payload: 
   }
   const lane = workLane(need, review);
   const history = order ? executionHistory(store.db, order) : undefined;
+  if (order && !review && history && history.failedRuns.length >= ORDER_FAILURE_LIMIT) {
+    try { clearPickIntents(store.db, order, dir); }
+    catch { return { ok: false, error: 'pick-intent-write', message: '无法撤销旧派单推荐，这条没有生成派单命令。' }; }
+    const details = history.failedRuns.map((run, i) =>
+      `${i + 1}. ${run.seat}：${run.criterion?.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ') || '未登记具体条目'}`);
+    const message = [
+      `工作单 #${order.id} 累计 ${history.failedRuns.length} 次执行验收失败，已达到 ${ORDER_FAILURE_LIMIT} 次上限，停止推荐执行座位。`,
+      ...details,
+      `请主导报 ask，进入「需要你」：heya task end ask --item "决定工作单 #${order.id} 的后续处理"`,
+    ].join('\n');
+    return { ok: true, candidates: [], excluded: [], commands: [], preflight: [], message,
+      order: { id: order.id, version: order.version, path: order.path } };
+  }
+  if (!table) return { ok: true, candidates: [], excluded: [], preflight: [], message: `${SELF_PICK}（派单表未核实）` };
   const teamPolicy = policy(store), crossVendor = review && teamPolicy.guards['cross-vendor-review'];
   if (deps.dispatchOff?.() || readDispatch(deps.aiwState, deps.now()).off) return { ok: true, candidates: [], excluded: [], preflight: [], message: `${SELF_PICK}（派单已关闭）` };
   if (crossVendor && (!history?.last || !history.last.maker)) return { ok: true, candidates: [], excluded: [], preflight: [], message: order
     ? `缺执行记录或执行方厂商未核实，用 --order ${order.id} --review`
     : '缺执行记录，用 --order <执行单号> --review' };
   const disabled = deps.disabledSeats?.() ?? new Set<string>(), lock = taskLock(store.db, taskId);
+  const roster = dispatchRoster(store, deps.seats, disabled, table.seats);
   // aiw's provider for a seat: only the table row's explicit `provider`. A tool
   // source's vendor is not enough — one CLI can front different model backends,
   // and skipping all of them together would take working seats down with it.

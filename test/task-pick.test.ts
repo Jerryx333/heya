@@ -313,6 +313,75 @@ test('不同验收项不凑两次；改验收契约重算；能力、点名不�
   assert.match(String(named.message), /没有座位声明能跑本地 socket 测试/);
 });
 
+test('单张工作单跨座位累计六次失败才停派，列出每次失败并要求报 ask', async t => {
+  const f = await fixture(t);
+  const recommended = (pick = f.pick()) => assert.ok((pick.commands as string[]).length > 0);
+  assert.equal(f.store.db.prepare("SELECT 1 FROM sqlite_master WHERE name='task_order_runs'").get(), undefined);
+  recommended();
+  const seats = ['cheap', 'cheap', 'steady', 'steady', 'strong', 'strong'] as const;
+  const criteria = ['排序边界', '排序边界', '空数组', '空数组', '验收项 5', '验收项 6'];
+  for (const [i, seat] of seats.entries()) {
+    if (i === 5) {
+      assert.equal((await f.run('strong', 'review', true)).ok, true);
+      recommended();
+      assert.equal((await f.result('fail', '评审未过', true)).ok, true);
+      recommended();
+    }
+    assert.equal((await f.run(seat, `cap-${i}`)).ok, true);
+    if (i === 5) recommended();
+    assert.equal((await f.result('fail', criteria[i]!)).ok, true);
+  }
+  const stopped = f.pick();
+  assert.equal(stopped.ok, true);
+  assert.deepEqual(stopped.candidates, []);
+  assert.deepEqual(stopped.commands, []);
+  const message = String(stopped.message);
+  assert.match(message, /累计 6 次.*验收失败/);
+  assert.match(message, /heya task end ask --item/);
+  assert.match(message, /需要你/);
+  assert.doesNotMatch(message, /评审未过/);
+  const lines = message.split('\n');
+  for (const [i, seat] of seats.entries()) {
+    assert.ok(lines[i + 1]?.includes(roleTransport(seat, 'rw')));
+    assert.ok(lines[i + 1]?.includes(criteria[i]!));
+  }
+  assert.doesNotMatch(String(f.pick({ review: true }).message), /累计 6 次/);
+
+  const oldOrder = taskOrders(f.store.db, f.task.id)[0]!;
+  assert.equal(taskOrderCommand(f.store, f.session, { ...oldOrder, action: 'order', acceptance: '新验收' }, 4).ok, true);
+  recommended();
+  assert.equal((await f.run('cheap', 'new-contract')).ok, true);
+  assert.equal((await f.result('fail', '新验收未过')).ok, true);
+  recommended();
+  f.store.db.prepare('DELETE FROM task_order_runs WHERE orderId=?').run(Number(f.order.id));
+  recommended();
+});
+
+test('工作单累计上限在执行 pass 后重新计数，评审 pass 不清零', async t => {
+  const f = await fixture(t);
+  for (let i = 0; i < 7; i++) {
+    if (i === 3) {
+      assert.equal((await f.run('cheap', 'passed')).ok, true);
+      assert.equal((await f.result('pass')).ok, true);
+    }
+    if (i === 6) {
+      assert.equal((await f.run('strong', 'review-pass', true)).ok, true);
+      assert.equal((await f.result('pass', '', true)).ok, true);
+    }
+    assert.equal((await f.run('cheap', `attempt-${i}`)).ok, true);
+    assert.equal((await f.result('fail', `第 ${i} 项`)).ok, true);
+  }
+  assert.ok((f.pick().commands as string[]).length > 0);
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await f.run('cheap', `more-${i}`)).ok, true);
+    assert.equal((await f.result('fail', `追加项 ${i}`)).ok, true);
+  }
+  const stopped = f.pick();
+  assert.deepEqual(stopped.commands, []);
+  assert.match(String(stopped.message), /累计 6 次/);
+  assert.doesNotMatch(String(stopped.message), /第 [012] 项/);
+});
+
 test('私人约束不再拦点名派单；备用停用也拒绝；运行结果不泄露已知假密钥；跨单写入拒绝', async t => {
   const f = await fixture(t);
   // the private-to-trusted guard no longer refuses a named private task at admission.

@@ -47,14 +47,18 @@ export function recordOrderResult(db: DatabaseSync, order: TaskOrder, result: 'p
   db.prepare('UPDATE task_order_runs SET result=?,criterion=? WHERE id=?').run(result, detail, run.id);
 }
 // Separate review results; changing the acceptance contract starts a new sequence.
-export function executionHistory(db: DatabaseSync, order: TaskOrder): { last?: OrderRun; failures: number } {
+export function executionHistory(db: DatabaseSync, order: TaskOrder): { last?: OrderRun; failures: number; failedRuns: OrderRun[] } {
   const runs = orderRuns(db, order.id).filter(r => !r.review), last = runs.at(-1), failures = new Map<string, number>();
-  if (!last) return { failures: 0 };
-  for (const run of runs.slice().reverse()) {
-    if (run.seat !== last.seat || run.acceptance !== order.acceptance || run.result === 'pass') break;
-    if (run.result === 'fail' && run.criterion) failures.set(run.criterion, (failures.get(run.criterion) ?? 0) + 1);
+  const failedRuns: OrderRun[] = [];
+  let sameExecution = true;
+  for (const run of runs.reverse()) {
+    if (run.acceptance !== order.acceptance || run.result === 'pass') break;
+    sameExecution &&= run.seat === last?.seat;
+    if (run.result !== 'fail') continue;
+    failedRuns.push(run);
+    if (sameExecution && run.criterion) failures.set(run.criterion, (failures.get(run.criterion) ?? 0) + 1);
   }
-  return { last, failures: Math.max(0, ...failures.values()) };
+  return { ...(last ? { last } : {}), failures: Math.max(0, ...failures.values()), failedRuns: failedRuns.reverse() };
 }
 
 export function orderRunArgs(args: readonly string[]): Record<string, unknown> | undefined {

@@ -78,6 +78,8 @@ pick 与派单闸门共用 `store/task-pick-intents.ts` 的 `dispatchNeedsReview
 
 `order --run N --seat <实际座位> --run-id <绝对运行目录> [--review]` 登记实际运行；`order --result N pass|fail [哪条没过]` 登记最近一次非评审运行验收；评审结果显式加 `--review`。每运行一个不可覆盖的结果，重发幂等。同一执行同一条验收两次不过换到顺序里的下一个，pass/换执行/改验收契约重算。追加回原座位并附上输出；额度或运行错误也往下换。当前 aiw 未提供点名执行会话续接，见 `docs/proposals/aiw-resume-949.md`。`src/team/pick-work.ts` 纯选择与参数解析，`task-pick.ts` 绑定准入与命令，`src/store/task-order-runs.ts` 保存运行和验收，独立懒建表不改变旧库迁移。
 
+同一工作单在当前验收契约下累计 6 次执行验收 fail 后，`pick --order N` 停止推荐执行座位和派单命令，列出各次失败的实际座位及未过验收项，并要求主导报 `heya task end ask --item`，进入「需要你」。换执行座位继续累计，执行 pass 或修改验收契约后重新计数，评审运行及未登记结果的运行不计入。
+
 运行登记新增 `[--dir <派单工作目录绝对路径>]`，缺省用任务 `cwd`。新运行懒存 `artifactVersion`/`artifactReason`：Git HEAD、限额内非 Git 目录的 SHA-256，或「无法绑定」及原因；重发及 `--result` 不变更快照，旧记录不补。CLI 列表带完整版本，Heya 任务详情展开工作单显示短版本。任务主线程守卫在 merge/cherry-pick（含 `gh pr merge`）、push、deploy 前比对：优先最近通过评审，无则最近通过执行；merge 查来源引用，push/deploy 查当前 HEAD。无可核版本则静默，各自相对 main 合并基的 diff 都非空且 `git patch-id --stable` 相同则静默；不同只附加「评审过的不是这一版」，列短号、多出提交数、最多 5 条脱敏标题，不拦截。原审批流程不变；详见 `docs/design/tasks.md`「工作单与主导不动手」。
 
 验收入口：`test/task-pick.test.ts`、`task-orders.test.ts`、`handsoff-guard.test.ts`、`team.test.ts`、`hook-fallback-chain.test.ts`。不新增依赖，不改 aiw，不读取真实会话数据跑测试。
