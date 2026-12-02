@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { AgentHookServer, TASK_CLOSE_FROM_TASK, type AgentHookServerDeps } from '../src/agent/hook-server.ts';
 import { repositoryId } from '../src/merge/identity.ts';
-import { gitPushNeedsApproval } from '../src/agent/repository-guard.ts';
+import { createVerifiedRepositoryCommand, gitPushNeedsApproval, type RepositoryRead } from '../src/agent/repository-guard.ts';
 import { lang, setLang } from '../src/l10n/index.ts';
 import { buildGuard } from '../src/agent/guard.ts';
 import { generateAgentToken, hashAgentToken } from '../src/agent/token.ts';
@@ -288,29 +288,27 @@ test('自动驾驶 2 · 新分支推送核对保护规则，目标不明的推�
 });
 
 test('自动驾驶 2 · 私库新分支推送自动放行并记流水', { timeout: 8000 }, async t => {
-  const f = fixture(t, { githubLogin: 'test' }), task = f.makeTask(true);
+  const readRepository: RepositoryRead = async (program, args) => {
+    const query = [program, ...args].join(' ');
+    if (query.startsWith('git config --get ')) throw Object.assign(new Error('Missing config key'), { code: 1 });
+    switch (query) {
+      case 'git symbolic-ref --short HEAD': return 'topic';
+      case 'git remote': return 'origin';
+      case 'git remote get-url --push --all origin': return 'https://github.com/test/repo.git';
+      case 'gh api --hostname github.com user': return '{"login":"test"}';
+      case 'gh api --hostname github.com repos/test/repo':
+        return '{"default_branch":"main","private":true,"fork":false,"full_name":"test/repo","owner":{"type":"User","login":"test"}}';
+      case 'gh api --hostname github.com repos/test/repo/branches/topic':
+        throw Object.assign(new Error('Missing branch'), { stderr: 'gh: Branch not found (HTTP 404)' });
+      case 'gh api --hostname github.com repos/test/repo/rules/branches/topic': return '[]';
+      case 'gh api --hostname github.com graphql --input -':
+        return '{"data":{"repository":{"branchProtectionRules":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}}';
+      default: assert.fail(`Unexpected repository query: ${query}`);
+    }
+  };
+  const f = fixture(t, { githubLogin: 'test', readRepository, verifyRepositoryCommand: createVerifiedRepositoryCommand(readRepository) });
+  const task = f.makeTask(true);
   task.owner('开始');
-  const bin = join(f.home, 'bin'), originalPath = process.env.PATH;
-  mkdirSync(bin);
-  t.after(() => { process.env.PATH = originalPath; });
-  writeFileSync(join(bin, 'git'), `#!/bin/sh
-case "$1" in
-  config) exit 1 ;;
-  remote) printf '%s\n' 'https://github.com/test/repo.git' ;;
-  *) exit 99 ;;
-esac
-`, { mode: 0o700 });
-  writeFileSync(join(bin, 'gh'), `#!/bin/sh
-case "$4" in
-  user) echo '{"login":"test"}' ;;
-  repos/test/repo) echo '{"default_branch":"main","private":true,"fork":false,"full_name":"test/repo","owner":{"type":"User","login":"test"}}' ;;
-  repos/test/repo/branches/topic) echo 'gh: Branch not found (HTTP 404)' >&2; exit 1 ;;
-  repos/test/repo/rules/branches/topic) echo '[]' ;;
-  graphql) /bin/cat >/dev/null; echo '{"data":{"repository":{"branchProtectionRules":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}}' ;;
-  *) exit 99 ;;
-esac
-`, { mode: 0o700 });
-  process.env.PATH = `${bin}:${originalPath ?? ''}`;
   const result = await task.bash('git push origin HEAD:refs/heads/topic');
   assert.equal(result.via, 'autopilot');
   assert.equal(autopilotGrants(f.store.db, task.id)[0]?.kind, 'repository-write-private');

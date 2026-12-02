@@ -2,7 +2,7 @@ import { refreshReviewFlags } from './autopilot-dispatch.ts';
 import { gitCommand } from './git-command-guard.ts';
 import { isMergeSubmit } from '../merge/identity.ts';
 import { reportPlan, taskPlanState } from '../store/task-plans.ts';
-import { gitPushDisposition, privateBranchTarget, verifiedRepositoryCommand, verifyPrivateBranch } from './repository-guard.ts';
+import { gitPushDisposition, privateBranchTarget, verifiedRepositoryCommand, verifyPrivateBranch, type RepositoryRead } from './repository-guard.ts';
 import { githubMergeCommand } from './github-write-guard.ts';
 import { classifyCall, invocations } from './shadow-act.ts';
 import { matchGuard, canonicalJson, simpleCommands, singleCommand, type GuardFile } from './guard.ts';
@@ -13,7 +13,7 @@ import { isTaskLogical, taskIdOf } from './tasks.ts';
 import { taskStartArgs } from './task-start-args.ts';
 import { requestProvenance, type Store, type AgentSession } from '../store/index.ts';
 
-export async function autopilotCall(guard: GuardFile, tool: string, input: Record<string, unknown>, cwd: string, aiwWrite = false, gitSshOverride = false) {
+export async function autopilotCall(guard: GuardFile, tool: string, input: Record<string, unknown>, cwd: string, aiwWrite = false, gitSshOverride = false, readRepository?: RepositoryRead) {
   let otherMerge = false;
   const shadow = classifyCall(tool, input, { cwd, versionAction: (act, argv) => {
     if (act === 'merge' && !isMergeSubmit(argv)) otherMerge = true;
@@ -30,7 +30,7 @@ export async function autopilotCall(guard: GuardFile, tool: string, input: Recor
   for (const words of commands) {
     if (gitCommand(words)?.sub !== 'push') continue;
     const disposition = await gitPushDisposition(words, cwd,
-      !gitSshOverride && !!argv && command?.trim().split(/[ \t]+/).join(' ') === argv.join(' '));
+      !gitSshOverride && !!argv && command?.trim().split(/[ \t]+/).join(' ') === argv.join(' '), readRepository);
     if (disposition === 'approval') { acts.push('merge'); break; }
     if (disposition === 'new') newPush = command;
   }
@@ -94,9 +94,9 @@ export function autopilotTaskOperation(store: Store, session: AgentSession, payl
 
 export const closeSuperseded = (id: number) => `任务 #${id} 在申请关闭之后又收到了新消息，这次关闭作废，任务还开着；等它回报完再看要不要关，要关就重新申请。`;
 
-export async function autopilotPrivateBranch(call: Awaited<ReturnType<typeof autopilotCall>>, cwd: string, eligible: boolean, login?: string) {
+export async function autopilotPrivateBranch(call: Awaited<ReturnType<typeof autopilotCall>>, cwd: string, eligible: boolean, login?: string, verifyRepository = verifiedRepositoryCommand) {
   if (!eligible || call.hard) return false;
-  if (call.newPush) return verifiedRepositoryCommand(call.newPush, cwd, login);
+  if (call.newPush) return verifyRepository(call.newPush, cwd, login);
   return !!call.branch && await verifyPrivateBranch(call.branch, cwd, login);
 }
 

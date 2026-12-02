@@ -4,9 +4,9 @@ import { promisify } from 'node:util';
 import { localRemotePath } from '../merge/identity.ts';
 import { githubApiPath, githubMergeCommand } from './github-write-guard.ts';
 
-type Read = (program: string, args: string[], cwd: string, body?: string) => Promise<string>;
+export type RepositoryRead = (program: string, args: string[], cwd: string, body?: string) => Promise<string>;
 const exec = promisify(execFile);
-const read: Read = async (program, args, cwd, body) => {
+const read: RepositoryRead = async (program, args, cwd, body) => {
   const pending = exec(program, args, {
     cwd, timeout: 950, killSignal: 'SIGKILL', maxBuffer: 64 * 1024,
     env: { ...process.env, GH_PROMPT_DISABLED: '1', GIT_TERMINAL_PROMPT: '0' },
@@ -24,7 +24,7 @@ function githubRepo(url: string): string | undefined {
   return match?.[1]?.replace(/\.git$/, '');
 }
 
-export function repositoryApproval(readCommand: Read = read, now = Date.now, options: { branchOnly?: boolean } = {}) {
+export function repositoryApproval(readCommand: RepositoryRead = read, now = Date.now, options: { branchOnly?: boolean } = {}) {
   const cache = new Map<string, { until: number; allowed: Promise<boolean> }>();
   async function verify(repo: string, cwd: string, githubLogin?: string): Promise<boolean> {
     const key = repo.toLowerCase();
@@ -142,12 +142,16 @@ export function repositoryApproval(readCommand: Read = read, now = Date.now, opt
   }
 }
 
-const verifyRepository = repositoryApproval();
-export async function verifiedRepositoryCommand(command: unknown, cwd: string, githubLogin?: string, gitSshOverride = false): Promise<boolean> {
-  if (!isAbsolute(cwd) || typeof command !== 'string' || /[\r\n]/.test(command)) return false;
-  const words = command.trim().split(/[ \t]+/);
-  return !(gitSshOverride && words[0] === 'git') && verifyRepository(words, cwd, githubLogin);
+export function createVerifiedRepositoryCommand(readCommand?: RepositoryRead) {
+  const verifyRepository = repositoryApproval(readCommand);
+  return async (command: unknown, cwd: string, githubLogin?: string, gitSshOverride = false): Promise<boolean> => {
+    if (!isAbsolute(cwd) || typeof command !== 'string' || /[\r\n]/.test(command)) return false;
+    const words = command.trim().split(/[ \t]+/);
+    return !(gitSshOverride && words[0] === 'git') && verifyRepository(words, cwd, githubLogin);
+  };
 }
+
+export const verifiedRepositoryCommand = createVerifiedRepositoryCommand();
 
 // A literal repository ref creation can only add a branch at the supplied object.
 // Other ways of calling gh api keep their original approval behavior.
@@ -177,7 +181,7 @@ function mayNameBranch(ref: string, branch?: string) {
 }
 
 // An implicit refspec or a destination we cannot inspect keeps the approval card.
-export async function gitPushDisposition(words: string[], cwd: string, literal: boolean, readCommand: Read = read): Promise<'approval' | 'existing' | 'new'> {
+export async function gitPushDisposition(words: string[], cwd: string, literal: boolean, readCommand: RepositoryRead = read): Promise<'approval' | 'existing' | 'new'> {
   let i = 1;
   while (words[i] === '-C' && words[i + 1]) { cwd = resolve(cwd, words[i + 1]); i += 2; }
   if (!literal || words[i] !== 'push' || process.env.GIT_SSH || process.env.GIT_SSH_COMMAND) return 'approval';
@@ -217,12 +221,12 @@ export async function gitPushDisposition(words: string[], cwd: string, literal: 
   } catch { return 'approval'; }
 }
 
-export async function gitPushNeedsApproval(words: string[], cwd: string, literal: boolean, readCommand: Read = read): Promise<boolean> {
+export async function gitPushNeedsApproval(words: string[], cwd: string, literal: boolean, readCommand: RepositoryRead = read): Promise<boolean> {
   return await gitPushDisposition(words, cwd, literal, readCommand) === 'approval';
 }
 
 // A missing branch can still match a ruleset or a classic branch protection pattern.
-async function unprotectedNewBranch(readCommand: Read, repo: string, branch: string, cwd: string): Promise<boolean> {
+async function unprotectedNewBranch(readCommand: RepositoryRead, repo: string, branch: string, cwd: string): Promise<boolean> {
   const [owner, name] = repo.split('/');
   const query = 'query($owner:String!,$name:String!){repository(owner:$owner,name:$name){branchProtectionRules(first:100){nodes{pattern} pageInfo{hasNextPage}}}}';
   const [active, classic] = await Promise.all([
@@ -242,7 +246,7 @@ async function unprotectedNewBranch(readCommand: Read, repo: string, branch: str
 // Parse option operands before classifying dry runs or resolving refspecs.
 export function gitPushArgs(args: readonly string[]) {
   const operands: string[] = [];
-  let flags = true, remote: string | undefined, all = false, tags = false, dry = false, unknown = false;
+  let flags = true, remote: string | undefined, all = false, tags = false, deleting = false, dry = false, unknown = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (flags && arg === '--') { flags = false; continue; }
@@ -253,16 +257,17 @@ export function gitPushArgs(args: readonly string[]) {
     if (/^(?:--(?:receive-pack|exec|push-option|force-with-lease|force-if-includes|signed|recurse-submodules|porcelain)=|-o.)/.test(arg)) continue;
     if (['--all', '--branches', '--mirror'].includes(arg)) all = true;
     else if (arg === '--tags') tags = true;
+    else if (arg === '--delete' || arg === '-d') deleting = true;
     else if (arg === '--dry-run' || arg === '-n') dry = true;
     else if (arg === '--no-dry-run') dry = false;
     else if (!/^(?:--(?:atomic|delete|follow-tags|force|force-with-lease|force-if-includes|ipv4|ipv6|no-verify|porcelain|progress|prune|quiet|set-upstream|signed|thin|verbose)|-[46dfquv])$/.test(arg)) unknown = true;
   }
-  return { remote: remote ?? operands.shift(), operands, all, tags, dry: dry && !unknown, unknown };
+  return { remote: remote ?? operands.shift(), operands, all, tags, deleting, dry: dry && !unknown, unknown };
 }
 
 // Return every destination that may receive its default branch. An empty
 // destination means the effective repository could not be established.
-export async function defaultPushTargets(args: readonly string[], cwd: string, prefix: readonly string[] = [], readCommand: Read = read) {
+export async function defaultPushTargets(args: readonly string[], cwd: string, prefix: readonly string[] = [], readCommand: RepositoryRead = read) {
   const parsed = gitPushArgs(args);
   if (parsed.dry) return [];
   const tryRead = (...argv: string[]) => readCommand('git', [...prefix, ...argv], cwd).catch(() => '');
@@ -273,21 +278,50 @@ export async function defaultPushTargets(args: readonly string[], cwd: string, p
     await config('--get', 'remote.pushDefault') || branch && await config('--get', `branch.${branch}.remote`) ||
     (named.length === 1 ? named[0]! : 'origin'));
   if (!remote || remote.startsWith('-')) return [''];
-  const specs = parsed.operands.length ? parsed.operands : (await config('--get-all', `remote.${remote}.push`)).split('\n').filter(Boolean);
-  let all = parsed.all || specs.includes(':') || specs.includes('+:') || /^(?:true|yes|on|1)$/i.test(await config('--get', `remote.${remote}.mirror`));
-  const refs = specs.map(spec => {
-    const ref = spec.replace(/^\+/, '');
-    return ref === 'HEAD' ? branch || ref : ref.split(':').at(-1)!;
-  }).filter(Boolean);
   let unknown = parsed.unknown;
+  const pushConfig = async (...argv: string[]) => {
+    try { return await readCommand('git', [...prefix, 'config', ...argv], cwd); }
+    catch (error) {
+      if ((error as { code?: unknown }).code !== 1) unknown = true;
+      return '';
+    }
+  };
+  const specs = parsed.operands.length ? parsed.operands : (await pushConfig('--get-all', `remote.${remote}.push`)).split('\n').filter(Boolean);
+  let all = parsed.all || specs.includes(':') || specs.includes('+:') || /^(?:true|yes|on|1)$/i.test(await config('--get', `remote.${remote}.mirror`));
+  const literalSources = parsed.operands.some(spec => spec !== 'HEAD' && !spec.startsWith('+') && !spec.includes(':')) && !parsed.deleting;
+  const [mappings, mode] = literalSources
+    ? await Promise.all([pushConfig('--get-all', `remote.${remote}.push`), pushConfig('--get', 'push.default')])
+    : ['', ''];
+  const refs = (await Promise.all(specs.map(async spec => {
+    const ref = spec.replace(/^\+/, '');
+    if (ref.includes(':') || parsed.deleting) return [ref.split(':').at(-1)!];
+    if (ref === 'HEAD') return [branch ? `refs/heads/${branch}` : ref];
+    const source = await tryRead('rev-parse', '--symbolic-full-name', '--verify', '--end-of-options', ref);
+    // Git resolves a source-only ref to its full name. For unforced operands
+    // it can also apply the remote's push mappings or the source branch's upstream.
+    const destinations = [source || ref];
+    if (parsed.operands.length && !spec.startsWith('+')) {
+      for (const mapping of mappings.split('\n')) {
+        const [from, to] = mapping.replace(/^\+/, '').split(':');
+        if (to && (!source || from === source || from?.includes('*'))) destinations.push(to);
+      }
+      if (mode === 'upstream') {
+        if (!source) unknown = true;
+        if (source.startsWith('refs/heads/')) {
+          destinations.push(...(await pushConfig('--get-all', `branch.${source.slice('refs/heads/'.length)}.merge`)).split('\n'));
+        }
+      }
+    }
+    return destinations;
+  }))).flat().filter(Boolean);
   if (!specs.length && !all && !parsed.tags) {
-    const mode = await config('--get', 'push.default');
-    if (mode === 'matching') all = true;
-    else if (mode === 'upstream' && branch) {
-      refs.push(...(await config('--get-all', `branch.${branch}.merge`)).split('\n').filter(Boolean));
-    } else if (mode === '' || ['simple', 'current'].includes(mode)) {
-      if (branch) refs.push(branch);
-    } else if (mode !== 'nothing') unknown = true;
+    const defaultMode = await pushConfig('--get', 'push.default');
+    if (defaultMode === 'matching') all = true;
+    else if (defaultMode === 'upstream' && branch) {
+      refs.push(...(await pushConfig('--get-all', `branch.${branch}.merge`)).split('\n').filter(Boolean));
+    } else if (defaultMode === '' || ['simple', 'current'].includes(defaultMode)) {
+      if (branch) refs.push(`refs/heads/${branch}`);
+    } else if (defaultMode !== 'nothing') unknown = true;
   }
   if (!refs.length && !all && !unknown) return [];
   const configured = await tryRead('remote', 'get-url', '--push', '--all', remote);
@@ -300,16 +334,37 @@ export async function defaultPushTargets(args: readonly string[], cwd: string, p
   const urls = configured || direct;
   if (!urls) return [''];
   const directory = gitPrefixDirectory(cwd, prefix);
+  // Read the remote-tracking HEAD alongside the GitHub query; it costs no network.
+  let tracked: Promise<{ head: string; fetchUrls: string[] }> | undefined;
+  const trackedDefault = () => tracked ??= Promise.all([
+    tryRead('symbolic-ref', '--quiet', `refs/remotes/${remote}/HEAD`),
+    tryRead('remote', 'get-url', '--all', remote),
+  ]).then(([head, fetchUrls]) => ({ head: head.trim(), fetchUrls: fetchUrls.split('\n').filter(Boolean) }));
+  // The tracking ref describes the fetch repository, so it only speaks for a
+  // push URL that is also the remote's only fetch URL.
+  const trackedFor = async (url: string) => {
+    const { head, fetchUrls } = await trackedDefault();
+    const prefixRef = `refs/remotes/${remote}/`;
+    if (fetchUrls.length !== 1 || fetchUrls[0] !== url) return undefined;
+    return head.startsWith(prefixRef) && head.length > prefixRef.length ? head.slice(prefixRef.length) : undefined;
+  };
   const targets = await Promise.all(urls.split('\n').map(async url => {
     if (unknown || all) return url;
     const repo = githubRepo(url);
     let branchName: string | undefined;
     if (repo) {
+      const local = trackedFor(url);
       try {
         const value = JSON.parse(await readCommand('gh', ['api', '--hostname', 'github.com', `repos/${repo}`], directory)).default_branch;
         if (typeof value === 'string') branchName = value;
       }
-      catch { /* A stale tracking ref cannot rule out a GitHub default branch. */ }
+      catch { /* Fall back to the tracking ref below. */ }
+      // GitHub wins when it answers within the normal timeout, even if the
+      // tracking ref disagrees. When GitHub is slow or unreachable, the
+      // tracking ref decides; it may be stale after a default-branch rename,
+      // which is the accepted trade-off for not blocking every push on a slow
+      // network. With neither answer, every branch counts as the default.
+      branchName ??= await local;
     } else {
       const local = localRemotePath(url, directory);
       const head = local && await readCommand('git', ['-C', local, 'symbolic-ref', 'HEAD'], directory).catch(() => '');

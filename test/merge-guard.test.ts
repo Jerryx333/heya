@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AgentHookServer } from '../src/agent/hook-server.ts';
 import { buildGuard } from '../src/agent/guard.ts';
+import { createVerifiedRepositoryCommand } from '../src/agent/repository-guard.ts';
 import { mergeGuardMatch } from '../src/agent/shadow-act.ts';
 import { taskDefaultPush } from '../src/agent/merge-guard.ts';
 import { generateAgentToken, hashAgentToken } from '../src/agent/token.ts';
@@ -200,33 +201,118 @@ test('任务只在提交合入时弹卡，许可一次性绑定提交、补丁�
   assert.throws(() => reserveMerge(home, token, mergeBinding({ ...target, head, patch }, rejectedArgs)), /缺少对应版本/);
 });
 
+test('跟踪 origin/main 的任务分支按 Git 实际推送的目标判断', async t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'heya-push-target-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+    '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'pipe', encoding: 'utf8' });
+  const remote = join(cwd, 'remote.git');
+  git('init', '-b', 'main');
+  git('init', '--bare', '-b', 'main', remote);
+  git('remote', 'add', 'origin', remote);
+  git('commit', '--allow-empty', '-m', 'base');
+  git('push', 'origin', 'main');
+  git('switch', '-c', 'topic', 'origin/main');
+  git('switch', '-c', 'heads/main', 'origin/main');
+  git('branch', '-D', 'main');
+
+  const check = (command: string) => taskDefaultPush('Bash', { command: `git ${command}` }, cwd);
+  for (const branch of ['topic', 'heads/main']) {
+    assert.match(git('config', '--get', `branch.${branch}.merge`), /^refs\/heads\/main\n$/);
+    assert.ok(git('push', '--dry-run', '--porcelain', 'origin', branch)
+      .includes(`refs/heads/${branch}:refs/heads/${branch}\t[new branch]`));
+    assert.equal(await check(`push origin ${branch}`), undefined, branch);
+  }
+  for (const spec of ['HEAD:main', 'HEAD:heads/main', 'HEAD:refs/heads/main', '+HEAD:main', '--delete heads/main'])
+    assert.match((await check(`push origin ${spec}`))?.reason ?? '', /改用 heya merge/, spec);
+  git('config', 'push.default', 'upstream');
+  assert.match((await check('push'))?.reason ?? '', /改用 heya merge/);
+  assert.match((await check('push origin topic'))?.reason ?? '', /改用 heya merge/);
+  git('config', '--unset', 'push.default');
+  git('config', 'remote.origin.push', 'refs/heads/topic:refs/heads/main');
+  assert.match((await check('push origin topic'))?.reason ?? '', /改用 heya merge/);
+  git('branch', 'main', 'origin/main');
+  for (const spec of ['heads/main', 'refs/heads/main'])
+    assert.match((await check(`push origin ${spec}`))?.reason ?? '', /改用 heya merge/, spec);
+});
+
+test('GitHub 查默认分支超时时按本地 origin/HEAD 判断，GitHub 及时答复时以 GitHub 为准', async t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'heya-push-tracked-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+    '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'pipe', encoding: 'utf8' });
+  git('init', '-b', 'main');
+  git('remote', 'add', 'origin', 'https://github.com/fixture/tracked.git');
+  git('commit', '--allow-empty', '-m', 'base');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('update-ref', 'refs/remotes/origin/trunk', 'HEAD');
+  git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+  git('switch', '-c', 'topic', 'origin/main');
+  git('branch', '-D', 'main');
+  assert.match(git('config', '--get', 'branch.topic.merge'), /^refs\/heads\/main\n$/);
+
+  let github: () => Promise<string> = async () => { throw Object.assign(new Error('timed out'), { killed: true }); };
+  const ghCalls: string[] = [];
+  const read = async (program: string, args: string[], directory: string) => {
+    if (program === 'gh') { ghCalls.push(args.join(' ')); return github(); }
+    try { return execFileSync(program, args, { cwd: directory, stdio: 'pipe', encoding: 'utf8' }).trim(); }
+    // Match execFile: a missing config key rejects with code 1.
+    catch (error) { throw Object.assign(new Error('git failed'), { code: (error as { status?: number }).status }); }
+  };
+  const check = (command: string) => taskDefaultPush('Bash', { command: `git ${command}` }, cwd, undefined, read);
+  const blocked = async (command: string) =>
+    assert.match((await check(command))?.reason ?? '', /改用 heya merge/, command);
+
+  // GitHub 超时，本地 origin/HEAD 指向 main：只推任务分支放行，推 main 的写法照旧拦。
+  assert.equal(await check('push origin topic'), undefined);
+  assert.ok(ghCalls.length > 0, '仍然先问 GitHub');
+  for (const spec of ['HEAD:main', 'heads/main', 'refs/heads/main', '+HEAD:main']) await blocked(`push origin ${spec}`);
+  git('config', 'push.default', 'upstream');
+  await blocked('push');
+  git('config', '--unset', 'push.default');
+
+  // GitHub 及时答复且与本地不同：以 GitHub 为准。
+  github = async () => JSON.stringify({ default_branch: 'topic' });
+  await blocked('push origin topic');
+  github = async () => JSON.stringify({ default_branch: 'trunk' });
+  assert.equal(await check('push origin HEAD:main'), undefined);
+  await blocked('push origin HEAD:trunk');
+
+  // GitHub 超时、推送地址不是拉取地址：本地记录说的是别的仓库，照旧拦。
+  github = async () => { throw new Error('timed out'); };
+  git('remote', 'set-url', '--push', 'origin', 'https://github.com/fixture/other.git');
+  await blocked('push origin topic');
+  git('config', '--unset', 'remote.origin.pushurl');
+  assert.equal(await check('push origin topic'), undefined);
+
+  // GitHub 超时且本地没有 origin/HEAD：照旧拦。
+  git('symbolic-ref', '--delete', 'refs/remotes/origin/HEAD');
+  await blocked('push origin topic');
+});
+
 test('非任务会话保留原私库推送免审批', async t => {
   const home = mkdtempSync(join(tmpdir(), 'heya-merge-main-'));
   const store = new Store(join(home, 'heya.db'));
-  const originalPath = process.env.PATH;
-  t.after(() => { process.env.PATH = originalPath; store.close(); rmSync(home, { recursive: true, force: true }); });
-  writeFileSync(join(home, 'git'), `#!/bin/sh
-case "$1" in
-  remote) echo 'https://github.com/fixture/merge-main.git' ;;
-  config) exit 1 ;;
-  *) exit 99 ;;
-esac
-`, { mode: 0o700 });
-  writeFileSync(join(home, 'gh'), `#!/bin/sh
-case "$4" in
-  user) echo '{"login":"fixture"}' ;;
-  repos/fixture/merge-main) echo '{"default_branch":"main","private":true,"fork":false,"full_name":"fixture/merge-main","owner":{"type":"User","login":"fixture"}}' ;;
-  *) exit 99 ;;
-esac
-`, { mode: 0o700 });
-  process.env.PATH = `${home}:${originalPath ?? ''}`;
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
+  const verifyRepositoryCommand = createVerifiedRepositoryCommand(async (program, args, cwd) => {
+    assert.equal(cwd, home);
+    const query = [program, ...args].join(' ');
+    if (query.startsWith('git config --get ')) throw Object.assign(new Error('Missing config key'), { code: 1 });
+    switch (query) {
+      case 'git remote get-url --push --all origin': return 'https://github.com/fixture/merge-main.git';
+      case 'gh api --hostname github.com user': return JSON.stringify({ login: 'fixture' });
+      case 'gh api --hostname github.com repos/fixture/merge-main':
+        return JSON.stringify({ private: true, fork: false, full_name: 'fixture/merge-main', owner: { type: 'User', login: 'fixture' } });
+      default: throw new Error(`Unexpected repository query: ${query}`);
+    }
+  });
   const token = generateAgentToken();
   const session = store.createAgentSession({ logical: 'main', kind: 'claude', cwd: home, agentName: 'fixture', tokenHash: hashAgentToken(token) });
   store.updateAgentSessionIds(session.id, { sessionId: 's' });
   store.setAgentSessionStatus(session.id, 'active', Date.now());
   const mergeRepository = t.mock.fn(async () => repositoryId('https://github.com/fixture/merge-main.git'));
   const server = new AgentHookServer({ store, ownerUserId: 'owner', githubLogin: 'fixture', guard: buildGuard({}, [], 60_000),
-    mergeRepository, homeChannelId: 'home', destination: () => 'app', now: Date.now, log: () => {} });
+    mergeRepository, verifyRepositoryCommand, homeChannelId: 'home', destination: () => 'app', now: Date.now, log: () => {} });
   const result = await server.handle({ v: 1, op: 'pretool', token, payload: {
     session_id: 's', tool_name: 'Bash', cwd: home, tool_use_id: 'push', tool_input: { command: 'git push origin HEAD:main' },
   } }, AbortSignal.timeout(5000));

@@ -2,7 +2,7 @@ import { redact } from '../security/redact.ts';
 import { emergencyMerge, canonicalMergeRemote, repositoryId } from '../merge/identity.ts';
 import type { inspectMerge } from '../merge/local.ts';
 import { singleCommand } from './guard.ts';
-import { defaultPushTargets, gitPrefixDirectory } from './repository-guard.ts';
+import { defaultPushTargets, gitPrefixDirectory, type RepositoryRead } from './repository-guard.ts';
 import { classifyCall, type ClassifyEnv } from './shadow-act.ts';
 
 function displayRepository(remote: string) {
@@ -20,12 +20,12 @@ export function mergeApprovalDetail(target: Awaited<ReturnType<typeof inspectMer
 }
 
 export function taskDefaultPush(tool: string, input: Record<string, unknown>, cwd: string,
-  mergeRepository?: () => Promise<string | undefined>) {
+  mergeRepository?: () => Promise<string | undefined>, readRepository?: RepositoryRead) {
   const checks: Promise<(string | undefined)[]>[] = [];
   const versionAction: NonNullable<ClassifyEnv['versionAction']> = (act, _argv, directory, git) => {
     if (act !== 'push' || !git || checks.length >= 16) return;
     const dir = directory ?? cwd;
-    checks.push(defaultPushTargets(git.args, dir, git.prefix).then(urls => Promise.all(urls.map(async url =>
+    checks.push(defaultPushTargets(git.args, dir, git.prefix, readRepository).then(urls => Promise.all(urls.map(async url =>
       url ? repositoryId(await canonicalMergeRemote(url, gitPrefixDirectory(dir, git.prefix))) : undefined
     ))).catch(() => [undefined]));
   };

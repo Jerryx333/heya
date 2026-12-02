@@ -23,7 +23,7 @@ import { bindOrderApproval, grantOrderApproval } from '../store/task-order-appro
 import { effectiveOrderRisk } from '../store/task-orders.ts';
 import { taskPickCommand } from '../team/task-pick.ts';
 import { repairOrderAttachments } from './order-attachment-repair.ts';
-import { verifiedRepositoryCommand } from './repository-guard.ts';
+import { verifiedRepositoryCommand, type RepositoryRead } from './repository-guard.ts';
 import { approvalWhy, cardSummary } from './hook-card-text.ts';
 export { approvalWhy, cardSummary, WHY_LIMIT } from './hook-card-text.ts';
 import { APPROVAL_EXPIRED, INTERRUPTED, INVALID, SCAN_FAILED, DISPATCH_CHANGED } from './hook-messages.ts';
@@ -88,6 +88,7 @@ export type AgentHookServerDeps = {
   destination(logical: string): string;
   appOnline?(): boolean;
   mergeRepository?(): Promise<string>;
+  verifyRepositoryCommand?: typeof verifiedRepositoryCommand; readRepository?: RepositoryRead;
   // `heya borrow` (a task run here for another computer) and `heya task move` (the main session): computers/.
   computer?(op: 'borrow' | 'move', session: AgentSession, payload: Record<string, unknown>): Promise<HookResponse>;
   // A task run here for another computer: its task starts, words to other tasks and schedules are that computer's (computers/ledger.ts).
@@ -558,14 +559,14 @@ export class AgentHookServer {
     const cwd = typeof input.workdir === 'string' ? input.workdir : typeof payload.cwd === 'string' ? payload.cwd : session.cwd;
     const home = this.deps.tasks?.heyaHome;
     const pendingPush = tool !== 'Bash' || taskId === undefined ? undefined : taskDefaultPush(tool, input, cwd, async () =>
-      this.deps.mergeRepository ? this.deps.mergeRepository() : home ? configuredMergeRepository(home) : undefined);
+      this.deps.mergeRepository ? this.deps.mergeRepository() : home ? configuredMergeRepository(home) : undefined, this.deps.readRepository);
     const push = pendingPush && await pendingPush;
     if (push?.reason !== undefined) return deny(push.reason);
     const mergeCall = mergeGuardMatch(tool, input), match = unregisteredAgyTool(tool) ?? mergeCall ?? matchGuard({ ...guard, rules: guard.rules.filter(rule => rule.id !== 'aiw-seat') }, tool, input)
       ?? (push ? { id: 'repository-write', label: say().approvalRepositoryWriteLabel } : toggle ? { id: 'switch-change', label: `改变${toggle.name === 'handsoff' ? '主导不动手' : '隐私遮罩'}` } : undefined);
     const merge = match?.id === 'merge-submit' ? await prepareMergeApproval(mergeCall?.command, cwd, typeof payload.shellPath === 'string' ? payload.shellPath : undefined, taskId, signal) : undefined;
     if (merge?.reason !== undefined) return deny(merge.reason);
-    const auto = !push && !merge && taskId !== undefined && autopilotOn(store.db, taskId) ? await autopilotCall(guard, tool, input, cwd, autopilotAiwWrite(this.deps, session, { tool_name: tool, tool_input: input, cwd }), payload.gitSshOverride === true) : undefined;
+    const auto = !push && !merge && taskId !== undefined && autopilotOn(store.db, taskId) ? await autopilotCall(guard, tool, input, cwd, autopilotAiwWrite(this.deps, session, { tool_name: tool, tool_input: input, cwd }), payload.gitSshOverride === true, this.deps.readRepository) : undefined;
     const allowDispatch = (details: HookResponse = {}): HookResponse => {
       auditAutopilotDispatch(this.deps, session, String(payload.session_id), toolUseId, now(), String(input.command), typeof payload.cwd === 'string' ? payload.cwd : session.cwd, admitted);
       return { ...details, decision: 'allow' };
@@ -578,7 +579,7 @@ export class AgentHookServer {
       if (payload.unjudged === true) this.step(session.logical, { summary: shownTool(tool, input) });
       return allowDispatch();
     }
-    if (!push && !auto?.hard && !auto?.newPush && match?.id === 'repository-write' && !personal && !highOrders.length && !this.deps.remoteSession?.(session.logical) && await verifiedRepositoryCommand(input.command, typeof input.workdir === 'string' ? input.workdir : typeof payload.cwd === 'string' ? payload.cwd : session.cwd, this.deps.githubLogin, payload.gitSshOverride === true)) return allowDispatch({ verifiedRepository: true });
+    if (!push && !auto?.hard && !auto?.newPush && match?.id === 'repository-write' && !personal && !highOrders.length && !this.deps.remoteSession?.(session.logical) && await (this.deps.verifyRepositoryCommand ?? verifiedRepositoryCommand)(input.command, typeof input.workdir === 'string' ? input.workdir : typeof payload.cwd === 'string' ? payload.cwd : session.cwd, this.deps.githubLogin, payload.gitSshOverride === true)) return allowDispatch({ verifiedRepository: true });
     if (!push && !auto && !personal && !lock && !highOrders.length && !review && taskId !== undefined && !this.deps.remoteSession?.(session.logical) && (isResetRule(match?.id) ? await ownWorktreeReset(guard, tool, input, cwd, ownedWorktrees(store.db, taskId, store.agentTask(taskId)?.cwd ?? '')) : match?.id === 'repository-write' && await privateBranchPush(guard, tool, input, cwd, this.deps.githubLogin, payload.gitSshOverride === true))) return allowDispatch(); // #1422 owned-steps.ts
     // Bind the approval to this exact hook call; the digest binds the arguments.
     const outlet = this.deps.destination(session.logical), taskVia = taskId === undefined ? undefined : store.agentTask(taskId)?.via;
@@ -673,7 +674,7 @@ export class AgentHookServer {
       if (review === 'delete') deleteWhy = deleteReviewLabel(result); else label = reviewLabel(result);
     }
     if (!existing && auto && taskId !== undefined) {
-      const verifyAt = now(), privateRepo = await autopilotPrivateBranch(auto, cwd, !personal && !lock && !highOrders.length && !this.deps.remoteSession?.(session.logical), this.deps.githubLogin);
+      const verifyAt = now(), privateRepo = await autopilotPrivateBranch(auto, cwd, !personal && !lock && !highOrders.length && !this.deps.remoteSession?.(session.logical), this.deps.githubLogin, this.deps.verifyRepositoryCommand);
       const interrupted = store.openAgentInterrupt(session.logical) ?? store.agentInterruptSince(session.logical, verifyAt);
       if (interrupted) return await waitForInterrupt(this.deps, interrupted.batchId, signal);
       const grant = activeAutopilotGrant(store, taskId, signal, auto, review, reviewPassed, !!personal, !!lock, highOrders.length, privateRepo);

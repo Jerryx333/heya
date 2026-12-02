@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { CreateWorkspaceOptions, HerdrAgent, StartClaudeOptions, StartCodexOptions } from '../src/agent/herdr.ts';
+import { localProcesses } from '../src/platform/index.ts';
+import { privacyDir } from '../src/setup/privacy.ts';
 import { MemoryKeychain } from '../src/providers/keychain.ts';
 import { daemon, type DaemonOptions } from '../src/daemon/index.ts';
 import { AppChannel, type AppChannelOptions } from '../src/channels/app/index.ts';
@@ -75,10 +77,11 @@ function fakeChannel(name: string, events: string[], display = true) {
 // The real daemon in this process, with a fake Discord channel (or the one
 // `channel` makes) and, unless app is false, a fake App channel. stop() calls
 // the daemon's own SIGTERM handler. Given a home, it starts there again; the
-// start that made the home removes it.
-async function start(t: TestContext, options: { home?: string; app?: boolean; display?: boolean; config?: Record<string, unknown>;
+// fixture removes its own home or the supplied cleanup root.
+async function start(t: TestContext, options: { home?: string; cleanupRoot?: string; app?: boolean; display?: boolean; config?: Record<string, unknown>;
   channel?: DaemonOptions['channel']; daemon?: DaemonOptions } = {}) {
   const home = options.home ?? mkdtempSync(join(tmpdir(), 'heya-channels-'));
+  const cleanupRoot = options.cleanupRoot ?? (options.home ? undefined : home);
   if (!options.home) writeFileSync(join(home, 'config.json'), JSON.stringify({
     model: { provider: 'faux', responses: ['done'], tokensPerSecond: 0 },
     discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'inbox'), outbox: join(home, 'outbox') }, ...options.config }));
@@ -87,6 +90,19 @@ async function start(t: TestContext, options: { home?: string; app?: boolean; di
   t.mock.method(console, 'error', (...args: unknown[]) => { logs.push(args.join(' ')); });
   // The shutdown deadline must fail the test, not end this process.
   t.mock.method(process, 'exit', () => { throw new Error('Daemon shutdown deadline exceeded in test'); });
+  // Detached macOS privacy probes can still rename a record after daemon() returns.
+  // Track the probes this fixture's daemon starts for its own temporary home.
+  const probes: { child: ReturnType<typeof spawn>; closed: Promise<void> }[] = [];
+  if (cleanupRoot) {
+    const spawnDetached = localProcesses.spawnDetached.bind(localProcesses);
+    t.mock.method(localProcesses, 'spawnDetached', (...args: Parameters<typeof spawnDetached>) => {
+      const child = spawnDetached(...args);
+      if (args[1].at(-1) === privacyDir(home)) {
+        probes.push({ child, closed: new Promise<void>(resolve => child.once('close', resolve)) });
+      }
+      return child;
+    });
+  }
   const before = new Set(process.listeners('SIGTERM'));
   let store: Store | undefined, ended = false;
   const running = daemon(home, { ...options.daemon,
@@ -94,18 +110,29 @@ async function start(t: TestContext, options: { home?: string; app?: boolean; di
     // With no Discord configured the daemon never asks for that channel; the App's hands over the store.
     ...(options.app === false ? {} : { extraChannels: daemonStore => { store = daemonStore; return { app: app.channel }; } }) });
   void running.then(() => { ended = true; }, () => { ended = true; });
-  await waitFor(() => store || ended);
-  if (ended) await running;
-  if (!store || ended) throw new Error('daemon did not start');
-  const daemonStore: Store = store;
-  const stop = process.listeners('SIGTERM').find(listener => !before.has(listener)) as () => void;
+  const findStop = () => process.listeners('SIGTERM').find(listener => !before.has(listener));
+  let handler: ReturnType<typeof findStop>;
+  const stop = () => (handler ?? findStop())?.('SIGTERM');
   t.after(async () => {
     discord.releaseAll(); app.releaseAll();
     // Once the daemon has ended its handler must not run again: it would arm a new deadline.
     if (!ended) stop();
     await running.catch(() => {});
-    if (!options.home) rmSync(home, { recursive: true, force: true });
+    if (cleanupRoot) {
+      for (const { child } of probes) child.ref();
+      // A probe is a short script; bound the wait so a stuck one cannot hang the hook.
+      const limit = new AbortController();
+      await Promise.all(probes.map(({ child, closed }) => Promise.race([closed,
+        delay(10_000, undefined, { signal: limit.signal }).then(() => { child.kill('SIGKILL'); return closed; }, () => {})])));
+      limit.abort();
+      rmSync(cleanupRoot, { recursive: true, force: true });
+    }
   });
+  await waitFor(() => store || ended);
+  if (ended) await running;
+  if (!store || ended) throw new Error('daemon did not start');
+  const daemonStore: Store = store;
+  handler = findStop();
   const row = (source: string) => ({ ...daemonStore.db.prepare('SELECT status,attempts,nextRetry,lastError FROM outbox WHERE sourceReplyId=?').get(source) });
   return { home, store: daemonStore, events, logs, discord, app, running, stop, ended: () => ended, row };
 }
@@ -271,7 +298,6 @@ for (const stuck of ['discord', 'app'] as const) {
 for (const kind of ['claude', 'codex'] as const)
 test(`daemon channels: the app-only example config runs with no Discord channel, everything answers in the App (${kind})`, { timeout: 30_000 }, async t => {
   const root = mkdtempSync(join(tmpdir(), 'heya-app-only-')), heyaHome = join(root, '.heya');
-  t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(heyaHome);
   const example = JSON.parse(readFileSync(new URL('../deploy/config.app-only.example.json', import.meta.url), 'utf8'));
   assert.equal(example.discord, undefined);
@@ -285,7 +311,7 @@ test(`daemon channels: the app-only example config runs with no Discord channel,
   // The clock moves a second each time the test looks, so batching and the schedule both come due.
   let clock = new Date(2026, 10, 3, 0, 0, 30).getTime();
   const tick = () => { clock += 1000; return false; };
-  const d = await start(t, { home: heyaHome, channel: () => { throw new Error('no Discord channel in app-only mode'); },
+  const d = await start(t, { home: heyaHome, cleanupRoot: root, channel: () => { throw new Error('no Discord channel in app-only mode'); },
     daemon: { herdr: replyingHerdr(failures), now: () => new Date(clock) } });
   d.app.inbox.push({ message: appMessage('in-1'), offset: 0 });
   // The App message and the scheduled job (where heya speaks on its own: with no
@@ -519,7 +545,6 @@ test('daemon channels: owner catalog starts with external dispatch and no bundle
   process.env.HEYA_AIW_BIN = bin;
   t.after(() => {
     if (previous === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = previous;
-    rmSync(home, { recursive: true, force: true });
   });
   const config = { ...starterConfig({ agent: 'codex', home }), app: undefined,
     discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'inbox'), outbox: join(home, 'outbox') },
@@ -529,7 +554,7 @@ test('daemon channels: owner catalog starts with external dispatch and no bundle
   mkdirSync(join(home, 'runtime'));
   writeFileSync(config.aiwConfig, JSON.stringify({ seats: {} }));
   writeFileSync(join(home, 'runtime/seats.json'), JSON.stringify({ seats: {} }));
-  const d = await start(t, { home, daemon: { herdr: replyingHerdr([]) } });
+  const d = await start(t, { home, cleanupRoot: home, daemon: { herdr: replyingHerdr([]) } });
   await Promise.race([waitFor(() => d.discord.receives() > 1), d.running.then(() => { throw new Error('daemon stopped during startup'); })]);
   assert.equal(d.ended(), false);
   assert.equal(existsSync(join(home, 'runtime/bin/aiw')), false, 'owner uses the installed consumer, not a missing engine wrapper');
@@ -554,7 +579,6 @@ async function catalogHome(t: TestContext, aiw: 'missing' | 'old' | 'ok', table:
   process.env.HEYA_AIW_BIN = bin;
   t.after(() => {
     if (previous === undefined) delete process.env.HEYA_AIW_BIN; else process.env.HEYA_AIW_BIN = previous;
-    rmSync(home, { recursive: true, force: true });
   });
   const config = { ...starterConfig({ agent: 'codex', home }), app: undefined,
     discord: { transport: 'file', ownerUserId: OWNER, inbox: join(home, 'inbox'), outbox: join(home, 'outbox') },
@@ -567,7 +591,7 @@ async function catalogHome(t: TestContext, aiw: 'missing' | 'old' | 'ok', table:
   return { home, table: config.aiwConfig };
 }
 async function startsAndStops(t: TestContext, home: string) {
-  const d = await start(t, { home, daemon: { herdr: replyingHerdr([]) } });
+  const d = await start(t, { home, cleanupRoot: home, daemon: { herdr: replyingHerdr([]) } });
   await Promise.race([waitFor(() => d.discord.receives() > 1), d.running.then(() => { throw new Error('daemon stopped during startup'); })]);
   assert.equal(d.ended(), false);
   d.stop();
@@ -651,7 +675,6 @@ for (const failure of ['sync-json', 'migration-json', 'lock', 'slow-keychain'] a
 
 test('daemon alerts prefer agent.cliAlert with app.notify also configured', { skip: process.platform === 'win32' }, async t => {
   const home = mkdtempSync(join(tmpdir(), 'heya-cli-alerts-'));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
   const script = join(home, 'capture-alert');
   writeFileSync(script, `#!/bin/sh
 printf '%s\\n' "$1" >> "$0.log"
@@ -670,7 +693,7 @@ printf '%s\\n' "$1" >> "$0.log"
   writeFileSync(join(home, 'toolkit.json'), JSON.stringify({ checkedAt: now, machines: [{ name: 'local', checkedAt: now }],
     tools: [{ name: 'test-tool', cells: { local: { version: '1', latest: '2', state: 'behind' } } }] }));
   t.mock.method(globalThis, 'fetch', async () => { fetches++; return new Response(''); });
-  const d = await start(t, { home, app: false, daemon: {
+  const d = await start(t, { home, cleanupRoot: home, app: false, daemon: {
     now: () => new Date(now), windowsService: active => { ready = active; }, herdr: replyingHerdr([]),
     cliWatch: { version: async kind => kind === 'claude' ? '2.0.0' : undefined, probe: async () => 'failed' },
     toolkit: async () => assert.fail('the fixture already has a current Toolkit check'),
