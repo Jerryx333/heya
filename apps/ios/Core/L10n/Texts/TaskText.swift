@@ -159,6 +159,8 @@ protocol TaskText {
     static var sendNow: String { get }
     static var cancelReply: String { get }
     static var hideKeyboard: String { get }
+    static var expandEditor: String { get }
+    static var collapseEditor: String { get }
     static var locked: String { get }
     static var doSuggested: String { get }
     static var interruptTurn: String { get }
@@ -391,6 +393,8 @@ enum TaskZh: TaskText {
     static let sendNow = "现在发送"
     static let cancelReply = "取消回复"
     static let hideKeyboard = "收起键盘"
+    static let expandEditor = "展开编辑"
+    static let collapseEditor = "收起编辑"
     static let locked = "已锁定"
     static let doSuggested = "按建议做"
     static let interruptTurn = "中断这一轮"
@@ -621,6 +625,8 @@ enum TaskEn: TaskText {
     static let sendNow = "Send now"
     static let cancelReply = "Cancel reply"
     static let hideKeyboard = "Hide keyboard"
+    static let expandEditor = "Expand editor"
+    static let collapseEditor = "Collapse editor"
     static let locked = "Locked"
     static let doSuggested = "Do as suggested"
     static let interruptTurn = "Interrupt this turn"

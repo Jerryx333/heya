@@ -342,6 +342,7 @@ struct DesignDemoView: View {
     static let demoReport = try! JSONDecoder().decode(ResearchReport.self, from: Data(#"{"slug":"agent-memory","title":"编程代理怎么记住上下文","question":"Claude Code、Codex 这类工具怎么跨会话记事？","status":"published","created":"2026-10-30","published":"2026-10-31","url":"https://example.com/agent-memory"}"#.utf8))
 
     static var page: String? { argument("-HeyaDesignDemo") }
+    static var showsComposerDemo: Bool { page == "children" && argument("-HeyaDemoComposer") == "yes" }
     nonisolated static func argument(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: name), args.indices.contains(i + 1) else { return nil }
@@ -389,6 +390,11 @@ struct DesignDemoView: View {
                                     : quiet || columns || waitTask != nil || !family.isEmpty ? [] : pending.items, tasks: quiet ? [] : shown, progress: queuedDemo ? nil : progress, incompatibility: incompatibility)
         if page == "highlights", let data = try? APIClient.decode(Highlights.self, DesignFixtures.json(DesignFixtures.highlights)) {
             chat.highlights.configureDesignDemo(data, expanded: Set(data.digests.filter { $0.eventId == 905 || $0.task != nil }.map { HighlightsModel.key("digest", $0) }))
+        }
+        if Self.showsComposerDemo {
+            let draft = chat.drafts.task(20)
+            draft.text = "请对照这张参考图，核对任务页的输入和滚动。\n键盘展开时，我想继续检查前面的对话。\n确认长文字可以继续修改，图片也在草稿里。" // l10n:content 演示草稿
+            draft.images.add { bytes }
         }
         _chat = State(initialValue: chat)
     }

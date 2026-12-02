@@ -45,6 +45,8 @@ struct TaskDetailView: View {
     @State private var backgroundFolded: Set<Int> = []
     /// The page has waited on heya long enough to say so under a kept record; a quick answer says nothing.
     @State private var patient = false
+    @State private var expandedEditor = false
+    @State private var resumeEditing = false
     @FocusState private var focused: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -153,7 +155,7 @@ struct TaskDetailView: View {
                     jumpRef = nil
                 }
             }
-            footer
+            footer.layoutPriority(1)
         }
     }
 
@@ -230,7 +232,15 @@ struct TaskDetailView: View {
         // A locked task's model menu needs each maker's seats; read once, as the new-task page does.
         .task { if chat.seats.lockOptions == nil { await chat.seats.loadLockOptions() } }
         #if DEBUG
-        .task { if DesignDemoView.argument("-HeyaDemoFocus") != nil { try? await Task.sleep(for: .seconds(4)); focused = true } }
+        .task {
+            let expand = DesignDemoView.showsComposerDemo && DesignDemoView.argument("-HeyaDemoExpand") == "yes"
+            guard expand || DesignDemoView.argument("-HeyaDemoFocus") != nil else { return }
+            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            focused = true
+            guard expand, (try? await Task.sleep(for: .seconds(5))) != nil,
+                  focused, !board, !expandedEditor else { return }
+            expandEditor()
+        }
         .task { if DesignDemoView.page == "closesheet" { try? await Task.sleep(for: .seconds(1)); closeTarget = TaskActivityWho(id: model.id, title: task?.title ?? "") } }
         #endif
         // A child opened from elsewhere (聊天里的任务块、通知、查找) is its parent's page, on its board;
@@ -247,6 +257,9 @@ struct TaskDetailView: View {
         .onChange(of: task?.childNeeds.map(\.id) ?? [], initial: true) { _, needs in
             guard !checkedNeedsOnOpen, task != nil else { return }
             checkedNeedsOnOpen = true
+            #if DEBUG
+            if DesignDemoView.showsComposerDemo { return }
+            #endif
             if !needs.isEmpty { board = true }
         }
         .sheet(item: $closeTarget) { target in
@@ -259,6 +272,21 @@ struct TaskDetailView: View {
                     if closed && target.id == model.id { path = [] }
                 }
             } cancel: { closeTarget = nil }
+        }
+        .fullScreenCover(isPresented: $expandedEditor, onDismiss: {
+            if resumeEditing && task?.canSend == true { focused = true }
+            else { focused = false }
+            resumeEditing = false
+        }) {
+            TaskExpandedEditor(held: held) {
+                attach
+                Spacer(minLength: 0)
+                actions(expanded: true)
+            } notice: {
+                if let message = model.alert {
+                    Text(verbatim: message).font(.geist(13)).foregroundStyle(Palette.danger)
+                }
+            }
         }
         .fullScreenCover(item: $viewing) { item in PictureViewer(viewing: item, cache: chat.attachments) { viewing = nil } }
         .sheet(isPresented: $finding) {
@@ -417,7 +445,7 @@ struct TaskDetailView: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardsHeight = $0 }
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(height: min(cardsHeight, 360))
+                .frame(idealHeight: min(cardsHeight, 360), maxHeight: min(cardsHeight, 360))
             }
             // What it does now, while reading or writing, is left to the state under the title.
             if let detail = model.detail, !reading, !focused {
@@ -441,7 +469,7 @@ struct TaskDetailView: View {
             if patient, !model.updating, let line = model.staleLine { Text(verbatim: line).font(.geist(13)).foregroundStyle(Palette.ink2) }
             if !queue.items.isEmpty { queueBar }
             // The tasks it started: one line over the box, turning to their board.
-            if !children.isEmpty, !reading {
+            if !children.isEmpty, !reading, !focused, !expandedEditor {
                 BoardPageDots(index: 0).frame(maxWidth: .infinity)
                 TaskChildrenFoldBar(counts: counts, waiting: childWaiting) { board = true }
             }
@@ -521,36 +549,8 @@ struct TaskDetailView: View {
 
     private var box: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let editing {
-                HStack(spacing: 8) {
-                    Image(systemName: "pencil").foregroundStyle(Palette.ink2).accessibilityHidden(true)
-                    Text(verbatim: L.task.editingMessage(HomeTime.short(Date(timeIntervalSince1970: Double(editing) / 1000), now: .now)))
-                        .font(.geist(13)).foregroundStyle(Palette.ink2).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 6)
-                    Button(L.common.cancel) { self.editing = nil; draft = ""; images.clear(); replying = nil }.buttonStyle(CardButtonStyle(compact: true))
-                }
-                .padding(.leading, 8).padding(.top, 4)
-                Rectangle().fill(Palette.line).frame(height: 1)
-            }
-            if let replying {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "arrowshape.turn.up.left").font(.geist(13)).foregroundStyle(Palette.ink2)
-                        .padding(.top, 2).accessibilityHidden(true)
-                    Text(verbatim: replying.boxLine).font(.geist(13)).foregroundStyle(Palette.ink2)
-                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button { self.replying = nil } label: {
-                        Image(systemName: "xmark").font(.geist(13, .semibold)).foregroundStyle(Palette.ink2)
-                            .frame(width: 32, height: 28).hitArea(width: 60, height: 12)
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel(L.task.cancelReply)
-                }
-                .padding(.leading, 8).padding(.top, 4)
-                Rectangle().fill(Palette.line).frame(height: 1)
-            }
-            if !images.images.isEmpty { DraftStrip(images: images.images) { images.remove($0) }.padding(.leading, 8).padding(.top, 4) }
-            // One line while empty, up to six as it is written in (: three empty lines took the timeline's room);
+            TaskDraftContext(held: held)
+            // One line while empty, up to six as it is written in (three empty lines took the timeline's room);
             // attach before, ⌄ to put the keyboard away while writing, then send (or ■ while it works).
             HStack(alignment: .bottom, spacing: 6) {
                 attach
@@ -591,7 +591,7 @@ struct TaskDetailView: View {
                     }
                     Button(L.common.cancel, role: .cancel) { undoConfirm = nil }
                 } message: { Text(verbatim: (undoConfirm?.tools.joined(separator: ", ") ?? "") + ((undoConfirm?.autoWakeups ?? 0) > 0 ? "\n" + L.undo.wakeups(undoConfirm?.autoWakeups ?? 0) : "")) }
-                TaskTextField(held: held, focused: $focused, disabled: model.detail == nil)
+                TaskTextField(held: held, focused: $focused, disabled: model.detail == nil, expand: expandEditor)
                 if focused {
                     Button { focused = false } label: {
                         Image(systemName: "keyboard.chevron.compact.down").font(.geist(15)).foregroundStyle(Palette.ink2)
@@ -605,7 +605,7 @@ struct TaskDetailView: View {
                     if working { Spinner().accessibilityLabel(L.home.working).frame(height: 36) }
                     roundKey("arrow.down", label: L.chat.toLatest, enabled: true) { jumpTick += 1 }
                 } else {
-                    actions
+                    actions()
                 }
             }
             // Where it runs, on what, and whether it may hand work out (the Mac's seat line), out of the way while writing.
@@ -634,6 +634,8 @@ struct TaskDetailView: View {
                 .onTapGesture(perform: focusBox)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
         .padding(.leading, 6).padding(.trailing, 6).padding(.vertical, 6)
         // A tap anywhere in the box that is not a key writes in it, not just on the text line. Behind the
         // views, not around them, so the field keeps its own taps and the keys stay keys.
@@ -642,6 +644,12 @@ struct TaskDetailView: View {
     }
 
     private func focusBox() { if model.detail != nil { focused = true } }
+
+    private func expandEditor() {
+        resumeEditing = focused
+        focused = false
+        expandedEditor = true
+    }
 
     /// Words sent in one tap from an empty box while the task waits, as the Mac's: Continue, How's it going?, and
     /// Do as suggested once it has reported. A row of their own over the box, each whole, scrolling sideways if
@@ -685,24 +693,24 @@ struct TaskDetailView: View {
     }
 
     /// ■ in the empty box while a turn runs (it only interrupts), Queue once written in, else the round send key.
-    @ViewBuilder private var actions: some View {
+    @ViewBuilder private func actions(expanded: Bool = false) -> some View {
         if working && editing == nil {
             Spinner().accessibilityLabel(L.home.working)
-            if empty {
+            if empty, !expanded {
                 roundKey("stop.fill", label: L.task.interruptTurn, enabled: !model.busy) { Task { _ = await model.interrupt() } }
             } else {
-                Button(L.task.queue) { sendDraft() }
+                Button(L.task.queue) { sendDraft(expanded: expanded) }
                     .font(.geist(14, .semibold)).foregroundStyle(Palette.onAccent)
                     .padding(.horizontal, 14).frame(minHeight: 36)
                     .background(Palette.accent, in: RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous))
                     .buttonStyle(PressStyle())
-                    .disabled(model.busy || images.preparing)
+                    .disabled(empty || model.busy || images.preparing || task?.canSend != true)
                     .hitArea(width: 60, height: 36)
             }
         } else if model.busy {
             ProgressView().tint(Palette.accentInk).frame(width: 36, height: 36)
         } else {
-            roundKey("arrow.up", label: L.chat.send, enabled: !empty && !images.preparing) { sendDraft() }
+            roundKey("arrow.up", label: L.chat.send, enabled: !empty && !images.preparing && task?.canSend == true) { sendDraft(expanded: expanded) }
         }
     }
 
@@ -727,9 +735,16 @@ struct TaskDetailView: View {
 
     // MARK: Actions
 
-    private func sendDraft() {
+    private func sendDraft(expanded: Bool) {
         guard let attempt = model.sendFromDraft(held) else { return }
-        Task { if await attempt.value { await didSend() } }
+        Task {
+            guard await attempt.value else { return }
+            if expanded, expandedEditor, empty {
+                resumeEditing = false
+                expandedEditor = false
+            }
+            await didSend()
+        }
     }
 
     private func send(_ text: String) {
@@ -769,28 +784,5 @@ struct TaskDetailView: View {
             back.attachments.forEach { images.add(model.imageLoader($0)) }
             focused = true
         }
-    }
-}
-
-/// Icon and title close together, for the small facts under the box.
-private struct TightLabel: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) { configuration.icon; configuration.title }
-    }
-}
-
-/// The task box's words, a view of its own so a key redraws only it, not the page and its timeline.
-private struct TaskTextField: View {
-    @Bindable var held: TaskDraft
-    var focused: FocusState<Bool>.Binding
-    let disabled: Bool
-
-    var body: some View {
-        TextField(L.task.messageTask, text: $held.text, axis: .vertical)
-            .font(.geist(Metrics.bodySize)).foregroundStyle(Palette.ink)
-            .lineLimit(1...6)
-            .focused(focused)
-            .disabled(disabled)
-            .padding(.vertical, 7)
     }
 }

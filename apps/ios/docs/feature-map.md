@@ -20,7 +20,7 @@
 | tasklong | 长任务时间线，用于复现滚动卡顿 |
 | taskplan | 有提问和未完成计划的任务 |
 | taskidle | 有「要你定」回报的空闲任务 |
-| children | 带子任务折叠条的任务对话 |
+| children | 带子任务折叠条的任务对话，追加 `-HeyaDemoComposer yes` 预填长草稿和一张图片并从对话标签开始，`-HeyaDemoFocus yes` 自动聚焦，`-HeyaDemoExpand yes` 搭配草稿演示时自动聚焦并在约 5 秒后全屏编辑 |
 | children-board | 子任务看板，有待批与后台在跑的子任务 |
 | children-home | 父任务行与子任务计数 |
 | closesheet | 自动弹出关任务确认卡 |
@@ -93,7 +93,7 @@
 
 - 文件：`App/Views/TaskBackgroundList.swift`、`Core/Chat/TaskAlert.swift`、`App/TaskAlertPlayer.swift`、`App/Views/TaskSkeleton.swift`、`App/Views/TasksView.swift`、`App/Views/TaskUsageView.swift`、`Core/API/Phase2Models.swift`、`Core/Chat/TaskPanelModel.swift`、`Core/Chat/TaskTurns.swift`、`Core/Chat/TaskRecords.swift`、`Core/Chat/Drafts.swift`、`Core/API/QueueModels.swift`、`Core/API/Phase3Models.swift`。
 - 「轮到你」由 `TaskOwnerActions` 和 `TaskNowLine` 显示原因与操作，模型在 `Core/API/TaskFamilyModels.swift`，查看子任务沿用 `ChildRecordSheet`，关闭目标任务沿用 `CloseTaskSheet`，卡住时长由 `TaskNowText` 更新。 没说清去向时只提供「关掉」。 消息未送达时可以重发、撤回到目标任务输入框或关闭任务。 跨机动作支持发件箱请求体，发送或撤回的冲突显示具体原因；动作目标消失时保留已载入的任务页。 任务详情的 `TaskOwnerActions` 接收服务端的引用回报、新任务草稿及终端登录操作。
-- 测试：`Tests/TaskAlertTests.swift`、`Tests/Phase3Tests.swift`、`Tests/RedesignTests.swift`、`Tests/TaskImageTests.swift`、`Tests/TaskReopenTests.swift`、`Tests/DraftsTests.swift`、`Tests/HeyaStep2Tests.swift`、`Tests/TaskRecordsTests.swift`。
+- 测试：`Tests/TaskAlertTests.swift`、`Tests/Phase3Tests.swift`、`Tests/RedesignTests.swift`、`Tests/DraftsTests.swift`、`Tests/TaskImageTests.swift`、`Tests/TaskReopenTests.swift`、`Tests/DraftsTests.swift`、`Tests/HeyaStep2Tests.swift`、`Tests/TaskRecordsTests.swift`。
 - 怎么点到：Home 任意任务行；聊天里的任务行；小组件 heya://task/<id>；New task 开始后的「Task #N started · Open」；查找结果；要事的「在任务 #N」和「回复」；右上 Close / Reopen、Search this conversation、Open the task's terminal；离线演示 task / taskplan / taskidle / closesheet / taskbg。
 
 ## 任务页：时间线与回报卡
@@ -123,9 +123,9 @@
 
 ## 任务页：输入框、停止、排队、改了重发、换模型
 
-- 文件：`Core/API/QueueModels.swift`、`App/Views/TasksView.swift`、`App/Views/TaskModelMenu.swift`、`Core/Chat/TaskPanelModel.swift`、`Core/Chat/Drafts.swift`、`Core/Chat/SendQueue.swift`。
+- 文件：`App/Views/TaskComposerEditor.swift`、`Core/API/QueueModels.swift`、`App/Views/TasksView.swift`、`App/Views/TaskModelMenu.swift`、`Core/Chat/TaskPanelModel.swift`、`Core/Chat/Drafts.swift`、`Core/Chat/SendQueue.swift`。
 - 测试：`Tests/RedesignTests.swift`、`Tests/DraftsTests.swift`、`Tests/TaskImageTests.swift`（点击清框、失败放回和保留新草稿）、`Tests/SendQueueTests.swift`（`testQueueBarWaits`、`testWarmOncePerMinute`、`testInterruptAndWithdraw`、`testSwitchSeat`、`testMeteredSwitchSendsYesOnlyWhenConfirmed`、`testSwitchTiersOfferMeteredAndSeatBilling`）。
-- 怎么点到：任务页底部；任务开着才有；Send、Interrupt this turn、Queue、Back to the latest、Hide keyboard、Attach images、Stop and edit、Model: …. Switch model；离线演示 task / taskidle。
+- 怎么点到：任务页底部；任务开着才有；Send、Interrupt this turn、Queue、Back to the latest、Hide keyboard、Attach images、Stop and edit、Model: …. Switch model；草稿排到第三行时点「展开编辑」，在全屏页点「收起编辑」或发送；离线演示 task / taskidle，长文带图用 children 加 -HeyaDemoComposer yes。
 
 ## 任务页：关任务、重开
 
