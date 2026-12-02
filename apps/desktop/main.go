@@ -463,7 +463,7 @@ type App struct {
 }
 
 // appVersion is mygo.json's version (TestAppVersionIsMygoJSONs).
-const appVersion = "0.3.41"
+const appVersion = "0.3.42"
 
 // newAppWith builds the window wiring around a state's dependencies, so a
 // test can hand it a fake API and a clock of its own. Only the App built for
