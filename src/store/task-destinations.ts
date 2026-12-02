@@ -1,10 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { pendingFamilyApproval } from './task-approval-evidence.ts';
 import { ensureDestinationChanges } from './task-changes.ts';
 
 // Where a task says it left this round (老板决定): done, ask, do or external. The task
 // reports it with `heya task end …` in its own session; the row belongs to this task and to the
 // turn it was said in (the request's rowid), so the owner's next words or any new turn make it
-// stale. `external` counts only while the task still has an unfinished schedule or non-service background work.
+// stale. `external` counts only while the task still has an unfinished schedule, non-service background work or a pending family approval.
 // A database from before the switch keeps its reports on the old rules: when this code first
 // looks, it writes the moment down and reports older than it are judged as before.
 export type TaskDestination = 'done' | 'ask' | 'do' | 'external';
@@ -106,16 +107,17 @@ export function setTaskDestination(db: DatabaseSync, taskId: number, destination
 
 // The destination that still holds: the owner did not speak to the task since, no new turn
 // started (no request newer than the one it was said in), and an `external` still has an
-// unfinished schedule or non-service background work (also where it runs).
-export function effectiveStoredDestination(db: DatabaseSync, taskId: number, scheduled: boolean, background = false): TaskDestinationRow | undefined {
-  return currentDestination(db, taskDestinationRow(db, taskId), scheduled, background);
+// unfinished schedule, non-service background work or a pending family approval.
+export function effectiveStoredDestination(db: DatabaseSync, taskId: number, scheduled: boolean, background = false, now = Date.now()): TaskDestinationRow | undefined {
+  return currentDestination(db, taskDestinationRow(db, taskId), scheduled, background, now);
 }
 
 export function currentDestination<T extends Pick<TaskDestinationRow, 'taskId' | 'destination' | 'round'>>(
-  db: DatabaseSync, row: T | undefined, scheduled = false, background = false): T | undefined {
+  db: DatabaseSync, row: T | undefined, scheduled = false, background = false, now = Date.now()): T | undefined {
   if (!row) return;
-  if (row.destination === 'external' && !scheduled && !background) return;
   const newer = db.prepare("SELECT 1 FROM agent_requests WHERE logical=? AND status!='withdrawn' AND rowid>? LIMIT 1")
     .get(`task:${row.taskId}`, row.round);
-  return newer === undefined ? row : undefined;
+  if (newer !== undefined) return;
+  if (row.destination === 'external' && !scheduled && !background && !pendingFamilyApproval(db, row.taskId, now)) return;
+  return row;
 }

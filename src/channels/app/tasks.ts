@@ -42,6 +42,7 @@ import { handsoffEvents } from '../../store/task-handsoff.ts';
 import { HANDSOFF_PROMPT, LEGACY_HANDSOFF_PROMPTS } from '../../agent/handsoff-flag.ts';
 import { activeTaskTier } from '../../store/task-tiers.ts';
 import { planCounts, taskPlan, taskPlanEarlier, taskPlanState } from '../../store/task-plans.ts';
+import { waitingNote } from './task-waiting.ts';
 import { cardTask, childLines, descendantLines, taskActivity, type TaskQuiet, type TaskWaitView } from './task-family-view.ts';
 export { laterTasks, pinnedTasks };
 import { attachmentLine, requestProvenance, taskLogical, withoutImagePaths, type AgentRequest, type AppAttachment, type AgentTask, type ConversationEvent, type Store } from '../../store/index.ts';
@@ -89,7 +90,7 @@ function destinationWarning(store: Store, id: number, requestId: string): string
   const task = store.agentTask(id), report = memoRequest(store, requestId);
   if (!task || !report) return '';
   const signals = reportSignals(store.db, id, requestId, report.content, store.agentTaskHasOpenSchedule(id), report.createdAt);
-  const effective = effectiveDestination(store.db, id, signals);
+  const effective = effectiveDestination(store.db, id, signals, report.createdAt);
   if (effective?.unbacked) return say().taskDestinationWarning;
   return effective?.item && !effective.inferredItem && (effective.destination === 'ask' || effective.destination === 'do')
     ? (() => {
@@ -189,16 +190,16 @@ export function taskPresentation(store: Store, task: Pick<AgentTask, 'id' | 'sta
   const plan = taskPlanState(store.db, task.id);
   const normalReport = report !== undefined && provenance?.kind === 'task' && provenance.event === 'report';
   const saidSince = report !== undefined && store.taskWordsAfter(task.id, report.createdAt);
-  const decide = task.status === 'idle' && !waiting && !dirWait && normalReport
-    && reportAsksOwner(task.id, report.content) && !saidSince;
   // Its destination: what the task reported this round, else what its report plainly says.
   // Only a done one is finished; a report that asks is never closed as done.
   const scheduled = store.agentTaskHasOpenSchedule(task.id) || (isPeerMachine(task.machine) && remoteTaskScheduled(store, task.id));
-  const signals = report && normalReport ? reportSignals(store.db, task.id, report.requestId, report.content, scheduled, report.createdAt) : { scheduled };
+  const signals = report && normalReport ? reportSignals(store.db, task.id, report.requestId, report.content, scheduled, report.createdAt, true) : { scheduled };
   signals.background = taskBackgroundInDb(store.db, task, now).some(item => item.service !== true);
-  const effective = effectiveDestination(store.db, task.id, signals);
+  const effective = effectiveDestination(store.db, task.id, signals, now);
   const destination = effective?.destination;
-  // A 收工 / done older than the plan it reports does not finish it ('s rule kept): a plan
+  const decide = task.status === 'idle' && !waiting && !dirWait && normalReport
+    && signals.asks === true && !effective?.approvalOnly && !saidSince;
+  // A 收工 / done older than the plan it reports does not finish it: a plan
   // written after the report is this round's, not the old one's.
   const finished = normalReport && !decide && !saidSince && destination === 'done'
     && report.createdAt >= (plan?.updatedAt ?? 0);
@@ -226,7 +227,7 @@ export function taskPresentation(store: Store, task: Pick<AgentTask, 'id' | 'sta
   const ruleOffer = taskRuleOffer(store, task.id);
   // leadPick ( 后续): the full pick a seat alias ('claude-opus') stands for, so Heya's model menu opens on it.
   const leadPick = row?.lead && row.lead !== row.seat ? { leadPick: row.lead } : {};
-  return { ...(!saidSince && effective?.item && (destination === 'ask' || destination === 'do') ? { destinationItem: redact(effective.item) } : {}), ...leadPick, ...(incomplete && !decide ? { incomplete: true } : {}), ...(ruleOffer ? { ruleOffer } : {}), ...(pausedAis.length ? { pausedAis } : {}), ...(stopBlocked.length ? { stopBlocked } : {}), ...(lock ? { locked: { makers: lock.makers } } : {}), latestReport, reportedAt: report?.createdAt ?? null, closedAt: row?.closedAt ?? null, unseen: task.status === 'idle' && latestReport !== null && latestReport !== memoSeen(store, task.id), displayState, decide, ...(asks ? { asks } : {}), ...(advice ? { advice } : {}),
+  return { ...(!saidSince && effective?.item && !effective.approvalOnly && (destination === 'ask' || destination === 'do') ? { destinationItem: redact(effective.item) } : {}), ...leadPick, ...(incomplete && !decide ? { incomplete: true } : {}), ...(ruleOffer ? { ruleOffer } : {}), ...(pausedAis.length ? { pausedAis } : {}), ...(stopBlocked.length ? { stopBlocked } : {}), ...(lock ? { locked: { makers: lock.makers } } : {}), latestReport, reportedAt: report?.createdAt ?? null, closedAt: row?.closedAt ?? null, unseen: task.status === 'idle' && latestReport !== null && latestReport !== memoSeen(store, task.id), displayState, decide, ...(asks ? { asks } : {}), ...(advice ? { advice } : {}),
     ...(displayState === 'error' ? { stuck: blocked ? say().taskErrorSafeguards(safeguard.cyber) : report ? taskStuck(task.id, report.content) : undefined } : {}),
     ...(blocked ? { destination: 'ask', destinationItem: say().taskSafeguardOwner } : {}),
     ...orderFields(store, task.id), ...tierField(store, task.id), ...planField(store, task.id), pinned: marks ? marks.pinned.has(task.id) : taskPinned(store.db, task.id),
@@ -463,8 +464,9 @@ export function taskDetail(store: Store, id: number, progress?: Pick<AgentProgre
   const step = live ? progress?.taskStep(taskLogical(id)) ?? null : null;
   const turnAt = task.status === 'running' ? progress?.taskTurnAt?.(taskLogical(id)) ?? null : null;
   const { activity, presentation } = taskActivity(store, task, shown, cards > 0 || memoHeld(store, taskLogical(id)), scheduled, now, { step, turnAt }, quiet, family, cards, progress, pending, where, localName, platform, view);
+  const approvalWait = presentation.columnReason === 'approval-reported' ? waitingNote(presentation.columnReason) : undefined;
   return { task: redactValue({ ...taskData([task])[0], cwd: task.cwd, ...shown, step, background: taskBackground(store, task, now, false, quiet),
-    ...presentation, activity, ...(children.length ? { children } : {}), ...(parent ? { parent } : {}),
+    ...presentation, ...(approvalWait ? { waitingFor: approvalWait } : {}), activity, ...(children.length ? { children } : {}), ...(parent ? { parent } : {}),
     actual: taskActual(store, task, now), usage: detailUsage(store, id, aiwState, now), ...orderFields(store, id, true), ...planField(store, id, true), ...thenField(store, id) }),
     undo: undoOffers(store, id), timeline: timeline.slice(start) };
 }

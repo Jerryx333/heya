@@ -60,10 +60,41 @@ export const reportAsksOwner = (id: number, text: string): boolean => !!ownerPar
 //   ⏎ 要你做：去“需要你”里批掉  的那两张评审卡。                          → false
 //   ⏎ 要你做：用手机扫码登录微信。                                             → true
 // A paragraph that does something else alongside approving cards still counts as the owner's.
-const OTHER_DO = /登录|登入|扫码|扫描|扫一扫|授权|验证码|密码|点按钮|按按钮|试一下|试用|试页面|输入|填写/;
-const cardApprovalOnly = (paragraph: string): boolean => /批/.test(paragraph) && /卡/.test(paragraph) && !OTHER_DO.test(paragraph);
+const CARD = /(?:审批|批准|审核|评审|推送|合入|合并|权限)卡(?:片)?|卡(?:片)?/y;
+const APPROVE = /批准|审批|同意|通过|批(?:一下|掉|完|了)?/y;
+const CARD_CONTEXT = /在?需要你[里栏]?|请|麻烦|劳烦|帮忙|等你|见|在|去|到|把|给|先|都|点(?:一下)?|[上里]的?|(?:任务\s*)?#\s*\d+(?:\s*的)?|(?:这|那)?(?:[一二两三四五六七八九十百零\d]+)?张|[\s，,、。.!！…:：;；()「」“”"'*_`]+/y;
+export const cardApprovalOnly = (item: string): boolean => {
+  // A legacy report can introduce the same cards by saying when they will appear.
+  const text = item.normalize('NFKC').trim()
+    .replace(/^#\s*\d+\s*派出评审后会弹出(?=[一二两三四五六七八九十百零\d]+张审批卡)/, '')
+    .replace(/^请到 Mac 上的「需要你」里(?=批准)/, '请在需要你里')
+    .replace(/^需要你栏的(?=审批卡:)/, '需要你栏')
+    .replace(/^(在需要你里把 #\d+ )派出评审后弹出的(两张审批卡都批准)掉,\s*批完会自动继续合入并推送,\s*不需要你做别的[。.]?$/, '$1$2')
+    .replace(/(卡(?:片)?)和(?=\s*(?:(?:任务\s*)?#\s*\d+\s*的\s*)?(?:审批|批准|审核|评审|推送|合入|合并|权限)卡)/g, '$1、');
+  if (/^(?:please )?approve the (?:merge|push|approval|review|permission) card[.!]?$/i.test(text)) return true;
+  // Allow the named action of a card next to 批准, provided the whole item
+  // still consists of a single approval and its card.
+  const subject = /(?:推送|合入|合并)(?:请求)?/y;
+  const reference = /\s*(?:任务\s*)?#\s*\d+\s*的\s*/y;
+  let at = 0, cards = 0, actions = 0;
+  while (at < text.length) {
+    CARD.lastIndex = APPROVE.lastIndex = CARD_CONTEXT.lastIndex = at;
+    if (CARD.test(text)) { cards++; at = CARD.lastIndex; continue; }
+    if (APPROVE.test(text)) {
+      actions++;
+      at = APPROVE.lastIndex;
+      reference.lastIndex = at;
+      subject.lastIndex = reference.test(text) ? reference.lastIndex : at;
+      if (subject.test(text) && !text.startsWith('卡', subject.lastIndex)) at = subject.lastIndex;
+      continue;
+    }
+    if (!CARD_CONTEXT.test(text)) return false;
+    at = CARD_CONTEXT.lastIndex;
+  }
+  return cards > 0 && actions === 1;
+};
 // Match in report order and stop at the next protocol paragraph, even without a blank line.
-export function ownerParagraph(words: string, kind: 'ask' | 'do', only?: 'decide' | 'question'): string | undefined {
+export function ownerParagraph(words: string, kind: 'ask' | 'do', only?: 'decide' | 'question', skipCard = kind === 'do'): string | undefined {
   const decide = ownerHead(decideWords()), question = ownerHead(['问你']), action = ownerHead(['要你做']);
   const accepted = kind === 'do' ? action : only === 'decide' ? decide : only === 'question' ? question : ownerHead([...decideWords(), '问你']);
   const lines = withoutFences(words).split('\n');
@@ -86,7 +117,7 @@ export function ownerParagraph(words: string, kind: 'ask' | 'do', only?: 'decide
       parts.push(later.replace(/^\s*>\s?/, '').trim());
     }
     const item = parts.join(' ').replace(/\s+/g, ' ').trim();
-    if (item && (kind !== 'do' || !cardApprovalOnly(item))) return item;
+    if (item && (!skipCard || !cardApprovalOnly(item))) return item;
   }
 }
 export const ownerMustDo = (words: string): boolean => !!ownerParagraph(words, 'do');

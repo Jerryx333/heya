@@ -29,11 +29,11 @@ export function taskOutputs(): string[] {
 
 // The four destinations and the report markers describe the same decision.
 export function taskReportEnding(locked = false): string {
-  const external = locked ? '' : '没后台活（如等接手或回话）先排复查定时，或自己做完就报 done；Codex 报 external 前要排定时。';
+  const external = locked ? '' : '没有待批卡和后台活（如等接手或回话）先排复查定时，或自己做完就报 done；Codex 报 external 须有待批卡或未完成定时。';
   return `每轮最终回复前单独跑 \`${heyaBin} task end done|ask|do|external "<一句说明>"\`；新一轮重报。ask/do 必须带 --item "<要做或要定的那件事>"。只报须${callName()}本人处理的阻塞事项；建议另开用「要你定：」。可选复查、普通建议写正文，做完报 done。回报结尾按去向写：
 - done：做完且只告知（无需拍板、看报告、试页面或核对截图，也非答问、无后台活或后续定时）时，末尾独行「收工」，由${callName()}自己关单。拿不准就不写。
 - ask：要选方案写「要你定：」附推荐和理由；要回一句用首行「问你：」，一次只问一件。短答案写成「回「甲」或「乙」」，推荐在前，最多四个，Heya 会放按钮。
-- do：只有${callName()}本人能办才写「要你做：」，写清在哪做、每步写清做完会看到什么，没看到就停下、截图回报；几样东西长得像时，点名是哪一个。审批卡自己出现，无需等候或再写。
+- do：只有${callName()}本人能办才写「要你做：」，写清在哪做、每步写清做完会看到什么，没看到就停下、截图回报；几样东西长得像时，点名是哪一个。只等本任务或后代待处理的审批卡或 plan 提问卡时报 external，卡会自己出现。
 - external：等派出的执行方或后台活，跑完会叫醒，无需兜底闹钟。${external}
 回报只写本任务的事：别的任务还在等什么一律不写，「等你」栏会统一列出；自己的子任务照常转告，顺带的事不带到后续回报。`;
 }

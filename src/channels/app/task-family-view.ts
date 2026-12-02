@@ -128,7 +128,7 @@ export function factsOf(store: Store, task: AgentTask, shown: ReturnType<typeof 
   let result = view?.cache.get(task.id);
   if (!result) {
     try {
-      const wait = waitInput || !facts.card && facts.pendingDelivery
+      const wait = waitInput || !facts.card && (facts.pendingDelivery || isPeerMachine(task.machine))
         ? ownWaitReason(store, task, pending, facts, view?.name(task) ?? waitInput?.name ?? task.machine ?? '', quiet, waitInput?.snapshot) : undefined;
       const permission = wait?.kind === 'approval' && !wait.stale && !pending.some(item => !item.answered && item.task === task.id)
         && observedPermission(store, task, facts, quiet);
@@ -140,7 +140,7 @@ export function factsOf(store: Store, task: AgentTask, shown: ReturnType<typeof 
     }
     view?.cache.set(task.id, result);
   }
-  return { ...facts, ...result, terminalPermission: result.permission && !facts.card && facts.pendingDelivery };
+  return { ...facts, ...result, terminalPermission: result.permission && !facts.card && (facts.pendingDelivery || isPeerMachine(task.machine)) };
 }
 
 // The line under a task's title: what it is doing now, read from the same facts and rules as the list's
@@ -253,9 +253,9 @@ export function taskActivity(store: Store, task: AgentTask,
   // The list's judgment first: a child waiting on the owner puts its parent in 等你, a child at work keeps it running.
   // `family` is every descendant the list would group under this task (descendantLines), not only its direct children.
   const facts = factsOf(store, task, shown, card, scheduled, now, value, quiet, { pending, name: where?.(task)?.name ?? localName, view });
-  const own = taskColumn(facts);
   // The board relabels a child's non-escalating owner requests as waiting; these are not waiting in taskColumn.
   const need = family.find(childNeeds), working = workingChild(store, family);
+  const own = taskColumn(facts, working?.column === 'running');
   const base = withChildRunning(own, working?.column) ?? own;
   // A child waiting on the owner shows the parent in 需要你; whether the parent itself is at work stays its own fact.
   const column = need ? { column: 'you' as const, reason: need.reason } : base;
@@ -267,13 +267,13 @@ export function taskActivity(store: Store, task: AgentTask,
   });
   if (need || column.column === 'you') {
     const children = family.filter(childNeeds);
-    const source = projectTaskWait(store, task, facts, children, { pending, scheduled, now, localName, where, progress, quiet, view });
+    const source = projectTaskWait(store, task, facts, children, { pending, scheduled, now, localName, where, progress, quiet, view }, working?.column === 'running');
     const { target, reason, context, wait } = projectedYou(store, task, own, children, now, cards, progress, source, quiet, where);
     return act(youActivity(task.id, target, reason, { ...context, moreChildren: children.length - Number(target.id !== task.id) }, wait, platform), taskWaitIsQuestion(source, need?.id ?? task.id));
   }
   if (column.column === 'done' || column.column === 'closed') return act({ kind: 'done' });
-  // Only a schedule is the waiting line; one Heya is asking, or whose words are on their way, has stopped.
-  if (column.column === 'waiting' && column.reason === 'scheduled') return act({ kind: 'waiting' });
+  // Schedules and old approval-only reports can wait without an active turn or follow-up.
+  if (column.column === 'waiting' && (column.reason === 'scheduled' || column.reason === 'approval-reported')) return act({ kind: 'waiting' });
   const rawStep = record(value.step) ? value.step : undefined;
   const step = rawStep && typeof rawStep.summary === 'string'
     ? { summary: rawStep.summary, at: typeof rawStep.at === 'number' ? rawStep.at : 0 } : undefined;

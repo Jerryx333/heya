@@ -6,7 +6,7 @@ import type { Store } from '../store/index.ts';
 
 const expired = /审批卡(?:已|已經|已经)?(?:过期|過期)|超[时時]未批/;
 
-export function requeueExpired(store: Store, send = false, cause?: string, relay?: (id: number, text: string, cause: string) => boolean) {
+export function requeueExpired(store: Store, send = false, cause?: string, relay?: (id: number, text: string, cause: string) => boolean, now = Date.now()) {
   if (send && !cause) return { ok: false, error: 'not-asked' };
   const tasks: number[] = [], sent: number[] = [];
   if (!store.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_task_destinations'").get())
@@ -19,7 +19,7 @@ export function requeueExpired(store: Store, send = false, cause?: string, relay
   for (const row of rows) {
     const id = row.taskId;
     if (locks.has(id) || hosted?.get(id) || safeguardReply(store, id) || ![row.note, row.item ?? ''].some(text => expired.test(text))
-      || !currentDestination(store.db, row, true)) continue;
+      || !currentDestination(store.db, row, true, false, now)) continue;
     tasks.push(id);
     if (send && cause && relay?.(id, `审批卡已改为不过期。请重新发起之前因审批卡过期而未执行的操作的审批申请，卡会留在「需要你」等${callName()}批准。请等批准后再执行。`, cause)) sent.push(id);
   }

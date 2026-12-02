@@ -132,7 +132,7 @@ function readSettledView(store: Store, task: Pick<AgentTask, 'id' | 'status' | '
   // say) makes what the task reported stale; it is judged as before, by its report and its plan ().
   // Heya's own ask is not such a round: unanswered, the task goes to the owner (task-columns.ts halfway).
   const silentRound = !!report && laterRoundNotAsk(store, task.id, report.createdAt);
-  const destination = effectiveDestination(store.db, task.id, signals)?.destination ?? (legacy || silentRound ? 'done' : undefined);
+  const destination = effectiveDestination(store.db, task.id, signals, now)?.destination ?? (legacy || silentRound ? 'done' : undefined);
   return {
     reportId, reportAt: report?.createdAt, words, done: ended.done === true,
     facts: {

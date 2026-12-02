@@ -96,11 +96,11 @@ function access(db: DatabaseSync, caller: Caller) {
 
 const closed = (value: string) => value === 'closed' || value === 'stopped';
 
-function initialResult(db: DatabaseSync, options: Options, status: string | undefined): Code | undefined {
+function initialResult(db: DatabaseSync, options: Options, status: string | undefined, now: number): Code | undefined {
   if (!options.until || status === undefined) return undefined;
   if (options.until === 'done' && hasTable(db, 'agent_task_destinations')) {
     const row = db.prepare('SELECT taskId,destination,round FROM agent_task_destinations WHERE taskId=?').get(options.task!) as Pick<TaskDestinationRow, 'taskId' | 'destination' | 'round'> | undefined;
-    if (row?.destination === 'done' && currentDestination(db, row)) return 0;
+    if (row?.destination === 'done' && currentDestination(db, row, false, false, now)) return 0;
   }
   if (closed(status)) return options.until === 'closed' ? 0 : 4;
 }
@@ -198,7 +198,7 @@ export async function taskEventsCli(home: string, args: string[]): Promise<Code>
           if (!started) {
             const initialCursor = high();
             return { cursor: initialCursor, frames: [{ type: 'hello', at, cursor: initialCursor, pollMs }],
-              code: initialResult(reader, options, status) };
+              code: initialResult(reader, options, status, at) };
           }
           const pruned = Number(reader.prepare("SELECT value FROM metadata WHERE key='taskChangesPrunedThrough'").get()?.value ?? 0);
           if (cursor < pruned) {

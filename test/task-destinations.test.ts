@@ -7,7 +7,7 @@ import { listenHookSocket } from '../src/agent/hook-socket.ts';
 import { rememberHandoff } from '../src/store/task-handoff-reports.ts';
 import { effectiveDestination, reportSignals } from '../src/agent/task-destinations.ts';
 import { reportEntryText } from '../src/channels/app/tasks.ts';
-import { asksDecide, asksQuestion, ownerMustDo } from '../src/agent/report-parts.ts';
+import { asksDecide, asksQuestion, cardApprovalOnly, ownerMustDo } from '../src/agent/report-parts.ts';
 import { setLang } from '../src/l10n/index.ts';
 import { taskDestinationRow, setTaskDestination } from '../src/store/task-destinations.ts';
 import { bindBackgroundComputers } from '../src/agent/task-background.ts';
@@ -492,6 +492,103 @@ for (const destination of ['ask', 'do'] as const) test(`structured ${destination
   }
 });
 
+test('#1383 approval-only items distinguish card approval from real owner actions', () => {
+  for (const item of ['在审批卡上批准合入', '在两张审批卡上批准合入', '批准推送…审批卡',
+    '在需要你里批准推送卡', '去“需要你”里批掉 #1047 的那两张评审卡', '请批卡', '等你批审批卡', '请批准这张卡', '点合入卡上的同意'])
+    assert.equal(cardApprovalOnly(item), true, item);
+  for (const item of ['选 A/B', '发截图', '扫码登录', '查看审批卡', '决定是否批准合入卡', '批准推送卡后发截图',
+    '批准印制贺卡', '批准推送', '批准审批卡并重启服务'])
+    assert.equal(cardApprovalOnly(item), false, item);
+});
+
+const approvalCases: [string, boolean][] = [
+  ['批准合入卡还是先放着？', false],
+  ['批准审批卡？', false],
+  ['批准审批卡还是批准推送卡', false],
+  ['批准审批卡后合入', false],
+  ['批准审批卡并通过 CI', false],
+  ['批准审批卡并把发票寄出', false],
+  ['#1047 派出评审后会弹出两张审批卡，请到「需要你」里把这两张都批了，再寄出发票。', false],
+  ['看完审批卡里的 diff 再决定批不批', false],
+  ['先看审批卡上的命令有没有问题再批', false],
+  ['审批卡里命令是 rm -rf，确认后再批', false],
+  ['去审批卡上拒绝这次推送', false],
+  ['在审批卡上拒绝', false],
+  ['批准合入卡前先在手机上试一下', false],
+  ['批准权限卡，并把 token 贴给我', false],
+  ['批准推送卡，然后告诉我 CI 结果', false],
+  ['批准合入卡，顺便看下截图对不对', false],
+  ['批准部署卡后去 App Store 后台点提交审核', false],
+  ['批准推送卡后在 Mac 上重启 Heya', false],
+  ['批准审批卡；另外需要你决定用方案甲还是方案乙', false],
+  ['批卡前请先确认生产库已备份', false],
+  ['给 #12 的审批卡批准，再把 iPhone 连上电脑', false],
+  ['批准这张卡，再帮我重启路由器', false],
+  ['在审批卡上批准合入，另外请把发票寄出', false],
+  ['把会员卡批下来', false],
+  ['批准信用卡申请', false],
+  ['审批报销卡', false],
+  ['去银行把卡的额度批下来', false],
+
+  ['在审批卡上批准合入', true],
+  ['去需要你批一下卡', true],
+  ['把那两张卡批了', true],
+  ['审批卡点同意', true],
+  ['点一下审批卡上的批准', true],
+  ['批准 #1481 的合入请求（见审批卡）', true],
+  ['在「需要你」里通过两张推送卡', true],
+  ['同意审批卡', true],
+  ['审批卡等你批', true],
+  ['请在卡片上点批准', true],
+  ['批两张卡', true],
+  ['approve the merge card', true],
+  ['批准 #1481 的合入卡和 #1476 的推送卡', true],
+  ['批准推送卡和合入卡', true],
+  ['请到 Mac 上的「需要你」里批准合入卡', true],
+  ['需要你栏的审批卡：批准', true],
+  ['在需要你里把 #1469 派出评审后弹出的两张审批卡都批准掉，批完会自动继续合入并推送，不需要你做别的', true],
+  ['批准推送卡和合入卡，再发截图', false],
+  ['请到 Mac 上的「需要你」里批准合入卡，然后重启服务', false],
+  ['在需要你里把 #1469 派出评审后弹出的两张审批卡都批准掉，批完请继续合入并推送', false],
+];
+
+test('#1383 review probes preserve owner items in reports and task end', t => {
+  const f = fixture(); t.after(f.close);
+  setColumnsSwitchedAt(f.store.db, N - 1);
+  for (const [item, only] of approvalCases) {
+    assert.equal(cardApprovalOnly(item), only, item);
+    if (only) continue;
+    const task = f.task();
+    const question = item.includes('先放着');
+    const destination = question ? 'ask' : 'do';
+    const reason = question ? 'decide' : 'do';
+    f.report(task.id, `${question ? '问你' : '要你做'}：${item}`, N + 1000);
+    assert.deepEqual(f.column(task.id, N + 2000), { column: 'you', reason }, item);
+    assert.equal(reportTaskEnd(f.store, `task:${task.id}`, { destination, item }, N + 2000).ok, true, item);
+    assert.deepEqual(f.column(task.id, N + 2001), { column: 'you', reason }, item);
+  }
+});
+
+test('#1383 task end CLI refuses approval-only ask and do before writing a destination', async t => {
+  const f = fixture(); t.after(f.close);
+  const task = f.task();
+  const logical = `task:${task.id}`;
+  const listener = await listenHookSocket(f.home, () => {}, async request =>
+    reportTaskEnd(f.store, logical, request.payload, N + 500));
+  t.after(() => listener.close());
+  const run = promisify(execFile);
+  const env = { ...process.env, HEYA_HOME: f.home, HEYA_AGENT_TOKEN: 'offline-test-token' };
+  for (const destination of ['ask', 'do']) {
+    await assert.rejects(run(process.execPath, ['src/cli.ts', 'task', 'end', destination, '--item', '请批准推送卡'], { env, timeout: 10000 }),
+      /审批卡会自己出现在「需要你」。当前没有待批卡，请改报 done/);
+    assert.equal(taskDestinationRow(f.store.db, task.id), undefined);
+  }
+  const mixed = '批准推送卡后在 Mac 上重启 Heya';
+  const result = await run(process.execPath, ['src/cli.ts', 'task', 'end', 'do', '--item', mixed], { env, timeout: 10000 });
+  assert.ok(result.stdout.includes(mixed));
+  assert.equal(taskDestinationRow(f.store.db, task.id)?.item, mixed);
+});
+
 test('task end CLI requires --item for ask/do and prints the self-check', async t => {
   const f = fixture(); t.after(f.close);
   const task = f.task();
@@ -641,8 +738,8 @@ test('external warning reflects recorded local work and ignores services', t => 
     assert.equal(result.ok, true);
     assert.equal(result.note !== undefined, service);
   }
-  assert.match(halfwayQuestion(), /等别的任务接手或等人回话这类没有后台活的，排复查定时，或自己这部分做完就报 done/);
-  assert.match(taskRules('report', 'heya')!, /没后台活（如等接手或回话）先排复查定时，或自己做完就报 done/);
+  assert.match(halfwayQuestion(), /等别的任务接手或等人回话这类没有待批卡和后台活的，排复查定时，或自己这部分做完就报 done/);
+  assert.match(taskRules('report', 'heya')!, /没有待批卡和后台活（如等接手或回话）先排复查定时，或自己做完就报 done/);
 });
 
 test('halfway explains invalid current external, but keeps the old question for a stale round', t => {
@@ -666,9 +763,9 @@ test('halfway explains invalid current external, but keeps the old question for 
     const question = f.store.queuedAgentRequests(logical).at(-1)!.content;
     if (stale) assert.ok(question.includes(halfwayQuestion()));
     else {
-      if (note.trim()) assert.match(question, /你报了 external「停在交接，等 #1154 接着做」，但没有定时也没有后台活在跑，这条不算数/);
+      if (note.trim()) assert.match(question, /你报了 external「停在交接，等 #1154 接着做」，但没有待批卡、定时或后台活，这条不算数/);
       else {
-        assert.match(question, /你报了 external，但没有定时也没有后台活在跑，这条不算数/);
+        assert.match(question, /你报了 external，但没有待批卡、定时或后台活，这条不算数/);
         assert.ok(!question.includes('external「'));
       }
       assert.match(question, /排一个复查定时/);

@@ -229,7 +229,7 @@ export function reportAgentTask(store: Store, source: string, requestIds: string
       // end marker, so 「收工」 was never seen there (:  said it,  heard nothing).
       const words = reportEnd(reportParts(taskId, content)[0]);
       // One that still asks the owner something has not ended (as settled.ts reads it; aiw codex 评审).
-      const effective = effectiveDestination(store.db, taskId, reportSignals(store.db, taskId, reportId, content, store.agentTaskHasOpenSchedule(taskId), now));
+      const effective = effectiveDestination(store.db, taskId, reportSignals(store.db, taskId, reportId, content, store.agentTaskHasOpenSchedule(taskId), now), now);
       const asks = effective?.destination === 'ask' || effective?.destination === 'do';
       if (event === 'report' && status === 'answered' && task.parent && asks) {
         const line = effective?.item && !effective.inferredItem ? say().taskDestinationItem(effective.destination, effective.item) : '';

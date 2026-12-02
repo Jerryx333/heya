@@ -62,9 +62,9 @@ export const halfwayAsked = (store: Store, id: number): boolean => halfwayAskedA
 
 export const halfwayQuestion = (invalidExternal?: string): string => `（Heya 自动追问，不是${callName()}的话）` + (invalidExternal === undefined
   ? '你这一轮结束了，回报里没说这一轮的活停在哪、还是做完了。'
-  : `你报了 external${invalidExternal.trim() ? `「${invalidExternal}」，` : '，'}但没有定时也没有后台活在跑，这条不算数。在等别的任务或别人：先 heya schedule add 排一个复查定时；自己这部分已交出去：改报 done 并写明交给了谁。`)
+  : `你报了 external${invalidExternal.trim() ? `「${invalidExternal}」，` : '，'}但没有待批卡、定时或后台活，这条不算数。在等别的任务或别人：先 heya schedule add 排一个复查定时；自己这部分已交出去：改报 done 并写明交给了谁。`)
   + `以后每轮结束、写最终回复前，单独跑一次 \`heya task end done|ask|do|external "<一句说明>"\` 报这一轮的去向：done 这轮做完了、没有要${callName()}做的；ask 有要${callName()}拿主意或回一句的（回报里仍用「要你定：」「问你：」写清）；`
-  + `do 要${callName()}本人动手（登录、点按钮、授权、给验证码）；报 ask/do 必须带 --item "<事项>" 写${callName()}要做或要定的那件事本身；回报里仍用「要你定：」「问你：」「要你做：」写清；external 在等外面的结果：派了执行方或后台命令在跑就直接报；没有后台活时先 heya schedule add 排好再看的定时。等别的任务接手或等人回话这类没有后台活的，排复查定时，或自己这部分做完就报 done。Codex 任务要先排定时。报的是本轮，${callName()}发话或开始新一轮后要重新报。`
+  + `do 要${callName()}本人动手（登录、点按钮、授权、给验证码）；报 ask/do 必须带 --item "<事项>" 写${callName()}要做或要定的那件事本身；回报里仍用「要你定：」「问你：」「要你做：」写清；external 在等外面的结果：本任务或后代有待处理的审批卡或 plan 提问卡，或派了执行方或后台命令在跑，就直接报；没有这些依据时先 heya schedule add 排好再看的定时。等别的任务接手或等人回话这类没有待批卡和后台活的，排复查定时，或自己这部分做完就报 done。Codex 任务须有待批卡或未完成定时。报的是本轮，${callName()}发话或开始新一轮后要重新报。`
   + `须${callName()}本人处理的阻塞事项按上面的方式回报；建议另开用「要你定：」。可选复查和普通建议写正文，做完报 done。能自己接着做就接着做。停下有原因的，用一两句话说清停在哪一步、在等什么。审批卡会自己出现在需要你里，批卡不写「要你做」；`
   + `回报只写本任务的事：别的任务还在等${callName()}做什么、有什么没挑没定的，一律不写，「等你」栏会统一列出（本任务开的子任务不算别的任务，照常转告）；本任务里顺带冒出的别的事，当轮说清，不把它的待办带进后面的回报。其实已经做完了就照任务说明写「收工」。`;
 
@@ -124,8 +124,8 @@ export function askHalfway(store: Store, task: AgentTask, now: number): boolean 
     const stored = taskDestinationRow(store.db, task.id);
     // With external's prerequisites supplied, this checks only whether its round is still current.
     const invalidExternal = stored?.destination === 'external'
-      && !effectiveStoredDestination(store.db, task.id, facts.scheduled, facts.work.length > 0)
-      && effectiveStoredDestination(store.db, task.id, true) ? stored.note : undefined;
+      && !effectiveStoredDestination(store.db, task.id, facts.scheduled, facts.work.length > 0, now)
+      && effectiveStoredDestination(store.db, task.id, true, false, now) ? stored.note : undefined;
     const question = long?.activeAt !== undefined ? quietWorkQuestion(long.label ?? '后台的活', Math.floor((now - long.activeAt) / 60_000)) : long ? longWorkQuestion(long.label ?? '后台的活', Math.max(2, Math.round((now - long.startedAt) / 3_600_000))) : halfwayQuestion(invalidExternal);
     if (!store.sendAgentTask(task.id, question, now)) return false;
     const requestId = `${logical}:${store.agentTask(task.id)!.turns}`;

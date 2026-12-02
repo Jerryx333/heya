@@ -17,6 +17,7 @@ import { taskPresentation } from './tasks.ts';
 type Pending = ReturnType<Store['appPending']>;
 export const COLUMN_WAIT_KIND: Record<ColumnReason, WaitKind | undefined> = {
   accepted: undefined,
+  'approval-reported': undefined,
   'autopilot-held': undefined,
   closed: undefined, card: 'stuck', error: 'error', stuck: 'stuck', 'quiet-stuck': 'stuck', 'long-command': 'stuck',
   decide: 'question', do: 'do', reopened: undefined, running: undefined, background: undefined, dir: undefined,
@@ -55,7 +56,7 @@ export function observedPermission(store: Store, task: AgentTask, facts: TaskFac
   return !!wait && !wait.stale;
 }
 
-export function ownWaitReason(store: Store, task: AgentTask, pending: Pending, facts: TaskFacts, machineName: string, quiet = false, snapshot = false): WaitReason | undefined {
+export function ownWaitReason(store: Store, task: AgentTask, pending: Pending, facts: TaskFacts, machineName: string, quiet = false, snapshot = false, childRunning = false): WaitReason | undefined {
   if (!['running', 'idle'].includes(task.status)) return;
   const logical = taskLogical(task.id), remote = isPeerMachine(task.machine);
   const observation = remote ? undefined : currentObservation(store, logical, facts.lastActivity);
@@ -98,10 +99,10 @@ export function ownWaitReason(store: Store, task: AgentTask, pending: Pending, f
     ? Number(store.prepare('SELECT at FROM computer_moves WHERE task=?').get(task.id)?.at ?? 0) : 0;
   const lateBlocked = remote && facts.lastEvent === 'blocked' && hasRemoteWaitSnapshot(store, task, facts.reportAt);
   const fresh = !lateBlocked && !facts.ownerSpokeSince && facts.reportAt >= Math.max(started, moved);
-  const column = taskColumn({ ...facts, card: false, ownerSpokeSince: !fresh });
+  const column = taskColumn({ ...facts, card: false, ownerSpokeSince: !fresh }, childRunning);
   add(COLUMN_WAIT_KIND[column.reason]);
-  if (!facts.executing && fresh && facts.destination === 'ask') add('question');
-  if (!facts.executing && fresh && facts.destination === 'do') add('do');
+  if (!facts.executing && fresh && !facts.approvalOnly && facts.destination === 'ask') add('question');
+  if (!facts.executing && fresh && !facts.approvalOnly && facts.destination === 'do') add('do');
   if (!facts.executing && fresh && facts.lastEvent === 'error') add('error');
   if ((facts.destination === 'external' && (fresh || !facts.reportAt) && facts.work.length > 0) || facts.scheduled) add('external');
   if (!snapshot && facts.card && store.agentQueueHeld(logical)) add('stuck');
@@ -116,7 +117,7 @@ type WaitInputs = {
 };
 
 export function projectTaskWait(store: Store, task: AgentTask, ownFacts: ReturnType<typeof factsOf> | undefined,
-  children: readonly WaitTarget[], inputs: WaitInputs) {
+  children: readonly WaitTarget[], inputs: WaitInputs, childRunning = false) {
   const { pending, scheduled, now, localName, where, progress, view } = inputs;
   const ownLocation = where?.(task);
   type PickedWait = { reason: WaitReason; target: WaitTarget; quiet?: boolean; permission: boolean };
@@ -127,7 +128,13 @@ export function projectTaskWait(store: Store, task: AgentTask, ownFacts: ReturnT
     byTask.set(target.id, entry);
     return entry;
   };
-  let best = ownFacts && add(task, ownFacts, ownLocation?.quiet ?? inputs.quiet);
+  const ownQuiet = ownLocation?.quiet ?? inputs.quiet;
+  if (ownFacts?.approvalOnly && childRunning && ownFacts.wait?.kind === 'stuck') {
+    // Re-evaluate the parent's wait with the same running descendant as the board column.
+    const wait = ownWaitReason(store, task, pending, ownFacts, view?.name(task) ?? localName, ownQuiet, false, true);
+    ownFacts = { ...ownFacts, wait };
+  }
+  let best = ownFacts && add(task, ownFacts, ownQuiet);
   for (const target of [...children].sort((a, b) => a.id - b.id)) {
     const child = memoTask(store, target.id);
     if (!child) continue;

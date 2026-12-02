@@ -2,6 +2,10 @@ import { taskReportId } from '../src/store/agent-tasks.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store/index.ts';
+import { Handoff } from '../src/computers/handoff.ts';
+import { reportTaskEnd } from '../src/agent/autopilot-end.ts';
+import { handoffTables } from '../src/computers/handoff-tables.ts';
+import { QUIET_STUCK_MS, openTaskColumns } from '../src/channels/app/task-columns.ts';
 import { taskData } from '../src/agent/tasks.ts';
 import { tasksJson } from '../src/channels/app/task-routes.ts';
 import { childLines, shownParent, cardTask } from '../src/channels/app/task-family-view.ts';
@@ -31,7 +35,7 @@ function fixture(now = N + 500_000) {
   type Row = { id: number; status: string; displayState: string; activity?: { kind: string; reason: string; why: string; reportRef?: string; who: { id: number; title: string } }; column?: string; columnReason?: string; childNeeds?: { id: number; column?: string; reason: string }[]; childRunning?: { id: number; title: string; step?: string } };
   const json = () => tasksJson(app).tasks as Row[];
   const rows = () => json().map(row => [row.id, row.column, row.columnReason]);
-  return { store, make, report, rows, json, idle, setNow: (value: number) => { now = value; }, app: () => app, setStep: (value: typeof step) => { step = value; } };
+  return { store, make, report, rows, json, idle, now: () => now, setNow: (value: number) => { now = value; }, app: () => app, setStep: (value: typeof step) => { step = value; } };
 }
 
 test('A → B → C: C\'s error puts A, the one listed, in 等你', t => {
@@ -613,4 +617,218 @@ test('task attention actions keep old login fallbacks and provide platform-speci
   assert.deepEqual(youActivity(1, who, 'error', guarded, undefined, 'legacy').actions.map(action => action.id), ['close']);
   assert.deepEqual(youActivity(1, who, 'error', guarded, undefined, 'mac').actions[1]?.body,
     { text: '原任务「原任务标题」被拦截。\n原因：拦截原因\n\n换个做法：' });
+});
+
+for (const timeline of [
+  { title: '#1469/#1481', childAt: '17:10', approvedAt: '17:11', parentAt: '17:13', cards: 2, running: true, remote: false,
+    child: 'ask', childItem: '在审批卡上批准合入', parent: 'ask', parentItem: '在两张审批卡上批准合入' },
+  { title: '#1453/#1476', childAt: '17:09', approvedAt: '17:10', parentAt: '17:13', cards: 1, running: false, remote: true,
+    child: 'ask', childItem: '批准推送，见审批卡', parent: 'do', parentItem: '在需要你里批准推送卡' },
+] as const) test(`#1383 replay ${timeline.title}: approved cards no longer hold the family`, async t => {
+  const at = (time: string) => Date.parse(`2026-12-01T${time}:00+07:00`);
+  const f = fixture(at(timeline.childAt)); t.after(() => f.store.close());
+  f.store.setEventOutlets({ ownerUserId: 'owner' });
+  const parent = f.make(timeline.title), child = f.make('执行', parent);
+  const logical = `task:${child}`;
+  const session = f.store.createAgentSession({ logical, kind: 'claude', cwd: '/nonexistent', agentName: 'replay', tokenHash: 'a'.repeat(64) }, at(timeline.childAt));
+  f.store.setTaskDestination(child, timeline.child, '', at(timeline.childAt), undefined, timeline.childItem);
+  f.report(child, 'report', at(timeline.childAt));
+  f.idle(parent);
+  const cards = timeline.remote ? [] : Array.from({ length: timeline.cards }, (_, index) =>
+    f.store.createApproval(`agent:${session.id}:card-${index}`, 'test', {}, 'app', 600_000, at(timeline.childAt)));
+  if (timeline.remote) {
+    const executor = new Store(':memory:'); t.after(() => executor.close());
+    executor.setEventOutlets({ ownerUserId: 'owner' });
+    const base = { now: f.now, heyaHome: '/nonexistent', taskDir: () => '/nonexistent', poke: () => {},
+      taskAction: async () => {}, outlet: () => 'app', kinds: ['claude'], log: () => {} };
+    const fromOrigin = new Handoff({ ...base, store: f.store, send: async (_peer, envelopes) =>
+      (fromExecutor.inbox('A', { envelopes }).body as { stored: string[] }).stored });
+    const fromExecutor: Handoff = new Handoff({ ...base, store: executor, send: async (_peer, envelopes) =>
+      (fromOrigin.inbox('B', { envelopes }).body as { stored: string[] }).stored });
+    f.store.prepare("UPDATE agent_tasks SET machine='peer:B' WHERE id=?").run(child);
+    f.store.prepare("INSERT INTO computer_away(task,peer,epoch,at) VALUES (?,'B',1,?)").run(child, at(timeline.childAt));
+    const hosted = executor.createAgentTask({ title: '执行', cwd: '/nonexistent', kind: 'claude', model: null, effort: null, outlet: 'app' }, () => '', at(timeline.childAt));
+    executor.setAgentTaskStatus(hosted.id, 'idle', at(timeline.childAt));
+    executor.prepare("UPDATE agent_requests SET status='answered' WHERE logical=?").run(`task:${hosted.id}`);
+    executor.prepare("INSERT INTO computer_hosted(task,origin,originTask,epoch,at) VALUES (?,'A',?,1,?)")
+      .run(hosted.id, child, at(timeline.childAt));
+    const remoteSession = executor.createAgentSession({ logical: `task:${hosted.id}`, kind: 'claude', cwd: '/nonexistent', agentName: 'executor', tokenHash: 'b'.repeat(64) }, at(timeline.childAt));
+    const remoteCard = executor.createApproval(`agent:${remoteSession.id}:card-0`, 'test', {}, 'app', 600_000, at(timeline.childAt));
+    assert.equal(executor.approval(remoteCard.id)?.status, 'pending');
+    assert.deepEqual(f.store.appPending(f.now()), []);
+    await fromExecutor.tick();
+    const [mirror] = f.store.appPending(f.now());
+    assert.equal(mirror?.task, child);
+    assert.equal(f.store.approval(mirror!.id)?.callId, `peer:B:${child}:${remoteCard.id}`);
+    assert.deepEqual(f.rows(), [[parent, 'you', 'card']]);
+    f.setNow(at(timeline.approvedAt));
+    assert.equal(f.store.decideApproval(mirror!.id, 'approve', 'owner', 'owner', f.now()), true);
+    assert.equal(executor.approval(remoteCard.id)?.status, 'pending');
+    await fromOrigin.tick();
+    assert.equal(executor.approval(remoteCard.id)?.status, 'approved');
+  } else {
+    assert.deepEqual(f.rows(), [[parent, 'you', 'card']]);
+    for (const card of cards) assert.equal(f.store.decideApproval(card.id, 'approve', 'owner', 'owner', at(timeline.approvedAt)), true);
+  }
+  f.setNow(at(timeline.parentAt));
+  f.store.setTaskDestination(parent, timeline.parent, '', at(timeline.parentAt), undefined, timeline.parentItem);
+  f.report(parent, 'report', at(timeline.parentAt));
+  if (timeline.running) {
+    f.store.setAgentTaskStatus(child, 'running', at(timeline.approvedAt));
+    f.setStep({ summary: '继续执行', at: at(timeline.approvedAt) });
+  }
+  assert.deepEqual(f.store.appPending(at(timeline.parentAt)).filter(card => !card.answered), []);
+  assert.deepEqual(f.rows(), [[parent, timeline.running ? 'running' : 'waiting', 'child']]);
+  const detail = taskDetail(f.store, parent, undefined, at(timeline.parentAt)) as { task: { column: string; columnReason: string } };
+  assert.deepEqual([detail.task.column, detail.task.columnReason], [timeline.running ? 'running' : 'waiting', 'child']);
+});
+
+test('#1383 peer grandchild: pending mirror or current approval snapshot puts its parent in 需要你', t => {
+  const now = N + 500_000;
+  const f = fixture(now); t.after(() => f.store.close());
+  f.store.setEventOutlets({ ownerUserId: 'owner' });
+  f.app().options.computers = { list: () => [{ id: 'B', name: 'B', lastOk: now }] } as AppChannel['options']['computers'];
+  handoffTables(f.store);
+  ensureTaskSteps(f.store);
+  const parent = f.make('上级'), middle = f.make('中间'), child = f.make('跨机', middle);
+  f.store.prepare("UPDATE agent_tasks SET parent=? WHERE id=?").run(parent, middle);
+  f.store.setTaskDestination(parent, 'ask', '', now - 1000, undefined, '请在审批卡上批准');
+  f.report(parent, 'report', now - 1000);
+  f.store.prepare("UPDATE agent_tasks SET machine='peer:B' WHERE id=?").run(child);
+  f.store.prepare("INSERT INTO computer_away(task,peer,epoch,at) VALUES (?,'B',1,?)").run(child, now - 2000);
+  const card = f.store.createApproval(`peer:B:${child}:remote-card`, 'test', {}, 'app', 60_000, now - 500);
+  assert.deepEqual(f.rows(), [[parent, 'you', 'card']]);
+  assert.deepEqual(openTaskColumns(f.store.db, now).find(row => row.id === child)?.result, { column: 'you', reason: 'card' });
+  assert.equal(f.store.decideApproval(card.id, 'approve', 'owner', 'owner', now - 400), true);
+  assert.deepEqual(f.rows(), [[parent, 'waiting', 'approval-reported']]);
+
+  const round = { sessionRow: 1, startGen: 1, turn: 2 };
+  saveTaskStep(f.store, child, 'B', 1, null, null, now - 300, false, { kind: 'approval' }, round);
+  assert.deepEqual(f.rows(), [[parent, 'you', 'stuck']]);
+  assert.deepEqual(openTaskColumns(f.store.db, now).find(row => row.id === child)?.result, { column: 'you', reason: 'stuck' });
+  f.store.prepare('UPDATE computer_task_steps SET waitStale=1 WHERE task=?').run(child);
+  assert.deepEqual(f.rows(), [[parent, 'waiting', 'approval-reported']]);
+});
+
+for (const [destination, item, reason] of [
+  ['ask', '选 A 还是 B', 'decide'], ['do', '发截图', 'do'], ['do', '在手机上扫码登录', 'do'],
+] as const) test(`#1383 normal ${destination}: ${item} stays in 需要你 while child runs`, t => {
+  const f = fixture(); t.after(() => f.store.close());
+  const parent = f.make('上级'), child = f.make('执行', parent);
+  f.store.setTaskDestination(parent, destination, '', N + 1000, undefined, item);
+  f.report(parent, 'report', N + 1000);
+  f.store.setAgentTaskStatus(child, 'running', N + 2000);
+  assert.deepEqual(f.rows(), [[parent, 'you', reason]]);
+});
+
+for (const structured of [false, true]) test(`#1383 approval report preserves a separate screenshot action (structured=${structured})`, t => {
+  const f = fixture(); t.after(() => f.store.close());
+  const parent = f.make('回报两件事');
+  if (structured) f.store.setTaskDestination(parent, 'ask', '', N + 500, undefined, '在审批卡上批准');
+  f.store.reportAgentTask('mixed', [], parent, '问你：先在审批卡上批准\n要你做：发截图', 'answered', N + 1000, 'report');
+  assert.deepEqual(f.rows(), [[parent, 'you', 'do']]);
+  assert.equal(f.json()[0]?.activity?.why, '发截图');
+});
+
+test('#1383 standalone approval report names the wait and escalates after quiet', t => {
+  const at = N + 1000;
+  const f = fixture(at + 1000); t.after(() => f.store.close());
+  const id = f.make('独立任务');
+  f.store.reportAgentTask('approval-report', [], id, '要你做：在审批卡上批准合入', 'answered', at, 'report');
+  const previous = lang(); setLang('zh-Hans'); t.after(() => setLang(previous));
+  const checkWait = (value: unknown) => {
+    const row = value as { column: string; columnReason: string; displayState: string; waitingFor: { title: string } };
+    assert.deepEqual([row.column, row.columnReason, row.displayState, row.waitingFor?.title],
+      ['waiting', 'approval-reported', 'waiting', '审批卡已处理，等任务接着报']);
+  };
+  checkWait(f.json()[0]);
+  const detail = () => (taskDetail(f.store, id, undefined, f.now()) as { task: { activity: { kind: string; reason?: string } } }).task;
+  checkWait(detail());
+  assert.equal(detail().activity.kind, 'waiting');
+  f.setNow(at + QUIET_STUCK_MS - 1);
+  assert.deepEqual(f.rows(), [[id, 'waiting', 'approval-reported']]);
+  f.setNow(at + QUIET_STUCK_MS);
+  f.setStep({ summary: '审批后继续核对', at: at + 100 });
+  assert.deepEqual(f.rows(), [[id, 'waiting', 'approval-reported']]);
+  f.setNow(at + QUIET_STUCK_MS + 100);
+  assert.deepEqual(f.rows(), [[id, 'you', 'halfway']]);
+  assert.equal(detail().activity.reason, 'halfway');
+  assert.equal(askHalfway(f.store, f.store.agentTask(id)!, f.now()), false);
+  f.store.reportAgentTask('follow-up', [], id, '收工', 'answered', f.now(), 'report');
+  assert.deepEqual(f.rows(), [[id, 'done', 'done']]);
+});
+
+for (const kind of ['codex', 'claude'] as const) test(`#1383 ${kind} external follows a local grandchild's pending approval`, t => {
+  const f = fixture(N + 200_000); t.after(() => f.store.close());
+  f.store.setEventOutlets({ ownerUserId: 'owner' });
+  const parent = f.make('父任务'), middle = f.make('子任务', parent), child = f.make('孙任务', middle);
+  f.store.createAgentSession({ logical: `task:${parent}`, kind, cwd: '/nonexistent', agentName: 'parent', tokenHash: 'a'.repeat(64) }, N);
+  const session = f.store.createAgentSession({ logical: `task:${child}`, kind: 'claude', cwd: '/nonexistent', agentName: 'child', tokenHash: 'b'.repeat(64) }, N);
+  const unrelated = f.make('另一项任务');
+  f.store.createApproval(`triage:${unrelated}:other`, 'test', {}, 'app', 600_000, N + 500);
+  const useEnd = (destination: string, item?: string, at = N + 1000) =>
+    reportTaskEnd(f.store, `task:${parent}`, { destination, item }, at);
+  f.store.createApproval(`agent:${session.id}:expired`, 'test', {}, 'app', 200, N + 500);
+  assert.match(useEnd('do', '请批准推送卡').note!, /请改报 done/);
+  const card = f.store.createApproval(`agent:${session.id}:need`, 'test', {}, 'app', 600_000, N + 500);
+  assert.match(useEnd('do', '请批准推送卡').note!, /请改报 external/);
+  assert.deepEqual(useEnd('external'), { ok: true, id: parent, destination: 'external' });
+  f.report(parent, 'report', N + 2000);
+  assert.equal(f.store.effectiveTaskDestination(parent, false, false, f.now())?.destination, 'external');
+  assert.equal(askHalfway(f.store, f.store.agentTask(parent)!, f.now()), false);
+  assert.deepEqual(f.rows().find(row => row[0] === parent), [parent, 'you', 'card']);
+  assert.equal(f.store.decideApproval(card.id, 'approve', 'owner', 'owner', f.now()), true);
+  assert.equal(f.store.effectiveTaskDestination(parent, false, false, f.now()), undefined);
+  assert.match(useEnd('do', '请批准推送卡', f.now()).note!, /请改报 done/);
+});
+
+for (const kind of ['own', 'peer', 'plan'] as const) test(`#1383 late ${kind} card starts a new grace period`, t => {
+  const f = fixture(N + 1000); t.after(() => f.store.close());
+  f.store.setEventOutlets({ ownerUserId: 'owner' });
+  const parent = f.make('等批卡'), child = kind === 'own' ? parent : f.make('执行', parent);
+  const approvedAt = N + 40 * 60_000;
+  f.store.reportAgentTask('approval-only', [], parent, '问你：请在审批卡上批准合入', 'answered', N + 1000, 'report');
+  if (kind === 'peer') {
+    f.store.prepare("UPDATE agent_tasks SET machine='peer:B' WHERE id=?").run(child);
+  }
+  const session = f.store.createAgentSession({ logical: `task:${child}`, kind: 'claude', cwd: '/nonexistent', agentName: 'test', tokenHash: 'a'.repeat(64) }, N);
+  const callId = kind === 'peer' ? `peer:B:${child}:remote-card` : `agent:${session.id}:card`;
+  const ttl = 60 * 60_000;
+  f.setNow(approvedAt);
+  const checkPending = () => assert.deepEqual(f.rows(), [[parent, 'you', 'card']]);
+  if (kind === 'plan') {
+    const card = f.store.createAgentQuestion({ callId, logical: `task:${child}`, destination: 'app', kind: 'plan',
+      questions: [{ question: '批准计划？', options: [], multiSelect: false }] }, ttl, N);
+    checkPending();
+    assert.equal(f.store.questionAction(`q:${card.id}:0:approve`, 'owner', 'owner', approvedAt)?.actions.length, 0);
+    assert.equal(f.store.agentQuestion(card.id)?.answeredAt, approvedAt);
+  } else {
+    const card = f.store.createApproval(callId, 'test', {}, 'app', ttl, N);
+    checkPending();
+    assert.equal(f.store.decideApproval(card.id, 'approve', 'owner', 'owner', approvedAt), true);
+  }
+  const check = (column: string, reason: string) => {
+    assert.deepEqual(f.rows(), [[parent, column, reason]]);
+    const detail = taskDetail(f.store, parent, undefined, f.now()) as { task: { column: string; columnReason: string } };
+    assert.deepEqual([detail.task.column, detail.task.columnReason], [column, reason]);
+  };
+  check('waiting', 'approval-reported');
+  if (kind === 'own') {
+    assert.deepEqual(openTaskColumns(f.store.db, f.now()).find(row => row.id === parent)?.result,
+      { column: 'waiting', reason: 'approval-reported' });
+  }
+  if (kind === 'plan') {
+    f.store.setAgentTaskStatus(child, 'running', approvedAt);
+    check('running', 'child');
+    f.idle(child);
+  }
+  f.setNow(approvedAt + QUIET_STUCK_MS - 1);
+  check('waiting', 'approval-reported');
+  f.setNow(approvedAt + QUIET_STUCK_MS);
+  check('you', 'halfway');
+  if (kind === 'plan') {
+    f.store.setAgentBackground(session.id, JSON.stringify([{ id: 'check', kind: 'agent', label: '核对', startedAt: f.now() }]));
+    check('running', 'child');
+    assert.equal((f.json()[0] as { waitReason?: { kind: string } }).waitReason, undefined);
+  }
 });

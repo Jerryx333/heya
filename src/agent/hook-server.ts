@@ -341,7 +341,7 @@ export class AgentHookServer {
     // What heya sends a task shows where the owner asked for it.
     const cause = turn.findLast(request => requestProvenance(request)?.kind === 'owner')?.requestId;
     const send = (message: Record<string, unknown>, ref = cause) => safeguardReply(store, message.id) ?? (typeof message.id === 'number' && taskLock(store.db, message.id) ? { ok: false, error: 'locked' } : this.relay('main', message, ref));
-    if (action === 'requeue-expired') return (await import('./task-requeue-expired.ts')).requeueExpired(store, payload.send === true, cause ?? turn.at(-1)?.requestId, (id, text, ref) => send({ id, text }, ref).ok === true);
+    if (action === 'requeue-expired') return (await import('./task-requeue-expired.ts')).requeueExpired(store, payload.send === true, cause ?? turn.at(-1)?.requestId, (id, text, ref) => send({ id, text }, ref).ok === true, now());
     if (action === 'list') {
       const locks = lockedTaskIds(store.db); // A locked task shows by number and state only.
       return { ok: true, tasks: store.agentTasksSince(now() - 86_400_000).map(task => locks.has(task.id) ? { id: task.id, title: LOCKED_TITLE, status: task.status } : ({ id: task.id, title: task.title, status: task.status,

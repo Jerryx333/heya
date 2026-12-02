@@ -667,6 +667,7 @@ export const en = {
   taskYouDoneText: 'Done',
   taskYouReply: 'Reply',
   taskYouChild: (id: number, why: string) => `Subtask #${id}: ${why}`,
+  taskWaitingApprovalReported: 'Approval handled. Waiting for the task’s next report',
   taskWaitingAsking: 'Heya is asking where it stopped',
   taskWaitingUndelivered: 'Not delivered yet, Heya is retrying',
   stopFault: (source: string, kind: string) => `${({ claude: 'the Claude subscription', codex: 'Codex’s ChatGPT sign-in', agy: 'Antigravity', api: 'the metered API key', relay: 'the relay' } as Record<string, string>)[source] ?? source} ${kind === 'auth' ? (source === 'api' ? 'stopped working (the key is invalid or disabled)' : 'lost its sign-in') : (source === 'api' ? 'ran out of balance' : 'used up its quota')}`,

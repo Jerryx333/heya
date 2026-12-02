@@ -205,15 +205,18 @@ export function tasksJson(app: AppChannel, pending = app.store.appPending(app.no
       // the owner puts its parent in 等你 for it. Undefined only if working it out failed: the apps fall back on displayState.
       // A child at work keeps its parent in 进行中.
       const childNeed = childNeeds[0];
-      const column = childNeed ? { column: 'you' as const, reason: childNeed.reason } : withChildRunning(row.column, working.get(row.task.id)?.column);
+      const childColumn = working.get(row.task.id)?.column;
+      const ownColumn = childColumn === 'running' && row.column?.reason === 'halfway' && row.facts?.approvalOnly
+        ? taskColumn(row.facts, true) : row.column;
+      const column = childNeed ? { column: 'you' as const, reason: childNeed.reason } : withChildRunning(ownColumn, childColumn);
       // A projection error must leave the existing column and row available.
       let source: ReturnType<typeof projectTaskWait> | undefined;
       try {
         source = projectTaskWait(app.store, row.task, row.facts, childNeeds,
-          { pending, scheduled: schedules(), now, localName, where, progress: app.options.taskProgress, view });
+          { pending, scheduled: schedules(), now, localName, where, progress: app.options.taskProgress, view }, childColumn === 'running');
       } catch (error) { logColumnFailure(app, app.log, row.task.id, `wait reason: ${(error as Error).message}`); }
       const activity = column?.column === 'you' ? (() => {
-        const { target, reason, context, wait } = projectedYou(app.store, row.task, row.column, childNeeds,
+        const { target, reason, context, wait } = projectedYou(app.store, row.task, ownColumn, childNeeds,
           now, waiting.get(row.task.id) ?? 0, app.options.taskProgress, source, computer?.quiet, where);
         const affected = claude && memoTask(app.store, target.id);
         return { ...youSummary(row.task.id, target, reason, context, wait),

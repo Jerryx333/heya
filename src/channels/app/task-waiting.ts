@@ -24,6 +24,7 @@ export function waitingFor(rows: readonly AgentSchedule[], runs: readonly { sche
 // A row in 在等别的 with no schedule to name: Heya is asking it where it stopped, or what was said to it
 // has not reached its session or the other computer yet. The apps write a title with no time as it is.
 export function waitingNote(reason: string): WaitingFor | undefined {
+  if (reason === 'approval-reported') return { title: say().taskWaitingApprovalReported };
   return reason === 'asking' ? { title: say().taskWaitingAsking } : reason === 'undelivered' ? { title: say().taskWaitingUndelivered } : undefined;
 }
 

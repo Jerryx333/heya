@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { handoffCommand } from './handoff.ts';
 import { reportEnd } from './report-end.ts';
-import { ownerParagraph, reportParts } from './report-parts.ts';
+import { cardApprovalOnly, ownerParagraph, reportParts } from './report-parts.ts';
 import { effectiveStoredDestination, type TaskDestination } from '../store/task-destinations.ts';
 import { redact } from '../security/redact.ts';
 import { say } from '../l10n/index.ts';
@@ -23,16 +23,22 @@ export function recognizedDestination(s: DestinationSignals): TaskDestination | 
 
 // What the latest report says on its own, read from the same words the task page shows
 // (reportParts, reportEnd). A 交给 Heya that was already pressed asks nothing of the owner.
-export function reportSignals(db: DatabaseSync, taskId: number, requestId: string, content: string, scheduled: boolean, reportAt: number): DestinationSignals {
+export function reportSignals(db: DatabaseSync, taskId: number, requestId: string, content: string, scheduled: boolean, reportAt: number, includeCard = false): DestinationSignals {
   const ended = reportEnd(reportParts(taskId, content)[0]);
   const handoff = handoffCommand(ended.text);
   const sent = handoff ? handoffRequest(db, `report:${requestId}`) : undefined;
   const handedOff = !!sent && (db.prepare('SELECT 1 FROM accepted_requests WHERE requestId=?').get(sent) !== undefined
     || db.prepare('SELECT 1 FROM agent_requests WHERE requestId=?').get(sent) !== undefined);
-  const askItem = ownerParagraph(ended.text, 'ask'), doItem = ownerParagraph(ended.text, 'do');
+  const handoffItem = handoff && !handedOff ? say().taskYouPressHandoff : undefined;
+  let askItem = ownerParagraph(ended.text, 'ask', undefined, includeCard);
+  let doItem = ownerParagraph(ended.text, 'do');
+  if (includeCard && !askItem && !doItem && !handoffItem) {
+    askItem = ownerParagraph(ended.text, 'ask');
+    doItem = ownerParagraph(ended.text, 'do', undefined, false);
+  }
   return {
     reportAt, askItem, doItem,
-    handoffItem: handoff && !handedOff ? say().taskYouPressHandoff : undefined,
+    handoffItem,
     done: ended.done === true,
     asks: !!askItem,
     does: !!doItem || (!!handoff && !handedOff),
@@ -40,26 +46,31 @@ export function reportSignals(db: DatabaseSync, taskId: number, requestId: strin
   };
 }
 
-export type EffectiveDestination = { destination: TaskDestination; source: 'task' | 'text'; item?: string; at?: number; unbacked?: true; inferredItem?: true };
+export type EffectiveDestination = { destination: TaskDestination; source: 'task' | 'text'; item?: string; at?: number; unbacked?: true; inferredItem?: true; approvalOnly?: true };
 
 // The destination that counts: what the task reported, else what its report plainly says.
 // A done or an external the command reported, while the report still asks, leaves the ask
 // standing (an owner must not lose a question to a hurried command).
-export function effectiveDestination(db: DatabaseSync, taskId: number, signals: DestinationSignals): EffectiveDestination | undefined {
-  const explicit = effectiveStoredDestination(db, taskId, signals.scheduled === true, signals.background === true);
+export function effectiveDestination(db: DatabaseSync, taskId: number, signals: DestinationSignals, now = Date.now()): EffectiveDestination | undefined {
+  const explicit = effectiveStoredDestination(db, taskId, signals.scheduled === true, signals.background === true, now);
   const mentioned = recognizedDestination(signals);
   const textItem = mentioned === 'ask' ? signals.askItem : mentioned === 'do' ? signals.doItem ?? signals.handoffItem : undefined;
-  if (!explicit || ((explicit.destination === 'done' || explicit.destination === 'external') && textItem)) {
-    return mentioned ? { destination: mentioned, source: 'text', ...(textItem ? { item: ownerItem(textItem), inferredItem: true } : {}) } : undefined;
+  const approvalOnly = !!textItem && cardApprovalOnly(textItem);
+  const explicitApproval = !!explicit && (explicit.destination === 'ask' || explicit.destination === 'do')
+    && cardApprovalOnly(explicit.item);
+  const ownerTextWins = explicit && textItem && !approvalOnly && (explicit.destination === 'done' || explicit.destination === 'external'
+    || explicitApproval && (signals.reportAt ?? 0) >= explicit.at);
+  if (!explicit || ownerTextWins) {
+    return mentioned ? { destination: mentioned, source: 'text', ...(textItem ? { item: ownerItem(textItem), inferredItem: true, ...(approvalOnly ? { approvalOnly: true } : {}) } : {}) } : undefined;
   }
   if (explicit.destination === 'ask' || explicit.destination === 'do') {
     const declared = explicit.item.trim();
-    if (signals.reportAt === undefined) return { destination: explicit.destination, source: 'task', item: declared, at: explicit.at };
+    if (signals.reportAt === undefined) return { destination: explicit.destination, source: 'task', item: declared, at: explicit.at, ...(explicitApproval ? { approvalOnly: true } : {}) };
     const reportItem = signals.reportAt >= explicit.at
       ? (explicit.destination === 'ask' ? signals.askItem : signals.doItem ?? signals.handoffItem) : undefined;
     const item = declared || reportItem;
     if (item) return { destination: explicit.destination, source: 'task', item: declared || ownerItem(item),
-      at: explicit.at, ...(!declared ? { inferredItem: true } : {}) };
+      at: explicit.at, ...(cardApprovalOnly(item) ? { approvalOnly: true } : {}), ...(!declared ? { inferredItem: true } : {}) };
     return { destination: signals.scheduled || signals.background ? 'external' : 'done', source: 'task',
       at: explicit.at, unbacked: true };
   }

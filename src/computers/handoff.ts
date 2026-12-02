@@ -663,7 +663,7 @@ export class Handoff {
     // correction can name that very report.
     // Send the effective destination with the report; older origins use its words.
     const said = effectiveStoredDestination(store.db, task.id, store.agentTaskHasOpenSchedule(task.id),
-      taskBackgroundInDb(store.db, task, now()).some(item => item.service !== true));
+      taskBackgroundInDb(store.db, task, now()).some(item => item.service !== true), now());
     const safeguard = event === 'error' ? taskSafeguard(store.db, task.id) : undefined;
     const report = { ...(safeguard ? { safeguardExplanation: safeguard.explanation, safeguardCyber: safeguard.cyber } : {}), task: row.originTask, epoch: row.epoch, kind: 'report', at: now(), text: content, status, event, ...(screen ? { screen } : {}),
       ...(startExit ? { startExit: true } : {}), remote: task.id, images, done, ...(reason === 'delivery' ? { delivery: true } : {}), ...(source ? { source } : {}),

@@ -16,6 +16,7 @@ import { remoteTaskScheduled } from '../../computers/task-progress.ts';
 import { isPeerMachine } from '../../computers/machine.ts';
 import { HALFWAY_GRACE_MS, halfwayAskedAt } from './task-halfway.ts';
 import { columnsSwitchedAt, type TaskDestination } from '../../store/task-destinations.ts';
+import { lastFamilyApprovalHandledAt } from '../../store/task-approval-evidence.ts';
 import { taskPlan } from '../../store/task-plans.ts';
 import { taskDirWait } from '../../store/task-dir-lock.ts';
 import { memoReport, memoRequest } from '../../store/task-memo.ts';
@@ -23,7 +24,7 @@ import { requestProvenance, taskLogical, type Store } from '../../store/index.ts
 
 export type Column = 'you' | 'running' | 'waiting' | 'done' | 'closed';
 export type YouReason = 'card' | 'error' | 'stuck' | 'quiet-stuck' | 'long-command' | 'decide' | 'do' | 'reopened' | 'halfway' | 'undelivered';
-type OtherReason = 'accepted' | 'autopilot-held' | 'closed' | 'running' | 'background' | 'dir' | 'child' | 'scheduled' | 'done' | 'asking' | 'undelivered';
+type OtherReason = 'approval-reported' | 'accepted' | 'autopilot-held' | 'closed' | 'running' | 'background' | 'dir' | 'child' | 'scheduled' | 'done' | 'asking' | 'undelivered';
 export type ColumnReason = YouReason | OtherReason;
 export type ColumnResult = { column: 'you'; reason: YouReason } | { column: Exclude<Column, 'you'>; reason: OtherReason };
 
@@ -40,7 +41,8 @@ export function taskColumnPresentation(result: ColumnResult, question = false) {
     if (reason === 'decide') badge = question ? 'question' : 'decide';
     if (reason === 'card' && question) badge = 'question';
   }
-  return { column, columnReason: reason, icon: columnIcons[column], badge };
+  return { column, columnReason: reason, icon: columnIcons[column], badge,
+    ...(reason === 'approval-reported' ? { displayState: 'waiting' as const } : {}) };
 }
 
 type TaskOutput = { id: number; column?: unknown; columnReason?: unknown; icon?: unknown; badge?: unknown };
@@ -99,7 +101,10 @@ export type TaskFacts = {
   lastActivity: number;     // latest step or turn start, 0 when not known
   halfwayAsked: boolean;    // Heya asked it once where it stopped, and nothing was said to it since (task-halfway.ts)
   askedAt?: number;         // when that ask was made, 0 or absent when not asked this stretch
-  //: the destination that still holds (reported with `heya task end`, else read from the report).
+  // the destination that still holds (reported with `heya task end`, else read from the report).
+  approvalOnly?: boolean;
+  approvalHandledAt?: number;
+  approvalReportedAt?: number;
   destination?: TaskDestination;
   remoteBackground?: boolean;
   doneAt?: number;           // time of the current, backed done; stale report text has no timestamp here
@@ -122,10 +127,10 @@ export type TaskFacts = {
 // delivered is 在等别的 (undelivered). After DELIVERY_WAIT_MS it needs the owner unless the current turn is
 // executing with recent progress and delivery has not been lost. The rest goes by its valid destination.
 // Without one, Heya asks once; asked and still unclear, it is the owner's.
-export function taskColumn(f: TaskFacts): ColumnResult {
-  const result = ordinaryColumn(f);
+export function taskColumn(f: TaskFacts, childRunning = false): ColumnResult {
+  const result = ordinaryColumn(f, childRunning);
   const needsRecovery = result.column === 'you' && (result.reason === 'undelivered' || result.reason === 'quiet-stuck'
-    || result.reason === 'long-command' || result.reason === 'stuck' && f.deliveryLost);
+    || result.reason === 'long-command' || result.reason === 'stuck' && f.deliveryLost || result.reason === 'halfway' && f.approvalOnly);
   if (f.redelivering && result.column === 'waiting' && result.reason === 'undelivered') return result;
   if (!f.autopilot?.current || needsRecovery || result.column === 'closed' || f.card || f.safeguarded || f.terminalPermission) return result;
   if (result.column === 'you' && (result.reason === 'decide' || result.reason === 'do')) return result;
@@ -154,7 +159,7 @@ function doneAt(destination: EffectiveDestination | undefined, reportAt: number,
   return destination.at ?? (reportSuperseded ? undefined : reportAt);
 }
 
-function ordinaryColumn(f: TaskFacts): ColumnResult {
+function ordinaryColumn(f: TaskFacts, childRunning = false): ColumnResult {
   const work = currentBackground(f);
   const r = (...[column, reason]: ['you', YouReason] | [Exclude<Column, 'you'>, OtherReason]): ColumnResult =>
     column === 'you' ? { column, reason } : { column, reason };
@@ -169,8 +174,8 @@ function ordinaryColumn(f: TaskFacts): ColumnResult {
   if (!f.executing && fresh && f.lastEvent === 'reopened') return r('you', 'reopened');
   // What the task plainly asked of the owner keeps its old place, before any guess that it is stuck
   // or that its background work matters more: ask / do only when no turn is running here.
-  if (!f.executing && fresh && f.destination === 'ask') return r('you', 'decide');
-  if (!f.executing && fresh && f.destination === 'do') return r('you', 'do');
+  if (!f.executing && fresh && !f.approvalOnly && f.destination === 'ask') return r('you', 'decide');
+  if (!f.executing && fresh && !f.approvalOnly && f.destination === 'do') return r('you', 'do');
   if (f.dirWait && !f.executing && !work.length) return r('waiting', 'dir');
   const recentStep = f.lastActivity > 0 && f.now - f.lastActivity < QUIET_STUCK_MS;
   const recentWork = work.some(item => f.now - workAt(item) < QUIET_STUCK_MS);
@@ -190,6 +195,10 @@ function ordinaryColumn(f: TaskFacts): ColumnResult {
   if (f.awaitingReply) return r('waiting', 'undelivered');
   // A schedule of its own it still waits for (what `external` reports) comes before any 收工: it will be woken.
   if (f.scheduled) return r('waiting', 'scheduled');
+  if (fresh && f.approvalOnly) {
+    const last = Math.max(f.reportAt, f.approvalReportedAt ?? 0, f.lastActivity, f.approvalHandledAt ?? 0);
+    return !childRunning && f.now - last >= QUIET_STUCK_MS ? r('you', 'halfway') : r('waiting', 'approval-reported');
+  }
   // done, or an ask the owner has answered since.
   if (f.destination) return r('done', 'done');
   // Nothing says where this round left. A report from before the switch, one the owner spoke after, a notice
@@ -298,13 +307,16 @@ export function openTaskColumns(db: DatabaseSync, now: number): OpenTaskColumn[]
     const scheduled = db.prepare('SELECT 1 FROM agent_schedules WHERE task=? AND cancelledAt IS NULL AND doneAt IS NULL LIMIT 1').get(task.id) !== undefined
       || remoteScheduledInDb(db, task.id);
     // Only a normal report's words speak for the round; a notice or an error is heya's own text.
-    const signals: DestinationSignals = report && event === 'report' ? reportSignals(db, task.id, report.requestId, report.content, scheduled, report.createdAt) : { scheduled };
+    const signals: DestinationSignals = report && event === 'report' ? reportSignals(db, task.id, report.requestId, report.content, scheduled, report.createdAt, true) : { scheduled };
     signals.background = work.length > 0;
-    const destination = effectiveDestination(db, task.id, signals);
-    const card = pendingDecision(db, now, logical);
+    const destination = effectiveDestination(db, task.id, signals, now);
+    const prefix = isPeerMachine(task.machine) ? `${task.machine}:${task.id}:` : undefined;
+    const card = pendingDecision(db, now, logical) || !!prefix && !!db.prepare(
+      "SELECT 1 FROM approvals WHERE callId>=? AND callId<? AND status='pending' AND expiresAt>? LIMIT 1")
+      .get(prefix, `${prefix}\uffff`, now);
     // Local terminal samples live in the daemon's memory. A database-only caller
     // can recover terminal permission only from the current peer snapshot.
-    const terminalPermission = !card && delivery.pendingDelivery && task.kind === 'claude'
+    const terminalPermission = !card && task.kind === 'claude'
       && (task.status === 'running' || task.status === 'idle') && isPeerMachine(task.machine) && remotePermissionInDb(db, task, now);
     const facts: TaskFacts = {
       terminalPermission,
@@ -313,7 +325,9 @@ export function openTaskColumns(db: DatabaseSync, now: number): OpenTaskColumn[]
       // The same plan fact the page reads (taskPresentation): only an idle task's unticked steps count.
       incomplete: task.status === 'idle' && !card && planLeft(db, task.id),
       work, remoteBackground: isPeerMachine(task.machine), dirWait: dirWaits(db, task.id), scheduled,
-      lastActivity, destination: destination?.destination, doneAt: doneAt(destination, reportAt, ownerSpokeSince), ...delivery,
+      lastActivity, destination: destination?.destination, approvalOnly: destination?.approvalOnly, approvalReportedAt: destination?.approvalOnly ? destination.at : undefined,
+      approvalHandledAt: destination?.approvalOnly ? lastFamilyApprovalHandledAt(db, task.id, Math.max(reportAt, destination.at ?? 0)) : undefined,
+      doneAt: doneAt(destination, reportAt, ownerSpokeSince), ...delivery,
       legacy: reportAt > 0 && reportAt < columnsSwitchedAt(db, now),
       ...askFacts(halfwayAskedAt({ db }, task.id, now)), now,
     };
@@ -429,9 +443,9 @@ export function taskFacts(store: Store, task: TurnTask, shown: Presented, extra:
   const remote = isPeerMachine(task.machine);
   const scheduled = extra.scheduled || remote && remoteTaskScheduled(store, task.id);
   // The same words the task page shows, and the same destination the list works out.
-  const signals = report && lastEvent === 'report' ? reportSignals(store.db, task.id, report.requestId, report.content, scheduled, report.createdAt) : { scheduled };
+  const signals = report && lastEvent === 'report' ? reportSignals(store.db, task.id, report.requestId, report.content, scheduled, report.createdAt, true) : { scheduled };
   signals.background = extra.background.some(item => item.service !== true);
-  const destination = effectiveDestination(store.db, task.id, signals);
+  const destination = effectiveDestination(store.db, task.id, signals, extra.now);
   const delivery = deliveryFacts(store.db, task, extra.now);
   const turnAt = extra.turnAt ?? (delivery.executing ? observedTurnAt(store.db, task) : 0);
   // A start stopped on a screen holds the very words still queued (#987).
@@ -442,7 +456,9 @@ export function taskFacts(store: Store, task: TurnTask, shown: Presented, extra:
     incomplete: shown.incomplete === true,
     work: extra.background.filter(item => item.service !== true), remoteBackground: remote,
     dirWait: shown.dirWait !== undefined, scheduled,
-    lastActivity: Math.max(extra.step?.at ?? 0, turnAt), destination: destination?.destination, doneAt: doneAt(destination, reportAt, ownerSpokeSince), ...delivery,
+    lastActivity: Math.max(extra.step?.at ?? 0, turnAt), destination: destination?.destination, approvalOnly: destination?.approvalOnly, approvalReportedAt: destination?.approvalOnly ? destination.at : undefined,
+    approvalHandledAt: destination?.approvalOnly ? lastFamilyApprovalHandledAt(store.db, task.id, Math.max(reportAt, destination.at ?? 0)) : undefined,
+    doneAt: doneAt(destination, reportAt, ownerSpokeSince), ...delivery,
     legacy: (report?.createdAt ?? 0) > 0 && (report?.createdAt ?? 0) < columnsSwitchedAt(store.db, extra.now),
     ...askFacts(halfwayAskedAt(store, task.id, extra.now)), now: extra.now,
   };

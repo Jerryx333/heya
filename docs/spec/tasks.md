@@ -89,9 +89,9 @@ unchanged 保留对话和要事记录，不计 digest、不推手机；changed �
 
 ## 父任务等待子任务
 
-父任务自己的栏为 waiting、done 或 closed 时，只要任意层未关闭后代处于 running，或 waiting/undelivered、waiting/asking，或 waiting/scheduled 且全部未完成定时均为一次性 at/after、不等待祖先任务完成，父任务归 running、columnReason=child；需要老板处理的 you 仍优先。多个后代先选 running、再选 waiting，同栏按任务编号升序，列表和任务页共用 workingChild；done/closed 不维持父任务进行中。childRunning 新增 column（running/waiting）；旧服务端缺字段按 running 显示。重复定时、等待祖先完成或无法确认规则的跨机定时不提升父任务。waiting 时后台的 childRunning 和 taskActivity 均不带 step，列表行写「子任务在等别的 · 标题」，不附旧步骤；running 时照旧写「子任务在跑 · 标题」并可附当前步骤。taskActivity 同样优先选 running 后代、再选 waiting 后代。不改 taskColumn 或子任务自己的分栏。
+父任务自己的栏为 waiting、done 或 closed 时，只要任意层未关闭后代处于 running，或 waiting/undelivered、waiting/asking、waiting/approval-reported，或 waiting/scheduled 且全部未完成定时均为一次性 at/after、不等待祖先任务完成，父任务跟随所选后代归 running 或 waiting，columnReason=child；需要老板处理的 you 仍优先。多个后代先选 running、再选 waiting，同栏按任务编号升序，列表和任务页共用 workingChild；done/closed 不维持父任务进行中。childRunning 新增 column（running/waiting）；旧服务端缺字段按 running 显示。重复定时、等待祖先完成或无法确认规则的跨机定时不提升父任务。waiting 时后台的 childRunning 和 taskActivity 均不带 step，列表行写「子任务在等别的 · 标题」，不附旧步骤；running 时照旧写「子任务在跑 · 标题」并可附当前步骤。taskActivity 同样优先选 running 后代、再选 waiting 后代。父任务跟随时，子任务仍按自身事实归栏。
 
-Codex 会话报 external 前必须排未完成定时；Claude 本轮后台活仍由 Stop 登记、显示时核实。后台事实由 `agent/task-background.ts` 统一读取，跨机列表也计入；在线状态沿用电脑目录，失联不计远端后台，旧库缺表按无后台读取。
+Codex 会话报 external 时须有未完成定时，或本任务及后代有当前待批卡（Claude 同样可用）。卡片依据限审批卡和 plan 提问卡，跨机仍可使用有效权限快照；Claude 本轮后台活仍由 Stop 登记、显示时核实。后台事实由 `agent/task-background.ts` 统一读取，跨机列表也计入；在线状态沿用电脑目录，失联不计远端后台，旧库缺表按无后台读取。
 
 （结构化声明， 更新）：报 ask/do 必须带 `--item "<事项>"`，CLI 缺事项即报错。只写用户本人能处理且阻塞后续的事。建议另开用「要你定：」请用户拍板。可选复查和普通建议写进回报正文，做完就报 done。后端优先采用独立 item，普通 note 只说明本轮去向。旧记录缺 item 时，从本轮回报提取相应的第一段有效事项（ask 取「要你定／问你」，do 优先取「要你做」，其次取未按的「交给 Heya」按钮事项）。正文推断使用同样的取词规则，未按的「交给 Heya」按钮单独提供点击事项。提取的事项去掉前缀、合并换行，最多 120 个 Unicode 码点，超长以「…」结尾。没有回报时保留有效的 ask/do。有回报但仍缺事项的旧 ask/do，有未完成定时或非服务后台活时归 external，否则归 done。时间线保留原有降级标注，无去向追问不因此触发。审批卡独立判定。列表和详情用 `activity.why` 显示事项，子任务保留编号。同一轮继续使用现有 destination 的 item 字段，跨机沿用原协议。
 
@@ -132,5 +132,7 @@ Claude Code 的 Stop、StopFailure 和会话记录补收识别安全拒绝。结
 「新任务默认开自动驾驶」出厂关闭。开启后，Heya 直接新建和主会话按本轮用户原话新建的本机未锁定任务默认开启。子任务、定时或系统触发、交接轮次和远端任务保持关闭。所有者可在新建任务时开启，也可在 Heya 任务页切换本机任务的开关。已通过的当前轮在「已完成」展示，关单走所有者入口。自动驾驶任务的「要你定」「要你做」沿用普通分栏规则进入「需要你」。日报按后台时区截点汇总，详见 [自动驾驶设计](../design/autopilot.md)。
 
 自动验收使用 daemon 准入记录和 aiw 运行账本核对只读评审。每张发生写入的工作单都需要本轮的独立评审。默认、受保护或无法核实的推送目标保留审批卡。
+
+仅请老板批准审批卡、评审卡、推送卡或合入卡的 ask/do，按本任务及后代当前的待批状态显示「需要你」。卡已处理后，有活动按原规则显示「进行中」，否则按原有等待证据归栏，无其他证据时显示「审批卡已处理，等任务接着报」，归 `waiting/approval-reported`。子孙没有处于 running 的任务时，距最近回报、去向、活动或本任务及子孙的审批卡决定／plan 提问卡答复满 30 分钟时归 `you/halfway`，不触发去向追问。普通问答、操作请求和错误照旧。父任务按既有规则跟随在跑或等待的后代，跨机待批状态仍由当前卡或有效权限快照提供。两者都没到时，转发记录只能证明请求送达或执行，无法推断对端有卡。
 
 任务分栏按最近 30 分钟的步骤、开轮、后台活动和子任务活动判断。消息刚排队时有 60 秒启动宽限，期间归「进行中」。执行中的任务超时无活动时直接进入「需要你」，带处理动作。空闲的本地和跨机任务的后台活失去近期活动证据时归「在等别的」；Heya 先问任务，确认送达且发出满 30 分钟仍没回报才以 `long-command` 进入「需要你」。目录锁和仅等待的子任务归到「在等别的」。Claude Code 的 Stop 清单与本轮转录里的后台启动回执共同记录后台活，完成通知移除对应记录。后台活是否存在与它最近是否在动分别判断。

@@ -173,8 +173,7 @@ test('a 要你做 that only asks for card approvals does not put the task in you
       store.setAgentTaskStatus(id, 'idle', 1000);
     }
     store.reportAgentTask('r-card', [], cardOnly.id, '要你做：去“需要你”里批掉 #1047 的那两张评审卡。', 'answered', 2000);
-    assert.equal(factsOf(cardOnly.id).does, false);
-    assert.equal(taskColumn(factsOf(cardOnly.id)).column, 'done');
+    assert.deepEqual(taskColumn(factsOf(cardOnly.id)), { column: 'waiting', reason: 'approval-reported' });
     store.reportAgentTask('r-login', [], login.id, '要你做：用手机扫码登录微信。', 'answered', 2000);
     assert.equal(factsOf(login.id).does, true);
     assert.deepEqual(taskColumn(factsOf(login.id)), { column: 'you', reason: 'do' });
@@ -272,6 +271,7 @@ test('wait reason candidates cover all column reasons, including autopilot', () 
     closed: undefined, card: 'stuck', error: 'error', stuck: 'stuck', 'quiet-stuck': 'stuck', 'long-command': 'stuck',
     decide: 'question', do: 'do', reopened: undefined, running: undefined, background: undefined, dir: undefined,
     child: undefined, scheduled: 'external', done: undefined, halfway: 'stuck', asking: undefined, undelivered: undefined,
+    'approval-reported': undefined,
     accepted: undefined, 'autopilot-held': undefined,
   });
 });

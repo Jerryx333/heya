@@ -691,6 +691,7 @@ export const zh = {
   taskYouDoneText: '做好了',
   taskYouReply: '回复',
   taskYouChild: (id: number, why: string) => `子任务 #${id} ${why}`,
+  taskWaitingApprovalReported: '审批卡已处理，等任务接着报',
   taskWaitingAsking: 'Heya 正在问它停在哪',
   taskWaitingUndelivered: '话还没送到，Heya 在重试',
   // 任务出问题时停下来问（ ⑥，需求屏 11）。来源：claude 订阅、codex、api 按量 key、relay 中转。
