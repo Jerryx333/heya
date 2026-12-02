@@ -429,3 +429,11 @@
 - 根因：过渡期关闭后，TCP 主口上的回环请求也视为远程。新版已绑定专用口时，若 daemon 降回旧版或实例号不一致，连接会失败并保留绑定。
 - 修法：旧版 Heya 升级后从本机配对。若必须使用降级后的 daemon，在 Heya 设置里解除配对，再重新配对。
 - 验证：`heya doctor` 显示专用口及权限，升级后的 Heya 能在本机配对并打开本机页面。
+
+## 全机过载时新任务会话排队
+
+- 症状：本机新任务或已休眠任务的消息暂不启动进程，日志首次出现 `load-wait`。
+- 快查：运行 `aiw slot --check --json`，查看 `overloaded` 和 `reason`。
+- 根因：调度发送前用 `LoadGate` 读取全机负载；异步检查限时 5 秒，结果缓存 30 秒，同一时刻只有一次检查，刷新完成唤醒调度。首次尚无结果、命令缺失、失败、超时或坏 JSON 均按未过载处理。
+- 修法：减少全机负载后自动继续；同一任务连续等满 15 分钟会放行一次，记录 `load-wait-expired` 并清零等待计时。负载等待期间不累计 10 分钟启动时钟，每分钟经既有调度唤醒复查；主会话、运行中会话、远端任务、关闭/停止和 restart 路径不受此闸门影响。需要关闭时给 daemon 设置 `HEYA_LOAD_GATE=0` 并重启后台。
+- 验证：`node scripts/test.mjs test/load-gate.test.ts test/agent-router.test.ts test/dir-lock.test.ts`。

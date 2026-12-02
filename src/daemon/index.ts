@@ -27,7 +27,7 @@ import { isPoolAccount } from '../setup/xhz-pool.ts';
 import { ReviewRunner, type ReviewSpawn } from '../review/runner.ts';
 import { APP_OUTLET, defaultOutlet } from '../channels/outlet.ts';
 import { startTask, taskData, switchTaskSeat } from '../agent/tasks.ts';
-import { DirLock } from '../agent/dir-lock.ts';
+import { DirLock } from '../agent/dir-lock.ts'; import { LoadGate } from '../agent/load-gate.ts';
 import { TaskWorktrees } from '../agent/task-worktree.ts';
 import { boundHere } from '../agent/remote-task.ts';
 import { alertCheckout } from './checkout.ts'; import { notifyMigration, type MigrationFailure } from '../providers/migrate.ts'; import { enqueueLocalAlert } from '../store/local-alerts.ts';
@@ -611,6 +611,7 @@ export async function daemon(home: string, options: DaemonOptions = {}) {
       router = new AgentRouter({ native, endpoints, timezone: config.timezone, home, store, herdr, sessions, ownerUserId: config.discord.ownerUserId, locked: () => lock() !== undefined,
         ...(computers ? { away: computers.away } : {}),
         sessionState: state => app?.publishSession(state), halfway: task => { askHalfway(store!, task, now()); },
+        ...(process.env.HEYA_LOAD_GATE === '0' ? {} : { loadGate: new LoadGate({ now, poke: () => router?.poke() }) }),
         dirLock: new DirLock({ store, defaultCwd: join(home, 'agent', 'tasks'), now, log, worktrees,
           ...(config.app?.aiwState ? { aiwState: config.app.aiwState } : {}) }), worktrees,
         homeChannelId, now, log, launchReloadPending: options.windowsService ? () => providerReloadPending || (settingsRev(store!.db).restartAt ?? 0) >= configAt : undefined, seats: config.seats, ...(config.accounts ? { accounts: config.accounts } : {}), seatRoles: config.seatRoles, disabledSeats, dispatchState, seat: config.agent.seat, rotate: config.agent.rotate, dateOf: ms => localTime(new Date(ms), config.timezone!).date,

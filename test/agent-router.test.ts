@@ -2091,3 +2091,101 @@ test('a queued message without a switch clears the terminal permission when work
   assert.equal(f.store.queuedAgentRequests(logical).length, 1);
   assert.equal(f.store.inFlightAgentRequests(logical).length, 0);
 });
+
+function loadTask(t: TestContext, mode: 'new' | 'parked' | 'running' | 'remote' = 'new') {
+  const f = fixture(t);
+  t.after(() => f.router.close());
+  const task = f.store.createAgentTask({ title: 'load task', cwd: f.home, kind: 'claude', model: null, effort: null,
+    outlet: 'app', ...(mode === 'remote' ? { machine: 'mac-b' } : {}) }, () => 'work', f.deps.now());
+  const logical = taskLogical(task.id);
+  if (mode !== 'new') {
+    const row = f.store.createAgentSession({ logical, kind: 'claude', agentName: 'load-task', cwd: f.home,
+      tokenHash: hashAgentToken(TOKEN + '-load') }, f.deps.now());
+    if (mode === 'running') f.store.updateAgentSessionIds(row.id, { workspaceId: 'ws', paneId: 'pane' });
+    f.store.setAgentSessionStatus(row.id, 'active', f.deps.now());
+  }
+  f.setResult({ state: 'starting' });
+  let overloaded = true, checks = 0;
+  f.deps.loadGate = { overloaded: () => { checks++; return { overloaded }; } };
+  return { ...f, task, logical, checks: () => checks, healthy: () => { overloaded = false; },
+    results: () => f.logs.map(line => JSON.parse(line).result) };
+}
+
+for (const mode of ['new', 'parked'] as const) test(`router load: ${mode} waits once, pokes, excludes load wait from start clock`, async t => {
+  const f = loadTask(t, mode);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await f.router.pump();
+  assert.deepEqual(f.ensures, []);
+  assert.equal(f.results().filter(r => r === 'load-wait').length, 1);
+  f.advance(60_000);
+  t.mock.timers.tick(60_000);
+  await f.router.drain();
+  assert.equal(f.checks(), 2, 'scheduled wake checks load again');
+  f.advance(10 * 60_000);
+  await f.router.pump();
+  assert.deepEqual(f.ensures, []);
+  assert.equal(f.results().filter(r => r === 'load-wait').length, 1);
+  f.healthy();
+  await f.router.pump();
+  assert.deepEqual(f.ensures, [f.logical]);
+  assert.equal(f.store.queuedAgentRequests(f.logical).length, 1, 'load waiting must not exhaust the start limit');
+  assert.equal(f.store.agentTask(f.task.id)!.status, 'running');
+});
+
+test('router load: at 15 minutes allows one attempt and resets the load wait', async t => {
+  const f = loadTask(t);
+  await f.router.pump();
+  f.advance(15 * 60_000 - 1);
+  await f.router.pump();
+  assert.equal(f.ensures.length, 0);
+  f.advance(1);
+  await f.router.pump();
+  assert.deepEqual(f.ensures, [f.logical]);
+  assert.equal(f.results().filter(r => r === 'load-wait-expired').length, 1);
+  f.advance(1000);
+  await f.router.pump();
+  assert.equal(f.ensures.length, 1);
+  assert.equal(f.results().filter(r => r === 'load-wait').length, 2);
+});
+
+for (const mode of ['new', 'running', 'remote'] as const) test(`router load: ${mode} passes when healthy or exempt`, async t => {
+  const f = loadTask(t, mode);
+  if (mode === 'new') f.healthy();
+  await f.router.pump();
+  assert.deepEqual(f.ensures, [f.logical]);
+  assert.ok(!f.results().includes('load-wait'));
+  assert.equal(f.checks(), mode === 'new' ? 1 : 0);
+});
+
+test('router load: main and pending restart are not gated', async t => {
+  const f = loadTask(t, 'parked');
+  const row = f.store.currentAgentSession(f.logical)!;
+  f.store.setAgentSessionOptions(row.id, { pendingAction: 'restart' });
+  let restarts = 0;
+  f.deps.sessions.restart = async () => { restarts++; return true; };
+  f.router.admit(message('load-main'));
+  await f.router.pump();
+  assert.ok(f.ensures.includes('main'));
+  assert.equal(restarts, 1);
+  assert.equal(f.checks(), 0);
+});
+
+test('router load: sleep keeps workspace IDs, but waking the sleeping process waits', async t => {
+  const f = loadTask(t, 'running');
+  const row = f.store.currentAgentSession(f.logical)!;
+  const requests = f.store.queuedAgentRequests(f.logical).map(r => r.requestId);
+  f.store.transitionAgentRequests(requests, 'sending', { batchId: 'sleep-batch', sessionRow: row.id }, f.deps.now());
+  f.store.transitionAgentRequests(requests, 'sent', undefined, f.deps.now());
+  f.store.transitionAgentRequests(requests, 'answered', undefined, f.deps.now());
+  f.store.setAgentTaskStatus(f.task.id, 'idle', f.deps.now());
+  f.store.recordAgentTurn(row.id, undefined, f.deps.now());
+  f.deps.sessions.restart = async () => true;
+  f.advance(31 * 60_000);
+  f.setAgent(undefined);
+  await f.router.pump();
+  assert.notEqual(f.store.currentAgentSession(f.logical)!.workspaceId, null);
+  assert.ok(f.store.sendAgentTask(f.task.id, 'wake', f.deps.now()));
+  await f.router.pump();
+  assert.equal(f.ensures.length, 0);
+  assert.ok(f.results().includes('load-wait'));
+});

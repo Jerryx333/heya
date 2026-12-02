@@ -46,6 +46,7 @@ import type { StatusData } from './status-data.ts';
 export type { StatusData };
 import { lang, say } from '../l10n/index.ts';
 export type AgentRouterDeps = {
+  loadGate?: Pick<import('./load-gate.ts').LoadGate, 'overloaded'>;
   native?: import('./native/runtime.ts').NativeRuntime;
   home: string; store: Store; timezone?: string; locked?: () => boolean; // locked: Heya for friends without its account (cloud/lock.ts)
   herdr: Pick<Herdr, 'prompt' | 'getAgent'> & Partial<Pick<Herdr, 'sendKeys' | 'readAgent' | 'closeWorkspace' | 'paneTerminal'>>;
@@ -101,7 +102,6 @@ export const SLEEP_RECHECK_MS = 60_000;
 // Esc got through) the fallback trusts herdr's idle, and checks every 5 s.
 const ESC_RETRY_MS = 2_000, ESC_AGAIN_MS = 5_000, INTERRUPT_CHECK_MS = 1_000, INTERRUPT_FALLBACK_MS = 60_000, INTERRUPT_SLOW_CHECK_MS = 5_000;
 const INTERRUPT_STUCK = () => say().noticeInterruptStuck;
-
 export class AgentRouter {
   private readonly deps: AgentRouterDeps;
   private pending: Promise<void> | undefined;
@@ -113,6 +113,7 @@ export class AgentRouter {
   private closed = false;
   private readonly sentCheck = new Map<string, { batchId: string | null; at: number }>();
   // Per task: since when its session has not been ready for a queued batch.
+  private readonly loadWaitSince = new Map<string, number>();
   private readonly notReadySince = new Map<string, number>(); private readonly starts = new StartWaits();
   // Starts whose agent exited at once, by task; also kept in the store for `heya doctor --heya`.
   private readonly exits: StartExits;
@@ -133,9 +134,7 @@ export class AgentRouter {
   private readonly awake = new Map<number, { at: number; turn: number }>();
   // The main session's interrupted batch: when Esc was last tried and the turn last checked.
   private interruptTimes = new Map<string, { batchId: string; triedAt: number; checkedAt: number }>();
-
   constructor(deps: AgentRouterDeps) { this.deps = deps; this.warmed = new TaskWarm(deps.store); this.exits = new StartExits(exit => recordStartExit(deps.store, exit)); }
-
   defaultDestination = (logical: string): string => {
     if (isTaskLogical(logical)) {
       const task = this.deps.store.agentTask(taskIdOf(logical));
@@ -143,14 +142,12 @@ export class AgentRouter {
     }
     return logical === 'main' ? defaultOutlet(this.deps) : this.deps.ownerUserId;
   };
-
   // Where a question raised during the current turn goes: the outlet of the
   // batch being answered, or the default outlet for turns heya did not start.
   outlet = (logical: string): string => {
     const destination = this.deps.store.newestInFlightAgentRequests(logical).at(-1)?.destination;
     return destination === undefined || destination === HANDOFF_OUTLET ? this.defaultDestination(logical) : destination;
   };
-
   // In its own Discord outlet, a quoted reply deciding an approval, a quoted
   // reply to a pending question, or a plain message while exactly one question
   // waits is the answer, not a new message. An unquoted 「批准」 never decides an
@@ -195,12 +192,10 @@ export class AgentRouter {
     this.notice(`question-text:${message.id}`, say().noticeAnsweredByReply, outlet);
     return 'question';
   }
-
   // The main session takes what comes from an outlet only the owner reads.
   rootBound(message: InboundMessage): boolean {
     return isOwnerPrivate(outletOf(message, this.deps), this.deps);
   }
-
   // The owner quoting, on Discord, heya's one line about a task's report talks to
   // that task, as its page in the App does:
   // the words go into it with heya's whole reply to quote, and a notice says so.
@@ -214,7 +209,6 @@ export class AgentRouter {
     this.notice(`task-reply:${message.id}`, say().noticeTaskReply(task.id, task.title), outlet);
     return true;
   }
-
   // A message for the main session, in one transaction (acceptMessage's, when
   // called from there). While the main session's turn in flight waits on the
   // owner, an approval or a question of its own pending, the message
@@ -239,7 +233,6 @@ export class AgentRouter {
       else store.enqueueAgentRequest(request, now());
     });
   }
-
   // A scheduled job for the agent main session (submitSchedule's `core`). The
   // job's prompt gets the header of provenance.ts in place of submitSchedule's prefix.
   admitScheduled = async (message: InboundMessage, quiet = false): Promise<void> => {
@@ -250,7 +243,6 @@ export class AgentRouter {
       replyTo: message.id, content: stamp({ kind: 'schedule', job }, prompt), provenance: { kind: 'schedule', job }, quiet }, this.deps.now());
     this.poke();
   };
-
   // heya's own commands; everything else, including Claude's slash commands,
   // goes into the session unchanged. Commands needing herdr run in dispatch.
   private readonly actions: (() => Promise<void>)[] = [];
@@ -295,15 +287,12 @@ export class AgentRouter {
     reply(say().noticeOptionChanged(name === 'model', value));
     return true;
   }
-
   private time = (ms: number | null) => ms === null ? '—'
     : new Date(ms).toLocaleString(lang() === 'en' ? 'en-US' : 'zh-CN', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-
   private currentSeat(session: AgentSession | undefined) {
     const name = session?.seat ?? this.deps.seat;
     return session && !isTaskLogical(session.logical) && name ? this.deps.seats?.[name] : undefined;
   }
-
   private async finishLocalRotation(session: AgentSession): Promise<void> {
     const seat = this.currentSeat(session);
     if (seat?.endpoint && session.pendingSeat && session.pendingSeat !== (session.seat ?? this.deps.seat)) {
@@ -311,7 +300,6 @@ export class AgentRouter {
       // SessionManager.end releases the old endpoint only after its last user ends.
     }
   }
-
   private rotateConfig(session: AgentSession | undefined): RotateConfig {
     const rotate = this.deps.rotate ?? DEFAULT_ROTATE;
     const windowTokens = this.currentSeat(session)?.contextWindow;
@@ -713,7 +701,8 @@ export class AgentRouter {
   private async dispatchTask(id: number): Promise<void> {
     const { store, sessions, now } = this.deps;
     const task = memoTask(store, id), logical = taskLogical(id);
-    if (!task) { this.exits.clear(logical); return; }
+    if (!task) { this.loadWaitSince.delete(logical); this.exits.clear(logical); return; }
+    if (task.machine || !['running', 'idle'].includes(task.status)) this.loadWaitSince.delete(logical);
     if (isPeerMachine(task.machine)) {
       if (task.status === 'closing' || task.status === 'stopping') { this.deps.away?.action(task, task.status === 'closing' ? 'close' : 'stop'); return; } // `heya task close` here: said there as Heya's Close is, or it stayed closing
       if (taskSafeguard(store.db, id)) return; if (task.status === 'idle' && this.deps.away) this.deps.halfway?.(task); /* asked, then forwarded */ if (!this.deps.native || this.deps.native.allow(logical)) this.deps.away?.forward(task); return;
@@ -721,6 +710,7 @@ export class AgentRouter {
     if (task.status === 'closing' || task.status === 'stopping') { await this.closeTask(task, task.status === 'closing' ? 'closed' : 'stopped'); return; }
     if (task.status !== 'running' && task.status !== 'idle') return;
     const blocked = store.currentAgentSession(logical);
+    if (blocked?.pendingAction === 'restart' || taskStopHolds(store, id)) this.loadWaitSince.delete(logical);
     if (taskSafeguard(store.db, id) || blocked && invalidatedSafeguardedSession(store, blocked.id)) {
       if (blocked) await this.stuck.endSession(sessions, blocked, now(), at => this.pokeIn(at - now()));
       return;
@@ -731,11 +721,11 @@ export class AgentRouter {
     this.sentCheck.delete(logical);
     if (task.status === 'idle' && releaseOverdueTaskQueue(store, id, now())) this.sendNow.add(logical);
     const queued = memoDispatchable(store, logical);
-    if (!queued.length) { this.sendNow.delete(logical); this.notReadySince.delete(logical); this.busy.delete(logical); this.popups.release(logical); this.busyNoticed.delete(logical); this.exits.clear(logical); this.deps.dirLock?.idle(id); }
+    if (!queued.length) { this.loadWaitSince.delete(logical); this.sendNow.delete(logical); this.notReadySince.delete(logical); this.busy.delete(logical); this.popups.release(logical); this.busyNoticed.delete(logical); this.exits.clear(logical); this.deps.dirLock?.idle(id); }
     if (queued.length) {
       if (this.exits.waiting(logical, now())) return; // a start that exited at once waits out its backoff
       // Another task's turn changes this work tree (dir-lock.ts): wait, the start clock not running; no event says when an aiw dispatch ends, so look again soon.
-      if (this.deps.dirLock?.wait(task)) { this.notReadySince.delete(logical); this.pokeIn(DIR_RECHECK_MS); return; }
+      if (this.deps.dirLock?.wait(task)) { this.loadWaitSince.delete(logical); this.notReadySince.delete(logical); this.pokeIn(DIR_RECHECK_MS); return; }
       // The start clock runs only while the session cannot start: none yet, still starting, or on a popup at its start.
       // One that is up but busy, background agents still at work after its turn, is waited for however long: giving up there restarted it, and the agents died with it. So is one up but stopped on a popup.
       if (this.busy.has(logical) || this.popups.holds(logical) || taskStopHolds(store, taskIdOf(logical)) || seatPaused(store, nextSeatOf(store, logical, this.deps.seat), this.deps.seats, this.deps.disabledSeats?.())) this.notReadySince.delete(logical); // a paused seat before the limit is judged
@@ -775,6 +765,16 @@ export class AgentRouter {
         this.event('restart', queued, tried);
         if (tried === 'restarted') return;
       }
+      // Only a send that can start a local process waits; owed/pending restarts retain their own clocks.
+      const load = !missing && owed === 'none' && session?.pendingAction !== 'restart' && !task.machine && !this.deps.native?.handles(logical)
+        && this.deps.loadGate && (!session || session.workspaceId === null || this.asleep.has(session.id) && !await this.deps.herdr.getAgent(session.agentName)) && this.deps.loadGate.overloaded();
+      if (load && load.overloaded) {
+        const began = this.loadWaitSince.get(logical);
+        if (began === undefined) { this.loadWaitSince.set(logical, now()); this.event('task', queued, 'load-wait', logical); }
+        if (began === undefined || now() - began < 15 * 60_000) { this.notReadySince.delete(logical); this.pokeIn(60_000); return; }
+        this.event('task', queued, 'load-wait-expired', logical);
+      }
+      this.loadWaitSince.delete(logical);
       const over = now() - since >= TASK_START_LIMIT_MS;
       if (missing || over && task.machine && !await this.starts.there(this.deps.herdr, task, session, now())) {
         await this.giveUp(task, queued, missing ? '任务的工作目录不在了，任务会话没法启动。' : `任务会话 10 分钟都没能在 ${task.machine} 上启动（${task.machine} 可能停电、断网或关机），这几条没有送到；任务还开着，再发一条会重新启动会话。`, missing);
